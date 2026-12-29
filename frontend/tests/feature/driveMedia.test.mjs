@@ -59,10 +59,24 @@ test('Drive rejects missing, ambiguous and unapproved originals before any trans
     m => { m.tracks[0].mix.approved = false },
     m => { delete m.tracks[0].mix.fadeIn },
     m => { m.tracks[0].mix.fadeOut = -1 },
-    m => { m.tracks[0].mix.trimStart = 599 },
+    m => { m.tracks[0].mix.trimStart = 1199 },
   ]) {
     const { project, media } = sample()
     change(media)
     assert.throws(() => mediaInventory(project, media), String(change))
   }
+})
+
+test('Drive inventory keeps long mixed tracks and 150 distinct scene originals', () => {
+  const { project, media } = sample()
+  project.pages = Array.from({length:150}, (_, i) => ({timing:{source:{asset:'clip-'+i}}}))
+  media.clips = project.pages.map((p,i) => ({
+    ...media.clips[0],asset:p.timing.source.asset,size:2000,digest:String(i).padStart(64,'0'),
+  }))
+  for (const track of media.tracks) Object.assign(track,{
+    size: 44+20*60*48000*4, mix:{...track.mix,start:901,trimStart:847,trimEnd:20},
+  })
+  assert.equal(mediaInventory(project,media).size,151)
+  media.tracks[0].mix.start=1201
+  assert.throws(() => mediaInventory(project,media))
 })

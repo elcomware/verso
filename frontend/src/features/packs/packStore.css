@@ -173,30 +173,7 @@
   font: 700 17px DM;
   letter-spacing: -0.025em;
 }
-.ss .pk-tier {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
-  border-radius: 5px;
-  font: 700 12px DM;
-  background: #f6eee0;
-  color: #715027;
-}
-.ss .pk-tier.Free {
-  background: #eaf4ed;
-  color: #175434;
-}
-.ss .pk-tier.Mini {
-  background: #eaf1ff;
-  color: #315481;
-}
-.ss .pk-tier.Ultimate {
-  background: #302f33;
-  color: white;
-}
-.ss .pk-grid button.g-pack :is(.pk-tier, .pk-installed) svg {
+.ss .pk-grid button.g-pack .pk-installed svg {
   width: 13px;
   height: 13px;
   stroke-width: 2.3;
@@ -861,3 +838,32 @@
 .ss .pk-pieces p {color:var(--sub);font-size:14px;margin:16px 0}
 .ss .pk-pieces .creative-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
 .ss .pk-pieces .creative-tile small {white-space:normal;flex-wrap:wrap}
+
+.ss .pk-browser {
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  align-items:start;gap:18px;margin-top:14px
+}
+.ss .pk-browser .creative-grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));align-content:start;
+  max-height:56dvh;overflow:auto;overscroll-behavior:contain;padding:3px
+}
+.ss .pk-browser .creative-tile[aria-pressed="true"] {
+  border-color:var(--sv-accent);box-shadow:0 0 0 1px var(--sv-accent)
+}
+.ss .pk-browser .creative-tile canvas {object-fit:contain}
+.ss .pk-item-detail {
+  min-width:0;display:grid;gap:10px;border-radius:12px;
+  border:1px solid var(--sv-line);padding:14px
+}
+.ss .pk-item-detail h3 {margin:0;font-size:16px;overflow-wrap:anywhere}
+.ss .pk-item-detail small {color:var(--sub)}
+.ss .pk-artwork {display:grid;background:var(--sv-panel);border-radius:8px;overflow:hidden}
+.ss .pk-artwork :is(canvas,img) {display:block;width:100%;height:clamp(100px,29dvh,305px);object-fit:contain}
+@media(max-width:720px){
+  .ss .pk-pieces {padding-inline:2px;max-height:76dvh}
+  .ss .pk-browser {grid-template-columns:100%;gap:10px}
+  .ss .pk-browser .creative-grid {display:flex;flex-wrap:nowrap;overflow:auto;gap:8px}
+  .ss .pk-browser .creative-tile {flex:0 0 115px}
+  .ss .pk-item-detail {padding:10px}
+  .ss .pk-artwork :is(canvas,img) {height:clamp(85px,21dvh,192px)}
+}

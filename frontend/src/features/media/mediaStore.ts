@@ -18,6 +18,12 @@ export type Asset = {
   format?: string
   original?: Blob
 }
+// Keep the source permission when a built-in item is surfaced by another
+// collection, the creative library or the offline search suggestions.
+export function photoAccess(key:string) {
+  return key.startsWith('photo.studio-') || key.startsWith('photo.backdrop-')
+    ? [key,'action.media.on_device'] : [key]
+}
 export type PhotoGroup = { id: string; name: string; items: string[] }
 export type Preferences = { saved: string[]; collections: PhotoGroup[] }
 

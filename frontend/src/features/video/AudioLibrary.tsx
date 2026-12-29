@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, FolderOpen, RefreshCw, Upload } from 'lucide-react'
-import { builtinId, builtinIDs, studioFile, studioSounds } from './soundLibrary'
+import { builtinId, builtinIDs, studioFile, studioSounds, type Recording } from './soundLibrary'
 import { forgetAudio, rememberAudio, savedAudio, shoreline, type Soundtrack, type SavedAudio } from './motionAudio'
 import { audioKind, type Slot } from './audioMix'
 
@@ -17,6 +17,25 @@ function PrivatePlayer({blob,name}:{blob:Blob;name:string}){
     return ()=>URL.revokeObjectURL(url)
   },[blob])
   return <audio controls preload="none" aria-label={name} src={src}/>
+}
+
+// The installed app permits media playback from blob URLs only. Preview the
+// same verified built-in file that will be placed on the timeline.
+function IncludedAudio({recording,fr,disabled,label,use}:{
+  recording: Recording; fr: boolean; disabled: boolean; label: string; use: (file:File)=>void
+}){
+  const [file,setFile]=useState<File>()
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    let live=true
+    void studioFile(recording).then(sound=>{ if(live)setFile(sound) }).catch(()=>{ if(live)fail(true) })
+    return ()=>{live=false}
+  },[recording])
+  if(failed)return <small role="alert">{fr?'Son inclus indisponible.':'The included recording is unavailable.'}</small>
+  return <>
+    {file&&<PrivatePlayer blob={file} name={studioSounds[recording].name}/>}
+    <button type="button" disabled={disabled||!file} data-access={'audio.'+recording} onClick={()=>file&&use(file)}>{label}</button>
+  </>
 }
 
 function Ambience({label,disabled,use}:{label:string;disabled:boolean;use:(file:File)=>void}){
@@ -69,10 +88,8 @@ export function AudioLibrary({slot,sound,busy,fr,playing,stop,choose,pick}:Props
       <div className="pm-recording">
         <b>{entry?(fr?(kind==='voice'?'Lune · Narration en anglais':'Lune · Instrumental'):entry.name):t('Shoreline','Bord de mer')}</b>
         <small>{t('Included with Verso','Inclus dans Verso')} · {entry?'3 min':'32 s'}</small>
-        {entry&&ref?<>
-          <audio controls preload="none" src={entry.url} aria-label={entry.name}/>
-          <button type="button" disabled={disabled} data-access={'audio.'+ref} onClick={()=>void run(async()=>add(await studioFile(ref)))}>{useLabel}</button>
-        </>:<Ambience label={t('Shoreline ambience','Ambiance marine')} disabled={disabled} use={file=>void run(()=>add(file))}/>}
+        {entry&&ref?<IncludedAudio key={ref} recording={ref} fr={fr} disabled={disabled} label={useLabel}
+          use={file=>void run(()=>add(file))}/>:<Ambience label={t('Shoreline ambience','Ambiance marine')} disabled={disabled} use={file=>void run(()=>add(file))}/>}
       </div>
     </>}
     <button type="button" disabled={saving} data-access="audio.library" aria-expanded={open} onClick={()=>{

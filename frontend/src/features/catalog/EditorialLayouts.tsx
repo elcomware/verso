@@ -1,3 +1,5 @@
+import { Dialog } from '../../ui/UI'
+import { PreviewActions } from '../plans/PreviewActions'
 import { usePolicy } from '../../app/Policy'
 import { useMemo, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
@@ -27,6 +29,15 @@ export function EditorialLayouts({
 }) {
   const rights = usePolicy()
   const [light, setLight] = useState(true)
+  const [detail,inspect]=useState<typeof campaigns[number][]>([])
+  const keys=(items:typeof detail)=>['tool.templates',...items.map(item=>'template.editorial.'+item.id)]
+  const pick=(items:typeof detail)=>{
+    if(keys(items).some(key=>!rights.enabled(key))){inspect(items);return}
+    inspect([])
+    const pages=items.map(item=>editorialPage(item,format,light))
+    if(pages.length===1)apply(pages[0])
+    else createSeries?.(pages)
+  }
   const [selection, select] = useState({ term, category: -1 })
   // A previous category choice should never mask matches from a new search.
   const current = selection.term === term ? selection.category : -1
@@ -82,8 +93,8 @@ export function EditorialLayouts({
             <article key={c.id}>
               <button
                 type="button"
-                className="editorial-card" data-access={'template.editorial.'+c.id}
-                onClick={() => {if(rights.requireAccess('template.editorial.'+c.id))apply(editorialPage(c, format, light))}}
+                className="editorial-card"
+                onClick={() => pick([c])}
                 aria-label={(fr ? 'Utiliser ' : 'Use ') + copy.title + (note ? ' · ' + note : '')}
               >
                 <Preview p={p} format={format} lang={locale} />
@@ -95,9 +106,7 @@ export function EditorialLayouts({
                 <button
                   type="button"
                   className="editorial-series"
-                  data-access={series.map(v=>'template.editorial.'+v.id).find(key=>!rights.enabled(key))}
-                  onClick={() => {if(series.every(item=>rights.requireAccess('template.editorial.'+item.id)))
-                    createSeries(series.map(item=>editorialPage(item, format, light)))}}
+                  onClick={() => pick(series)}
                 >
                   {fr ? 'Utiliser le carrousel complet' : 'Use full carousel'} · {series.length}
                 </button>
@@ -112,6 +121,15 @@ export function EditorialLayouts({
           )
         })}
       </div>
+      {detail.length>0&&<Dialog title={editorialPage(detail[0],format,light)[locale].title}
+        close={()=>inspect([])} closeLabel={fr?'Fermer':'Close'} width={600}>
+        <div className="editorial-proof">
+          {detail.map(item=><Preview key={item.id} p={editorialPage(item,format,light)} format={format} lang={locale} scale={.56}/>)}
+        </div>
+        <PreviewActions access={keys(detail)} pages={detail.length}>
+          <button className="sb dark" type="button" onClick={()=>pick(detail)}>{fr?'Utiliser le modèle':'Use template'}</button>
+        </PreviewActions>
+      </Dialog>}
     </section>
   )
 }

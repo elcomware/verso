@@ -322,6 +322,7 @@ export async function paint(
   title?: TitleMotion,
   prepared?: ReturnType<typeof compose>,
   split?: { index: number; foreground: HTMLCanvasElement },
+  rollOffset = 0,
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -359,6 +360,7 @@ export async function paint(
   }
   if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
+  if (rollOffset) c.translate(0, h * rollOffset)
   const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete
   if (split) {
     // Keep the full scene for the copy mask. Cache everything above the

@@ -28,7 +28,7 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
   const changed = saved.filter((v) => v.auto && v.changed).length
   const choice = rows.find((v) => v.id === selected)
   const state = review?.state
-  const tooLarge = !!(policy.matrix && review?.remote && review.remote.pages.length > policy.pages)
+  const tooLarge = !!(policy.matrix && review?.remote && review.remote.pages.length > policy.projectLimit(review.remote))
   const lock = useRef(false)
   useEffect(() => {
     const update = () => refresh(links())

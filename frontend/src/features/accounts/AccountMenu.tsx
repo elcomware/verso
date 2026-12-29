@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, LogOut, Settings } from 'lucide-react'
+import { ArrowLeft, LogOut, Settings, UserRound } from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
 import type { Status } from '../plans/Billing'
 import { returnToStart } from './returnToStart'
 import './accountMenu.css'
 
-export function AccountMenu({ fr, profile, picture, status, save, settings }: {
+export function AccountMenu({ fr, profile, picture, status, save, manage, settings }: {
   fr: boolean
   profile: string
   picture: ReactNode
   status: Status
   save: () => Promise<void>
+  manage?: () => void
   settings: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
@@ -88,6 +89,9 @@ export function AccountMenu({ fr, profile, picture, status, save, settings }: {
         <button type="button" disabled={busy} onClick={() => { setOpen(false); settings() }}>
           <Settings size={16} />{fr ? 'Paramètres du compte' : 'Account settings'}
         </button>
+        {manage&&<button type="button" disabled={busy} onClick={()=>{setOpen(false);manage()}}>
+          <UserRound size={16}/>{fr?'Ouvrir le compte':'Open account'}
+        </button>}
         <button type="button" disabled={busy} onClick={leave}>
           {signed ? <LogOut size={16} /> : <ArrowLeft size={16} />}
           {busy ? (fr ? 'Veuillez patienter…' : 'Please wait…') : action}

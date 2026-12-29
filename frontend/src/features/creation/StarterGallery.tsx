@@ -1,3 +1,4 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { useContext, useState, type ReactNode } from 'react'
 import { Bookmark, Maximize2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
@@ -14,7 +15,8 @@ type Props<T> = {
   filters?: ReactNode
   clear: ()=>void
   items: readonly T[]
-  access?: (item:T)=>string
+  access?: (item:T)=>string|readonly string[]
+  previewAction?: (item:T)=>ReactNode
   identify: (item:T)=>string
   name: (item:T)=>string
   summary: (item:T)=>string
@@ -45,10 +47,12 @@ export function StarterGallery<T>(props:Props<T>) {
   const open=(item:T)=>props.onExpand?props.onExpand(item):expand(true)
   const reset=()=>{clear();star(false);move({key:'',page:0,id:''})}
   const emptySaved=only&&!saved.length
+  const requirements=(item:T)=>['tool.templates'].concat(props.access?.(item)??[])
   const panel=(s:T,large:boolean)=><div className={large?'starter-expanded':'starter-panel'} key={identify(s)}>
     <div className="starter-proof">{props.preview(s,large)}</div>
     <div className="starter-details">{props.details(s)}</div>
-    <div className="starter-actions">{props.actions(s,close)}</div>
+    {props.previewAction?.(s)}
+    <PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>
   </div>
   return <div className={'sh-templates starter-gallery '+(props.className??'')}>
     <GalleryBar title={title} search={search}>
@@ -68,7 +72,7 @@ export function StarterGallery<T>(props:Props<T>) {
           {shown.map(s=>{
             const id=identify(s),marked=saved.includes(id)
             return <div className="sh-tile" key={id} data-starter={id}>
-              <button className="sh-open" type="button" data-access={props.access?.(s)} aria-label={name(s)} title={name(s)}
+              <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
                 aria-pressed={s===current} onClick={()=>{
                   move({key:resultKey,page:index,id})
                   if(window.innerWidth<=1100)open(s)

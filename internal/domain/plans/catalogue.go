@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 // The editor and account service consume the same shipped catalogue. The
@@ -38,6 +40,10 @@ func registry() (map[string]capability, Matrix, map[string]Tier) {
 		m[tier] = Rules{"projects": 100000, "queue": 10000, "pages": 20, "export.pages": 20}
 	}
 	m[Free]["pages"], m[Free]["export.pages"] = 5, 5
+	for _, tier := range tiers {
+		m[tier]["video.scenes"] = m[tier]["pages"]
+	}
+	m[Ultimate]["video.scenes"] = video.MaxScenes
 	for _, entry := range entries {
 		minimum := Tier(strings.ToLower(entry.Minimum))
 		idx := slices.Index(tiers, minimum)
@@ -83,6 +89,13 @@ func (r Rules) Upgrade(t Tier) {
 		return
 	}
 	r.ExpandLegacyPacks()
+	if _, exists := r["video.scenes"]; !exists {
+		if t.Public() == Ultimate {
+			r["video.scenes"] = video.MaxScenes
+		} else {
+			r["video.scenes"] = r["pages"]
+		}
+	}
 	for key := range registered {
 		if _, exists := r[key]; !exists {
 			r[key] = defaults[t.Public()][key]

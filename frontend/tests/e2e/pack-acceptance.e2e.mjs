@@ -67,6 +67,7 @@ try {
   const getPacks = async () => (await api('kits')).packs
   assert.deepEqual(await api('projects'), [])
   await page.goto(url + '/?start=post#canvas')
+  await board.waitFor({timeout:30000})
   await save()
   const original = (await api('projects'))[0].id
   const master = () => api('projects/' + original)
@@ -115,7 +116,7 @@ try {
   const identity = $('.steam')
   // The identity button now switches clients. Personal display settings
   // remain on the Workspace tab and must not alter the current namespace.
-  const openSettings = () => $('.ss-side').getByRole('button', { name: 'Settings', exact: true }).click()
+  const openSettings = async () => { await click('Account menu'); await click('Account settings'); await click('Workspace') }
   const renameWorkspace = async (name) => {
     await openSettings()
     await click('Rename workspace')
@@ -145,6 +146,8 @@ try {
   await page.reload()
   await identity.locator('img.ws-mark').waitFor()
   assert.equal(await identity.locator('strong').textContent(), 'Riviera')
+  // Settings lives in the account menu. Verify menu selection on a sidebar destination.
+  await page.locator(".studio-menu").getByRole("button", { name:"Home", exact:true }).click()
   const activeColours = await $('.studio-menu .snav.on').evaluate((el) => {
     const style = getComputedStyle(el)
     return [style.color, style.backgroundColor]
@@ -170,9 +173,9 @@ try {
   await (await choose).setFiles(first)
   await $('img[alt="Profile preview"]').waitFor()
   await click('Save changes')
-  await $('.sprofile img').waitFor()
+  await $('.ws-account-toggle img').waitFor()
   await page.reload()
-  await $('.sprofile img').waitFor()
+  await $('.ws-account-toggle img').waitFor()
   assert.equal(await $('.steam strong').textContent(), 'Editorial Desk')
   const ratio = await identity.evaluate((el) => {
     const lum = (rgb) =>
@@ -209,7 +212,7 @@ try {
   await page.reload()
   await identity.waitFor()
   assert.equal(await $('.steam strong').textContent(), 'My workspace')
-  assert.equal(await $('.sprofile img').count(), 0)
+  assert.equal(await $('.ws-account-toggle img').count(), 0)
   await reopen()
   assert.equal((await api('kits')).studio, undefined)
   assert.ok(art.equals(await png()))
@@ -308,15 +311,13 @@ try {
   const exported = await download(() => click('Save JSON'))
   assert.deepEqual(JSON.parse(exported), before)
   await click('My projects')
-  await page.locator('.ss-side').getByRole('button', {name:'New content', exact:true}).click()
-  await page.getByLabel('Template collection').selectOption({label:'My templates'})
-  await $('.sh-open').filter({ hasText: 'Studio Riviera' }).click()
-  await click('Expand preview')
-  await $('.sh-expanded canvas').waitFor()
-  await page
-    .getByRole('dialog', { name: 'Studio Riviera' })
-    .getByRole('button', { name: 'Use template' })
-    .click()
+  await click('Options for Studio Riviera')
+  await click('Save as template')
+  await page.getByText('My templates',{exact:true}).first().click()
+  await $('.ws-open[title="Preview template"]').filter({ hasText: 'Studio Riviera' }).click()
+  const personal=page.getByRole('dialog',{name:'Studio Riviera'})
+  await personal.locator('canvas').waitFor()
+  await personal.getByRole('button',{name:'Open a copy'}).click()
   await save()
   const copy = (await api('projects')).find((p) => p.id !== original)
   assert.equal(copy.revision, 1)

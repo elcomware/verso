@@ -1,0 +1,20 @@
+.sv-preview-actions.sv-preview-actions {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; width:100%; min-width:0; flex-wrap:nowrap; box-sizing:border-box;
+}
+.sv-preview-start {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;
+}
+.sv-preview-start > button.sb {
+  min-width:0; max-width:100%; white-space:normal; height:auto;
+  min-height:38px; line-height:1.35; padding-block:8px;
+}
+.sv-preview-actions .sv-preview-plan {
+  margin-inline-start:auto; color:var(--sv-muted,var(--sub,currentColor));
+  font-size:12px; line-height:1.4; font-weight:600; text-align:end;
+  display:inline-flex; gap:5px; align-items:center; flex-shrink:0; max-width:46%;
+}
+.sv-preview-actions .sv-preview-plan[data-locked="true"] {color:var(--sv-ink,currentColor)}
+.sv-preview-plan svg {flex:none}
+/* Here the lock belongs to the plan label, never over the button's text. */
+html body .sv-preview-actions [data-plan-locked]:not(input,textarea,select,option)::after {display:none}

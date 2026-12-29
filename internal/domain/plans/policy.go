@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 // Rules are exact decisions, never inferred from a tier's display order.
@@ -55,7 +57,7 @@ func KnownPack(name string) bool {
 	return ok
 }
 
-var limits = map[string]int{"pages": 20, "projects": 100000, "queue": 10000, "export.pages": 20}
+var limits = map[string]int{"pages": 20, "video.scenes": video.MaxScenes, "projects": 100000, "queue": 10000, "export.pages": 20}
 var currency = regexp.MustCompile("^[A-Z]{3}$")
 
 func (r Rules) Allow(channel string, auto, later bool) bool {

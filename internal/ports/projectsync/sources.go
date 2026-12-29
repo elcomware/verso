@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 var (
@@ -20,6 +21,10 @@ var (
 
 const Chunk = 256 << 10
 const MaxEnvelope = 360 << 10
+
+// Match audioMix.ts. A 20-minute 48 kHz stereo PCM original is 230,400,044 bytes.
+const maxAudioSeconds = video.MaxSeconds
+const maxAudioBytes = 220 << 20
 
 // Keep mix controls fixed within an individual transfer. Only a reviewed,
 // versioned batch can change them once an original is complete.
@@ -37,11 +42,11 @@ func (mix AudioMix) valid(slot string) bool {
 	if mix == (AudioMix{}) {
 		return slot == "audio"
 	}
-	if !mix.Approved || mix.TrimStart+mix.TrimEnd >= 600 {
+	if !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
 		return false
 	}
 	for _, value := range [...]float64{mix.Start, mix.TrimStart, mix.TrimEnd, mix.FadeIn, mix.FadeOut} {
-		if value < 0 || value > 600 || math.IsNaN(value) {
+		if value < 0 || value > maxAudioSeconds || math.IsNaN(value) {
 			return false
 		}
 	}
@@ -92,7 +97,7 @@ func (m Metadata) Valid(slot string) bool {
 		}
 		switch m.MIME {
 		case "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/ogg", "audio/webm", "audio/flac":
-			return m.Size <= 50<<20
+			return m.Size <= maxAudioBytes
 		}
 		return false
 	}

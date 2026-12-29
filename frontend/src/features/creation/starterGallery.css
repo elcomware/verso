@@ -37,8 +37,7 @@
 }
 .ss .starter-details { color: var(--sv-muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere }
 .ss .starter-details:empty { display:none }
-.ss .starter-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
-.ss .starter-actions > .sb { flex: 1 1 auto; min-height:40px }
+.ss .starter-actions .sv-preview-start > .sb { min-height:40px }
 .ss .ss-creating .sh-pagination { flex-wrap:wrap; gap:4px; margin-top:20px }
 .ss .ss-creating .sh-pagination button { min-width:32px; min-height:34px; border-radius:5px }
 .ss .ss-creating .sh-pagination button[aria-pressed=true] { color:var(--sv-accent); background:var(--sv-soft) }

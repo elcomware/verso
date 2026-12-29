@@ -26,7 +26,7 @@ type State = {
 const groups = [
   ['Editor', 'Éditeur', 'tool', 'control', 'assets', 'collection', 'agent','articles','books','wizard','videoRoot','ai','sync','stage','create','menu','artRoot','packs'],
 
-  ['Limits', 'Limites', 'pages', 'queue', 'projects', 'export'],
+  ['Limits', 'Limites', 'pages', 'video.scenes', 'queue', 'projects', 'export'],
   ['Publishing', 'Publication', 'publish', 'network'],
   ['Backgrounds', 'Fonds', 'background'],
   ['Packs', 'Packs', 'pack'],
@@ -51,12 +51,13 @@ const names: Record<string, string[]> = {
   'publish.now': ['Post now', 'Publier maintenant'],
   'publish.schedule': ['Schedule handoffs', 'Programmer le partage'],
   'publish.automatic': ['Scheduled posting', 'Publication automatique'],
+  'video.scenes': ['Scenes per video', 'Scènes par vidéo'],
   pages: ['Pages per design', 'Pages par création'],
   projects: ['Synced projects', 'Projets synchronisés'],
   queue: ['Pending deliveries', 'Envois en attente'],
   'export.pages': ['Pages per export', 'Pages par export'],
 }
-const quotas: Record<string, number> = { pages: 20, 'export.pages': 20, projects: 100000, queue: 10000 }
+const quotas: Record<string, number> = { pages: 20, 'video.scenes': 150, 'export.pages': 20, projects: 100000, queue: 10000 }
 const networks: Record<string, string> = {
   linkedin: 'LinkedIn',
   facebook: 'Facebook Pages',
@@ -182,6 +183,7 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
   const normal=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const term=normal(query.trim())
   const groupFor=(k:string)=>{
+    if(k==='video.scenes')return 1
     if(k==='video'||k==='video.doodle'||k==='art.colour'||k==='art.illustrations')return 0
     const i=groups.findIndex(g=>g.slice(2).includes(k.split('.')[0]))
     return i===-1?10:i

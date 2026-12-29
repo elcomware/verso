@@ -1,6 +1,11 @@
 // Package video describes export dimensions, timing and PCM audio.
 package video
 
+const (
+	MaxScenes  = 150
+	MaxSeconds = 1200
+)
+
 // Spec describes a constant-rate desktop export. H.264 in
 // 4:2:0 requires even dimensions. Mixed-rate projects use the existing
 // variable-rate browser exporter.
@@ -20,7 +25,7 @@ func (s Spec) Valid() bool {
 		return false
 	}
 	side := func(v int) bool { return v >= 128 && v <= 4096 && v%2 == 0 }
-	return side(s.Width) && side(s.Height) && s.Frames > 0 && s.Frames <= 20*15*s.FPS
+	return side(s.Width) && side(s.Height) && s.Frames > 0 && s.Frames <= MaxSeconds*s.FPS
 }
 
 const PCMSampleRate = 48000

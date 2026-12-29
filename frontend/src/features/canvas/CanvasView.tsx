@@ -400,20 +400,16 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
         <Tool title="Redo" hint={french?'Rétablir':undefined} icon={Redo2} run={redo} disabled={!canRedo} />
         <span className="pe-drag" />
         {features.planner && x.dueCount > 0 && (
-          <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
-            <b>{x.dueCount} due</b>
+          <Tool title="Open due reminders" kind="pe-due" hint={x.dueCount+(french?" rappels":" due")} icon={CalendarClock} run={x.schedule}>
+            <sup>{x.dueCount>99?'99+':x.dueCount}</sup>
           </Tool>
         )}
         {features.teams && x.signedIn && x.projectSync && (
-          <Tool access="sync.projects" title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
-            <b>Sync</b>
-          </Tool>
+          <Tool access="sync.projects" title="Project sync settings" icon={Cloud} run={() => open('Sync project')}/>
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline">
-          <b>{french?'Aperçu':'Preview'}</b>
-        </Tool>
+        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline pe-preview-play"/>
         <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={x.exportDesign} kind="black">
           <b>{mediaBusy?(french?'Chargement…':'Loading…'):(french?'Exporter':'Export')}</b>
         </Tool>

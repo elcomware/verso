@@ -2,7 +2,7 @@ import { editorMatrix, inBuild, packLicences } from '../features/plans/buildAcce
 import { allows, catalogue } from '../features/plans/catalogue.ts'
 import { features } from './release.ts'
 import { createContext, useContext } from 'react'
-import { plans, type Plan, type Matrix, pageLimit } from '../features/plans/plans'
+import { plans, type Plan, type Matrix, pageLimit, videoSceneLimit, isVideoProject } from '../features/plans/plans'
 
 export function policy(
   plan: Plan,
@@ -47,11 +47,14 @@ export function policy(
   }
   const label=(key:string)=>catalogue.get(key)?.[fr?'fr':'en']??key
   const pages = pageLimit(plan, matrix)
+  const videoScenes = enabled('video') ? videoSceneLimit(plan,matrix) : 0
+  const projectLimit = (doc: Parameters<typeof isVideoProject>[0]) => isVideoProject(doc) ? videoScenes : pages
   const exportable = (kind: string, count: number) => {
     if (kind === 'json') return true
     if (kind === 'mp4' && !enabled('video')) return false
     if (!enabled('export.' + kind, kind === 'mp4' ? 'Max' : 'Free')) return false
-    return !['mp4', 'zip', 'pdf'].includes(kind) || count <= (rules?.['export.pages'] ?? pages)
+    if(kind==='mp4')return count<=videoScenes
+    return !['zip', 'pdf'].includes(kind) || count <= (rules?.['export.pages'] ?? pages)
   }
   const unlock = (key: string) =>
     !features.plans ? (fr ? 'Indisponible' : 'Unavailable') :
@@ -74,6 +77,8 @@ export function policy(
     eligible,
     label,
     pages,
+    videoScenes,
+    projectLimit,
     exportable,
     unlock,
     exportPlans,

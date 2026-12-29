@@ -1,3 +1,4 @@
+import { validStage, type Stage } from '../video/stage3d/validateStage.ts'
 import {entering} from './entrance.ts'
 import { isPreset, type Preset } from './brandMotion.ts'
 import type { Layer } from '../layers/layers.ts'
@@ -6,6 +7,8 @@ import type { Page, Project } from '../projects/model.ts'
 
 export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
+  stage?: Stage
+  roll?: boolean
   fps?: (typeof frameRates)[number]
   effect: Preset | 'None' | 'Fade' | 'Rise' | 'Zoom'
   phase: 'In' | 'Out' | 'Loop'
@@ -46,7 +49,7 @@ export function validTiming(t: Timing, duration: number) {
     typeof t !== 'object' ||
     Object.keys(t).some(
       (k) =>
-        !['source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
+        !['roll', 'stage', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
         !Object.hasOwn(defaults, k),
     )
   )
@@ -73,6 +76,8 @@ export function validTiming(t: Timing, duration: number) {
     )
   )
     return false
+  if(t.roll!==undefined&&typeof t.roll!=='boolean')return false
+  if(t.stage!==undefined&&(!validStage(t.stage)||t.source!==undefined))return false
   if (t.dissolve !== undefined && !between(t.dissolve, 0, 1)) return false
   if (t.source === undefined)
     return (
@@ -171,6 +176,14 @@ export function splitTiming(t: Timing, span: number, total: number) {
         keys: right,
         // The second half continues the cut instead of starting another transition.
         dissolve: undefined,
+        ...(t.stage ? {stage:{...t.stage,
+          ...(t.stage.speechCurve && span>(t.stage.talkFrom??0) ? {
+            speechCurve:t.stage.speechCurve.slice(Math.round((t.stage.speechCurve.length-1)*
+              (span-(t.stage.talkFrom??0))/Math.max(.001,(t.stage.talkUntil??total)-(t.stage.talkFrom??0))))||'0',
+          }:{}),
+          ...(t.stage.talkFrom===undefined?{}:{talkFrom:Math.max(0,t.stage.talkFrom-span)}),
+          ...(t.stage.talkUntil===undefined?{}:{talkUntil:Math.max(0,t.stage.talkUntil-span)}),
+        }}:{}),
         ...(t.overlay
           ? {
               overlay: {

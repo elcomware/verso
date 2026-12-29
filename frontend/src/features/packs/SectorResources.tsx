@@ -1,3 +1,4 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { lazy, Suspense, useState, useLayoutEffect } from 'react'
 import { canUse, packProject, sampleBrand, type Collection } from '../catalog/guidedProjects'
 import { blankPage, createProject, formats, type Format, type Locale, type Project } from '../projects/model'
@@ -107,7 +108,7 @@ export function SectorResources({item,locale,back,open,write,allowed,plan}:Props
   },[item,kind,lang,format,dark,second,face,withImage])
   const {design,article,cover,error}=ready
   const resourceRule=(key:string)=>key==='pattern'?'pattern.'+item.name:'template.resource.'+item.name+'.'+key
-  const required=[resourceRule(kind),...(document?[kind==='book'?'books':'articles']:['tool.templates','tool.graphics']),
+  const required=[resourceRule(kind),'pack.'+item.name,...(design?.pages??[]).map(p=>'background.'+p.style),...(document?[kind==='book'?'books':'articles']:['tool.templates','tool.graphics']),
     ...(kind==='video'?['video']:[])]
   const denied=required.find(key=>!rights.enabled(key))
   const canOpen = !denied && permitted && (!design || (design.pages.length<=rights.pages &&
@@ -136,7 +137,7 @@ export function SectorResources({item,locale,back,open,write,allowed,plan}:Props
         if(value==='post'||value==='type'){if(!post)tone(initial.dark)}
         else tone(false)
       }}>
-        {choices.map(([key,en,fr])=><option key={key} value={key} data-access={resourceRule(key)}>{t(en,fr)}</option>)}</select></label>
+        {choices.map(([key,en,fr])=><option key={key} value={key}>{t(en,fr)}</option>)}</select></label>
       <label>{t('Language','Langue')}<select value={lang} onChange={e=>setLang(e.target.value as Locale)}>
         <option value="en">English</option><option value="fr">Français</option></select></label>
       {(graphic||kind==='pattern')&&<><label>{t('Canvas size','Taille')}<select data-access="action.packs.canvas_size" disabled={!rights.enabled('control.size')} value={format} onChange={e=>size(e.target.value as Format)}>
@@ -152,14 +153,15 @@ export function SectorResources({item,locale,back,open,write,allowed,plan}:Props
         <option value="a">{t('View 1','Vue 1')}</option><option value="b">{t('View 2','Vue 2')}</option></select></label>}
       {design && kind!=='video' && design.pages.length>1 && <label>{t('Page','Page')}<select value={slide} onChange={e=>go(Number(e.target.value))}>
         {design.pages.map((p,i)=><option key={i} value={i}>{i+1} · {p[lang].title}</option>)}</select></label>}
-      {denied?<button className="sb" data-access={denied} onClick={()=>rights.requireAccess(denied)}>
-        {t('Open a copy','Ouvrir une copie')} · {rights.unlock(denied)}
-      </button>:canOpen?<button className="sb dark" disabled={!design&&!article} onClick={()=>{
-        if(article)write(article)
-        else if(design)open(kind==='video'?campaignVideo(design):design)
-      }}>{t('Open a copy','Ouvrir une copie')}</button>:!allowed&&features.plans?
-      <button className="sb" onClick={plan}>{t('View plan options','Voir les offres')}</button>:
-      <span>{t('Preview only','Aperçu uniquement')}</span>}
+      <PreviewActions access={required} pages={design?.pages.length}>
+        {denied||canOpen||features.plans&&(!allowed||design&&design.pages.length>rights.pages)?
+          <button className="sb dark" disabled={!design&&!article} onClick={()=>{
+            if(!canOpen){plan();return}
+            if(article)write(article)
+            else if(design)open(kind==='video'?campaignVideo(design):design)
+          }}>{t('Open a copy','Ouvrir une copie')}</button>:
+          <span>{t('Preview only','Aperçu uniquement')}</span>}
+      </PreviewActions>
     </div>
   </div>
 }

@@ -65,6 +65,8 @@ export function getSceneAccess(t?:Timing):string[] {
     keys.push(optionKey('motion.scene',t.effect),optionKey('motion.phase',t.phase),optionKey('motion.curve',t.ease))
   }
   if(t.keys.length)keys.push('motion.keyframe')
+  if(t.roll)keys.push('video.roll')
+  if(t.stage)keys.push('video.stage')
   if(t.dissolve)keys.push('video.dissolve')
   if(t.speed!==1)keys.push('video.speed')
   if(t.crop)keys.push('video.crop')

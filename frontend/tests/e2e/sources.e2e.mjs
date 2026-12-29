@@ -203,8 +203,9 @@ try {
 
   await page
     .getByRole('navigation', { name: 'Editor tools' })
-    .getByRole('button', { name: 'Find free images' })
+    .getByRole('button', { name: 'Media', exact: true })
     .click()
+  await page.locator('.sv-gallery').getByRole('button', {name:'Find free images'}).click()
   await box('Openverse').waitFor()
   await box('All available sources').uncheck()
   await box('Art Institute of Chicago').check()
@@ -236,6 +237,8 @@ try {
   await results.nth(2).click()
   const save = page.getByRole('button', { name: 'Save to library' })
   await save.waitFor()
+  await page.locator('.sk-inspect .sv-preview-actions').getByRole('button', {name:'Use image'}).waitFor()
+  assert.equal(await page.locator('.sk-inspect .sv-preview-plan').getAttribute('data-locked'),'false')
   await page.waitForFunction(() => {
     const action = document.querySelector('.sk-inspect button.dark')?.getBoundingClientRect()
     return action && action.top >= 0 && action.bottom <= innerHeight

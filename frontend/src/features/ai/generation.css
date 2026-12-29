@@ -13,6 +13,25 @@
   font:14px/1.4 Inter,sans-serif;
   overflow-wrap:anywhere;
 }
+.ss .ml .gen {
+  --gen-ink:var(--sv-ink);
+  --gen-muted:var(--sv-muted);
+  --gen-bg:var(--sv-panel);
+  --gen-sub:var(--sv-field);
+  --gen-border:var(--sv-line);
+  --gen-active:var(--sv-accent);
+  --gen-tint:var(--sv-soft);
+}
+.ss .ml .gen-panel {gap:11px}
+.ss .ml .gen-panel .gen-preview :is(img,video) {max-height:min(350px,35dvh)}
+.ss .ml .gen-panel button.gen-main {
+  background:var(--sv-accent);
+  border-color:var(--sv-accent);
+  color:var(--sv-panel);
+}
+@container (min-width:741px) {
+  .ss .ml .gen-layout .gen-panel {position:sticky;top:12px}
+}
 .pm-root .pm-bin>.gen {
   --gen-ink:var(--ei);
   --gen-muted:var(--em);

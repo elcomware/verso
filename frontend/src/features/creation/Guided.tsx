@@ -1214,12 +1214,12 @@ type MakeIdea=typeof import('../composition/generate').propose
 
 export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choose:(kind?:Procedure)=>void}) {
   const rights=usePolicy()
-  const {fr,can,enabled}=rights
+  const {fr,can}=rights
   const lang=fr?'fr':'en'
   const [term,set]=useState('')
   const [type,filter]=useState('')
   const [generate,load]=useState<MakeIdea|null|false>(null)
-  const showPacks=features.packs && enabled('packs') && enabled('tool.graphics') && enabled('tool.templates')
+  const showPacks=features.packs
   useEffect(()=>{
     if(!showPacks)return
     let live=true
@@ -1265,12 +1265,12 @@ export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choo
     const {kind,project,pack}=card
     if(!project)return null
     if(!can('projects.write'))return <small>{fr?'Aperçu uniquement':'Preview only'}</small>
-    if(pack && (!canUse(pack,rights.plan,rights.matrix) || project.pages.length>rights.pages))
-      return features.plans?<button type="button" className="sb" data-access={rule(card)} onClick={()=>{close();plan()}}>
-        {fr?'Voir les offres':'View plans'}
-      </button>:<small>{fr?'Aperçu uniquement':'Preview only'}</small>
-    return <button type="button" className="sb dark" data-access={rule(card)} onClick={()=>{
+    return <button type="button" className="sb dark" onClick={()=>{
       if(!rights.requireAccess(rule(card)))return
+      if(pack&&(!canUse(pack,rights.plan,rights.matrix)||project.pages.length>rights.pages)){
+        if(features.plans){close();plan()}
+        return
+      }
       close()
       if(kind==='Guides')open(project)
       else choose(kind)
@@ -1289,7 +1289,7 @@ export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choo
       </button>
     </>}
     clear={()=>{filter('');set('')}}
-    items={matches} access={rule}
+    items={matches} access={item=>item.pack?[rule(item),'tool.graphics','pack.'+item.pack.name]:rule(item)}
     identify={item=>item.id}
     name={item=>item.name}
     summary={item=>item.detail}

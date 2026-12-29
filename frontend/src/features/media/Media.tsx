@@ -31,6 +31,8 @@ import { Generate, type Mode } from '../ai/Generate'
 import { Component } from 'lucide-react'
 import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../../app/Policy'
+import { features } from '../../app/release'
+import { PreviewActions } from '../plans/PreviewActions'
 import { OnlineMediaNotice, Stock } from './Stock'
 import type { WorkProps } from '../workspace/Workspace'
 import { jpegSource } from '../catalog/catalog'
@@ -38,6 +40,7 @@ import { validLayerPhoto } from './raster'
 import { photo } from '../rendering/render'
 import {
   recordChoice,
+  photoAccess,
   included,
   installed,
   offlineBackgrounds,
@@ -82,8 +85,9 @@ export function Media(x: WorkProps) {
   return <Browser key={x.workspace} workspace={x.workspace} x={x} />
 }
 export function MediaPicker({ workspace, ...props }: PickerProps) {
+  const {fr}=usePolicy()
   return (
-    <Dialog title="Choose an image" width={1180} close={props.close}>
+    <Dialog title={fr?'Choisir une image':'Choose an image'} width={1180} close={props.close}>
       <Browser key={workspace} workspace={workspace} picker={props} />
     </Dialog>
   )
@@ -115,6 +119,16 @@ function Browser({
     localSource(a) &&
     (!a.src || broken.includes(a.id) || (a.format && a.source === 'My uploads' && !a.original))
   const fr = x ? x.p.locale === 'fr' : rights.fr
+  const t = (en:string, french:string) => fr ? french : en
+  const tabLabels: Record<Tab, string> = {
+    'On device': 'Sur cet appareil', Photos: 'Photos', 'My uploads': 'Mes imports',
+    Backgrounds: 'Arrière-plans', Collections: 'Collections', Saved: 'Favoris',
+  }
+  const localAccess=(a:Asset,item=ruleFor(a))=>item ? photoAccess(item) : a.source==='Installed pack' ? ['packs'] : []
+  const displayName = (a:Asset) => {
+    const key=ruleFor(a)
+    return fr && key && rights.label(key)!==key ? rights.label(key) : a.name
+  }
   const message = (e: unknown) => imageIssue(e, fr)
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
   const [local, save] = useState<Asset[]>([]),
@@ -183,7 +197,7 @@ function Browser({
         (tab === 'Collections' && current?.items.includes(a.id))) &&
       (kind === 'All media' || a.kind === kind) &&
       (sector === 'All subjects' || a.category === sector) &&
-      matchesSearch(a, query),
+      (matchesSearch(a,query) || (fr && matchesSearch({...a,name:displayName(a)},query))),
   )
   const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
   const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
@@ -263,7 +277,7 @@ function Browser({
     requestAnimationFrame(() => {
       const box = inspector.current
       if (box && (box.parentElement?.offsetWidth ?? 0) <= 830) {
-        box.scrollIntoView({ block: 'end' })
+        box.scrollIntoView({ block: 'start' })
         box.focus({ preventScroll: true })
       }
     })
@@ -408,7 +422,9 @@ function Browser({
     }, true, undefined, libraryPack, libraryItem)
   }
   async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a)) {
-    if (busy || libraryItem&&!rights.requireAccess(libraryItem)) return
+    const access = localAccess(a,libraryItem)
+    const allowed = () => access.every(key=>currentRights.current.requireAccess(key))
+    if (busy || !allowed()) return
     working(true)
     report('')
     try {
@@ -419,7 +435,7 @@ function Browser({
       const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
         ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
       if (!validLayerPhoto(url)) throw Error('Choose a valid image.')
-      if(libraryItem&&!currentRights.current.requireAccess(libraryItem))return
+      if(!allowed())return
       if (picker) {
         recordChoice(workspace, url, a.credit)
         picker.choose(url, a.credit, libraryPack,libraryItem)
@@ -464,8 +480,8 @@ function Browser({
   const card = (a: Asset) => (
     <div className="ml-card" key={a.id}>
       <button
-        className="ml-thumb" data-access={ruleFor(a)}
-        aria-label={'Preview ' + a.name}
+        className="ml-thumb"
+        aria-label={t('Preview ', 'Aperçu de ') + displayName(a)}
         aria-pressed={choice?.id === a.id}
         onClick={() => {
           pick(a.id)
@@ -488,12 +504,12 @@ function Browser({
         )}
       </button>
       <div className="sx">
-        <b>{a.name}</b>
+        <b>{displayName(a)}</b>
         {gap}
         <button
           className="iconbtn"
           title={pref.saved.includes(a.id) ? 'Unsave' : 'Save'}
-          aria-label={'Bookmark ' + a.name}
+          aria-label={t('Bookmark ','Mettre en favori ')+displayName(a)}
           aria-pressed={pref.saved.includes(a.id)}
           onClick={() => bookmark(a)}
         >
@@ -511,30 +527,46 @@ function Browser({
   const onlineOffer = (
     <button className="ml-lookup" onClick={openOnline}>
       <Globe size={16} />
-      <span>Find {query.trim() ? '“' + query.trim() + '”' : 'free images'} online</span>
+      <span>{fr ? 'Rechercher '+(query.trim()?'« '+query.trim()+' »':'des images libres')+' en ligne'
+        : 'Find '+(query.trim()?'“'+query.trim()+'”':'free images')+' online'}</span>
       <ArrowRight size={16} />
     </button>
   )
   const groupButton = (
     <button data-access="action.media.new_collection"
       className="sb ml-new"
-      aria-label="New collection"
-      title="New collection"
+      aria-label={t('New collection','Nouvelle collection')}
+      title={t('New collection','Nouvelle collection')}
       onClick={() => launch('new')}
     >
       <FolderPlus />
-      <span>New collection</span>
+      <span>{t('New collection','Nouvelle collection')}</span>
     </button>
   )
   const uploadButton = (
     <button className="sb dark" disabled={busy} onClick={() => openFiles(files.current)}>
       <Upload />
-      {busy ? 'Preparing…' : 'Upload media'}
+      {busy ? t('Preparing…','Préparation…') : t('Upload media','Importer des médias')}
     </button>
   )
-  const onlineNote = choice?.credit && <small className="ml-credit">Photo credit · {choice.credit}</small>
+  const onlineNote = choice?.credit && <small className="ml-credit">{t('Photo credit','Crédit photo')} · {choice.credit}</small>
+  const useActions = choice && !missing(choice) && (
+    <div className="ml-use">
+      <PreviewActions access={localAccess(choice)} fr={fr}>
+        <button type="button" className="sb dark" disabled={busy} onClick={() => use(choice)}>
+          <ImageIcon />
+          {picker ? t('Choose image','Choisir l’image') : t('Use as background','Utiliser en fond')}
+        </button>
+      </PreviewActions>
+      {!picker && (
+        <button type="button" className="ml-layer" disabled={busy} onClick={() => use(choice, true)}>
+          <Layers3 size={16} />{t('Insert as layer','Insérer en calque')}
+        </button>
+      )}
+    </div>
+  )
   const chosen = choice && (
-    <aside className="ml-selected" tabIndex={-1} ref={inspector} aria-label="Selected image">
+    <aside className="ml-selected" tabIndex={-1} ref={inspector} aria-label={t('Selected image','Image sélectionnée')}>
       <button
         className="ml-back"
         onClick={() => {
@@ -545,22 +577,22 @@ function Browser({
           thumb?.focus({ preventScroll: true })
         }}
       >
-        <ChevronLeft size={15} /> Back to images
+        <ChevronLeft size={15} /> {t('Back to images','Retour aux images')}
       </button>
       <div className="sx">
-        <h3>{choice.name}</h3>
+        <h3>{displayName(choice)}</h3>
         {gap}
         <button
           className="iconbtn"
           disabled={!!missing(choice)}
-          aria-label="Expand image"
+          aria-label={t('Expand image','Agrandir l’image')}
           onClick={() => launch('zoom')}
         >
           <Maximize2 />
         </button>
       </div>
       <small>
-        {choice.category} &nbsp;·&nbsp; {choice.kind}
+        {choice.category} &nbsp;·&nbsp; {choice.kind==='Background'?t('Background','Arrière-plan'):'Photo'}
       </small>
       {missing(choice) ? (
         <div className="ml-missing">
@@ -580,7 +612,7 @@ function Browser({
               <input
                 type="file"
                 hidden
-                aria-label="Choose original file"
+                aria-label={t('Choose original file','Choisir le fichier d’origine')}
                 accept={acceptedImages}
                 ref={replacement}
                 onChange={(e) => {
@@ -598,11 +630,11 @@ function Browser({
           )}
         </div>
       ) : (
-        <button data-access="action.media.inspect_image" className="ml-full" aria-label="Inspect image" onClick={() => launch('zoom')}>
+        <button data-access="action.media.inspect_image" className="ml-full" aria-label={t('Inspect image','Examiner l’image')} onClick={() => launch('zoom')}>
           <img
             key={choice.id}
             src={choice.src}
-            alt={choice.name}
+            alt={displayName(choice)}
             onLoad={(e) =>
               measure({
                 id: choice.id,
@@ -612,12 +644,13 @@ function Browser({
           />
         </button>
       )}
+      {useActions}
       <div className="ml-info">
         <div>
           Collection{gap}
           <button data-access="action.media.change_collections"
             className="ml-link"
-            aria-label="Change collections"
+            aria-label={t('Change collections','Modifier les collections')}
             onClick={() => launch('collection')}
           >
             {pref.collections.find((g) => g.items.includes(choice.id))?.name ?? choice.collection}
@@ -630,7 +663,10 @@ function Browser({
         <div>
           Source{gap}
           <b>
-            {choice.source}
+            {fr ? ({
+              'Included on device':'Sur cet appareil','Online stock':'Banque en ligne','Generated':'Généré',
+              'My uploads':tabLabels['My uploads'],'Installed pack':'Pack installé',
+            })[choice.source] : choice.source}
             {choice.format ? ' · ' + choice.format : ''}
           </b>
         </div>
@@ -677,14 +713,14 @@ function Browser({
       <div className="sx ml-available">
         {!missing(choice) && (
           <>
-            <CircleCheck /> Available offline
+            <CircleCheck /> {t('Available offline','Disponible hors ligne')}
           </>
         )}
         {gap}
         <button data-access="action.media.add_to_collection"
           className="iconbtn"
-          title="Add to collection"
-          aria-label="Add to collection"
+          title={t('Add to collection','Ajouter à la collection')}
+          aria-label={t('Add to collection','Ajouter à la collection')}
           onClick={() => launch('collection')}
         >
           <FolderPlus />
@@ -692,36 +728,24 @@ function Browser({
         {choice.collection === 'My uploads' && (
           <button
             className="iconbtn"
-            title="Delete image"
-            aria-label="Delete image"
+            title={t('Delete image','Supprimer l’image')}
+            aria-label={t('Delete image','Supprimer l’image')}
             onClick={() => launch('delete')}
           >
             <Trash2 />
           </button>
         )}
       </div>
-      {!missing(choice) && (
-        <button className="sb dark" data-access={ruleFor(choice)} disabled={busy} onClick={() => use(choice)}>
-          <ImageIcon />
-          {picker ? 'Choose image' : 'Use as background'}
-        </button>
-      )}
-      {!picker && !missing(choice) && (
-        <button className="sb" data-access={ruleFor(choice)} disabled={busy} onClick={() => use(choice, true)}>
-          <Layers3 />
-          Insert as layer
-        </button>
-      )}
     </aside>
   )
   const titles = {
     details: fr ? 'Détails de l’image' : 'Image details',
-    new: 'New collection',
-    filter: 'Filter media',
-    zoom: choice?.name || 'Preview',
-    collection: 'Add to collections',
-    delete: 'Remove uploaded image?',
-    packs: 'Background packs',
+    new: t('New collection','Nouvelle collection'),
+    filter: t('Filter media','Filtrer les médias'),
+    zoom: choice?displayName(choice):t('Preview','Aperçu'),
+    collection: t('Add to collections','Ajouter aux collections'),
+    delete: t('Remove uploaded image?','Retirer l’image importée ?'),
+    packs: t('Background packs','Packs d’arrière-plans'),
   }
   return (
     <section
@@ -741,7 +765,7 @@ function Browser({
         type="file"
         multiple
         ref={files}
-        aria-label="Upload images"
+        aria-label={t('Upload images','Importer des images')}
         accept={acceptedImages}
         onChange={(e) => {
           void upload(Array.from(e.target.files || []))
@@ -763,7 +787,7 @@ function Browser({
         }}
       />
       <div className="sx ml-top">
-        {!picker && <h1>Media library</h1>}
+        {!picker && <h1>{t('Media library','Médiathèque')}</h1>}
         {gap}
         {!online && !mode && groupButton}
         <button data-access="action.media.take_photo" className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
@@ -772,21 +796,21 @@ function Browser({
         </button>
         {uploadButton}
       </div>
-      <nav className="ml-tabs" aria-label="Media sources">
-        <button data-access="action.media.on_device"
+      <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
+        <button
           aria-current={!online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
         >
-          <HardDrive size={16} /> On device
+          <HardDrive size={16} /> {t('On device',tabLabels['On device'])}
         </button>
-        <button data-access="action.media.photos" aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
+        <button aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
           onClick={() => reset('Photos')}>
           <ImageIcon size={16}/> Photos
         </button>
-        <button data-access="assets.online" className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
+        <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
-        {rights.enabled('ai') && <button data-access="ai" aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
+        {features.ai && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
           <Component size={16}/>{fr?'Générer':'Generate'}
         </button>}
         {tabs.map((name) => (
@@ -795,7 +819,7 @@ function Browser({
             aria-current={!online && !mode && tab === name ? 'page' : undefined}
             onClick={() => reset(name)}
           >
-            {name}
+            {fr?tabLabels[name]:name}
           </button>
         ))}
       </nav>
@@ -809,7 +833,7 @@ function Browser({
           {notice}
         </p>
       )}
-      {rights.enabled('ai') && mode ? (
+      {mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
@@ -825,7 +849,8 @@ function Browser({
           inline
           initialQuery={query}
           onGenerate={rights.enabled('ai') ? generateFrom : undefined}
-          saveOnly={!picker}
+          onUse={picker?undefined:(url,credit,title)=>use(asAsset(url,title||t('Stock photo','Photo en ligne'),credit),true)}
+          onIncluded={(url,name,key)=>useLibraryPhoto(url,name,undefined,key)}
           onPick={stockPhoto}
           close={() => setOnline(false)}
           onOffline={() => reset('On device')}
@@ -833,7 +858,7 @@ function Browser({
       </>
       ) : tab === 'Photos' ? (
         <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>
-          <PhotoLibrary choose={useLibraryPhoto}/>
+          <PhotoLibrary access="action.media.photos" choose={useLibraryPhoto}/>
         </Suspense>
       ) : (
         <div className="ml-grid">
@@ -843,7 +868,7 @@ function Browser({
                 <Search />
                 <input
                   type="search"
-                  aria-label="Search media"
+                  aria-label={t('Search media','Rechercher des médias')}
                   placeholder={fr ? 'Nom, mots-clés, source ou droits' : 'Name, tags, source or rights'}
                   value={query}
                   onChange={(e) => {
@@ -855,16 +880,16 @@ function Browser({
               {tab !== 'Backgrounds' && (
                 <label>
                   <select data-access="action.media.media_type"
-                    aria-label="Media type"
+                    aria-label={t('Media type','Type de média')}
                     value={kind}
                     onChange={(e) => {
                       type(e.target.value)
                       change(0)
                     }}
                   >
-                    <option>All media</option>
+                    <option value="All media">{t('All media','Tous les médias')}</option>
                     <option>Photo</option>
-                    <option>Background</option>
+                    <option value="Background">{t('Background','Arrière-plan')}</option>
                   </select>
                   <ChevronDown />
                 </label>
@@ -875,7 +900,7 @@ function Browser({
                 onClick={() => launch('filter')}
               >
                 <SlidersHorizontal />
-                Filters
+                {t('Filters','Filtres')}
               </button>
             </div>
             {query.trim() && images.length > 0 ? onlineOffer : null}
@@ -897,17 +922,17 @@ function Browser({
                 </select>
                 {gap}
                 <button data-access="action.media.browse_media" className="ml-link" onClick={() => reset('On device')}>
-                  Browse media <ArrowRight />
+                  {t('Browse media','Parcourir les médias')} <ArrowRight />
                 </button>
               </div>
             )}
             {rights.enabled('packs') && tab === 'Backgrounds' && x && (
               <div className="sx ml-groups">
-                <h3>Backgrounds</h3>
+                <h3>{t('Backgrounds',tabLabels.Backgrounds)}</h3>
                 {gap}
                 <button data-access="action.media.manage_packs" className="sb small" onClick={() => launch('packs')}>
                   <Layers3 />
-                  Manage packs
+                  {t('Manage packs','Gérer les packs')}
                 </button>
               </div>
             )}
@@ -917,28 +942,28 @@ function Browser({
               <div className="ml-empty">
                 <h3>
                   {query.trim()
-                    ? 'No matching images in this view.'
+                    ? t('No matching images in this view.','Aucune image correspondante.')
                     : tab === 'Saved' && !pref.saved.length
-                      ? 'Bookmark images to find them here.'
+                      ? t('Bookmark images to find them here.','Ajoutez des images aux favoris pour les retrouver ici.')
                       : tab === 'Collections'
-                        ? 'Select an image to add to a collection.'
+                        ? t('Select an image to add to a collection.','Sélectionnez une image à ajouter à une collection.')
                         : tab === 'My uploads'
-                          ? 'Upload a JPEG, PNG, WebP or static SVG image.'
-                          : 'No images match these filters.'}
+                          ? t('Upload a JPEG, PNG, WebP or static SVG image.','Importez une image JPEG, PNG, WebP ou SVG statique.')
+                          : t('No images match these filters.','Aucune image ne correspond à ces filtres.')}
                 </h3>
                 {onlineOffer}
                 <button data-access="action.media.explore_all_images" className="sb" onClick={() => reset('On device')}>
-                  Explore all images
+                  {t('Explore all images','Parcourir toutes les images')}
                 </button>
               </div>
             )}
             {split && (
               <>
                 <div className="sx ml-bg-title">
-                  <h2>Backgrounds</h2>
+                  <h2>{t('Backgrounds',tabLabels.Backgrounds)}</h2>
                   {gap}
                   <button data-access="action.media.browse_all" className="ml-link" onClick={() => reset('Backgrounds')}>
-                    Browse all <ArrowRight />
+                    {t('Browse all','Tout parcourir')} <ArrowRight />
                   </button>
                 </div>
                 <div className="ml-cards ml-bgs">{backgrounds.slice(0, 4).map(card)}</div>
@@ -952,7 +977,7 @@ function Browser({
                 {gap}
                 <button
                   className="iconbtn"
-                  aria-label="Previous images"
+                  aria-label={t('Previous images','Images précédentes')}
                   disabled={n === 0}
                   onClick={() => change(n - 1)}
                 >
@@ -963,7 +988,7 @@ function Browser({
                 </small>
                 <button
                   className="iconbtn"
-                  aria-label="Next images"
+                  aria-label={t('Next images','Images suivantes')}
                   disabled={n === pages - 1}
                   onClick={() => change(n + 1)}
                 >
@@ -1047,7 +1072,7 @@ function Browser({
                 }}
               >
                 <label>
-                  Collection name
+                  {t('Collection name','Nom de la collection')}
                   <input data-access="action.media.collection_name"
                     autoFocus
                     value={label}
@@ -1055,16 +1080,16 @@ function Browser({
                     onChange={(e) => rename(e.target.value)}
                   />
                 </label>
-                {choice && <small>The selected image “{choice.name}” will be included.</small>}
+                {choice && <small>{fr?'L’image « '+displayName(choice)+' » sera incluse.':'The selected image “'+choice.name+'” will be included.'}</small>}
                 <button data-access="action.media.create_collection" type="submit" className="sb dark" disabled={!label.trim()}>
-                  Create collection
+                  {t('Create collection','Créer une collection')}
                 </button>
               </form>
             )}
             {modal === 'filter' && (
               <>
                 <label>
-                  Subject
+                  {t('Subject','Sujet')}
                   <select data-access="action.media.subject"
                     value={sector}
                     onChange={(e) => {
@@ -1079,22 +1104,20 @@ function Browser({
                 </label>
                 <div className="sx">
                   <button className="sb" onClick={() => reset(tab)}>
-                    Clear filters
+                    {t('Clear filters','Effacer les filtres')}
                   </button>
                   {gap}
                   <button data-access="action.media.show" className="sb dark" onClick={() => launch(null)}>
-                    Show {matches.length} results
+                    {fr?'Afficher '+matches.length+' résultats':'Show '+matches.length+' results'}
                   </button>
                 </div>
               </>
             )}
             {modal === 'zoom' && choice && (
               <>
-                <img className="ml-zoom" alt={choice.name} src={choice.src} />
+                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} />
                 {onlineNote}
-                <button className="sb dark" data-access={ruleFor(choice)} disabled={busy} onClick={() => use(choice)}>
-                  {picker ? 'Choose image' : 'Use as background'}
-                </button>
+                {useActions}
               </>
             )}
             {modal === 'collection' && choice && (
@@ -1111,23 +1134,23 @@ function Browser({
                 ))}
                 {groupButton}
                 <button className="sb dark" onClick={() => launch(null)}>
-                  Done
+                  {t('Done','Terminé')}
                 </button>
               </>
             )}
             {modal === 'delete' && (
               <>
                 <p>
-                  Remove “{choice?.name}” from this library and its collections? Saved designs retain the
-                  embedded image.
+                  {fr ? 'Retirer « '+choice?.name+' » de cette bibliothèque et de ses collections ? Les créations enregistrées conservent leur copie.'
+                    : 'Remove “'+choice?.name+'” from this library and its collections? Saved designs retain the embedded image.'}
                 </p>
                 <div className="sx">
                   <button className="sb" onClick={() => launch(null)}>
-                    Cancel
+                    {t('Cancel','Annuler')}
                   </button>
                   {gap}
                   <button className="sb dark" disabled={busy} onClick={remove}>
-                    Remove image
+                    {t('Remove image','Supprimer l’image')}
                   </button>
                 </div>
               </>

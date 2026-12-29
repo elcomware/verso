@@ -15,9 +15,9 @@ import { desktop, openDesktopURL, studioFetch } from '../../adapters/platform'
 import { Dialog } from '../../ui/UI'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { plans } from '../plans/plans'
+import { PreviewActions } from '../plans/PreviewActions'
 import { stock } from '../catalog/Art'
-import { included } from './mediaStore'
+import { included, photoAccess } from './mediaStore'
 import { jpegSource } from '../catalog/catalog'
 import './stock.css'
 
@@ -62,7 +62,8 @@ type Props = {
   initialQuery?: string
   initialSource?: string
   inline?: boolean
-  saveOnly?: boolean
+  onUse?: Props['onPick']
+  onIncluded?: (url:string,name:string,key:string)=>void|Promise<void>
   onOffline?: () => void
   onGenerate?: (query:string) => void
 }
@@ -152,8 +153,9 @@ export function Reference({ href, children }: { href: string; children: ReactNod
 // Check access before mounting a provider picker. Policy changes while a
 // search is open must also hide the old results and stop new requests.
 export function OnlineMediaNotice({ close, onOffline, inline }: Pick<Props, 'close' | 'onOffline' | 'inline'>) {
-  const { fr, base } = usePolicy()
-  const available = features.plans && plans.filter((tier) => base?.[tier.toLowerCase()]?.['assets.online'] === 1).join(', ')
+  const rights = usePolicy()
+  const { fr } = rights
+  const available = features.plans && rights.eligible('assets.online').join(', ')
   const title = fr ? 'Recherche de médias en ligne' : 'Online media search'
   const body = (
     <div className="sk-plan" lang={fr ? 'fr' : 'en'}>
@@ -163,6 +165,11 @@ export function OnlineMediaNotice({ close, onOffline, inline }: Pick<Props, 'clo
             : 'Online search is included with ' + available + '.'
           : fr ? 'La recherche en ligne est indisponible.' : 'Online search is unavailable.'}
       </p>
+      {available && <PreviewActions access="assets.online" fr={fr}>
+        <button type="button" className="sb dark" onClick={()=>rights.requireAccess('assets.online')}>
+          {fr ? 'Rechercher en ligne' : 'Search online'}
+        </button>
+      </PreviewActions>}
       {onOffline
         ? <button type="button" className="sb" onClick={onOffline}>
             <HardDrive size={16} /> {fr ? 'Parcourir cet appareil' : 'Browse this device'}
@@ -186,11 +193,15 @@ function ImageSearch({
   initialQuery = '',
   initialSource = 'all',
   inline = false,
-  saveOnly = false,
+  onUse,
+  onIncluded,
   onOffline,
   onGenerate,
 }: Props) {
   const rights=usePolicy()
+  const { fr }=rights
+  const t=(en:string,french:string)=>fr?french:en
+  const [fallback,selectFallback]=useState('')
   const current=useRef(rights)
   current.current=rights
   const [sources, setSources] = useState<Source[]>([])
@@ -360,8 +371,8 @@ function ImageSearch({
       if (!abort.signal.aborted) setBusy('')
     }
   }
-  async function useImage() {
-    if (!selected || busy) return
+  async function useImage(accept:Props['onPick']) {
+    if (!selected || busy || !rights.requireAccess('assets.online')) return
     const abort = new AbortController()
     controller.current = abort
     setError('')
@@ -376,7 +387,8 @@ function ImageSearch({
       if (abort.signal.aborted) return
       if (data.id !== selected.id || !data.dataUrl.startsWith('data:image/jpeg;base64,'))
         throw Error('This photo could not be imported.')
-      await onPick(data.dataUrl, data.attribution, data.title || selected.title, selected)
+      if(!current.current.requireAccess('assets.online'))return
+      await accept(data.dataUrl, data.attribution, data.title || selected.title, selected)
       if (!inline && !abort.signal.aborted) close()
     } catch (e) {
       if (!abort.signal.aborted) setError((e as Error).message)
@@ -385,12 +397,14 @@ function ImageSearch({
     }
   }
   async function useIncluded(src: string, name: string, key:string) {
-    if (busy||!rights.requireAccess(key)) return
+    const allowed=()=>photoAccess(key).every(id=>current.current.requireAccess(id))
+    if (busy||!allowed()) return
     setBusy('import')
     try {
       const url=await jpegSource(src)
-      if(!current.current.requireAccess(key))return
-      await onPick(url, '', name)
+      if(!allowed())return
+      if(onIncluded)await onIncluded(url,name,key)
+      else await onPick(url, '', name)
       if (!inline) close()
     } catch {
       setError('Could not add this photo. Choose a different image.')
@@ -434,6 +448,29 @@ function ImageSearch({
   const suggestions = noPreviews
     ? [...included].sort((a, b) => score(b) - score(a)).slice(0, 3)
     : []
+  const suggestion = suggestions.find(photo=>photo.id===fallback)??suggestions[0]
+  function showPreview(){
+    inspect(true)
+    requestAnimationFrame(() => {
+      const box = inspector.current
+      if (box && (box.parentElement?.offsetWidth ?? 0) <= 665) {
+        box.scrollIntoView({ block: 'start' })
+        box.focus({ preventScroll: true })
+      }
+    })
+  }
+  const back = (
+    <button type="button" className="sk-back" onClick={() => {
+      inspect(false)
+      const card = top.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      requestAnimationFrame(() => {
+        card?.scrollIntoView({ block: 'center' })
+        card?.focus({ preventScroll: true })
+      })
+    }}>
+      <ChevronLeft size={15} /> {t('Back to results','Retour aux résultats')}
+    </button>
+  )
   const readyLabel = loading
     ? 'Getting image sources…'
     : !available.length
@@ -603,18 +640,31 @@ function ImageSearch({
           </button>
         </div>
       )}
-      {noPreviews && (
-        <section className="sk-included" aria-label="Photos included on this device">
-          <h3>Included on this device</h3>
-          <small>Choose a built-in photo to keep working offline.</small>
-          <div className="sk-ideas">
-            {suggestions.map((photo) => (
-              <button key={photo.id} data-access={'photo.studio-'+photo.id} disabled={!!busy} type="button"
-                aria-label={(saveOnly ? 'Save ' : 'Use ') + photo.name}
-                onClick={() => useIncluded(photo.src, photo.name,'photo.studio-'+photo.id)}>
-                <img src={photo.src} alt="" /><strong>{photo.name}</strong>
-              </button>
-            ))}
+      {suggestion && (
+        <section className="sk-included">
+          <h3>{t('Included on this device','Inclus sur cet appareil')}</h3>
+          <small>{t('Choose a built-in photo to keep working offline.','Choisissez une photo intégrée pour continuer hors ligne.')}</small>
+          <div className="sk-body" data-detail={detail}>
+            <div className="sk-grid" ref={top} role="group" aria-label={t('Photos included on this device','Photos incluses sur cet appareil')}>
+              {suggestions.map((photo) => (
+                <button key={photo.id} disabled={!!busy} type="button" aria-pressed={photo===suggestion}
+                  onClick={()=>{selectFallback(photo.id);showPreview()}}>
+                  <img src={photo.src} alt="" /><strong>{photo.name}</strong>
+                </button>
+              ))}
+            </div>
+            <div className="sk-inspect" ref={inspector} role="region" tabIndex={-1} aria-label={t('Selected image','Image sélectionnée')}>
+              {back}
+              <img src={suggestion.src} alt={suggestion.name}/>
+              <strong>{suggestion.name}</strong>
+              <small>{suggestion.collection} · {suggestion.category}</small>
+              <PreviewActions access={photoAccess('photo.studio-'+suggestion.id)} fr={fr}>
+                <button type="button" className="sb dark" disabled={!!busy}
+                  onClick={()=>useIncluded(suggestion.src,suggestion.name,'photo.studio-'+suggestion.id)}>
+                  {t('Use image','Utiliser l’image')}
+                </button>
+              </PreviewActions>
+            </div>
           </div>
         </section>
       )}
@@ -647,14 +697,7 @@ function ImageSearch({
                     disabled={!!busy}
                     onClick={() => {
                       setSelected(item)
-                      inspect(true)
-                      requestAnimationFrame(() => {
-                        const box = inspector.current
-                        if (box && (box.parentElement?.offsetWidth ?? 0) <= 665) {
-                          box.scrollIntoView({ block: 'nearest' })
-                          box.focus({ preventScroll: true })
-                        }
-                      })
+                      showPreview()
                       setCopied(false)
                       setError('')
                     }}
@@ -663,7 +706,7 @@ function ImageSearch({
                     <div className="sk-origin">
                       <b>{byline(item)}</b>
                       <small>
-                        {item.author || 'Creator unknown'} · {item.license}
+                        {item.author || t('Creator unknown','Auteur inconnu')} · {item.license}
                       </small>
                     </div>
                     {selected?.id === item.id && (
@@ -684,41 +727,28 @@ function ImageSearch({
                 className="sk-inspect"
                 ref={inspector}
                 tabIndex={-1}
-                aria-label="Selected image"
+                aria-label={t('Selected image','Image sélectionnée')}
                 role="region"
               >
-                <button
-                  className="sk-back"
-                  onClick={() => {
-                    inspect(false)
-                    const current =
-                      top.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-                    requestAnimationFrame(() => {
-                      current?.scrollIntoView({ block: 'center' })
-                      current?.focus({ preventScroll: true })
-                    })
-                  }}
-                >
-                  <ChevronLeft size={15} /> Back to results
-                </button>
+                {back}
                 <img src={selected.thumbnail} alt={selected.title} />
                 <strong>{selected.title}</strong>
                 <div>
                   <Reference href={selected.sourceUrl}>{byline(selected)}</Reference>
                 </div>
-                <div>{selected.author || 'Creator unknown'}</div>
+                <div>{selected.author || t('Creator unknown','Auteur inconnu')}</div>
                 <div>
                   <Reference href={selected.licenseUrl}>{selected.license}</Reference> · {selected.width}{' '}
                   × {selected.height} px
                 </div>
                 <div className="sk-copy">
-                  Photo credit{' '}
-                  <button aria-label="Copy attribution" className="iconbtn" onClick={copy}>
+                  {t('Photo credit','Crédit photo')}
+                  <button aria-label={t('Copy attribution','Copier le crédit')} className="iconbtn" onClick={copy}>
                     {copied ? <Check size={14} /> : <Copy size={14} />}
                   </button>
                 </div>
                 <textarea data-access="action.media.photo_credit"
-                  aria-label="Photo credit"
+                  aria-label={t('Photo credit','Crédit photo')}
                   readOnly
                   rows={2}
                   ref={credit}
@@ -726,14 +756,17 @@ function ImageSearch({
                 />
                 <small>
                   {selected.source === 'pixabay'
-                    ? 'Use in a new creative design. Do not distribute the photo alone. Check brand and model permissions.'
-                    : 'Verify the rights at the source. Include required credit and state any changes when posting.'}
+                    ? t('Use in a new creative design. Do not distribute the photo alone. Check brand and model permissions.', 'Utilisez la photo dans une création. Ne la distribuez pas seule. Vérifiez les autorisations des marques et des modèles.')
+                    : t('Verify the rights at the source. Include required credit and state any changes when posting.', 'Vérifiez les droits à la source. Citez l’auteur et indiquez toute modification à la publication.')}
                 </small>
-                <button className="sb dark" disabled={!!busy} onClick={useImage}>
-                  <Download size={15} />
-                  {busy === 'import' ? 'Importing…' : saveOnly ? 'Save to library' : 'Use image'}
-                </button>
-                {saveOnly && <small>Find the image and its credit in My uploads.</small>}
+                <PreviewActions access="assets.online" fr={fr}>
+                  <button type="button" className="sb dark" disabled={!!busy} onClick={()=>useImage(onUse??onPick)}>
+                    {busy==='import'?t('Importing…','Importation…'):t('Use image','Utiliser l’image')}
+                  </button>
+                </PreviewActions>
+                {onUse && <button type="button" className="sb" disabled={!!busy} onClick={()=>useImage(onPick)}>
+                  <Download size={15} />{t('Save to library','Enregistrer dans la bibliothèque')}
+                </button>}
               </div>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { usePolicy } from '../../app/Policy'
+import { PreviewActions } from '../plans/PreviewActions'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
@@ -22,7 +23,16 @@ type Props={
   saveImage?:(item:Creation)=>Promise<void>
 }
 export function Generate(props: Props) {
-  return usePolicy().enabled('ai') ? <CreationStudio {...props} /> : null
+  const rights=usePolicy(),{fr}=props
+  if(rights.enabled('ai'))return <CreationStudio {...props} />
+  // A restricted provider must never be contacted just to show its plan.
+  if(props.scope==='motion')return null
+  return <div className="sk-plan">
+    <p role="status">{fr?'Générez des médias avec les outils de Verso ou votre propre fournisseur.':'Generate media with Verso tools or your own provider.'}</p>
+    <PreviewActions access="ai" fr={fr}>
+      <button type="button" className="sb dark" onClick={()=>rights.requireAccess('ai')}>{fr?'Générer':'Generate'}</button>
+    </PreviewActions>
+  </div>
 }
 
 function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveImage}:Props){
@@ -78,6 +88,16 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode])
   const chooseKind=(next:Kind)=>{
     choose('');type(next);parent('');pick('');report('');number(1)
+  }
+  function preview(c:Creation){
+    pick(c.id)
+    requestAnimationFrame(()=>{
+      const box=view.current?.querySelector<HTMLElement>('.gen-result')
+      if(box&&(view.current?.offsetWidth??0)<=740){
+        box.scrollIntoView({block:'start'})
+        box.focus({preventScroll:true})
+      }
+    })
   }
   function reuse(c:Creation){
     chooseKind(c.engine.kind)
@@ -242,12 +262,12 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         </>:<div className="gen-help">{t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
       </div>:<div className="gen-controls">
         <div className="gen-title"><strong>{t('History','Historique')}</strong><small>{shown.length} / 40</small></div>
-        {shown.map(c=><button key={c.id} disabled={!!busy} className="gen-history" aria-pressed={c.id===item?.id} onClick={()=>pick(c.id)}>
+        {shown.map(c=><button key={c.id} disabled={!!busy} className="gen-history" aria-pressed={c.id===item?.id} onClick={()=>preview(c)}>
           <span className="gen-thumb"><PreviewFile item={c} compact/></span>
           <span>{labelFor(c,fr)}<small>{names[c.engine.kind]} · {new Date(c.created).toLocaleDateString(fr?'fr':'en')} · {(c.file.size/1048576).toFixed(2)} MB</small></span>
         </button>)}
       </div>}
-      <div className="gen-panel gen-result">
+      <div className="gen-panel gen-result" tabIndex={-1} role="region" aria-label={t('Selected result','Résultat sélectionné')}>
         <div className="gen-title"><h3>{t('Your results','Vos résultats')}</h3><span className="gen-status"><HardDrive/>{t('On device','Sur cet appareil')}</span></div>
         {item?<>
           <div className="gen-preview"><PreviewFile item={item}/></div>
@@ -257,14 +277,17 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           {mode==='generate'&&shown.length>1&&<div className="gen-group">
             {shown.slice(0,4).map((c,j)=><button key={c.id} aria-label={t('Result ','Résultat ')+(j+1)} disabled={!!busy} aria-pressed={c.id===item.id} className="gen-thumb" onClick={()=>pick(c.id)}><PreviewFile item={c} compact/></button>)}
           </div>}
+          <small>{item.engine.provider} · {item.engine.format} · {(item.file.size/1048576).toFixed(2)} {fr?'Mo':'MB'}</small>
           <small>{item.credit||item.engine.licence}</small>
           <label className="gen-check"><input type="checkbox" checked={ready} disabled={!!busy} onChange={e=>review(e.target.checked)}/>{t('I checked the rights and required credits for this use.','J’ai vérifié les droits et mentions exigés pour cet usage.')}</label>
+          <PreviewActions fr={fr} access={item.engine.kind==='image'?'ai':['ai',item.engine.kind==='video'?'video':'video.audio']}>
+            <button className="gen-main" disabled={!ready||!!busy} onClick={()=>act(()=>insert(item,false))}><Plus/>{target}</button>
+          </PreviewActions>
           <div className="gen-actions">
             {item.engine.provider!=='Wikimedia Commons'&&<button data-access="action.ai.refine" disabled={!!busy} onClick={()=>reuse(item)}>{t('Refine','Ajuster')}</button>}
             {mode==='history'&&<button disabled={!!busy} onClick={()=>remove(item.id)}><Trash2/>{t('Remove','Retirer')}</button>}
             {item.engine.kind==='image'&&saveImage&&<button disabled={!ready||!!busy} onClick={()=>act(()=>saveImage(item))}>{t('Save to library','Ajouter à la bibliothèque')}</button>}
             {scope==='home'&&item.engine.kind==='image'&&<button data-access="action.ai.as_layer" disabled={!ready||!!busy} onClick={()=>act(()=>insert(item,true))}><Layers/>{t('As layer','En calque')}</button>}
-            <button className="gen-main" disabled={!ready||!!busy} onClick={()=>act(()=>insert(item,false))}><Plus/>{target}</button>
           </div>
           {removing===item.id&&<div className="gen-help">
             {t('Delete this local result and its prompt? Saved projects are unaffected.','Supprimer ce résultat local et sa consigne ? Les projets restent intacts.')}

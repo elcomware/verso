@@ -1,6 +1,6 @@
 import { localNamespace, studioFetch } from '../../adapters/platform'
 import type { Project } from '../projects/model'
-import { readMix, slots, type Slot } from '../video/audioMix'
+import { maxAudioBytes, maxAudioSeconds, readMix, slots, type Slot } from '../video/audioMix'
 import {
   accountMixState, acknowledgeAccountMix, installAccountMix, readAccountControls,
   readAccountMix, requireApproval, type AccountTrack,
@@ -39,8 +39,8 @@ async function manifest(id:string, update?:{version:string;tracks:RemoteTrack[]}
     m.tracks.length>slots.length||new Set(m.tracks.map(t=>t.slot)).size!==m.tracks.length)throw Error(interrupted)
   for(const track of m.tracks){
     localSlot(track.slot)
-    readMix(track,600)
-    if(!Number.isInteger(track.size)||track.size<=0||track.size>50*1024*1024||
+    readMix(track,maxAudioSeconds)
+    if(!Number.isInteger(track.size)||track.size<=0||track.size>maxAudioBytes||
       !/^[0-9a-f]{64}$/.test(track.hash)||!track.mime.startsWith('audio/'))throw Error(interrupted)
   }
   return m
@@ -126,7 +126,7 @@ async function install(id:string,scope:string,remote:Manifest,generation:number,
     }else{
       file=await receive(sourcePath(id,meta.slot),{...meta,next:Math.ceil(meta.size/chunk)},report,check)
     }
-    tracks.push({slot,file,mix:readMix(meta,600)})
+    tracks.push({slot,file,mix:readMix(meta,maxAudioSeconds)})
     report('100%')
   }
   check()
@@ -159,7 +159,7 @@ async function pushSettings(id:string,scope:string) {
   if((await accountMixState(id)).generation!==local.generation)return
   // A lost acknowledgement is harmless. A different remote edit needs review.
   if(remote.version!==local.version){
-    if(remote.tracks.some((t,i)=>JSON.stringify(readMix(t,600))!==JSON.stringify(readMix(tracks[i],600))))throw Error(conflict)
+    if(remote.tracks.some((t,i)=>JSON.stringify(readMix(t,maxAudioSeconds))!==JSON.stringify(readMix(tracks[i],maxAudioSeconds))))throw Error(conflict)
     // Compare originals too before accepting a newer account version.
     const here=await readAccountMix(id)
     for(const t of remote.tracks){

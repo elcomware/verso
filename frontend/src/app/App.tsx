@@ -273,7 +273,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
   function allowedView(target:View):View {
     if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
     if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
-    if (target === 'packs' && !rights.enabled('packs')) return 'home'
+    if (target === 'packs' && !features.packs) return 'home'
     if(routeKey(target)&&!rights.enabled(routeKey(target)))return target==='write'||target==='publish'?'canvas':'home'
     return target
   }
@@ -396,8 +396,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
       const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
       if(key&&!rights.requireAccess(key))return
     }
-    if(wizard && doc.pages.length>rights.pages)throw Error(rights.fr?'Trop de pages pour cette offre.':'This format exceeds the current page limit.')
-    if(!doc.revision && doc.pages.length>rights.pages && rights.matrix) return plan('Page limit · '+rights.pages)
+    const projectLimit=rights.projectLimit(doc)
+    if(wizard && doc.pages.length>projectLimit)throw Error(rights.fr?'Trop de pages pour cette offre.':'This format exceeds the current page limit.')
+    if(!doc.revision && doc.pages.length>projectLimit && rights.matrix) return plan('Page limit · '+projectLimit)
     try {
       await save()
       // The same project can be reopened from Home without a document reload.
@@ -832,7 +833,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     selectTool(t)
   }
   const openPro = (doc: Project) =>
-    void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
+    void switchTo(doc, doc.videoProject || doc.contentType==='video' || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const windows = desktop ? (
     <WindowControls fr={accountLanguage === 'fr'} host={desktopWindow} save={save} busy={!!busy} warn={notify} />
   ) : null
@@ -868,7 +869,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
         if (!archive && file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
         const backup = archive ? await (await import('../features/projects/portable')).openBackup(file) : undefined
         const copy = backup?.project ?? importProject(await file.text())
-        if (rights.matrix && copy.pages.length > rights.pages) return plan('Page limit · '+rights.pages)
+        if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))
         // Decode each distinct embedded image before saving or leaving the current design.
         const sources = new Set(
           copy.pages.flatMap((page) => [

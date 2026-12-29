@@ -18,7 +18,7 @@ test('SRT, VTT and portable data retain milliseconds, line breaks and accented t
   assert.ok(validTrack(track))
   for (const bad of [
     { start: 1487 },
-    { end: 320000 },
+    { end: 1200001 },
     { text: ' ' },
     { text: 'A\n\nB' },
     { text: 'x'.repeat(241) },

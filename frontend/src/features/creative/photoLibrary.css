@@ -1,0 +1,75 @@
+.creative-view.creative-photos {container:photos / inline-size}
+.ss .ml:not(.ml-picker) .creative-photos {
+  max-height:none;
+  overflow:visible;
+  padding-block:0;
+}
+.ss .ml .creative-photos .creative-tools label {
+  background:var(--sv-field);
+  border-color:var(--sv-line);
+}
+.ss .ml .creative-photos .creative-tools label input[type=search] {
+  border:0;
+  background:transparent;
+  padding:0;
+  height:auto;
+}
+.ss .ml .creative-photos .creative-tools label:focus-within {
+  outline:2px solid var(--sv-accent);
+  outline-offset:1px;
+}
+.ss .ml .creative-photos .creative-tools label input:focus {outline:none}
+.ss .ml .creative-photos .creative-tools select {min-width:0}
+.photo-library {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(280px,32%,380px);
+  gap:24px;
+  align-items:start;
+}
+.ss .photo-library button.creative-tile[aria-pressed=true] {
+  border-color:var(--sv-accent);
+  box-shadow:0 0 0 1px var(--sv-accent);
+  background:var(--sv-soft);
+}
+.photo-inspector {
+  position:sticky;
+  top:12px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  min-width:0;
+  border-radius:12px;
+  border:1px solid var(--sv-line);
+  background:var(--sv-field);
+  padding:16px;
+  overflow-wrap:anywhere;
+}
+.photo-inspector h3 {margin:0;font:700 19px/1.25 DM,sans-serif}
+.photo-inspector small {color:var(--sv-muted);line-height:1.4}
+.photo-inspector img {
+  width:100%;
+  height:clamp(136px,32dvh,336px);
+  object-fit:contain;
+  margin:6px 0;
+  border-radius:7px;
+  background:var(--sv-panel);
+}
+.ss .photo-inspector button.photo-back {display:none}
+@container photos (max-width:700px) {
+  .photo-library {grid-template-columns:minmax(0,1fr)}
+  .ss .ml .creative-photos .creative-tools label {flex-basis:100%}
+  .ss .ml .creative-photos .creative-tools select {flex:1}
+  .photo-library[data-detail=false] .photo-inspector,
+  .photo-library[data-detail=true] .creative-grid {display:none}
+  .ss .photo-inspector button.photo-back {
+    display:inline-flex;
+    justify-self:start;
+    gap:6px;
+    align-items:center;
+    min-height:36px;
+    font:600 13px DM,sans-serif;
+    color:var(--sv-accent);
+  }
+  .ss .photo-library .creative-grid {grid-template-columns:repeat(auto-fill,minmax(min(135px,100%),1fr))}
+  .photo-inspector {position:static;padding:12px}
+}

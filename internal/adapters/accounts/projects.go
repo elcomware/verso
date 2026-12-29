@@ -100,7 +100,11 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		}
 		capacity = rules["projects"]
 		// Downgrades never truncate an existing document. Only block new growth.
-		if len(p.Pages) > rules["pages"] {
+		limit := rules["pages"]
+		if p.IsVideo() && rules.Enabled("video") {
+			limit = rules["video.scenes"]
+		}
+		if len(p.Pages) > limit {
 			if expected == 0 {
 				fail(403, "project_pages")
 				return

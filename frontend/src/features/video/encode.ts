@@ -1,3 +1,5 @@
+import { maxVideoScenes, maxVideoSeconds } from '../plans/plans'
+import { mp4Parts } from './mp4Parts'
 import { alternatives, avcMetadata, probeH264 } from './h264.ts'
 import type { Mix, Slot } from './audioMix'
 import type { PaintMark } from '../export/watermark'
@@ -55,6 +57,10 @@ async function videoPlan(p: Project, signal?: AbortSignal) {
   const text = messages[p.locale]
   const [width, height] = formatInfo(p.format)
   const clock = frameClock(p.pages)
+  if (clock.duration > maxVideoSeconds || p.pages.length > maxVideoScenes)
+    throw Error(p.locale === 'fr'
+      ? 'Une vidéo peut contenir jusqu’à 150 scènes et durer 20 minutes.'
+      : 'A video can contain up to 150 scenes and run for 20 minutes.')
   const rate = Math.max(...clock.cuts.map((cut) => cut.fps))
   const constant = clock.cuts.every((cut, i) =>
     cut.fps === rate && Math.abs(cut.count - p.pages[i].duration * rate) < 1e-8,
@@ -97,7 +103,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
   const text = messages[p.locale]
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
     const { renderer, retrieve } = await import('./motion')
-    const motion = renderer()
+    const motion = renderer(true)
     try {
       const canvas = document.createElement('canvas')
       for (const [i, page] of p.pages.entries()) {
@@ -135,14 +141,20 @@ export async function video(p: Project, progress: (t: string) => void, filename:
       throw error
     }
   }
-  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
-  const target = new ArrayBufferTarget()
+  const { Muxer, StreamTarget } = await import('mp4-muxer')
+  const file = mp4Parts()
+  const target = new StreamTarget(file.output)
   const mux = new Muxer({
     target,
     ...(audio ? { audio: audio.audio } : {}),
     // Variable-rate cuts need a finer timescale than a single nominal fps.
     video: { codec: 'avc', width, height, ...(constant ? { frameRate: rate } : {}) },
-    fastStart: 'in-memory',
+    // Standard MP4 with a reserved front index. Allow 10 ms audio packets
+    // and codec priming, well above the usual AAC / Opus packet counts.
+    fastStart: {
+      expectedVideoChunks: clock.frames,
+      ...(audio ? { expectedAudioChunks: Math.ceil(clock.duration * 100) + 32 } : {}),
+    },
   })
   // Verify every frame reached the muxer before reporting a successful save.
   let received = 0, failed = false
@@ -169,6 +181,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
         audio,
         clock.duration,
         mux,
+        signal,
       )
     }
     signal?.throwIfAborted()
@@ -190,7 +203,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     signal?.throwIfAborted()
     if (failed || received !== clock.frames) throw Error(text.incomplete)
     mux.finalize()
-    return new Blob([target.buffer], { type: 'video/mp4' })
+    return file.finish()
   } catch (error) {
     signal?.throwIfAborted()
     if (failed) throw Error(text.incomplete)

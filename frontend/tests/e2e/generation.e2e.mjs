@@ -37,6 +37,7 @@ try{
  await gen.locator('.gen-preview img').waitFor()
  await button('Result 2',gen).waitFor()
  assert.equal(await button('Use in post',gen).isDisabled(),true)
+ assert.equal(await gen.locator('.gen-result .sv-preview-plan').getAttribute('data-locked'),'false')
  await shot('image')
  await action('Refine')
  await action('Dusk')
@@ -76,7 +77,10 @@ try{
   await gen.locator('video').first().waitFor({timeout:90000})
   await review()
   await action('Add to timeline')
-  await page.waitForFunction(()=>document.querySelectorAll('.pm-clip').length===2)
+  // The first clip fills the blank scene and keeps its generated audio.
+  await page.getByRole('region',{name:'Video inspector'}).getByText(/^Footage ·/).waitFor()
+  assert.equal(await page.locator('.pm-clip').count(),1)
+  await page.locator('.pm-tracks').getByText('Shore.wav',{exact:true}).first().waitFor()
   await shot('new-clip')
  }
  await page.goto(url+'/#media')
@@ -112,6 +116,7 @@ try{
  await gen.locator('audio').waitFor()
  assert.deepEqual(clips,['/api/media/recordings','/api/media/recordings/wave'])
  assert.ok(await button('Save to History',gen).isDisabled())
+ assert.equal(await gen.locator('.sv-preview-plan').getAttribute('data-locked'),'false')
  await gen.getByRole('checkbox').check()
  await action('Save to History')
  await gen.getByText('Saved locally in History.').waitFor()

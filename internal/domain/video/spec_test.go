@@ -9,8 +9,8 @@ import (
 func TestExportDurationAndAudioSize(t *testing.T) {
 	for _, fps := range []int{24, 25, 30, 50, 60} {
 		for _, channels := range []int{0, 1, 2} {
-			spec := video.Spec{Width: 128, Height: 4096, Frames: 300 * fps, FPS: fps, AudioChannels: channels}
-			if !spec.Valid() || spec.PCMBytes() != 300*48000*channels*2 {
+			spec := video.Spec{Width: 128, Height: 4096, Frames: 1200 * fps, FPS: fps, AudioChannels: channels}
+			if !spec.Valid() || spec.PCMBytes() != 1200*48000*channels*2 {
 				t.Fatalf("invalid duration or PCM size for %+v", spec)
 			}
 			spec.Frames++

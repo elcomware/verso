@@ -62,7 +62,8 @@ try {
   assert.equal(await pages.count(), 20)
   // A plan change from workspace settings must retain the complete saved design.
   await click('Return to workspace')
-  await page.locator('.ss-side .sprofile').click()
+  await page.locator('.ws-account-toggle').click()
+  await page.getByRole('button',{name:'Account settings',exact:true}).click()
   await page.locator('.ws-settings').getByText('Current plan', { exact: true }).waitFor()
   await click('Plan details')
   await click('Deactivate this installation')

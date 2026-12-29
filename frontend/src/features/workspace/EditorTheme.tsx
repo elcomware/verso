@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { CommandMenu } from './CommandMenu'
 import { useDisplayMode } from './DisplayMode'
 import './editorTheme.css'
@@ -22,7 +22,7 @@ export function EditorTheme({fr}:{fr:boolean}) {
         event.stopPropagation()
         toggle(true)
       }}>
-      <Icon aria-hidden size={16}/><ChevronDown aria-hidden size={13}/>
+      <Icon aria-hidden size={16}/>
     </button>
     {open&&<ThemePicker trigger={trigger.current!} title={title} fr={fr} close={()=>toggle(false)} appearance={appearance}/>}
   </>

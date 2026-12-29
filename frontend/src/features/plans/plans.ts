@@ -19,3 +19,15 @@ export const includesPlan = (current: Plan, minimum: Plan) =>
 export type Matrix = Record<string, Record<string, number>>
 export const pageLimit = (current: Plan, matrix?: Matrix) =>
   matrix?.[current.toLowerCase()]?.pages ?? (current === 'Free' ? 5 : 20)
+
+// File format ceilings are independent of subscription entitlements. Older
+// account servers supply only the design quota and keep their existing caps.
+export const maxVideoScenes = 150
+export const maxVideoSeconds = 1200
+export const isVideoProject = (doc: {videoProject?:boolean;contentType?:string}) =>
+  doc.videoProject===true||doc.contentType==='video'
+export function videoSceneLimit(current: Plan,matrix?:Matrix) {
+  const value=matrix?.[current.toLowerCase()]?.['video.scenes']
+  if(value!==undefined)return Number.isInteger(value)&&value>0?Math.min(maxVideoScenes,value):0
+  return current==='Ultimate'?maxVideoScenes:pageLimit(current,matrix)
+}

@@ -1,6 +1,7 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { useTemplateColours } from '../brand/TemplateColours'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Check, ChevronDown, LockKeyhole, Pin, Search } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, ArrowUpRight, Pin, Search } from 'lucide-react'
 import { features } from '../../app/release'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
@@ -9,7 +10,7 @@ import { blankPage, createProject, id, type Project } from '../projects/model'
 import { plans, type Plan } from '../plans/plans'
 import { libraryPacks, validLayers } from '../layers/layers'
 import { groupInsert } from '../layers/layerFolders'
-import { accessLabel, canReuseLayers, defaultsByPack, eligible, entitled } from '../creative/access'
+import { canReuseLayers, eligible, entitled } from '../creative/access'
 import { catalogue, entryRule, instantiate, type Entry } from '../creative/catalogue'
 import { EntryPreview } from '../creative/LibraryPicker'
 import { photos, photoAllowed, type Photo } from '../creative/photos'
@@ -171,8 +172,12 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
     } catch {if(live.current)warn(t('Could not load this item.','Chargement impossible.'))}
     finally {if(live.current)wait(false)}
   }
-  const hint=allowed?t('Open a copy','Ouvrir une copie'):accessLabel(name,rights)
-  return <Dialog title={name} width={800} close={close}>
+  const [choice,select]=useState<Entry|Photo>(parts[0]??media[0])
+  const keyOf=(asset:Entry|Photo)=>'load' in asset?'photo.'+asset.id:entryRule(asset)
+  const label=(asset:Entry|Photo)=>'load' in asset?asset.label[lang]:asset.name[lang]
+  const preview=(asset:Entry|Photo)=>'load' in asset?
+    <img alt="" src={asset.preview}/>:<EntryPreview entry={asset} page={blank} fr={fr}/>
+  return <Dialog title={name} width={960} close={close} closeLabel={t('Close','Fermer')}>
     <section className="creative-view pk-pieces">
       <PackRecovery name={rule}/>
       <div className="creative-actions">
@@ -180,25 +185,34 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
           <Pin size={16}/>{active?t('Unpin pack','Détacher'):t('Pin pack','Épingler')}</button> : null}
         <button className="sb" onClick={()=>shelf.toggle(name,'bookmark')} aria-pressed={saved}>
           <Bookmark size={16} fill={saved?'currentColor':'none'}/>{saved?t('Saved','Enregistré'):t('Save pack','Enregistrer')}</button>
-        {!allowed&&features.plans&&<><button className="sb dark" onClick={viewPlan}>
-          <LockKeyhole size={15}/>{t('View plans','Voir les offres')}</button>
-          <AnnualButton offerKey={rule}/></>}
       </div>
-      <p>{allowed?t('Choose an item to start a new design.','Choisissez un élément pour commencer une création.') :
-        t('Available with ','Disponible avec ')+hint}</p>
-      {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
-      <div className="creative-grid">
-        {parts.map(entry=><button type="button" className="creative-tile" disabled={busy} key={entry.key} data-access={entryRule(entry)} onClick={()=>void usePart(entry)}>
-          <EntryPreview entry={entry} page={blank} fr={fr}/>
-          <strong>{entry.name[lang]}</strong><small>{rights.enabled(entryRule(entry))?hint:rights.unlock(entryRule(entry))}</small></button>)}
-        {media.map(p=><button type="button" className="creative-tile" disabled={busy} key={p.id} data-access={'photo.'+p.id} onClick={()=>void usePart(p)}>
-          <img alt="" src={p.preview}/><strong>{p.label[lang]}</strong><small>{rights.enabled('photo.'+p.id)?hint:rights.unlock('photo.'+p.id)}</small></button>)}
+      <div className="pk-browser">
+        <div className="creative-grid">
+          {[...parts,...media].map(asset=><button type="button" className="creative-tile" key={keyOf(asset)}
+            aria-pressed={asset===choice} disabled={busy} onClick={()=>{select(asset);warn('')}}>
+            {preview(asset)}<strong>{label(asset)}</strong>
+          </button>)}
+        </div>
+        {choice&&<aside className="pk-item-detail" aria-label={t('Item preview','Aperçu de l’élément')}>
+          <div className="pk-artwork" key={keyOf(choice)}>{preview(choice)}</div>
+          <h3>{label(choice)}</h3>
+          <small>{name} · {'load' in choice?'Photo':choice.kind==='pattern'?t('Pattern','Motif'):
+            choice.kind==='component'?t('Component','Composant'):t('Graphic','Illustration')}</small>
+          <PreviewActions access={[keyOf(choice),rule,'tool.graphics']}>
+            <button type="button" className="sb dark" disabled={busy||!rights.can('projects.write')}
+              onClick={()=>void usePart(choice)}>
+              {t('Open a copy','Ouvrir une copie')}<ArrowUpRight size={16}/>
+            </button>
+          </PreviewActions>
+          {!allowed&&features.plans&&<AnnualButton offerKey={rule}/>}
+          {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
+        </aside>}
       </div>
     </section>
   </Dialog>
 }
 export function PackStore(props: Props) {
-  return usePolicy().enabled('packs') ? <Catalogue {...props} /> : null
+  return features.packs ? <Catalogue {...props} /> : null
 }
 function Catalogue(props:Props) {
   const rights=usePolicy(), {fr}=rights, {shelf}=props
@@ -246,7 +260,7 @@ function Catalogue(props:Props) {
       </div>
     </div>
     <PackNavigation mode={mode} chooseMode={chooseMode}/>
-    {features.teams&&rights.signedIn&&<Organisation open={props.open} shelf={section} query={query}
+    {features.teams&&rights.enabled('packs')&&rights.signedIn&&<Organisation open={props.open} shelf={section} query={query}
       hidden={tier!=='All plans'||sector!=='All industries'||view!=='All items'}/>}
     {features.plans&&section==='All packs'&&!filtered&&<PackOffers inspect={inspect}/>}
     <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')}>
@@ -267,18 +281,11 @@ function Catalogue(props:Props) {
     </div>
     <div className="pk-grid">
       {results.map(p=>{
-        const allowed=entitled(p.name,rights)
         const installed=shelf.installed.includes(p.name), saved=shelf.saved.includes(p.name)
-        const plansForPack=eligible(p.name,rights)
-        const level=plansForPack[0]??defaultsByPack[p.name]
         return <article key={p.name}>
           <button className="g-pack" onClick={()=>show(p)} aria-label={t('Preview ','Aperçu ')+p.name}>
             <PackArt item={p} fr={fr}/>
-            <span className="pk-label"><b>{p.name}</b>
-              {features.plans&&<span className={'pk-tier '+level}>{!allowed&&<LockKeyhole/>}
-                {allowed&&rights.licences['pack.'+p.name]?t('Annual licence','Licence annuelle'):
-                  plansForPack[0]==='Free'&&allowed?t('Included','Inclus'):plansForPack.join(' · ')||accessLabel(p.name,rights)}</span>}
-            </span>
+            <span className="pk-label"><b>{p.name}</b></span>
             <small>{p.tags[Number(fr)]} · {p.media.length+p.parts.length} {t('items','éléments')}
               {installed&&<span className="pk-installed"><Check/>{display('Installed')}</span>}</small>
           </button>

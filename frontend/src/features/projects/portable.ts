@@ -1,10 +1,11 @@
+import { maxVideoScenes } from '../plans/plans.ts'
 import { validFace } from '../typography/faces.ts'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from '../../adapters/platform'
 import { clipKey, localVideo, retrieve, saveClip } from '../video/motion'
 import { loadTrack, requireApproval, restoreTrack, storedSlots } from '../video/motionAudio'
-import { readMix, slots, type PrimarySlot, type Slot, type StoredMix } from '../video/audioMix'
+import { maxAudioBytes, maxAudioSeconds, readMix, slots, type PrimarySlot, type Slot, type StoredMix } from '../video/audioMix'
 
 // The existing .ewstudio native file association accepts a stored ZIP.
 // Only known, relative file names are read. No path is extracted to disk.
@@ -31,7 +32,7 @@ const clipPath = (id: string) => 'media/video-' + id
 // Original paths and fields remain compatible with two-track archives.
 const trackPath = (slot: Slot) => 'media/' + (slot === 'soundtrack' ? 'audio' : slot)
 const trackPaths = new Set(slots.map(trackPath))
-const maxEntries = 3 + 20 + slots.length // manifest + checksum + project, scene clips, audio
+const maxEntries = 3 + maxVideoScenes + slots.length // manifest + checksum + project, scene clips, audio
 function fontList(doc: Project) {
   const fonts = new Set<string>(['Inter'])
   for (const p of doc.pages) {
@@ -206,7 +207,7 @@ export async function openBackup(file: Blob) {
       !row ||
       !row.type.startsWith(kind + '/') ||
       !row.size ||
-      row.size > (kind === 'audio' ? 50 << 20 : 200e6)
+      row.size > (kind === 'audio' ? maxAudioBytes : 200e6)
     )
       throw invalid()
     return new File([new Uint8Array(files[path])], kind === 'video' ? 'Verso clip' : row.name || 'Verso audio', {
@@ -235,7 +236,7 @@ export async function openBackup(file: Blob) {
     const mix = slot === 'voice' ? info.voice : slot === 'soundtrack' ? info.mix : info.tracks?.[slot]
     if (mix === undefined) return []
     try {
-      return [{ slot, audio: media(trackPath(slot), 'audio'), controls: readMix(mix, 600) }]
+      return [{ slot, audio: media(trackPath(slot), 'audio'), controls: readMix(mix, maxAudioSeconds) }]
     } catch {
       throw invalid()
     }

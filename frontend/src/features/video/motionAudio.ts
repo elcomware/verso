@@ -3,12 +3,14 @@ import { profileKeys } from '../../adapters/profileKeys.ts'
 import type { Page } from '../projects/model'
 import { desktopVideoAvailable, localNamespace } from '../../adapters/platform'
 import { clipKey, saveClip } from './motion'
-import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
+import type { Muxer, StreamTarget } from 'mp4-muxer'
 
 import {
   audioKind,
   mixBlocks,
   mixRate as rate,
+  maxAudioSeconds,
+  maxAudioBytes as limit,
   pcmBlocks,
   primarySlots,
   readMix,
@@ -30,7 +32,6 @@ function trackKey(id: string, slot: Slot, scope = localNamespace()) {
   const key = scope === profileKeys.device ? id : scope + ':' + id
   return slot === 'soundtrack' ? key : slot + ':' + key
 }
-const limit = 50 * 1024 * 1024
 const pending = new Map<string, Promise<unknown>>()
 function ordered<T>(id: string, run: () => Promise<T>): Promise<T> {
   const prior = pending.get(id) ?? Promise.resolve()
@@ -94,14 +95,43 @@ export async function storedSlots(project: string) {
   return slots.filter(slot => found.has(slot))
 }
 
+// Preview, preflight and the final encoder often read the same original.
+// Share immutable decoded samples, including split lanes, without retaining
+// unreferenced recordings or sharing a device workspace with another one.
+const decoded = new Map<string, WeakRef<AudioBuffer>>()
+const decoding = new Map<string, Promise<AudioBuffer>>()
+const identity = (ref: TrackFile, scope: string) =>
+  ref.builtin ? scope + '/' + ref.builtin : ref.asset?.startsWith(prefix(scope)) ? ref.asset : undefined
+function rememberBuffer(ref: TrackFile, scope: string, buffer: AudioBuffer) {
+  const id = identity(ref, scope)
+  if (!id || typeof WeakRef === 'undefined') return
+  if (decoded.size >= 64) decoded.delete(decoded.keys().next().value!)
+  decoded.set(id, new WeakRef(buffer))
+}
+async function projectBuffer(ref: TrackFile, scope: string, file: File) {
+  const id = identity(ref, scope)
+  if (!id) return decodeTrack(file)
+  const cached = decoded.get(id)?.deref() ?? decoding.get(id)
+  if (cached) return cached
+  const work = decodeTrack(file)
+  decoding.set(id, work)
+  try {
+    const buffer = await work
+    rememberBuffer(ref, scope, buffer)
+    return buffer
+  } finally {
+    decoding.delete(id)
+  }
+}
+
 export async function decodeTrack(file: File) {
-  if (!file.size || file.size > limit) throw Error('Use a non-empty audio file up to 50 MB.')
+  if (!file.size || file.size > limit) throw Error('Use a non-empty audio file up to 220 MiB.')
   const context = new OfflineAudioContext(2, 1, rate)
   const buffer = await context.decodeAudioData(await file.arrayBuffer()).catch(() => {
     throw Error('This audio could not be decoded. Try a WAV or MP3 file.')
   })
-  if (!buffer.length || buffer.duration > 600 || buffer.numberOfChannels > 2)
-    throw Error('Choose a mono or stereo track up to ten minutes long.')
+  if (!buffer.length || buffer.duration > maxAudioSeconds || buffer.numberOfChannels > 2)
+    throw Error('Choose a mono or stereo track up to 20 minutes long.')
   return buffer
 }
 // The original and controls are committed atomically. Capture the workspace
@@ -121,6 +151,7 @@ function writeTrack(project: string, file: File, slot: Slot, restore?: StoredMix
       store[write](controls, 'controls:' + key)
       markEdited(store, project, scope)
     })
+    rememberBuffer(ref, scope, buffer)
     return { sound: { file, buffer, ...controls }, undo: () => removeTrack(project,slot,scope) }
   })
 }
@@ -166,7 +197,7 @@ export function loadTrack(project: string, slot: Slot = 'soundtrack'): Promise<S
     const entry = await transaction<Entry>('readonly', (store, out) => out(trackEntry(store,key,scope)))
     if (!entry.ref && !entry.controls) return
     const {file,controls} = await trackFile(entry)
-    const buffer = await decodeTrack(file)
+    const buffer = await projectBuffer(entry.ref!, scope, file)
     return { file, buffer, ...readMix(controls, buffer.duration) }
   })
 }
@@ -277,7 +308,7 @@ export async function accountMixState(project:string):Promise<MixState> {
 }
 export async function readAccountControls(project:string) {
   const {entries,state} = await accountSnapshot(project,localNamespace(),'controls')
-  const tracks = Array.from(entries,([slot,entry])=>({slot,mix:readMix(entry.controls!,600)}))
+  const tracks = Array.from(entries,([slot,entry])=>({slot,mix:readMix(entry.controls!,maxAudioSeconds)}))
   return {...state,tracks}
 }
 export async function readAccountMix(project:string) {
@@ -342,16 +373,110 @@ async function prepareTracks(tracks: AccountTrack[], scope: string) {
   return prepared
 }
 
-function installTracks(store: IDBObjectStore, project: string, scope: string, tracks: Map<Slot, PreparedTrack>) {
+function installTracks(store: IDBObjectStore, project: string, scope: string, tracks: Map<Slot, PreparedTrack>, targets: readonly Slot[] = slots) {
   let index = 0
   function next() {
-    if (index >= slots.length) return
-    const slot = slots[index++], key = trackKey(project,slot,scope), entry = tracks.get(slot)
+    if (index >= targets.length) return
+    const slot = targets[index++], key = trackKey(project,slot,scope), entry = tracks.get(slot)
     if (entry) store.put(entry.mix,'controls:'+key)
     else store.delete('controls:'+key)
     linkFile(store,'file:'+key,scope,entry?.ref,entry?.file,entry?.duration,false,next)
   }
   next()
+}
+
+// Audio edits affect at most two lanes. A split must never overwrite a new
+// recording in a supposedly empty lane, even if another window imported it.
+type EditedLanes = Partial<Record<Slot, Soundtrack | undefined>>
+export type AudioEdit = Map<Slot, import('./audioCuts').AudioSource | undefined>
+
+export async function writeAudioEdit(project: string, expected: EditedLanes, changes: AudioEdit,
+  retain: { slot: Slot; sound: Soundtrack }[], alive: () => boolean) {
+  const scope = localNamespace()
+  const stale = () => Error('Audio changed on this device. Reopen your project and try again.')
+  const { entries, state } = await accountSnapshot(project, scope, 'files')
+  const prepared = new Map<Slot, PreparedTrack>()
+  const output: EditedLanes = {}
+  const refs = new Map<File, TrackFile>()
+  let filesChanged = false
+  async function reference(file: File) {
+    if (!refs.has(file)) refs.set(file, await fileRef(file, scope))
+    return refs.get(file)!
+  }
+  for (const [slot, source] of changes) {
+    if (!slots.includes(slot)) throw stale()
+    const current = expected[slot], entry = entries.get(slot)
+    if (current?.file !== source?.file) filesChanged = true
+    if (!!current !== !!entry) throw stale()
+    if (current && entry) {
+      const { ref, controls } = entry
+      if (!ref || !controls || ref.name !== current.file.name || ref.builtin !== builtinId(current.file) ||
+        JSON.stringify(readMix(controls, current.buffer.duration)) !== JSON.stringify(readMix(current, current.buffer.duration))) throw stale()
+      if (!ref.builtin) {
+        if (!ref.blob || ref.blob.size !== current.file.size) throw stale()
+        const local = await reference(current.file)
+        if (!ref.asset || ref.asset !== local.asset) {
+          // Older workspaces can contain inline blobs or random asset IDs.
+          const bytes = new Uint8Array(await ref.blob.arrayBuffer())
+          const selected = new Uint8Array(await current.file.arrayBuffer())
+          if (!bytes.every((v, i) => v === selected[i])) throw stale()
+        }
+        if (ref.asset) refs.set(current.file, { asset: ref.asset, name: ref.name })
+      }
+    }
+    if (!source) {
+      output[slot] = undefined
+      continue
+    }
+    const { file } = source
+    const ref = await reference(file)
+    const buffer = source.buffer ?? (current?.file === file ? current.buffer : await projectBuffer(ref, scope, file))
+    const mix = readMix(source.mix, buffer.duration)
+    prepared.set(slot, { file, duration: buffer.duration, mix, ref })
+    output[slot] = { file, buffer, ...mix }
+  }
+  const originals: [string, PrivateAudio][] = []
+  for (const { slot, sound } of retain) {
+    const { asset } = await reference(sound.file)
+    if (!asset || originals.some(([id]) => id === asset)) continue
+    originals.push([asset, {
+      blob: sound.file, name: sound.file.name, duration: sound.buffer.duration, refs: 0, saved: audioKind(slot),
+    }])
+  }
+  await waitForEdits(project, scope)
+  const committed = await transaction<boolean>('readwrite', (store, result) => {
+    const key = mixKey(project, scope)
+    const latest = store.get(key)
+    latest.onsuccess = () => {
+      if (!alive() || scope !== localNamespace() || (latest.result?.generation ?? 0) !== state.generation)
+        return result(false)
+      // Retain replaced originals in My audio in this same transaction. The
+      // old last reference cannot disappear before the saved flag is set.
+      let index = 0
+      function keep() {
+        if (index < originals.length) {
+          const [id, original] = originals[index++]
+          const request = store.get(id)
+          request.onsuccess = () => {
+            const prior = request.result as PrivateAudio | undefined
+            if (prior?.saved) return keep()
+            store.put(prior ? { ...prior, saved: original.saved } : original, id).onsuccess = keep
+          }
+          return
+        }
+        // Simple drags are settings-only edits. Keep them eligible for the
+        // existing automatic account settings sync, without a new upload.
+        if (filesChanged) installTracks(store, project, scope, prepared, [...changes.keys()])
+        else for (const [slot, {mix}] of prepared) store.put(mix, 'controls:' + trackKey(project, slot, scope))
+        markEdited(store, project, scope, filesChanged)
+        result(true)
+      }
+      keep()
+    }
+  })
+  if (!committed) throw stale()
+  for (const [key, track] of prepared) rememberBuffer(track.ref, scope, output[key]!.buffer)
+  return output
 }
 
 export async function installAccountMix(project:string, tracks:AccountTrack[], version:string,
@@ -462,14 +587,14 @@ export function clipSources(pages: Page[]) {
 
 export async function decodeClips(project: string, assets: Map<string, number>) {
   const buffers = new Map<string, AudioBuffer>()
-  if ([...assets.values()].reduce((a, b) => a + b, 0) > 120)
+  if ([...assets.values()].reduce((a, b) => a + b, 0) > maxAudioSeconds)
     throw Error(
-      'Clip audio supports up to two minutes of original files. Mute a clip or import a soundtrack.',
+      'Clip audio supports up to 20 minutes of original files. Mute a clip or import a soundtrack.',
     )
   for (const [asset, seconds] of assets) {
     const file = await saveClip(clipKey(project, asset))
     if (!file) throw Error('Relink the original video or mute its clip sound.')
-    if (file.size > limit) throw Error('Clip sound needs a source under 50 MB. Mute it or add a soundtrack.')
+    if (file.size > limit) throw Error('Clip sound needs a source under 220 MiB. Mute it or add a soundtrack.')
     const buffer = await decodeTrack(file).catch(() => {
       throw Error('No readable sound in this video. Mute its clip sound or add a separate track.')
     })
@@ -508,7 +633,7 @@ export async function prepareTrack(
   output = { web: true, desktop: false },
   inspect?: (slot: Slot, track: Soundtrack) => void,
 ) {
-  const duration = pages.length ? pages.reduce((sum, p) => sum + p.duration, 0) : 600
+  const duration = pages.length ? pages.reduce((sum, p) => sum + p.duration, 0) : maxAudioSeconds
   const scope = localNamespace()
   const verifyScope = () => {
     if (scope !== localNamespace())
@@ -560,7 +685,8 @@ export async function prepareTrack(
 export async function encodeTrack(
   plan: Extract<Awaited<ReturnType<typeof prepareTrack>>, { kind: 'web' }>,
   seconds: number,
-  mux: Muxer<ArrayBufferTarget>,
+  mux: Muxer<StreamTarget>,
+  signal?: AbortSignal,
 ) {
   const { config, segments } = plan,
     total = Math.round(seconds * rate),
@@ -589,6 +715,7 @@ export async function encodeTrack(
     encoder.configure(config)
     const block = config.codec === 'opus' ? 960 : 1024
     for (const { frame, n, plane } of mixBlocks(segments, channels, total, block)) {
+      signal?.throwIfAborted()
       if (lastError) throw lastError
       const chunk = new AudioData({
         format: 'f32-planar',
@@ -603,17 +730,15 @@ export async function encodeTrack(
       } finally {
         chunk.close()
       }
-      if (encoder.encodeQueueSize > 48)
+      while (encoder.encodeQueueSize > 48 && !lastError && !signal?.aborted)
         await new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, 80)
-          encoder.addEventListener(
-            'dequeue',
-            () => {
-              clearTimeout(timer)
-              resolve()
-            },
-            { once: true },
-          )
+          const resume = () => {
+            clearTimeout(timer)
+            encoder.removeEventListener('dequeue', resume)
+            resolve()
+          }
+          const timer = setTimeout(resume, 80)
+          encoder.addEventListener('dequeue', resume, { once: true })
         })
     }
     await encoder.flush()

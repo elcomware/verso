@@ -1,0 +1,36 @@
+export const stageOptions={
+  setting:['workshop','deck','lantern','coast'],
+  camera:['wide','pair','pip','nori','lantern','gears','aerial'],
+  move:['still','dolly','orbit','track','pull'],
+  palette:['day','sunset','dusk','night'],
+  light:['off','flicker','ignite','on'],
+  gear:['stuck','turning','fall','lift','fallen'],
+  speaker:['none','pip','nori','both'],
+  action:['idle','walk','point','reach','fix','wave','worry','cheer','look','hide'],
+} as const
+type Options=typeof stageOptions
+export type Action=Options['action'][number]
+export type Stage={
+  [K in Exclude<keyof Options,'action'>]?: Options[K][number]
+} & {pip?:Action;nori?:Action;seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string}
+
+export function validStage(input:unknown):input is Stage {
+  if(!input||typeof input!=='object'||Array.isArray(input))return false
+  for(const [key,value] of Object.entries(input)){
+    if(key==='speechCurve'){
+      if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
+    }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
+      const max=key==='wind'?1:key==='seed'?65535:86400
+      if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>max||
+        (key==='seed'&&!Number.isInteger(value)))return false
+    }else{
+      if(key==='action')return false
+      const field=key==='pip'||key==='nori'?'action':key
+      if(!Object.hasOwn(stageOptions,field)||typeof value!=='string')return false
+      const options:readonly string[]=stageOptions[field as keyof Options]
+      if(!options.includes(value))return false
+    }
+  }
+  const s=input as Stage
+  return (s.talkUntil??86400)>=(s.talkFrom??0)
+}

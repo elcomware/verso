@@ -23,7 +23,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ss[data-custom-look] .studio-menu button.snav.on,
+:root .ss.s-shell[data-custom-look] .studio-menu button.snav.on,
 .ss[data-custom-look] .ws-dock button[aria-current],
 .ss .ws-look-example > div {
   background: var(--ws-current-bg);

@@ -80,6 +80,7 @@ import { useSaved } from '../creation/savedTemplates'
 import { GalleryContext, SourceSwitch } from '../creation/GalleryControls'
 import { Home } from './Home'
 import { copyDoc } from '../catalog/personalTemplate'
+import { PersonalTemplatePreview } from '../catalog/PersonalTemplatePreview'
 import { Guided } from '../creation/Guided'
 import { BrandView } from '../brand/BrandView'
 import { Watermarks } from '../export/Watermarks'
@@ -419,9 +420,9 @@ export function Workspace(x: WorkProps) {
       <div className="studio-menu">
         <button
           className="steam"
-          title={canSwitch ? (rights.fr ? 'Organisations et clients' : 'Organisations and clients') : 'Workspace settings'}
-          aria-label={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace settings · ' + teamName}
-          onClick={canSwitch ? manage : () => visit('settings')}
+          title={canSwitch ? (rights.fr ? 'Organisations et clients' : 'Organisations and clients') : teamName}
+          aria-label={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : teamName}
+          disabled={!canSwitch} onClick={manage}
         >
           <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
@@ -429,7 +430,7 @@ export function Workspace(x: WorkProps) {
             <small>{look.wordmark ? teamName : canSwitch
               ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace'}</small>
           </span>
-          {canSwitch ? <ChevronsUpDown size={16} /> : <Settings2 size={16} />}
+          {canSwitch && <ChevronsUpDown size={16} />}
         </button>
         {navs.slice(0, 3).map(navItem)}
         {navs.slice(3, 4).map(navItem)}
@@ -450,20 +451,8 @@ export function Workspace(x: WorkProps) {
           </>
         )}
         <span className="spacer" />
-        <div className="studio-utilities">{navs.slice(7).map(navItem)}</div>
+        <div className="studio-utilities">{navs.slice(7).filter(([id])=>id!=='settings').map(navItem)}</div>
       </div>
-      <button
-        className="sprofile"
-        aria-label={plans ? 'Profile and plan' : rights.fr ? 'Profil' : 'Profile'}
-        onClick={() => visit('settings', 'Account')}
-      >
-        <b>{picture}</b>
-        <span>
-          <strong>{profile}</strong>
-          <small>{plans ? planLabel : rights.fr ? 'Compte' : 'Account'}</small>
-        </span>
-        <ChevronRight size={16} />
-      </button>
     </aside>
   )
   const header = (
@@ -504,18 +493,13 @@ export function Workspace(x: WorkProps) {
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
-      {x.accountStatus.googleOnly && (
-        <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Ouvrir le compte' : 'Open account'}>
-          {rights.fr ? 'Compte' : 'Account'}
-        </button>
-      )}
       {plans && <button className="show-plans" type="button" onClick={x.account}
         title={planLabel} aria-describedby="active-plan" aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
       <AccountMenu fr={rights.fr} profile={profile} picture={picture} status={x.accountStatus}
-        save={x.save} settings={() => visit('settings', 'Account')} />
+        save={x.save} manage={x.accountStatus.googleOnly ? x.account : undefined} settings={() => visit('settings', 'Account')} />
       {windows}
     </div>
   )
@@ -605,15 +589,11 @@ export function Workspace(x: WorkProps) {
             </Suspense>
             </div>
           </section>}
-          {galleryOpen && !generating && (rights.enabled('tool.templates') ?
+          {galleryOpen && !generating &&
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
               <CreativeGallery blank={writingMode?undefined:blankVisual.open} key={section} kind={generatorKind ?? 'all'} open={x.open}
                 openDraft={x.openDraft} video={x.newVideo} plan={x.account} builder={openBuilder}/>
-            </Suspense> : openBuilder ?
-            <button data-access="tool.fromText" type="button" className="sb" onClick={openBuilder}>
-              {rights.fr?'À partir du texte':'Build from text'}
-            </button> : <p>{plans ? (rights.fr?'Modèles · ':'Template gallery · ') + rights.unlock('tool.templates')
-              : rights.fr?'Modèles indisponibles':'Template gallery unavailable'}</p>)}
+            </Suspense>}
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
@@ -752,7 +732,7 @@ function Tabs({
   )
 }
 function Projects({
-  documents, onMotion, accountStatus,
+  documents, onMotion, accountStatus, openDraft, account,
   previewOf,
   projects,
   workspace,
@@ -766,7 +746,7 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus'> & {
+}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus' | 'openDraft' | 'account'> & {
   projects: Summary[]
   documents: ReturnType<typeof useDocuments>
   importFile: () => void
@@ -850,6 +830,9 @@ function Projects({
     N('')
     ask(false)
   }
+  const [template,inspect]=useState<Project>()
+  const previewTemplate=(v:LibraryItem)=>request<Project>('/'+encodeURIComponent(v.id))
+    .then(doc=>inspect(doc)).catch(e=>notify(e.message))
   const openDoc = (v: LibraryItem, duplicate = false) => {
     if(v.document){
       close()
@@ -1084,11 +1067,11 @@ function Projects({
             {current.map((v) => {
               const d = docs[key(v)],
                 n = d?.count || 1,
-                asTemplate = tab === 'My templates' && can('projects.write')
+                asTemplate = tab === 'My templates'
               return (
                 <div key={v.id} data-kind={v.contentType}>
-                  <button className="ws-open" onClick={() => openDoc(v, asTemplate)}
-                    title={asTemplate ? t('Open a copy','Ouvrir une copie') : undefined}>
+                  <button className="ws-open" onClick={() => asTemplate?void previewTemplate(v):openDoc(v)}
+                    title={asTemplate ? t('Preview template','Aperçu du modèle') : undefined}>
                     <div className="ws-thumbnail">
                       {v.document ? (
                         <div className="ws-document" aria-hidden="true">
@@ -1106,7 +1089,7 @@ function Projects({
                     <span>
                       <strong>{v.name}</strong>
                       <small>
-                        {asTemplate ? t('Open a copy','Ouvrir une copie') :
+                        {asTemplate ? t('Preview template','Aperçu du modèle') :
                           (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'') + (v.updated ? date(v.updated) : '')}
                       </small>
                     </span>
@@ -1180,6 +1163,8 @@ function Projects({
           )}
         </>
       )}
+      {template&&<PersonalTemplatePreview doc={template} close={()=>inspect(undefined)} plan={account}
+        open={openDraft??(async copy=>open(copy))}/>}
       {chooseImport&&writableDocument&&documents.articles&&documents.books&&<Dialog title={t('Import document','Importer un document')}
         closeLabel={t('Close','Fermer')} close={()=>showImport(false)} width={440}>
         <div className="ws-modal">

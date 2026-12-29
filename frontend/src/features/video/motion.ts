@@ -1,6 +1,7 @@
 import {applyCamera} from '../animation/engine'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
+import { sequentialDecoder } from './decoder'
 import { isPreset, progress } from '../animation/brandMotion'
 import { legacyMark } from '../brand/legacyMarks'
 import { drawCaptions } from '../animation/captions'
@@ -18,6 +19,19 @@ export type Motion = Timing
 // and project, even when a portable copy retains the same logical asset.
 export const clipKey = (project: string, asset: string) =>
   localNamespace() + ':video:' + project + ':' + asset
+// Reuse full-resolution backing surfaces throughout a long export. Assigning
+// width and height on every frame can allocate multiple 8 MB surfaces per pass.
+function resetFrame(canvas: HTMLCanvasElement, width: number, height: number) {
+  const w=Math.round(width),h=Math.round(height)
+  if(canvas.width!==w || canvas.height!==h) {
+    canvas.width=w
+    canvas.height=h
+  } else {
+    const context=canvas.getContext('2d')!
+    if (typeof context.reset==='function') context.reset()
+    else canvas.width=w
+  }
+}
 export class MissingClip extends Error {}
 export function retrieve(proj: string, page: Page): Motion | undefined {
   if (page.timing) return page.timing
@@ -79,9 +93,12 @@ export function effectAt(m: Motion, time: number, d: number) {
 }
 
 // The same frame operation is used for scrubbing, playback and MP4 encoding.
-export function renderer() {
+export function renderer(sequential = false) {
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
+  const originals = new WeakMap<HTMLVideoElement, File>()
+  type Decoder = Awaited<ReturnType<typeof sequentialDecoder>>
+  let active: { video: HTMLVideoElement; decoder?: Decoder } | undefined
   const images = imageCache()
   const { load } = images
   async function videoFrame(
@@ -95,12 +112,19 @@ export function renderer() {
   ) {
     if (!m.source) throw new MissingClip('Select a video before choosing a cover.')
     const address = clipKey(p.id, m.source.asset)
+    if (!videos.has(address) && videos.size>=3) {
+      const oldest=videos.keys().next().value!
+      void videos.get(oldest)?.then(releaseVideo,()=>{})
+      videos.delete(oldest)
+    }
     if (!videos.has(address))
       videos.set(
         address,
-        saveClip(address).then((f) => {
+        saveClip(address).then(async (f) => {
           if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
-          return localVideo(f, p.locale)
+          const video = await localVideo(f, p.locale)
+          if (sequential) originals.set(video, f)
+          return video
         }),
       )
     const v = await videos.get(address)!
@@ -117,19 +141,38 @@ export function renderer() {
         // A released or undecodable proxy falls back to the original.
       }
     }
-    if (frame === v) await seekVideo(v, m.start + time * m.speed, p.locale)
     const [w, h] = formatInfo(p.format)
-    dst.width = w * factor
-    dst.height = h * factor
+    resetFrame(dst, w * factor, h * factor)
     const ctx = dst.getContext('2d')!,
       k = Math.max(dst.width / v.videoWidth, dst.height / v.videoHeight) * (m.crop?.zoom ?? 1)
-    ctx.drawImage(
-      frame,
+    const paintFrame = (source: HTMLVideoElement | VideoFrame) => ctx.drawImage(
+      source,
       (dst.width - v.videoWidth * k) * (m.crop?.x ?? 0.5),
       (dst.height - v.videoHeight * k) * (m.crop?.y ?? 0.5),
       v.videoWidth * k,
       v.videoHeight * k,
     )
+    const sourceTime = m.start + time * m.speed
+    // Only exports are monotone. Retain at most one full-resolution decoder,
+    // including during dissolves. Seeking remains available for every cut.
+    if (frame === v && sequential) {
+      if (active?.video !== v) {
+        active?.decoder?.close()
+        active = { video: v, decoder: await sequentialDecoder(originals.get(v)!, v) }
+      }
+      if (active.decoder) {
+        try {
+          const decoded = await active.decoder.at(sourceTime)
+          if (decoded) return paintFrame(decoded)
+        } catch {
+          // Some WebViews expose VideoFrame but cannot draw it to a canvas.
+        }
+        active.decoder.close()
+        active.decoder = undefined
+      }
+    }
+    if (frame === v) await seekVideo(v, sourceTime, p.locale)
+    paintFrame(frame)
   }
   async function poster(p: Project, g: Page, time: number, m: Motion) {
     // The canvas editor draws the live layers above this still. Never bake them in twice.
@@ -158,20 +201,26 @@ export function renderer() {
       ? { timing: m, time, duration: g.duration }
       : undefined
     g = layersAt(g, time, p)
-    if (m.source) {
-      await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
+    if (m.source || m.stage) {
+      if(m.stage){
+        const {renderStage}=await import('./stage3d')
+        await fonts
+        const [width,height]=formatInfo(p.format)
+        resetFrame(raw,width*factor,height*factor)
+        renderStage(raw.getContext('2d')!,raw.width,raw.height,m.stage,time,g.duration)
+      }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = raw.getContext('2d')!
         ctx.scale(raw.width / scene.w, raw.height / scene.h)
+        if(m.roll)ctx.translate(0,scene.h*(1-2*time/g.duration))
         applyCamera(ctx,scene.items,scene.w,scene.h)
         const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
         await drawScene(ctx, scene, g, logo, load, '', title)
         overflow = scene.overflow
       }
-    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title)
-    dst.width = raw.width
-    dst.height = raw.height
+    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0)
+    resetFrame(dst,raw.width,raw.height)
     const c = dst.getContext('2d')!,
       w = dst.width,
       h = dst.height
@@ -246,6 +295,8 @@ export function renderer() {
     draw,
     poster,
     dispose() {
+      active?.decoder?.close()
+      active = undefined
       videos.forEach((v) => void v.then(releaseVideo, () => {}))
       videos.clear()
       images.clear()

@@ -1,3 +1,4 @@
+import { maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import type { Locale, Project } from '../projects/model.ts'
 import { frameClock } from '../animation/timing.ts'
 
@@ -36,7 +37,7 @@ export function validComments(values: unknown): values is ReviewComment[] {
       !positive(c.createdMs) ||
       c.createdMs > 253402300799999 ||
       !positive(c.pageNumber) ||
-      c.pageNumber > 20 ||
+      c.pageNumber > maxVideoScenes ||
       !['en', 'fr'].includes(c.locale) ||
       !['open', 'resolved'].includes(c.state) ||
       typeof c.text !== 'string' ||
@@ -65,7 +66,7 @@ export function validComments(values: unknown): values is ReviewComment[] {
       const { atMs, offsetMs } = c.moment
       const start = atMs - offsetMs
       if (
-        !Number.isSafeInteger(atMs) ||
+        !Number.isSafeInteger(atMs) || atMs>=maxVideoSeconds*1000 ||
         !Number.isSafeInteger(offsetMs) ||
         offsetMs < 0 ||
         offsetMs >= 15000 ||
@@ -98,7 +99,7 @@ export function commentAnchor(p: Project, index: number, atMs?: number) {
   let moment: ReviewComment['moment']
   if (atMs !== undefined) {
     const clock = frameClock(p.pages)
-    if (!Number.isSafeInteger(atMs) || atMs < 0 || atMs >= Math.round(clock.duration * 1000)) return
+    if (!Number.isSafeInteger(atMs) || atMs>=maxVideoSeconds*1000 || atMs < 0 || atMs >= Math.round(clock.duration * 1000)) return
     index = clock.cuts.filter((cut) => Math.round(cut.start * 1000) <= atMs).length - 1
     moment = { atMs, offsetMs: atMs - Math.round(clock.cuts[index].start * 1000) }
   }

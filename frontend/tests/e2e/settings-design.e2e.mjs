@@ -37,7 +37,8 @@ try{
     }
     if(locale==='en'){
       await button('Workspace').click()
-      await button('Profile and plan').click()
+      await page.getByRole('button',{name:'Account menu',exact:true}).click()
+      await page.getByRole('button',{name:'Account settings',exact:true}).click()
       await settings.getByRole('heading',{name:'Compare plans'}).waitFor()
       await button('Edit profile').click()
       await page.getByLabel('Display name',{exact:true}).waitFor()

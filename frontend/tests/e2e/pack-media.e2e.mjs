@@ -169,7 +169,7 @@ try {
     if (!(player.duration > 0)) throw Error('Missing preview duration')
     return player.src
   })
-  await tap('Built-in styles')
+  await tap('Built-in packs')
   await tap('Media packs')
   const audio = await play('.pd-hero audio')
   assert.match(audio,/^blob:/)
@@ -182,7 +182,7 @@ try {
   await tap('Open full preview')
   const enlarged = await play('.pd-zoom video')
   await tap('Close')
-  await tap('Built-in styles')
+  await tap('Built-in packs')
   await page.waitForFunction(urls => urls.every(url=>window.released.includes(url)), [audio, video, enlarged])
   assert.deepEqual(errors,[])
   console.log('Eight previews, terms, selection, atomic pause/resume, local project, pin protection, removal, sign-in gate, media playback and URL cleanup passed.')

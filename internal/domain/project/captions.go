@@ -3,6 +3,8 @@ package project
 import (
 	"strings"
 	"unicode/utf16"
+
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 type Captions struct {
@@ -24,7 +26,7 @@ func (t *Captions) valid() bool {
 	}
 	prev := 0
 	for _, c := range t.Cues {
-		if c.Start < prev || c.End <= c.Start || c.End > 300000 || strings.TrimSpace(c.Text) == "" || len(utf16.Encode([]rune(c.Text))) > 240 || strings.Contains(c.Text, "\r") || strings.Contains(c.Text, "-->") {
+		if c.Start < prev || c.End <= c.Start || c.End > video.MaxSeconds*1000 || strings.TrimSpace(c.Text) == "" || len(utf16.Encode([]rune(c.Text))) > 240 || strings.Contains(c.Text, "\r") || strings.Contains(c.Text, "-->") {
 			return false
 		}
 		lines := strings.Split(c.Text, "\n")

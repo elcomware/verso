@@ -1,7 +1,7 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { useTemplateColours } from '../brand/TemplateColours'
 import { lazy, Suspense, useState, useEffect } from 'react'
 import { usePolicy } from '../../app/Policy'
-import { features } from '../../app/release'
 import { topics,type Brief } from '../creative/ideaTopics'
 import { writingIdea,type Edition } from './writingIdea'
 
@@ -41,9 +41,10 @@ export default function Editions({req,edition,plan}:Props){
   return <>
     <div className="vi-actions">
       <b>{current.title}</b>
-      {permitted?<button className="sb dark" onClick={()=>write(true)}>{t('Open a copy','Ouvrir une copie')}</button>:
-        features.plans?<button className="sb" onClick={plan}>{t('View plans','Voir les offres')}</button>:
-        <span>{t('Preview only','Aperçu uniquement')}</span>}
+      <PreviewActions access={['tool.templates',book?'books':'articles']}>
+        <button className="sb dark" disabled={!rights.can('assets.read')||!(rights.can('articles.write')||rights.can('jobs.write'))}
+          onClick={()=>permitted?write(true):plan()}>{t('Open a copy','Ouvrir une copie')}</button>
+      </PreviewActions>
     </div>
     <div className="vi-options">
       {choices.map(({palette,article,cover,slot},position)=>

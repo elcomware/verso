@@ -3,8 +3,8 @@
 .cg-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,34%);gap:24px;align-items:start;min-height:0}
 .cg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:12px 14px;min-width:0;padding:2px 2px 12px}
 .cg-cards .cg-card{display:flex;min-width:0;height:auto;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;cursor:pointer;border:1px solid #82849d46;color:inherit;border-radius:12px;background:transparent;padding:7px 7px 12px;font:inherit}
-.cg-card:hover,.cg-slides button:hover{border-color:#9891d0}
-.cg-card[aria-pressed=true],.cg-slides button[aria-pressed=true]{border-color:#6959ce;box-shadow:0 0 0 1px #6959ce}
+.cg-card:hover,.cg-slides button:hover{border-color:var(--sv-accent)}
+.cg-card[aria-pressed=true],.cg-slides button[aria-pressed=true]{border-color:var(--sv-accent);box-shadow:0 0 0 1px var(--sv-accent)}
 .cg-card b,.cg-card small{padding:0 5px}
 .cg-card b{font-size:14px;margin-top:4px}
 .cg-card small{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.84;line-height:1.4}
@@ -41,3 +41,13 @@
 .cg-library .cg-slides{gap:5px}
 .cg-library .cg-cards .cg-card :is(b,small){max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .cg-library .cg-groups button.sb[aria-pressed=true]{background:color-mix(in srgb,var(--sv-accent,#147564) 12%,transparent);color:inherit;border-color:var(--sv-accent,#147564);box-shadow:inset 0 0 0 1px var(--sv-accent,#147564)}
+.cg-selected .cg-shot{display:flex;align-items:center;gap:10px;font:600 13px DM}
+.cg-selected .cg-shot select{min-width:0;flex:1;border:1px solid var(--sv-line);padding:6px;border-radius:5px;background:var(--sv-field);color:var(--sv-ink);text-overflow:ellipsis}
+
+/* The workspace scrolls this catalogue. Keep the selected preview within
+   reach when the card grid narrows to a single column. */
+@media(min-width:901px) {
+  .cg-library {overflow:visible;flex-shrink:0}
+  .cg-content {flex-shrink:0}
+  .cg-selected {position:sticky;top:10px}
+}

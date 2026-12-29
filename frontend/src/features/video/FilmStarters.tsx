@@ -1,3 +1,4 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { StarterGallery } from '../creation/StarterGallery'
 import { GalleryFilter } from '../creation/CreationModes'
 import { usePolicy } from '../../app/Policy'
@@ -15,9 +16,9 @@ import './FilmStarters.css'
 
 type Open = { open: (p: Project) => void; defaultLocale?: Locale; openDraft?:(p:Project)=>Promise<void> }
 const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
-const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
+const clock = (seconds: number) => Math.floor(seconds/60)+':' + String(Math.floor(seconds%60)).padStart(2, '0')
 
-function FilmPreview({ project, open, close, access }: { project: Project; access:string; close: () => void } & Open) {
+function FilmPreview({ project, open, close, access, featureAction }: { featureAction?:React.ReactNode; project: Project; access:string; close: () => void } & Open) {
   const {fr,can,requireAccess}=usePolicy()
   const [playing, play] = useState(false)
   const [time, seek] = useState(0)
@@ -89,6 +90,7 @@ function FilmPreview({ project, open, close, access }: { project: Project; acces
     status('')
   }
   async function cover() {
+    if(!requireAccess(access))return
     play(false)
     setBusy(true)
     status('')
@@ -114,7 +116,7 @@ function FilmPreview({ project, open, close, access }: { project: Project; acces
           <canvas aria-label={fr?"Image sélectionnée":"Selected video frame"} ref={monitor} />
         </div>
         <div className="fs-panel">
-          <small>{cuts.length} {fr?'scènes':'scenes'} · 1080 × 1920 px · {project.locale.toUpperCase()}</small>
+          <small>{cuts.length} {fr?'scènes':'scenes'} · {featureAction?'1920 × 1080':'1080 × 1920'} px · {project.locale.toUpperCase()}</small>
           <div className="fs-transport">
             <button
               className="sb dark"
@@ -147,7 +149,7 @@ function FilmPreview({ project, open, close, access }: { project: Project; acces
                 onClick={() => jump(start + Math.ceil(30 * (page.timing?.dissolve ?? 0)) / 30)}
               >
                 <span>{String(i + 1).padStart(2, '0')}</span>
-                <b>{page[project.locale].title.replaceAll('\n', ' ')}</b>
+                <b>{(page[project.locale].title||page[project.locale].alt).replaceAll('\n', ' ')}</b>
                 <small>{page.duration}s</small>
               </button>
             ))}
@@ -157,14 +159,16 @@ function FilmPreview({ project, open, close, access }: { project: Project; acces
               :'Choose a frame to save as your cover. In Video, select a scene and choose Text to change the wording.'}
           </small>
           <div className="fs-actions">
+            <PreviewActions access={[access,'tool.templates']}>
             <button className="sb" disabled={busy} onClick={cover}>
               <Download />
               {fr?'Enregistrer la couverture':'Save cover'}
             </button>
-            {can('projects.write')&&<button className="sb dark" data-access={access} disabled={busy} onClick={() => {if(requireAccess(access))open(project)}}>
+            {featureAction??(can('projects.write')&&<button className="sb dark"  data-access={access} disabled={busy} onClick={() => {if(requireAccess(access))open(project)}}>
               {fr?'Utiliser le modèle':'Use template'}
               <ArrowRight />
-            </button>}
+            </button>)}
+            </PreviewActions>
           </div>
           {notice && <small role="status">{notice}</small>}
         </div>
@@ -173,7 +177,7 @@ function FilmPreview({ project, open, close, access }: { project: Project; acces
   )
 }
 
-type Movie = { key: Starter|'reel'; name: string; kind: string }
+type Movie = { key: Starter|'beam'|'reel'; name: string; kind: string }
 function Still({movie,locale,large=false}:{movie:Movie;locale:Locale;large?:boolean}) {
   const {fr}=usePolicy()
   const [poster,ready]=useState<Awaited<ReturnType<typeof filmPoster>>>()
@@ -181,9 +185,13 @@ function Still({movie,locale,large=false}:{movie:Movie;locale:Locale;large?:bool
   useEffect(()=>{
     if(movie.key==='reel')return
     let live=true
-    filmPoster(movie.key).then(doc=>{if(live)ready(doc)}).catch(()=>{if(live)fail(true)})
+    const get=movie.key==='beam'?import('./films/feature').then(({featureProject})=>{
+      const p=featureProject('beam',locale,true)
+      return {page:p.pages[0],format:p.format,count:p.pages.length,seconds:duration(p)}
+    }):filmPoster(movie.key)
+    get.then(doc=>{if(live)ready(doc)}).catch(()=>{if(live)fail(true)})
     return ()=>{live=false}
-  },[movie.key])
+  },[movie.key,locale])
   if(failed)return <small>{fr?'Aperçu indisponible':'Preview unavailable'}</small>
   if(!poster&&movie.key!=='reel')return <small>{fr?'Chargement…':'Loading…'}</small>
   return <>
@@ -199,13 +207,16 @@ function UseFilm({movie,locale,open,openDraft}:{movie:Movie;locale:Locale}&Open)
   const [busy,wait]=useState(false)
   const job=useRef<AbortController|null>(null)
   useEffect(()=>()=>job.current?.abort(),[])
-  const access='template.film.'+movie.key
+  const access=movie.key==='beam'?'template.beam':'template.film.'+movie.key
   async function edit(){
     if(job.current||!requireAccess(access))return
     const controller=job.current=new AbortController()
     wait(true);fail(false)
     try {
-      if(movie.key==='reel'){
+      if(movie.key==='beam'){
+        if(!openDraft)throw Error('Unavailable')
+        await (await import('./films/feature')).startFeature(movie.key,locale,openDraft,controller.signal)
+      }else if(movie.key==='reel'){
         if(openDraft)await startReel({name:movie.name,locale,open:openDraft},controller.signal)
       }else{
         const doc=await buildFilmStarter(movie.key,locale)
@@ -223,7 +234,7 @@ function UseFilm({movie,locale,open,openDraft}:{movie:Movie;locale:Locale}&Open)
   </>
 }
 
-function MotionPreview({movie,locale,open,close}:{
+function MotionPreview({movie,locale,open,close,openDraft}:{
   movie:Movie; locale:Locale; close:()=>void
 }&Open){
   const {fr}=usePolicy()
@@ -232,10 +243,11 @@ function MotionPreview({movie,locale,open,close}:{
   useEffect(()=>{
     if(movie.key==='reel')return
     let live=true
-    buildFilmStarter(movie.key,locale).then(p=>{if(live)ready(p)}).catch(()=>{if(live)fail(true)})
+    const get=movie.key==='beam'?import('./films/feature').then(f=>f.featureProject('beam',locale,true)):buildFilmStarter(movie.key,locale)
+    get.then(p=>{if(live)ready(p)}).catch(()=>{if(live)fail(true)})
     return ()=>{live=false}
   },[movie.key,locale])
-  if(project)return <FilmPreview access={'template.film.'+movie.key} project={project} open={open} close={close}/>
+  if(project)return <FilmPreview featureAction={movie.key==='beam'?<UseFilm movie={movie} locale={locale} open={open} openDraft={openDraft}/>:undefined} access={movie.key==='beam'?'template.beam':'template.film.'+movie.key} project={project} open={open} close={close}/>
   return <Dialog title={movie.name} close={close} closeLabel={fr?'Fermer':'Close'} width={730}>
     <p role="status">{failed?(fr?'Aperçu indisponible. Réessayez.':'Preview unavailable. Try again.'):
       (fr?'Chargement…':'Loading…')}</p>
@@ -246,6 +258,7 @@ export function FilmStarters(props: Open) {
   return usePolicy().enabled('video') ? <VideoTemplates {...props} /> : null
 }
 const genres:Record<Movie['key'],string> = {
+  beam:'story',
   tip:'tutorial', crop:'tutorial', testimonial:'story', film:'story', reel:'story',
   demo:'product', service:'product', event:'event', running:'event',
 }
@@ -258,6 +271,8 @@ function VideoTemplates({ open, openDraft, defaultLocale }: Open) {
   const movies:Movie[]=starterKeys.map(key=>({key,...starterLabel(key,locale)}))
   if(openDraft&&pages>=3)movies.unshift({key:'reel',name:locale==='fr'?'Études de mouvement':'Motion studies',
     kind:fr?'3 séquences MP4':'3 MP4 clips'})
+  if(openDraft)movies.push({key:'beam',name:locale==='fr'?'Le dernier rayon':'The Last Beam',
+    kind:fr?'Animation 3D · Voix anglaises':'3D animation · English voices'})
   const visible=movies.filter(({key,name,kind})=>
     (category==='all'||genres[key]===category) &&
     (name+' '+kind+(key==='reel'?(fr?' animation montage':' animation'):'')).toLocaleLowerCase()
@@ -290,17 +305,16 @@ function VideoTemplates({ open, openDraft, defaultLocale }: Open) {
       summary={movie=>movie.kind}
       thumbnail={movie=><Still key={movie.key} movie={movie} locale={locale}/>}
       preview={movie=><Still key={movie.key} movie={movie} locale={locale} large/>}
-      details={movie=><small>{movie.key==='reel'?'1080 × 1350':'1080 × 1920'} px · {locale.toUpperCase()}</small>}
+      details={movie=><small>{movie.key==='beam'?'1920 × 1080':movie.key==='reel'?'1080 × 1350':'1080 × 1920'} px · {locale.toUpperCase()}</small>}
       onExpand={preview}
-      actions={movie=><>
-        <button className="sb" type="button" onClick={()=>preview(movie)}>
+      access={movie=>movie.key==='beam'?'template.beam':'template.film.'+movie.key}
+      previewAction={movie=><button className="sb" type="button" onClick={()=>preview(movie)}>
           <Play size={15}/> {fr?'Lire la vidéo':'Preview video'}
-        </button>
-        {use(movie)}
-      </>}
+        </button>}
+      actions={use}
     />
     {selected&&(selected.key==='reel'?
-      <ReelPreview fr={fr} locale={locale} name={selected.name} close={close} action={use(selected)}/>:
-      <MotionPreview movie={selected} locale={locale} open={open} close={close}/>)}
+      <ReelPreview fr={fr} locale={locale} name={selected.name} close={close} action={<PreviewActions access={['template.film.reel','tool.templates']}>{use(selected)}</PreviewActions>}/>:
+      <MotionPreview movie={selected} locale={locale} open={open} openDraft={openDraft} close={close}/>)}
   </>
 }

@@ -1,0 +1,102 @@
+.pm-root .pm-audio-cuts,
+.pm-root .pm-cut-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 7px;
+}
+.pm-root .pm-audio-cuts {
+  container-type: inline-size;
+  color: var(--sv-ink);
+}
+.pm-root .pm-cut-bar {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 32px;
+}
+.pe-root.pm-root .pm-mixer .pm-audio-cuts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 32px;
+  height: auto;
+  padding: 6px 3px;
+  border-radius: 5px;
+  background: var(--ef);
+  color: var(--sv-ink);
+  font: 600 11px/1.3 Inter;
+  white-space: normal;
+}
+.pe-root.pm-root .pm-mixer .pm-audio-cuts button svg { width: 15px; height: 15px; flex: none }
+.pe-root.pm-root .pm-mixer .pm-audio-cuts button:hover:enabled,
+.pe-root.pm-root .pm-mixer .pm-cut-bar button[aria-expanded=true] { box-shadow: inset 0 0 0 1px currentColor }
+.pe-root.pm-root .pm-mixer .pm-cut-bar button[aria-expanded=true] { background: var(--bed); color: var(--tone) }
+.pe-root.pm-root .pm-mixer .pm-audio-cuts .pm-cut-confirm {
+  color: var(--sv-on-accent);
+  background: var(--sv-accent);
+  font-size: 12px;
+}
+.pm-root .pm-cut-card {
+  padding: 8px;
+  border: 1px solid var(--sv-line);
+  border-radius: 7px;
+}
+.pm-root .pm-audio-cuts .pm-cut-wave {
+  position: relative;
+  display: block;
+  touch-action: none;
+  cursor: ew-resize;
+  height: 44px;
+  overflow: hidden;
+  background: var(--bed);
+  color: var(--tone);
+  border-radius: 5px;
+  user-select: none;
+}
+.pm-root .pm-audio-cuts .pm-cut-wave svg { width: 100%; height: 100%; pointer-events: none }
+.pm-root .pm-audio-cuts .pm-cut-wave span {
+  position: absolute;
+  inset-block: 0;
+  border-inline: 3px solid #d45538;
+  background: #d4553838;
+  pointer-events: none;
+}
+.pm-root .pm-audio-cuts :is(.pm-cut-points,.pm-cut-order) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pm-root .pm-cut-points > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: end;
+  gap: 3px;
+}
+.pe-root.pm-root .pm-mixer .pm-cut-points label,
+.pm-root .pm-cut-order span { display: grid; min-width: 0; gap: 4px; font: 500 11px/1.3 Inter }
+.pe-root.pm-root .pm-mixer .pm-cut-points input,
+.pe-root.pm-root .pm-mixer .pm-cut-card select {
+  min-width: 0;
+  width: 100%;
+  height: 32px;
+  padding-inline-start: 6px;
+  font: 500 12px Inter;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.pe-root.pm-root .pm-mixer .pm-cut-card input[hidden] { display: none }
+.pm-root .pm-cut-order > span { padding: 6px; background: var(--ef); border-radius: 5px }
+.pm-root .pm-cut-order b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.pm-root .pm-cut-order > span:first-child b::before { content: '1. '; color: var(--tone) }
+.pm-root .pm-cut-order > span:last-child b::before { content: '2. '; color: var(--tone) }
+.pm-root .pm-cut-card small { font-size: 11px; line-height: 1.4 }
+.pe-root.pm-root .pm-mixer .pm-cut-rights { display: flex; gap: 5px; align-items: center; font: 500 12px/1.4 Inter }
+.pe-root.pm-root .pm-mixer .pm-cut-rights input { flex: none; width: 16px; height: 16px; accent-color: var(--sv-accent) }
+@container (max-width: 245px) {
+  .pe-root.pm-root .pm-mixer .pm-cut-bar button { flex-direction: column }
+}
+@container (max-width: 205px) {
+  .pm-root .pm-audio-cuts .pm-cut-points { grid-template-columns: minmax(0, 1fr) }
+}

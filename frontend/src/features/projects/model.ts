@@ -1,3 +1,4 @@
+import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import { validContainers, type Container } from "../layers/containers.ts"
 import { validComments, type ReviewComment } from '../review/reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from '../publishing/copy.ts'
@@ -243,10 +244,11 @@ export function importProject(text: string): Project {
     !['en', 'fr'].includes(p.locale) ||
     !Array.isArray(p.pages) ||
     !p.pages.length ||
-    p.pages.length > 20
+    p.pages.length > (isVideoProject(p)?maxVideoScenes:20)
   )
     throw Error('Choose a valid Verso project.')
   const ids = new Set<string>()
+  let durationTenths=0
   for (const pg of p.pages) {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
@@ -304,6 +306,8 @@ export function importProject(text: string): Project {
       throw Error('This page has unsupported media or styling.')
     for (const key of ['x', 'y', 'shade', 'zoom', 'size', 'duration'])
       if (!Number.isFinite(pg[key])) throw Error('Invalid layout settings.')
+    durationTenths+=Math.round(pg.duration*10)
+    if(durationTenths>maxVideoSeconds*10)throw Error('This video exceeds the 20-minute limit.')
     for (const lang of ['en', 'fr'])
       for (const key of Object.keys(templates[0].en))
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')

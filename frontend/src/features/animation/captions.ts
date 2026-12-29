@@ -1,3 +1,5 @@
+import { maxVideoSeconds } from '../plans/plans.ts'
+
 // Cues are absolute milliseconds on the film clock. End points are exclusive.
 export type Cue = { start: number; end: number; text: string }
 export type Captions = { burn: boolean; cues: Cue[] }
@@ -32,7 +34,7 @@ export function validTrack(track: Captions) {
         Number.isInteger(c.end) &&
         c.start >= (a[i - 1]?.end ?? 0) &&
         c.end > c.start &&
-        c.end <= 300000 &&
+        c.end <= maxVideoSeconds*1000 &&
         typeof c.text === 'string' &&
         !!c.text.trim() &&
         c.text.length <= 240 &&
@@ -88,7 +90,7 @@ export function captionFile(cues: Cue[], kind: 'srt' | 'vtt') {
   )
 }
 export function captionLines(ctx: CanvasRenderingContext2D, text: string, w: number, h: number) {
-  const size = Math.round(Math.min(0.049 * w, 0.062 * h))
+  const size = Math.round(Math.min(0.049 * w, (w/h>1.4?.042:.062) * h))
   ctx.font = '600 ' + size + 'px Inter, sans-serif'
   const rows: string[] = []
   for (const para of text.trim().split('\n')) {
@@ -121,7 +123,7 @@ export function drawCaptions(canvas: HTMLCanvasElement, track: Captions | undefi
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const line = size * 1.32
-  const y = h * 0.8 - line * rows.length
+  const y = h * (w/h>1.4?.918:.8) - line * rows.length
   const width = Math.min(w * 0.76, Math.max(...rows.map((row) => ctx.measureText(row).width))) + size * 0.78
   ctx.fillStyle = 'rgba(14,17,21,.9)'
   ctx.fillRect((w - width) / 2, y - size * 0.12, width, rows.length * line + size * 0.24)

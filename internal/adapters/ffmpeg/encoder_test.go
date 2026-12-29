@@ -44,7 +44,7 @@ func TestNoEncoderRequired(t *testing.T) {
 		func(s *video.Spec) { s.Width = 4098 },
 		func(s *video.Spec) { s.FPS = 0 },
 		func(s *video.Spec) { s.Frames = 0 },
-		func(s *video.Spec) { s.Frames = 9001 },
+		func(s *video.Spec) { s.Frames = video.MaxSeconds*s.FPS + 1 },
 		func(s *video.Spec) { s.AudioChannels = 1 },
 	} {
 		bad := valid

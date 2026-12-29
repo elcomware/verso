@@ -45,7 +45,8 @@ async function checkIdentity(page, workspace, profile, rename = false) {
     await button(page, 'Save changes').click()
   }
   await settings.getByText(workspace, { exact: true }).waitFor()
-  await button(settings, 'Profile and plan').click()
+  await button(settings, 'Account menu').click()
+  await button(settings, 'Account settings').click()
   if (rename) {
     await button(settings, 'Edit profile').click()
     await page.getByLabel('Display name', { exact: true }).fill(profile)

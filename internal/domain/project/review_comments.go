@@ -1,6 +1,10 @@
 package project
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/elcomware/verso/internal/domain/video"
+)
 
 // Review coordinates describe the original document, including after reorder,
 // removal or portable restore. They are annotations, never approval or access.
@@ -34,7 +38,7 @@ func (list ReviewComments) valid() bool {
 		if !ValidID(c.ID) || seen[c.ID] || !ValidID(c.PageID) || !ValidID(c.ProjectID) ||
 			c.Revision < 1 || c.Revision > 9007199254740991 ||
 			c.CreatedMs < 1 || c.CreatedMs > 253402300799999 ||
-			c.PageNumber < 1 || c.PageNumber > 20 ||
+			c.PageNumber < 1 || c.PageNumber > video.MaxScenes ||
 			c.Locale != "en" && c.Locale != "fr" ||
 			c.State != "open" && c.State != "resolved" ||
 			len(c.Text) > 4800 || strings.TrimSpace(c.Text) == "" || utf16Size(c.Text) > 1200 {
@@ -42,7 +46,7 @@ func (list ReviewComments) valid() bool {
 		}
 		seen[c.ID] = true
 		if t := c.Moment; t != nil {
-			if t.AtMs == nil || t.OffsetMs == nil || *t.AtMs < 0 || *t.AtMs >= 300000 || *t.OffsetMs < 0 || *t.OffsetMs >= 15000 {
+			if t.AtMs == nil || t.OffsetMs == nil || *t.AtMs < 0 || *t.AtMs >= video.MaxSeconds*1000 || *t.OffsetMs < 0 || *t.OffsetMs >= 15000 {
 				return false
 			}
 			start := *t.AtMs - *t.OffsetMs

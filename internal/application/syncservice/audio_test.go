@@ -24,7 +24,7 @@ func TestAudioSlotsRequireExplicitSharing(t *testing.T) {
 		if !CanUpload(p, slot, 0) {
 			t.Fatal("refused authorised audio")
 		}
-		for _, bad := range []projectsync.AudioMix{{Start: .5}, {Approved: true, FadeOut: -1}, {Approved: true, FadeIn: math.NaN()}, {Approved: true, Start: 601}, {Approved: true, TrimStart: 599, TrimEnd: 1}} {
+		for _, bad := range []projectsync.AudioMix{{Start: .5}, {Approved: true, FadeOut: -1}, {Approved: true, FadeIn: math.NaN()}, {Approved: true, Start: 1201}, {Approved: true, TrimStart: 1199, TrimEnd: 1}} {
 			q := p
 			q.AudioMix = bad
 			if CanUpload(q, slot, 0) {
@@ -48,5 +48,20 @@ func TestAudioSlotsRequireExplicitSharing(t *testing.T) {
 	p.Gain = 0
 	if CanUpload(p, "video-clip", 0) || CanUpload(p, "voice", 0) {
 		t.Fatal("recording mixed into the wrong slot")
+	}
+}
+
+func TestLongAudioSourceTailCanTransfer(t *testing.T) {
+	original := projectsync.Metadata{
+		Size: 44 + 20*60*48000*4, Hash: strings.Repeat("b", 64), MIME: "audio/wav",
+		AudioMix: projectsync.AudioMix{Approved: true, Start: 901, TrimStart: 900, TrimEnd: 3},
+	}
+	last := original.Count() - 1
+	if !original.Valid("voice-4") || !projectsync.ValidPart("pending-voice-4", last, true) || !projectsync.ValidPart("voice-4", last, false) {
+		t.Fatal("last piece of 20-minute stereo track unavailable")
+	}
+	original.Size = (220 << 20) + 1
+	if original.Valid("voice-4") || projectsync.ValidPart("voice-4", 880, false) || projectsync.ValidPart("video-take", 800, true) {
+		t.Fatal("oversized source")
 	}
 }

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { AudioLines, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
@@ -20,7 +20,8 @@ export function AudioIcon({slot}:{slot:Slot}) {
   return <Icon aria-hidden/>
 }
 
-export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute}: Tracks & {
+export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show}: Tracks & {
+  show:boolean
   mute:(key:Slot)=>void
 }) {
   const label=fr?'Ajouter un son':'Add audio'
@@ -33,7 +34,7 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute}: 
       const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name
       return <div key={key} data-kind={audioKind(key)} className="pm-lane-name">
         <button type="button" title={name} aria-label={(fr?'Modifier':'Edit')+' · '+name}
-          aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
+          aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
           <AudioIcon slot={key}/><span>{name}</span>
         </button>
         {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy} data-access="audio.mute"
@@ -78,7 +79,8 @@ const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:numb
   </svg>
 })
 
-export function TrackLanes({active,tracks,selected,edit,duration,fr,add,busy,show}: Tracks & {
+export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,point,handles}: Tracks & {
+  point:(slot:Slot,at?:number)=>void;handles:ReactNode
   duration:number;show:boolean
 }) {
   const current=useRef<HTMLButtonElement>(null)
@@ -101,9 +103,13 @@ export function TrackLanes({active,tracks,selected,edit,duration,fr,add,busy,sho
     const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
     return <button key={key} type="button" className="pm-sound" data-slot={key} data-kind={audioKind(key)}
       ref={selected===key?current:undefined} title={[name,file,status].join(' · ')}
-      aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
+      aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={e=>{
+        const r=e.currentTarget.getBoundingClientRect()
+        point(key,e.detail?duration*(e.clientX-r.x)/r.width:undefined)
+      }}>
       {track&&<Wave track={track} duration={duration}/>}
       <span><b>{file}</b><small>{status}</small></span>
+      {show&&key===selected&&handles}
     </button>
   })}</>
 }

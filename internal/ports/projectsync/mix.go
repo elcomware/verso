@@ -29,7 +29,11 @@ func ValidPart(slot string, part int, put bool) bool {
 	if slot == "mix" {
 		return part == 0
 	}
-	if !ValidSlot(slot) || part < -1 || part >= 800 {
+	maxParts := 800
+	if AudioSlot(slot) || PendingSlot(slot) {
+		maxParts = (maxAudioBytes + Chunk - 1) / Chunk
+	}
+	if !ValidSlot(slot) || part < -1 || part >= maxParts {
 		return false
 	}
 	if put {

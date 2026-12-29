@@ -134,6 +134,7 @@ async function check(phone) {
       await openSettings()
       await signIn(settings).waitFor()
       await clean(settings)
+      await button(page, 'Account menu').click()
       await button(page, 'Open account').click()
       await signIn(account).waitFor()
       await clean(account)
@@ -156,6 +157,7 @@ async function check(phone) {
     if (phone) {
       await button(settings, 'Sign out').click()
     } else {
+      await button(page, 'Account menu').click()
       await button(page, 'Open account').click()
       await clean(account)
       await button(account, 'Sign out on this device').click()

@@ -1,9 +1,10 @@
+import { PreviewActions } from '../plans/PreviewActions'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, LockKeyhole, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { useTemplateColours } from '../brand/TemplateColours'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { accessLabel, blockedLayerKey, canReuseLayers, entitled, type Rights } from '../creative/access'
+import { blockedLayerKey, canReuseLayers, layerAccessKeys, type Rights } from '../creative/access'
 import { formats, interpret, styles, topics, type Brief, type Kind } from '../creative/ideaTopics'
 import type { Project, Locale } from '../projects/model'
 import { Preview } from '../rendering/Preview'
@@ -70,9 +71,8 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
     return ()=>{live=false;active.current++}
   },[req,edition,palette])
   const current=ready?.[selected],doc=current?.project
-  function locked(idea:Idea){
-    return [...new Set(layersOf(idea).map(l=>l.libraryPack))].filter(key=>key&&!entitled(key,rights))
-  }
+  const required=current?['packs','tool.templates','tool.graphics',...(video?['video']:[]),
+    ...(current.photo?['photo.'+current.photo.id]:[]),...layerAccessKeys(layersOf(current))]:[]
   async function launch(idea:Idea){
     if(busy||!canOpen(idea,latest.current,video))return
     const opening=active.current
@@ -137,16 +137,19 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
           <span>{page+1} / {doc.pages.length}</span>
           <button className="sb" aria-label={t('Next slide','Page suivante')} disabled={page>=doc.pages.length-1} onClick={()=>go(page+1)}><ChevronRight size={16}/></button>
         </div>}
-        {canOpen(current,rights,video)?<button disabled={busy} className="sb dark" onClick={()=>void launch(current)}>{t('Open a copy','Ouvrir une copie')}</button>:
-          !features.plans?<span>{t('Preview only','Aperçu uniquement')}</span>:<button className="sb" data-access={blocked(current,rights)} onClick={plan}><LockKeyhole size={14}/>{t('View plans','Voir les offres')}</button>}
+        <PreviewActions access={required} pages={doc.pages.length}>
+          <button disabled={busy||!rights.can('projects.write')||!rights.can('assets.read')}
+            className="sb dark" onClick={()=>canOpen(current,rights,video)?void launch(current):plan()}>
+            {t('Open a copy','Ouvrir une copie')}
+          </button>
+        </PreviewActions>
       </div>
-      {locked(current).map(key=><p key={key}>{key} · {accessLabel(key,rights)}</p>)}
       {issue&&<p role="alert">{issue}</p>}
       <div className="vi-options">
-        {ready.map((idea,slot)=><button type="button" key={idea.project.id} data-access={blocked(idea,rights)} disabled={busy}
+        {ready.map((idea,slot)=><button type="button" key={idea.project.id} disabled={busy}
           aria-pressed={selected===slot} onClick={()=>{choose(slot);say('')}}>
           <Preview p={idea.project.pages[page]??idea.project.pages[0]} format={idea.project.format} lang={idea.project.locale} scale={.42}/>
-          <span>{locked(idea).length>0&&<LockKeyhole size={14} aria-label={t('Locked','Verrouillé')}/>}<b>{idea.title[index]}</b>
+          <span><b>{idea.title[index]}</b>
             {[idea.palette.paper,idea.palette.ink,idea.palette.accent].map((color,i)=><i key={i} style={{background:color}}/>)}
           </span>
         </button>)}

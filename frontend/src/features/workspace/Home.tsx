@@ -1,3 +1,5 @@
+import { PreviewActions } from '../plans/PreviewActions'
+import { layerAccessKeys } from '../creative/access'
 import { useSaved } from '../creation/savedTemplates'
 import { GalleryPager, SourceSwitch, pageSize } from '../creation/GalleryControls'
 import { patterns,patternDesign } from '../backgrounds/PatternDesigns'
@@ -247,15 +249,15 @@ export function Templates({ account, projects = [], previewOf, open, start, work
     shown = all.slice(index * pageSize, (index + 1) * pageSize)
   const current = shown.find((c) => c.id === selected) || shown[0]
   const brief = current?.category === 'Patterns' && patterns.find(b => b.id === current.id)
-  const blocked = brief && !rights.enabled('background.' + brief.style)
-    ? (rights.fr ? 'Fond réservé · ' : 'Background · ') + rights.unlock('background.' + brief.style)
-    : undefined
   const { docs, active: sourceDoc } = useRecent(
     shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])),
     current?.custom ? current.id : undefined, previewOf, workspace,
   )
   const doc = sourceDoc?.format === format ? sourceDoc :
     dynamic?.format === format && (!current?.custom || dynamic.id === current.id) ? dynamic : undefined
+  const requirements = ['tool.templates',...(brief?['background.'+brief.style]:[]),
+    ...(current?.kind==='Video'?['video']:[]),...layerAccessKeys(doc?.pages.flatMap(p=>p.layers??[])??[])]
+  const blocked = requirements.some(key=>!rights.enabled(key))
   const active = doc?.pages[Math.min(page, doc.pages.length - 1)]
   const locks = current?.custom && doc ? lockedCount(doc) : 0
   const release = locks > 0 && unlocked
@@ -583,10 +585,11 @@ export function Templates({ account, projects = [], previewOf, open, start, work
               </small>
             </div>
             {modal !== 'Preview' && lockOption}
-            {blocked && <small role="status">{blocked}</small>}
-            <button className="sb dark" disabled={!!blocked || (current.custom && !doc)} onClick={use}>
-              Use template <ArrowRight />
-            </button>
+            <PreviewActions access={requirements}>
+              <button className="sb dark" disabled={current.custom && !doc} onClick={use}>
+                {fr?'Utiliser le modèle':'Use template'} <ArrowRight />
+              </button>
+            </PreviewActions>
             <button className="sb sh-online" disabled={!!blocked || !doc || protectedPhoto} onClick={() => D('Stock')}>
               <Globe2 />
               {protectedPhoto
@@ -620,12 +623,12 @@ export function Templates({ account, projects = [], previewOf, open, start, work
             >
               <ChevronRight />
             </button>
-            <span className="spacer" />
-            {blocked && <small role="status">{blocked}</small>}
-            <button className="sb dark" onClick={use} disabled={!!blocked || (current.custom && !doc)}>
-              Use template
-            </button>
           </div>
+          <PreviewActions access={requirements}>
+            <button className="sb dark" onClick={use} disabled={current.custom && !doc}>
+              {fr?'Utiliser le modèle':'Use template'} <ArrowRight />
+            </button>
+          </PreviewActions>
         </Dialog>
       )}
     </div>

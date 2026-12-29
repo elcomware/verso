@@ -1,3 +1,10 @@
+import { maxVideoSeconds } from '../plans/plans'
+import { StageControls } from './stage3d/StageControls'
+import { AudioCutTools } from './AudioCutTools'
+import { TimelineHandles, type DragGuide } from './TimelineHandles'
+import { ProjectUploads, type InputFile } from './ProjectUploads'
+import { cutScenes, resizeClip, sourceSpans } from './clipEdits'
+import { FolderOpen, BetweenVerticalStart, Undo2 } from 'lucide-react'
 import { getMotionAccess, getSceneAccess, optionKey } from '../animation/motionAccess'
 import { TimelineGrip } from './TimelineGrip'
 import { builtinId } from './soundLibrary'
@@ -97,6 +104,7 @@ import { audioKind, slotLabel, slots, type Slot, type AudioKind } from './audioM
 import './motionAudio.css'
 import '../editor/responsiveEditor.css'
 import './motionCuts.css'
+import './timelineEdit.css'
 import { SampleClips, matchingClips } from './SampleClips'
 import { ObjectTimeline } from './ObjectTimeline'
 import { MotionText, sceneTitle } from './MotionText'
@@ -166,7 +174,14 @@ const tabAccess=(name:string):string|undefined=>({
 function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const rights=usePolicy()
   const [generation,setGeneration]=useState<Mode>('generate')
-  const { p, edit, notify, select } = x
+  const { p, notify, select } = x
+  const edit:EditorProps['edit']=(change,remember,group)=>{
+    if(change.pages&&change.pages.reduce((sum,v)=>sum+v.duration,0)>maxVideoSeconds+.0001){
+      notify(p.locale==='fr'?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
+      return
+    }
+    x.edit(change.pages&&change.pages.length>20?{...change,videoProject:true}:change,remember,group)
+  }
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formatInfo(p.format),
     i = limit(x.i, 0, p.pages.length - 1),
@@ -246,7 +261,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const m = retrieve(p.id, pg) || defaults
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
-  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source &&
+  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
   const useEmptyScene = emptyScene && !m.keys.length && m.effect === defaults.effect &&
@@ -276,6 +291,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
   const fr = p.locale === 'fr'
+  const audioSelected=tab==="Audio"&&!!(sound||failure)
   const narrow = useNarrowTools(true)
   const sections = useOutlineSections(narrow==='phone'||narrow==='landscape','pages')
   const slotName = (key:Slot)=>slotLabel(key,fr)
@@ -533,10 +549,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return () => window.removeEventListener('keydown', press)
   })
   function sceneLimit() {
-    notify((p.locale === 'fr' ? 'Limite de scènes · ' : 'Scene limit · ') + rights.pages)
+    notify((p.locale === 'fr' ? 'Limite de scènes · ' : 'Scene limit · ') + rights.videoScenes)
   }
   function insert(g: Page, option: Motion = defaults) {
-    if (p.pages.length >= rights.pages) return sceneLimit()
+    if (p.pages.length >= rights.videoScenes) return sceneLimit()
+    if(duration+g.duration>maxVideoSeconds+.0001)return notify(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, { ...g, timing: option })
     edit({ pages })
@@ -547,7 +564,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const newSceneLabel = fr ? 'Nouvelle scène' : 'New scene'
   function newScene() {
     if(!rights.requireAccess('video.new'))return
-    if (p.pages.length >= rights.pages) return sceneLimit()
+    if (p.pages.length >= rights.videoScenes) return sceneLimit()
     show('')
     showOptions(false)
     setTab('Video')
@@ -566,7 +583,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   function split() {
     if(!rights.requireAccess('video.split'))return
-    if (p.pages.length >= rights.pages) return notify('Scene limit reached.')
+    if (p.pages.length >= rights.videoScenes) return notify('Scene limit reached.')
     const span = m.source ? Math.round(offset * 10) / 10 : Math.round(offset)
     if (span < 1 || span > pg.duration - 1 + 1e-6)
       return notify('Move the playhead at least one second inside the clip.')
@@ -584,7 +601,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     T(starts[i] + span)
   }
   function remove() {
-    if (p.pages.length < 2) return
+    if (p.pages.length < 2) {
+      if(!useEmptyScene){
+        play(false)
+        edit({pages:[{...blankPage(pg.brand),id:pg.id,timing:{...defaults,fps}}]})
+        T(0)
+      }
+      return
+    }
     play(false)
     edit({ pages: p.pages.filter((g) => g.id !== pg.id) })
     select(Math.min(i, p.pages.length - 2))
@@ -600,83 +624,130 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       if(c.credit)edit({pages:p.pages.map((g,n)=>n===i?credited(g,c.credit):g)})
       open('Audio','pm-audio-source')
     }else{
-      if(!useEmptyScene && p.pages.length>=rights.pages)throw Error(fr?'Limite de scènes atteinte.':'Scene limit reached.')
+      if(!useEmptyScene && p.pages.length>=rights.videoScenes)throw Error(fr?'Limite de scènes atteinte.':'Scene limit reached.')
       await source(c.file,false,c)
     }
     switchBin('Project')
     show('')
     query('')
   }
-  async function source(file: File, relink = false, creation?:Creation) {
+  const [importing,loadFiles]=useState(false)
+  const newAudioInput=useRef<HTMLInputElement>(null)
+  function uploadAudio(){
+    if(!rights.requireAccess('video.audio')||!rights.requireAccess('audio.import')||!rights.requireAccess('audio.add'))return
     play(false)
+    newAudioInput.current?.click()
+  }
+  function uploads(){
+    if(!rights.requireAccess('video.uploads'))return
+    play(false)
+    show('Uploads')
+  }
+  async function importFiles(items:InputFile[],creation?:Creation){
+    if(!items.length||importing||busy)return
+    play(false)
+    const recordings=items.filter(item=>item.file.type.startsWith('audio/'))
+    const visuals=items.filter(item=>!item.file.type.startsWith('audio/'))
+    if(!creation&&visuals.length&&!rights.requireAccess('video.import'))return
+    if(visuals.length>1&&!rights.requireAccess('video.join'))return
+    if(recordings.length&&(!rights.requireAccess('video.audio')||!rights.requireAccess('audio.import')))return
+    const preferred=tab==='Audio'?kind:'soundtrack'
+    const targets=slots.filter(key=>!activeTracks.includes(key)&&rights.enabled('audio.'+audioKind(key)))
+      .sort((a,b)=>Number(audioKind(b)===preferred)-Number(audioKind(a)===preferred))
+    if(recordings.length>targets.length)return notify(fr?'Pistes disponibles : '+targets.length:'Available audio tracks: '+targets.length)
+    if(recordings.some((_,n)=>!audioAllowed(targets[n])))return
+    const room=rights.videoScenes-p.pages.length+Number(useEmptyScene)
+    if(visuals.length>room)return sceneLimit()
+    const stored:string[]=[],prepared:Page[]=[]
+    const projectKey=clipKey(p.id,'')
+    let inserted=false
+    loadFiles(true)
     try {
-      if (file.type.startsWith('audio/')) {
-        if(!rights.requireAccess('audio.import'))return
-        play(false)
-        const target=availableSlot(tab==='Audio'?kind:'soundtrack')??availableSlot()
-        if(!target)return notify(fr?'Les 12 pistes sont utilisées.':'All 12 tracks are in use.')
-        if(!audioAllowed(target))return
-        await choose(file,target)
-        open('Audio','pm-audio-source')
-        return
-      }
-      // Avoid orphaning an original in local storage when insertion is unavailable.
-      if (!relink && !useEmptyScene && p.pages.length >= rights.pages) return sceneLimit()
-      const g = blankPage(pg.brand),
-        opts = { ...defaults }
-      if (file.type.startsWith('video/')) {
-        if (file.size > 200e6)
-          throw Error(p.locale === 'fr' ? 'Choisissez une vidéo de 200 Mo maximum.' : 'Use a video up to 200 MB.')
-        const el = await localVideo(file, p.locale),
-          cv = document.createElement('canvas')
-        try {
-          if (el.duration < 1 || el.duration > 86400)
-            throw Error(
-              p.locale === 'fr'
-                ? 'Choisissez une vidéo entre une seconde et 24 heures.'
-                : 'Choose a video at least one second long and no longer than 24 hours.',
-            )
-          if (relink) {
-            if (
-              !m.source ||
-              Math.abs(m.source.seconds - el.duration) > 0.05 ||
-              m.source.seconds > el.duration + 1e-6
-            )
-              throw Error('Choose the original clip. The duration differs from the saved source.')
-            await saveClip(clipKey(p.id, m.source.asset), file)
-            reloaded((n) => n + 1)
-            setMissing('')
-            notify('Video relinked for all cuts from this source.')
-            return
-          }
-          const ratio = Math.min(1, 1280 / Math.max(el.videoWidth, el.videoHeight))
-          cv.width = Math.max(1, Math.round(ratio * el.videoWidth))
-          cv.height = Math.max(1, Math.round(ratio * el.videoHeight))
-          cv.getContext('2d')!.drawImage(el, 0, 0, cv.width, cv.height)
-          g.picture = cv.toDataURL('image/jpeg', 0.84)
-          g.duration = limit(tenths(el.duration), 1, 15)
-          opts.source = { asset: id(), seconds: el.duration }
-          opts.effect = 'None'
-          editCut('Cut')
-          await saveClip(clipKey(p.id, opts.source.asset), file)
-          open('Video')
-        } finally {
-          cv.width = 0
-          releaseVideo(el)
+      for(const {file,asset} of visuals){
+        const page={...blankPage(pg.brand),shade:0}
+        if(!file.type.startsWith('video/')){
+          prepared.push({...page,picture:await photo(file),timing:{...defaults,fps}})
+          continue
         }
-      } else g.picture = await photo(file)
-      g.shade = 0
-      placeMedia(g, opts, creation?.credit)
-    } catch (e) {
-      if(creation)throw e
-      notify(e instanceof Error ? e.message : 'Cannot import media.')
+        if(file.size>200e6)throw Error(fr?'Choisissez une vidéo de 200 Mo maximum.':'Use a video up to 200 MB.')
+        const el=await localVideo(file,p.locale)
+        try {
+          const spans=sourceSpans(el.duration)
+          if(prepared.length+spans.length>room)return sceneLimit()
+          const cv=document.createElement('canvas')
+          const ratio=Math.min(1,1280/Math.max(el.videoWidth,el.videoHeight))
+          cv.width=Math.max(1,Math.round(ratio*el.videoWidth))
+          cv.height=Math.max(1,Math.round(ratio*el.videoHeight))
+          cv.getContext('2d')!.drawImage(el,0,0,cv.width,cv.height)
+          page.picture=cv.toDataURL('image/jpeg',.84)
+          cv.width=0
+          const src={asset:asset??id(),seconds:el.duration}
+          if(!asset){
+            const key=projectKey+src.asset
+            await saveClip(key,file,true)
+            stored.push(key)
+          }
+          for(const {start,duration} of spans)
+            prepared.push({...clonePage(page),duration,timing:{...defaults,fps,effect:'None',source:src,start}})
+        } finally {releaseVideo(el)}
+      }
+      if(latest.current.pages!==p.pages||clipKey(latest.current.id,'')!==projectKey)
+        throw Error(fr?'Le montage a changé. Réessayez.':'The timeline changed. Please import again.')
+      if(prepared.length){
+        const at=useEmptyScene?i:i+1
+        const pages=p.pages.slice()
+        if(useEmptyScene){
+          const first=prepared[0]
+          prepared[0]={...pg,picture:first.picture,shade:0,
+            duration:first.timing?.source?first.duration:pg.duration,
+            timing:first.timing?.source?{...m,...first.timing}:m}
+        }
+        pages.splice(at,Number(useEmptyScene),...prepared.map(g=>credited(g,creation?.credit??'')))
+        if(pages.reduce((sum,g)=>sum+g.duration,0)>maxVideoSeconds+.0001)
+          throw Error(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
+        edit({pages})
+        inserted=true
+        select(at)
+        T(starts[i]+(useEmptyScene?0:pg.duration))
+        editCut('Cut')
+        setTab('Video')
+        showOptions(false)
+      }
+      show('')
+      for(const [n,{file}] of recordings.entries()){
+        if(!await choose(file,targets[n],tab==='Audio'&&atCursor?startAt:0))break
+        open('Audio','pm-audio-source')
+      }
+    } catch(error) {
+      if(creation)throw error
+      notify(error instanceof Error?error.message:'Cannot import media.')
+    } finally {
+      if(!inserted)await Promise.allSettled(stored.map(key=>saveClip(key,null)))
+      loadFiles(false)
     }
+  }
+  async function source(file:File,relink=false,creation?:Creation){
+    if(!relink)return importFiles([{file}],creation)
+    if(!m.source||!rights.requireAccess('video.relink'))return
+    play(false)
+    try{
+      if(file.size>200e6)throw Error(fr?'Choisissez une vidéo de 200 Mo maximum.':'Use a video up to 200 MB.')
+      const el=await localVideo(file,p.locale)
+      try{
+        if(Math.abs(m.source.seconds-el.duration)>.05||m.source.seconds>el.duration+1e-6)
+          throw Error('Choose the original clip. The duration differs from the saved source.')
+        await saveClip(clipKey(p.id,m.source.asset),file)
+        reloaded(n=>n+1)
+        setMissing('')
+        notify('Video relinked for all cuts from this source.')
+      }finally{releaseVideo(el)}
+    }catch(error){notify(error instanceof Error?error.message:'Cannot relink video.')}
   }
   const titles = useMemo(
     () => new Map(p.pages.map((g) => [g.id, sceneTitle(pageForSize(g, p.format), p.locale)])),
     [p.pages, p.locale, p.format],
   )
-  const title = (g: Page) => titles.get(g.id) || ''
+  const title = (g: Page) => titles.get(g.id) || g[p.locale].alt || ''
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
   const stockMedia = builtIns.filter(match)
   const samples = matchingClips(fr, match)
@@ -763,8 +834,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               : fr ? 'Incluse dans le MP4' : 'Included in MP4'
         : voice ? (fr ? 'Importer un enregistrement' : 'Import a recording') :
           (fr ? 'Choisir un son' : 'Choose audio')
-  const longer=useMemo(()=>cutsAudio.length?extendVideo(p,Math.max(...cutsAudio.map(t=>t.end)),rights.pages):null,
-    [p,cutsAudio,rights.pages])
+  const longer=useMemo(()=>cutsAudio.length?extendVideo(p,Math.max(...cutsAudio.map(t=>t.end)),rights.videoScenes):null,
+    [p,cutsAudio,rights.videoScenes])
   const extendTrack=longer&&<button data-access="action.video.extend_video" type="button" onClick={()=>{play(false);show('');edit({pages:longer.pages})}}>
     {fr?'Prolonger la vidéo':'Extend video'} · {timer(longer.pages.reduce((v,g)=>v+g.duration,0))}
     {longer.pages.length>p.pages.length?' · +'+(longer.pages.length-p.pages.length)+(fr?' scènes vides':' blank scenes'):''}
@@ -835,7 +906,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     placeMedia({ ...blankPage(pg.brand), picture: url, shade: 0 }, defaults)
   }
   const browseImages = (online: boolean) => {
-    if (!useEmptyScene && p.pages.length >= rights.pages) return sceneLimit()
+    if (!useEmptyScene && p.pages.length >= rights.videoScenes) return sceneLimit()
     play(false)
     if (online) x.onlineImage(newImageScene)
     else x.media(newImageScene)
@@ -859,10 +930,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       },
       'Browse project media',
     ],
-    ['Text', Type, () => emptyScene ? editHeading() : open('Text'), undefined, 'video.text'],
+    ['Text', Type, editHeading, undefined, 'video.text'],
     ['Audio', AudioLines, audio, undefined, 'video.audio'],
     ['Effects', Spline, () => open('Motion'), undefined, 'motion.scene'],
-    ['Split', Scissors, split, undefined, 'video.split'],
+    [audioSelected?(fr?'Scinder la piste':'Split audio'):'Split', Scissors, splitSelected, undefined, audioSelected?'audio.split':'video.split'],
     [
       'Brand',
       SwatchBook,
@@ -894,6 +965,111 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     const left = (rowWidth * time) / duration
     if (left < el.scrollLeft || left > el.scrollLeft + visible - 40) el.scrollLeft = left - 24
   }, [time, playing, rowWidth, duration])
+  const [dragGuide,guideDrag]=useState<DragGuide>()
+  const [marks,mark]=useState<number[]>()
+  const range=marks?.length===2?[Math.min(...marks),Math.max(...marks)]:undefined
+  const selectionKey=audioSelected?slot:'video'
+  useEffect(()=>{mark(undefined);guideDrag(undefined)},[selectionKey,p.pages,sound?.file])
+  function selectPoint(at:number){
+    if(!marks)return
+    const point=limit(Math.round(at*100)/100,0,duration)
+    mark(marks.length===1?[marks[0],point]:[point])
+  }
+  const cutKey=audioSelected?'audio.cut':'video.cut'
+  function selectRange(){
+    if(!rights.requireAccess(cutKey))return
+    play(false)
+    showOptions(false)
+    mark([])
+  }
+  async function removeRange(){
+    if(!range||!rights.requireAccess(cutKey))return
+    play(false)
+    const [a,b]=range
+    if(audioSelected){
+      if(await soundtrack.cutRange(a,b,fr)){mark(undefined);seek(a)}
+      return
+    }
+    try{
+      if(!rights.requireAccess('video.delete')||!rights.requireAccess('video.split'))return
+      const pages=cutScenes(p.pages,a,b,id,fr)
+      if(pages.length>rights.videoScenes)return sceneLimit()
+      const clock=frameClock(pages)
+      const at=Math.min(a,clock.duration)
+      edit({pages})
+      select(Math.max(0,clock.cuts.filter(c=>c.start<=at).length-1))
+      T(at)
+      mark(undefined)
+    }catch(error){if(error instanceof Error)notify(error.message)}
+  }
+  function deleteSelected(){
+    if(audioSelected){
+      if(!busy&&rights.requireAccess('audio.remove')){play(false);confirmRemove(slot)}
+    }else if(rights.requireAccess('video.delete'))remove()
+  }
+  function splitSelected(){
+    if(!audioSelected)return split()
+    play(false)
+    void soundtrack.splitAt(time,fr)
+  }
+  function undoAudio(){
+    play(false)
+    void soundtrack.undoAudio(fr)
+  }
+  useEffect(()=>{
+    function keys(e:KeyboardEvent){
+      const el=e.target
+      if(e.defaultPrevented||dialog||x.sheetOpen||deleting||busy||importing||!(el instanceof HTMLElement)||
+          el.isContentEditable||el.closest('input,select,textarea,dialog,[role=textbox]')||document.querySelector('dialog[open]'))return
+      if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&audioSelected&&soundtrack.canUndoAudio){
+        e.preventDefault();e.stopImmediatePropagation();undoAudio()
+        return
+      }
+      if(!el.closest('.pm-timeline')||e.metaKey||e.ctrlKey||e.altKey)return
+      if(e.key==='Escape'&&marks)mark(undefined)
+      else if(e.key==='Delete'||e.key==='Backspace'){
+        if(range)void removeRange()
+        else if(!marks)deleteSelected()
+      }else if(e.key==='Enter'&&range&&el.closest('.pm-ruler'))void removeRange()
+      else if(e.key.toLowerCase()==='i'&&rights.requireAccess(cutKey))mark([time])
+      else if(e.key.toLowerCase()==='o'&&marks?.length)mark([marks[0],time])
+      else return
+      e.preventDefault();e.stopImmediatePropagation()
+    }
+    window.addEventListener('keydown',keys,true)
+    return ()=>window.removeEventListener('keydown',keys,true)
+  })
+  const videoHandles=!audioSelected&&!marks&&!playing&&!useEmptyScene&&
+    <TimelineHandles from={0} to={pg.duration} duration={pg.duration} fr={fr} stop={()=>play(false)} guide={guideDrag}
+      calculate={(edge,delta,commit)=>{
+        if(edge==='move')return
+        const next=resizeClip(pg,edge,delta)
+        if(commit&&next.duration!==pg.duration&&rights.requireAccess('video.length')&&
+          (!m.source||rights.requireAccess('video.trim'))){
+          edit({pages:p.pages.map(g=>g.id===pg.id?next:g)})
+          T(starts[i]+Math.min(offset,next.duration))
+        }
+        const from=starts[i]+(edge==='start'?pg.duration-next.duration:0)
+        return {from,to:from+next.duration,label:next.duration.toFixed(1)+' s'}
+      }}/>
+  const audioEnd=sound?sound.start+sound.buffer.duration-sound.trimEnd-sound.trimStart:0
+  const audioHandles=audioSelected&&sound&&!busy&&!playing&&!marks&&
+    <TimelineHandles from={sound.start} to={Math.min(duration,audioEnd)} duration={duration} fr={fr} movable
+      stop={()=>play(false)} guide={guideDrag}
+      calculate={(edge,delta,commit)=>{
+        const d=Math.round(delta*100)/100
+        let from=sound.start,to=audioEnd
+        if(edge==='move'){
+          from=limit(from+d,0,Math.max(0,duration-.1))
+          to=audioEnd+from-sound.start
+          if(commit)void soundtrack.moveTo(from,fr)
+        }else{
+          if(edge==='start')from=limit(from+d,Math.max(0,from-sound.trimStart),Math.min(to-.05,duration-.05))
+          else to=limit(Math.min(duration,to)+d,from+.05,to+sound.trimEnd)
+          if(commit)void soundtrack.trimRange(from,to,fr)
+        }
+        return {from,to,label:edge==='move'?timer(from):(to-from).toFixed(2)+' s'}
+      }}/>
   const keyNow = m.keys.findIndex((k) => Math.abs(k.time - offset) < 0.05)
   function keyFrame() {
     if (keyNow < 0 && m.keys.length >= 128) return notify('Remove a keyframe before adding another.')
@@ -909,12 +1085,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
-      <EditorHead mediaBusy={busy}
+      <EditorHead mediaBusy={busy||importing}
         playhead={time}
         seekNote={seek}
         pauseNotes={() => play(false)}
         x={{
           ...x,
+          ...(audioSelected&&soundtrack.canUndoAudio?{undo:undoAudio,canUndo:true}:{}),
           sourcesChanged: () => {play(false);setMissing('');reloaded(n=>n+1)},
           canvas: design,
           exportDesign: () => {
@@ -960,15 +1137,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         ref={fileInput}
         hidden
         type="file"
-        accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,audio/*"
-        onChange={(e) => {
-          if (e.target.files?.[0]) {
-            if (dialog === 'Project media') show('')
-            void source(e.target.files[0])
-          }
-          e.target.value = ''
+        multiple accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,audio/*"
+        onChange={e=>{
+          void importFiles(Array.from(e.target.files??[],file=>({file})))
+          e.target.value=''
         }}
       />
+      <input ref={newAudioInput} type="file" hidden multiple accept="audio/*" data-access="audio.import"
+        aria-label={fr?'Fichiers audio':'Add audio files'} onChange={e=>{
+          void importFiles(Array.from(e.target.files??[],file=>({file})))
+          e.target.value=''
+        }}/>
       <input
         aria-label="Import audio file" data-access="audio.import"
         ref={audioInput}
@@ -1012,6 +1191,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               play(false); show('Timed captions')
             }, undefined, 'video.captions'],
             ['Import video', Upload, pickClip, undefined, 'video.import'],
+            ['Upload audio', AudioLines, uploadAudio, undefined, 'audio.import'],
+            ['Project uploads', FolderOpen, uploads, undefined, 'video.uploads'],
             ['Safe area', ScanLine, () => guide(!safe), undefined, 'video.safe'],
             ['Resize', ScanLine, () => { play(false); x.openTool('Resize') }, 'Change platform and size'],
           ]}
@@ -1042,6 +1223,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               setGeneration('generate')
               switchBin('Generate')
             }}/>}
+            <Tool title={fr?'Voir les fichiers':'View uploads'} icon={FolderOpen} access="video.uploads" run={uploads}/>
             <Tool title="Import" icon={Upload} kind="black" access="video.import" run={pickClip}>
               Import
             </Tool>
@@ -1075,7 +1257,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               search={layerSearch} query={searchLayer} done={()=>{show('');open(tab==='Animate'?'Animate':'Object')}}
               sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene}
               end={<button type="button" aria-label={newSceneLabel} title={newSceneLabel}
-                disabled={p.pages.length>=rights.pages} data-access="video.new" onClick={newScene}><Plus/></button>}/>
+                disabled={p.pages.length>=rights.videoScenes} data-access="video.new" onClick={newScene}><Plus/></button>}/>
           </>:<>
           <label className="pe-row">
             <Search />
@@ -1083,7 +1265,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               placeholder={fr ? 'Vidéos et images' : 'Search clips and images'} onChange={e=>query(e.target.value)} />
           </label>
           <SampleClips fr={fr} samples={samples} insert={async (file) => {
-            if (!useEmptyScene && p.pages.length >= rights.pages) return sceneLimit()
+            if (!useEmptyScene && p.pages.length >= rights.videoScenes) return sceneLimit()
             await source(file)
             switchBin('Project')
             query('')
@@ -1191,7 +1373,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
+                {m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
@@ -1406,6 +1588,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           ) : tab === 'Audio' ? (
             <div className="pe-section pm-cuts pm-mixer pm-folds">
               <ProjectTracks {...trackControls} remove={key=>{play(false);confirmRemove(key)}}/>
+              {sound&&<AudioCutTools editor={soundtrack} time={time} duration={duration} stop={()=>play(false)} fr={fr}/>}
               {!sound&&!failure&&!busy&&<div className="pm-audio-types" role="group" aria-label={fr?'Type de son':'Audio type'}>
                 {kinds.map(key=><button key={key} type="button" data-access={'audio.'+key} aria-pressed={kind===key} data-kind={key}
                   disabled={!availableSlot(key)} onClick={()=>addTrack(key)}>
@@ -1439,11 +1622,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       ? 'Je possède cet enregistrement ou je suis autorisé à l’utiliser.'
                       : 'I own this recording or have permission to use it.'}
                   </label>)}
-                <small>{x.signedIn&&x.projectSync?
-                  (fr?'Pour ouvrir ce mixage sur un autre appareil, choisissez Synchroniser le projet → Fichiers vidéo et audio → Envoyer tout l’audio.':
-                    'To open this mix on another device, choose Sync project → Video and audio files → Upload all audio.'):
-                  (fr?'Les pistes sont conservées sur cet appareil. La sauvegarde portable inclut les originaux.':
-                    'Tracks are saved on this device. Portable backups include the original recordings.')}</small>
               </InspectorFold>
               {sound && <>
                 <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
@@ -1539,10 +1717,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     <button data-access="video.crop" onClick={() => patch({ crop: undefined })}>Reset crop</button>
                     <button data-access="video.cover" onClick={captureCover}>Set cover</button>
                   </div>
-                  <small>
-                    Zoom in to move the frame in both directions. Set cover saves this view for the canvas
-                    and timeline.
-                  </small>
                 </InspectorFold>
               ) : (m.source || layer) && cutTool === 'Layers' ? (
                 <>
@@ -1716,6 +1890,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       </label>
                     )}
                   </InspectorFold>
+              {!m.source&&<InspectorFold icon={Component} className="pm-stage-controls" title={fr?'Scène 3D':'3D stage'}
+                summary={m.stage?.setting}>
+                {m.stage?<><StageControls fr={fr} stage={m.stage} change={stage=>{
+                  if(rights.requireAccess('video.stage')){play(false);patch({stage})}
+                }}/>
+                <button onClick={()=>{play(false);patch({stage:undefined})}}>{fr?'Retirer la scène 3D':'Remove 3D stage'}</button></>:
+                <button data-access="video.stage" onClick={()=>{if(rights.requireAccess('video.stage')){
+                  play(false);patch({effect:'None',stage:{setting:'workshop',camera:'pair',move:'dolly',pip:'wave',nori:'look'}})
+                }}}>{fr?'Ajouter une scène 3D':'Add 3D stage'}</button>}
+              </InspectorFold>}
+                  {<label className="pm-permission">
+                    <input type="checkbox" data-access="video.roll" checked={!!m.roll} onChange={e=>patch({roll:e.target.checked})}/>
+                    {fr?'Générique déroulant':'Roll credits'}
+                  </label>}
                   <InspectorFold icon={Scissors} className="pm-clip-actions" title={fr?'Actions du clip':'Clip actions'}>
                     <div className="pm-action-pair">
                       <Tool access="video.reorder" title="Move clip earlier" disabled={!i} icon={ChevronLeft} run={() => move(-1)}>
@@ -1728,10 +1916,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     <Tool title="Split at playhead" icon={Scissors} access="video.split" run={split}>
                       Split at playhead
                     </Tool>
+                    <div className="pm-action-pair">
+                      <button data-access="video.cut" onClick={selectRange}><Scissors/>{fr?'Couper un extrait':'Cut a section'}</button>
+                      <button data-access="video.join" onClick={uploads}><Film/>{fr?'Joindre les clips':'Join clips'}</button>
+                    </div>
                     {m.source && <button data-access="video.relink" onClick={() => linkInput.current?.click()}>Relink video</button>}
-                    <small>
-                      {fr?'Utilisez une sauvegarde portable pour transférer les clips, la musique et la voix.':'Use a portable backup to move your clips, music and voiceover to another device.'}
-                    </small>
                   </InspectorFold>
                   {clipSound}
                   <Tool access="video.text" title="Edit text" icon={Type} run={editHeading}>
@@ -1747,26 +1936,35 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
-            <Tool
-              title="Split clip" kind="pm-split-clip"
-              icon={Scissors}
-              access="video.split" run={split}
-              disabled={p.pages.length >= rights.pages}
-            >
-              <span>Split</span>
-            </Tool>
-            <Tool access="video.duplicate" title="Duplicate clip" icon={CopyPlus} run={() => insert(clonePage(pg), m)}>
-              <span>Duplicate</span>
-            </Tool>
-            <Tool access="video.delete" title="Delete clip" icon={Trash2} run={remove} disabled={p.pages.length === 1}>
-              <span>Delete</span>
-            </Tool>
-            <Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.pages}>
-              <span>{newSceneLabel}</span>
-            </Tool>
-            <Tool title={fr?'Importer un clip':'Import clip'} kind="pm-import-clip" icon={Upload} access="video.import" run={pickClip}>
-              <span>{fr?'Importer un clip':'Import clip'}</span>
-            </Tool>
+            {marks?<div className="pm-mark-controls">
+              <span role="status">{range?timer(range[0])+' – '+timer(range[1]):marks.length?(fr?'Choisir la fin':'Pick end point'):(fr?'Choisir le début':'Pick start point')}</span>
+              {!range&&<button type="button" onClick={()=>selectPoint(time)}>{fr?'Curseur':'Use playhead'}</button>}
+              {range&&<button type="button" data-access={cutKey} disabled={busy||range[0]===range[1]} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
+              <button type="button" onClick={()=>mark(undefined)}>{fr?'Annuler':'Cancel'}</button>
+            </div>:<>
+              <Tool title={audioSelected?(fr?'Scinder la piste':'Split audio here'):'Split clip'} kind="pm-split-clip"
+                icon={Scissors} access={audioSelected?'audio.split':'video.split'} run={splitSelected}
+                disabled={audioSelected?busy||!sound:p.pages.length>=rights.videoScenes}><span>{fr?'Scinder':'Split'}</span></Tool>
+              <Tool title={fr?'Sélectionner une plage':'Select range'} kind="pm-select-range" icon={BetweenVerticalStart} access={cutKey}
+                run={selectRange} disabled={audioSelected&&!sound}><span>{fr?'Plage':'Range'}</span></Tool>
+              {audioSelected?<Tool title={fr?'Annuler le montage audio':'Undo track edit'} icon={Undo2} run={undoAudio} disabled={busy||!soundtrack.canUndoAudio}/>:
+                <Tool access="video.duplicate" title="Duplicate clip" kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
+              <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):'Delete clip'} icon={Trash2}
+                run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
+              <Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.videoScenes}>
+                <span>{newSceneLabel}</span>
+              </Tool>
+              <i className="pe-sep"/>
+              <Tool title={fr?'Importer un clip':'Import clip'} kind="pm-import-clip" icon={Film} access="video.import" run={pickClip} disabled={importing}>
+                <span>{fr?'Importer une vidéo':'Upload video'}</span>
+              </Tool>
+              <Tool title={fr?'Importer des sons':'Upload audio'} kind="pm-upload-sound" icon={AudioLines} access="audio.import" run={uploadAudio} disabled={busy||importing}>
+                <span>{fr?'Importer un son':'Upload audio'}</span>
+              </Tool>
+              <Tool title={fr?'Fichiers du projet':'Project uploads'} kind="pm-file-list" icon={FolderOpen} access="video.uploads" run={uploads}>
+                <span>{fr?'Fichiers':'Uploads'}</span>
+              </Tool>
+            </>}
           </div>
           <div className="pe-row">
             <Tool title="Previous clip" icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
@@ -1815,7 +2013,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
         <div className="pm-tracks">
           <div className="pm-scroll" ref={timeline}>
-            <TrackNames {...trackControls}
+            <TrackNames {...trackControls} show={audioSelected}
               mute={key=>mix({muted:!tracks[key]?.muted},key)}/>
             <div
               className="pm-rows"
@@ -1850,7 +2048,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId)
                   const r = e.currentTarget.getBoundingClientRect()
-                  exactFrame(((e.clientX - r.x) / r.width) * duration)
+                  const at=((e.clientX-r.x)/r.width)*duration
+                  selectPoint(at)
+                  exactFrame(at)
                 }}
                 onPointerMove={(e) => {
                   if (e.buttons === 1) {
@@ -1872,7 +2072,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     title={describe(g,n)+' · '+(title(g)||'')+' · '+(fr?'Double-cliquer pour modifier le titre':'Double-click to edit title')}
                     onDoubleClick={editHeading}
                     key={g.id}
-                    aria-pressed={n === i}
+                    aria-pressed={n === i&&!audioSelected}
                     style={{
                       width: (100 * g.duration) / duration + '%',
                     }}
@@ -1880,9 +2080,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       const r = e.currentTarget.getBoundingClientRect()
                       const cut = cuts[n]
                       const local = e.detail ? Math.round((e.clientX - r.x) / r.width * g.duration * cut.fps) : 0
-                      seek(timelineClock.timeAt(cut.first + limit(local, 0, cut.count-1)))
+                      const at=timelineClock.timeAt(cut.first+limit(local,0,cut.count-1))
+                      if(!marks&&tab==='Audio')setTab('Video')
+                      selectPoint(at)
+                      seek(at)
                     }}
                   >
+                    {n===i&&videoHandles}
                     <Preview p={g} format={p.format} lang={p.locale} scale={0.08} />
                     {g.timing?.clipGain ? <Volume2 /> : null}
                     <span className="pm-scene-info">
@@ -1892,7 +2096,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                   </button>
                 ))}
               </div>
-              <TrackLanes {...trackControls} show={tab==='Audio'} duration={duration}/>
+              <TrackLanes {...trackControls} show={audioSelected} duration={duration} handles={audioHandles}
+                point={(key,at)=>{
+                  if(!marks&&(!audioSelected||slot!==key))editTrack(key)
+                  if(at!==undefined){selectPoint(at);exactFrame(at)}
+                }}/>
+              {(dragGuide||marks?.length)?<div className="pm-mark-guide" style={{
+                left:100*Math.max(0,dragGuide?.from??range?.[0]??marks![0])/duration+'%',
+                width:100*Math.max(0,dragGuide?Math.min(dragGuide.to,duration)-Math.max(0,dragGuide.from):range?range[1]-range[0]:0)/duration+'%'
+              }}>{dragGuide&&<strong>{dragGuide.label}</strong>}</div>:null}
               <div className="pm-head" style={{ left: (time / duration) * 100 + '%' }} />
             </div>
           </div>
@@ -1911,7 +2123,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
         </div>
       </Popup>}
-      {dialog==='Timing'?reviewTiming():dialog==='Illustrations'&&draw?(
+      {dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
+        <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
+          canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
+          select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>
+      </Popup>:dialog==='Timing'?reviewTiming():dialog==='Illustrations'&&draw?(
         <Popup title={drawLabel} close={()=>show('')}>
           <div className="pm-draw-gallery">
             <Elements drawable page={scenePage} format={p.format} fr={fr} disabled={false}
@@ -1954,6 +2170,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               </>
             ) : (
               <>
+                <button type="button" data-access="video.uploads" onClick={uploads}><FolderOpen/>{fr?'Fichiers du projet':'Project uploads'}</button>
+                <button type="button" data-access="audio.import" onClick={uploadAudio}><AudioLines/>{fr?'Importer un son':'Upload audio'}</button>
                 <button type="button" data-access="video.new" onClick={newScene}><Plus/>{newSceneLabel}</button>
                 <button type="button" onClick={templates}><LayoutTemplate/>{fr?'Modèles':'Templates'}</button>
                 <button type="button" data-access="motion.enabled" onClick={animateLayers}><Spline/>{animateLabel}</button>

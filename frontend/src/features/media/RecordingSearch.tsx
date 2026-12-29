@@ -1,4 +1,5 @@
 import { usePolicy } from '../../app/Policy'
+import { PreviewActions } from '../plans/PreviewActions'
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Clapperboard, Plus, Search, Component } from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
@@ -123,20 +124,23 @@ export function RecordingSearch({kind,fr,initial,generate,insert}:Props){
           <button disabled={busy||!more} onClick={()=>find(page+1)}>{t('Next','Suivant')}</button>
         </div>
       </div>
-      <div className="gen-panel" ref={viewer}>
+      <div className="gen-panel" ref={viewer} role="region" aria-label={t('Selected recording','Enregistrement sélectionné')}>
         {media?<><strong>{media.item.title} · {media.seconds.toFixed(1)} s</strong>
           <div className="gen-preview"><PreviewFile item={media.file}/></div>
           <div className="gen-line">
             <Reference href={media.item.sourceUrl}>Wikimedia Commons</Reference>
             <Reference href={media.item.licenseUrl}>{media.item.license}</Reference>
           </div>
+          <small>{media.file.engine.format} · {(media.file.file.size/1048576).toFixed(2)} {fr?'Mo':'MB'}</small>
           <small>{media.item.attribution}</small>
           <label className="gen-check"><input type="checkbox" disabled={busy} checked={approved} onChange={e=>review(e.target.checked)}/>
             {t('I verified the rights and will retain the credit.','J’ai vérifié les droits et je conserve le crédit.')}
           </label>
+          <PreviewActions access={['assets.online',kind==='audio'?'video.audio':'video']} fr={fr}>
+            <button disabled={!approved||busy} className="gen-main" onClick={()=>use(false)}><Plus/>{t('Create video project','Créer un projet vidéo')}</button>
+          </PreviewActions>
           <div className="gen-actions">
             <button disabled={!approved||busy||!!notice} onClick={()=>use(true)}>{t('Save to History','Enregistrer dans l’historique')}</button>
-            <button data-access="video" disabled={!approved||busy} className="gen-main" onClick={()=>use(false)}><Plus/>{t('Create video project','Créer un projet vidéo')}</button>
           </div>
         </>:<div className="gen-empty"><Icon/>{t('Select a recording to preview it.','Sélectionnez un enregistrement pour le prévisualiser.')}</div>}
       </div>

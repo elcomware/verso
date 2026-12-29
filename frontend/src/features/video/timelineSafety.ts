@@ -1,3 +1,4 @@
+import { maxVideoSeconds,maxVideoScenes } from '../plans/plans.ts'
 import { blankPage, type Project } from '../projects/model.ts'
 import { defaults, trim } from '../animation/timing.ts'
 import { slots, type Slot, type Mix } from './audioMix.ts'
@@ -18,8 +19,12 @@ export function audioIssues(tracks:Partial<Record<Slot,Track>>,duration:number){
 export function extendVideo(p:Project,target:number,limit:number):Project|null{
   const pages=p.pages.slice()
   const last=pages.at(-1)
-  if(!last||!Number.isFinite(target)||target>300)return null
-  let extra=Math.ceil(target-pages.reduce((s,page)=>s+page.duration,0)-1e-6)
+  if(!last||!Number.isFinite(target)||target>maxVideoSeconds||!Number.isInteger(limit))return null
+  const duration=pages.reduce((s,page)=>s+Math.round(page.duration*10),0)/10
+  let extra=Math.ceil(target-duration-1e-6)
+  // Blank scenes have integer durations. Never round a fractional clip
+  // beyond the file limit, even if the requested audio itself just fits.
+  if(duration+extra>maxVideoSeconds)return null
   if(extra<=0)return null
   if(!last.timing?.source){
     const add=Math.min(15-last.duration,extra)
@@ -30,10 +35,10 @@ export function extendVideo(p:Project,target:number,limit:number):Project|null{
     }
   }
   while(extra>0){
-    if(pages.length>=Math.min(20,limit))return null
+    if(pages.length>=Math.min(maxVideoScenes,limit))return null
     const duration=Math.min(15,extra)
     pages.push({...blankPage(),duration,fill:last.fill,timing:{...defaults,fps:last.timing?.fps??30,keys:[]}})
     extra-=duration
   }
-  return {...p,pages}
+  return {...p,videoProject:true,pages}
 }

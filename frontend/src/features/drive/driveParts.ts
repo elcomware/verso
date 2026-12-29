@@ -1,4 +1,5 @@
 // Both the bounded frame and the assembled original have independent checksums.
+import { maxAudioBytes } from '../video/audioMix.ts'
 import { driveDigest, validEntry, type DriveEntry, type Listing } from './driveDraft.ts'
 
 export const partMime = 'application/vnd.verso.media'
@@ -17,7 +18,7 @@ export async function splitFiles(files: Map<string, Blob>) {
   const parts: Parts = {}
   const frames = new Map<string, Blob>()
   for (const [digest, data] of files) {
-    if (!hash(digest) || !data.size || data.size > 200e6) throw invalid()
+    if (!hash(digest) || !data.size || data.size > (data.type.startsWith('audio/') ? maxAudioBytes : 200e6)) throw invalid()
     const keys: string[] = []
     for (let offset = 0; offset < data.size; offset += partSize) {
       const frame = new Blob([prefix, data.slice(offset, offset + partSize)], { type: partMime })

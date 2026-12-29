@@ -1,5 +1,10 @@
+import { maxVideoSeconds } from '../plans/plans.ts'
 // Shared timing and gain math for the preview graph and the MP4 encoder.
 // Keep the original two keys stable for old projects and the Moon starter.
+// Keep account validation in internal/ports/projectsync/sources.go aligned.
+// A 20-minute stereo WAV at 48 kHz and 16 bits needs 230,400,044 bytes.
+export const maxAudioSeconds = maxVideoSeconds
+export const maxAudioBytes = 220 << 20
 export const primarySlots = ['soundtrack', 'voice'] as const
 export type PrimarySlot = (typeof primarySlots)[number]
 export type AudioKind = PrimarySlot | 'effects'
@@ -49,7 +54,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     gain > 1 ||
     typeof muted !== 'boolean' ||
     typeof approved !== 'boolean' ||
-    ![start, trimStart, trimEnd, fadeIn, fadeOut].every((n) => Number.isFinite(n) && n >= 0 && n <= 600) ||
+    ![start, trimStart, trimEnd, fadeIn, fadeOut].every((n) => Number.isFinite(n) && n >= 0 && n <= maxAudioSeconds) ||
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')

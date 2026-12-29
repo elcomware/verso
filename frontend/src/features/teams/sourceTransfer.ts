@@ -3,7 +3,7 @@ import type { Project } from '../projects/model'
 import { localNamespace, studioFetch } from '../../adapters/platform'
 import { clipKey, saveClip, localVideo } from '../video/motion'
 import { loadTrack, requireApproval, restoreTrack } from '../video/motionAudio'
-import { readMix, type Slot, type StoredMix } from '../video/audioMix'
+import { maxAudioBytes, maxAudioSeconds, readMix, type Slot, type StoredMix } from '../video/audioMix'
 
 export const chunk = 256 * 1024
 export type Meta = { size: number; hash: string; mime: string; name?: string } & StoredMix
@@ -38,7 +38,7 @@ export function sameMetadata(a: Meta, b: Meta) {
     a.size === b.size &&
     a.mime === b.mime &&
     a.name === b.name &&
-    JSON.stringify(readMix(a, 600)) === JSON.stringify(readMix(b, 600))
+    JSON.stringify(readMix(a, maxAudioSeconds)) === JSON.stringify(readMix(b, maxAudioSeconds))
   )
 }
 export type Piece = Meta & { next: number; data?: string }
@@ -81,7 +81,7 @@ export async function transfer(
 export async function send(path: string, file: File, mix: StoredMix, remote: Piece | undefined, progress: Progress,
   staged?:Meta, check=()=>{}) {
   const size = file.size
-  if (!size || size > 200000000) throw Error('Check the size of the source file.')
+  if (!size || size > (file.type.startsWith('audio/') ? maxAudioBytes : 200000000)) throw Error('Check the size of the source file.')
   const meta = staged ?? {
     size, mime:file.type.split(';')[0].toLowerCase(), hash:await checksum(file), ...mix,
     ...(mix.approved && (!remote || remote.name) ? {name:sourceName(file)} : {}),
@@ -189,7 +189,7 @@ export async function transferSources(
     else {
       const received = await receive(path, info, update, checkScope)
       checkScope()
-      if (kind !== 'video') await restoreTrack(p.id, received, readMix(info!, 600), kind)
+      if (kind !== 'video') await restoreTrack(p.id, received, readMix(info!, maxAudioSeconds), kind)
       else {
         const v = await localVideo(received)
         URL.revokeObjectURL(v.src)

@@ -1,8 +1,10 @@
+import { PreviewActions } from '../plans/PreviewActions'
+import { Dialog } from '../../ui/UI'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FilePlus2, Search } from 'lucide-react'
+import { FilePlus2, Maximize2, Search } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { accessLabel, blockedLayerKey, canReuseLayers, entitled, type Pack } from '../creative/access'
+import { accessLabel, blockedLayerKey, canReuseLayers, entitled, layerAccessKeys, type Pack } from '../creative/access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { pageColours } from '../brand/templatePalette'
 import { useCovers } from '../creative/CarouselPreview'
@@ -57,7 +59,7 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
       groups.push({title:doc.pages.length>1?title:'',choices:doc.pages.map((page,i)=>({
         rule:'template.'+key,label:doc.pages.length>1?(fr?'Scène ':'Scene ')+(i+1):title,
         keywords:keywords+' '+page.en.title+' '+page.fr.title,pack,page,format:doc.format,
-      }))})
+      })).filter(choice=>key!=='firstline'||!!choice.page.layers?.length)})
     }
   }
   if(kind==='diagram'){
@@ -78,6 +80,7 @@ export function PageLayouts(props:Props) {
   const t=(en:string,french:string)=>fr?french:en
   const active=useRef({rights,props})
   active.current={rights,props}
+  const [detail,preview]=useState<{title:string;choice:Choice}>()
   const [waiting,wait]=useState(false)
   const [failed,error]=useState(false)
   const [kind,category]=useState(props.kind)
@@ -96,6 +99,9 @@ export function PageLayouts(props:Props) {
     normalise(c.keywords+' '+c.label).includes(query))})).filter(group=>group.choices.length)
 
   const rule=(c:Choice,r=rights)=>!r.enabled(c.rule)||!('page' in c)?c.rule:blockedLayerKey(c.page.layers??[],r)??c.rule
+  const requirements=(c:Choice)=>[c.rule,'tool.templates',...(c.pack?['pack.'+c.pack]:[]),
+    ...(kind==='video'?['video']:[]),...('page' in c?
+      ['background.'+c.page.style,...(c.page.layers?['tool.graphics',...layerAccessKeys(c.page.layers)]:[])]:['tool.graphics'])]
   async function choose(c:Choice) {
     if(!rights.requireAccess(rule(c)))return
     if(!entitled(c.pack,rights))return props.plan()
@@ -141,16 +147,31 @@ export function PageLayouts(props:Props) {
     {shown.map(({title,choices},i)=><section key={kind+i}>
       {title&&<h3 className="eyebrow">{title}</h3>}
       <div className="gallery">{choices.map(c=>{
-        const locked=!rights.enabled(rule(c))||!entitled(c.pack,rights)
-        const label=[title,c.label,c.pack?accessLabel(c.pack,rights):''].filter(Boolean).join(' · ')
-        return <button type="button" key={c.label} data-access={rule(c)} className="tile" disabled={waiting||!writable||!rights.can('assets.read')}
-          aria-label={label} onClick={()=>void choose(c)}>
-          {'album' in c?cover(c.album,c.index,.18):
-            <Preview p={c.page} format={format} lang={locale} scale={.22} lazy/>}
-          <span>{c.label}</span>
-          {locked&&<small>{rights.unlock(rule(c))}</small>}
-        </button>
+        const locked=requirements(c).some(key=>!rights.enabled(key))||!entitled(c.pack,rights)
+        const name=[title,c.label].filter(Boolean).join(' · ')
+        const inspect=()=>preview({title:name,choice:c})
+        return <div className="layout-card" key={name}>
+          <button type="button" className="tile" disabled={waiting}
+            aria-label={locked?name:[name,c.pack?accessLabel(c.pack,rights):''].filter(Boolean).join(' · ')}
+            onClick={()=>locked||!writable||!rights.can('assets.read')?inspect():void choose(c)}>
+            {'album' in c?cover(c.album,c.index,.18):
+              <Preview p={c.page} format={format} lang={locale} scale={.22} lazy/>}
+            <span>{c.label}</span>
+          </button>
+          <button type="button" className="layout-inspect" disabled={waiting} onClick={inspect}
+            aria-label={t('Preview ','Aperçu ')+name}><Maximize2 size={14}/></button>
+        </div>
       })}</div>
     </section>)}
+    {detail&&<Dialog title={detail.title} close={()=>preview(undefined)} width={580} closeLabel={t('Close','Fermer')}>
+      <div className="layout-detail">
+        {'album' in detail.choice?cover(detail.choice.album,detail.choice.index,.55):
+          <Preview p={detail.choice.page} format={format} lang={locale} scale={.6}/>}
+      </div>
+      <PreviewActions access={requirements(detail.choice)}>
+        <button type="button" className="sb dark" disabled={waiting||!rights.can('projects.write')||!rights.can('assets.read')}
+          onClick={()=>{preview(undefined);void choose(detail.choice)}}>{t('Use template','Utiliser le modèle')}</button>
+      </PreviewActions>
+    </Dialog>}
   </div>
 }

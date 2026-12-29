@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { packs, canUse, type Collection } from '../catalog/guidedProjects'
 import type { Locale, Project } from '../projects/model'
@@ -114,7 +114,6 @@ export default function IndustryLibrary({query,clear,open,plan,locale}:Props) {
         <Plate key={locale} item={p} locale={locale}/>
         <span className="il-info">
           <b>{industries[p.name][fr?1:0]}</b>
-          {!allowed(p)&&<LockKeyhole aria-label={t('Preview only','Aperçu uniquement')} size={14}/>}
           <small>{p.brand}</small>
           <span className="il-colours">{sections[p.name].colours.map((colour,i)=>
             <i key={i} style={{background:colour}}/>)}</span>

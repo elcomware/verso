@@ -35,7 +35,8 @@ export function allows(plan:Plan,key:string,base?:Matrix,licences?:Record<string
 }
 
 const routes:Record<string,string>={
-  articles:'articles',books:'books',packs:'packs',videos:'video',motion:'video',
+  // Pack browsing is public within the workspace. Only using a pack requires access.
+  articles:'articles',books:'books',videos:'video',motion:'video',
   posters:'create.poster',quick:'create.carousel',diagrams:'create.diagram',info:'create.infographic',
   write:'stage.write',publish:'stage.publish',brand:'menu.brand',media:'menu.media',planner:'menu.planner',
 }

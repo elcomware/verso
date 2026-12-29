@@ -21,7 +21,7 @@ func TestCaptionTrack(t *testing.T) {
 	if json.Unmarshal(b, &saved) != nil || !saved.VideoProject || saved.Captions == nil || !saved.Captions.Burn || len(saved.Captions.Cues) != 2 || saved.Captions.Cues[1] != p.Captions.Cues[1] {
 		t.Fatal("caption round trip failed")
 	}
-	for _, cue := range []Cue{{1000, 1800, "overlap"}, {1600, 1500, "reverse"}, {2000, 300001, "long"}, {1700, 1800, " "}, {1700, 1800, "line\n\nnext"}, {1700, 1800, strings.Repeat("a", 241)}} {
+	for _, cue := range []Cue{{1000, 1800, "overlap"}, {1600, 1500, "reverse"}, {2000, 1200001, "long"}, {1700, 1800, " "}, {1700, 1800, "line\n\nnext"}, {1700, 1800, strings.Repeat("a", 241)}} {
 		p.Captions.Cues[1] = cue
 		if p.Validate() == nil {
 			t.Fatal("invalid cue", cue)

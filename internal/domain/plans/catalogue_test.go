@@ -59,3 +59,30 @@ func TestUpgradeAddsNewKeysButNeverChangesExplicitDecisions(t *testing.T) {
 		t.Fatal("build expanded owner's authority")
 	}
 }
+
+func TestIndependentVideoSceneQuotas(t *testing.T) {
+	p := Default()
+	for tier, want := range map[Tier]int{Free: 5, Mini: 20, Max: 20, Ultimate: 150} {
+		row := p.Matrix[tier]
+		if row["video.scenes"] != want || row["pages"] > 20 || row["export.pages"] > 20 {
+			t.Fatal(tier, row["video.scenes"])
+		}
+		delete(row, "video.scenes")
+		row.Upgrade(tier)
+		if row["video.scenes"] != want {
+			t.Fatal("failed legacy quota upgrade", tier)
+		}
+		row["video.scenes"] = 13
+		row.Upgrade(tier)
+		if row["video.scenes"] != 13 {
+			t.Fatal("overwrote published quota", tier)
+		}
+	}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	p.Matrix[Max]["video.scenes"] = 151
+	if p.Validate() == nil {
+		t.Fatal("accepted 151 scenes")
+	}
+}

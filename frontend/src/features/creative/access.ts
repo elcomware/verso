@@ -30,6 +30,19 @@ export function accessLabel(pack:Pack|undefined, rights:Rights) {
   const tiers = eligible(pack,rights)
   return tiers.join(' · ') || (rights.fr ? 'Sur autorisation' : 'Restricted')
 }
+// Reuse the same provenance and motion rules for the detail panel even
+// when the current account is entitled to everything in the template.
+export function layerAccessKeys(layers:readonly Layer[]) {
+  const keys=new Set<string>()
+  for(const layer of layers) {
+    if(layer.libraryPack)keys.add('pack.'+layer.libraryPack)
+    if(layer.kind==='element')keys.add('object.'+layer.elementId)
+    if(layer.libraryItem)keys.add(layer.libraryItem)
+    for(const key of getMotionAccess(layer))keys.add(key)
+  }
+  return [...keys]
+}
+
 // Object IDs and provenance can only add restrictions. Never trust a
 // supplied plan or a stored item label to grant access to a library object.
 export function blockedLayerKey(layers:readonly Layer[],rights:Rights) {

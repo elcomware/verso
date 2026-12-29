@@ -322,7 +322,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       throw new DriveFailure(mediaProblem(e, fr) || invalid)
     })
     const { copy, media, parts, inventory } = incoming
-    if (policy.matrix && copy.pages.length > policy.pages)
+    if (policy.matrix && copy.pages.length > policy.projectLimit(copy))
       throw new DriveFailure(
         t(
           'This project exceeds the page limit of your plan.',

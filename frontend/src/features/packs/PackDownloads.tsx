@@ -1,9 +1,11 @@
+import { PreviewActions } from '../plans/PreviewActions'
+import { catalogue as accessCatalogue } from '../plans/catalogue'
 import { features } from '../../app/release'
 import { matchesWords } from './packDiscovery'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronLeft, ChevronRight, CircleAlert, Download,
-  FileText, FolderOpen, HardDrive, Images, LayoutGrid, LockKeyhole, Maximize2,
+  FileText, FolderOpen, HardDrive, Images, LayoutGrid, Maximize2,
   Music2, Pause, Play, RefreshCw, Search, ShoppingBag, Trash2, X,
 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
@@ -106,6 +108,8 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   const releases = (catalogue?.packs ?? []).filter(p => !p.archived || storage)
   const pack = releases.find(p => p.revision === revision) || releases[0]
   const local = pack?.id === localPaper
+  const packAccess=['packs',...(!local&&!pack?.purchaseOnly&&accessCatalogue.has(pack?.rule)?[pack.rule]:[])]
+  const mayInstall=!!pack?.canUse&&packAccess.every(key=>rights.enabled(key))
   const owned = restored ?? rights.owned
   const editable = rights.can('projects.write')
   const mediaType = (mime: string) => mime === 'image/jpeg' ? t('Images','Images') :
@@ -199,6 +203,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
       t('. No files downloaded or purchases made.','. Aucun téléchargement ou nouvel achat.'))
   })
   const transfer = () => perform('transfer', async () => {
+    if(!mayInstall||!editable)return
     const request = { revision: pack.revision, items: selectedItems.map(a => a.id) }
     let received = done
     update(received)
@@ -227,17 +232,22 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
     await refresh()
     say(size(result.freed) + t(' freed. Your licence is unchanged.', ' libérés. Votre licence reste inchangée.'))
   })
+  const useAccess=(a:Original)=>[...packAccess,...(a.mime==='image/jpeg'?[]:['video']),
+    ...(a.mime==='audio/wav'?['video.audio']:[])]
   const use = (a: Original) => perform('use', async () => {
+    if(!editable||!pack.canUse||!useAccess(a).every(key=>rights.requireAccess(key)))return
     const doc = await openOriginal(fr, pack, a, () => !alive.current)
     if (doc && alive.current) open(doc)
   })
   function toggle(a: Original) {
     check(old => old.includes(a.id) ? old.filter(k => k !== a.id) : [...old, a.id])
   }
-  const openButton = (a: Original) => (rights.enabled('video') || a.mime==='image/jpeg') && <button className="sb dark" disabled={!!busy || !pack.canUse || !editable ||
-    (a.mime==='audio/wav' && !rights.enabled('video.audio'))} onClick={() => use(a)}>
-    <ArrowRight />{a.mime==='image/jpeg' ? t('Use in post','Créer une publication') : t('Use in Video','Créer une vidéo')}
-  </button>
+  const openButton = (a: Original) => <PreviewActions access={useAccess(a)}
+    licence={pack.purchaseOnly?{locked:false,label:t('Annual licence','Licence annuelle')}:undefined}>
+    <button className="sb dark" disabled={!!busy || !editable} onClick={() => use(a)}>
+      <ArrowRight />{a.mime==='image/jpeg' ? t('Use in post','Créer une publication') : t('Use in Video','Créer une vidéo')}
+    </button>
+  </PreviewActions>
   const pick = (item?: Original) => {
     changeTab('purchases')
     choose(pack.revision)
@@ -303,7 +313,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
         </div>
         {install && <div className="pd-row pd-filters">
           <button data-access="action.packs.selected_items" className="sb" aria-pressed={!allSelected} disabled={!!busy} onClick={()=>check([])}>{t('Selected items','Sélection')}</button>
-          <button data-access="action.packs.full_pack" className="sb" aria-pressed={allSelected} disabled={!!busy || !pack.canUse || !editable}
+          <button data-access="action.packs.full_pack" className="sb" aria-pressed={allSelected} disabled={!!busy || !mayInstall || !editable}
             onClick={()=>check(choices.filter(a=>!a.installed).map(a=>a.id))}>{t('Full pack','Pack complet')}</button>
           <button data-access="action.packs.download_later" className="sb" disabled={!!busy} onClick={()=>changeTab('media')}>{t('Download later','Plus tard')}</button>
         </div>}
@@ -333,7 +343,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
               <label>
                 <input type="checkbox" checked={required || checked.includes(a.id)}
                   aria-label={title(a)} onChange={()=>toggle(a)} disabled={!!busy || !editable ||
-                    (storage ? !!a.pinned || dependent : !pack.canUse || a.installed || required)} />
+                    (storage ? !!a.pinned || dependent : !mayInstall || a.installed || required)} />
                 <span className="pd-image"><Sample item={a} pack={pack}/></span>
                 <span><b>{title(a)}</b>
                   <small>{a.pinned ? t('Pinned to ','Épinglé à ')+a.pinned :
@@ -383,9 +393,12 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             t('View every preview before choosing which originals to install.','Consultez tous les aperçus avant de choisir les originaux.')}</p>
           <button className="sb" onClick={()=>show('terms')} disabled={!!busy}><FileText/>{t('View licence & renewal','Licence et renouvellement')}</button>
           {current.installed && pack.canUse ? openButton(current) :
-            <button className="sb dark" disabled={!!busy || !pack.canUse || !editable} onClick={()=>pick(current)}>
-              {pack.canUse ? <Download/> : <LockKeyhole/>}{t('Choose items','Choisir les éléments')}
-            </button>}
+            <PreviewActions access={packAccess} licence={pack.purchaseOnly||!pack.canUse?
+              {label:licence,locked:!pack.canUse}:undefined}>
+              <button className="sb dark" disabled={!!busy || !editable} onClick={()=>pack.canUse?pick(current):show('terms')}>
+                <Download/>{t('Choose items','Choisir les éléments')}
+              </button>
+            </PreviewActions>}
         </>}
         {install && <>
           <p>{local ? t('Free on this device. No purchase needed.','Gratuit sur cet appareil. Aucun achat requis.') :
@@ -397,15 +410,19 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <dt>{t('Installed size','Taille installée')}</dt><dd>{size(amount)}</dd>
             <dt>{t('Free space','Espace libre')}</dt><dd>{free}</dd>
           </dl>
-          {!!pending.length && <button className="sb" disabled={!!busy || !pack.canUse || !editable} onClick={()=>check(pending.map(a=>a.id))}>
+          {!!pending.length && <button className="sb" disabled={!!busy || !mayInstall || !editable} onClick={()=>check(pending.map(a=>a.id))}>
             {t('Select paused items','Sélectionner les transferts suspendus')} · {size(pendingBytes)}
           </button>}
           {low && <p role="alert" className="pd-alert">{t('Free at least ','Libérez au moins ')+size(left-(catalogue?.available??0))}</p>}
           {progress!==undefined && <progress aria-label={t('Installation progress','Progression')} max={Math.max(1,amount)} value={progress} />}
           {busy==='transfer' ? <button className="sb" onClick={()=>{stopping.current=true}}><Pause/>{t('Pause','Suspendre')}</button> :
-            <button className="sb dark" disabled={!!busy || !!low || !chosen.length || !editable || !pack.canUse} onClick={transfer}>
-              <Download/>{done ? t('Resume','Reprendre') : local ? t('Install','Installer') : t('Download','Télécharger')} · {size(left)}
-            </button>}
+            <PreviewActions access={packAccess} licence={pack.purchaseOnly||!pack.canUse?
+              {label:licence,locked:!pack.canUse}:undefined}>
+              <button className="sb dark" disabled={!!busy || !editable || mayInstall&&(!!low || !chosen.length)}
+                onClick={()=>mayInstall?transfer():show('terms')}>
+                <Download/>{done ? t('Resume','Reprendre') : local ? t('Install','Installer') : t('Download','Télécharger')} · {size(left)}
+              </button>
+            </PreviewActions>}
           <button data-access="action.packs.manage_storage" className="sb" disabled={!!busy} onClick={()=>changeTab('storage')}><HardDrive/>{t('Manage storage','Gérer le stockage')}</button>
         </>}
         {storage && <>

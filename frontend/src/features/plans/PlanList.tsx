@@ -49,6 +49,7 @@ export function PlanList({current,status,preview,website}:Props) {
     const formats=['png','jpg','webp','pdf','zip'].filter(k=>rights.exportable(k,1)).join(', ').toUpperCase()
     const rows:Row[]=[
       {id:'pages',label:t('Pages per design','Pages par création'),value:String(rights.pages)},
+      {id:'video.scenes',label:t('Scenes per video','Scènes par vidéo'),value:enabled('video')?String(rights.videoScenes):false},
       {id:'formats',label:t('Export formats','Formats d’export'),value:formats||false},
       {id:'books',label:t('Book editor','Éditeur de livres'),value:enabled('books')},
       {id:'articles',label:t('Article editor','Éditeur d’articles'),value:enabled('articles')},
@@ -99,7 +100,7 @@ export function PlanList({current,status,preview,website}:Props) {
           <div className="vp-cover"><h3>{name}</h3><PlanArt name={name}/></div>
           {website&&<p className="vp-rate">{publicRate(name,website.prices)}</p>}
           <ul>{highlights.map(({id,label,value})=>
-            <li key={id}><Check aria-hidden size={15}/>{id==='pages'?value+' '+label.toLowerCase():id==='formats'?value:label}</li>)}</ul>
+            <li key={id}><Check aria-hidden size={15}/>{id==='pages'||id==='video.scenes'?value+' '+label.toLowerCase():id==='formats'?value:label}</li>)}</ul>
           {website?<button type="button" className="vp-action" onClick={website.start}>
             {website.member?'Open Verso':'Start for free'}<ArrowUpRight size={16} aria-hidden/>
           </button>:offer?<AnnualButton offerKey={key}/>:<button type="button" className="vp-action" data-checkout={url?key:undefined} onClick={show}

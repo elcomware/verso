@@ -1,6 +1,7 @@
+import { maxVideoScenes } from '../plans/plans.ts'
 import { localNamespace } from '../../adapters/platform'
 import type { Project } from '../projects/model'
-import { readMix, slots, type Mix, type Slot } from '../video/audioMix'
+import { maxAudioBytes, maxAudioSeconds, readMix, slots, type Mix, type Slot } from '../video/audioMix'
 import { localVideo, releaseVideo } from '../video/clipPreview'
 import { clipKey, retrieve, saveClip } from '../video/motion'
 import {
@@ -35,14 +36,14 @@ function checkWorkspace(scope: string) {
 export function mediaInventory(project: Project, manifest: unknown) {
   const media = manifest as DriveMedia
   if (!exact(media, ['version', 'clips', 'tracks']) || media.version !== 1 ||
-    !Array.isArray(media.clips) || media.clips.length > 20 ||
+    !Array.isArray(media.clips) || media.clips.length > maxVideoScenes ||
     !Array.isArray(media.tracks) || media.tracks.length > slots.length) throw damaged()
   const inventory = new Map<string, { size: number; type: string }>()
   function register({ digest, type, size, name }: Original, kind: 'audio' | 'video') {
     const previous = inventory.get(digest)
     if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
       typeof type !== 'string' || !type.startsWith(kind + '/') || !Object.hasOwn(originalTypes, type) ||
-      !Number.isSafeInteger(size) || size <= 0 || size > (kind === 'audio' ? 50 << 20 : 200e6) ||
+      !Number.isSafeInteger(size) || size <= 0 || size > (kind === 'audio' ? maxAudioBytes : 200e6) ||
       typeof name !== 'string' || !name || name.trim() !== name || name === '.' || name === '..' ||
       /[\/\\\p{Cc}]/u.test(name) || Array.from(name).length > 255 ||
       (previous && (previous.type !== type || previous.size !== size))) throw damaged()
@@ -57,7 +58,7 @@ export function mediaInventory(project: Project, manifest: unknown) {
   const free = new Set(slots)
   for (const track of media.tracks) {
     if (!exact(track, [...originalKeys, 'slot', 'mix']) || !free.delete(track.slot) ||
-      !exact(track.mix, mixKeys) || !readMix(track.mix, 600).approved) throw damaged()
+      !exact(track.mix, mixKeys) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
     register(track, 'audio')
   }
   return inventory

@@ -121,7 +121,7 @@
   aspect-ratio: 1.36;
 }
 .ss .sk-grid button[aria-pressed='true'] {
-  outline: 2px solid #202124;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 2px;
 }
 .ss .sk-grid .sk-origin {
@@ -154,8 +154,8 @@
   flex-direction: column;
   gap: 7px;
   border-radius: 10px;
-  background: #f7f7f5;
-  border: 1px solid #e4e5e4;
+  background: var(--sv-field);
+  border: 1px solid var(--sv-line);
   padding: 15px;
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -164,7 +164,7 @@
   width: 100%;
   height: min(21vh, 169px);
   object-fit: contain;
-  background: #ebeae7;
+  background: var(--sv-panel);
   border-radius: 5px;
   margin-bottom: 5px;
 }
@@ -497,7 +497,8 @@
 .ss .sk-recovery button {margin-left:auto;min-height:36px}
 .ss .sk-included {padding:12px 0 0}
 .ss .sk-included h3 {font:600 17px/1.4 DM,sans-serif}
-.ss .sk-included small {color:#646667}
+.ss .sk-included small {color:var(--sv-muted)}
+.ss .sk-included .sk-body {margin-top:14px}
 .ss .sk-included strong {line-height:1.3;white-space:normal}
 @container sk (max-width:665px) {
   .ss .stock-picker .sk-heading {margin:4px 0 12px;gap:4px 10px}
@@ -522,7 +523,7 @@
   .ss .sk-body[data-detail="true"] .sk-grid {display:none}
   .ss .stock-picker .sk-inspect {gap:8px;padding:12px}
   .ss .stock-picker .sk-inspect img {height:min(26dvh,220px)}
-  .ss .stock-picker .sk-inspect button.sb {width:100%;min-height:46px}
+  .ss .stock-picker .sk-inspect button.sb {min-height:46px}
   .ss .stock-picker .sk-inspect .sk-back {min-height:35px}
   .ss .stock-picker .sk-meta {margin:9px 0}
   .ss .stock-picker .sk-meta small {font-size:11px}
@@ -531,6 +532,7 @@
 }
 
 .ss .sk-plan {
+  max-width:480px;
   display: grid;
   justify-items: start;
   gap: 14px;

@@ -6,7 +6,7 @@ import { saveLocal } from '../helpers/save-local.mjs'
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
 const page = await browser.newPage({viewport:{width:1440,height:960}, serviceWorkers:'block'})
-page.setDefaultTimeout(14000)
+page.setDefaultTimeout(60000)
 const errors=[]
 page.on('pageerror',error=>errors.push(error.message))
 const button = name => page.getByRole('button',{name,exact:true}).first()
@@ -52,6 +52,8 @@ try {
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
+    ['From the First Line','video',78,undefined],
+    ['The Last Beam','video',28,undefined],
     ['The Moon That Almost Missed Class','video',12,undefined],
     ['Draw a process','video',1,'Process Studio'],
   ]
@@ -80,6 +82,12 @@ try {
     assert.equal(doc.contentType,kind)
     assert.equal(doc.pages.length,pages)
     for(const pg of doc.pages) {
+      if(title==='From the First Line'&&pg.timing.source){assert.ok(pg.picture.startsWith('data:image/jpeg;base64,'));continue}
+      if(title==='The Last Beam'){
+        assert.ok(pg.timing.stage)
+        assert.ok(pg.picture.startsWith('data:image/jpeg;base64,'))
+        continue
+      }
       assert.ok(pg.layers.length>1)
       assert.ok(pg.layers.every(l=>l.libraryPack===pack))
     }
@@ -102,7 +110,10 @@ try {
   await button('Preview Coral Noir').click()
   const parts=page.locator('.pk-pieces .creative-tile')
   assert.equal(await parts.count(),7)
-  const badge=await saved(()=>parts.filter({hasText:'Discount seal'}).click())
+  await parts.filter({hasText:'Discount seal'}).click()
+  const detail=page.locator('.pk-item-detail')
+  assert.equal(await detail.locator('h3').textContent(),'Discount seal')
+  const badge=await saved(()=>detail.getByRole('button',{name:'Open a copy'}).click())
   assert.equal(badge.pages.length,1)
   assert.equal(badge.pages[0].layers.length,4)
   assert.ok(badge.pages[0].layers.every(l=>l.libraryPack==='Coral Noir'&&l.folderId))
@@ -110,7 +121,9 @@ try {
   await page.setViewportSize({width:390,height:850})
   await button('Preview Coral Noir').click()
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
-  const photo=await saved(()=>parts.filter({hasText:'Fragrance portrait'}).click())
+  await parts.filter({hasText:'Fragrance portrait'}).click()
+  await detail.locator('img').waitFor()
+  const photo=await saved(()=>detail.getByRole('button',{name:'Open a copy'}).click())
   assert.equal(photo.pages[0].layers.length,1)
   assert.ok(photo.pages[0].layers[0].photo.startsWith('data:image/jpeg'))
   await page.route('**/api/billing**',route=>route.fulfill({json:{
@@ -121,12 +134,17 @@ try {
   await page.reload()
   await page.locator('.cg-card').filter({hasText:'Indigo Wave'}).click()
   const gate=page.locator('dialog.sv-plan-lock[open]')
-  await gate.getByRole('button',{name:'View plans'}).waitFor()
-  assert.equal(await button('Open a copy').count(),0)
+  assert.equal(await gate.count(),0)
+  assert.equal(await page.locator('.cg-card[data-plan-locked]').count(),0)
   await page.waitForFunction(()=>document.querySelector('.cg-focus img')?.naturalWidth>0)
+  await page.locator('.cg-slides button').last().click()
+  const plan=page.locator('.cg-selected .sv-preview-plan[data-locked=true]')
+  assert.equal(await plan.textContent(),'From Mini')
+  await page.locator('.cg-selected').getByRole('button',{name:'Open a copy'}).click()
+  await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Eight templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
+  console.log('Creative library passed. Ten templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

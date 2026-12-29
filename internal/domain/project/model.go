@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 const Version = "1.0.0-alpha.12"
@@ -85,8 +87,17 @@ type Summary struct {
 }
 
 func ValidID(id string) bool { return validID.MatchString(id) }
+
+// IsVideo checks explicit project metadata, independent of display labels.
+func (p Project) IsVideo() bool { return p.VideoProject || p.ContentType == "video" }
+
 func (p Project) Validate() error {
-	if !p.CaptionsFr.valid() || !p.Captions.valid() || !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+	maxPages := 20
+	if p.IsVideo() {
+		maxPages = video.MaxScenes
+	}
+
+	if !p.CaptionsFr.valid() || !p.Captions.valid() || !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > maxPages || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
 		return ErrInvalid
 	}
 	if p.ReviewComments != nil && (p.Schema != 2 || !p.ReviewComments.valid()) {
@@ -106,6 +117,7 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}
+	durationTenths := 0
 	for _, v := range p.Pages {
 		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 24 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
 			return ErrInvalid
@@ -128,7 +140,8 @@ func (p Project) Validate() error {
 		if v.Artwork != nil && (p.Schema != 2 || !v.Artwork.valid()) {
 			return ErrInvalid
 		}
-		if !validTiming(v.Timing, v.Duration) || (p.Schema == 1 && v.Timing != nil) {
+		durationTenths += int(v.Duration * 10)
+		if durationTenths > video.MaxSeconds*10 || !validTiming(v.Timing, v.Duration) || (p.Schema == 1 && v.Timing != nil) {
 			return ErrInvalid
 		}
 		if v.Fill != "" && !hexInk.MatchString(v.Fill) {

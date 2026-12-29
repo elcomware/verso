@@ -4,7 +4,7 @@ import { usePolicy } from '../../../app/Policy'
 import { localNamespace } from '../../../adapters/platform'
 import type { Stage } from '../stage3d/validateStage'
 import { outfits, skinTones, visibleCast, type Slot } from '../stage3d/characterDirection'
-import { type Character, type Finish, accessories, finishOf, finishes, restyle, solo, validCharacter, parts, presenterParts, maxCharacters } from './parts'
+import { type Character, type Finish, accessories, profiles, profileOf, facialHair, beardOf, finishOf, finishes, restyle, solo, validCharacter, parts, presenterParts, maxCharacters } from './parts'
 import { characterAt, keyOf, presenters, remember, shelf, starters, wear } from './wardrobe'
 import { names, presenterNames, words } from './labels'
 import { Portrait } from './Portrait'
@@ -32,7 +32,7 @@ const drawingStyles=['classic',...finishes] as const
 const shoulderWidths=['maya','leo'] as const
 function changeStyle(person:Character,style:'classic'|Finish):Character{
   if(style!=='classic')return restyle(person,style)
-  const {finish,edition,accessory,...look}=person.look
+  const {finish,edition,accessory,profile,facialHair,...look}=person.look
   if(accessory==='hoops'||edition==='ada')look.earrings='gold'
   return {...person,look}
 }
@@ -197,6 +197,12 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
             <button onClick={()=>{base(false);select('hair');zoom(true)}}>{t('Choose hair','Choisir la coiffure')}<ChevronRight/></button></>}
           {tab==='hair'&&<>{category('hair')}{category('hairColor')}</>}
           {tab==='face'&&<>
+            {body&&choices(t('Face shape','Forme du visage'),profiles,{
+              soft:t('Soft','Doux'),defined:t('Defined','Anguleux'),
+            },profileOf(body),profile=>({...body,look:{...body.look,profile}}))}
+            {body&&choices(t('Facial hair','Pilosité'),facialHair,{
+              smooth:t('None','Aucune'),stubble:t('Stubble','Barbe courte'),
+            },beardOf(body),facialHair=>({...body,look:{...body.look,facialHair}}))}
             {body&&choices(t('Accessory','Accessoire'),accessories,{
               none:t('None','Aucun'),glasses:t('Glasses','Lunettes'),hoops:t('Hoops','Créoles'),
             },body.look.accessory??'none',accessory=>({...body,look:{...body.look,accessory}}))}

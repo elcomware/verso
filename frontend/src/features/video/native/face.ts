@@ -1,5 +1,5 @@
 import {bound,cos,sin,smooth,tau,type Frame,type V,type World} from '../stage3d/geometry.ts'
-import type {Character} from '../characters/parts.ts'
+import {profileOf,beardOf,type Character} from '../characters/parts.ts'
 import {sheet,art,tone,type Performance} from './expression.ts'
 import {pattern} from './pattern.ts'
 import {hair} from './hair.ts'
@@ -25,16 +25,16 @@ function soften(input:number[]){
 }
 export function head(world:World,frame:Frame,person:Character,p:Performance,skin:number){
   const {bead,patch}=art(world,frame)
-  const {look}=person,ada=person.model==='maya'
-  const accessory=look.accessory??(ada?'hoops':'glasses')
+  const {look}=person,softFace=profileOf(person)==='soft',stubble=beardOf(person)==='stubble'
+  const accessory=look.accessory??(look.edition==='ada'?'hoops':look.edition==='eli'?'glasses':'none')
 
   const low=world.height<450
   const seal=bound(p.seal??0),jaw=bound(p.jaw)*(1-.88*seal)
   const smile=(look.mouth==='calm'?.1:.48)+.46*bound(p.smile??0)
   const asym=p.asymmetry??0
   const pitch=look.nose==='long'?21.4:look.nose==='broad'?17:15
-  const breadth=look.nose==='broad'?15:ada?11.5:13
-  const w=ada?.986:1.018
+  const breadth=look.nose==='broad'?15:softFace?11.5:13
+  const w=softFace?.986:1.018
   const sq=(x:number)=>x*x
   const bump=(x:number,y:number)=>exp(-x*x-y*y)
   const mix=(a:number,b:number,t:number)=>a+t*(b-a)
@@ -42,7 +42,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   // head. Only the small expression displacements change after binding.
   function relief(x:number,y:number){
     const t=abs(x)
-    return (ada?11:14)*bump(x/(10.8+.07*abs(y)),(y+17)/34)
+    return (softFace?11:14)*bump(x/(10.8+.07*abs(y)),(y+17)/34)
       +pitch*bump(x/breadth,(y+39)/11)
       +8.8*bump((t-breadth*1.2)/6.3,(y+42)/7)-2*bump((t-breadth*1.77)/3.4,(y+42)/6)
       -2.4*bump((t-9)/3.9,(y+46)/2.9)+1.1*bump((t-4.8)/3.3,(y+55)/6)
@@ -53,9 +53,9 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   }
   const count=line.length-1
   const resolution=low?64:116
-  const rest=pattern('cranium/'+[person.model,look.nose,resolution].join('/'),()=>sheet(resolution,count,(u,v)=>{
+  const rest=pattern('cranium/'+[profileOf(person),look.nose,resolution].join('/'),()=>sheet(resolution,count,(u,v)=>{
     const i=Math.round(count*v),y=line[i]
-    const shape=w+(ada?-.05:.05)*smooth((-y-32)/62)
+    const shape=w+(softFace?-.05:.05)*smooth((-y-32)/62)
     const r=width[i]*shape
     const angle=(u-.5)*tau,a=angle-.36*sin(angle),c=cos(a),x=r*sin(a)
     const z=(front[i]+rear[i]+(front[i]-rear[i])*c)/2
@@ -79,7 +79,8 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       vertices[j+4]=(vertices[j+4]-4*slope*vertices[j+5])/(1+14*slope)
     }
   }
-  world.skin({vertices,indices:rest.indices},frame,skin,ada?'face':'beard')
+  const faceMaterial=accessory==='glasses'?(stubble?'framedBeard':'framedFace'):(stubble?'beard':'face')
+  world.skin({vertices,indices:rest.indices},frame,skin,faceMaterial)
   // Follow the deformed mesh rather than evaluating the skull again for
   // every eyelash, eyebrow and mouth vertex.
   const half=resolution/2
@@ -110,9 +111,9 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
 
   const sides=[-1,1] as const
   for(const s of sides){
-    const x=s*(ada?88:92)
+    const x=s*(softFace?88:92)
     // A rolled helix and a recessed concha share the rounded outer ear.
-    const ear=pattern('ear/'+person.model+'/'+s,()=>sheet(32,12,(u,v)=>{
+    const ear=pattern('ear/'+profileOf(person)+'/'+s,()=>sheet(32,12,(u,v)=>{
       const a=(s>0?u:1-u)*tau
       const r=sin(v*PI),sx=sin(a),cy=cos(a)
       const t=r*sx*(14+4*cy)
@@ -140,12 +141,12 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   }
 
   for(const s of sides){
-    const ink=ada?0x211316:0x462822
+    const ink=softFace?0x211316:0x462822
     const x0=s*37,y0=1.2
     const blink=bound(p.blink+(1-p.blink)*max(0,s*asym*.08))
     const wide=look.eyes==='wide'?1.15:look.eyes==='almond'?.84:1
     const open=(1-blink)*(1-.12*smile+.07*bound(p.brow/6))
-    const radius=ada?21.7:20.8
+    const radius=softFace?21.7:20.8
     // A spherical anterior surface and a narrowing palpebral fissure.
     const depth=surface(x0,y0)
     function eyeZ(x:number,y:number){
@@ -154,8 +155,8 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       return max(surface(x,y)+.91,dome)
     }
     function bounds(x:number){
-      const q=(x-x0)/radius,k=max(.00001,1-q*q)**(ada?.82:.67)
-      const base=y0+q*s*(ada?3.8:1.2)-4*k*blink
+      const q=(x-x0)/radius,k=max(.00001,1-q*q)**(softFace?.82:.67)
+      const base=y0+q*s*(softFace?3.8:1.2)-4*k*blink
       return [base-k*open*(8.35*wide-1.55*smile),base+k*open*(11.1*wide+1.1*q*s)]
     }
     if(open>.025){
@@ -174,8 +175,8 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
         },'iris')
       }
       disk(0x251614,10.15,.36)
-      disk(ada?0x623420:0x795135,9.2,.64)
-      disk(ada?0x99613c:0xa07049,7.8,.85,.2,-1.5)
+      disk(softFace?0x623420:0x795135,9.2,.64)
+      disk(softFace?0x99613c:0xa07049,7.8,.85,.2,-1.5)
       disk(0x160f14,5.84,1.07,0,.45)
       disk(0xfffcf5,2.25,1.42,-3.8,3.95)
       disk(0xffebc5,.92,1.54,4,-2)
@@ -195,7 +196,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       },'skin')
       patch(upper?ink:tone(skin,.64,.54,.55),22,2,(u,v)=>{
         const x=x0+radius*(2*u-1),edge=bounds(x)[+upper]
-        const width=(upper?(ada?3:1.65):.77)*(.35+.68*sin(u*PI)+s*(u-.5)*.45)
+        const width=(upper?(softFace?3:1.65):.77)*(.35+.68*sin(u*PI)+s*(u-.5)*.45)
         return [x,edge+(v-.22)*width,eyeZ(x,edge)+1.94]
       })
     }
@@ -203,18 +204,18 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       const x=x0+40*(u-.5),y=bounds(x)[1]+4.2+sin(PI*u)*(2.9+v*1.05)
       return [x,y,surface(x,y)+.76]
     })
-    if(ada)for(let i=0;i<4;i++)patch(ink,7,2,(u,v)=>{
+    if(softFace)for(let i=0;i<4;i++)patch(ink,7,2,(u,v)=>{
       const t=s>0?u:1-u,x=x0+s*(17-i*1.7+(12-i*2)*t)
       const y=bounds(x0+s*(17-i*1.7))[1]+(5+i*.88)*t*t-1.6*(1-t)+(v-.5)*(i?2.1:4.5)*(1-t)
       return [x,y,eyeZ(x,y)+2.35+t*3]
     })
-    const eyebrow=ada?0x291a19:0x392018
+    const eyebrow=softFace?0x291a19:0x392018
     function brow(q:number){
-      const x=s*((ada?15:11)+(ada?47:51)*q)
+      const x=s*((softFace?15:11)+(softFace?47:51)*q)
       const peak=look.brows==='arched'?8.8:look.brows==='soft'?6:3.6
-      const y=(ada?20:25)+p.brow*(1-.57*q)+asym*s*3.1*(1-q)+
-        sin(PI*q)*peak+(ada?2.4:-3.5)*q
-      const width=(ada?6.3:10.2)*(.74+.49*sin(PI*q))*(1-q**3)
+      const y=(softFace?20:25)+p.brow*(1-.57*q)+asym*s*3.1*(1-q)+
+        sin(PI*q)*peak+(softFace?2.4:-3.5)*q
+      const width=(softFace?6.3:10.2)*(.74+.49*sin(PI*q))*(1-q**3)
       return {x,y,width}
     }
     patch(eyebrow,18,4,(u,v)=>{
@@ -232,20 +233,20 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   // the lips independently of jaw position. Rounding also protrudes them.
   const round=bound(p.round),spread=bound(p.wide??0)
   const part=bound(jaw+(look.mouth==='teeth'?.23:0))*(1-seal)
-  const lip=ada?tone(skin,.72,.58,.66):tone(skin,.87,.81,.81)
+  const lip=softFace?tone(skin,.72,.58,.66):tone(skin,.87,.81,.81)
   const tooth=bound(p.teeth??(.52*part))
-  const extent=(ada?31:35)*(1+.09*spread+.09*smile-.49*round)
+  const extent=(softFace?31:35)*(1+.09*spread+.09*smile-.49*round)
   const height=.85+part*(19-6*spread)+3*round*(1-seal)
   // Heights at each sample are shared by lining, teeth and both lip meshes.
   const cols=low?22:40
   const contours=Array.from({length:cols+1},(_,i)=>{
     const q=2*i/cols-1,x=extent*q,k=max(0,1-q*q)**(.89-.29*part-.22*round)
     const corners=(1.1+6.5*smile+2.8*spread)*(1-round)*q*q+asym*q*2.2
-    const cupid=ada?5.9+3.1*exp(-sq((abs(q)-.26)/.19)):2.9+1.25*exp(-sq((abs(q)-.26)/.17))
+    const cupid=softFace?5.9+3.1*exp(-sq((abs(q)-.26)/.19)):2.9+1.25*exp(-sq((abs(q)-.26)/.17))
     const top=-68.5+corners+k*(part*3.5+tooth*2.7)
     const gap=k*height,lower=top-gap
     const fullness=1-.2*spread-.22*seal
-    const h=[lower-k*(ada?9.2:5)*fullness,lower,lower+gap*(.24+.1*part),
+    const h=[lower-k*(softFace?9.2:5)*fullness,lower,lower+gap*(.24+.1*part),
       top-min(gap*.78,3*part+4*tooth)*k,top,top+k*cupid*fullness]
     const depth=k*(2.6+round*6.7+seal*1.7)
     return {x,h,k,depth}
@@ -258,9 +259,9 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       return [x,y,surface(x,y)+.73+z+depth*inside+k*fullness*sin(v*PI)]
     })
   }
-  lipStrip(lip,4,5,0,ada?2.5:1.8)
-  lipStrip(ada?tone(lip,1.29,1.28,1.29):tone(lip,1.11,1.04,1.04),0,1,0,ada?2.97:2.5)
-  lipStrip(ada?0x3c1719:0x52291f,1,4,0,.12)
+  lipStrip(lip,4,5,0,softFace?2.5:1.8)
+  lipStrip(softFace?tone(lip,1.29,1.28,1.29):tone(lip,1.11,1.04,1.04),0,1,0,softFace?2.97:2.5)
+  lipStrip(softFace?0x3c1719:0x52291f,1,4,0,.12)
   if(part>.02||tooth>.06){
     lipStrip(0xe5d2bd,3,4,.54,.42)
     // Small concave incisal corners reveal separate teeth only in close-up.

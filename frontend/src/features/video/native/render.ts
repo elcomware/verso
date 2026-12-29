@@ -2,7 +2,7 @@ import {finishOf,type Character} from '../characters/parts'
 import type {Stage} from '../stage3d/validateStage'
 import {camera,project,smooth,World,type Lights,type V} from '../stage3d/geometry'
 import {renderMeshes} from '../stage3d/renderer'
-import {performanceAt} from './pose'
+import {performanceAt,takeClock} from './pose'
 import {dress} from './clothes'
 import {head} from './face'
 
@@ -13,11 +13,12 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
   const finish=finishOf(actor.look),ink=finish==='ink'
   const skin=({deep:0x81422c,warm:0xb96a46,light:0xf0ae83})[actor.skin]
   const frame=stage.camera,close=frame==='pip',wide=frame==='wide'
-  const progress=smooth(time/Math.max(duration,.001)),push=stage.move==='dolly'?progress:stage.move==='pull'?1-progress:.5
+  const take=takeClock(stage,time,duration)
+  const progress=smooth(take.t/Math.max(take.duration,.001)),push=stage.move==='dolly'?progress:stage.move==='pull'?1-progress:.5
   // A wide pull starts on the speaker, then reveals the entire stride
   // without a cut or a second performance.
   const opening=wide&&!portrait&&stage.move==='pull'&&stage.pip==='walk'
-    ?1-smooth((time/Math.max(.001,Math.min(duration,9))-.066)/.191):0
+    ?1-smooth((take.t/Math.max(.001,Math.min(take.duration,9))-.066)/.191):0
   const track=wide&&!portrait&&w/h>1.25?.48+.52*opening:.94
   const focus:V=close?[pose.head.p[0],pose.head.p[1]-.042,pose.head.p[2]]:
     [pose.pelvis.p[0]*track,wide?.895+.564*opening:1.269,pose.pelvis.p[2]*.76]

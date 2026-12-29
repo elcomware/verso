@@ -1,17 +1,17 @@
 import {add,sub,mul,cross,norm,smooth,cos,sin,tau,type World,type V,type Frame,type Mesh} from '../stage3d/geometry.ts'
-import type {Character} from '../characters/parts.ts'
+import {profileOf,type Character} from '../characters/parts.ts'
 import {sheet,tone} from './expression.ts'
 
 const colours={ink:0x201b1e,chestnut:0x351f19,silver:0x88858a,honey:0xb8753f}
 type Piece=[Mesh,number]
 const cache=new Map<string,Piece[]>()
 export function hair(w:World,f:Frame,person:Character){
-  const ada=person.model==='maya'
+  const softFace=profileOf(person)==='soft'
   const curls=person.look.hair==='curls'
-  const key=[person.model,curls,w.height<450].join('/')
+  const key=[profileOf(person),curls,w.height<450].join('/')
   let pieces=cache.get(key)
   if(!pieces){
-    pieces=sculpt(ada,curls,w.height<450)
+    pieces=sculpt(softFace,curls,w.height<450)
     cache.set(key,pieces)
   }
   for(const [mesh,shade] of pieces)w.skin(mesh,f,tone(colours[person.look.hairColor],shade),'hair')
@@ -36,11 +36,11 @@ function combine(parts:Piece[]){
       for(const k of m.indices)indices[j++]=k+i/6
       i+=m.vertices.length
     }
-    result.push([{vertices,indices},key/7])
+    result.push([{vertices,indices,fixed:true},key/7])
   }
   return result
 }
-function sculpt(ada:boolean,curls:boolean,low:boolean){
+function sculpt(softFace:boolean,curls:boolean,low:boolean){
   const out:Piece[]=[]
   // The lower edge tapers into the nape at the back and cuts back to
   // expose the ears. Use winding along longitude first, then altitude.
@@ -53,7 +53,7 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
     const height=141*cos(b)
     const swell=1+.041*Math.exp(-(((height-62)/39)**2))
     const tuck=1-.27*smooth(-height/87)
-    return [(ada?100:104)*sin(a)*r*swell,height,-8+118*k*r*swell*tuck]
+    return [(softFace?100:104)*sin(a)*r*swell,height,-8+118*k*r*swell*tuck]
   },true),.87])
   // A bent lock uses a cubic along its axis and a tapered, fluted
   // cross-section. Each strand highlight follows its own underlying lock.
@@ -78,7 +78,7 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
     if(groove&&!low){
       for(const arc of [.42,.7,.86,1.03,1.16,1.29,1.4,1.66,1.97,2.35,2.59]){
         out.push([sheet(1,count,(u,v)=>{
-          const width=(.009+.038*sin(v*Math.PI))*(ada?1.35:1.02)
+          const width=(.009+.038*sin(v*Math.PI))*(softFace?1.35:1.02)
           return point(Math.round(v*count),arc-v*.59+width*u,.59)
         }),(arc===1.16?1.9:arc===.86||arc===1.4?1.59:arc<1.8?1.28:.67)])
       }
@@ -93,14 +93,14 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
       const k=(v-.401)*3.52
       const arch=Math.max(.0001,sin(t))
       const tuft=sin(v*16+.66*cos(t))+1.4*cos(v*10-2*t)
-      const bend=ada?9*sin(tau*u+.4):3*sin(tau*u)
+      const bend=softFace?9*sin(tau*u+.4):3*sin(tau*u)
       const h=1+(.017*tuft+.014*sin(v*55+2*t)+.019*sin(v*22-3*t))
-      const height=(ada?82:86)*h+offset
+      const height=(softFace?82:86)*h+offset
       const back=1-.3*smooth(v/.98)
       const length=arch**.57
       return [-24+(72+offset)*cos(t)*(.85+.15*cos(k)),
         67+height*length*cos(k)+bend*back-5*cos(t)-v*8,
-        40+(ada?14:17)*length-(65+offset)*sin(k)*length+13*cos(t)]
+        40+(softFace?14:17)*length-(65+offset)*sin(k)*length+13*cos(t)]
     }
     out.push([sheet(low?28:47,low?30:80,(u,v)=>sweep(u,v,0)),1.06])
     if(!low)for(let i=0;i<50;i++){
@@ -133,7 +133,7 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
       const x=85*cos(a)*Math.sqrt(k),y=115-16*k+13*sin(4*a),z=10+82*sin(a)*Math.sqrt(k)
       lock([x-21,y-14,z],[x-34,y+42,z+12],[x+31,y+48,z+33],[x+11,y-31,z+17],23,26,.95+.21*cos(a))
     }
-  }else if(ada){
+  }else if(softFace){
     lock([35,76,77],[26,128,95],[-52,108,111],[-70,63,68],27,22,1,true)
     lock([43,75,80],[16,128,112],[-63,109,103],[-80,53,72],21,19,1.12,true)
     lock([-29,118,91],[-109,117,93],[-64,29,105],[-115,42,76],23,18,1.18,true)

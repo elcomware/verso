@@ -3,9 +3,9 @@ import {fitted,pattern,shade,surface,type Section} from './pattern.ts'
 
 // Compress only the trouser sections under the jacket, in torso space.
 // Fade the constraint through the hem to keep knee motion unrestricted.
-function tuck(p:V,torso:Frame,ada:boolean):V{
+function tuck(p:V,torso:Frame,narrow:boolean):V{
   const d=sub(p,torso.p),y=dot(d,torso.y)
-  const hem=ada?-.129:-.069
+  const hem=narrow?-.129:-.069
   if(y<hem-.12)return p
   const x=dot(d,torso.x),z=dot(d,torso.z)
   const taper=smooth((y+.04)/.16)
@@ -18,19 +18,19 @@ function tuck(p:V,torso:Frame,ada:boolean):V{
 
 // One continuous swept garment spans each chain. Ring positions follow the
 // bend plane, with slack accumulating along the compressed side of a joint.
-export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolean,dye:number,boots=false,side=1,torso=leg){
+export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boolean,dye:number,boots=false,side=1,torso=leg){
   const a=norm(sub(bend,root)),b=norm(sub(end,bend))
   const crossAxis=cross(a,b)
   const axis=norm(len(crossAxis)>.0001?crossAxis:cross(a,Math.abs(a[0])<.91?[1,0,0]:[0,0,1]))
   const inside=cross(axis,a)
   const theta=Math.atan2(len(crossAxis),dot(a,b))
   const half=Math.min(3.3,Math.tan(theta/2))
-  const top=leg?(ada?.094:.100):(ada?.063:.073)
-  const mid=leg?(ada?.063:.069):(ada?.047:.054)
-  const bottom=leg?(ada?.052:.059):(ada?.039:.045)
+  const top=leg?(narrow?.094:.100):(narrow?.063:.073)
+  const mid=leg?(narrow?.063:.069):(narrow?.047:.054)
+  const bottom=leg?(narrow?.052:.059):(narrow?.039:.045)
   const compression=smooth(theta/1.5)
   const detail=w.height>450
-  const tip=add(end,mul(b,leg?(boots?-.088:ada?-.054:-.015):-.026))
+  const tip=add(end,mul(b,leg?(boots?-.088:narrow?-.054:-.015):-.026))
   const rings:{center:V;direction:V;r:number;slide:V;fold:number;ridge:number}[]=[]
   function ring(center:V,angle:number,r:number,fold=0,slide:V=O,ridge=0){
     const direction=add(mul(inside,cos(angle)),mul(a,-sin(angle)))
@@ -85,7 +85,7 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolea
       center[1]+(direction[1]*x+axis[1]*z)*rr+along*slide[1],
       center[2]+(direction[2]*x+axis[2]*z)*rr+along*slide[2],
     ]
-    if(leg)return tuck(p,leg,ada)
+    if(leg)return tuck(p,leg,narrow)
     if(torso&&i<6){
       // Ease the cap toward the shoulder cloth, never rotate a spherical
       // end cap above the neckline when an arm is raised.
@@ -118,8 +118,8 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolea
     w.cyl(cuff,[0,.018,0],bottom*.905,.002,0xb89978,.13)
     const angle=torso?Math.atan2(dot(cuff.x,torso.x)*side,dot(cuff.z,torso.x)*side)+side*.72:1.25
     const trim=at(cuff,O,angle)
-    if(ada){
-      w.skin(fitted('cinch'+ada,[[-.058,hem*.993,hem*.993],[-.057,hem*1.067,hem*1.067],
+    if(narrow){
+      w.skin(fitted('cinch'+narrow,[[-.058,hem*.993,hem*.993],[-.057,hem*1.067,hem*1.067],
         [-.028,hem*1.045,hem*1.045],[-.027,hem*.991,hem*.991]]),cuff,shade(dye,1.12),'wool')
       w.disc(trim,[0,-.041,hem*1.083],.006,.004,0x191c18,.2)
     }else{
@@ -143,11 +143,11 @@ const fingerProfile=[
   [0,.88],[.09,1],[.29,.95],[.37,.99],[.43,.98],[.50,.89],
   [.607,.866],[.685,.875],[.776,.805],[.889,.763],[.95,.68],[.988,.401],[1,.055]
 ]
-export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,ada:boolean,pointing=0,curl=.22,spread=.1){
+export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1){
   // Palm +Y follows the fingers. The wrist comes out of the sleeve at
   // the same angle as the forearm, even while the palm rotates.
   const d:V=[dot(fore,palm.x),dot(fore,palm.y),dot(fore,palm.z)]
-  const size=ada?.925:1
+  const size=narrow?.925:1
   const f={...palm,x:mul(palm.x,size),y:mul(palm.y,size),z:mul(palm.z,size)}
   const wrist:Section[]=[[-.045,.022,.016],[-.028,.029,.023],[-.004,.028,.021],[.012,.032,.021],
     [.027,.037,.02],[.044,.041,.019],[.063,.043,.016],[.082,.041,.013],[.089,.037,.01],[.093,.033,.004]]
@@ -221,12 +221,12 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,ada:boole
   }
 }
 
-export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,ada:boolean,boots:boolean){
-  const trainer=!ada&&!boots
+export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:boolean,boots:boolean){
+  const trainer=!narrow&&!boots
   const leather=boots?0x583426:trainer?0xf5ebd9:0x312624
   const sole=trainer?0xc5bba7:0x171516
   const welt=trainer?0xfdf4df:boots?0x8f6044:0x48372b
-  const f=ada?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,.92)}:shoe
+  const f=narrow?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,.92)}:shoe
   // The shin and shoe can point in different directions during heel lift.
   // Carry the ankle inside the trouser leg, not vertically through its side.
   const up=norm(sub(knee,shoe.p))
@@ -234,7 +234,7 @@ export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,ada:bool
   const ankle:Frame={p:shoe.p,x:lateral,y:up,z:cross(lateral,up)}
   w.skin(fitted('ankle',[
     [-.025,.027,.031],[-.005,.036,.04],[.037,.032,.034],[.085,.035,.039]
-  ],16),ankle,ada?skin:0x322e2a,ada?'skin':'knit')
+  ],16),ankle,narrow?skin:0x322e2a,narrow?'skin':'knit')
   const heel=trainer?-.052:-.061
   // A shoe last with a narrow heel and broader toe box.
   function last(name:string,profile:Section[]){

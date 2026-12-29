@@ -58,7 +58,16 @@ function sample(path:Mark[],step:number):Mark{
     return v+(b[k]-v)*smooth(x)+x*(1-x)*((1-x)*m-x*n)
   }) as Mark
 }
-export function footwork(s:Stage,t:number,duration:number){
+export function takeClock(stage:Stage,local:number,span:number){
+  const duration=stage.takeDuration??span
+  const t=Math.min(duration,(stage.takeStart??0)+Math.max(0,Math.min(local,span)))
+  return {t,duration}
+}
+export function footwork(s:Stage,local:number,span:number){
+  const {t,duration}=takeClock(s,local,span)
+  return steps(s,t,duration)
+}
+function steps(s:Stage,t:number,duration:number){
   const path=s.pip==='walk'?(duration>=7.5?walk:shortWalk):s.pip==='turn'?turn:standing
   const last=path.length-1
   const period=path===turn?.488:.413
@@ -114,10 +123,17 @@ function bend(root:V,end:V,pole:V,upper:number,lower:number):V{
   return add(add(root,mul(a,reach)),mul(perp,Math.sqrt(Math.max(0,upper*upper-reach*reach))))
 }
 const lengthLimit=(n:number,limit:number)=>limit-.5*(limit-n+Math.hypot(n-limit,.011))
-export function performanceAt(stage:Stage,time:number,duration:number){
-  const t=Math.min(Math.max(time,0),duration),p=play(stage,t,duration)
+export function performanceAt(stage:Stage,time:number,span:number){
+  const {t,duration}=takeClock(stage,time,span)
+  // A re-matched voice starts at local zero. Translate only the speech
+  // endpoints, keeping blinks, action and body phrasing on the take clock.
+  const shift=(stage.takeStart??0)-(stage.voiceStart??0)
+  if(shift||stage.takeDuration&&stage.talkUntil===undefined){
+    stage={...stage,talkFrom:(stage.talkFrom??0)+shift,talkUntil:(stage.talkUntil??span)+shift}
+  }
+  const p=play(stage,t,duration)
   const words=delivery(stage,t,duration,p)
-  const {feet,x,z,yaw,ahead,step,effort,speed,available}=footwork(stage,t,duration)
+  const {feet,x,z,yaw,ahead,step,effort,speed,available}=steps(stage,t,duration)
   const narrow=stage.pipModel==='maya'
   const walking=stage.pip==='walk'||stage.pip==='turn'
   const stride=cos(PI*step),swing=speed*effort

@@ -24,8 +24,8 @@ const overshirt:Cut[]=[
 const fabrics={teal:0x1d483c,gold:0xbe7634,navy:0x293f69,coral:0xb94638}
 const sides=[-1,1] as const
 
-function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
-  const cut=ada?blazer:overshirt,key=ada?'ada':'eli'
+function jacket(w:World,torso:Frame,narrow:boolean,dye:number,knit:boolean){
+  const cut=narrow?blazer:overshirt,key=narrow?'blazer':'overshirt'
   const dark=shade(dye,.63),rim=shade(dye,1.31)
   const front=(x:number,y:number):V=>{
     let i=1
@@ -66,10 +66,10 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
     const n=width>1?44:4
     w.skin(pattern(name+key,()=>surface(n,heights.length-1,false,sample)),torso,color,'wool')
   }
-  const yoke=ada?.397:.412
+  const yoke=narrow?.397:.412
   facing('yoke',[yoke,.434,.459,.49,.512],1.49,.003,shade(dye,1.075),.012)
   facing('yoke-piping',[yoke-.003,yoke],1.49,.0045,dark,.012)
-  if(ada){
+  if(narrow){
     facing('waist',[.122,.127,.135,.156,.163],1.32,.0038,shade(dye,1.18))
     facing('waist-low',[.119,.123],1.32,.004,dark)
     facing('waist-high',[.162,.165],1.32,.004,dark)
@@ -88,13 +88,13 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
     }
   }
   // Shape the sweater over the chest and gather folds above the belt.
-  const collar=knit||ada,neckY=collar?.584:.55
+  const collar=knit||narrow,neckY=collar?.584:.55
   const cream=knit?0xd3a875:0xf0e3ca
   const fabric=knit?0xbe935f:0xe4d0ad
   w.skin(pattern('insert'+key,()=>{
     const rows:Section[]=cut.filter(row=>row[0]>.16&&row[0]<.47).map(([y,rx,rz,z])=>
-      [y,rx-.01,rz-(ada?.014:.018),z+.001])
-    const gather:Section[]=ada?[
+      [y,rx-.01,rz-(narrow?.014:.018),z+.001])
+    const gather:Section[]=narrow?[
       [.04,.115,.106],[.067,.121,.111],[.074,.124,.117],[.083,.127,.115],[.094,.126,.111],
       [.108,.129,.116],[.127,.132,.111],[.154,.133,.104]
     ]:[
@@ -107,7 +107,7 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
       const [y,rx,rz,z=0]=body[i],a=(u-.5)*2.06
       const wave=sin(7*a+2.1*y)*.007+sin(18*a+y*1.8)*.002
       const thickness=.0024*sin(21*a+4*y)+.0017*sin(9*a-6*y)
-      const drape=smooth((.21-y)/.09)*smooth((y-(ada?.064:-.02))/.043)
+      const drape=smooth((.21-y)/.09)*smooth((y-(narrow?.064:-.02))/.043)
       const fall=i===body.length-1?.036*smooth(cos(a)):0
       return [rx*sin(a),y+drape*wave-fall,z+(rz+thickness*smooth((.52-y)/.055))*cos(a)]
     })
@@ -128,7 +128,7 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
       return [(x+rib)*sin(a),y-fall,o+(z+rib)*cos(a)]
     })
   }),torso,fabric,'knit')
-  if(!ada)w.skin(fitted('sweater-band',[
+  if(!narrow)w.skin(fitted('sweater-band',[
     [-.031,.146,.116],[-.026,.158,.132],[-.003,.16,.136],[.003,.165,.136],[.008,.163,.132]
   ],40),torso,shade(cream,.91),'knit')
   for(const side of sides){
@@ -192,7 +192,7 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
         for(const dx of sides)w.ball(torso,[p[0]+dx*.0028,p[1],p[2]+.005],[.0028,.0028,.001],0x11100e)
       }
     }
-    if(ada){
+    if(narrow){
       // Shoulder tabs curve over the shoulder into the back yoke.
       const tab=(u:number,j:number):V=>{
         const t=side>0?u:1-u,f=1-2*j/6
@@ -226,16 +226,16 @@ function jacket(w:World,torso:Frame,ada:boolean,dye:number,knit:boolean){
 }
 
 export function dress(world:World,pose:BodyPose,person:Character,skin:number):void{
-  const ada=person.model==='maya'
+  const narrow=person.model==='maya'
   const coat=fabrics[person.outfit]
-  const cloth=person.look.bottom==='jeans'?0x304961:ada?0x272631:0x34343c
+  const cloth=person.look.bottom==='jeans'?0x304961:narrow?0x272631:0x34343c
   const wasMatte=world.matte
   world.matte=true
-  world.skin(fitted('neck'+ada,[
-    [.464,.075,.068,.011],[.525,.061,.064,.012],[.58,ada?.048:.055,.055,.01],
+  world.skin(fitted('neck'+narrow,[
+    [.464,.075,.068,.011],[.525,.061,.064,.012],[.58,narrow?.048:.055,.055,.01],
     [.635,.057,.057,.013],[.657,.017,.02,.016]
   ]),pose.torso,skin,'skin')
-  world.skin(fitted('trouser-seat'+ada,[
+  world.skin(fitted('trouser-seat'+narrow,[
     [-.081,.044,.008],[-.074,.076,.051],[-.059,.121,.082],
     [-.039,.147,.098],[-.009,.168,.116],[.025,.173,.118],[.064,.159,.108],[.069,.09,.072]
   ]),pose.torso,cloth,'trousers')
@@ -243,21 +243,21 @@ export function dress(world:World,pose:BodyPose,person:Character,skin:number):vo
     const [y,z]=[[-.067,.069],[-.059,.083],[-.039,.099],[-.009,.117],[.025,.119],[.04,.116]][i]
     return [.004*u-.002,y,z+.001*sin(u*Math.PI)]
   })),pose.torso,shade(cloth,.74))
-  if(ada){
+  if(narrow){
     world.skin(fitted('belt',[[.029,.174,.122],[.034,.174,.123],[.064,.166,.119],[.068,.163,.118],[.0685,.131,.097]]),pose.torso,0x241e20,'leather')
     for(const side of sides)world.box(pose.torso,[.038*side,.049,.12],[.012,.047,.009],shade(cloth,1.12),true)
     world.box(pose.torso,[0,.049,.124],[.043,.032,.006],0x765539,true)
     world.box(pose.torso,[0,.049,.127],[.033,.023,.005],0x282122,true)
   }
-  jacket(world,pose.torso,ada,coat,person.look.top==='hoodie')
+  jacket(world,pose.torso,narrow,coat,person.look.top==='hoodie')
   const boots=person.look.shoes==='boots'
   for(const leg of pose.legs){
-    cover(world,leg.hip,leg.knee,leg.shoe.p,pose.torso,ada,cloth,boots,leg.side)
-    shoes(world,leg.shoe,leg.knee,leg.side,skin,ada,boots)
+    cover(world,leg.hip,leg.knee,leg.shoe.p,pose.torso,narrow,cloth,boots,leg.side)
+    shoes(world,leg.shoe,leg.knee,leg.side,skin,narrow,boots)
   }
   for(const arm of pose.arms){
-    cover(world,arm.shoulder,arm.elbow,arm.wrist,undefined,ada,coat,false,arm.side,pose.torso)
-    hand(world,arm.palm,norm(sub(arm.wrist,arm.elbow)),arm.side,skin,ada,arm.point,arm.fingerCurl,arm.spread)
+    cover(world,arm.shoulder,arm.elbow,arm.wrist,undefined,narrow,coat,false,arm.side,pose.torso)
+    hand(world,arm.palm,norm(sub(arm.wrist,arm.elbow)),arm.side,skin,narrow,arm.point,arm.fingerCurl,arm.spread)
   }
   world.matte=wasMatte
 }

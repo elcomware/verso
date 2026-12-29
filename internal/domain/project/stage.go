@@ -31,6 +31,9 @@ type Stage struct {
 	Wind               *float64 `json:"wind,omitempty"`
 	TalkFrom           *float64 `json:"talkFrom,omitempty"`
 	TalkUntil          *float64 `json:"talkUntil,omitempty"`
+	TakeStart          *float64 `json:"takeStart,omitempty"`
+	TakeDuration       *float64 `json:"takeDuration,omitempty"`
+	VoiceStart         *float64 `json:"voiceStart,omitempty"`
 }
 
 func (s *Stage) valid() bool {
@@ -43,7 +46,12 @@ func (s *Stage) valid() bool {
 	if len(s.SpeechCurve) > 1024 || (s.SpeechShape != "" && len(s.SpeechShape) != len(s.SpeechCurve)) || s.PipLook != (Look{}) && !s.PipLook.valid() || s.NoriLook != (Look{}) && !s.NoriLook.valid() {
 		return false
 	}
-	for _, n := range s.SpeechCurve + s.SpeechShape + s.SpeechArticulation {
+	for _, n := range s.SpeechArticulation {
+		if n < '0' || n > '6' {
+			return false
+		}
+	}
+	for _, n := range s.SpeechCurve + s.SpeechShape {
 		if !(n >= '0' && n <= '9' || n >= 'a' && n <= 'f') {
 			return false
 		}
@@ -63,6 +71,14 @@ func (s *Stage) valid() bool {
 		return allowed(value, "idle", "walk", "point", "reach", "fix", "wave", "worry", "cheer", "look", "hide")
 	}
 	solo := s.PipLook.Edition != "" || s.PipLook.Finish != ""
+	if s.TakeStart != nil || s.TakeDuration != nil || s.VoiceStart != nil {
+		if s.CastStyle != "body" ||
+			s.TakeDuration != nil && !(*s.TakeDuration > 0 && *s.TakeDuration <= 86400) ||
+			s.TakeStart != nil && (s.TakeDuration == nil || !(*s.TakeStart >= 0 && *s.TakeStart <= *s.TakeDuration)) ||
+			s.VoiceStart != nil && (s.TalkUntil == nil || !(*s.VoiceStart >= 0 && *s.VoiceStart <= 86400)) {
+			return false
+		}
+	}
 	if s.Backdrop != "" && (s.CastStyle != "body" || !allowed(s.Backdrop, "plain", "loft", "office")) {
 		return false
 	}

@@ -39,8 +39,10 @@ export function project(c:Camera,w:number,h:number,p:V){
   return {x:w/2+f*dot(d,c.right),y:h/2-f*dot(d,c.up),z,f}
 }
 
-export type Mesh={vertices:Float32Array;indices:Uint16Array}
-export const materials = ['plain','face','beard','skin','iris','hair','wool','knit','trousers','leather','sleeve'] as const
+// Set fixed only for rest-space data that never changes after creation.
+// Some dynamic skins refill the same typed array on successive frames.
+export type Mesh={vertices:Float32Array;indices:Uint16Array;fixed?:true}
+export const materials = ['plain','face','beard','skin','iris','hair','wool','knit','trousers','leather','sleeve','framedFace','framedBeard'] as const
 export type Material = typeof materials[number]
 // Cross sections of original character meshes, from bottom to top.
 // [height, lateral radius, depth radius, centre offset along +Z]. All

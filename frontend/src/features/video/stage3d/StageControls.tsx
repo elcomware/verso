@@ -1,5 +1,6 @@
 import { backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
-import { cameraAvailable, cast, direct, outfits, performances, setCast, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
+import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
+import { finishes } from '../characters/parts'
 import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
 import { slotLabel } from '../audioMix'
 import './stageControls.css'
@@ -46,6 +47,8 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const studio = stage.setting==='studio'||illustrated
   const edition = stage.pipLook?.edition??stage.pipLook?.finish
   const body = stage.castStyle==='body'
+  const takeDuration=stage.takeDuration??duration
+  const local=localVoice(stage,duration)
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
     const model=cast(stage,id)
@@ -98,7 +101,10 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>}
-        {stage.pipLook?.finish?null:edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
+        {stage.pipLook?.finish?<Choice label={t('Drawing style','Style graphique')} items={finishes}
+          names={[t('Illustrated 2D','Illustration 2D'),t('Cinematic 3D','Cinéma 3D')]}
+          value={stage.pipLook.finish} choose={finish=>change({...stage,pipLook:{...stage.pipLook!,finish}})}/>:
+          edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
           names={[t('Full body rig','Corps animé'),t('Prop artwork','Illustration')]}
           value={stage.castStyle??'illustration'} choose={style=>change(setPresenterStyle(stage,style))}/>:
           model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
@@ -110,14 +116,13 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               t('Greet','Saluer'),t('Explain and point','Expliquer et montrer')]
             :[edition==='ada'?t('Draw a planet','Dessiner une planète'):t('Magic book','Livre magique'),
               t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
-          value={stage.pip??'idle'} choose={pip=>change(pip==='walk'||pip==='turn'
-            ?{...stage,pip,camera:'wide'}:{...stage,pip})}/>}
+          value={stage.pip??'idle'} choose={pip=>change(setPresenterAction(stage,pip))}/>}
       </div>
-      {body&&stage.pip==='walk'&&duration<4.2&&<small>
+      {body&&stage.pip==='walk'&&takeDuration<4.2&&<small>
         {t('Allow 4.2 seconds for the whole walk, or 7.5 seconds for the longer route.',
            'Prévoyez 4,2 s pour la marche complète ou 7,5 s pour le trajet long.')}
       </small>}
-      {body&&stage.pip==='turn'&&duration<3.4&&<small>
+      {body&&stage.pip==='turn'&&takeDuration<3.4&&<small>
         {t('Allow 3.4 seconds for a full turn.','Prévoyez 3,4 s pour un tour complet.')}
       </small>}
       {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
@@ -140,9 +145,9 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   }
   function timing(key:'talkFrom'|'talkUntil',label:string) {
     return <label>{label}
-      <input type="number" min={0} max={duration} step="0.01" value={stage[key]===undefined?'':+stage[key].toFixed(3)}
+      <input type="number" min={0} max={duration} step="0.01" value={local[key]===undefined?'':+local[key].toFixed(3)}
         placeholder={key==='talkFrom'?'0':t('Scene end','Fin de scène')} onChange={e=>{
-          const next={...stage}
+          const next={...local}
           if(!e.currentTarget.value)delete next[key]
           else {
             const n=Math.max(0,Math.min(duration,e.currentTarget.valueAsNumber))
@@ -189,7 +194,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               const cue=voiceCurve(segment,audio.start,duration)
               if(!cue)return audio.notify(t('No audible speech in this scene. Check the track or select another scene.',
                 'Aucune parole audible dans cette scène. Vérifiez la piste ou changez de scène.'))
-              change({...stage,...cue})
+              change(matchVoice(stage,cue))
               audio.notify(t('Mouth movement matched to this scene.','Mouvement de la bouche synchronisé pour cette scène.'))
             }}>{t('Match ','Synchroniser ')+slotLabel(slot,fr)}</button>)}
         </div>}

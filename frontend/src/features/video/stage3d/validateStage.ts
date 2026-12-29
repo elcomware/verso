@@ -40,6 +40,9 @@ export type Stage={
   setting?:Options['setting'][number]|'illustrated'
   backdrop?:typeof backdrops[number]
   speechArticulation?:string
+  // A body cut keeps the take and voice curves intact. A later audio
+  // match can replace the voice without moving the actor or the camera.
+  takeStart?:number;takeDuration?:number;voiceStart?:number
   castStyle?:CastStyle;pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
   seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
@@ -63,7 +66,10 @@ export function validStage(input:unknown):input is Stage {
     if(key==='pipLook'||key==='noriLook'){
       if(!validLook(value))return false
     }else if(key==='speechCurve'||key==='speechShape'||key==='speechArticulation'){
-      if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
+      const alphabet=key==='speechArticulation'?/^[0-6]+$/:/^[0-9a-f]+$/
+      if(typeof value!=='string'||value.length>1024||!alphabet.test(value))return false
+    }else if(key==='takeStart'||key==='takeDuration'||key==='voiceStart'){
+      if(s.castStyle!=='body'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>86400)return false
     }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
       const max=key==='wind'?1:key==='seed'?65535:86400
       if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>max||
@@ -78,6 +84,9 @@ export function validStage(input:unknown):input is Stage {
   }
   if(s.speechShape&&s.speechShape.length!==s.speechCurve?.length)return false
   if(s.speechArticulation&&s.speechArticulation.length!==s.speechCurve?.length)return false
+  if(s.takeStart!==undefined&&s.takeDuration===undefined)return false
+  if(s.takeDuration!==undefined&&(s.takeDuration<=0||(s.takeStart??0)>s.takeDuration))return false
+  if(s.voiceStart!==undefined&&s.talkUntil===undefined)return false
   if(solo(s.noriLook))return false
   if(s.pipLook?.finish&&s.castStyle!=='body')return false
   if(solo(s.pipLook)){

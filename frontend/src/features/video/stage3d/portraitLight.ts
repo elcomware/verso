@@ -22,11 +22,13 @@ float grain(vec3 q){
 }
 vec3 characterLight(vec3 n,vec3 v,vec3 p,vec4 pigment,int style){
   const int FACE=${materials.indexOf('face')},BEARD=${materials.indexOf('beard')},
+    FRAMED_FACE=${materials.indexOf('framedFace')},FRAMED_BEARD=${materials.indexOf('framedBeard')},
     SKIN=${materials.indexOf('skin')},IRIS=${materials.indexOf('iris')},HAIR=${materials.indexOf('hair')},
     KNIT=${materials.indexOf('knit')},WOOL=${materials.indexOf('wool')},LEATHER=${materials.indexOf('leather')},
     TROUSERS=${materials.indexOf('trousers')},SLEEVE=${materials.indexOf('sleeve')};
   int mat=int(max(0.,pigment.a-4.)*.5);
-  bool face=mat==FACE||mat==BEARD;
+  bool glasses=mat==FRAMED_FACE||mat==FRAMED_BEARD;
+  bool face=mat==FACE||mat==BEARD||glasses;
   bool skin=face||mat==SKIN;
   bool fabric=mat==WOOL||mat==KNIT||mat==TROUSERS||mat==SLEEVE;
   bool drawn=style==1;
@@ -56,7 +58,11 @@ vec3 characterLight(vec3 n,vec3 v,vec3 p,vec4 pigment,int style){
     float forehead=smoothstep(.042,.092,p.y+.32*abs(p.x));
     float jaw=1.-smoothstep(-.115,-.081,p.y);
     float ao=socket*.19+lid*.18+bridge*.09+nostril*.32+lip*.17+forehead*.27+jaw*.12;
-    if(mat==BEARD){
+    if(glasses){
+      float frame=abs(length((m-vec2(38.,-2.))/vec2(32.,25.))-1.);
+      ao+=.15*exp(-frame*frame*17.);
+    }
+    if(mat==BEARD||mat==FRAMED_BEARD){
       float edgeY=-.068+.52*max(0.,m.x*.001-.028);
       float chin=1.-smoothstep(edgeY-.014,edgeY+.004,p.y);
       float stache=spot(m,vec2(12.,-56.),vec2(25.,8.));
@@ -64,8 +70,6 @@ vec3 characterLight(vec3 n,vec3 v,vec3 p,vec4 pigment,int style){
       float rough=grain(p*840.)*detail;
       tint*=1.-front*stubble*vec3(.21,.16,.12)*(.88+rough*1.53);
       tint+=front*rough*.051;
-      float frame=abs(length((m-vec2(38.,-2.))/vec2(32.,25.))-1.);
-      ao+=.15*exp(-frame*frame*17.);
     }else{
       ao+=.09*spot(m,vec2(45.,-55.),vec2(22.,10.));
       tint+=vec3(.07,.056,.05)*spot(m,vec2(39.,-20.),vec2(21.,5.))*front;

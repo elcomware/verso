@@ -26,8 +26,46 @@ export function cameraAvailable(stage: Stage, camera: NonNullable<Stage['camera'
   return true
 }
 
+// Keep full resolution and look-ahead during playback. Only an explicit
+// edit to speech or a change to a legacy renderer needs local samples.
+export function localVoice(stage:Stage,duration=86400):Stage{
+  const {voiceStart,...next}=stage
+  if(voiceStart===undefined)return next
+  const start=stage.talkFrom??0,end=stage.talkUntil??duration
+  const local=(value:number)=>Math.min(duration,Math.max(0,value-voiceStart))
+  next.talkFrom=local(start)
+  next.talkUntil=local(end)
+  if(stage.speechCurve){
+    const last=stage.speechCurve.length-1
+    const sample=(value:number)=>Math.min(last,Math.max(0,Math.round(last*(value-start)/Math.max(.001,end-start))))
+    const a=sample(voiceStart),b=sample(voiceStart+duration)
+    for(const key of ['speechCurve','speechShape','speechArticulation'] as const){
+      if(stage[key])next[key]=stage[key].slice(a,b+1)
+    }
+  }
+  return next
+}
+
+type VoiceCue=Pick<Stage,'talkFrom'|'talkUntil'|'speechCurve'|'speechShape'|'speechArticulation'>
+export function matchVoice(stage:Stage,cue:VoiceCue):Stage{
+  const {voiceStart,talkFrom,talkUntil,speechCurve,speechShape,speechArticulation,...body}=stage
+  return {...body,...cue}
+}
+
+function restart(stage:Stage):Stage{
+  const {takeStart,takeDuration,...next}=stage
+  return next
+}
+export function setPresenterAction(stage:Stage,pip:NonNullable<Stage['pip']>):Stage{
+  const next=restart(stage)
+  next.pip=pip
+  if(pip==='walk'||pip==='turn')next.camera='wide'
+  return next
+}
+
 export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
-  const next: Stage = { ...stage, [`${slot}Model`]: model }
+  const source=slot==='pip'&&stage.castStyle==='body'?localVoice(restart(stage)):stage
+  const next: Stage = { ...source, [`${slot}Model`]: model }
   delete next[`${slot}Look`]
   if(slot==='pip'){
     delete next.castStyle
@@ -47,7 +85,8 @@ export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
 // destination cannot play, framing both feet for a new walk.
 export function setPresenterStyle(stage:Stage,castStyle:CastStyle):Stage {
   if(!solo(stage.pipLook)||(stage.pipLook?.finish&&castStyle!=='body'))return stage
-  const next={...stage,castStyle}
+  const source=castStyle!=='body'&&stage.castStyle==='body'?localVoice(restart(stage)):stage
+  const next={...source,castStyle}
   if(castStyle!=='body')delete next.backdrop
   if(!actionsForPresenter(castStyle).includes(stage.pip??'idle')){
     next.pip=castStyle==='body'?'walk':'point'

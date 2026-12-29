@@ -253,6 +253,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     !m.overlay && m.speed === 1 && m.start === 0
   const [missing, setMissing] = useState('')
   const [revision, reloaded] = useState(0)
+  useEffect(() => {
+    const changed = (event: Event) => {
+      if ((event as CustomEvent).detail?.id !== p.id) return
+      play(false)
+      setMissing('')
+      reloaded(n => n + 1)
+    }
+    window.addEventListener('studio:drive-replaced', changed)
+    return () => window.removeEventListener('studio:drive-replaced', changed)
+  }, [p.id])
   const linkInput = useRef<HTMLInputElement>(null)
   useEffect(() => {
     // Keep preview and MP4 on the same settings across devices.

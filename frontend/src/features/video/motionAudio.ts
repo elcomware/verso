@@ -327,29 +327,85 @@ export function acknowledgeAccountMix(project:string, version:string, expectedGe
   expectedVersion?:string) {
   return commitAccountMix(project,version,expectedGeneration,scope,undefined,expectedVersion)
 }
-export async function installAccountMix(project:string, tracks:AccountTrack[], version:string,
-  expectedGeneration:number, scope:string) {
-  checkWorkspace(scope)
-  // Validate before opening the write transaction and retain no decoded
-  // buffers. An incomplete or unreadable download cannot clear local tracks.
-  const prepared = new Map<Slot,{file:File;ref:TrackFile;duration:number;mix:Mix}>()
+type PreparedTrack = { file?: File; ref: TrackFile; duration?: number; mix: StoredMix }
+
+// Decode one original at a time before opening a write transaction. Both
+// account and Drive restores replace the complete set of tracks atomically.
+async function prepareTracks(tracks: AccountTrack[], scope: string) {
+  const prepared = new Map<Slot, PreparedTrack>()
   for (const {slot,file,mix} of tracks) {
     if (!slots.includes(slot) || prepared.has(slot)) throw Error('Invalid audio track list.')
     const duration = (await decodeTrack(file)).duration
     prepared.set(slot,{file,ref:await fileRef(file,scope),duration,mix:readMix(mix,duration)})
     checkWorkspace(scope)
   }
+  return prepared
+}
+
+function installTracks(store: IDBObjectStore, project: string, scope: string, tracks: Map<Slot, PreparedTrack>) {
+  let index = 0
+  function next() {
+    if (index >= slots.length) return
+    const slot = slots[index++], key = trackKey(project,slot,scope), entry = tracks.get(slot)
+    if (entry) store.put(entry.mix,'controls:'+key)
+    else store.delete('controls:'+key)
+    linkFile(store,'file:'+key,scope,entry?.ref,entry?.file,entry?.duration,false,next)
+  }
+  next()
+}
+
+export async function installAccountMix(project:string, tracks:AccountTrack[], version:string,
+  expectedGeneration:number, scope:string) {
+  checkWorkspace(scope)
+  const prepared = await prepareTracks(tracks,scope)
   return commitAccountMix(project,version,expectedGeneration,scope,store=>{
-    let index = 0
-    function next() {
-      if (index >= slots.length) return
-      const slot = slots[index++], key = trackKey(project,slot,scope), entry = prepared.get(slot)
-      if (entry) store.put(entry.mix,'controls:'+key)
-      else store.delete('controls:'+key)
-      linkFile(store,'file:'+key,scope,entry?.ref,entry?.file,entry?.duration,false,next)
-    }
-    next()
+    installTracks(store, project, scope, prepared)
   })
+}
+
+// A Drive restore is a local edit, never an acknowledgement of an account
+// upload. Pin the workspace and keep the previous references until the
+// project itself is saved. A later edit must win over either write.
+export async function prepareDriveMix(project: string, tracks: AccountTrack[], scope: string, generation: number) {
+  const { entries, state } = await accountSnapshot(project, scope, 'files')
+  if (state.generation !== generation) throw Error('Audio changed during transfer. Review your tracks and retry.')
+  const previous = new Map<Slot, PreparedTrack>()
+  for (const [slot, { ref, controls, duration }] of entries) {
+    if (!ref || !controls || (ref.asset && !ref.blob))
+      throw Error('Local audio is incomplete. Restore as a new project instead.')
+    const { blob, ...pointer } = ref
+    previous.set(slot, {
+      ref: ref.asset ? pointer : ref,
+      file: ref.asset && blob ? new File([blob], ref.name, { type: blob.type }) : undefined,
+      duration,
+      mix: controls,
+    })
+  }
+  const incoming = await prepareTracks(tracks, scope)
+  async function replace(undo: boolean) {
+    if (!undo) await waitForEdits(project, scope)
+    const generation = state.generation + (undo ? 1 : 0)
+    const saved = await transaction<boolean>('readwrite', (store, out) => {
+      const key = mixKey(project, scope), current = store.get(key)
+      current.onsuccess = () => {
+        if ((!undo && scope !== localNamespace()) || (current.result?.generation ?? 0) !== generation)
+          return out(false)
+        installTracks(store, project, scope, undo ? previous : incoming)
+        store.put({
+          ...state,
+          generation: generation + 1,
+          dirty: undo ? state.dirty : true,
+          filesChanged: undo ? state.filesChanged : true,
+        }, key)
+        out(true)
+      }
+    })
+    if (!saved) throw Error('Audio changed during transfer. Review your tracks and retry.')
+  }
+  return async () => {
+    await replace(false)
+    return () => replace(true)
+  }
 }
 
 // Fixed seeded, non-musical sea noise. Both preview and output decode the

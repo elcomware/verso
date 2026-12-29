@@ -1,19 +1,15 @@
 package accounts
 
 import (
-	_ "embed"
 	"encoding/json"
 	"net/http"
 
 	"github.com/elcomware/verso/internal/domain/collection"
 )
 
-//go:embed organisation.json
-var catalogue []byte
-
 func (s *service) collection(w http.ResponseWriter, r *http.Request, u identity) {
 	var until int64
-	if err := s.db.QueryRowContext(r.Context(), "SELECT until FROM private_pack_grants WHERE account=?", u.AccountID).Scan(&until); err != nil || until <= s.now().Unix() || len(s.marks) != 3 {
+	if err := s.db.QueryRowContext(r.Context(), "SELECT until FROM private_pack_grants WHERE account=?", u.AccountID).Scan(&until); err != nil || until <= s.now().Unix() || len(s.marks) != 3 || len(catalogue) == 0 {
 		w.WriteHeader(404)
 		return
 	}

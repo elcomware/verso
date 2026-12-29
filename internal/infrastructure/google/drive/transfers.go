@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -15,14 +14,19 @@ import (
 
 func allowed(mime string) bool {
 	switch mime {
-	case "application/json", "image/jpeg", "image/png", "image/webp", "image/gif",
+	case projectMIME, partMIME, "application/json", "image/jpeg", "image/png", "image/webp", "image/gif",
 		"video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/ogg", "audio/webm", "audio/flac":
 		return true
 	}
 	return false
 }
 func limit(mime string) int64 {
-	if mime == "application/json" {
+	switch mime {
+	case projectMIME:
+		return 17 << 20
+	case partMIME:
+		return partSize + int64(len(partHeader))
+	case "application/json":
 		return project.MaxBytes
 	}
 	return MaxBytes
@@ -34,22 +38,17 @@ func validate(mime string, b []byte) error {
 	if int64(len(b)) > limit(mime) {
 		return ErrTooLarge
 	}
-	if mime == "application/json" {
-		var p project.Project
-		dec := json.NewDecoder(bytes.NewReader(b))
-		dec.DisallowUnknownFields()
-		if dec.Decode(&p) != nil || dec.Decode(new(any)) != io.EOF {
-			return ErrInvalid
-		}
-		for _, page := range p.Pages {
-			if page.Edition == "account-brand" {
-				return ErrDenied
-			}
-		}
-		if p.Validate() != nil {
+	switch mime {
+	case projectMIME:
+		return validateBundle(b)
+	case partMIME:
+		if len(b) <= len(partHeader) || !bytes.HasPrefix(b, []byte(partHeader)) {
 			return ErrInvalid
 		}
 		return nil
+	case "application/json":
+		_, err := validateProject(b)
+		return err
 	}
 	if len(b) < 8 {
 		return ErrInvalid

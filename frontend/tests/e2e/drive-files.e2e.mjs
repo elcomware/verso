@@ -213,7 +213,7 @@ try {
   await click('Close help', help)
   assert.equal(await button('Automatic draft backups · 0', backups).getAttribute('aria-expanded'), 'false')
   await click('Automatic draft backups · 0', backups)
-  await backups.getByText(/Audio and video originals stay here/).waitFor()
+  await backups.getByText(/includes original videos, all audio tracks/).waitFor()
   await backups.getByLabel('Choose a draft').selectOption(source.id)
   assert.equal(blobs.size, 3)
   await click('Enable backup', backups)

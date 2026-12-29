@@ -231,6 +231,7 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 		}
 		st.GoogleOnly = true
 		st.Sandbox = true
+		googleTrial(&st)
 		return st, nil
 	}
 	if s.annual != nil {

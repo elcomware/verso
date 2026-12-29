@@ -102,8 +102,19 @@ func (m *localTestGoogle) RoundTrip(r *http.Request) (*http.Response, error) {
 // port and model the configured Host so tests never claim the developer port.
 // Provider requests are handled in memory.
 func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
+	if !localTrialBuild {
+		// Production and ordinary development builds ignore trial settings.
+		t.Setenv("STUDIO_FREEMIUS_SANDBOX", "true")
+		t.Setenv("STUDIO_GOOGLE_TEST_PLAN", "mini")
+	}
+	testGoogleLocalAcrossStudioAndAccounts(t, false)
+}
+
+func testGoogleLocalAcrossStudioAndAccounts(t *testing.T, trial bool) {
 	f := setup(t)
-	f.setFreeCapability("sync.google", 1)
+	if !trial {
+		f.setFreeCapability("sync.google", 1)
+	}
 	f.s.provider = nil
 	if err := ConfigureGoogleLocalTest(f.s, gTestID, gTestSecret, GoogleLocalCallback, GoogleLocalListen); err != nil {
 		t.Fatal(err)
@@ -184,7 +195,14 @@ func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
 		t.Fatal("callback replay contacted provider")
 	}
 	done := call("account/google/finish", `{"code":"`+match[1]+`"}`, 200)
-	if done["googleOnly"] != true || done["signedIn"] != true || done["tier"] != "free" || done["configured"] != false || done["sandbox"] != true {
+	tier := "free"
+	if trial {
+		tier = "mini"
+		if done["activated"] != true || done["expiresAt"] == nil {
+			t.Fatal("missing sandbox expiry")
+		}
+	}
+	if done["googleOnly"] != true || done["signedIn"] != true || done["tier"] != tier || done["configured"] != trial || done["sandbox"] != true {
 		t.Fatal("wrong local identity or grants")
 	}
 	if call("billing", "", 200)["googleOnly"] != true || call("account/google/status", "", 200)["drive"] != false {

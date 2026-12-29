@@ -1,12 +1,18 @@
 import type { Project, Summary } from '../projects/model'
 import { localNamespace, studioFetch } from '../../adapters/platform'
 import { request } from '../projects/project'
+import { accountMixState } from '../video/motionAudio'
+import { clipKey, saveClip } from '../video/motion'
 import {
-  draftMime, driveDigest, driveDraftCopy, driveProjectBlob, validEntry, type DriveEntry, type Listing,
+  draftMime, driveDigest, packageMime, validEntry, type DriveEntry, type Listing,
 } from './driveDraft'
 import {
   compareVersions, history, parseVersion, syncFolder, versionName, type Checkpoint, type Version,
 } from './driveVersions'
+
+import { openSnapshot, snapshot, successor, type Incoming, type Snapshot } from './drivePackage'
+import { collectParts, publishParts, type Progress } from './driveParts'
+import { hasMedia, restoreMedia } from './driveMedia'
 
 export const syncChange = 'studio:drive-sync-change'
 const key = () => localNamespace() + '.drive-sync.v1'
@@ -14,7 +20,7 @@ const idPattern = /^[\w-]{1,64}$/
 const hashPattern = /^[a-f0-9]{64}$/
 type Link = Checkpoint & { id: string }
 type Index = { folder?: DriveEntry; versions: Version[] }
-type Local = { project: Project; digest: string; blob: Blob }
+type Local = Snapshot
 
 export function links(): Link[] {
   try {
@@ -129,12 +135,31 @@ export async function choices(scope: string) {
   check(scope)
   return [...items.values()]
 }
-async function localDraft(scope: string, id: string): Promise<Local> {
+async function savedProject(scope: string, id: string) {
   check(scope, id)
   const project = await request<Project>('/' + id + '?purpose=drive-copy')
   if (project.id !== id) throw Error()
-  const blob = driveProjectBlob(project)
-  return { project, blob, digest: await driveDigest(blob) }
+  check(scope, id)
+  return project
+}
+async function localDraft(scope: string, id: string): Promise<Local> {
+  return snapshot(await savedProject(scope, id))
+}
+
+// Two browsers may see the same server document while recordings and video
+// are private to each browser. Only offer to fill a pristine media store.
+// A previously edited or deliberately cleared mix must never count as empty.
+async function emptyDevice(scope: string, id: string) {
+  const project = await savedProject(scope, id)
+  const mix = await accountMixState(id)
+  if (mix.generation || mix.dirty || mix.version) return
+  const assets = new Set(project.pages.flatMap(p => p.timing?.source ? [p.timing.source.asset] : []))
+  for (const asset of assets) {
+    check(scope, id)
+    if (await saveClip(clipKey(id, asset))) return
+  }
+  check(scope, id)
+  return project
 }
 function versionSet(rows: Version[]) {
   return rows.map((v) => v.file.id + ':' + v.file.digest + ':' + v.parent).sort().join(',')
@@ -143,19 +168,24 @@ export async function compare(scope: string, choice: Choice, selected?: string) 
   const { versions } = await index(scope)
   const matches = versions.filter((v) => v.id === choice.id)
   const { heads, intact } = history(matches)
-  const local = choice.local ? await localDraft(scope, choice.id) : undefined
-  check(scope, choice.id)
   const base = links().find((v) => v.id === choice.id)
-  const state = compareVersions(matches, local?.digest || '', base)
   const head = heads.find((v) => v.file.id === selected) ?? heads[0]
+  const empty = choice.local && !base && head?.file.mime === packageMime
+    ? await emptyDevice(scope, choice.id) : undefined
+  const local = choice.local && !empty ? await localDraft(scope, choice.id) : undefined
+  check(scope, choice.id)
+  const state = compareVersions(matches, empty ? 'unlinked' : local?.digest || '', base)
+  let incoming: Incoming | undefined
   let remote: Project | undefined
   let copy: Project | undefined
   if (head && state !== 'send' && state !== 'same') {
     const file = head.file
     const blob = await (await api(scope, '/api/drive/download?id=' + file.id)).blob()
     if (blob.size !== file.size || await driveDigest(blob) !== file.digest) throw Error()
-    copy = await driveDraftCopy(blob)
-    const raw: Project = JSON.parse(await blob.text())
+    incoming = await openSnapshot(blob.slice(0, blob.size, file.mime))
+    if (incoming.packed && (incoming.previous ?? '') !== head.parent) throw Error()
+    copy = incoming.copy
+    const raw = incoming.project
     if (raw.id !== choice.id || !Number.isSafeInteger(raw.revision) || raw.revision < 1 ||
       !Number.isFinite(Date.parse(raw.updated)) || !raw.name.trim() ||
       versionName(raw, file.digest, head.parent) !== file.name) throw Error()
@@ -163,13 +193,14 @@ export async function compare(scope: string, choice: Choice, selected?: string) 
   }
   check(scope, choice.id)
   if (state === 'same' && local && head) remember(choice.id, head.file.digest, local.digest)
-  return { choice, state, local, heads, head, intact, copy, remote, versions: versionSet(matches) }
+  const fill = !!(empty && remote && intact && JSON.stringify(empty) === JSON.stringify(remote))
+  return { choice, state, local, heads, head, intact, copy, remote, incoming, empty, fill, versions: versionSet(matches) }
 }
 
 export type Review = Awaited<ReturnType<typeof compare>>
 export type Operation = 'send' | 'receive' | 'both'
-export async function applyVersion(scope: string, review: Review, operation: Operation) {
-  const { local, remote, head, state, choice, copy } = review
+export async function applyVersion(scope: string, review: Review, operation: Operation, progress?: Progress) {
+  const { local, remote, head, state, choice, copy, incoming, empty, fill } = review
   const { id } = choice
   check(scope, id)
   const { folder, versions } = await index(scope, operation === 'send')
@@ -178,27 +209,61 @@ export async function applyVersion(scope: string, review: Review, operation: Ope
   if (local && (await localDraft(scope, id)).digest !== local.digest) throw Error()
   check(scope, id)
   const base = links().find((v) => v.id === id)
-  if (state !== compareVersions(matches, local?.digest || '', base)) throw Error()
+  if (state !== compareVersions(matches, empty ? 'unlinked' : local?.digest || '', base) ||
+    (empty && (base || JSON.stringify(await emptyDevice(scope, id)) !== JSON.stringify(empty)))) throw Error()
+  const transfer = async (path: string, init?: RequestInit) => {
+    check(scope, id)
+    return api(scope, path, init)
+  }
+  // Originals can take minutes. Re-check both devices before publishing a
+  // version or modifying any existing local media.
+  async function recheck() {
+    const fresh = await index(scope)
+    if (fresh.folder?.id !== folder?.id ||
+      versionSet(fresh.versions.filter(v => v.id === id)) !== review.versions ||
+      (empty && JSON.stringify(await emptyDevice(scope, id)) !== JSON.stringify(empty)) ||
+      (local && (await localDraft(scope, id)).digest !== local.digest)) throw Error()
+    check(scope, id)
+  }
   if (operation === 'send') {
     if (!local || state !== 'send') throw Error()
-    const name = versionName(local.project, local.digest, head?.file.digest)
-    const entry: DriveEntry = await (await api(scope, '/api/drive/upload?' + new URLSearchParams({ parent: folder.id, name }), {
-      method: 'POST', headers: { 'Content-Type': draftMime }, body: local.blob,
+    const { blob, digest } = await successor(local, head?.file.digest, head?.file.mime === packageMime)
+    const name = versionName(local.project, digest, head?.file.digest)
+    await publishParts(transfer, local.frames, progress)
+    if (local.frames.size) await recheck()
+    const entry: DriveEntry = await (await transfer('/api/drive/upload?' + new URLSearchParams({ parent: folder.id, name }), {
+      method: 'POST', headers: { 'Content-Type': blob.type }, body: blob,
     })).json()
-    if (!parseVersion(entry) || entry.digest !== local.digest || entry.parentId !== folder.id ||
-      entry.size !== local.blob.size || entry.name !== name) throw Error()
+    if (!parseVersion(entry) || entry.mime !== blob.type || entry.digest !== digest || entry.parentId !== folder.id ||
+      entry.size !== blob.size || entry.name !== name) throw Error()
     check(scope, id)
-    remember(id, local.digest, local.digest)
+    remember(id, digest, local.digest)
     return
   }
-  if (!head || !remote || !copy || (operation !== 'both' && state !== 'update' && state !== 'receive')) throw Error()
-  // Preserve the recipient's local optimistic concurrency token. Revision
-  // zero is insert-only and cannot replace another window's newly saved work.
-  const next = operation === 'both' ? copy : { ...remote, revision: local?.project.revision ?? 0 }
-  const saved = await request<Summary>('/' + next.id, {
-    method: 'PUT', headers: { 'Content-Type': draftMime }, body: JSON.stringify(next),
-  })
-  if (saved.id !== next.id || saved.revision !== next.revision + 1) throw Error()
+  if (!head || !remote || !copy || !incoming ||
+    (operation !== 'both' && !fill && state !== 'update' && state !== 'receive')) throw Error()
+  const fillOnly = fill && operation === 'receive'
+  const next = operation === 'both' ? copy : fillOnly ? remote : { ...remote, revision: local?.project.revision ?? 0 }
+  const files = await collectParts(transfer, incoming.parts, incoming.inventory, progress)
+  if (files.size) await recheck()
+  // A legacy draft has no audio inventory. It cannot authorise removing
+  // existing tracks. A complete empty inventory means deliberate removal.
+  const save = async () => {
+    check(scope, next.id)
+    if (fillOnly) {
+      const current = await savedProject(scope, id)
+      if (JSON.stringify(current) !== JSON.stringify(empty)) throw Error()
+      return current
+    }
+    const result = await request<Summary>('/' + next.id, {
+      method: 'PUT', headers: { 'Content-Type': draftMime }, body: JSON.stringify(next),
+    })
+    if (result.id !== next.id || result.revision !== next.revision + 1) throw Error()
+    return result
+  }
+  const saved = incoming.packed && (hasMedia(incoming.media) || (local && hasMedia(local.media)))
+    ? await restoreMedia(next, incoming.media, files, save)
+    : await save()
   const verified = await localDraft(scope, next.id)
   check(scope, next.id)
   if (verified.project.revision !== saved.revision) throw Error()

@@ -4,6 +4,10 @@ import { browserDraftAllowed } from '../../adapters/offline/storage.ts'
 
 export const draftMime = 'application/json'
 export const draftLimit = 16 << 20
+export const packageMime = 'application/vnd.verso.project+json'
+export const packageLimit = 17 << 20
+export const projectMime = (type: string) => type === draftMime || type === packageMime
+export const projectLimit = (type: string) => type === packageMime ? packageLimit : draftLimit
 export const originalLimit = 48 << 20
 export const originalTypes: Readonly<Record<string, string>> = {
   'image/jpeg': 'jpg',
@@ -78,8 +82,8 @@ export async function driveDigest(blob: Blob) {
   return Array.from(new Uint8Array(sum), (v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-// Keep the precise saved revision, including embedded pictures. Do not attach
-// external originals, soundtrack, voice tracks or project-independent files.
+// Validate the exact editable document independently of the Drive media envelope.
+// Legacy drafts and projects without separate originals still use this format.
 export function driveProjectBlob(project: Project): Blob {
   if (
     !project ||

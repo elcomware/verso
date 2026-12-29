@@ -6,7 +6,7 @@ Verso can run without an Elcomware service on an installed device. The browser t
 
 In **Settings → Account**, the profile shows the active identity or a local guest. **Google account** shows whether Google is linked. **Google Drive** shows the separate file permission. Signing in or linking is optional and available on Free. A sign-in started here returns to Account. A guest's existing work stays in the guest profile.
 
-The default [plan policy](plan-policy.md) starts Drive transfers at Mini. A workspace owner must also grant Drive permission on each device. A downgrade pauses transfers. **Disconnect Drive** remains available and does not remove the copies in Drive. To send a draft, choose **Sync now**, select it and choose **Send to Drive**. Open the same workspace on the other installation and compare the draft before applying changes. Transfer original audio and video separately. These steps do not grant a collaborator access to a personal Drive.
+The default [plan policy](plan-policy.md) starts Drive transfers at Mini. A workspace owner must also grant Drive permission on each device. A downgrade pauses transfers. **Disconnect Drive** remains available and does not remove the copies in Drive. To send a draft, choose **Sync now**, select it and choose **Send to Drive**. Open the same workspace on the other installation and compare the draft before applying changes. Both installations need the updated build. **Get this draft** restores original videos, animations and up to twelve independent audio tracks with their settings. See [Drive and unfinished work](workspace-storage.md#drive-and-unfinished-work) for backups and older copies. These steps do not grant a collaborator access to a personal Drive.
 
 ## Installed desktop and mobile
 
@@ -29,6 +29,12 @@ On 27 December 2026 the [Google Cloud project](https://console.cloud.google.com/
 | Android Alpha 11 Test | First installations of `com.elcomware.socialstudio` signed with SHA-1 `70:93:98:0B:72:53:09:C4:B3:D0:14:1D:E3:BE:0D:A5:30:C2:7D:DD`. Retain the earlier registration. |
 | Android Sign-In Audience | Web client ID for the Android account chooser |
 | Web Local Testing | Local browser trial with the exact callback below |
+
+## Private SS5 Linux Drive test
+
+The owner preview ZIP contains an optional **start-google-test.sh** launcher and a separate account helper built with the `drivetrial` tag. Run `bash start-google-test.sh "$HOME/private/google-web.json"` in the extracted directory on each test device using the Web Local Testing registration described below. Both desktop and server use the same Google-only loopback service for this test. The web editor listens at `http://127.0.0.1:7891`. Use a private browser window. Run one test launcher per computer.
+
+The launcher requests a session-length Mini sandbox trial for an authenticated Google tester. It uses separate Google Drive consent, no payment provider and a disposable database. **Closing the trial deletes the temporary local project store.** Use test copies only. Drive files remain in your account. The regular and commercial account builds ignore the test-plan setting. The normal launcher uses the existing profile and the usual plan rules.
 
 ## Test web sign-in before hosting
 

@@ -402,8 +402,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           : !owner?t('requireOwner')
           : !linked?tr('Link Google first. Drive will ask for separate permission.','Associez votre compte Google avant d’autoriser Drive.')
           : !driveAllowed?tr('Drive sync is available on ','La synchronisation Drive est disponible avec ')+rights.unlock('sync.google')+'.'
-          : canUse?tr('Choose Sync now on each device to compare drafts. Transfer original audio and video separately.',
-              'Choisissez Synchroniser sur chaque appareil. Transférez les fichiers audio et vidéo séparément.')
+          : canUse?tr('Choose Sync now on each device to transfer a project with its videos, animations and up to 12 audio tracks.',
+              'Choisissez Synchroniser sur chaque appareil pour transférer le projet, ses vidéos, ses animations et jusqu’à 12 pistes audio.')
           : t('driveRequest')}</p>
         <div className="google-actions">
           {canUse&&<button type="button" className="sb dark" data-access="sync.google" onClick={()=>show(true)}>{t('openDrive')}</button>}

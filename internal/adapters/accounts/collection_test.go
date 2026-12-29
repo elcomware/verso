@@ -38,7 +38,12 @@ func TestPrivateCatalogue(t *testing.T) {
 	if _, err := f.s.db.Exec("INSERT INTO private_pack_grants(account,until) VALUES(?,?)", a.AccountID, f.now.Add(time.Minute).Unix()); err != nil {
 		t.Fatal(err)
 	}
-	call(a.Token, 200)
+	if localTrialBuild {
+		// An isolated Drive trial has no private catalogue, even with a grant.
+		call(a.Token, 404)
+	} else {
+		call(a.Token, 200)
+	}
 	call(b.Token, 404)
 	f.now = f.now.Add(time.Minute)
 	call(a.Token, 404)

@@ -1,6 +1,12 @@
 package generation
 
-import "strconv"
+import "embed"
+
+// Short introductions spoken by each listed voice through this same engine, so
+// people hear English or French that matches what they will get, even offline.
+//
+//go:embed samples/*.mp3
+var voiceSamples embed.FS
 
 // Only voices whose licence allows commercial work are listed. The Lessac
 // voices are left out on purpose: their recordings are licensed for research
@@ -19,7 +25,6 @@ type voice struct {
 	Language string `json:"language"` // en-US, en-GB or fr-FR
 	Gender   string `json:"gender"`
 	speaker  int
-	sample   string
 }
 type voicePack struct {
 	ID         string `json:"id"`
@@ -33,13 +38,11 @@ type voicePack struct {
 }
 
 const (
-	hub          = "https://huggingface.co/"
-	kokoroFiles  = hub + "csukuangfj/kokoro-multi-lang-v1_0/resolve/f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b/"
-	coriFiles    = hub + "csukuangfj/vits-piper-en_GB-cori-high/resolve/37f6efb503f5dc22de01bad04c9a118a99111096/"
-	siwisFiles   = hub + "csukuangfj/vits-piper-fr_FR-siwis-medium/resolve/6b956227093bc8f9c05e5549508c4a510e97ef26/"
-	upmcFiles    = hub + "csukuangfj/vits-piper-fr_FR-upmc-medium/resolve/282bacef30b429ca30676bdd0eec155ea8d1b402/"
-	piperSamples = hub + "rhasspy/piper-voices/resolve/main/"
-	kokoroSample = "https://k2-fsa.github.io/sherpa/onnx/tts/all/kokoro/v1.0/mp3/"
+	hub         = "https://huggingface.co/"
+	kokoroFiles = hub + "csukuangfj/kokoro-multi-lang-v1_0/resolve/f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b/"
+	coriFiles   = hub + "csukuangfj/vits-piper-en_GB-cori-high/resolve/37f6efb503f5dc22de01bad04c9a118a99111096/"
+	siwisFiles  = hub + "csukuangfj/vits-piper-fr_FR-siwis-medium/resolve/6b956227093bc8f9c05e5549508c4a510e97ef26/"
+	upmcFiles   = hub + "csukuangfj/vits-piper-fr_FR-upmc-medium/resolve/282bacef30b429ca30676bdd0eec155ea8d1b402/"
 )
 
 var voicePacks = []voicePack{
@@ -51,7 +54,7 @@ var voicePacks = []voicePack{
 			{"voices.bin", kokoroFiles + "voices.bin", 28200960, "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"},
 			{"lexicon-us-en.txt", kokoroFiles + "lexicon-us-en.txt", 5956885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"},
 			{"lexicon-gb-en.txt", kokoroFiles + "lexicon-gb-en.txt", 6366635, "c4cbb37316f62210dff52718a7afcaae24f50c032cc75ab47ae67b831d1049e7"},
-			{"tokens.txt", kokoroFiles + "tokens.txt", 687, ""},
+			{"tokens.txt", kokoroFiles + "tokens.txt", 687, "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"},
 		},
 	},
 	{
@@ -59,7 +62,7 @@ var voicePacks = []voicePack{
 		Source: hub + "rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium", Credit: "SIWIS dataset · University of Edinburgh · CC BY 4.0", model: "fr_FR-siwis-medium.onnx",
 		files: []download{
 			{"fr_FR-siwis-medium.onnx", siwisFiles + "fr_FR-siwis-medium.onnx", 63201421, "830f55d861ce7c8a442fd5593890ff5ee50c9d5efd4c4f42d24d537fe46d2d52"},
-			{"tokens.txt", siwisFiles + "tokens.txt", 921, ""},
+			{"tokens.txt", siwisFiles + "tokens.txt", 921, "87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9"},
 		},
 	},
 	{
@@ -67,7 +70,7 @@ var voicePacks = []voicePack{
 		Source: hub + "rhasspy/piper-voices/tree/main/fr/fr_FR/upmc/medium", Credit: "UPMC Jessica and Pierre voices · CC BY-SA 4.0", model: "fr_FR-upmc-medium.onnx",
 		files: []download{
 			{"fr_FR-upmc-medium.onnx", upmcFiles + "fr_FR-upmc-medium.onnx", 76733742, "a2c792f2be60d403f5d2e379b97eff26a32299435e75f9d65c8f59421957fff0"},
-			{"tokens.txt", upmcFiles + "tokens.txt", 940, ""},
+			{"tokens.txt", upmcFiles + "tokens.txt", 940, "ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed6f3d025a49eb29682784c6d"},
 		},
 	},
 	{
@@ -75,14 +78,14 @@ var voicePacks = []voicePack{
 		Source: hub + "rhasspy/piper-voices/tree/main/en/en_GB/cori/high", Credit: "Cori · LibriVox · trained by Bryce Beattie", model: "en_GB-cori-high.onnx",
 		files: []download{
 			{"en_GB-cori-high.onnx", coriFiles + "en_GB-cori-high.onnx", 114219480, "006bb4db48e066f7f1be91d218db3b76617a707196271694ca6455d7bbd13842"},
-			{"tokens.txt", coriFiles + "tokens.txt", 940, ""},
+			{"tokens.txt", coriFiles + "tokens.txt", 940, "ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed6f3d025a49eb29682784c6d"},
 		},
 	},
 }
 
 func kokoro(speaker int, key, name, language, gender string) voice {
 	return voice{ID: "kokoro_" + key, Pack: "kokoro", Name: name, Language: language, Gender: gender,
-		speaker: speaker, sample: kokoroSample + strconv.Itoa(speaker) + "-" + key + ".mp3"}
+		speaker: speaker}
 }
 
 var voiceList = []voice{
@@ -96,8 +99,8 @@ var voiceList = []voice{
 	kokoro(26, "bm_george", "George", "en-GB", "male"),
 	kokoro(25, "bm_fable", "Fable", "en-GB", "male"),
 	kokoro(30, "ff_siwis", "Siwis", "fr-FR", "female"),
-	{ID: "piper_cori", Pack: "cori", Name: "Cori", Language: "en-GB", Gender: "female", sample: piperSamples + "en/en_GB/cori/high/samples/speaker_0.mp3"},
-	{ID: "piper_siwis", Pack: "siwis", Name: "Siwis", Language: "fr-FR", Gender: "female", sample: piperSamples + "fr/fr_FR/siwis/medium/samples/speaker_0.mp3"},
-	{ID: "piper_jessica", Pack: "upmc", Name: "Jessica", Language: "fr-FR", Gender: "female", sample: piperSamples + "fr/fr_FR/upmc/medium/samples/speaker_0.mp3"},
-	{ID: "piper_pierre", Pack: "upmc", Name: "Pierre", Language: "fr-FR", Gender: "male", speaker: 1, sample: piperSamples + "fr/fr_FR/upmc/medium/samples/speaker_1.mp3"},
+	{ID: "piper_cori", Pack: "cori", Name: "Cori", Language: "en-GB", Gender: "female"},
+	{ID: "piper_siwis", Pack: "siwis", Name: "Siwis", Language: "fr-FR", Gender: "female"},
+	{ID: "piper_jessica", Pack: "upmc", Name: "Jessica", Language: "fr-FR", Gender: "female"},
+	{ID: "piper_pierre", Pack: "upmc", Name: "Pierre", Language: "fr-FR", Gender: "male", speaker: 1},
 }

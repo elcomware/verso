@@ -457,7 +457,7 @@ func (v *voices) state() map[string]any {
 	return map[string]any{"supported": v.supported(), "packs": packs, "voices": v.list, "job": job}
 }
 
-// Samples pass through the host, so the editor contacts no outside address.
+// Online previews pass through the host, so the editor contacts no outside address.
 func fetchSample(ctx context.Context, client *http.Client, address string) (string, []byte, error) {
 	u, err := url.Parse(address)
 	if err != nil || u.Scheme != "https" {
@@ -490,6 +490,9 @@ func sendSample(w http.ResponseWriter, r *http.Request, client *http.Client, add
 		reply(w, 502, nil)
 		return
 	}
+	writeSample(w, typ, raw)
+}
+func writeSample(w http.ResponseWriter, typ string, raw []byte) {
 	w.Header().Set("Content-Type", typ)
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -501,7 +504,11 @@ func (v *voices) mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+prefix+"voices/{voice}/sample", func(w http.ResponseWriter, r *http.Request) {
 		for _, item := range v.list {
 			if item.ID == r.PathValue("voice") {
-				sendSample(w, r, v.client, item.sample)
+				raw, err := voiceSamples.ReadFile("samples/" + item.ID + ".mp3")
+				if err != nil {
+					break
+				}
+				writeSample(w, "audio/mpeg", raw)
 				return
 			}
 		}

@@ -55,8 +55,11 @@ func TestVoiceCatalogue(t *testing.T) {
 	}
 	seen, languages := map[string]bool{}, map[string]bool{}
 	for _, v := range voiceList {
-		if seen[v.ID] || !safeName.MatchString(v.ID) || !packs[v.Pack] || !strings.HasPrefix(v.sample, "https://") {
+		if seen[v.ID] || !safeName.MatchString(v.ID) || !packs[v.Pack] {
 			t.Error("bad voice", v.ID)
+		}
+		if raw, err := voiceSamples.ReadFile("samples/" + v.ID + ".mp3"); err != nil || len(raw) < 10000 {
+			t.Error("no sample for", v.ID)
 		}
 		seen[v.ID] = true
 		languages[v.Language[:2]] = true

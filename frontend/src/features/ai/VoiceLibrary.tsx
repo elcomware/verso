@@ -69,7 +69,7 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     }catch{
       if(wanted.current!==id)return
       silence()
-      report(t('The sample could not be played. Samples need an internet connection.','Impossible de lire l’extrait. Les extraits nécessitent internet.'))
+      report(id.startsWith(onlineId)?t('The sample could not be played. Online samples need an internet connection.','Impossible de lire l’extrait. Les extraits en ligne nécessitent internet.'):t('The sample could not be played.','Impossible de lire l’extrait.'))
     }
   }
   async function act(action:()=>Promise<void>){

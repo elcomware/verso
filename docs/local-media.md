@@ -8,7 +8,7 @@ Open **Media library → Generate** for on-device cut-paper graphics, animated M
 
 Open **Media library → Generate → Voice → Browse and download voices**. No terminal or configuration file is needed.
 
-**Offline voices.** Listen to a sample, then download. Verso fetches the speech engine once and only the chosen voices, checks every file against a fixed checksum, and resumes an interrupted download. Voices then speak on the computer without the internet. They live in the `verso/voices` folder of the user's configuration directory, or in `STUDIO_VOICE_DIR`, and are shared by the workspaces on that computer. Windows, macOS and Linux only; phones are not supported.
+**Offline voices.** Listen to a sample, then download. The samples in `internal/infrastructure/generation/samples` were spoken by these voices through this engine and work offline. The samples published with Kokoro for this engine are in Chinese, so do not link to them. Verso fetches the speech engine once and only the chosen voices, checks every file against a fixed checksum, and resumes an interrupted download. Voices then speak on the computer without the internet. They live in the `verso/voices` folder of the user's configuration directory, or in `STUDIO_VOICE_DIR`, and are shared by the workspaces on that computer. Windows, macOS and Linux only; phones are not supported.
 
 | Voices | Language | Licence |
 | --- | --- | --- |

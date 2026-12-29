@@ -19,8 +19,12 @@ wav.writeUInt32LE(24000,24);wav.writeUInt32LE(48000,28);wav.writeUInt16LE(2,32);
 try{
  await page.goto(url+'/#media')
  // The real host lists its catalogue without contacting anyone.
- const live=await page.evaluate(async()=>(await fetch('/api/media/generation/voices')).json()).catch(()=>null)
- if(live?.voices)assert.ok(live.voices.some(v=>v.language==='fr-FR')&&live.packs.every(p=>!p.installed))
+ const live=await page.evaluate(async()=>(await fetch('/api/media/generation/voices')).json())
+ assert.ok(live.voices.some(v=>v.language==='fr-FR')&&live.packs.every(p=>!p.installed))
+ for(const id of ['kokoro_ff_siwis','piper_cori'])assert.equal(await page.evaluate(async id=>{
+  const res=await fetch('/api/media/generation/voices/'+id+'/sample')
+  return res.headers.get('content-type')+(await res.arrayBuffer()).byteLength>'audio/mpeg1'
+ },id),true)
  const calls=[],renders=[]
  let installed=false,job=null,connected=false,refusal=''
  const packs=()=>[

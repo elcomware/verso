@@ -1,5 +1,5 @@
 import {camera,smooth,type V} from '../stage3d/geometry.ts'
-import type {Stage} from '../stage3d/validateStage.ts'
+import {isDepthWalk,type Stage} from '../stage3d/validateStage.ts'
 import {takeClock,type BodyPose} from './pose.ts'
 
 export function bodyCamera(stage:Stage,pose:BodyPose,time:number,duration:number,aspect:number,portrait=false){
@@ -40,8 +40,17 @@ export function bodyCamera(stage:Stage,pose:BodyPose,time:number,duration:number
     focus[2]=.16
     width=.69
   }
-  const range=close?2.33:4.89
-  const eye:V=[focus[0],focus[1]+(wide?.27:.051),focus[2]+range]
+  // Preserve perspective on a depth walk. Following the pelvis along
+  // Z would cancel most of the change in apparent size and floor depth.
+  const depth=!portrait&&wide&&isDepthWalk(stage.pip)
+  if(depth){
+    focus[0]=focus[2]=0
+    width=1.12
+  }
+  const range=close?2.33:depth?3.52:4.89
+  // Use a low, level view down the lane. Even the far heel must land
+  // below the back wall in the room, with room for its contact shadow.
+  const eye:V=[focus[0],focus[1]+(depth?0:wide?.27:.051),focus[2]+range]
   const cam=camera(eye,focus,range/Math.max(size,width/aspect))
-  return {cam,focus,size}
+  return {cam,focus,size,depth}
 }

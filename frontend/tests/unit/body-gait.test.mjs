@@ -4,7 +4,8 @@ import {footwork,performanceAt} from '../../src/features/video/native/pose.ts'
 import {point,sub,len,dot} from '../../src/features/video/stage3d/geometry.ts'
 
 test('shoes clear one another on the inside of a pivot and roll heel to toe on long strides',()=>{
-  for(const [pip,duration] of [['walk',9],['walk',5],['walk',4.2],['turn',3.4]]){
+  for(const [pip,duration] of [['walk',9],['walk',5],['walk',4.2],['turn',3.4],
+    ['approach',3.5],['depart',3.5],['roundTrip',8.5],['roundTrip',11]]){
     let heelFirst=false,toeOff=false
     for(let i=0;i<=Math.round(duration*60);i++){
       const {feet}=footwork({pip},i/60,duration)
@@ -17,17 +18,17 @@ test('shoes clear one another on the inside of a pivot and roll heel to toe on l
       })
       for(const a of left)for(const b of right)assert.ok(len(sub(a,b))>.135)
     }
-    if(pip==='walk')assert.ok(heelFirst&&toeOff)
+    if(pip!=='turn')assert.ok(heelFirst&&toeOff)
   }
 })
 
 test('the hips travel smoothly towards the supporting leg, including changes of direction',()=>{
-  for(const pip of ['walk','turn']){
+  for(const [pip,duration] of [['walk',9],['turn',9],['approach',3.5],['depart',3.5],['roundTrip',8.5],['roundTrip',11]]){
     let previous,older
-    for(let i=0;i<=540;i++){
+    for(let i=0;i<=60*duration;i++){
       const stage={pip},t=i/60
-      const {pose:{pelvis,legs}}=performanceAt(stage,t,9)
-      const {x,z,feet,effort,step}=footwork(stage,t,9)
+      const {pose:{pelvis,legs}}=performanceAt(stage,t,duration)
+      const {x,z,feet,effort,step}=footwork(stage,t,duration)
       if(effort>.98&&Math.abs(step%1-.50)<.10){
         const support=feet.find(foot=>foot.lift===0)
         assert.ok(support.side*dot(sub(pelvis.p,[x,0,z]),pelvis.x)>.014)

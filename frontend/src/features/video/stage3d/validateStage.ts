@@ -22,11 +22,15 @@ export const stageOptions={
   action:['idle','walk','point','reach','fix','wave','worry','cheer','look','hide'],
 } as const
 type Options=typeof stageOptions
-export type Action=Options['action'][number]|'turn'
+const depthWalks=['approach','depart','roundTrip'] as const
+export type Action=Options['action'][number]|'turn'|typeof depthWalks[number]
+export function isDepthWalk(action?:Action):action is typeof depthWalks[number]{
+  return depthWalks.some(value=>value===action)
+}
 export const presenterStyles=['body','illustration'] as const
 export type CastStyle=typeof presenterStyles[number]
 export const presenterActions=['point','reach','idle','look','wave'] as const satisfies readonly Action[]
-export const bodyActions=['walk','turn','idle','wave','point','look'] as const satisfies readonly Action[]
+export const bodyActions=['walk','turn','idle','wave','point','look',...depthWalks] as const satisfies readonly Action[]
 // Saved solo scenes from before the full-body rig have no style marker.
 export function actionsForPresenter(style?:CastStyle):readonly Action[]{
   return style==='body'?bodyActions:presenterActions
@@ -61,8 +65,9 @@ export function validStage(input:unknown):input is Stage {
       if(!solo(s.pipLook)||!presenterStyles.some(style=>style===value))return false
       continue
     }
-    // The extra turn action belongs only to the full-body presenter.
-    if(key==='pip'&&s.castStyle==='body'&&value==='turn')continue
+    // The full-body presenter has its own actions. Keep the Classic and
+    // second-character lists unchanged for existing scenes.
+    if(key==='pip'&&s.castStyle==='body'&&bodyActions.some(action=>action===value))continue
     if(key==='pipLook'||key==='noriLook'){
       if(!validLook(value))return false
     }else if(key==='speechCurve'||key==='speechShape'||key==='speechArticulation'){

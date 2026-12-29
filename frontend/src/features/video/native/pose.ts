@@ -3,7 +3,7 @@ import {sole,shoeDepth} from './sole.ts'
 import {notebookCentre} from './grip.ts'
 import {delivery} from './speech.ts'
 import {play,ease} from '../premium/motion.ts'
-import type {Stage} from '../stage3d/validateStage.ts'
+import {isDepthWalk,type Stage} from '../stage3d/validateStage.ts'
 
 export type BodyPose={
   pelvis:Frame
@@ -30,6 +30,18 @@ const shortWalk:Mark[]=[
   [.29,.05,4.7],[.04,.05,5.4],[0,.05,2*PI],[0,.05,2*PI],
 ]
 const turn:Mark[]=Array.from({length:10},(_,i)=>[0,0,Math.min(8,i)*PI/4])
+// Travel along the floor normal to the camera. Each end eases into
+// a shorter step so that a turn can start with both feet under the hips.
+const lane=[-2.31,-2.01,-1.67,-1.325,-.985,-.64,-.30,0]
+const inward:Mark[]=lane.map(z=>[0,z,0])
+const outward:Mark[]=lane.slice().reverse().map(z=>[0,z,PI])
+const approachPath:Mark[]=[...inward,[0,0,0]]
+const departPath:Mark[]=[...outward,[0,lane[0],PI]]
+function pivot(z:number,yaw:number):Mark[]{
+  return [1,2,3,4].map(j=>[0,z,yaw+j*PI/4])
+}
+const roundTrip:Mark[]=[...inward,...pivot(0,0),...outward.slice(1),
+  ...pivot(lane[0],PI),[0,lane[0],2*PI]]
 const standing:Mark[]=[[0,0,0]]
 const sides=[-1,1] as const
 function frame(mark:Mark){return at(origin,[mark[0],0,mark[1]],mark[2])}
@@ -47,7 +59,7 @@ function stations(path:Mark[]){
   // ankles describe opposing arcs that should not shake the whole body.
   return path.map((m,i)=>mix(m,path[Math.max(0,i-1)],.5))
 }
-const centres=new Map([walk,shortWalk,turn,standing].map(path=>[path,stations(path)]))
+const centres=new Map([walk,shortWalk,turn,standing,approachPath,departPath,roundTrip].map(path=>[path,stations(path)]))
 // Centre of gravity and look direction travel continuously through foot
 // strikes. Endpoints have zero velocity and can safely hold a talking pose.
 function sample(path:Mark[],step:number):Mark{
@@ -70,12 +82,13 @@ export function footwork(s:Stage,local:number,span:number){
   return steps(s,t,duration)
 }
 function steps(s:Stage,t:number,duration:number){
-  const path=s.pip==='walk'?(duration>=7.5?walk:shortWalk):s.pip==='turn'?turn:standing
+  const path=s.pip==='approach'?approachPath:s.pip==='depart'?departPath:s.pip==='roundTrip'?roundTrip:
+    s.pip==='walk'?(duration>=7.5?walk:shortWalk):s.pip==='turn'?turn:standing
   const last=path.length-1
   const period=path===turn?.488:.413
   // Leave a beat for the presenter to address the audience. The camera
   // never changes timing or foot placement.
-  const approach=path===walk?Math.min(1.42,duration*.155):Math.min(.24,duration*.04)
+  const approach=path===roundTrip?.2:path===walk?Math.min(1.42,duration*.155):Math.min(.24,duration*.04)
   const span=Math.max(last*.36,Math.min(last*period,duration*(path===walk?.765:.865)))
   const progress=bound((t-approach)/Math.max(.001,span))
   const step=progress*last
@@ -151,7 +164,7 @@ export function performanceAt(stage:Stage,time:number,span:number){
   }
   const {feet,x,z,yaw,ahead,step,effort,speed,available,load}=steps(stage,t,duration)
   const narrow=stage.pipModel==='maya'
-  const walking=stage.pip==='walk'||stage.pip==='turn'
+  const walking=stage.pip==='walk'||stage.pip==='turn'||isDepthWalk(stage.pip)
   const stride=cos(PI*step),swing=speed*effort
   const quiet=1-effort
   const weightShift=sin(1.31*t+.32*sin(.76*t))*.82+.18*sin(2.36*t)

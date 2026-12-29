@@ -97,7 +97,7 @@ func (s *Stage) valid() bool {
 		}
 		switch s.CastStyle {
 		case "body":
-			pipOK = allowed(s.Pip, "walk", "turn", "idle", "wave", "point", "look")
+			pipOK = allowed(s.Pip, "walk", "turn", "idle", "wave", "point", "look", "approach", "depart", "roundTrip")
 		case "", "illustration": // Original prop scenes have no style marker.
 			pipOK = allowed(s.Pip, "point", "reach", "idle", "look", "wave")
 		default:

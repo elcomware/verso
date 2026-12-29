@@ -14,7 +14,7 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
   const {pose,expression}=performanceAt(stage,time,duration)
   const finish=finishOf(actor.look),ink=finish==='ink'
   const skin=({deep:0x81422c,warm:0xb96a46,light:0xf0ae83})[actor.skin]
-  const {cam,focus,size}=bodyCamera(stage,pose,time,duration,w/h,portrait)
+  const {cam,focus,size,depth:downLane}=bodyCamera(stage,pose,time,duration,w/h,portrait)
   const world=new World(cam,w/h,h*detail)
   world.matte=true
   const lights:Lights={sun:[1.05,.984,.902],sky:[.886,.934,1.06],lamp:[1.3,2.1,2.7],power:1.15,mist:[.93,.82,.75],finish}
@@ -26,7 +26,7 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
     wall.addColorStop(.72,ink?'#f8eada':'#e1edec')
     wall.addColorStop(1,ink?'#c9a587':'#8c989c')
     ctx.fillStyle=wall;ctx.fillRect(0,0,w,h)
-    if(room)drawRoom(ctx,room,w,h,focus,size)
+    if(room)drawRoom(ctx,room,w,h,focus,size,downLane)
     // The penumbra broadens towards the head. Each shoe casts a
     // sharper shadow at foot contact.
     const fx=pose.pelvis.p
@@ -85,13 +85,15 @@ function backdrop(room:HTMLImageElement,level:number){
   planes.set(level,layer)
   return layer
 }
-function drawRoom(ctx:CanvasRenderingContext2D,room:HTMLImageElement,w:number,h:number,focus:V,size:number){
+function drawRoom(ctx:CanvasRenderingContext2D,room:HTMLImageElement,w:number,h:number,focus:V,size:number,downLane:boolean){
   const factor=Math.max(w/room.width,h/room.height)
   const tight=smooth((2.17-size)/1.55)
   const zoom=1.14+tight*.64
   const W=room.width*factor*zoom,H=room.height*factor*zoom
   const x=(w-W)*.5-focus[0]*(W-w)*.255
-  const y=(h-H)*(.565-.22*tight)
+  // In both sets the wall meets the floor three quarters down the artwork.
+  // Keep the floor visible at the far end, even on ultrawide canvases.
+  const y=downLane?Math.max(h-H,.715*h-.75*H):(h-H)*(.565-.22*tight)
   const blur=.39+1.61*tight,index=Math.floor(blur)
   ctx.drawImage(backdrop(room,index),x,y,W,H)
   if(blur>index){

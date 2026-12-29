@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createProject, importProject } from '../../src/features/projects/model.ts'
 import { validStage } from '../../src/features/video/stage3d/validateStage.ts'
-import { setCast,setPresenterStyle,stageLabel } from '../../src/features/video/stage3d/characterDirection.ts'
+import { setCast,setPresenterAction,setPresenterStyle,stageLabel } from '../../src/features/video/stage3d/characterDirection.ts'
 import { defaults } from '../../src/features/animation/timing.ts'
 import { getSceneAccess } from '../../src/features/animation/motionAccess.ts'
 import { characterAt,presenters,starters,wear,shelf,remember } from '../../src/features/video/characters/wardrobe.ts'
@@ -92,6 +92,28 @@ test('presenter editions survive modular changes, timeline edits and project tra
   assert.deepEqual(copy.characters,presenters)
   assert.deepEqual(copy.pages[0].timing.stage,p.pages[0].timing.stage)
 })
+const depthWalks=['approach','depart','roundTrip']
+test('walks in depth start on a still wide camera and stay exclusive to full bodies',()=>{
+  const source={...wear(original,'pip',presenters[0]),camera:'pip',move:'dolly',
+    takeStart:2,takeDuration:9,voiceStart:2,talkFrom:.4,talkUntil:8}
+  for(const pip of depthWalks){
+    const directed=setPresenterAction(source,pip)
+    assert.deepEqual(directed,{...wear(original,'pip',presenters[0]),pip,camera:'wide',move:'still',
+      voiceStart:2,talkFrom:.4,talkUntil:8})
+    assert.ok(validStage(directed))
+    assert.ok(!validStage({...directed,nori:pip}))
+    assert.ok(!validStage({...original,pip}))
+    const classic=setCast(directed,'pip','leo')
+    assert.equal(classic.pip,'idle')
+    assert.ok(validStage(classic))
+    const artwork=setPresenterStyle(directed,'illustration')
+    assert.equal(artwork.pip,'point')
+    assert.ok(validStage(artwork))
+  }
+  assert.equal(source.camera,'pip')
+  assert.equal(source.move,'dolly')
+  assert.equal(source.takeStart,2)
+})
 test('full body direction and illustrated props are independent and portable for both people',()=>{
   for(const person of presenters){
     for(const setting of ['studio','illustrated']){
@@ -106,8 +128,8 @@ test('full body direction and illustrated props are independent and portable for
       assert.deepEqual(same,legacy)
       assert.ok(!Object.hasOwn(same,'castStyle'))
       for(const stage of [art,legacy,body]){
-        for(const pip of ['walk','turn','wave','idle','point','reach','look','hide']){
-          const actions=stage===body?['walk','turn','wave','idle','point','look']:['wave','idle','point','reach','look']
+        for(const pip of ['walk','turn','wave','idle','point','reach','look','hide',...depthWalks]){
+          const actions=stage===body?['walk','turn','wave','idle','point','look',...depthWalks]:['wave','idle','point','reach','look']
           const scene={...stage,pip}
           assert.equal(validStage(scene),actions.includes(pip))
           if(!actions.includes(pip))continue

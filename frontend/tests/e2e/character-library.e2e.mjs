@@ -226,13 +226,26 @@ try{
   assert.equal(await action.inputValue(),'walk')
   assert.equal(await select('Camera').inputValue(),'wide')
   assert.equal(await select('Camera move').inputValue(),'still')
-  assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),['walk','turn','idle','wave','point','look'])
+  assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),
+    ['walk','turn','idle','wave','point','look','approach','depart','roundTrip'])
   await action.selectOption('turn')
   const turned=(await saved()).pages[1].timing.stage
   assert.equal(turned.castStyle,'body')
   assert.equal(turned.pip,'turn')
   await shot('14-body-turn')
+  for(const [value,label] of [['approach','Walk towards camera'],['depart','Walk away from camera'],['roundTrip','Walk towards camera and back']]){
+    await select('Camera').selectOption('pip')
+    await select('Camera move').selectOption('dolly')
+    await action.selectOption({label})
+    assert.equal(await action.inputValue(),value)
+    assert.equal(await select('Camera').inputValue(),'wide')
+    assert.equal(await select('Camera move').inputValue(),'still')
+  }
+  const returnWalk=(await saved()).pages[1]
+  assert.equal(returnWalk.timing.stage.pip,'roundTrip')
+  assert.equal(await stage.getByText(/Allow 8\.5 seconds/).count(),returnWalk.duration<8.5?1:0)
   await style.selectOption('illustration')
+  assert.equal(await action.inputValue(),'point')
   assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),['point','reach','idle','look','wave'])
   assert.equal(await action.locator('option[value="look"]').textContent(),'Read')
   await action.selectOption('reach')

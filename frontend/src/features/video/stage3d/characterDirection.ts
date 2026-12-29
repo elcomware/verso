@@ -1,5 +1,5 @@
 import { solo } from '../characters/parts.ts'
-import { actionsForPresenter, type CastStyle, type Stage } from './validateStage.ts'
+import { actionsForPresenter, isDepthWalk, type CastStyle, type Stage } from './validateStage.ts'
 
 // Shared by the inspector swatches and the rendered mesh materials.
 export const skinTones = {deep:0x9e5136, warm:0xd58455, light:0xf6b78c}
@@ -60,6 +60,10 @@ export function setPresenterAction(stage:Stage,pip:NonNullable<Stage['pip']>):St
   const next=restart(stage)
   next.pip=pip
   if(pip==='walk'||pip==='turn')next.camera='wide'
+  if(isDepthWalk(pip)){
+    next.camera='wide'
+    next.move='still'
+  }
   return next
 }
 
@@ -70,7 +74,7 @@ export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
   if(slot==='pip'){
     delete next.castStyle
     delete next.backdrop
-    if(next.pip==='turn')next.pip='idle'
+    if(next.pip==='turn'||isDepthWalk(next.pip))next.pip='idle'
   }
   if (next[slot] === 'hide') next[slot] = 'idle'
   if (model === 'hidden') {

@@ -12,7 +12,7 @@ Open **Media library → Generate → Voice → Browse and download voices**. No
 
 | Voices | Language | Licence |
 | --- | --- | --- |
-| Kokoro: nine English voices and Siwis | American and British English, French | Apache 2.0 |
+| Kokoro: eight English voices and Siwis | American and British English, French | Apache 2.0 |
 | Piper: Siwis | French | CC BY 4.0, credit required |
 | Piper: Jessica and Pierre | French | CC BY-SA 4.0, credit required |
 | Piper: Cori | British English | Public domain recordings |

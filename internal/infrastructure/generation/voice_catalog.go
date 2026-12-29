@@ -96,7 +96,6 @@ var voiceList = []voice{
 	kokoro(14, "am_fenrir", "Fenrir", "en-US", "male"),
 	kokoro(18, "am_puck", "Puck", "en-US", "male"),
 	kokoro(21, "bf_emma", "Emma", "en-GB", "female"),
-	kokoro(26, "bm_george", "George", "en-GB", "male"),
 	kokoro(25, "bm_fable", "Fable", "en-GB", "male"),
 	kokoro(30, "ff_siwis", "Siwis", "fr-FR", "female"),
 	{ID: "piper_cori", Pack: "cori", Name: "Cori", Language: "en-GB", Gender: "female"},

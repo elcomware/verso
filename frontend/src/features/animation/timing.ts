@@ -1,3 +1,4 @@
+import { validLesson, type Lesson } from '../video/guide/lesson.ts'
 import { validStage, type Stage } from '../video/stage3d/validateStage.ts'
 import {entering} from './entrance.ts'
 import { isPreset, type Preset } from './brandMotion.ts'
@@ -8,6 +9,7 @@ import type { Page, Project } from '../projects/model.ts'
 export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
   stage?: Stage
+  lesson?: Lesson
   roll?: boolean
   fps?: (typeof frameRates)[number]
   effect: Preset | 'None' | 'Fade' | 'Rise' | 'Zoom'
@@ -49,7 +51,7 @@ export function validTiming(t: Timing, duration: number) {
     typeof t !== 'object' ||
     Object.keys(t).some(
       (k) =>
-        !['roll', 'stage', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
+        !['roll', 'stage', 'lesson', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
         !Object.hasOwn(defaults, k),
     )
   )
@@ -77,6 +79,7 @@ export function validTiming(t: Timing, duration: number) {
   )
     return false
   if(t.roll!==undefined&&typeof t.roll!=='boolean')return false
+  if (t.lesson !== undefined && (!validLesson(t.lesson) || t.stage !== undefined || t.source !== undefined)) return false
   if(t.stage!==undefined&&(!validStage(t.stage)||t.source!==undefined))return false
   if (t.dissolve !== undefined && !between(t.dissolve, 0, 1)) return false
   if (t.source === undefined)

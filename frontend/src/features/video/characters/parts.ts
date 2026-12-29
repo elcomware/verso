@@ -11,7 +11,7 @@ export const parts={
   bottom:['jeans','slacks','shorts'],
   shoes:['trainers','flats','boots'],
 } as const
-export type Look={name:string}&{[K in keyof typeof parts]:(typeof parts)[K][number]}
+export type Look={name:string;earrings?:'gold'}&{[K in keyof typeof parts]:(typeof parts)[K][number]}
 const traits={
   skin:['deep','warm','light'],
   outfit:['teal','coral','gold','navy'],
@@ -28,6 +28,10 @@ function matches(input:object,options:Record<string,readonly string[]>){
 
 export function validLook(input:unknown):input is Look {
   if(!input||typeof input!=='object'||Array.isArray(input)||!Object.hasOwn(input,'name'))return false
+  if(Object.hasOwn(input,'earrings')){
+    const {earrings,...rest}=input as Look
+    return earrings==='gold'&&validLook(rest)
+  }
   const {name}=input as Look
   return typeof name==='string'&&name.length>0&&name.length<=84&&name.trim()===name&&
     !/[\p{Cc}\p{Cs}]/u.test(name)&&Array.from(name).length<=42&&matches(input,parts)

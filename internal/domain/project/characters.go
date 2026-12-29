@@ -11,6 +11,7 @@ import (
 // A scene stores its own snapshot of each performer. Removing or changing
 // a saved character does not affect scenes already on the timeline.
 type Look struct {
+	Earrings  string `json:"earrings,omitempty"`
 	Name      string `json:"name"`
 	Hair      string `json:"hair"`
 	HairColor string `json:"hairColor"`
@@ -34,7 +35,7 @@ type Characters []Character
 
 func (l Look) valid() bool {
 	name := l.Name
-	return name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 42 &&
+	return (l.Earrings == "" || l.Earrings == "gold") && name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 42 &&
 		strings.TrimSpace(name) == name && !strings.HasPrefix(name, "\uFEFF") && !strings.HasSuffix(name, "\uFEFF") &&
 		strings.IndexFunc(name, unicode.IsControl) < 0 &&
 		slices.Contains([]string{"bun", "crop", "curls", "bob", "shaved"}, l.Hair) &&
@@ -89,11 +90,22 @@ func characterFields(data []byte, expected map[string]any) bool {
 
 func (l *Look) UnmarshalJSON(data []byte) error {
 	var next Look
-	if !characterFields(data, map[string]any{
+	var raw map[string]json.RawMessage
+	if json.Unmarshal(data, &raw) != nil {
+		return ErrInvalid
+	}
+	required := map[string]any{
 		"name": &next.Name, "hair": &next.Hair, "hairColor": &next.HairColor,
 		"eyes": &next.Eyes, "brows": &next.Brows, "nose": &next.Nose, "mouth": &next.Mouth,
 		"top": &next.Top, "bottom": &next.Bottom, "shoes": &next.Shoes,
-	}) || !next.valid() {
+	}
+	if _, ok := raw["earrings"]; ok {
+		required["earrings"] = &next.Earrings
+		if json.Unmarshal(raw["earrings"], &next.Earrings) != nil || next.Earrings != "gold" {
+			return ErrInvalid
+		}
+	}
+	if !characterFields(data, required) || !next.valid() {
 		return ErrInvalid
 	}
 	*l = next

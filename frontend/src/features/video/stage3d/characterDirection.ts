@@ -27,6 +27,7 @@ export function cameraAvailable(stage: Stage, camera: NonNullable<Stage['camera'
 
 export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
   const next: Stage = { ...stage, [`${slot}Model`]: model }
+  delete next[`${slot}Look`]
   if (next[slot] === 'hide') next[slot] = 'idle'
   if (model === 'hidden') {
     if (stage.camera === slot) next.camera = 'pair'
@@ -83,6 +84,8 @@ export function direct(stage: Stage, performance: Performance): Stage {
 export function stageLabel(stage:Stage,fr:boolean){
   const names=visibleCast(stage).map(slot=>{
     const model=cast(stage,slot)
+    const saved=stage[`${slot}Look`]?.name
+    if(saved)return saved
     const name=model==='robot'?slot:model
     return name[0].toUpperCase()+name.slice(1)
   })

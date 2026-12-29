@@ -1,3 +1,4 @@
+import './characters/characters.css'
 import { BookOpen, PersonStanding } from 'lucide-react'
 import { PhotoStory } from './guide/PhotoStory.tsx'
 import { LessonMaker } from './guide/LessonMaker'
@@ -43,7 +44,7 @@ import { CaptionEditor } from '../publishing/CaptionEditor'
 import { FormatPicker } from '../publishing/PlatformPicker'
 
 import { useLocalFaces } from '../typography/FontPicker'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import {
   AudioLines,
   Clock3,
@@ -177,6 +178,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   return usePolicy().enabled('video') ? <VideoStudio key={x.p.id} {...x} /> : null
 }
 
+const CharacterLibrary=lazy(()=>import('./characters/CharacterLibrary'))
 const tabAccess=(name:string):string|undefined=>({
   Audio:'video.audio', Text:'video.text', Motion:'motion.scene',
   Cast:'video.cast2d', Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
@@ -615,6 +617,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const illustrated=m.stage?.setting==='illustrated'
   const stageKey=illustrated?'video.cast2d':'video.stage'
+  const charactersLabel=fr?'Personnages':'Characters'
+  function openCharacters(){
+    if(!rights.requireAccess(stageKey)||!rights.requireAccess('video.characters'))return
+    play(false)
+    show('Characters')
+  }
   const photoLabel=fr?'Film photo':'Photo movie'
   const lessonLabel=fr?'Leçon animée':'Animated lesson'
   const editLessonLabel=fr?'Modifier la leçon':'Edit lesson'
@@ -1571,6 +1579,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
             {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={illustrated?castLabel:fr?'Scène 3D':'3D stage'}
                 summary={illustrated?'':m.stage.setting}>
+              {rights.enabled(stageKey)&&m.stage.setting!=='coast'&&
+                <button type="button" className="ch-library pe-btn outline" data-access="video.characters" onClick={openCharacters}>
+                  <PersonStanding size={16}/>{charactersLabel}
+                </button>}
               {rights.enabled(stageKey)&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
                 audio={{tracks,start:starts[i],projectDuration:duration,notify,
                   allow:()=>rights.requireAccess('video.audio')&&rights.requireAccess('audio.voice')&&rights.requireAccess(stageKey)}}
@@ -2302,6 +2314,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
           select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>
+      </Popup>:dialog==='Characters'&&m.stage?<Popup title={charactersLabel} close={()=>show('')}>
+        <Suspense fallback={<p>{fr?'Chargement…':'Loading…'}</p>}>
+          <CharacterLibrary fr={fr} stage={m.stage} characters={p.characters} notify={notify}
+            apply={(stage,characters)=>{
+              if(!rights.requireAccess(stageKey)||!rights.requireAccess('video.characters'))return false
+              edit({characters,pages:p.pages.map((g,n)=>n===i?{...g,timing:{...m,stage}}:g)})
+              show('')
+              return true
+            }}/>
+        </Suspense>
       </Popup>:dialog==='Photo movie'?<Popup title={photoLabel} close={()=>show('')}>
         <PhotoStory p={p} brand={pg.brand} {...guideSpace} insert={applyGuide} notify={notify}/>
       </Popup>:dialog==='Lesson'||dialog==='Edit lesson'?<Popup title={dialog==='Lesson'?lessonLabel:editLessonLabel} close={()=>show('')}>

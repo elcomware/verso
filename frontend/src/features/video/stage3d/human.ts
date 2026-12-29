@@ -319,7 +319,7 @@ function face(w:World,pose:Pose,c:number,dye:number,style?:Look){
     const ear=at(h,[side*.239,-.049,.002],side*.572)
     w.ball(ear,O,[.091,.129,.085],c,.189)
     w.ball(ear,[0,0,.036],[.051,.073,.019],tone(c,.793),.314)
-    if(maya){
+    if(style?style.earrings==='gold':maya){
       w.joint(ear,[0,-.046,.042],.018,gold,.164)
       const swing=at(ear,[0,-.087,.04],0,0,.081*sin(beat*2.31+side))
       w.ball(swing,O,[.038,.071,.038],gold,.148)

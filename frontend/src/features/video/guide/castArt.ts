@@ -95,7 +95,7 @@ function face(c:Pen,p:Pose,col:Paint,parts:Look|undefined,blank:boolean){
     ellipse(c,x,y,7,8.7,col.skin)
     ellipse(c,x,y+.7,4.3,5.1,col.shade)
     ellipse(c,x-side*.9,y+2,3.7,3.5,col.skin)
-    if(maya&&!blank){
+    if(!blank&&(parts?parts.earrings==='gold':maya)){
       const swing=sin(beat*2.1+side*.35)*1.2
       dot(c,x,11,2.53,gold);dot(c,x-.6,10.35,.9,cream)
       line(c,x,11,x+swing,17,1.1,gold)

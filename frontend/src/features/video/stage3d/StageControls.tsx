@@ -48,6 +48,8 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const name=(id:Slot)=>{
     const model=cast(stage,id)
     if(model==='robot')return capitalise(id)
+    const look=stage[`${id}Look`]
+    if(look)return look.name
     const duplicate=cast(stage,id==='pip'?'nori':'pip')===model
     return capitalise(model)+(duplicate ? id==='pip'?' 1':' 2' : '')
   }
@@ -74,6 +76,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   function character(id:Slot) {
     const model=cast(stage,id)
     const actor = name(id)
+    const look = stage[`${id}Look`]
     const mood=`${id}Mood` as const,skin=`${id}Skin` as const,outfit=`${id}Outfit` as const
     const update=(field:typeof mood|typeof skin|typeof outfit,value:string)=>change({...stage,[field]:value})
     const prefix=t('Character ','Personnage ')+(id==='pip'?'1':'2')
@@ -81,10 +84,17 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     const skinColour=stage[skin]??(model==='maya'?'deep':'warm')
     return <div className="stage3d-role" key={id}>
       <div className="stage3d-pair">
-        <Choice label={prefix} items={stageOptions.pipModel} value={model}
+        {look?<label>{prefix}<select aria-label={prefix} value="saved" onChange={e=>{
+            if(e.target.value!=='saved')change(setCast(stage,id,e.target.value as NonNullable<Stage['pipModel']>))
+          }}>
+          <option value="saved">{look.name}</option>
+          {!illustrated&&<option value="robot">{capitalise(id)} (robot)</option>}
+          <option value="maya">Maya</option><option value="leo">Leo</option>
+          {(!illustrated||people.length>1)&&<option value="hidden">{t('Hidden','Masqué')}</option>}
+        </select></label>:<Choice label={prefix} items={stageOptions.pipModel} value={model}
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
-          choose={value=>change(setCast(stage,id,value))}/>
+          choose={value=>change(setCast(stage,id,value))}/>}
         {model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
           items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
           value={stage[id]??'idle'} choose={value=>change({...stage,[id]:value})} available={v=>v!=='hide'}/>}

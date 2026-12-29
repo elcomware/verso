@@ -1396,6 +1396,8 @@
   {"key": "video.roll", "en": "Rolling credits", "fr": "Générique déroulant", "minimum": "Free", "parent": "video"},
   {"key": "video.stage", "en": "3D stage", "fr": "Scène 3D", "minimum": "Ultimate", "parent": "video"},
   {"key": "video.animation", "en": "2D animation", "fr": "Animation 2D", "minimum": "Free", "parent": "motion.enabled"},
+  {"key": "video.characters", "en": "Character library", "fr": "Bibliothèque de personnages", "minimum": "Free", "parent": "video"},
+  {"key": "video.characters.build", "en": "Build a character", "fr": "Créer un personnage", "minimum": "Free", "parent": "video.characters"},
   {"key": "video.cast2d", "en": "2D characters", "fr": "Personnages 2D", "minimum": "Free", "parent": "video.animation"},
   {"key": "video.lesson", "en": "Animated lessons", "fr": "Leçons animées", "minimum": "Free", "parent": "video.animation"},
   {"key": "video.lesson.fractions", "en": "Sharing a pizza", "fr": "Partager une pizza", "minimum": "Free", "parent": "video.lesson"},

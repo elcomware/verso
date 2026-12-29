@@ -27,6 +27,7 @@ func TestCharacterLibraryRoundTrip(t *testing.T) {
 	}
 
 	a, b := performer("Adjoa"), performer("Théo ✨")
+	a.Look.Earrings = "gold"
 	b.Model, b.Skin, b.Outfit = "leo", "warm", "gold"
 	b.Look.Hair, b.Look.Top, b.Look.Shoes = "shaved", "hoodie", "trainers"
 	doc.Characters = Characters{a, b}

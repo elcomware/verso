@@ -1,5 +1,5 @@
-import { stageOptions, type Stage } from './validateStage'
-import { cameraAvailable, cast, direct, outfits, performances, setCast, skinTones, slots, visibleCast, type Slot } from './characterDirection'
+import { actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
+import { cameraAvailable, cast, direct, outfits, performances, setCast, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
 import { slotLabel } from '../audioMix'
 import './stageControls.css'
@@ -44,6 +44,8 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const voices = audio && stage.speaker && stage.speaker!=='none' ? sceneVoices(audio,duration) : []
   const illustrated = stage.setting==='illustrated'
   const studio = stage.setting==='studio'||illustrated
+  const edition = stage.pipLook?.edition
+  const body = stage.castStyle==='body'
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
     const model=cast(stage,id)
@@ -74,6 +76,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
       }}/>
   }
   function character(id:Slot) {
+    if(edition&&id==='nori')return null
     const model=cast(stage,id)
     const actor = name(id)
     const look = stage[`${id}Look`]
@@ -90,28 +93,47 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           <option value="saved">{look.name}</option>
           {!illustrated&&<option value="robot">{capitalise(id)} (robot)</option>}
           <option value="maya">Maya</option><option value="leo">Leo</option>
-          {(!illustrated||people.length>1)&&<option value="hidden">{t('Hidden','Masqué')}</option>}
+          {!edition&&(!illustrated||people.length>1)&&<option value="hidden">{t('Hidden','Masqué')}</option>}
         </select></label>:<Choice label={prefix} items={stageOptions.pipModel} value={model}
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>}
-        {model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
+        {edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
+          names={[t('Full body rig','Corps animé'),t('Prop artwork','Illustration')]}
+          value={stage.castStyle??'illustration'} choose={style=>change(setPresenterStyle(stage,style))}/>:
+          model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
           items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
           value={stage[id]??'idle'} choose={value=>change({...stage,[id]:value})} available={v=>v!=='hide'}/>}
+        {edition&&<Choice label={'Action · '+actor} items={actionsForPresenter(stage.castStyle)}
+          names={body
+            ?[t('Walk and turn','Marcher et tourner'),t('Turn around','Faire un tour'),t('Stand and talk','Parler debout'),
+              t('Greet','Saluer'),t('Explain and point','Expliquer et montrer')]
+            :[edition==='ada'?t('Draw a planet','Dessiner une planète'):t('Magic book','Livre magique'),
+              t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
+          value={stage.pip??'idle'} choose={pip=>change(pip==='walk'||pip==='turn'
+            ?{...stage,pip,camera:'wide'}:{...stage,pip})}/>}
       </div>
+      {body&&stage.pip==='walk'&&duration<4.2&&<small>
+        {t('Allow 4.2 seconds for the whole walk, or 7.5 seconds for the longer route.',
+           'Prévoyez 4,2 s pour la marche complète ou 7,5 s pour le trajet long.')}
+      </small>}
+      {body&&stage.pip==='turn'&&duration<3.4&&<small>
+        {t('Allow 3.4 seconds for a full turn.','Prévoyez 3,4 s pour un tour complet.')}
+      </small>}
       {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
         <summary>{t('Appearance','Apparence')} · {actor}
           <span aria-hidden="true" className="stage3d-swatches">
-            {[skinTones[skinColour],outfits[outfitColour]].map(value=><i key={value} style={{background:'#'+value.toString(16).padStart(6,'0')}}/>)}
+            {[skinTones[skinColour],edition&&outfitColour==='teal'?0x164432:outfits[outfitColour]].map(value=><i key={value} style={{background:'#'+value.toString(16).padStart(6,'0')}}/>)}
           </span>
         </summary>
         <div className="stage3d-pair">
-          <Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
-            names={fr?french.mood:stageOptions.pipMood.map(capitalise)} value={stage[mood]??'auto'} choose={v=>update(mood,v)}/>
+          {!edition&&<Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
+            names={fr?french.mood:stageOptions.pipMood.map(capitalise)} value={stage[mood]??'auto'} choose={v=>update(mood,v)}/>}
           <Choice label={t('Skin tone','Teint')} name={t('Skin tone','Teint')+' · '+actor} items={stageOptions.pipSkin}
             names={fr?french.skin:stageOptions.pipSkin.map(capitalise)} value={skinColour} choose={v=>update(skin,v)}/>
           <Choice label={t('Outfit','Tenue')} name={t('Outfit','Tenue')+' · '+actor} items={stageOptions.pipOutfit}
-            names={fr?french.outfit:stageOptions.pipOutfit.map(capitalise)} value={outfitColour} choose={v=>update(outfit,v)}/>
+            names={stageOptions.pipOutfit.map((v,i)=>edition&&v==='teal'?t('Forest','Forêt'):fr?french.outfit[i]:capitalise(v))}
+            value={outfitColour} choose={v=>update(outfit,v)}/>
         </div>
       </details>}
     </div>
@@ -136,15 +158,23 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     </label>
   }
   return <div className="stage3d-controls">
-    <div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>
-    {studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
+    {!edition&&<div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>}
+    {!edition&&studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
       <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
         <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>
         {performances.map((v,i)=><option value={v} key={v}>{fr?french.performance[i]:['Wave hello','Give a talk','Walk on','Celebrate'][i]}</option>)}
       </select>
     </label>}
     {!coast&&slots.map(character)}
-    <div className="stage3d-pair">{choices('camera',t('Camera','Caméra'))}{choices('move',t('Camera move','Déplacement'))}</div>
+    <div className="stage3d-pair">
+      {edition?<><Choice label={t('Camera','Caméra')} items={presenterCameras}
+        names={fr?['En pied','Plan moyen','Gros plan']:['Full body','Medium','Close-up']}
+        value={stage.camera??'pair'} choose={camera=>change({...stage,camera})}/>
+        <Choice label={t('Camera move','Déplacement')} items={presenterMoves}
+          names={fr?['Fixe','Avancer','Reculer']:['Still','Move in','Pull back']}
+          value={stage.move??'still'} choose={move=>change({...stage,move})}/>
+      </>:<>{choices('camera',t('Camera','Caméra'))}{choices('move',t('Camera move','Déplacement'))}</>}
+    </div>
     {people.length>0&&<>
       {choices('speaker',t('Lip sync','Parole'))}
       {stage.speaker&&stage.speaker!=='none'&&<>

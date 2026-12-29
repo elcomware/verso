@@ -23,7 +23,7 @@ export function sceneVoices(audio: VoiceInput, duration: number) {
 // Match jaw opening to the actual loudness of the selected, trimmed voiceover.
 // Save a compact amplitude envelope, never a second audio file or a device link.
 export function voiceCurve(voice: Segment, start: number, duration: number):
-  Pick<Stage,'speechCurve'|'talkFrom'|'talkUntil'> | undefined {
+  Pick<Stage,'speechShape'|'speechCurve'|'talkFrom'|'talkUntil'> | undefined {
   const from = Math.max(voice.at, start)
   const to = Math.min(voice.end, start + duration)
   const span = to - from
@@ -34,13 +34,27 @@ export function voiceCurve(voice: Segment, start: number, duration: number):
   const sampleAt = (time:number) => Math.round((voice.source + (time-voice.at)*voice.speed)*rate)
   const count = Math.min(1024, Math.max(2,Math.ceil(span*30)+1))
   const rms: number[] = []
+  // A broad estimate of vowel rounding. Compare a low-passed signal
+  // with the residual including sibilance, independently for each ear.
+  // Preserve a single nibble per sample, with no model or microphone.
+  const shapes:number[]=[]
+  const alpha=1-Math.exp(-2*Math.PI*920/rate)
   // Contiguous bins around the points interpolated by the rig. Avoid copying
   // a long recording and avoid cancellation with opposite-phase stereo.
   const bin = (n:number) => sampleAt(from + span * Math.max(0,Math.min(1,n/(count-1))))
   for (let i=0;i<count;i++) {
     const a = bin(i-.5), b = Math.min(buffer.length,bin(i+.5))
-    let energy = 0
-    for (const channel of channels) for (let j=a;j<b;j++) energy += channel[j]*channel[j]
+    let energy = 0,high = 0
+    for (const channel of channels){
+      let low=channel[a]??0
+      for(let j=a;j<b;j++){
+        const sample=channel[j]
+        low+=alpha*(sample-low)
+        energy+=sample*sample
+        high+=(sample-low)*(sample-low)
+      }
+    }
+    shapes.push(Math.min(1,Math.max(0,(.48-Math.sqrt(high/Math.max(energy,1e-12)))*3.1)))
     const volume = voice.gain*level(voice,from+span*i/(count-1))
     rms.push(Math.sqrt(energy / Math.max(1,(b-a)*channels.length))*volume)
   }
@@ -53,5 +67,9 @@ export function voiceCurve(voice: Segment, start: number, duration: number):
     const smooth = (mouth[i-1]??0)*.16 + v*.68 + (mouth[i+1]??0)*.16
     return Math.round(15*smooth).toString(16)
   }).join('')
-  return {talkFrom:from-start,talkUntil:to-start,speechCurve}
+  const speechShape=shapes.map((v,i)=>{
+    const round=.25*(shapes[i-1]??v)+.5*v+.25*(shapes[i+1]??v)
+    return Math.round(round*15).toString(16)
+  }).join('')
+  return {talkFrom:from-start,talkUntil:to-start,speechCurve,speechShape}
 }

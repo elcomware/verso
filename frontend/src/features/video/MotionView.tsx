@@ -498,8 +498,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   // following title or diagram. The audio clock and exporter never use these.
   const flatBudget = useMemo(()=>stagePlaybackBudget(3), [p.id, p.format, mode])
   const previousStage = m.dissolve && offset<m.dissolve ? p.pages[i-1]?.timing?.stage : undefined
-  const stageVisible = (!!m.stage&&m.stage.setting!=='illustrated') ||
-    (!!previousStage&&previousStage.setting!=='illustrated')
+  const stageVisible = [m.stage,previousStage].some(s=>s&&(s.castStyle==='body'||s.setting!=='illustrated'))
   const stagePlaying = stageVisible && playing
   const frameSize = Math.max(h,w*9/16)
   const monitorScale = stageVisible

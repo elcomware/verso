@@ -19,6 +19,12 @@ export const starters=[
   starter('Elise','maya','light','navy',{hair:'curls',hairColor:'silver',eyes:'almond',brows:'arched',nose:'long',mouth:'calm',bottom:'slacks',shoes:'boots'}),
   starter('Sam','leo','warm','teal',{hair:'shaved',eyes:'almond',brows:'straight',nose:'broad',top:'hoodie',bottom:'jeans',shoes:'boots'}),
 ]
+export const presenters:Character[]=[
+  {model:'maya',skin:'warm',outfit:'teal',look:{name:'Ada',edition:'ada',hair:'crop',hairColor:'ink',
+    eyes:'almond',brows:'arched',nose:'button',mouth:'smile',top:'shirt',bottom:'slacks',shoes:'trainers'}},
+  {model:'leo',skin:'light',outfit:'teal',look:{name:'Eli',edition:'eli',hair:'crop',hairColor:'chestnut',
+    eyes:'round',brows:'straight',nose:'long',mouth:'smile',top:'shirt',bottom:'slacks',shoes:'trainers'}},
+]
 export const keyOf=(c:Character)=>c.look.name.toLowerCase()
 
 export function characterAt(stage:Stage,id:Slot):Character|undefined{
@@ -32,6 +38,18 @@ export function characterAt(stage:Stage,id:Slot):Character|undefined{
 // Copy the look into the shot so future wardrobe edits never restyle an
 // earlier performance. Keep its action, camera, blocking and spoken syllables.
 export function wear(stage:Stage,id:Slot,c:Character):Stage{
+  if(c.look.edition){
+    // A change of wardrobe must not reset an existing solo shot's framing,
+    // acting or speech. Switching from Classic creates a first performance.
+    const next=stage.pipLook?.edition?{...stage}:setCast(stage,'nori','hidden')
+    if(!stage.pipLook?.edition){
+      next.setting=stage.setting==='illustrated'?'illustrated':'studio'
+      next.castStyle='body'
+      next.pip='walk';next.camera='wide';next.move='still';next.speaker='pip'
+    }
+    return {...next,pipModel:c.model,pipLook:{...c.look},pipSkin:c.skin,pipOutfit:c.outfit}
+  }
+  if(stage.pipLook?.edition)id='pip'
   const wasHidden=cast(stage,id)==='hidden'
   const next=setCast(stage,id,c.model)
   next[`${id}Skin`]=c.skin

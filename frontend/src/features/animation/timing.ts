@@ -160,6 +160,9 @@ export function splitTiming(t: Timing, span: number, total: number) {
     if (after) left.push({ time: span, scale })
     if (t.keys.some((k) => k.time <= span)) right.unshift({ time: 0, scale })
   }
+  const stage=t.stage
+  const speechIndex=stage?.speechCurve?Math.round((stage.speechCurve.length-1)*
+    (span-(stage.talkFrom??0))/Math.max(.001,(stage.talkUntil??total)-(stage.talkFrom??0))):0
   return [
     {
       duration: span,
@@ -181,8 +184,8 @@ export function splitTiming(t: Timing, span: number, total: number) {
         dissolve: undefined,
         ...(t.stage ? {stage:{...t.stage,
           ...(t.stage.speechCurve && span>(t.stage.talkFrom??0) ? {
-            speechCurve:t.stage.speechCurve.slice(Math.round((t.stage.speechCurve.length-1)*
-              (span-(t.stage.talkFrom??0))/Math.max(.001,(t.stage.talkUntil??total)-(t.stage.talkFrom??0))))||'0',
+            speechCurve:t.stage.speechCurve.slice(speechIndex)||'0',
+            ...(t.stage.speechShape?{speechShape:t.stage.speechShape.slice(speechIndex)||'0'}:{}),
           }:{}),
           ...(t.stage.talkFrom===undefined?{}:{talkFrom:Math.max(0,t.stage.talkFrom-span)}),
           ...(t.stage.talkUntil===undefined?{}:{talkUntil:Math.max(0,t.stage.talkUntil-span)}),

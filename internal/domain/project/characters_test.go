@@ -22,7 +22,7 @@ func TestCharacterLibraryRoundTrip(t *testing.T) {
 	cut := &Timing{Effect: "Still", Phase: "In", Ease: "Linear", Seconds: .8, Scale: 100, Speed: 1, Keys: []ScaleKey{}, Stage: &Stage{Setting: "studio", PipModel: "maya", NoriModel: "leo"}}
 	doc.Pages[0].Timing = cut
 	raw, err := json.Marshal(doc)
-	if err != nil || bytes.Contains(raw, []byte(`"characters"`)) || bytes.Contains(raw, []byte(`"pipLook"`)) || bytes.Contains(raw, []byte(`"noriLook"`)) {
+	if err != nil || bytes.Contains(raw, []byte(`"characters"`)) || bytes.Contains(raw, []byte(`"pipLook"`)) || bytes.Contains(raw, []byte(`"noriLook"`)) || bytes.Contains(raw, []byte(`"castStyle"`)) {
 		t.Fatal("old stages must not gain props")
 	}
 
@@ -57,6 +57,40 @@ func TestCharacterLibraryRoundTrip(t *testing.T) {
 	}
 }
 
+func TestPresenterStyle(t *testing.T) {
+	for edition, model := range map[string]string{"ada": "maya", "eli": "leo"} {
+		c := performer("Teacher")
+		c.Model, c.Look.Edition = model, edition
+		c.Look.Top, c.Look.Bottom, c.Look.Shoes = "hoodie", "jeans", "boots"
+		for _, setting := range []string{"studio", "illustrated"} {
+			for _, style := range []string{"", "illustration", "body"} {
+				s := Stage{Setting: setting, CastStyle: style, PipModel: model, PipLook: c.Look,
+					NoriModel: "hidden", Camera: "wide", Move: "still", Speaker: "pip", SpeechCurve: "09a", SpeechShape: "0b7"}
+				for _, action := range []string{"walk", "turn", "idle", "point", "wave", "look", "reach", "fix"} {
+					s.Pip = action
+					want := action == "idle" || action == "point" || action == "wave" ||
+						style == "body" && (action == "turn" || action == "walk") ||
+						style != "body" && (action == "look" || action == "reach")
+					raw, err := json.Marshal(s)
+					var roundTrip Stage
+					if err != nil || json.Unmarshal(raw, &roundTrip) != nil || s != roundTrip || roundTrip.valid() != want {
+						t.Fatalf("unexpected stage after round trip %s %s %s %s", edition, setting, style, action)
+					}
+				}
+				s.Pip, s.CastStyle = "idle", "unknown"
+				if s.valid() {
+					t.Fatal("accepted an unknown presenter style")
+				}
+			}
+		}
+	}
+	for _, bad := range []Stage{{CastStyle: "body"}, {CastStyle: "illustration"}, {Pip: "turn"}, {Nori: "turn"}} {
+		if bad.valid() {
+			t.Fatal("presenter controls leaked into a Classic scene")
+		}
+	}
+}
+
 func TestCharacterLimits(t *testing.T) {
 	doc := designFixture(t)
 	for i := 0; i < 48; i++ {
@@ -78,6 +112,50 @@ func TestCharacterLimits(t *testing.T) {
 		doc.Characters = Characters{performer(name)}
 		if doc.Validate() == nil {
 			t.Errorf("accepted name %q", name)
+		}
+	}
+}
+
+func TestSoloPresenters(t *testing.T) {
+	for edition, model := range map[string]string{"ada": "maya", "eli": "leo"} {
+		c := performer("Studio teacher")
+		c.Model, c.Look.Edition = model, edition
+		c.Look.Top, c.Look.Bottom, c.Look.Shoes = "hoodie", "jeans", "boots"
+		s := Stage{Setting: "studio", PipModel: model, PipLook: c.Look, NoriModel: "hidden", Camera: "pair",
+			Move: "dolly", Pip: "point", Speaker: "pip", SpeechCurve: "0f55a0"}
+		data, err := json.Marshal(s)
+		var copy Stage
+		if err != nil || json.Unmarshal(data, &copy) != nil || !copy.valid() || copy != s || !c.valid() {
+			t.Errorf("lost the %s presenter on reload", edition)
+		}
+		s.Setting = "illustrated"
+		for _, action := range []string{"wave", "look", "reach", "idle"} {
+			s.Pip = action
+			if !s.valid() {
+				t.Errorf("rejected %s in %s", action, edition)
+			}
+		}
+		for _, change := range []func(*Stage){
+			func(v *Stage) { v.PipLook.Edition = "future" },
+			func(v *Stage) { v.PipLook.Earrings = "gold" },
+			func(v *Stage) { v.PipLook.Hair = "bun" },
+			func(v *Stage) { v.PipLook.Top = "dress" },
+			func(v *Stage) { v.PipLook.Bottom = "shorts" },
+			func(v *Stage) { v.PipLook.Shoes = "flats" },
+			func(v *Stage) { v.PipModel = "hidden" },
+			func(v *Stage) { v.NoriLook = c.Look },
+			func(v *Stage) { v.NoriModel = "maya" },
+			func(v *Stage) { v.Speaker = "both" },
+			func(v *Stage) { v.Setting = "workshop" },
+			func(v *Stage) { v.Camera = "nori" },
+			func(v *Stage) { v.Move = "orbit" },
+			func(v *Stage) { v.Pip = "walk" },
+		} {
+			bad := s
+			change(&bad)
+			if bad.valid() {
+				t.Errorf("accepted unsupported presenter setup: %+v", bad)
+			}
 		}
 	}
 }
@@ -124,6 +202,19 @@ func TestRejectInvalidCharacterData(t *testing.T) {
 		var scene Stage
 		if json.Unmarshal([]byte(bad), &scene) == nil {
 			t.Errorf("accepted invalid look: %s", bad)
+		}
+	}
+}
+
+func TestSpeechShape(t *testing.T) {
+	for _, s := range []Stage{{SpeechCurve: "bf29"}, {SpeechCurve: "bf29", SpeechShape: "92ef"}} {
+		if !s.valid() {
+			t.Fatal("lost voice data", s)
+		}
+	}
+	for _, s := range []Stage{{SpeechShape: "29"}, {SpeechShape: "b3", SpeechCurve: "fff"}, {SpeechShape: "bx", SpeechCurve: "ff"}} {
+		if s.valid() {
+			t.Fatal("accepted invalid mouth shape", s)
 		}
 	}
 }

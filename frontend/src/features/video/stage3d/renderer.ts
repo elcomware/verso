@@ -291,20 +291,27 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
       // Reuse mesh and depth storage. Avoid object allocation in both hot loops.
       for(let i=0;i<vertices.length;i+=6){
         const x=vertices[i],y=vertices[i+1],z=vertices[i+2]
-        const px=ax*x+ay*y+az*z+a0,py=bx*x+by*y+bz*z+b0,pz=cx*x+cy*y+cz*z+c0
-        const dx=px-c.eye[0],dy=py-c.eye[1],dz=pz-c.eye[2]
+        const dx=ax*x+ay*y+az*z+a0-c.eye[0],dy=bx*x+by*y+bz*z+b0-c.eye[1],dz=cx*x+cy*y+cz*z+c0-c.eye[2]
         const distance=dx*c.front[0]+dy*c.front[1]+dz*c.front[2]
         const depthInv=distance===0?0:1/distance,f=depthInv*H*c.zoom
         verts[i]=W*.5+f*(dx*c.right[0]+dy*c.right[1]+dz*c.right[2])
         verts[i+1]=H*.5-f*(dx*c.up[0]+dy*c.up[1]+dz*c.up[2])
         verts[i+2]=depthInv
+        verts[i+3]=NaN
+      }
+      // Light a vertex when the first visible pixel needs it. Around half of
+      // a character faces away or is covered, and never needs a colour.
+      const light=(i:number)=>{
+        const x=vertices[i],y=vertices[i+1],z=vertices[i+2]
+        const px=ax*x+ay*y+az*z+a0,py=bx*x+by*y+bz*z+b0,pz=cx*x+cy*y+cz*z+c0
         const u=vertices[i+3]*invX,v=vertices[i+4]*invY,r=vertices[i+5]*invZ
         const nx=ax*u+ay*v+az*r,ny=bx*u+by*v+bz*r,nz=cx*u+cy*v+cz*r
         const len=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
         if(portrait){
+          const dx=px-c.eye[0],dy=py-c.eye[1],dz=pz-c.eye[2]
           const facing=Math.min(1,Math.max(0,-(dx*nx+dy*ny+dz*nz)*len/(Math.sqrt(dx*dx+dy*dy+dz*dz)||1)))
           portraitVertex(verts,i+3,batch,base,mat,l.finish==='ink',x,y,z,nx*len,ny*len,nz*len,facing,half)
-          continue
+          return
         }
         const lx=l.lamp[0]-px,ly=l.lamp[1]-py,lz=l.lamp[2]-pz,d2=lx*lx+ly*ly+lz*lz
         const power=l.power?(.15+Math.max(0,(nx*lx+ny*ly+nz*lz)*len/Math.sqrt(d2+.00001)))*l.power/(1+.53*d2):0
@@ -318,25 +325,40 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
       }
       for(let tri=0;tri<indices.length;tri+=3){
         const a=indices[tri]*6,b=indices[tri+1]*6,d=indices[tri+2]*6
-        if(verts[a+2]<=0||verts[b+2]<=0||verts[d+2]<=0)continue
+        const za=verts[a+2],zb=verts[b+2],zd=verts[d+2]
+        if(za<=0||zb<=0||zd<=0)continue
         const x=verts[a],y=verts[a+1],u=verts[b]-x,v=verts[b+1]-y,r=verts[d]-x,s=verts[d+1]-y
         const det=u*s-v*r
         if(det>-.01)continue
-        const inv=1/det
         const left=Math.max(0,Math.ceil(x+Math.min(0,u,r))),right=Math.min(W-1,x+Math.max(0,u,r))
+        if(left>right)continue
+        const inv=1/det
         const bottom=Math.min(H-1,y+Math.max(0,v,s))
+        let ready=kind==='shadow'
         for(let j=Math.max(0,Math.ceil(y+Math.min(0,v,s)));j<=bottom;j++){
+          const jr=(j-y)*r,ju=(j-y)*u,row=j*W
           for(let i=left;i<=right;i++){
-            const m=((i-x)*s-(j-y)*r)*inv,n=((j-y)*u-(i-x)*v)*inv,o=1-m-n
+            const m=((i-x)*s-jr)*inv,n=(ju-(i-x)*v)*inv,o=1-m-n
             if(m<0||n<0||o<0)continue
-            const k=j*W+i,z=verts[a+2]*o+verts[b+2]*m+verts[d+2]*n
+            const k=row+i,z=za*o+zb*m+zd*n
             if(z<=depth[k])continue
             depth[k]=z
+            if(!ready){
+              // NaN marks a vertex no earlier triangle has lit.
+              if(Number.isNaN(verts[a+3]))light(a)
+              if(Number.isNaN(verts[b+3]))light(b)
+              if(Number.isNaN(verts[d+3]))light(d)
+              ready=true
+            }
+            const q=k*4
             if(kind==='shadow'){
-              for(let q=0;q<3;q++)pixels[k*4+q]*=1+shine*.56
+              const shadow=1+shine*.56
+              pixels[q]*=shadow;pixels[q+1]*=shadow;pixels[q+2]*=shadow
             }else{
-              for(let q=3;q<=5;q++)pixels[k*4+q-3]=verts[a+q]*o+verts[b+q]*m+verts[d+q]*n
-              pixels[k*4+3]=255
+              pixels[q]=verts[a+3]*o+verts[b+3]*m+verts[d+3]*n
+              pixels[q+1]=verts[a+4]*o+verts[b+4]*m+verts[d+4]*n
+              pixels[q+2]=verts[a+5]*o+verts[b+5]*m+verts[d+5]*n
+              pixels[q+3]=255
             }
           }
         }

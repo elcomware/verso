@@ -74,7 +74,7 @@ func (s *Stage) valid() bool {
 	if s.TakeStart != nil || s.TakeDuration != nil || s.VoiceStart != nil {
 		if s.CastStyle != "body" ||
 			s.TakeDuration != nil && !(*s.TakeDuration > 0 && *s.TakeDuration <= 86400) ||
-			s.TakeStart != nil && (s.TakeDuration == nil || !(*s.TakeStart >= 0 && *s.TakeStart <= *s.TakeDuration)) ||
+			s.TakeStart != nil && (s.TakeDuration == nil || !(*s.TakeStart >= 0 && *s.TakeStart <= 86400)) ||
 			s.VoiceStart != nil && (s.TalkUntil == nil || !(*s.VoiceStart >= 0 && *s.VoiceStart <= 86400)) {
 			return false
 		}

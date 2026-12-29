@@ -21,11 +21,17 @@ func TestPresenterTakeRoundTrip(t *testing.T) {
 	if err != nil || json.Unmarshal(raw, &saved) != nil || !reflect.DeepEqual(saved, s) || !saved.valid() {
 		t.Fatal("lost body timing on save")
 	}
-	invalid := -1.0
+	// A cut inside a held final pose starts past the end of the take.
+	held := s
+	held.TakeStart, held.TakeDuration = &span, &offset
+	if !held.valid() {
+		t.Fatal("held final pose rejected")
+	}
+	invalid, beyond := -1.0, 86401.0
 	for _, bad := range []func(*Stage){
 		func(q *Stage) { q.TakeDuration = nil },
 		func(q *Stage) { q.TakeStart = &invalid },
-		func(q *Stage) { q.TakeStart, q.TakeDuration = &span, &offset },
+		func(q *Stage) { q.TakeStart = &beyond },
 		func(q *Stage) { q.VoiceStart = &invalid },
 		func(q *Stage) { q.TalkUntil = nil },
 		func(q *Stage) { q.SpeechArticulation = "0123457" },

@@ -7,16 +7,72 @@ This file is how the integration role and the SS5 development agent keep each ot
 | Item | Value |
 | --- | --- |
 | Last integrated SS5 commit | `fb84d1c` |
-| Main before this batch | `b8f63306` |
-| Integration branch | `integration/ss5-4f062ec`, merged with a normal merge commit |
-| Pull requests | [1](https://github.com/elcomware/verso/pull/1) first checkpoint, [2](https://github.com/elcomware/verso/pull/2) editor speed, [3](https://github.com/elcomware/verso/pull/3) retired galleries, then this batch |
+| Main before this change | `42b0b2d` |
+| Branch | `claude/project-thread-ppq233`, merged with a normal merge commit |
+| Pull requests | [1](https://github.com/elcomware/verso/pull/1) first checkpoint, [2](https://github.com/elcomware/verso/pull/2) editor speed, [3](https://github.com/elcomware/verso/pull/3) retired galleries, [4](https://github.com/elcomware/verso/pull/4) Ada and Eli, [5](https://github.com/elcomware/verso/pull/5) and [6](https://github.com/elcomware/verso/pull/6) custom characters, then this follow-up |
 | Next batch | Work after `fb84d1c`, continued by SS6. See `docs/handover/Verso-SS6-Handover.md` |
 
 `ss5/carousel-3` is read only for the integration role. No branch has been deleted.
 
 ## Cycle 3 · Custom characters on the full-body rig · 29 December 2026
 
-Five commits, `42fcc72` to `fb84d1c`, including the SS6 handover, merged at the owner's request with a shorter check. 505 frontend tests, type check, build, Go vet and race tests, and 14 character, video and audio browser suites pass. The full browser run, the benchmarks and a code review were not done for this batch. Do them first in the next cycle. The GitHub check is still blocked by the Actions budget.
+Five commits, `42fcc72` to `fb84d1c`, including the SS6 handover. They were first merged at the owner's request with a shorter check. The full browser run, the benchmarks and the code review have now been done on main at `42b0b2d`, and this section replaces the earlier note.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Browser suites on main, before the two changes below | 189 of 189 pass |
+| Related browser suites, after the changes | 27 of 27 pass |
+| Frontend tests, type check, production build | 506 of 506 pass |
+| `go vet`, and race tests of the domain packages | Pass |
+| Random edits: 4,000 scenes, 28,000 edits | Every scene is accepted by both the app and the server |
+| GitHub check | Still blocked by the Actions budget |
+
+`feature-gates` and `engine-rehearsal` could not run here, as before.
+
+### Bug found and corrected
+
+**A cut could make the presenter's arms jump.** A scene stretched past the end of its take holds the last pose while the voice clock keeps running. Cutting inside that hold stopped the body clock at the end of the take but not the voice clock, so the arms moved by up to 0.26 m at the cut. Both clocks now move together. The app and the server accept a `takeStart` past `takeDuration`, up to 86,400 seconds. Fixed in `timing.ts`, `validateStage.ts` and `stage.go`, with a regression test. After the fix, 6,646 random cuts show no difference.
+
+An older build rejects a scene that was cut this way. Update the app and the server together.
+
+### Performance
+
+| Measurement | Target | Laptop | Phone |
+| --- | ---: | ---: | ---: |
+| Home p95, 20 starts | ≤ 3 s | 0.46 s | 0.40 s |
+| Edit p95 | ≤ 100 ms | 33.8 ms | 28.3 to 30.6 ms |
+| Minimum drag rate | ≥ 50 fps | 60 fps | 49.3, 53.1 and 53.1 fps in three runs |
+| Verified PNG | ≤ 2 s | 0.17 s | 0.19 s |
+| Verified ten-page PDF | ≤ 15 s | 0.52 s | 0.52 s |
+| 30-second MP4 benchmark | ≤ 120 s | 5.5 s | 5.3 s |
+| Largest voice offset | ≤ 33.3 ms | 0.1 ms | 0.1 ms |
+| Home after 60 s, browser RSS | ≤ 250 MB | **732.6 MB** | **722.0 MB** |
+| Empty browser, same machine | | 636.9 MB | 622.3 MB |
+
+At a quarter of the processor speed the laptop still misses its targets. Four alternating runs against the code before this batch (`0e5c177c`) show no regression: edit p95 141 to 185 ms now against 156 to 178 ms before, and a drag minimum of 24.0 to 26.2 fps against 22.2 to 27.7 fps. The phone profile gave 91.5 ms and 37.3 fps in one run.
+
+**Full-body presenters became slower to draw.** The new hands, faces and clothes have more geometry and richer light. Two alternating runs, software graphics, average per frame:
+
+| Character | Export 1080 × 1350, before and after this batch | Preview 432 × 540, before and after this batch |
+| --- | ---: | ---: |
+| Ada, full body | 67 and 90 ms | 12 and 20 ms |
+| Eli, full body | 67 and 93 ms | 10 and 18 ms |
+
+The machine was slower than in cycle 2, so compare only within this table. Classic characters and prop artwork showed no consistent change.
+
+The preview renderer now lights a vertex only when a visible pixel needs it. In 20 alternating runs of 60 frames, Ada's preview went from 17.0 to 13.6 ms, about 20% less. All 270 comparison frames are identical, for classic and full-body characters. Export drawing is unchanged. On this machine about a third of it is edge smoothing and about a third is the portrait light, so making it faster would mean lowering quality. A real graphics card has not been tested.
+
+### Review notes, not changed
+
+- Switching a Classic character to a full-body style and back loses clothes and hair that the full-body rig does not have, such as the dress, bob or bun.
+- `drawRoom` blurs the room with the canvas `filter` property. WebKit, used by the macOS and iPhone windows, may not support it, which would leave the room sharp. Please check on a real device.
+- All geometry caches have a fixed upper size.
+
+### Files changed
+
+`timing.ts`, `validateStage.ts`, `stage3d/renderer.ts`, `stage.go`, and the tests `body-split.test.mjs` and `stage_take_test.go`.
 
 ## Cycle 2 · Ada and Eli presenters · 29 December 2026
 

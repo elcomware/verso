@@ -59,6 +59,17 @@ func (s *Stage) valid() bool {
 			allowed(skin, "deep", "warm", "light") &&
 			allowed(outfit, "teal", "coral", "gold", "navy")
 	}
+	if s.Setting == "illustrated" {
+		visible := func(model, action string) bool {
+			return action != "hide" && (model == "maya" || model == "leo")
+		}
+		a, b := visible(s.PipModel, s.Pip), visible(s.NoriModel, s.Nori)
+		if !a && !b || s.PipModel == "robot" || s.NoriModel == "robot" ||
+			!allowed(s.Camera, "wide", "pair", "pip", "nori") ||
+			s.Camera == "pip" && !a || s.Camera == "nori" && !b {
+			return false
+		}
+	}
 	start, end := 0., 86400.
 	if s.TalkFrom != nil {
 		start = *s.TalkFrom
@@ -69,7 +80,7 @@ func (s *Stage) valid() bool {
 	return start >= 0 && end <= 86400 && start <= end &&
 		(s.Seed == nil || *s.Seed >= 0 && *s.Seed <= 65535) &&
 		(s.Wind == nil || *s.Wind >= 0 && *s.Wind <= 1) &&
-		allowed(s.Setting, "workshop", "deck", "lantern", "coast", "studio") &&
+		allowed(s.Setting, "workshop", "deck", "lantern", "coast", "studio", "illustrated") &&
 		character(s.PipModel, s.PipMood, s.PipSkin, s.PipOutfit) &&
 		character(s.NoriModel, s.NoriMood, s.NoriSkin, s.NoriOutfit) &&
 		allowed(s.Camera, "wide", "pair", "pip", "nori", "lantern", "gears", "aerial") &&

@@ -66,7 +66,7 @@ export function getSceneAccess(t?:Timing):string[] {
   }
   if(t.keys.length)keys.push('motion.keyframe')
   if(t.roll)keys.push('video.roll')
-  if(t.stage)keys.push('video.stage')
+  if(t.stage)keys.push(t.stage.setting==='illustrated'?'video.cast2d':'video.stage')
   if(t.lesson)keys.push('video.lesson.'+t.lesson.topic)
   if(t.dissolve)keys.push('video.dissolve')
   if(t.speed!==1)keys.push('video.speed')

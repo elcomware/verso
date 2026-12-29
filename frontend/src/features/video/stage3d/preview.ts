@@ -7,7 +7,8 @@ export function stageMonitorScale(w:number, h:number, width:number, density:numb
   return Math.min(1, 900/h, Math.max(216/h, pixels/w))
 }
 
-export function stagePlaybackBudget() {
+// Text-heavy flat previews keep at least 405 lines on larger monitors.
+export function stagePlaybackBudget(minTier=0) {
   let tier=4, late=0, spare=0, last=0
   return {
     scale(height:number, monitor:number, playing:boolean) {
@@ -27,7 +28,7 @@ export function stagePlaybackBudget() {
       spare=!overloaded && end-start<ms*.55 && gap<ms*1.28 ? spare+1 : 0
       if(late>=3) {
         // Skip levels which would still be above the size of a small player.
-        while(tier>0 && levels[tier]>=renderHeight) tier--
+        while(tier>minTier && levels[tier]>=renderHeight) tier--
         late=spare=0
       } else if(spare>=48 && tier<levels.length-1 && renderHeight>=levels[tier]){
         tier++

@@ -19,6 +19,7 @@ export function visibleCast(stage: Stage) {
 
 export function cameraAvailable(stage: Stage, camera: NonNullable<Stage['camera']>) {
   if (camera === 'pip' || camera === 'nori') return visibleCast(stage).includes(camera)
+  if (stage.setting==='illustrated') return camera==='wide'||camera==='pair'
   if (camera === 'gears') return stage.setting !== 'studio' && stage.setting !== 'coast'
   if (camera === 'lantern') return stage.setting !== 'studio'
   return true

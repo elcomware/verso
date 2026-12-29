@@ -211,11 +211,16 @@ export function renderer(sequential = false) {
     const target = direct ? dst : raw
     if (m.source || m.stage) {
       if(m.stage){
-        const {renderStage}=await import('./stage3d')
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
-        renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+        if (m.stage.setting==='illustrated') {
+          const {drawCast}=await import('./guide/drawCast')
+          drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+        } else {
+          const {renderStage}=await import('./stage3d')
+          renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+        }
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
@@ -229,7 +234,7 @@ export function renderer(sequential = false) {
         ctx.restore()
         overflow = scene.overflow
       }
-    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0)
+    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
     if (direct) return overflow
     resetFrame(dst,raw.width,raw.height)
     const c = dst.getContext('2d')!,

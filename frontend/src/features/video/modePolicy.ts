@@ -4,6 +4,7 @@ import type { VideoMode } from './performance/check.ts'
 
 export const modeAccess = { edit:'video', doodle:'video.doodle', animate:'video.animation', '3d':'video.stage' } as const
 export function initialMode(page: Page): VideoMode {
+  if(page.timing?.lesson||page.timing?.stage?.setting==='illustrated')return 'animate'
   if(page.timing?.stage) return '3d'
   if(page.timing?.source) return 'edit'
   const animated=page.layers?.filter(l=>l.motion&&!l.hidden)

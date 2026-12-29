@@ -323,6 +323,7 @@ export async function paint(
   prepared?: ReturnType<typeof compose>,
   split?: { index: number; foreground: HTMLCanvasElement },
   rollOffset = 0,
+  lessonTime?: number,
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -347,7 +348,10 @@ export async function paint(
   const complete = prepared ?? compose(p, format, locale, t)
   applyCamera(c,complete.items,w,h)
   const options = treatment(p, format)
-  if (!pic) pattern(c, p, w, h, t, format)
+  if (p.timing?.lesson && !pic) {
+    const {drawLesson} = await import('../video/guide/drawLesson')
+    drawLesson(c,w,h,p.timing.lesson,lessonTime ?? p.duration*.82,p.duration,locale==='fr')
+  } else if (!pic) pattern(c, p, w, h, t, format)
   if (pic) {
     const ratio = Math.max(w / pic.width, h / pic.height) * (1 + t * 0.04),
       pw = pic.width * ratio,

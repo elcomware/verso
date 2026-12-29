@@ -22,12 +22,14 @@ export const stageOptions={
 type Options=typeof stageOptions
 export type Action=Options['action'][number]
 export type Stage={
-  [K in Exclude<keyof Options,'action'>]?: Options[K][number]
-} & {pip?:Action;nori?:Action;seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string}
+  [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
+} & {setting?:Options['setting'][number]|'illustrated';pip?:Action;nori?:Action;seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string}
 
 export function validStage(input:unknown):input is Stage {
   if(!input||typeof input!=='object'||Array.isArray(input))return false
   for(const [key,value] of Object.entries(input)){
+    // Illustrated scenes share performance data but are never a 3D set.
+    if(key==='setting'&&value==='illustrated')continue
     if(key==='speechCurve'){
       if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
     }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
@@ -43,5 +45,12 @@ export function validStage(input:unknown):input is Stage {
     }
   }
   const s=input as Stage
+  if(s.setting==='illustrated'){
+    const human=(model:Stage['pipModel'])=>model==='maya'||model==='leo'
+    const visible=(id:'pip'|'nori')=>s[id]!=='hide'&&human(s[id==='pip'?'pipModel':'noriModel'])
+    if(!visible('pip')&&!visible('nori'))return false
+    if(s.pipModel==='robot'||s.noriModel==='robot')return false
+    if(s.camera&&s.camera!=='pair'&&s.camera!=='wide'&&!((s.camera==='pip'||s.camera==='nori')&&visible(s.camera)))return false
+  }
   return (s.talkUntil??86400)>=(s.talkFrom??0)
 }

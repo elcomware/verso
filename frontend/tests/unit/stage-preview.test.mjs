@@ -36,3 +36,22 @@ test('late presentation reduces quality even if submitting commands is fast',()=
   assert.equal(budget.scale(1080,1,false),1)
   assert.equal(stagePlaybackBudget().scale(1080,1,true),.5)
 })
+
+test('flat playback recovers on faster devices, limits downscaling for fine text, and never affects stills or 3D',()=>{
+  const flat=stagePlaybackBudget(3), stage=stagePlaybackBudget()
+  const height=()=>Math.round(flat.scale(1920,900/1920,true)*1920)
+  let t=0
+  function tick(cost){
+    t+=Math.max(1000/30,cost)
+    flat.sample(t,t+cost,30,height())
+  }
+  assert.equal(height(),540)
+  for(let i=0;i<106;i++)tick(5)
+  assert.equal(height(),900)
+  for(let i=0;i<12;i++)tick(47)
+  assert.equal(height(),405)
+  assert.equal(flat.scale(1920,900/1920,false),900/1920)
+  assert.equal(stage.scale(1920,1,true),540/1920)
+  for(let i=0;i<160;i++)tick(5)
+  assert.equal(height(),900)
+})

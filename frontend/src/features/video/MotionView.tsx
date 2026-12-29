@@ -1,3 +1,7 @@
+import { BookOpen, PersonStanding } from 'lucide-react'
+import { PhotoStory } from './guide/PhotoStory.tsx'
+import { LessonMaker } from './guide/LessonMaker'
+import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
@@ -175,7 +179,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
 
 const tabAccess=(name:string):string|undefined=>({
   Audio:'video.audio', Text:'video.text', Motion:'motion.scene',
-  Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
+  Cast:'video.cast2d', Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
 } as Record<string,string>)[name]
 
 function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
@@ -272,7 +276,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const m = retrieve(p.id, pg) || defaults
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
-  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage &&
+  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage && !m.lesson &&
+    !pg.en.caption && !pg.fr.caption && !pg.en.alt && !pg.fr.alt &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
   const useEmptyScene = emptyScene && !m.keys.length && (m.effect === defaults.effect || m.effect === 'None') &&
@@ -487,11 +492,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }, [pg.id, duration])
   const queue = useRef(Promise.resolve())
   const stageBudget = useMemo(stagePlaybackBudget, [p.id, p.format])
-  const stageVisible = !!m.stage || !!(m.dissolve && offset<m.dissolve && p.pages[i-1]?.timing?.stage)
+  // Keep independent histories so an expensive 3D scene cannot soften the
+  // following title or diagram. The audio clock and exporter never use these.
+  const flatBudget = useMemo(()=>stagePlaybackBudget(3), [p.id, p.format, mode])
+  const previousStage = m.dissolve && offset<m.dissolve ? p.pages[i-1]?.timing?.stage : undefined
+  const stageVisible = (!!m.stage&&m.stage.setting!=='illustrated') ||
+    (!!previousStage&&previousStage.setting!=='illustrated')
   const stagePlaying = stageVisible && playing
+  const frameSize = Math.max(h,w*9/16)
   const monitorScale = stageVisible
     ? stageMonitorScale(w,h,previewWidth*(full ? 1 : scale),window.devicePixelRatio || 1)
-    : Math.min(1,(playing&&device.light ? 540 : 900)/h)
+    : flatBudget.scale(frameSize, Math.min(1,(playing&&device.light ? 540 : 900)/frameSize),playing)
   useEffect(() => {
     if(device.blocked) return
     let live = true
@@ -501,9 +512,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         try {
           const stageScale = Math.min(stageBudget.scale(h,monitorScale,stagePlaying),
             stagePlaying && device.stageLight ? 270/h : 1)
-          const start = stagePlaying ? performance.now() : 0
+          const start = playing ? performance.now() : 0
           await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale, stagePlaying && device.cpuPreview)
           if (stagePlaying) stageBudget.sample(start,performance.now(),fps,Math.round(h*stageScale))
+          else if (playing) flatBudget.sample(start,performance.now(),fps,Math.round(frameSize*monitorScale))
           if (live) setMissing('')
         } catch (error) {
           if (!(error instanceof MissingClip) || !live) throw error
@@ -528,7 +540,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale, device.blocked, device.light, device.stageLight, device.cpuPreview, fps])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, flatBudget, playing, stagePlaying, monitorScale, device.blocked, device.light, device.stageLight, device.cpuPreview, fps])
   function toggle(from?: number, reviewed=false) {
     if(device.blocked)return notify(unavailable)
     if (playing) {
@@ -601,8 +613,77 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     editCut('Cut')
     open(firstTab(next),next==='3d'?'pm-stage-controls':undefined)
   }
+  const illustrated=m.stage?.setting==='illustrated'
+  const stageKey=illustrated?'video.cast2d':'video.stage'
+  const photoLabel=fr?'Film photo':'Photo movie'
+  const lessonLabel=fr?'Leçon animée':'Animated lesson'
+  const editLessonLabel=fr?'Modifier la leçon':'Edit lesson'
+  const castLabel=fr?'Personnage 2D':'2D character'
+  const guideSpace={
+    room:rights.videoScenes-p.pages.length+Number(useEmptyScene),
+    seconds:maxVideoSeconds-duration+(useEmptyScene?pg.duration:0),
+  }
+  function startGuide(name:'Lesson'|'Edit lesson'|'Photo movie'){
+    if(!rights.requireAccess(name==='Photo movie'?'video.photo_story':'video.lesson'))return
+    if(name==='Edit lesson'&&(!m.lesson||!rights.requireAccess('video.lesson.'+m.lesson.topic)))return
+    if(device.blocked)return notify(unavailable)
+    play(false)
+    showOptions(false)
+    show(name)
+  }
+  function applyGuide(items:Page[]){
+    if(!items.length)return false
+    const lesson=!!items[0].timing?.lesson
+    const updating=dialog==='Edit lesson'
+    if(!rights.requireAccess(lesson?'video.lesson':'video.photo_story'))return false
+    if(!updating&&!rights.requireAccess('video.new'))return false
+    if(lesson&&!rights.requireAccess('video.text'))return false
+    if(!updating&&items.length>1&&!rights.requireAccess('video.join'))return false
+    if(items.some(g=>[...getSceneAccess(g.timing),...(g.layers??[]).flatMap(getMotionAccess)].some(k=>!rights.requireAccess(k))))return false
+    if(!updating&&items.length>guideSpace.room){sceneLimit();return false}
+    if(!updating&&items.reduce((sum,g)=>sum+g.duration,0)>guideSpace.seconds+.0001){
+      notify(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
+      return false
+    }
+    const at=useEmptyScene?i:i+1
+    const pages=p.pages.slice()
+    if(updating){
+      for(const g of items){
+        const n=pages.findIndex(old=>old.id===g.id)
+        if(n<0)return false
+        pages[n]=g
+      }
+    }else{
+      pages.splice(at,Number(useEmptyScene),...items.map((g,j)=>({
+        ...g,id:!j&&useEmptyScene?pg.id:g.id,timing:{...g.timing!,fps}
+      })))
+    }
+    edit({pages,videoProject:true})
+    if(!updating){
+      select(at)
+      T(starts[i]+(useEmptyScene?0:pg.duration))
+    }
+    play(false)
+    show('')
+    showOptions(false)
+    setMode(lesson?'animate':'edit')
+    setTab('Video')
+    switchBin('Project')
+    editCut('Cut')
+    return true
+  }
+  function character(){
+    if(!rights.requireAccess('video.cast2d'))return
+    setMode('animate')
+    if(illustrated)open('Cast','pm-stage-controls')
+    else addStage({...studioStarters.presenter,setting:'illustrated'})
+  }
+  const lessonAction=<button type="button" data-access="video.lesson" onClick={()=>startGuide('Lesson')}><BookOpen/>{lessonLabel}</button>
+  const photoAction=<button type="button" data-access="video.photo_story" onClick={()=>startGuide('Photo movie')}><Images/>{photoLabel}</button>
+  const castAction=<button type="button" data-access="video.cast2d" onClick={character}><PersonStanding/>{castLabel}</button>
   function addStage(stage:Stage){
-    if(!rights.requireAccess('video.stage'))return
+    const drawing=stage.setting==='illustrated'
+    if(!rights.requireAccess(drawing?'video.cast2d':'video.stage'))return
     if(device.blocked)return notify(unavailable)
     play(false)
     if(useEmptyScene)patch({effect:'None',stage})
@@ -610,10 +691,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       if(!rights.requireAccess('video.new'))return
       insert(blankPage(pg.brand),{...defaults,fps,effect:'None',stage})
     }
-    open('Stage','pm-stage-controls')
+    open(drawing?'Cast':'Stage','pm-stage-controls')
   }
   const removeStage=<button className="vm-remove" onClick={()=>{play(false);patch({stage:undefined})}}>
-    {fr?'Retirer la scène 3D':'Remove 3D stage'}</button>
+    {illustrated?(fr?'Retirer les personnages':'Remove characters'):(fr?'Retirer la scène 3D':'Remove 3D stage')}</button>
   const newSceneLabel = fr ? 'Nouvelle scène' : 'New scene'
   function newScene() {
     if(!rights.requireAccess('video.new'))return
@@ -1245,6 +1326,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             [fr?'Animation 2D':'2D animation',Component,()=>chooseMode('animate'),undefined,modeAccess.animate],
             [fr?'Studio 3D':'3D studio',Component,()=>chooseMode('3d'),undefined,modeAccess['3d']],
             [newSceneLabel, Plus, newScene, undefined, 'video.new'],
+            [lessonLabel,BookOpen,()=>startGuide('Lesson'),undefined,'video.lesson'],
+            [photoLabel,Images,()=>startGuide('Photo movie'),undefined,'video.photo_story'],
+            [castLabel,PersonStanding,character,undefined,'video.cast2d'],
             [animateLabel, Spline, animateLayers, undefined, 'motion.enabled'],
             [narrationLabel, Mic, editNarration, undefined, 'audio.voice'],
             [fr?'Sous-titres':'Captions', CaptionIcon, () => {
@@ -1428,21 +1512,23 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
               <canvas ref={canvas} aria-label="Video preview" />
               {safe && <div />}
+            </div>
               {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}
               {!device.blocked && useEmptyScene && !playing && !full && !panelOpen && !track?.cues.length &&
-                <section className="pm-start-scene" onClick={event=>event.stopPropagation()}>
+                <section className="pm-start-scene lm-start" onClick={event=>event.stopPropagation()}>
                   <b>{fr ? 'Créer une scène' : 'Start a scene'}</b>
                   {mode==='3d'?<>
                     <button type="button" data-access="video.stage" onClick={()=>addStage({...studioStarters.presenter})}><Component/>{fr?'Ajouter une présentatrice':'Add a presenter'}</button>
                     <button type="button" data-access="video.stage" onClick={()=>open('Stage')}><Plus/>{fr?'Choisir une scène':'Choose a scene'}</button>
                   </>:<>
+                  {mode==='edit'&&<>{lessonAction}{photoAction}</>}
+                  {mode==='animate'&&<>{lessonAction}{castAction}</>}
                   {mode==='animate' ? addElement&&<button type="button" data-access="tool.graphics" onClick={addElement}><Component/>{addLabel}</button>
                     :draw&&<button type="button" data-access="video.draw" onClick={draw}><Spline/>{drawLabel}</button>}
                   <button type="button" data-access="video.text" onClick={editHeading}><Type/>{fr?'Écrire un titre':'Write a title'}</button>
                   {mode==='edit'&&<button type="button" data-access="video.import" onClick={pickClip}><Upload/>{fr?'Importer une photo ou vidéo':'Import photo or video'}</button>}
                   <button type="button" onClick={design}><Component/>{fr?'Outils de création':'Open design tools'}</button></>}
                 </section>}
-            </div>
           </div>
         </div>
 
@@ -1454,7 +1540,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
+                {illustrated?'2D':m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
@@ -1471,19 +1557,24 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               </Tool>
             ))}
           </div>
+          {(m.lesson||illustrated||(!useEmptyScene&&(tab==='Video'||tab==='Animate')))&&
+            <div className="lm-actions">
+              {m.lesson?<button data-access={'video.lesson.'+m.lesson.topic} onClick={()=>startGuide('Edit lesson')}><BookOpen/>{editLessonLabel}</button>:lessonAction}
+              {illustrated||mode==='animate'?castAction:photoAction}
+            </div>}
           {(tab==='Motion'||tab==='Animate') && <div className="pm-segments pm-motion-mode">
             <Tool access="motion.scene" title={fr?'Animation de scène':'Scene motion'} active={tab==='Motion'}
               run={()=>open('Motion')}>{fr?'Scène':'Scene'}</Tool>
             <Tool access="motion.enabled" title={fr?'Animation de calque':'Layer animation'} active={tab==='Animate'}
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
-          {tab==='Stage'? <div className="pe-section pm-folds vm-stage">
-            {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={fr?'Scène 3D':'3D stage'}
-                summary={m.stage.setting}>
-              {rights.enabled('video.stage')&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
+          {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
+            {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={illustrated?castLabel:fr?'Scène 3D':'3D stage'}
+                summary={illustrated?'':m.stage.setting}>
+              {rights.enabled(stageKey)&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
                 audio={{tracks,start:starts[i],projectDuration:duration,notify,
-                  allow:()=>rights.requireAccess('video.audio')&&rights.requireAccess('audio.voice')&&rights.requireAccess('video.stage')}}
-                change={stage=>{if(rights.requireAccess('video.stage')){play(false);patch({stage})}}}/>}
+                  allow:()=>rights.requireAccess('video.audio')&&rights.requireAccess('audio.voice')&&rights.requireAccess(stageKey)}}
+                change={stage=>{if(rights.requireAccess(stageKey)){play(false);patch({stage})}}}/>}
               {removeStage}
             </InspectorFold>:device.blocked?<p className="vm-notice">{unavailable}</p>:
               <StageStart fr={fr} blank={useEmptyScene} insert={addStage}/>}
@@ -1982,7 +2073,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       </label>
                     )}
                   </InspectorFold>
-                  {m.stage && (rights.enabled('video.stage')?
+                  {m.stage && !illustrated && (rights.enabled('video.stage')?
                     <button data-access="video.stage" onClick={()=>chooseMode('3d')}>{fr?'Ouvrir le studio 3D':'Open 3D studio'}</button>:removeStage)}
                   {<label className="pm-permission">
                     <input type="checkbox" data-access="video.roll" checked={!!m.roll} onChange={e=>patch({roll:e.target.checked})}/>
@@ -2211,6 +2302,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
           select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>
+      </Popup>:dialog==='Photo movie'?<Popup title={photoLabel} close={()=>show('')}>
+        <PhotoStory p={p} brand={pg.brand} {...guideSpace} insert={applyGuide} notify={notify}/>
+      </Popup>:dialog==='Lesson'||dialog==='Edit lesson'?<Popup title={dialog==='Lesson'?lessonLabel:editLessonLabel} close={()=>show('')}>
+        <LessonMaker p={p} current={pg} {...guideSpace} originals={dialog==='Edit lesson'?lessonGroup(p,i):[]} apply={applyGuide}/>
       </Popup>:dialog==='Timing'?reviewTiming():((dialog==='Illustrations'&&draw)||(dialog==='Animated elements'&&addElement))?(
         <Popup title={dialog==='Illustrations'?drawLabel:addLabel} close={()=>show('')}>
           <div className="pm-draw-gallery">

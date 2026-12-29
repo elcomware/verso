@@ -42,7 +42,8 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const t=(en:string,frText:string)=>fr?frText:en
   const people = visibleCast(stage)
   const voices = audio && stage.speaker && stage.speaker!=='none' ? sceneVoices(audio,duration) : []
-  const studio = stage.setting==='studio'
+  const illustrated = stage.setting==='illustrated'
+  const studio = stage.setting==='studio'||illustrated
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
     const model=cast(stage,id)
@@ -82,6 +83,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
       <div className="stage3d-pair">
         <Choice label={prefix} items={stageOptions.pipModel} value={model}
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
+          available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>
         {model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
           items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
@@ -124,7 +126,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     </label>
   }
   return <div className="stage3d-controls">
-    <div className="stage3d-pair">{choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>
+    <div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>
     {studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
       <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
         <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>

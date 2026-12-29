@@ -9,7 +9,7 @@ This file is how the integration role and the SS5 development agent keep each ot
 | Last integrated SS5 commit | `bfc4141b` |
 | Main commit with that batch | `7534d7a8` |
 | Merged | `integration/ss5-bfc4141b` through [pull request 1](https://github.com/elcomware/verso/pull/1), with a normal merge commit |
-| In review | Editor speed, branch `claude/project-thread-ppq233` |
+| Since then | Editor speed, [pull request 2](https://github.com/elcomware/verso/pull/2), then removal of the retired galleries |
 | Next batch | `ss5/carousel-3` after `bfc4141b`. Four commits were waiting on 29 December 2026: `743267e`, `d50f789`, `49f2f9e`, `3afe519` |
 
 `ss5/carousel-3` is read only for the integration role. No branch has been deleted.
@@ -54,13 +54,19 @@ Over 40 reopens the JavaScript heap rose from 11.5 to 13.6 MB, and the number of
 
 ### Tests
 
-All 480 frontend tests, the type check and the production build pass. All 187 browser suites that were run pass. The seven retired gallery suites were left out, `feature-gates` and `engine-rehearsal` could not run here as before, and of the four benchmarks only `performance` was repeated. No Go source changed.
+All 480 frontend tests, the type check and the production build pass. All 188 browser suites that were run pass. The seven retired gallery suites were left out, `feature-gates` and `engine-rehearsal` could not run here as before, and of the four benchmarks only `performance` was repeated. No Go source changed.
 
 `drag-preview` and `carousel` now check that editor thumbnails are images.
 
 ### Owner decision
 
-The galleries that SS5 removed from the menus stay retired. The next change removes their unused screens and seven browser suites. Every artwork file stays in the repository.
+The galleries that SS5 removed from the menus stay retired.
+
+- Removed: `Create.tsx`, `IndustryLibrary.tsx`, `SectorResources.tsx`, `EditorialLayouts.tsx`, their style sheets, and the old `Templates` view in `Home.tsx`, which nothing opened any more. About 2,000 lines.
+- Removed suites: gallery-parity, writing-gallery, collection, sector-resources, industry-library and film-starters. `campaigns` keeps its 720 image exports and `editorial` its 672, because both still protect layouts used by saved projects.
+- Kept: every artwork file, and the written content in `packs/editorial`, `sector.ts`, `sectorSequence.ts` and `composition/publications.ts`, although the app no longer reaches it. `FilmStarters.tsx` and `Reel.tsx` stay because the decoder and reel suites use them to make old projects.
+- Plan rules were not touched. Rules for the retired views, such as `collection.editorial`, are still in the catalogue.
+- All 20 related browser suites and the 480 frontend tests pass.
 
 ### Notes for the SS5 agent
 
@@ -135,7 +141,6 @@ At a quarter of the processor speed:
 
 - `MotionView.tsx` (2,399 lines), `CanvasView.tsx` (1,727) and `Workspace.tsx` (1,674) each hold many unrelated responsibilities.
 - The main script is 4.2 MB, 2.0 MB compressed, and loads before Home. The offline shell stores about 25.8 MB.
-- Not reachable from the app: `FilmStarters.tsx`, `FilmStartersData.ts`, `Create.tsx`, `Reel.tsx` and `composition/publications.ts`. `IndustryLibrary`, `SectorResources` and `EditorialLayouts` are still bundled but no longer shown.
 - Articles and Books in New content have no templates, only blank starts and design ideas.
 
 ## Recommendations for the SS5 agent

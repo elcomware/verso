@@ -12,13 +12,7 @@ export * from './src/features/catalog/EditorialData'
 export * from './src/features/rendering/render'
 export * from './src/features/rendering/scene'
 export * from './src/features/projects/model'
-import {createRoot} from 'react-dom/client'
-import {EditorialLayouts} from './src/features/catalog/EditorialLayouts'
-import React from 'react'
-export function mount(){
- const root=createRoot(document.body.appendChild(document.createElement('main')))
- root.render(<EditorialLayouts locale="en" format="portrait" term="" apply={p=>window.chosen=p}/>)
-}`,
+`,
     resolveDir: process.cwd(),
     loader: 'tsx',
   },
@@ -35,15 +29,10 @@ const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWS
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 806 } })
   await page.goto(url + '/#canvas')
-  for (const ext of ['js', 'css'])
-    await page.route(url + '/ed.' + ext, (r) =>
-      r.fulfill({
-        contentType: ext === 'js' ? 'text/javascript' : 'text/css',
-        body: bundle.outputFiles.find((f) => f.path.endsWith(ext)).text,
-      }),
-    )
+  await page.route(url + '/ed.js', (r) =>
+    r.fulfill({ contentType: 'text/javascript', body: bundle.outputFiles.find((f) => f.path.endsWith('.js')).text }),
+  )
   await page.addScriptTag({ url: url + '/ed.js' })
-  await page.addStyleTag({ url: url + '/ed.css' })
   const report = await page.evaluate(async () => {
     const {
       campaigns,
@@ -176,36 +165,6 @@ try {
   })
   console.log(report.total, report.issues)
   await writeFile(out + '/proof.jpg', Buffer.from(report.sheet.split(',')[1], 'base64'))
-  await page.evaluate(() => {
-    document.body.replaceChildren()
-    window.ed.mount()
-  })
-  const set = page.locator('.editorial-set')
-  await set.waitFor()
-  for (const width of [320, 768, 1366]) {
-    await page.setViewportSize({ width, height: 900 })
-    assert.ok(await set.evaluate((s) => s.scrollWidth <= s.clientWidth + 1))
-  }
-  const filter = set.getByRole('combobox', { name: 'Editorial category' })
-  for (const name of [
-    'Case studies',
-    'Data stories',
-    'Checklists',
-    'Events',
-    'Recruitment',
-    'Product demos',
-    'Carousels',
-    'Vertical covers',
-  ]) {
-    await filter.selectOption({ label: name })
-    const cards = set.locator('.editorial-card')
-    assert.equal(await cards.count(), 2)
-    assert.deepEqual(await cards.locator('small').allTextContents(), [name, name])
-  }
-  await filter.selectOption('-1')
-  await set.getByRole('button', { name: 'Dark', exact: true }).click()
-  await set.getByRole('button', { name: /Use Find the horizon/ }).click()
-  assert.equal(await page.evaluate(() => window.chosen.light), false)
   assert.equal(report.total, 672)
   assert.deepEqual(report.issues, [])
 } finally {

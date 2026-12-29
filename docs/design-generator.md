@@ -42,7 +42,7 @@ Preserve existing numeric IDs when adding artwork. Update the editor and Go vali
 Run the following from the root after building the frontend and loopback server. Use disposable test profiles.
 
 ```sh
-bash packaging/checks/acceptance.sh design-ideas design-proof poster-art elements gallery-parity project-library writing-gallery
+bash packaging/checks/acceptance.sh design-ideas design-proof poster-art elements project-library
 STUDIO_BENCH_LAYOUT=laptop bash packaging/checks/acceptance.sh portrait-performance
 ```
 

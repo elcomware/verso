@@ -16,7 +16,7 @@ import (
 // cannot make its manifest available to other projects.
 func reuseOriginal(ctx context.Context, tx *sql.Tx, account, id, slot, metadata string, count int, first []byte) (bool, error) {
 	var from, source string
-	err := tx.QueryRowContext(ctx, `SELECT project,slot FROM source_pieces p WHERE account=? AND metadata=? AND part=0 AND checksum=?
+	err := tx.QueryRowContext(ctx, `SELECT project,slot FROM source_pieces p WHERE account=? AND metadata=? AND part=0 AND checksum=? AND p.slot NOT LIKE 'pending-%'
  AND (SELECT count(*) FROM source_pieces q WHERE q.account=p.account AND q.project=p.project AND q.slot=p.slot)=? LIMIT 1`,
 		account, metadata, first, count).Scan(&from, &source)
 	if err == sql.ErrNoRows {
@@ -33,6 +33,9 @@ func reuseOriginal(ctx context.Context, tx *sql.Tx, account, id, slot, metadata 
 // Source checks the project revision, accounts for storage and publishes a
 // piece as one commit. Failed integrity checks roll back both inserts.
 func (s *Store) Source(ctx context.Context, owner, id, slot string, part int, rev int64, in *projectsync.Piece) (projectsync.Piece, error) {
+	if !projectsync.ValidPart(slot, part, in != nil) {
+		return projectsync.Piece{}, projectsync.ErrInvalidPiece
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return projectsync.Piece{}, projectsync.ErrTransfer
@@ -50,10 +53,39 @@ func (s *Store) Source(ctx context.Context, owner, id, slot string, part int, re
 	if revision != rev {
 		return projectsync.Piece{}, projectsync.ErrChanged
 	}
+	if slot == "mix" {
+		out, err := publishMix(ctx, tx, owner, id, in)
+		if err != nil {
+			return projectsync.Piece{}, err
+		}
+		if tx.Commit() != nil {
+			return projectsync.Piece{}, projectsync.ErrTransfer
+		}
+		return out, nil
+	}
 	args := []any{owner, id, slot}
 	var out projectsync.Piece
 	var raw string
 	err = tx.QueryRowContext(ctx, "SELECT metadata FROM source_pieces WHERE account=? AND project=? AND slot=? AND part=0", args...).Scan(&raw)
+	// A sender can restart a different interrupted upload after observing
+	// its hash. Never remove a newly staged file or an active original.
+	if in != nil && in.ReplacePending != "" {
+		if !projectsync.PendingSlot(slot) || part != 0 || err == sql.ErrNoRows {
+			return projectsync.Piece{}, projectsync.ErrChanged
+		}
+		if err != nil || json.Unmarshal([]byte(raw), &out.Metadata) != nil {
+			return projectsync.Piece{}, projectsync.ErrTransfer
+		}
+		if out.Metadata != in.Metadata {
+			if in.ReplacePending != out.Hash {
+				return projectsync.Piece{}, projectsync.ErrChanged
+			}
+			if _, err = tx.ExecContext(ctx, "DELETE FROM source_pieces WHERE account=? AND project=? AND slot=?", args...); err != nil {
+				return projectsync.Piece{}, projectsync.ErrTransfer
+			}
+			err = sql.ErrNoRows
+		}
+	}
 	switch err {
 	case sql.ErrNoRows:
 		if in == nil {
@@ -62,7 +94,7 @@ func (s *Store) Source(ctx context.Context, owner, id, slot string, part int, re
 		if part != 0 {
 			return projectsync.Piece{}, projectsync.ErrChanged
 		}
-		if !projectsync.AudioSlot(slot) {
+		if !projectsync.AudioSlot(slot) && !projectsync.PendingSlot(slot) {
 			var found bool
 			err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM account_projects p,json_each(CAST(p.document AS TEXT),'$.pages') item WHERE p.account=? AND p.id=? AND json_extract(item.value,'$.timing.source.asset')=?)`, owner, id, strings.TrimPrefix(slot, "video-")).Scan(&found)
 			if err != nil {

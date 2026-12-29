@@ -179,6 +179,70 @@ try {
     return !(await loadTrack('scene-test'))
   })
   assert.ok(removed)
+  const account = await page.evaluate(async () => {
+    const {
+      accountMixState, acknowledgeAccountMix, installAccountMix, readAccountMix, readAccountControls, saveMix,
+      loadTrack, discardTrack, rememberAudio, savedAudio, forgetAudio, shoreline,
+    } = await import('/src/features/video/motionAudio.ts')
+    const { slots } = await import('/src/features/video/audioMix.ts')
+    const { localNamespace } = await import('/src/adapters/platform.ts')
+    const id = 'account-mix-test', scope = localNamespace()
+    const initial = await accountMixState(id)
+    // Identical bytes in different lanes must keep independent filenames
+    // and settings, while referencing the same private library recording.
+    const file = shoreline()
+    const tracks = slots.map((slot, i) => ({
+      slot, file: new File([file], 'Take ' + i + '.wav', { type: file.type }),
+      mix: { gain: i / 12, muted: i % 2 === 0, approved: true, start: i,
+        trimStart: i / 2, trimEnd: i / 3, fadeIn: i / 4, fadeOut: i / 5 },
+    }))
+    const state = () => accountMixState(id)
+    const blocked = async action => {
+      try { await action() } catch { return true }
+      return false
+    }
+    await installAccountMix(id, tracks, 'one', 0, scope)
+    const first = await readAccountMix(id)
+    const exact = first.tracks.length === 12 && first.tracks.every(({ slot, file, mix }, i) =>
+      slot === tracks[i].slot && file.name === tracks[i].file.name &&
+      JSON.stringify(mix) === JSON.stringify(tracks[i].mix))
+    await rememberAudio(await loadTrack(id), 'soundtrack')
+    const [saved] = await savedAudio()
+    const broken = { ...tracks[1], file: new File(['broken'], 'bad.wav') }
+    const invalid = await blocked(() => installAccountMix(id, [tracks[0], broken], 'invalid', first.generation, scope))
+    const unchanged = (await readAccountMix(id)).tracks.length === 12 && (await state()).version === 'one'
+    const wrongWorkspace = await blocked(() => installAccountMix(id, [], 'invalid', first.generation, scope + '-other'))
+    await saveMix(id, { gain: .62, muted: false }, 'effects-4')
+    const edited = await state()
+    const controls = await readAccountControls(id)
+    const validControls = controls.tracks.length === 12 && controls.tracks[11].mix.gain === .62 &&
+      controls.generation === edited.generation && !('file' in controls.tracks[11])
+    const staleInstall = await blocked(() => installAccountMix(id, [], 'invalid', first.generation, scope))
+    const staleAck = await blocked(() => acknowledgeAccountMix(id, 'invalid', first.generation, scope))
+    await acknowledgeAccountMix(id, 'two', first.generation, scope, 'one')
+    const concurrent = await state()
+    const wrongVersion = await blocked(() => acknowledgeAccountMix(id, 'invalid', first.generation, scope, 'one'))
+    await acknowledgeAccountMix(id, 'three', concurrent.generation, scope)
+    const clean = await state()
+    await installAccountMix(id, tracks.slice(-1), 'four', clean.generation, scope)
+    const [remaining] = await savedAudio()
+    await forgetAudio(saved.id)
+    const survivor = (await loadTrack(id, 'effects-4')).file.name
+    await discardTrack(id, 'effects-4')
+    const emptied = await readAccountMix(id)
+    return { initial, exact, validControls, refs: saved.refs, invalid, unchanged, wrongWorkspace, edited, staleInstall, staleAck,
+      concurrent, wrongVersion, clean, remaining: remaining.refs, survivor, emptied }
+  })
+  assert.deepEqual(account, {
+    initial: { version: '', generation: 0, dirty: false, filesChanged: false },
+    exact: true, validControls: true, refs: 12, invalid: true, unchanged: true, wrongWorkspace: true,
+    edited: { version: 'one', generation: 2, dirty: true, filesChanged: false },
+    staleInstall: true, staleAck: true,
+    concurrent: { version: 'two', generation: 2, dirty: true, filesChanged: false },
+    wrongVersion: true, clean: { version: 'three', generation: 3, dirty: false, filesChanged: false },
+    remaining: 1, survivor: 'Take 11.wav',
+    emptied: { version: 'four', generation: 5, dirty: true, filesChanged: true, tracks: [] },
+  })
 } finally {
   await browser?.close()
   await server.close()

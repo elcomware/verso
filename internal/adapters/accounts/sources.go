@@ -25,7 +25,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 	id, slot := path[0], path[2]
 	part, err := strconv.Atoi(path[3])
 	rev, e := strconv.ParseInt(r.Header.Get("If-Match"), 10, 64)
-	if err != nil || e != nil || part < -1 || part >= 800 || rev < 1 || len(r.Header.Values("If-Match")) != 1 {
+	if err != nil || e != nil || !projectsync.ValidPart(slot, part, r.Method == "PUT") || rev < 1 || len(r.Header.Values("If-Match")) != 1 {
 		bad()
 		return
 	}
@@ -35,7 +35,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, projectsync.MaxEnvelope))
 		dec.DisallowUnknownFields()
-		if kind != "application/json" || dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF || !syncservice.CanUpload(in, slot, part) {
+		if kind != "application/json" || dec.Decode(in.Wire(slot)) != nil || dec.Decode(new(any)) != io.EOF || !syncservice.CanUpload(in, slot, part) {
 			bad()
 			return
 		}
@@ -61,6 +61,6 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 	case err != nil:
 		unavailable()
 	default:
-		_ = json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(out.Wire(slot))
 	}
 }

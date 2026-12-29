@@ -70,6 +70,7 @@ import { MotionView } from '../features/video/MotionView'
 import { jpegSource } from '../features/catalog/catalog'
 import { validLayerPhoto } from '../features/media/raster'
 import type { View, Tool, EditorProps } from './types'
+import { useAccountAudio } from '../features/teams/useAccountAudio'
 import { localNamespace, projectSaveMessage } from '../adapters/platform'
 import './titlebar.css'
 import '../features/workspace/displayMode.css'
@@ -265,6 +266,10 @@ function EditorStudio({ access, can }: {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => tell(''), 4200)
   }
+  const audioSync=useAccountAudio(p.id,!!(features.teams && features.video && ready && access.status.signedIn &&
+    access.status.projectSync && can('projects.sync') && can('assets.read') &&
+    rights.enabled('video.audio') && ['canvas','write','motion','publish'].includes(view)),
+    can('assets.write'),lang==='fr',notify)
   useEffect(() => {
     if (!ready || !['canvas','write','motion','publish'].includes(view) || !needsMark(pg)) return
     let active = true
@@ -838,6 +843,7 @@ function EditorStudio({ access, can }: {
   }
   const common: EditorProps = {
     workspaceKey: workspace,
+    audioSync,
     target: editorTarget,
     lastRevision,
     reloadProject: doc => {

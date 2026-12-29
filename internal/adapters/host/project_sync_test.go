@@ -214,6 +214,7 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 		track.FadeIn = .8
 		phone.call("PUT", location, wire(t, track), 409)
 	}
+	checkAudioMix(t, phone, linux, other)
 	v := load(linux)
 	if v.Pages[0].FR.Title != "Édition" {
 		t.Fatal("content missing")
@@ -223,6 +224,10 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if len(list(web, "synced")) != 1 || load(web).Name != v.Name {
 		t.Fatal("web did not resume Linux edit")
 	}
+	if m := decodeSync[projectsync.MixManifest](t, web.call("GET", "project-sources/post/mix/0", "", 200)); !m.Published || len(m.Tracks) != 11 {
+		t.Fatal("a saved project edit lost the active mix")
+	}
+	phone.call("GET", "project-sources/post/mix/0", "", 409)
 	if got := decodeSync[projectsync.Piece](t, web.transfer("GET", path+"1", "", "", 0)); !bytes.Equal(got.Data, last) {
 		t.Fatal("last piece changed")
 	}
@@ -250,6 +255,7 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	phone.call("POST", "project-sync/post", "{}", 403)
 	phone.call("POST", "deliveries", "{}", 403)
 	phone.call("PUT", path+"0", "{}", 403)
+	phone.call("PUT", "project-sources/post/mix/0", "{}", 403)
 	v = load(phone)
 	save(phone, v, "pending")
 	if attempts.Load() != attemptsBefore {
@@ -308,7 +314,7 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 	web.call("GET", "projects/post", "", 404)
 	var remaining int
-	if err := db.QueryRow("SELECT count(*) FROM source_pieces WHERE project='post'").Scan(&remaining); err != nil || remaining != 0 {
+	if err := db.QueryRow("SELECT (SELECT count(*) FROM source_pieces WHERE project='post')+(SELECT count(*) FROM source_mixes WHERE project='post')").Scan(&remaining); err != nil || remaining != 0 {
 		t.Fatal("deleted source retained")
 	}
 	if load(phone).Name != v.Name {
@@ -318,6 +324,9 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	doc.Name = "Private"
 	save(other, doc, "local")
 	consent(other, 1, true, "synced")
+	if m := decodeSync[projectsync.MixManifest](t, other.call("GET", "project-sources/post/mix/0", "", 200)); m.Published || len(m.Tracks) != 0 || m.Tracks == nil {
+		t.Fatal("mix crossed accounts")
+	}
 	if len(list(web, "synced")) != 1 || load(other).Name != doc.Name {
 		t.Fatal("owner identity lost")
 	}
@@ -406,5 +415,113 @@ func TestAlphaServerSettingRetainsGuestAndRejectsOldGeneration(t *testing.T) {
 	d.generation = ""
 	if !strings.Contains(call("GET", "projects", "", 200).Body, "Never upload") {
 		t.Fatal("disconnected guest not restored")
+	}
+}
+
+// Exercise a full handoff through both HTTP boundaries, including the
+// existing individual originals and the editor on a different device.
+func checkAudioMix(t *testing.T, phone, linux, other *testDevice) {
+	t.Helper()
+	const base = "project-sources/post/"
+	const mix = base + "mix/0"
+	inspect := func() projectsync.MixManifest {
+		t.Helper()
+		m := decodeSync[projectsync.MixManifest](t, linux.call("GET", mix, "", 200))
+		if !m.Valid(false) {
+			t.Fatal("invalid account mix")
+		}
+		return m
+	}
+	legacy := inspect()
+	if legacy.Published || len(legacy.Tracks) != 2 {
+		t.Fatal("legacy recordings weren't kept separate")
+	}
+	other.call("GET", mix, "", 404)
+	phone.call("PUT", mix, `{"version":"`+legacy.Version+`","shareAudio":true}`, 400)
+	phone.call("PUT", mix, wire(t, legacy), 400)
+
+	makeTrack := func(i int, data []byte) projectsync.Piece {
+		h := sha256.New()
+		for lenLeft := data; len(lenLeft) > 0; {
+			chunk := min(len(lenLeft), projectsync.Chunk)
+			sum := sha256.Sum256(lenLeft[:chunk])
+			h.Write(sum[:])
+			lenLeft = lenLeft[chunk:]
+		}
+		return projectsync.Piece{Metadata: projectsync.Metadata{
+			Name: fmt.Sprintf("Scène %d.wav", i), Hash: hex.EncodeToString(h.Sum(nil)), Size: len(data), MIME: "audio/wav", Gain: float64(i) / 12, Muted: i%2 == 1,
+			AudioMix: projectsync.AudioMix{Approved: true, Start: float64(i), TrimStart: float64(i) * .05, TrimEnd: float64(i) * .03, FadeIn: float64(i) * .02, FadeOut: float64(i) * .04},
+		}, ShareAudio: true, Data: data[:min(len(data), projectsync.Chunk)]}
+	}
+	slots := []string{"audio", "voice", "effects", "audio-2", "voice-2", "effects-2", "audio-3", "voice-3", "effects-3", "audio-4", "voice-4", "effects-4"}
+	request := projectsync.MixManifest{Version: legacy.Version, ShareAudio: true}
+	for i, slot := range slots {
+		p := makeTrack(i, []byte{byte(i), 0, 1, 2})
+		path := base + "pending-" + slot + "/"
+		request.Tracks = append(request.Tracks, projectsync.MixTrack{Slot: slot, Metadata: p.Metadata})
+		if i == 0 {
+			old := makeTrack(9, []byte("unfinished batch"))
+			phone.call("PUT", path+"0", wire(t, old), 200)
+			phone.call("PUT", path+"0", wire(t, p), 409)
+			p.ReplacePending = strings.Repeat("0", 64)
+			phone.call("PUT", path+"0", wire(t, p), 409)
+			p.ReplacePending = old.Hash
+		}
+		if i == 11 {
+			phone.call("PUT", mix, wire(t, request), 409)
+			if inspect().Version != legacy.Version {
+				t.Fatal("missing last track replaced working tracks")
+			}
+		}
+		phone.call("PUT", path+"0", wire(t, p), 200)
+		if got := decodeSync[projectsync.Piece](t, phone.call("GET", path+"-1", "", 200)); got.Next != 1 || got.Metadata != p.Metadata {
+			t.Fatal("pending upload cursor")
+		}
+		linux.call("GET", path+"0", "", 400)
+	}
+	if inspect().Version != legacy.Version {
+		t.Fatal("staged mix was exposed")
+	}
+	invalid := request
+	invalid.Tracks = append(invalid.Tracks, invalid.Tracks[0])
+	phone.call("PUT", mix, wire(t, invalid), 400)
+	invalid.Tracks = []projectsync.MixTrack{request.Tracks[0], request.Tracks[0]}
+	phone.call("PUT", mix, wire(t, invalid), 400)
+	phone.call("PUT", mix, wire(t, request), 200)
+	phone.call("PUT", mix, wire(t, request), 200) // retry a lost acknowledgement
+	got := inspect()
+	if !got.Published || len(got.Tracks) != 12 {
+		t.Fatal("whole mix wasn't published")
+	}
+	for i, track := range got.Tracks {
+		p := decodeSync[projectsync.Piece](t, linux.call("GET", base+track.Slot+"/0", "", 200))
+		if track != request.Tracks[i] || p.Metadata != track.Metadata || p.ShareAudio || !bytes.Equal(p.Data, []byte{byte(i), 0, 1, 2}) {
+			t.Fatalf("track %s changed", track.Slot)
+		}
+	}
+
+	// Change the mix, drop the last track, replace music and verify that
+	// interrupted uploads and stale commits keep the previous mix intact.
+	data := bytes.Repeat([]byte{77}, projectsync.Chunk+10)
+	updated := makeTrack(8, data)
+	phone.call("PUT", base+"pending-audio/0", wire(t, updated), 200)
+	changes := projectsync.MixManifest{Version: got.Version, Tracks: got.Tracks[:11], ShareAudio: true}
+	changes.Tracks[0].Metadata = updated.Metadata
+	changes.Tracks[1].Muted = false
+	changes.Tracks[2].Name = "New effects.wav"
+	changes.Tracks[2].Gain = .27
+	changes.Tracks[6].Start = 4.25
+	phone.call("PUT", mix, wire(t, changes), 409)
+	if inspect().Version != got.Version {
+		t.Fatal("partial upload changed published mix")
+	}
+	updated.Data = data[projectsync.Chunk:]
+	phone.call("PUT", base+"pending-audio/1", wire(t, updated), 200)
+	phone.call("PUT", mix, wire(t, changes), 200)
+	linux.call("GET", base+"effects-4/-1", "", 404)
+	linux.call("PUT", mix, wire(t, request), 409)
+	check := inspect()
+	if check.Version == got.Version || check.Version != projectsync.NewMix(changes.Tracks, true).Version {
+		t.Fatal("stale edit overwrote the new mix")
 	}
 }

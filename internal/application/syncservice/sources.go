@@ -10,11 +10,14 @@ import (
 // Keep legacy soundtrack clients working. They cannot attest to usage
 // rights, so restored pre-mixer tracks always require approval before export.
 func CanUpload(p projectsync.Piece, slot string, index int) bool {
+	if slot == "mix" {
+		return index == 0 && p.Manifest.Valid(true)
+	}
 	return p.Fits(slot, index) && p.ShareAudio == (p.AudioMix != (projectsync.AudioMix{}))
 }
 
 func (s *Service) Source(ctx context.Context, id, slot string, index int, p *projectsync.Piece) (projectsync.Piece, error) {
-	if !project.ValidID(id) || !projectsync.ValidSlot(slot) || index < -1 || index >= 800 || p != nil && !CanUpload(*p, slot, index) {
+	if !project.ValidID(id) || !projectsync.ValidPart(slot, index, p != nil) || p != nil && !CanUpload(*p, slot, index) {
 		return projectsync.Piece{}, project.ErrInvalid
 	}
 	remote, ok := s.Remote.(projectsync.Sources)

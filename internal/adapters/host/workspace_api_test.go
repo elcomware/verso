@@ -112,6 +112,22 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			if got := decodeSync[projectsync.Piece](t, call(owner, "GET", audio+"0", "", 200)); !bytes.Equal(got.Data, data) {
 				t.Fatal("asset")
 			}
+			legacy := decodeSync[projectsync.MixManifest](t, call(owner, "GET", one+"/assets/mix/0", "", 200))
+			if legacy.Published || len(legacy.Tracks) != 1 || legacy.Tracks[0].Approved {
+				t.Fatal("assumed recording rights")
+			}
+			legacy.ShareAudio = true
+			call(owner, "PUT", one+"/assets/mix/0", wire(t, legacy), 400)
+			legacy.Tracks = []projectsync.MixTrack{}
+			empty := decodeSync[projectsync.MixManifest](t, call(owner, "PUT", one+"/assets/mix/0", wire(t, legacy), 200))
+			if !empty.Published || len(empty.Tracks) != 0 || empty.Tracks == nil {
+				t.Fatal("empty mix lost publication marker")
+			}
+			call(owner, "GET", audio+"0", "", 404)
+			call(owner, "PUT", audio+"0", wire(t, piece), 200)
+			if m := decodeSync[projectsync.MixManifest](t, call(owner, "GET", one+"/assets/mix/0", "", 200)); m.Published || len(m.Tracks) != 1 {
+				t.Fatal("individual upload was mistaken for a published mix")
+			}
 			var b bytes.Buffer
 			if err = png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 8, 8))); err != nil {
 				t.Fatal(err)
@@ -133,7 +149,7 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			call(owner, "GET", jobs+"/onlyhere/media", "", 200)
 			call(owner, "GET", path+"/billing", "", 404)
 			call(owner, "POST", path+"/account/logout", "{}", 404)
-			for _, p := range []string{projects, one, one + "/revisions/1", audio + "0", jobs, jobs + "/onlyhere/media"} {
+			for _, p := range []string{projects, one, one + "/revisions/1", audio + "0", one + "/assets/mix/0", jobs, jobs + "/onlyhere/media"} {
 				call(other, "GET", p, "", 403)
 			}
 			call(other, "DELETE", jobs+"/onlyhere", "", 403)
@@ -208,10 +224,10 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			if len(member.Actions) != 3 || !member.Allows("jobs.read") || !member.Allows("jobs.comment") || !member.Allows("reviews.read") {
 				t.Fatal(member)
 			}
-			for _, p := range []string{projects, one, one + "/revisions", audio + "0"} {
+			for _, p := range []string{projects, one, one + "/revisions", audio + "0", one + "/assets/mix/0"} {
 				call(owner, "GET", p, "", 403)
 			}
-			for _, p := range []string{"projects", "kits", "media/sources", "project-sync/post", "project-sources/post/audio/0"} {
+			for _, p := range []string{"projects", "kits", "media/sources", "project-sync/post", "project-sources/post/audio/0", "project-sources/post/mix/0"} {
 				owner.call("GET", p, "", 403)
 			}
 			owner.call("GET", "channels", "", 200)

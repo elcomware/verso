@@ -16,6 +16,7 @@ export type EditorProps = {
   queueAvailable?: boolean
   inVideo?: boolean
   sourcesChanged?: () => void
+  audioSync?: {busy:boolean;progress:string;revision:number;edited:()=>void}
   motion?: () => void
   canvas: () => void
   p: Project

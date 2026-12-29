@@ -32,7 +32,7 @@ export async function fileRef(file:File, scope:string):Promise<TrackFile> {
 }
 
 // Count references atomically. A saved recording survives removal from the project.
-export function linkFile(store:IDBObjectStore,key:string,scope:string,next?:TrackFile,file?:File,duration=0,restore=false) {
+export function linkFile(store:IDBObjectStore,key:string,scope:string,next?:TrackFile,file?:File,duration=0,restore=false,linked?:()=>void) {
   const previous=store.get(key)
   previous.onsuccess=()=>{
     const prior=previous.result as TrackFile|undefined
@@ -57,7 +57,9 @@ export function linkFile(store:IDBObjectStore,key:string,scope:string,next?:Trac
         }
       }
     }
-    if(next)store[restore?'add':'put'](next,key)
-    else store.delete(key)
+    const write=next ? store[restore?'add':'put'](next,key) : store.delete(key)
+    // The asset reads above enqueue their reference-count writes before this
+    // callback. A batch can now safely link a second copy of the same asset.
+    if(linked)write.onsuccess=linked
   }
 }

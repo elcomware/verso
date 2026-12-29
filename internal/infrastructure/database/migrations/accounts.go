@@ -272,6 +272,14 @@ func SQLiteMemberships(db *sql.DB) error {
 }
 
 const sourceSchema = `
+ CREATE TABLE IF NOT EXISTS source_mixes(
+ account TEXT NOT NULL,project TEXT NOT NULL,version TEXT NOT NULL,
+ PRIMARY KEY(account,project),
+ FOREIGN KEY(account,project) REFERENCES account_projects(account,id) ON DELETE CASCADE);
+ CREATE TRIGGER IF NOT EXISTS delete_project_mix AFTER UPDATE OF document ON account_projects
+ WHEN NEW.document IS NULL BEGIN
+ DELETE FROM source_mixes WHERE account=NEW.account AND project=NEW.id;
+ END;
  CREATE TABLE IF NOT EXISTS source_pieces(
  account TEXT NOT NULL,project TEXT NOT NULL,slot TEXT NOT NULL,part INTEGER NOT NULL,
  metadata TEXT NOT NULL,checksum BLOB NOT NULL,payload BLOB NOT NULL,

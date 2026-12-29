@@ -251,7 +251,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       )
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
-  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision)
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
   const fr = p.locale === 'fr'
   const narrow = useNarrowTools(true)
@@ -707,7 +707,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const animateLayers = () => { show(''); open('Animate') }
   const design = () => { play(false); x.canvas() }
   const audioStatus = busy
-    ? fr ? 'Chargement…' : 'Loading track…'
+    ? x.audioSync?.progress || (fr ? 'Chargement…' : 'Loading track…')
     : failure
       ? fr ? 'Vérifiez le stockage audio' : 'Check audio storage'
       : sound
@@ -1404,8 +1404,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       ? 'Je possède cet enregistrement ou je suis autorisé à l’utiliser.'
                       : 'I own this recording or have permission to use it.'}
                   </label>)}
-                <small>{fr?'Les pistes sont conservées sur cet appareil. La sauvegarde portable inclut les originaux.':
-                  'Tracks are saved on this device. Portable backups include the original recordings.'}</small>
+                <small>{x.signedIn&&x.projectSync?
+                  (fr?'Pour ouvrir ce mixage sur un autre appareil, choisissez Synchroniser le projet → Fichiers vidéo et audio → Envoyer tout l’audio.':
+                    'To open this mix on another device, choose Sync project → Video and audio files → Upload all audio.'):
+                  (fr?'Les pistes sont conservées sur cet appareil. La sauvegarde portable inclut les originaux.':
+                    'Tracks are saved on this device. Portable backups include the original recordings.')}</small>
               </InspectorFold>
               {sound && <>
                 <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"

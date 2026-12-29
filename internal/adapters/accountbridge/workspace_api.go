@@ -108,9 +108,9 @@ func workspaceOperation(method string, parts []string) string {
 				return "project-sync/" + id + "/versions/" + parts[3]
 			}
 		}
-		if len(parts) == 5 && parts[2] == "assets" && projectsync.ValidSlot(parts[3]) {
+		if len(parts) == 5 && parts[2] == "assets" && (get || method == "PUT") {
 			n, err := strconv.Atoi(parts[4])
-			if err == nil && strconv.Itoa(n) == parts[4] && (get && n >= -1 || method == "PUT" && n >= 0) {
+			if err == nil && strconv.Itoa(n) == parts[4] && projectsync.ValidPart(parts[3], n, method == "PUT") {
 				return "project-sources/" + id + "/" + parts[3] + "/" + parts[4]
 			}
 		}

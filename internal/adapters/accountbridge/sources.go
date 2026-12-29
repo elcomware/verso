@@ -18,14 +18,14 @@ func (c projectClient) Source(ctx context.Context, id, slot string, index int, r
 	if !c.enabled.Load() || !c.session.valid() {
 		return out, projectsync.ErrAccess
 	}
-	if !project.ValidID(id) || !projectsync.ValidSlot(slot) {
+	if !project.ValidID(id) || !projectsync.ValidPart(slot, index, in != nil) {
 		return out, projectsync.ErrTransfer
 	}
 	path := c.origin + "/v1/projects/" + id + "/sources/" + slot + "/" + strconv.Itoa(index)
 	var body io.Reader
 	method := "GET"
 	if in != nil {
-		b, err := json.Marshal(in)
+		b, err := json.Marshal(in.Wire(slot))
 		if err != nil {
 			return out, err
 		}
@@ -63,10 +63,16 @@ func (c projectClient) Source(ctx context.Context, id, slot string, index int, r
 		return out, projectsync.ErrTransfer
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, projectsync.MaxEnvelope+1))
-	if err != nil || len(raw) > projectsync.MaxEnvelope || json.Unmarshal(raw, &out) != nil || !c.Expiry.After(time.Now()) || !out.Valid(slot) || out.Next < 0 || out.Next > out.Count() {
+	if err != nil || len(raw) > projectsync.MaxEnvelope || json.Unmarshal(raw, out.Wire(slot)) != nil || !c.Expiry.After(time.Now()) {
 		return projectsync.Piece{}, unavailable
 	}
-	if index >= 0 && in == nil && !out.Fits(slot, index) {
+	if slot == "mix" {
+		if !out.Manifest.Valid(false) {
+			return projectsync.Piece{}, unavailable
+		}
+		return out, nil
+	}
+	if !out.Valid(slot) || out.Next < 0 || out.Next > out.Count() || out.ShareAudio || out.ReplacePending != "" || index >= 0 && in == nil && !out.Fits(slot, index) {
 		return projectsync.Piece{}, unavailable
 	}
 	return out, nil

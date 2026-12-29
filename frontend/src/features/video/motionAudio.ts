@@ -119,8 +119,9 @@ function writeTrack(project: string, file: File, slot: Slot, restore?: StoredMix
       const write = restore ? 'add' : 'put'
       linkFile(store,'file:'+key,scope,ref,file,buffer.duration,!!restore)
       store[write](controls, 'controls:' + key)
+      markEdited(store, project, scope)
     })
-    return { sound: { file, buffer, ...controls }, undo: () => removeTrack(key,scope) }
+    return { sound: { file, buffer, ...controls }, undo: () => removeTrack(project,slot,scope) }
   })
 }
 export async function importTrack(project: string, file: File, slot: Slot = 'soundtrack', start = 0) {
@@ -134,38 +135,43 @@ export async function restoreTrack(
 ) {
   return (await writeTrack(project, file, slot, controls)).undo
 }
+type Entry = { ref?: TrackFile; controls?: StoredMix; duration?: number }
+function trackEntry(store:IDBObjectStore, key:string, scope:string) {
+  const result: Entry = {}
+  const asset = store.get('file:' + key)
+  asset.onsuccess = () => {
+    const ref = asset.result as TrackFile | undefined
+    result.ref = ref
+    if (ref?.asset && ref.asset.startsWith(prefix(scope))) {
+      const source = store.get(ref.asset)
+      source.onsuccess = () => {
+        ref.blob = source.result?.blob
+        result.duration = source.result?.duration
+      }
+    }
+  }
+  const prefs = store.get('controls:' + key)
+  prefs.onsuccess = () => { result.controls = prefs.result }
+  return result
+}
+async function trackFile({ref,controls}:Entry) {
+  const file = ref?.builtin ? await studioFile(ref.builtin) :
+    ref?.blob ? new File([ref.blob],ref.name,{type:ref.blob.type}) : undefined
+  if (!file || !controls) throw Error('Soundtrack is incomplete. Re-import or remove it before exporting.')
+  return {file, controls}
+}
 export function loadTrack(project: string, slot: Slot = 'soundtrack'): Promise<Soundtrack | undefined> {
   const key = trackKey(project, slot), scope = localNamespace()
   return ordered(key, async () => {
-    type Entry = { ref?: TrackFile; controls?: StoredMix }
-    const entry = await transaction<Entry>('readonly', (store, out) => {
-      const result: Entry = {}
-      const asset = store.get('file:' + key)
-      asset.onsuccess = () => {
-        const ref=asset.result as TrackFile|undefined
-        result.ref=ref
-        if(ref?.asset && ref.asset.startsWith(prefix(scope))){
-          const source=store.get(ref.asset)
-          source.onsuccess=()=>{ ref.blob=source.result?.blob }
-        }
-      }
-      const prefs = store.get('controls:' + key)
-      prefs.onsuccess = () => {
-        result.controls = prefs.result
-      }
-      out(result)
-    })
+    const entry = await transaction<Entry>('readonly', (store, out) => out(trackEntry(store,key,scope)))
     if (!entry.ref && !entry.controls) return
-    const { ref, controls } = entry
-    const file=ref?.builtin ? await studioFile(ref.builtin) :
-      ref?.blob ? new File([ref.blob],ref.name,{type:ref.blob.type}) : undefined
-    if (!file || !controls) throw Error('Soundtrack is incomplete. Re-import or remove it before exporting.')
+    const {file,controls} = await trackFile(entry)
     const buffer = await decodeTrack(file)
     return { file, buffer, ...readMix(controls, buffer.duration) }
   })
 }
 export function saveMix(project: string, controls: StoredMix, slot: Slot = 'soundtrack') {
-  const key = trackKey(project, slot)
+  const scope = localNamespace(), key = trackKey(project, slot, scope)
   return ordered(key, () =>
     transaction<void>('readwrite', (store) => {
       const asset = store.getKey('file:' + key)
@@ -177,28 +183,173 @@ export function saveMix(project: string, controls: StoredMix, slot: Slot = 'soun
         }
         // Preserve authorisation and timing on legacy gain-only updates.
         store.put({ ...previous.result, ...controls }, 'controls:' + key)
+        markEdited(store, project, scope, false)
       }
     }),
   )
 }
 export function discardTrack(project: string, slot: Slot = 'soundtrack') {
-  return removeTrack(trackKey(project, slot))
+  return removeTrack(project, slot)
 }
-function removeTrack(key: string,scope=localNamespace()) {
+function removeTrack(project:string, slot:Slot, scope=localNamespace()) {
+  const key = trackKey(project,slot,scope)
   return ordered(key, () =>
     transaction<void>('readwrite', (store) => {
       linkFile(store,'file:'+key,scope)
       store.delete('controls:' + key)
+      markEdited(store, project, scope)
     }),
   )
 }
-export function requireApproval(track: Soundtrack, slot: Slot, fr = false) {
+export function requireApproval(track: Pick<Mix, 'approved'>, slot: Slot, fr = false) {
   if (track.approved) return
   throw Error(
     fr
       ? 'Confirmez vos droits dans Audio → ' + slotLabel(slot, true) + ' avant l’export.'
       : 'Confirm permission in Audio → ' + slotLabel(slot, false) + ' before exporting.',
   )
+}
+
+// The editor and the account can change the audio independently of the
+// document revision. Keep the last confirmed version and a local generation
+// beside the recordings, including when the user removes the last track.
+type MixState = { version:string; generation:number; dirty:boolean; filesChanged:boolean }
+export type AccountTrack = { slot:Slot; file:File; mix:Mix }
+const mixKey = (project:string,scope:string) => 'account-mix:' + trackKey(project,'soundtrack',scope)
+function markEdited(store:IDBObjectStore, project:string, scope:string, filesChanged=true) {
+  const key = mixKey(project,scope), current = store.get(key)
+  current.onsuccess = () => {
+    const state = current.result as MixState | undefined
+    store.put({
+      version:state?.version ?? '', generation:(state?.generation ?? 0)+1, dirty:true,
+      filesChanged:filesChanged || !state || state.filesChanged,
+    }, key)
+  }
+}
+function checkWorkspace(scope:string) {
+  if (scope !== localNamespace()) throw Error('Workspace changed. Reopen your project.')
+}
+async function waitForEdits(project:string,scope:string) {
+  await Promise.allSettled(slots.map(slot=>pending.get(trackKey(project,slot,scope))))
+  checkWorkspace(scope)
+}
+
+// Read every lane and the revision in a single transaction. No media blobs
+// are read when checking whether an automatic restore is safe on open.
+async function accountSnapshot(project:string, scope:string, mode:'state'|'files'|'controls') {
+  await waitForEdits(project,scope)
+  let state: MixState | undefined
+  const entries = new Map<Slot,Entry>()
+  let present = false, incomplete = false
+  await transaction<void>('readonly',store=>{
+    const current = store.get(mixKey(project,scope))
+    current.onsuccess = () => {
+      state = current.result
+      if (mode==='state' && state) return
+      for (const slot of slots) {
+        const key = trackKey(project,slot,scope)
+        if (mode==='files') entries.set(slot,trackEntry(store,key,scope))
+        else if (mode==='controls') {
+          const file = store.getKey('file:'+key)
+          const controls = store.get('controls:'+key)
+          controls.onsuccess = () => {
+            if ((file.result !== undefined) !== (controls.result !== undefined)) incomplete = true
+            if (controls.result) entries.set(slot,{controls:controls.result})
+          }
+        } else for (const field of ['file:', 'controls:']) {
+          const record = store.getKey(field+key)
+          record.onsuccess = () => { if (record.result !== undefined) present = true }
+        }
+      }
+    }
+  })
+  checkWorkspace(scope)
+  if (incomplete) throw Error('Audio is incomplete. Re-import or remove the missing recording.')
+  for (const [slot,entry] of entries) {
+    if (!entry.ref && !entry.controls) entries.delete(slot)
+  }
+  // A project created before mix sync may already contain private recordings.
+  const dirty = present || entries.size>0
+  return {entries,state:state ?? {version:'',generation:0,dirty,filesChanged:dirty}}
+}
+export async function accountMixState(project:string):Promise<MixState> {
+  return (await accountSnapshot(project,localNamespace(),'state')).state
+}
+export async function readAccountControls(project:string) {
+  const {entries,state} = await accountSnapshot(project,localNamespace(),'controls')
+  const tracks = Array.from(entries,([slot,entry])=>({slot,mix:readMix(entry.controls!,600)}))
+  return {...state,tracks}
+}
+export async function readAccountMix(project:string) {
+  const scope = localNamespace()
+  const {entries,state} = await accountSnapshot(project,scope,'files')
+  const tracks: AccountTrack[] = []
+  for (const [slot,entry] of entries) {
+    const {file,controls} = await trackFile(entry)
+    const duration = entry.duration ?? (await decodeTrack(file)).duration
+    tracks.push({slot,file,mix:readMix(controls,duration)})
+  }
+  checkWorkspace(scope)
+  return {...state,tracks}
+}
+
+// Finish in one compare-and-swap transaction. A concurrent edit, including
+// in another window, prevents the downloaded mix from replacing this copy.
+async function commitAccountMix(project:string, version:string, expectedGeneration:number, scope:string,
+  install?:(store:IDBObjectStore)=>void, expectedVersion?:string) {
+  await waitForEdits(project,scope)
+  const saved = await transaction<boolean>('readwrite',(store,out)=>{
+    const key = mixKey(project,scope), current = store.get(key)
+    current.onsuccess = () => {
+      const state = current.result as MixState | undefined
+      if (scope !== localNamespace() || (expectedVersion !== undefined && (state?.version ?? '') !== expectedVersion)) {
+        out(false)
+        return
+      }
+      if ((state?.generation ?? 0) !== expectedGeneration) {
+        // A slider may have moved again while its previous value was in
+        // flight. Keep the pending edit and advance only its remote baseline.
+        if (!install && expectedVersion !== undefined && state?.dirty) {
+          store.put({...state,version},key)
+          out(true)
+        } else out(false)
+        return
+      }
+      install?.(store)
+      store.put({version, generation:expectedGeneration+1, dirty:false, filesChanged:false},key)
+      out(true)
+    }
+  })
+  checkWorkspace(scope)
+  if (!saved) throw Error('Audio changed on this device during transfer. Review your tracks and retry.')
+}
+export function acknowledgeAccountMix(project:string, version:string, expectedGeneration:number, scope:string,
+  expectedVersion?:string) {
+  return commitAccountMix(project,version,expectedGeneration,scope,undefined,expectedVersion)
+}
+export async function installAccountMix(project:string, tracks:AccountTrack[], version:string,
+  expectedGeneration:number, scope:string) {
+  checkWorkspace(scope)
+  // Validate before opening the write transaction and retain no decoded
+  // buffers. An incomplete or unreadable download cannot clear local tracks.
+  const prepared = new Map<Slot,{file:File;ref:TrackFile;duration:number;mix:Mix}>()
+  for (const {slot,file,mix} of tracks) {
+    if (!slots.includes(slot) || prepared.has(slot)) throw Error('Invalid audio track list.')
+    const duration = (await decodeTrack(file)).duration
+    prepared.set(slot,{file,ref:await fileRef(file,scope),duration,mix:readMix(mix,duration)})
+    checkWorkspace(scope)
+  }
+  return commitAccountMix(project,version,expectedGeneration,scope,store=>{
+    let index = 0
+    function next() {
+      if (index >= slots.length) return
+      const slot = slots[index++], key = trackKey(project,slot,scope), entry = prepared.get(slot)
+      if (entry) store.put(entry.mix,'controls:'+key)
+      else store.delete('controls:'+key)
+      linkFile(store,'file:'+key,scope,entry?.ref,entry?.file,entry?.duration,false,next)
+    }
+    next()
+  })
 }
 
 // Fixed seeded, non-musical sea noise. Both preview and output decode the
@@ -464,11 +615,12 @@ export async function attachMoonAudio(project:string) {
   }))
   if(scope!==localNamespace())throw Error('Workspace changed.')
   await transaction<void>('readwrite',store=>{
+    markEdited(store, project, scope)
     for (const {slot,ref,mix} of tracks) {
       const key=trackKey(project,slot,scope)
       store.add(ref,'file:'+key)
       store.add(mix,'controls:'+key)
     }
   })
-  return ()=>Promise.all(primarySlots.map(slot=>removeTrack(trackKey(project,slot,scope),scope)))
+  return ()=>Promise.all(primarySlots.map(slot=>removeTrack(project,slot,scope)))
 }

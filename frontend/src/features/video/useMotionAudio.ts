@@ -18,9 +18,11 @@ export function useMotionAudio(
   notify: (text: string) => void,
   pages: Page[],
   reload: number,
+  sync?: import('../../app/types').EditorProps['audioSync'],
 ) {
   const [tracks, setTracks] = useState<Partial<Record<Slot, Soundtrack>>>({})
   const [slot, selectSlot] = useState<Slot>('soundtrack')
+  const selectedProject=useRef(project)
   const sound = tracks[slot]
   const [busy, wait] = useState(true)
   const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
@@ -73,14 +75,18 @@ export function useMotionAudio(
   }
   useEffect(() => {
     const version = ++revision.current
-    selectSlot('soundtrack')
+    if(selectedProject.current!==project){
+      selectedProject.current=project
+      selectSlot('soundtrack')
+    }
     setTracks({})
     problem({})
     wait(true)
+    if(sync?.busy)return
     async function load() {
       const present = await storedSlots(project)
       if (version !== revision.current) return
-      if (present.length) selectSlot(present[0])
+      if (present.length) selectSlot(selected=>present.includes(selected)?selected:present[0])
       // Decode at most two files at once, even with every lane populated.
       for (let i = 0; i < present.length; i += 2) {
         if (version !== revision.current) return
@@ -106,7 +112,7 @@ export function useMotionAudio(
       void context.current?.close().catch(() => {})
       context.current = null
     }
-  }, [project, reload])
+  }, [project, reload, sync?.revision, sync?.busy])
   async function choose(file?: File, target: Slot = slot, start = 0) {
     if (busy) return false
     const version = ++revision.current
@@ -147,7 +153,10 @@ export function useMotionAudio(
     set({ ...track, ...controls })
     void saveMix(project, controls, target)
       .then(() => {
-        if (latest()) problem(prev => ({ ...prev, [target]: '' }))
+        if (latest()) {
+          problem(prev => ({ ...prev, [target]: '' }))
+          sync?.edited()
+        }
       })
       .catch(async (e) => {
         if (!latest()) return

@@ -200,9 +200,15 @@ Change **Start at playhead** before adding or edit **Start at** afterwards.
 Use the bin beside a track in the Audio inspector and confirm **Remove
 track**. This removes that recording from the current project, including
 when it came with a template. The original Moon recordings and files
-saved to **My audio** stay available. To move all tracks to another device,
-use a portable backup. The existing account source transfer supports only
-the primary music and voiceover tracks.
+saved to **My audio** stay available.
+
+To transfer all 12 tracks, enable project sync, then choose **Sync project
+→ Video and audio files → Upload all audio**. Review the list and confirm.
+Open the synced project on the second device in the same account and
+workspace. The editor restores the recordings and their independent mix
+settings together. Use **Upload all audio** again after changing the list
+of recordings. A portable backup also works without an account server.
+See [account transfers](accounts.md#video-and-audio-originals).
 
 The private preview bundles the two original, edited recordings from the
 Moon production. The instrumental already dips during spoken passages.

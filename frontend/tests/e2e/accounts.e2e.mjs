@@ -290,8 +290,10 @@ async function testProjectHandoff(desktop, phone) {
       'anoisesrc=amplitude=0.12:duration=4:seed=97:sample_rate=48000', voice,
     ])
     await route(phone, 'motion')
+    // A clip now fills an empty scene. Add the lead-in deliberately.
+    await button(phone.locator('.pm-timeline'), 'New scene').click()
     await phone.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
-    await phone.locator('.pm-clip').nth(1).waitFor({ state: 'attached' })
+    await phone.locator('.pm-clip').nth(1).filter({ hasText: '4 s' }).waitFor({ state: 'attached' })
     await button(phone, 'Audio settings').click()
     for (const [i, file] of [audio, voice].entries()) {
       await addAudio(phone, i ? 'Voiceover' : 'Music')
@@ -319,8 +321,7 @@ async function testProjectHandoff(desktop, phone) {
         await action.click()
         await button(panel, 'Confirm upload').click()
       }
-      await panel.locator('.source-tools span,[role=alert]').last().waitFor()
-      await page.waitForFunction(() => !document.querySelector('.source-tools button:disabled'))
+      await panel.getByText(new RegExp(direction + ' complete')).or(panel.getByRole('alert')).first().waitFor()
       assert.equal(await panel.getByRole('alert').count(), 0, await panel.innerText())
       assert.match(await panel.innerText(), new RegExp(direction + ' complete'))
     }
@@ -390,7 +391,7 @@ async function testProjectHandoff(desktop, phone) {
   assert.equal(recipient.name, name)
   await desktop.getByText(name, { exact: true }).first().click()
   await desktop.locator('.pe-board').waitFor()
-  assert.match(await desktop.locator('.platform-trigger').innerText(), /TikTok/)
+  assert.match(await desktop.locator('.platform-trigger').getAttribute('aria-label'), /TikTok/)
   if (media) {
     await route(desktop, 'motion')
     await desktop.locator('.pm-clip').nth(1).waitFor()
@@ -424,7 +425,8 @@ async function testProjectHandoff(desktop, phone) {
     console.log(
       'Interrupted download resumed after reload with fresh metadata and no repeated first piece.',
     )
-    await desktop.locator('.pm-sound').filter({ hasText: 'Verso.wav' }).nth(1).waitFor({ state: 'attached' })
+    for (const name of ['sample.wav', 'voice.wav'])
+      await desktop.locator('.pm-sound').filter({ hasText: name }).waitFor({ state: 'attached' })
     await button(desktop, 'Audio settings').click()
     for (const [i, slot] of ['Music', 'Voiceover'].entries()) {
       await editAudio(desktop, slot)
@@ -525,6 +527,190 @@ async function testProjectHandoff(desktop, phone) {
   await plan(desktop)
   await plan(phone)
   console.log('Consent cancellation, opt-in, mobile to desktop edits and return sync passed.')
+}
+
+// Use two distinct clients, accounts on loopback, and short deterministic
+// non-musical recordings. No project or IndexedDB data is injected.
+async function testAccountMix(desktop, phone) {
+  const title = 'A dozen takes · Lomé'
+  async function review(page, panel) {
+    const confirm = button(panel, 'Confirm upload')
+    await confirm.or(panel.getByRole('alert')).first().waitFor()
+    assert.ok(await confirm.isVisible(), await panel.innerText())
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Audio review must fit the screen')
+    if (process.env.STUDIO_RESULTS) {
+      await mkdir(process.env.STUDIO_RESULTS, { recursive: true })
+      await page.screenshot({ path: join(process.env.STUDIO_RESULTS, 'audio-review-' + page.viewportSize().width + '.png') })
+    }
+  }
+  const mixer = page => page.locator('.pm-mixer')
+  const lane = (page, slot) => page.locator('.pm-sound[data-slot="' + slot + '"]')
+  const permission = page => mixer(page).getByRole('checkbox', { name: /I own this recording/ })
+  const level = (page, key) => mixer(page).getByLabel(key, { exact: true })
+  const sections = page => openVideoGroups(page, 'Audio source', 'Volume & playback', 'Track timing')
+  const consent = async page => {
+    await button(page, 'Project options').click()
+    await button(page, 'Sync project').click()
+    return page.getByRole('region', { name: 'Project storage' })
+  }
+  const sources = async page => {
+    const panel = await consent(page)
+    const tools = panel.locator('.source-tools')
+    if (!await tools.evaluate(el => el.open)) await tools.locator('summary').click()
+    return panel
+  }
+  const openCopy = async page => {
+    await Promise.all([page.waitForEvent('load'), button(page, 'Sync now').click()])
+    await page.getByText(title, { exact: true }).first().click()
+    await page.locator('.pm-timeline').waitFor()
+  }
+  const writes = []
+  const watch = request => {
+    if (request.method() === 'PUT' && request.url().includes('/api/project-sources/'))
+      writes.push(new URL(request.url()).pathname)
+  }
+  desktop.on('request', watch)
+  await desktop.getByTitle('Close plan').click()
+  await route(desktop, 'videos')
+  await button(desktop, 'Blank video').click()
+  await button(desktop, 'Project options').click()
+  await desktop.getByLabel('Project name', { exact: true }).fill(title)
+  await button(desktop, 'Rename').click()
+  await button(desktop, 'Audio settings').click()
+  const tracks = []
+  for (let n = 0; n < 12; n++) {
+    const suffix = n < 3 ? '' : '-' + (1 + Math.floor(n / 3))
+    const kind = ['Music', 'Voiceover', 'Sound effects'][n % 3]
+    const slot = ['soundtrack', 'voice', 'effects'][n % 3] + suffix
+    const label = kind + suffix.replace('-', ' ')
+    const name = 'École · ' + slot + '.wav'
+    const muted = n % 2 === 1
+    const controls = {
+      Volume: String(20 + 4 * n), 'Start at': String(n / 10),
+      'Trim from start': String(n % 3 / 10), 'Trim from end': String((n % 4 + 1) / 10),
+      'Fade in': String((n % 5 + 1) / 10), 'Fade out': String((n % 6 + 1) / 10),
+    }
+    await addAudio(desktop, kind)
+    await desktop.getByLabel('Import audio file', { exact: true }).setInputFiles({
+      name, mimeType: 'audio/wav', buffer: noiseTrack(n),
+    })
+    await lane(desktop, slot).locator('svg').waitFor()
+    await sections(desktop)
+    if (n < 11) await permission(desktop).check()
+    for (const [key, value] of Object.entries(controls)) await level(desktop, key).fill(value)
+    if (muted) await button(mixer(desktop), 'Mute for preview & export').click()
+    const waveform = await lane(desktop, slot).locator('path').getAttribute('d')
+    tracks.push({ label, name, slot, controls, muted, waveform })
+  }
+  assert.equal(await desktop.locator('.pm-sound').count(), 12)
+  await button(await consent(desktop), 'Enable sync').click()
+  await desktop.getByText('Saved and synced', { exact: true }).waitFor()
+  let panel = await sources(desktop)
+  await button(panel, 'Upload all audio').click()
+  await panel.getByText(/Confirm permission in Audio → Sound effects 4/).waitFor()
+  assert.deepEqual(writes, [], 'The unapproved last recording must block the entire batch')
+  await button(panel, 'Close sync settings').click()
+  assert.equal(await button(mixer(desktop), 'Edit Sound effects 4').getAttribute('aria-pressed'), 'true',
+    'Enabling sync must keep the selected recording')
+  await sections(desktop)
+  await permission(desktop).check()
+  panel = await sources(desktop)
+  await button(panel, 'Upload all audio').click()
+  await review(desktop, panel)
+  const reviewed = await panel.innerText()
+  for (const { name } of tracks) assert.ok(reviewed.includes(name), name)
+  await button(panel, 'Cancel upload').click()
+  assert.deepEqual(writes, [], 'Cancelled audio must stay on the source device')
+  // Fail on the last file. Earlier recordings must stay staged, invisible
+  // to a new device, and the retry should resume without sending them again.
+  const last = '**/api/project-sources/*/pending-effects-4/0'
+  await desktop.route(last, r => r.fulfill({ status: 503 }), { times: 1 })
+  await button(panel, 'Upload all audio').click()
+  await button(panel, 'Confirm upload').click()
+  await panel.getByRole('alert').waitFor()
+  const project = (await snapshot(desktop, 'projects')).find(p => p.name === title)
+  const partial = await snapshot(desktop, 'project-sources/' + project.id + '/mix/0')
+  assert.equal(partial.published, false)
+  assert.deepEqual(partial.tracks, [])
+  await button(panel, 'Upload all audio').click()
+  await button(panel, 'Confirm upload').click()
+  await panel.getByText(/Upload complete/).waitFor()
+  await button(panel, 'Close sync settings').click()
+  desktop.off('request', watch)
+  assert.equal(writes.filter(path => path.endsWith('/pending-audio/0')).length, 1)
+  assert.equal(writes.filter(path => path.endsWith('/pending-effects-4/0')).length, 2)
+  console.log('Approval, cancellation and retry protected the batch until the last file succeeded.')
+  await plan(desktop)
+  await openCopy(phone)
+  await lane(phone, 'effects-4').locator('svg').waitFor()
+  assert.equal(await phone.locator('.pm-sound').count(), 12)
+  for (const { slot, name, waveform } of tracks) {
+    const row = lane(phone, slot)
+    assert.ok((await row.innerText()).includes(name), name)
+    assert.ok(await row.locator('path').getAttribute('d') === waveform, name + ' waveform changed')
+  }
+  await button(phone, 'Audio settings').click()
+  for (const { label, controls, muted } of tracks) {
+    await editAudio(phone, label)
+    await sections(phone)
+    assert.ok(await permission(phone).isChecked(), label)
+    for (const [key, value] of Object.entries(controls))
+      assert.equal(await level(phone, key).inputValue(), value, label + ' · ' + key)
+    await button(mixer(phone), muted ? 'Unmute track' : 'Mute for preview & export').waitFor()
+  }
+  console.log('Twelve approved originals, names, independent waveforms, gain, mute, start, trims and fades restored on project open.')
+  const uploaded = phone.waitForResponse(response =>
+    response.url().endsWith('/mix/0') && response.request().method() === 'PUT' && response.ok())
+  await level(phone, 'Volume').fill('89')
+  await uploaded
+  await button(phone, 'Done').first().click()
+  await openCopy(desktop)
+  await lane(desktop, 'effects-4').locator('svg').waitFor()
+  await lane(desktop, 'effects-4').click()
+  await sections(desktop)
+  await desktop.waitForFunction(() => document.querySelector('.pm-mixer input[aria-label="Volume"]')?.value === '89')
+  assert.equal(await level(desktop, 'Volume').inputValue(), '89')
+  console.log('A mix-only edit on the twelfth track synced back without a second manual restore.')
+  // A deliberate restore may overwrite this device's unsynced changes only
+  // after review. Cancelling must leave every other recording untouched.
+  await button(mixer(desktop), 'Remove track · Sound effects 4').click()
+  await button(desktop.getByRole('dialog', { name: 'Remove track?' }), 'Remove track').click()
+  await lane(desktop, 'effects-4').waitFor({ state: 'detached' })
+  panel = await sources(desktop)
+  await button(panel, 'Restore all audio').click()
+  await panel.getByText(/This replaces every local track/).waitFor()
+  await button(panel, 'Cancel restore').click()
+  assert.equal(await desktop.locator('.pm-sound').count(), 11)
+  assert.equal(await lane(desktop, 'effects-4').count(), 0)
+  await button(panel, 'Restore all audio').click()
+  await button(panel, 'Confirm restore').click()
+  await panel.getByText('Restore complete', { exact: true }).waitFor()
+  await button(panel, 'Close sync settings').click()
+  await lane(desktop, 'effects-4').locator('svg').waitFor()
+  assert.equal(await desktop.locator('.pm-sound').count(), 12)
+  await lane(desktop, 'effects-4').click()
+  await sections(desktop)
+  assert.equal(await level(desktop, 'Volume').inputValue(), '89')
+  console.log('Cancel kept the local 11-track mix. Confirm restored all 12 tracks and the latest settings.')
+  await plan(desktop)
+  // Removing a recording must not cause the old remote copy to reappear.
+  await button(phone, 'Audio settings').click()
+  await button(mixer(phone), 'Remove track · Music 2').click()
+  await button(phone.getByRole('dialog', { name: 'Remove track?' }), 'Remove track').click()
+  await lane(phone, 'soundtrack-2').waitFor({ state: 'detached' })
+  await button(phone, 'Done').first().click()
+  panel = await sources(phone)
+  await button(panel, 'Upload all audio').click()
+  await review(phone, panel)
+  await button(panel, 'Confirm upload').click()
+  await panel.getByText(/Upload complete/).waitFor()
+  await button(panel, 'Close sync settings').click()
+  await openCopy(desktop)
+  await desktop.waitForFunction(() => document.querySelectorAll('.pm-sound svg').length === 11 &&
+    !document.querySelector('.pm-sound[data-slot="soundtrack-2"]') && !!document.querySelector('.pm-sound[data-slot="effects-4"]'))
+  await plan(desktop)
+  await plan(phone)
+  console.log('A confirmed change to the track list removed only the selected recording on the next open.')
 }
 
 async function testPolicy(page, host, accounts, ownerID) {
@@ -647,8 +833,10 @@ async function testPolicy(page, host, accounts, ownerID) {
     await notice.getByRole('status').filter({ hasText: 'Mini, Max, Ultimate' }).waitFor()
     assert.equal(await page.locator('.stock-picker').count(), 0)
   }
-  await route(page, 'create')
-  await page.locator('.sh-details .sh-online').click()
+  // The shared gallery opens in the editor. Check the current video search
+  // action, the Media workspace, and the design picker independently.
+  await route(page, 'motion')
+  await button(page.locator('.pe-rail'), 'Find free images').click()
   await checkNotice()
   await notice.getByRole('button').click()
   await notice.waitFor({ state: 'detached' })
@@ -926,16 +1114,14 @@ async function testDevices(accounts, studio) {
   )
 }
 
-let browser
-try {
-  const accounts = build('accounts', './internal/adapters/accounthost')
-  const studio = build('studio', '-tags', 'server', '.')
-  const origin = await launch(accounts, 'central')
-  const first = await launch(studio, 'first', origin)
-  const second = await launch(studio, 'second', origin)
-  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+async function testAccounts(accounts, studio, origin, first, second) {
   const desktop = await open(first)
   const other = await open(second, 390)
+  if (process.env.STUDIO_TEST_AUDIO_SYNC_ONLY === '1') {
+    assert.equal(await signIn(desktop), await signIn(other))
+    await testAccountMix(desktop, other)
+    return
+  }
   await existingGuest(desktop)
   await checkIdentity(desktop, 'Guest studio', 'Guest editor', true)
   const account = await signIn(desktop)
@@ -945,6 +1131,7 @@ try {
   await checkIdentity(other, 'My workspace', 'Your profile')
   await testKitTransfer(desktop, other)
   await testProjectHandoff(desktop, other)
+  if (process.env.STUDIO_TEST_SOURCES === '1') await testAccountMix(desktop, other)
   await checkIdentity(desktop, 'Creator studio', 'Local creator')
   // Another tab on this installation stays pinned to the preceding generation.
   const stale = await browser.newPage()
@@ -999,10 +1186,21 @@ try {
     await privateCollection(desktop, account, accounts, origin)
   await testDevices(accounts, studio)
   await testGuestClientAudio(accounts, studio)
-  assert.deepEqual(errors, [])
   console.log(
     'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',
   )
+}
+
+let browser
+try {
+  const accounts = build('accounts', './internal/adapters/accounthost')
+  const studio = build('studio', '-tags', 'server', '.')
+  const origin = await launch(accounts, 'central')
+  const first = await launch(studio, 'first', origin)
+  const second = await launch(studio, 'second', origin)
+  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+  await testAccounts(accounts, studio, origin, first, second)
+  assert.deepEqual(errors, [])
 } finally {
   await browser?.close()
   await Promise.all(

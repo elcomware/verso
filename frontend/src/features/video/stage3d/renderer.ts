@@ -62,6 +62,10 @@ function pipeline(){
   const canvas=document.createElement('canvas')
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true})
   if(!gl)return null
+  // Lost contexts invalidate every program and VAO. Draw via the CPU until
+  // the browser can recover, then build the pipeline again on the next shot.
+  canvas.addEventListener('webglcontextlost', event=>event.preventDefault())
+  canvas.addEventListener('webglcontextrestored', ()=>{ gpu=undefined },{once:true})
   const program=gl.createProgram()!
   gl.attachShader(program,shader(gl,gl.VERTEX_SHADER,vs))
   gl.attachShader(program,shader(gl,gl.FRAGMENT_SHADER,fs))
@@ -69,6 +73,9 @@ function pipeline(){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D lighting program unavailable')
   gl.useProgram(program)
   const buffers=new Map<string,{vao:WebGLVertexArrayObject;stream:WebGLBuffer;count:number}>()
+  // bufferData copies its input. Reuse one growing upload array across
+  // all instance batches instead of allocating a typed array for each draw.
+  let instances=new Float32Array(0)
   const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist'].map(k=>[k,gl.getUniformLocation(program,k)]))
   function geometry({vertices,indices}:Mesh){
     const vao=gl!.createVertexArray()!
@@ -90,9 +97,9 @@ function pipeline(){
     }
     return {vao,stream,count:indices.length}
   }
-  return (ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights)=>{
+  return (ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1)=>{
     if(gl.isContextLost())return false
-    const scale=Math.min(1,Math.sqrt(4000000/(w*h)))
+    const scale=Math.min(detail,Math.sqrt(4000000/(w*h)))
     const width=Math.ceil(w*scale),height=Math.ceil(h*scale)
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
     gl.viewport(0,0,width,height)
@@ -115,9 +122,12 @@ function pipeline(){
       if(!buffer){buffer=geometry(mesh(kind,low));buffers.set(key,buffer)}
       gl.bindVertexArray(buffer.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer.stream)
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(batch),gl.STREAM_DRAW)
+      if (instances.length<batch.length) instances=new Float32Array(2**Math.ceil(Math.log2(batch.length)))
+      instances.set(batch)
+      gl.bufferData(gl.ARRAY_BUFFER,instances,gl.STREAM_DRAW,0,batch.length)
       gl.drawElementsInstanced(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0,batch.length/16)
     }
+    if (gl.isContextLost()) return false
     ctx.drawImage(canvas,0,0,w,h)
     return true
   }
@@ -125,12 +135,12 @@ function pipeline(){
 
 // Rasterise the same meshes into a CPU z-buffer if hardware acceleration is
 // unavailable, including headless export and devices losing their GL context.
-const shapes=new Map<string,Mesh>()
+const shapes=new Map<string,Mesh & {scratch:Float32Array}>()
 let software:HTMLCanvasElement|undefined
 let cachedDepth=new Float32Array(0),cachedImage:ImageData|undefined
-function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights){
+function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1){
   const canvas=software??=document.createElement('canvas')
-  const scale=Math.min(1,Math.sqrt(4_000_000/(w*h)))
+  const scale=Math.min(detail,Math.sqrt(4_000_000/(w*h)))
   const W=Math.ceil(w*scale),H=Math.ceil(h*scale)
   const surface=canvas.getContext('2d')!
   if(!cachedImage||canvas.width!==W||canvas.height!==H){
@@ -144,9 +154,12 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
   for(const [kind,batch] of scene.batches){
     if(!batch.length)continue
     let data=shapes.get(kind)
-    if(!data){data=mesh(kind,true);shapes.set(kind,data)}
-    const {indices,vertices}=data
-    const verts=new Float32Array(vertices.length)
+    if(!data){
+      const shape=mesh(kind,true)
+      data={...shape,scratch:new Float32Array(shape.vertices.length)}
+      shapes.set(kind,data)
+    }
+    const {indices,vertices,scratch:verts}=data
     for(let base=0;base<batch.length;base+=16){
       const ax=batch[base],ay=batch[base+1],az=batch[base+2],a0=batch[base+3]
       const bx=batch[base+4],by=batch[base+5],bz=batch[base+6],b0=batch[base+7]
@@ -205,10 +218,10 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
   ctx.drawImage(canvas,0,0,w,h)
 }
 let gpu:ReturnType<typeof pipeline>|undefined
-export function renderMeshes(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights){
-  if(h<=200)return raster(ctx,w,h,c,scene,l)
+export function renderMeshes(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1){
+  if(h<=200)return raster(ctx,w,h,c,scene,l,detail)
   if(gpu===undefined){
     try{gpu=pipeline()}catch{gpu=null}
   }
-  if(!gpu?.(ctx,w,h,c,scene,l))raster(ctx,w,h,c,scene,l)
+  if(!gpu?.(ctx,w,h,c,scene,l,detail))raster(ctx,w,h,c,scene,l,detail)
 }

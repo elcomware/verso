@@ -195,36 +195,45 @@ export function renderer(sequential = false) {
     m: Motion,
     factor: number,
     preview?: HTMLVideoElement,
+    stageScale = factor,
   ) {
     let overflow = false
     const title = isPreset(m.effect) && m.effect !== 'Still'
       ? { timing: m, time, duration: g.duration }
       : undefined
     g = layersAt(g, time, p)
+    const e = effectAt(m, time, g.duration)
+    // An opaque 3D export without a whole-frame transform can be composed in
+    // place. Keep the intermediate surface for filters, fades and zooms.
+    const direct = sequential && m.stage && e.scale===1 && e.opacity===1 && e.rise===0 &&
+      m.brightness===100 && m.contrast===100 && m.saturation===100
+    const target = direct ? dst : raw
     if (m.source || m.stage) {
       if(m.stage){
         const {renderStage}=await import('./stage3d')
         await fonts
         const [width,height]=formatInfo(p.format)
-        resetFrame(raw,width*factor,height*factor)
-        renderStage(raw.getContext('2d')!,raw.width,raw.height,m.stage,time,g.duration)
+        resetFrame(target,width*factor,height*factor)
+        renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor))
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
-          ctx = raw.getContext('2d')!
-        ctx.scale(raw.width / scene.w, raw.height / scene.h)
+          ctx = target.getContext('2d')!
+        ctx.save()
+        ctx.scale(target.width / scene.w, target.height / scene.h)
         if(m.roll)ctx.translate(0,scene.h*(1-2*time/g.duration))
         applyCamera(ctx,scene.items,scene.w,scene.h)
         const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
         await drawScene(ctx, scene, g, logo, load, '', title)
+        ctx.restore()
         overflow = scene.overflow
       }
     } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0)
+    if (direct) return overflow
     resetFrame(dst,raw.width,raw.height)
     const c = dst.getContext('2d')!,
       w = dst.width,
       h = dst.height
-    const e = effectAt(m, time, g.duration)
     c.fillStyle = '#111'
     c.fillRect(0, 0, w, h)
     if (m.brightness!==100 || m.saturation!==100 || m.contrast!==100)
@@ -236,7 +245,7 @@ export function renderer(sequential = false) {
   // Cross-dissolve from the last frame of the preceding cut, without changing
   // scene lengths or the audio clock. Cache the outgoing still while scrubbing.
   const outgoing = document.createElement('canvas')
-  let cached: { page: Page; format: string; locale: string; factor: number } | undefined
+  let cached: { page: Page; format: string; locale: string; factor: number; stageScale: number } | undefined
   async function draw(
     dst: HTMLCanvasElement,
     p: Project,
@@ -245,6 +254,7 @@ export function renderer(sequential = false) {
     m: Motion,
     factor = 1,
     preview?: HTMLVideoElement,
+    stageScale = factor,
   ) {
     const fps = m.fps ?? 30
     const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
@@ -254,7 +264,7 @@ export function renderer(sequential = false) {
         cached?.page !== prev ||
         cached.format !== p.format ||
         cached.locale !== p.locale ||
-        cached.factor !== factor
+        cached.factor !== factor || cached.stageScale !== stageScale
       ) {
         try {
           const prior = retrieve(p.id, prev) || defaults
@@ -266,16 +276,18 @@ export function renderer(sequential = false) {
             (frameCount(prev.duration, rate) - 1) / rate,
             prior,
             factor,
+            undefined,
+            stageScale,
           )
         } catch (error) {
           if (error instanceof MissingClip)
             throw Error('Relink the preceding video to preview the dissolve.')
           throw error
         }
-        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor }
+        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor, stageScale }
       }
     }
-    const overflow = await drawCut(dst, p, g, frame, m, factor, preview)
+    const overflow = await drawCut(dst, p, g, frame, m, factor, preview, stageScale)
     if (prev && m.dissolve) {
       const ctx = dst.getContext('2d')!
       ctx.filter = 'none'

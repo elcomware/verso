@@ -1,4 +1,5 @@
 import { maxVideoSeconds } from '../plans/plans'
+import { stageMonitorScale, stagePlaybackBudget } from './stage3d/preview'
 import { StageControls } from './stage3d/StageControls'
 import { AudioCutTools } from './AudioCutTools'
 import { TimelineHandles, type DragGuide } from './TimelineHandles'
@@ -466,13 +467,22 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     if (time < starts[i] || time > starts[i] + pg.duration) T(starts[i])
   }, [pg.id, duration])
   const queue = useRef(Promise.resolve())
+  const stageBudget = useMemo(stagePlaybackBudget, [p.id, p.format])
+  const stageVisible = !!m.stage || !!(m.dissolve && offset<m.dissolve && p.pages[i-1]?.timing?.stage)
+  const stagePlaying = stageVisible && playing
+  const monitorScale = stageVisible
+    ? stageMonitorScale(w,h,previewWidth*(full ? 1 : scale),window.devicePixelRatio || 1)
+    : Math.min(1,900/h)
   useEffect(() => {
     let live = true
     queue.current = queue.current
       .then(async () => {
         if (!live || !canvas.current) return
         try {
-          await engine.draw(canvas.current, p, pg, offset, m, Math.min(1, 900 / h), preview.video)
+          const stageScale = stageBudget.scale(h,monitorScale,stagePlaying)
+          const start = stagePlaying ? performance.now() : 0
+          await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale)
+          if (stagePlaying) stageBudget.sample(start,performance.now(),fps,Math.round(h*stageScale))
           if (live) setMissing('')
         } catch (error) {
           if (!(error instanceof MissingClip) || !live) throw error
@@ -497,7 +507,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale])
   function toggle(from?: number, reviewed=false) {
     if (playing) {
       exactFrame(clock.current?.() ?? current.current)

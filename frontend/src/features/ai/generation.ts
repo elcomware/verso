@@ -1,7 +1,7 @@
 import { studioFetch } from '../../adapters/platform'
 import { id } from '../projects/model'
 
-import { decodeFile, type Engine, type Creation } from '../media/recordingLibrary'
+import { decodeFile, type Engine, type Creation, type Pacing } from '../media/recordingLibrary'
 export * from '../media/recordingLibrary'
 const api='/api/media/generation/'
 export async function engines() {
@@ -19,13 +19,13 @@ export function builtins(fr:boolean):Engine[]{
   return typeof VideoEncoder!=='undefined'?[image,video,sound]:[image,sound]
 }
 const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
-async function localModel(engine:Engine,prompt:string,signal:AbortSignal){
+async function localModel(engine:Engine,prompt:string,signal:AbortSignal,pacing?:Pacing){
   signal.throwIfAborted()
   // Wait for the short job ticket even after closing, so cancellation can
   // release exactly this job without touching another local workflow.
   const start=await studioFetch(api+'render',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({engine:engine.id,prompt,confirm:true}),
+    body:JSON.stringify({engine:engine.id,prompt,confirm:true,pacing}),
   })
   if(!start.ok)throw Error(start.status===429?'busy':'failed')
   const job=(await start.json()).id
@@ -43,7 +43,7 @@ async function localModel(engine:Engine,prompt:string,signal:AbortSignal){
         delivered=true
         return decodeFile(result.data,result.type,engine.kind)
       }
-      if(result.state!=='running')throw Error()
+      if(result.state!=='running')throw Error(result.problem||'')
       await wait(1000)
     }
     throw Error()
@@ -51,12 +51,12 @@ async function localModel(engine:Engine,prompt:string,signal:AbortSignal){
     if(!delivered)void studioFetch(route+'/cancel',{method:'POST'}).catch(()=>{})
   }
 }
-export async function generate(engine:Engine,prompt:string,signal:AbortSignal,parent?:string):Promise<Creation>{
+export async function generate(engine:Engine,prompt:string,signal:AbortSignal,parent?:string,pacing?:Pacing):Promise<Creation>{
   const builtin=engine.id.startsWith('local.')
-  const file=builtin?await (await import('./localMaterials')).createMaterial(engine.kind,prompt,signal):await localModel(engine,prompt,signal)
+  const file=builtin?await (await import('./localMaterials')).createMaterial(engine.kind,prompt,signal):await localModel(engine,prompt,signal,pacing)
   signal.throwIfAborted()
   return {
-    id:id(),engine,prompt,parent,file,created:Date.now(),
+    id:id(),engine,prompt,parent,pacing,file,created:Date.now(),
     credit:builtin?'':'AI · '+engine.provider+' · '+engine.model,
   }
 }

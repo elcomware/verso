@@ -93,16 +93,30 @@ func graph(e engine, prompt string) (map[string]node, error) {
 	return nodes, nil
 }
 
-func runEngine(ctx context.Context, e engine, prompt string) (result, error) {
+func runEngine(ctx context.Context, e engine, prompt string, pace pacing) (result, error) {
+	if e.speak != nil {
+		return narrate(ctx, prompt, pace, e.speak)
+	}
 	if e.Provider == "Piper" {
+		return narrate(ctx, prompt, pace, configuredPiper(e))
+	}
+	return comfy(ctx, e, prompt)
+}
+
+func configuredPiper(e engine) sayer {
+	return func(ctx context.Context, l line) (result, error) {
 		dir, err := os.MkdirTemp("", "studio-voice-*")
 		if err != nil {
 			return result{}, invalid
 		}
 		defer os.RemoveAll(dir)
 		file := filepath.Join(dir, "voice.wav")
-		c := exec.CommandContext(ctx, e.Program, "-m", e.VoiceFile, "-f", file)
-		c.Stdin = strings.NewReader(prompt + "\n")
+		args := []string{"-m", e.VoiceFile, "-f", file}
+		if l.Speed != 1 {
+			args = append(args, "--length-scale", lengthScale(l.Speed))
+		}
+		c := exec.CommandContext(ctx, e.Program, args...)
+		c.Stdin = strings.NewReader(l.Text + "\n")
 		c.WaitDelay = 2 * time.Second
 		if c.Run() != nil {
 			return result{}, invalid
@@ -113,8 +127,10 @@ func runEngine(ctx context.Context, e engine, prompt string) (result, error) {
 		}
 		return validate(e.Kind, raw)
 	}
-	return comfy(ctx, e, prompt)
 }
+
+// Engines count duration, so a slower voice needs a larger number.
+func lengthScale(speed float64) string { return strconv.FormatFloat(1/speed, 'f', 3, 64) }
 
 type outputFile struct{ Filename, Subfolder, Type string }
 type record struct {
@@ -220,6 +236,9 @@ func validate(kind string, data []byte) (result, error) {
 		case bytes.HasPrefix(data, []byte("fLaC")):
 			typ = "audio/flac"
 		case typ == "audio/mpeg" || typ == "audio/ogg":
+		case len(data) > 2 && data[0] == 0xff && data[1]&0xe6 == 0xe2:
+			// An MP3 that starts with a frame, without the ID3 header.
+			typ = "audio/mpeg"
 		default:
 			return result{}, invalid
 		}

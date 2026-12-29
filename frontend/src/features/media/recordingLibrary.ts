@@ -8,6 +8,7 @@ export type Engine = {
   licence:string
   format:string
 }
+export type Pacing = { comma:number; sentence:number; line:number; speed:number; say:{word:string;as:string}[] }
 export type Creation = {
   id:string
   engine:Engine
@@ -16,6 +17,7 @@ export type Creation = {
   file:File
   credit:string
   parent?:string
+  pacing?:Pacing
 }
 export type OnInsert = (item:Creation, layer:boolean)=>Promise<void>
 

@@ -120,8 +120,14 @@ func NewWithOwner(db *sql.DB, provider Provider, owner string) (http.Handler, er
 }
 
 func NewWithArchive(db *sql.DB, provider Provider, owner, archive string) (http.Handler, error) {
-	marks, err := readMarks(archive)
-	if err != nil {
+	var marks [][]byte
+	var err error
+	if localTrialBuild {
+		// Omit the private archive reader and its filenames from the owner ZIP.
+		if archive != "" {
+			return nil, errors.New("the test helper cannot open a private archive")
+		}
+	} else if marks, err = readMarks(archive); err != nil {
 		return nil, err
 	}
 	if db == nil {

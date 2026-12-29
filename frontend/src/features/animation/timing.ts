@@ -1,3 +1,4 @@
+import { validWheel, wheelSegment, type Wheel } from '../video/wheel/model.ts'
 import { validLesson, type Lesson } from '../video/guide/lesson.ts'
 import { validStage, type Stage } from '../video/stage3d/validateStage.ts'
 import {entering} from './entrance.ts'
@@ -10,6 +11,7 @@ export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
   stage?: Stage
   lesson?: Lesson
+  wheel?: Wheel
   roll?: boolean
   fps?: (typeof frameRates)[number]
   effect: Preset | 'None' | 'Fade' | 'Rise' | 'Zoom'
@@ -51,7 +53,7 @@ export function validTiming(t: Timing, duration: number) {
     typeof t !== 'object' ||
     Object.keys(t).some(
       (k) =>
-        !['roll', 'stage', 'lesson', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
+        !['roll', 'stage', 'lesson', 'wheel', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
         !Object.hasOwn(defaults, k),
     )
   )
@@ -79,6 +81,7 @@ export function validTiming(t: Timing, duration: number) {
   )
     return false
   if(t.roll!==undefined&&typeof t.roll!=='boolean')return false
+  if (t.wheel !== undefined && (!validWheel(t.wheel) || t.stage !== undefined || t.lesson !== undefined || t.source !== undefined)) return false
   if (t.lesson !== undefined && (!validLesson(t.lesson) || t.stage !== undefined || t.source !== undefined)) return false
   if(t.stage!==undefined&&(!validStage(t.stage)||t.source!==undefined))return false
   if (t.dissolve !== undefined && !between(t.dissolve, 0, 1)) return false
@@ -177,6 +180,7 @@ export function splitTiming(t: Timing, span: number, total: number) {
       duration: span,
       timing: {
         ...t,
+        ...(t.wheel ? {wheel:wheelSegment(t.wheel,0,total)} : {}),
         ...(stage?.castStyle==='body'?{stage:takeSegment(stage,0,total)}:
           stage?.speechCurve && stage.talkUntil===undefined && span>(stage.talkFrom??0) ? {
           stage:{...stage,speechCurve:stage.speechCurve.slice(0,speechIndex+1),
@@ -197,6 +201,7 @@ export function splitTiming(t: Timing, span: number, total: number) {
         keys: right,
         // The second half continues the cut instead of starting another transition.
         dissolve: undefined,
+        ...(t.wheel ? {wheel:wheelSegment(t.wheel,span,total)} : {}),
         ...(stage?.castStyle==='body'?{stage:takeSegment(stage,span,total)}:t.stage ? {stage:{...t.stage,
           ...(t.stage.speechCurve && span>(t.stage.talkFrom??0) ? {
             speechCurve:t.stage.speechCurve.slice(speechIndex)||'0',

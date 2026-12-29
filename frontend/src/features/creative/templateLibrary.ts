@@ -1,3 +1,5 @@
+import { wheelFilm, wheelSceneCount } from '../video/wheel/film'
+import { characterStudio, characterStudioName } from './characterStudio'
 import { firstLine } from '../video/films/firstLine'
 import { beam } from '../video/films/beam'
 import type { Locale } from '../projects/model'
@@ -9,7 +11,7 @@ import enCaptions from '../video/moon/en.srt?raw'
 
 // Both the new-project gallery and the in-editor picker use the same
 // authored scenes. A page replacement never imports whole-project audio.
-export type Key=CarouselKey|'firstline'|'beam'|'moon'|'doodle'|'infographic'|'diagram'|'video'
+export type Key=CarouselKey|'characters'|'wheel'|'firstline'|'beam'|'moon'|'doodle'|'infographic'|'diagram'|'video'
 export type Kind='all'|'carousel'|'poster'|'infographic'|'diagram'|'video'|'article'|'book'
 export type Template={key:Key;kind:Kind;name:[string,string];pages:number;pack?:CollectionName;preview?:boolean}
 export const libraryTemplates:Template[]=[
@@ -20,6 +22,8 @@ export const libraryTemplates:Template[]=[
   {key:'infographic',kind:'infographic',name:['Step by step','Étape par étape'],pages:1},
   {key:'diagram',kind:'diagram',name:['Process map','Schéma du processus'],pages:1,pack:'Process Studio'},
   {key:'doodle',kind:'video',name:['Doodle animation','Animation dessinée'],pages:1},
+  {key:'characters',kind:'video',name:characterStudioName,pages:9},
+  {key:'wheel',kind:'video',name:['One Wheel, Six Questions','Une roue, six questions'],pages:wheelSceneCount},
   {key:'firstline',kind:'video',name:['From the First Line','Dès la première ligne'],pages:78},
   {key:'beam',kind:'video',name:['The Last Beam','Le dernier rayon'],pages:28},
   {key:'moon',kind:'video',name:['The Moon That Almost Missed Class','La Lune a failli rater la classe'],pages:12},
@@ -31,6 +35,8 @@ const extra:Step[]=[
 ]
 
 export function templateSample(key:Exclude<Key,CarouselKey>,locale:Locale,count=3) {
+  if(key==='characters')return characterStudio(locale)
+  if(key==='wheel')return wheelFilm(locale)
   if(key==='firstline')return firstLine(locale)
   if(key==='beam')return beam(locale)
   if(key==='moon')return moonFilm(locale,enCaptions)

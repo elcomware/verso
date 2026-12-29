@@ -19,7 +19,7 @@ try{
       const search=root.locator('.cg-library .sv-gallery-bar input[type=search]')
       const cards=root.locator('.cg-card')
       await search.waitFor()
-      const expected={create:17,posters:0,quick:10,info:1,diagrams:1,videos:5,articles:0,books:0}[route]
+      const expected={create:19,posters:0,quick:10,info:1,diagrams:1,videos:7,articles:0,books:0}[route]
       assert.equal(await cards.count(),expected)
       if(route==='posters'){
         assert.equal(await root.locator('.new-modes [aria-current]').innerText(),locale==='fr'?'Affiches':'Posters')

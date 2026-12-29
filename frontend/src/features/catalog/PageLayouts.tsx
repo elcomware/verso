@@ -1,3 +1,4 @@
+import { getSceneAccess } from '../animation/motionAccess'
 import { PreviewActions } from '../plans/PreviewActions'
 import { Dialog } from '../../ui/UI'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -11,7 +12,7 @@ import { useCovers } from '../creative/CarouselPreview'
 import { carousels, collectionAccess, isCarousel, openCollection, type CarouselKey } from '../creative/collections'
 import { libraryTemplates, templateSample } from '../creative/templateLibrary'
 import { normalise } from '../creative/photos'
-import { makePage, templates, projectContentTypes, type Locale, type Page, type ProjectContentType } from '../projects/model'
+import { makePage, templates, projectContentTypes, type Locale, type Page, type Project, type ProjectContentType } from '../projects/model'
 import { Preview } from '../rendering/Preview'
 import type { Format } from '../projects/formats'
 import { validLayers } from '../layers/layers'
@@ -25,7 +26,7 @@ type Props = {
 }
 type Choice = {
   rule:string; label:string; keywords:string; pack?:Pack
-} & ({album:CarouselKey; index:number}|{page:Page; format:Format})
+} & ({album:CarouselKey; index:number}|{page:Page; format:Format; video?:Project})
 type Group = {title:string; choices:Choice[]}
 const names={
   video:['Video scenes','Scènes vidéo'],poster:['Posts & posters','Affiches'],
@@ -58,7 +59,8 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
       const doc=templateSample(key,locale)
       groups.push({title:doc.pages.length>1?title:'',choices:doc.pages.map((page,i)=>({
         rule:'template.'+key,label:doc.pages.length>1?(fr?'Scène ':'Scene ')+(i+1):title,
-        keywords:keywords+' '+page.en.title+' '+page.fr.title,pack,page,format:doc.format,
+        keywords:[keywords,page.en.title,page.fr.title,page.en.alt,page.fr.alt].join(' '),pack,page,format:doc.format,
+        video:page.timing?.stage?{...doc,format}:undefined,
       })).filter(choice=>key!=='firstline'||!!choice.page.layers?.length)})
     }
   }
@@ -100,10 +102,10 @@ export function PageLayouts(props:Props) {
 
   const rule=(c:Choice,r=rights)=>'album' in c
     ?collectionAccess(c.album).find(key=>!r.enabled(key))??c.rule
-    :!r.enabled(c.rule)?c.rule:blockedLayerKey(c.page.layers??[],r)??c.rule
+    :!r.enabled(c.rule)?c.rule:getSceneAccess(c.page.timing).find(key=>!r.enabled(key))??blockedLayerKey(c.page.layers??[],r)??c.rule
   const requirements=(c:Choice)=>'album' in c?collectionAccess(c.album):[
     c.rule,'tool.templates',...(c.pack?['pack.'+c.pack]:[]),...(kind==='video'?['video']:[]),
-    'background.'+c.page.style,...(c.page.layers?['tool.graphics',...layerAccessKeys(c.page.layers)]:[])]
+    ...getSceneAccess(c.page.timing),'background.'+c.page.style,...(c.page.layers?['tool.graphics',...layerAccessKeys(c.page.layers)]:[])]
   async function choose(c:Choice) {
     if(!rights.requireAccess(rule(c)))return
     if(!entitled(c.pack,rights))return props.plan()
@@ -157,7 +159,7 @@ export function PageLayouts(props:Props) {
             aria-label={locked?name:[name,c.pack?accessLabel(c.pack,rights):''].filter(Boolean).join(' · ')}
             onClick={()=>locked||!writable||!rights.can('assets.read')?inspect():void choose(c)}>
             {'album' in c?cover(c.album,c.index,.18):
-              <Preview p={c.page} format={format} lang={locale} scale={.22} lazy/>}
+              <Preview p={c.page} video={c.video} format={format} lang={locale} scale={.22} lazy/>}
             <span>{c.label}</span>
           </button>
           <button type="button" className="layout-inspect" disabled={waiting} onClick={inspect}
@@ -168,7 +170,7 @@ export function PageLayouts(props:Props) {
     {detail&&<Dialog title={detail.title} close={()=>preview(undefined)} width={580} closeLabel={t('Close','Fermer')}>
       <div className="layout-detail">
         {'album' in detail.choice?cover(detail.choice.album,detail.choice.index,.55):
-          <Preview p={detail.choice.page} format={format} lang={locale} scale={.6}/>}
+          <Preview p={detail.choice.page} video={detail.choice.video} format={format} lang={locale} scale={.6}/>}
       </div>
       <PreviewActions access={requirements(detail.choice)}>
         <button type="button" className="sb dark" disabled={waiting||!rights.can('projects.write')||!rights.can('assets.read')}

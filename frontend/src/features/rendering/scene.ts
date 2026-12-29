@@ -1,3 +1,4 @@
+import { wheelLabel } from '../video/wheel/labels'
 import {objectFrame, type FrameLayer} from '../animation/engine'
 import {handTransitMs} from '../animation/handMotion'
 import {drawPresenter, preparePresenter, choosePresenter, type Presenter} from '../animation/presenter'
@@ -198,7 +199,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       y: l.y !== undefined ? l.y * h : l.kind === 'brand' ? h * 0.075 : h * 0.893,
       w: bw,
       h: bh,
-      raw: content(p, l, lang),
+      raw: wheelLabel(content(p, l, lang), p.timing?.wheel, lang),
       face:
         l.face ??
         (f === 'title' ? p.brand?.heading : undefined) ??

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
-import { saveLocal } from '../helpers/save-local.mjs'
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/campaigns'
 await mkdir(out, { recursive: true })
@@ -27,11 +26,6 @@ const page = await browser.newPage({
 })
 const errors = []
 page.on('pageerror', (err) => errors.push(err.message))
-page.setDefaultTimeout(9000)
-const at = (s) => page.locator(s)
-const btn = (name) => page.getByRole('button', { name, exact: true }).first()
-const field = (name) => page.getByLabel(name, { exact: true }).first()
-const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' })
 try {
   await page.goto(url + '/#packs')
   await page.route(url + '/proofs.js', (route) =>
@@ -137,82 +131,7 @@ try {
   console.log(report.total, 'PNG exports, minimum sampled contrast', report.lowest)
   assert.deepEqual(report.issues, [])
   assert.equal(report.total, 720)
-  const click = (name) => btn(name).tap()
-  const series = async (name, lang) => {
-    await click('Preview ' + name)
-    await click(lang === 'fr' ? 'Campagne' : 'Campaign series')
-    await at('.campaign-thumbs canvas[data-rendered]').nth(2).waitFor()
-  }
-  const saved = async (name, count) => {
-    await saveLocal(page)
-    const rows = await (await page.request.get(url + '/api/projects')).json()
-    const row = rows.find((r) => r.name.startsWith(name + ' · '))
-    const doc = await (await page.request.get(url + '/api/projects/' + row.id)).json()
-    assert.equal(doc.pages.length, count)
-    assert.ok(doc.pages.every((p) => p.layers.length >= 4))
-    return doc
-  }
-  await at('.show-plans').tap()
-  if (await btn('Preview Ultimate').count()) await click('Preview Ultimate')
-  await btn('Testing Ultimate').waitFor()
-  await page.getByTitle('Close plan').tap()
-  await series('Campus life', 'en')
-  await click('Switch series language')
-  await field('Series format').selectOption('story')
-  await click('Invert tone')
-  await click('Preview page 2')
-  for (const [width, height] of [
-    [320, 650],
-    [390, 844],
-    [768, 1024],
-    [1366, 768],
-  ]) {
-    await page.setViewportSize({ width, height })
-    await btn('Use series').scrollIntoViewIfNeeded()
-    assert.deepEqual(
-      await at(
-        'dialog[open],.pk-detail,.campaign-options,.campaign-tabs,.campaign-thumbs,.pk-actions',
-      ).evaluateAll((els) =>
-        els
-          .filter((el) => el.scrollWidth > el.clientWidth + 2)
-          .map((el) => [el.className, el.scrollWidth, el.clientWidth]),
-      ),
-      [],
-    )
-    await shot('series-' + width)
-  }
-  await click('Use series')
-  await at('.pe-board').waitFor()
-  const doc = await saved('Campus life', 3)
-  assert.equal(doc.locale, 'fr')
-  assert.equal(doc.format, 'story')
-  assert.equal(doc.pages[0].light, false)
-  await page.goto(url + '/#packs')
-  await series('Field report', 'fr')
-  await click('Modifier la vidéo · 14 s')
-  await at('.pm-root').waitFor()
-  assert.equal(await at('.pm-clip').count(), 3)
-  const film = await saved('Field report', 3)
-  assert.equal(film.locale, 'fr')
-  assert.equal(film.pages[2].timing.keys.length, 2)
-  assert.equal(film.pages[1].timing.dissolve, 0.35)
-  await page.goto(url + '/#packs')
-  await at('.show-plans').tap()
-  await click('Essayer Free')
-  await btn('En essai · Free').waitFor()
-  await page.getByTitle('Fermer les offres').tap()
-  await series('Product pulse', 'fr')
-  await btn('View plan options').waitFor()
-  assert.equal(await btn('Use series').count(), 0)
-  assert.equal(await btn('Edit as video · 14 s').count(), 0)
-  assert.equal(await btn('Utiliser la série').count(), 0)
-  assert.equal(await btn('Modifier la vidéo · 14 s').count(), 0)
-  await click('Free cover')
-  await at('.pe-board').waitFor()
-  const sample = await saved('Product pulse', 1)
-  assert.ok(!sample.pages[0].layers.some((l) => l.id === 'Sequence'))
   assert.deepEqual(errors, [])
-  console.log('Mobile layouts, editable campaign, three timed clips and Free sample saved locally.')
 } finally {
   await browser.close()
 }

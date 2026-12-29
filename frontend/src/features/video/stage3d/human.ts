@@ -1,6 +1,8 @@
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
 import {garment,palmSkin} from './skin.ts'
+import {footwear,shorts,skirt} from './wardrobe.ts'
+import type {Look} from '../characters/parts.ts'
 import type {Stage} from './validateStage.ts'
 
 import {cast as actorModel,skinTones,outfits,type Slot} from './characterDirection.ts'
@@ -165,17 +167,26 @@ function hand(w:World,f:Frame,c:number,side:number,pointing:number,open:number){
   w.joint(f,thumb,.016,c,.115)
 }
 
-function dress(w:World,pose:Pose,c:number,dye:number){
+function dress(w:World,pose:Pose,c:number,dye:number,style?:Look){
   const {maya,base,pelvis,torso,height,legs,arms,gesture}=pose
-  const trousers=maya?0x263244:0x344150,shadow=tone(dye,.72)
-  const trim=maya?gold:cream
+  const trousers=style?{jeans:0x264772,slacks:0x493e46,shorts:0x305851}[style.bottom]:maya?0x263244:0x344150
+  const shadow=tone(dye,.72),trim=maya?gold:cream
+  const top=style?.top??(maya?'shirt':'hoodie'),bare=style?.bottom==='shorts'
   w.shadow(base,[.097,.006,-.079],.59,.41,.23)
   w.ball(pelvis,[0,.012,-.01],[.456,.248,.373],trousers,.13)
   for(const {hip,knee,shoe,lift} of legs){
     const ankle=shoe.p
     w.shadow(origin,[ankle[0],.009,ankle[2]+.046],.182,.226,.48-lift*.36)
-    const cuff=garment(w,origin,hip,knee,ankle,'leg',trousers)
-    w.cyl(cuff,[0,-len(sub(knee,ankle))*.35,0],.078,.052,tone(trousers,1.24),.085)
+    const cuff=garment(w,origin,hip,knee,ankle,'leg',bare?c:trousers)
+    const length=len(sub(knee,ankle))
+    if(bare)shorts(w,pelvis,hip,knee,trousers,tone(trousers,1.28))
+    else if(style?.shoes!=='boots'&&style?.bottom!=='slacks'){
+      w.cyl(cuff,[0,-length*.35,0],.078,.052,tone(trousers,style?1.49:1.24),.085)
+    }
+    if(style&&style.shoes!=='trainers'){
+      footwear(w,style.shoes,shoe,cuff,length,shadow)
+      continue
+    }
     w.shape('sole',shoe,[0,-.064,.057],[.199,.061,.349],cream,.17)
     w.ball(shoe,[0,-.032,.057],[.192,.143,.34],shadow,.062)
     w.ball(shoe,[0,.006,-.004],[.169,.145,.193],shadow,.12)
@@ -185,7 +196,17 @@ function dress(w:World,pose:Pose,c:number,dye:number){
   w.shape('sweater',torso,[0,height*.46,0],[maya?.513:.565,height+.071,.388],dye,.101)
   w.ball(torso,[0,.009,0],[.437,.118,.352],shadow,.146)
   w.ball(torso,[0,height-.016,0],[.276,.064,.268],shadow,.124)
-  if(maya){
+  if(top==='dress'){
+    skirt(w,torso,pelvis,legs,dye,cream)
+    w.shape('drum',torso,[0,.067,0],[.458,.057,.396],shadow,.108)
+    w.box(torso,[0,.067,.197],[.084,.054,.023],gold,true,.129)
+    w.box(torso,[0,.067,.208],[.061,.035,.011],shadow,true,.112)
+    for(const side of sides){
+      const collar=at(torso,[side*.067,height-.063,.131],0,.43,side*.62)
+      w.ball(collar,O,[.104,.184,.047],cream,.215)
+    }
+    w.disc(torso,[0,height-.119,.179],.023,.014,gold,.176)
+  }else if(top==='shirt'){
     // Folded collar and asymmetric hand-painted seam.
     for(const side of sides){
       const neck=at(torso,[side*.061,height-.074,.128],0,.49,side*.59)
@@ -209,9 +230,9 @@ function dress(w:World,pose:Pose,c:number,dye:number){
       stitch(w,torso,[[.143*side,.117,.134],[side*.089,.209,.161],[0,.214,.175]],.006,tone(dye,.77))
   }
   for(const {shoulder,elbow,wrist,side,up,pointing,palm} of arms){
-    const wristCuff=garment(w,torso,shoulder,elbow,wrist,maya?'rolled':'long',dye)
+    const wristCuff=garment(w,torso,shoulder,elbow,wrist,top==='hoodie'?'long':'rolled',dye)
     const forearm=len(sub(elbow,wrist))
-    if(maya){
+    if(top!=='hoodie'){
       w.shape('sleeve',wristCuff,[0,-forearm*.155,0],[.131,forearm*.485,.131],c,.087)
       w.cyl(wristCuff,[0,-forearm*.049,0],.082,.05,shadow,.11)
       w.cyl(wristCuff,[0,-forearm*.391,0],.056,.024,gold,.17)
@@ -224,14 +245,46 @@ function dress(w:World,pose:Pose,c:number,dye:number){
   }
 }
 
-function hair(w:World,h:Frame,maya:boolean,dye:number,beat:number){
-  const dark=maya?0x221921:0x36221e,warm=maya?0x38222a:0x573123
+const hairColours={ink:0x251e2b,chestnut:0x683624,honey:0xbe772c,silver:0xb9b5b6}
+function hair(w:World,h:Frame,maya:boolean,dye:number,beat:number,style?:Look){
+  const dark=style?hairColours[style.hairColor]:maya?0x221921:0x36221e
+  const warm=style?tone(dark,1.25):maya?0x38222a:0x573123
+  const cut=style?.hair??(maya?'bun':'crop')
+  if(cut==='shaved'){
+    // Close cut follows the crown and falls away at the temples.
+    w.ball(h,[0,.04,-.057],[.542,.56,.546],dark,.396)
+    return
+  }
   w.ball(h,[0,.044,-.085],[.521,.515,.411],dark,.46)
   w.ball(h,[0,.188,-.051],[.538,.309,.491],dark,.52)
   for(const side of sides){
     w.ball(at(h,[side*.219,.103,-.022],0,0,side*.147),O,[.08,.225,.288],dark,.45)
   }
-  if(maya){
+  if(cut==='bob'){
+    w.ball(h,[0,-.012,-.131],[.552,.574,.339],dark,.41)
+    for(const side of sides){
+      const curl=at(h,[side*.247,.02,.01],0,.05,.063*side+.022*sin(beat))
+      w.ball(curl,O,[.132,.416,.33],dark,.453)
+      w.ball(at(h,[side*.216,.15,.03],0,.08,side*.53),O,[.148,.284,.267],dark,.44)
+      w.ball(curl,[0,-.17,-.045],[.137,.231,.296],dark,.432)
+      w.ball(curl,[-side*.015,.044,.098],[.087,.36,.124],warm,.493)
+    }
+    for(const side of sides){
+      const fringe=at(h,[side*.113,.194,.133],0,.109,side*.86)
+      w.ball(fringe,O,[.156,.309,.17],dark,.478)
+    }
+  }else if(cut==='curls'){
+    w.ball(h,[0,.128,-.058],[.613,.526,.534],dark,.411)
+    for(let i=0;i<14;i++){
+      const a=i*tau/14,r=.091+.011*sin(i*3.7),y=.127+.107*cos(a)+.018*sin(i*4.24)
+      const lock=at(h,[.245*sin(a),y,.208*cos(a)-.032],0,0,a)
+      w.ball(lock,O,[r*2,r*2.28,r*2],i%4?dark:warm,.472)
+    }
+    for(let i=0;i<9;i++){
+      const a=i*tau/9
+      w.joint(h,[.174*sin(a),.292+.026*cos(4*a),.153*cos(a)-.052],.099+.011*sin(3*a),i===4?warm:dark,.466)
+    }
+  }else if(cut==='bun'){
     const bun=at(h,[.028,.301,-.132],0,0,.091+.026*sin(beat))
     w.ball(bun,[0,.03,0],[.358,.351,.343],dark,.48)
     for(let i=0;i<10;i++){
@@ -252,12 +305,16 @@ function hair(w:World,h:Frame,maya:boolean,dye:number,beat:number){
   }
 }
 
-function face(w:World,pose:Pose,c:number,dye:number){
-  const {head:h,maya,beat,smile,raised,look,fix,speaking,blink,jaw,g,listen}=pose
+function face(w:World,pose:Pose,c:number,dye:number,style?:Look){
+  const {head:h,maya,beat,raised,look,fix,speaking,blink,jaw,g,listen}=pose
+  // Appearance changes resting expression only. Blinks, mood and the
+  // recorded speech envelope continue driving the same face.
+  const smile=style&&pose.smile>0?style.mouth==='calm'?pose.smile*.35:
+    Math.min(1,pose.smile+(style.mouth==='teeth'?.46:.24)):pose.smile
   const lashes=0x24171a,lip=maya?0x8e3131:tone(c,.64),inner=0x451b26
   // Scale the jaw below a fixed eye line to avoid a visible hinge seam.
   w.shape('face',h,[0,-.014*jaw,0],[.515,.559+.038*jaw,.496],c,.14)
-  hair(w,h,maya,dye,beat)
+  hair(w,h,maya,dye,beat,style)
   for(const side of sides){
     const ear=at(h,[side*.239,-.049,.002],side*.572)
     w.ball(ear,O,[.091,.129,.085],c,.189)
@@ -270,31 +327,47 @@ function face(w:World,pose:Pose,c:number,dye:number){
     }
     // Eye frames follow the curved facial surface. Scale lids and pupils
     // together when blinking, with a small independent gaze adjustment.
-    const eye=at(h,[side*.096,.002,.206],side*.375,-.049)
-    const open=(1-blink)*(1-.19*Math.max(smile,0)-.11*raised)
+    const almond=style?.eyes==='almond',wide=style?.eyes==='wide'
+    const eye=at(h,[side*.096,.002,.206],side*.375,-.049,almond?side*.119:0)
+    const scale=wide?1.13:almond?1.06:1
+    const open=(1-blink)*(1-.19*Math.max(smile,0)-.11*raised)*(almond?.785:wide?1.091:1)
     const lift=.043*open
     if(open>.105){
       const gaze=g*(.007*listen+.001+.003*sin(beat*.77)-.004*smooth((sin(beat*2.4)-.68)*3))-.011*side
       const pupil:V=[gaze,open*(-.004+.003*sin(beat)+.007*look-.008*fix),.029]
-      w.ball(eye,O,[.119,.089*open,.051],lashes,.28)
-      w.ball(eye,[0,-.003,.004],[.111,.079*open,.054],0xfff4df,.614)
+      w.ball(eye,O,[.119*scale,.089*open,.051],lashes,.28)
+      w.ball(eye,[0,-.003,.004],[.111*scale,.079*open,.054],0xfff4df,.614)
       w.ball(eye,pupil,[.065,.066*open,.015],0x623824,.29)
       w.ball(eye,add(pupil,[0,.003*open,.006]),[.047,.056*open,.013],0x1b1215,.28)
       w.ball(eye,add(pupil,[-.009,.016*open,.013]),[.017,.019*open,.008],0xffffff,1)
       w.ball(eye,add(pupil,[.014,-.012*open,.013]),[.008,.007*open,.007],0xffdf9e,.84)
     }
     const lid:V[]=[]
-    for(let j=-3;j<=3;j++)lid.push([j*.019,lift*(1-j*j*.09)-.003+(j*side)*.001,.007+.006*(1-j*j/9)])
+    for(let j=-3;j<=3;j++)lid.push([j*.019*scale,lift*(1-j*j*.09)-.003+(j*side)*.001,.007+.006*(1-j*j/9)])
     stitch(w,eye,lid,.0057,lashes)
     if(maya)w.rod(eye,[side*.05,lift*.28,.009],[side*.069,lift*.38+.009,.005],.0048,lashes)
     const brow=at(eye,[0,.069+raised*.014+speaking*.006*sin(beat*3+side)+side*.004*sin(beat),.006],0,0,-side*(.047+.248*raised))
-    w.ball(brow,[-side*.014,0,0],[.09,.019,.016],lashes,.314)
-    w.rod(brow,[side*.019,0,0],[side*.054,-.009,-.003],.0067,lashes,.24)
+    const pigment=style?tone(hairColours[style.hairColor],style.hairColor==='ink'?1:.57):lashes
+    if(style?.brows==='arched'){
+      stitch(w,brow,[[-side*.055,-.005,-.002],[-side*.021,.006,.001],[side*.016,.012,.002],
+        [side*.034,.009,0],[side*.055,-.004,-.003]],.0085,pigment)
+    }else if(style?.brows==='straight'){
+      w.ball(brow,O,[.116,.021,.018],pigment,.327)
+    }else{
+      w.ball(brow,[-side*.014,0,0],[.09,.019,.016],pigment,.314)
+      w.rod(brow,[side*.019,0,0],[side*.054,-.009,-.003],.0067,pigment,.24)
+    }
   }
   // A sloping nose bridge and the lower plane of the nose.
-  w.ball(at(h,[0,-.039,.218],0,-.241),O,[.049,.108,.056],c,.178)
-  w.ball(h,[0,-.068,.235],[.081,.048,.059],tone(c,1.035),.215)
-  for(const side of sides)w.ball(h,[side*.017,-.081,.252],[.012,.008,.007],tone(c,.48),.38)
+  const long=style?.nose==='long',broad=style?.nose==='broad'
+  const tip=long?-.081:-.068,depth=long?.248:.235
+  w.ball(at(h,[0,-.039,.218],0,long?-.384:-.241),O,[broad?.066:.049,long?.14:.108,long?.066:.056],c,.178)
+  w.ball(h,[0,tip,depth],[broad?.108:long?.07:.081,broad?.054:.048,.059],tone(c,1.035),.215)
+  for(const side of sides)w.ball(h,[side*(broad?.028:.017),tip-.013,depth+.017],[.012,.008,.007],tone(c,.48),.38)
+  if(style){
+    lips(w,h,smile,jaw,style.mouth,lip,maya?0xc26056:lip)
+    return
+  }
   const width=.063+.016*smile-jaw*.008,hole=.005+.025*jaw+.006*Math.max(0,smile)
   const mouth=at(h,[0,-.14-.013*jaw,.214],0,.258)
   // The lip ribbons bend around the cheek plane. Their inner edge
@@ -315,13 +388,43 @@ function face(w:World,pose:Pose,c:number,dye:number){
   stitch(w,mouth,lower,.0077,maya?0xc26056:lip)
   stitch(w,mouth,upper,.0063,lip)
 }
+
+// The teeth sit behind the upper lip and follow a single curved row.
+// Reveal them through the moving lip opening, without a visibility switch
+// at the start of a syllable. The tongue follows the lower jaw.
+function lips(w:World,h:Frame,smile:number,jaw:number,mouth:Look['mouth'],lip:number,lowerLip:number){
+  const f=at(h,[0,-.138-.013*jaw,.223],0,.286)
+  const width=.062+.017*smile-jaw*.008
+  const reveal=mouth==='teeth'?.016:mouth==='smile'?.003:0
+  const gap=.003+.028*jaw+reveal*Math.max(0,smile)
+  const upper:V[]=[],lower:V[]=[]
+  for(let i=-5;i<=5;i++){
+    const r=i/5,x=width*r,y=.019*smile*r*r,z=-.014*r*r
+    const opening=(1-r*r)*gap
+    const top=y+.31*opening,bottom=y-1.47*opening
+    upper.push([x,top,z+.004]);lower.push([x,bottom,z+.004])
+    if(abs(i)===5)continue
+    w.ball(f,[x,(top+bottom)*.5,z],[width*.395,top-bottom+.0035,.009],0x451b26,.52)
+    const tooth=Math.min(.018,Math.max(0,top-bottom-.011)*.79)
+    if(tooth>.0005){
+      w.ball(f,[x,top-.0045-tooth/2,z+.0025],[width*.41,tooth,.007],cream,.561)
+    }
+    const tongue=.012*smooth((jaw-.4)*2.3)
+    if(tongue>.0005&&abs(i)<3){
+      w.ball(f,[x,bottom+.005+tongue/2,z+.002],[width*.39,tongue,.007],0xbe5658,.28)
+    }
+  }
+  stitch(w,f,lower,.0076,lowerLip)
+  stitch(w,f,upper,.006,lip)
+}
 export function humanActor(w:World,s:Stage,id:Slot,t:number,duration:number){
   const pose=humanPose(s,id,t,duration)
   const skin=skinTones[s[`${id}Skin`]??(pose.maya?'deep':'warm')]
   const dye=outfits[s[`${id}Outfit`]??(pose.maya?'teal':'gold')]
   w.matte=true
-  dress(w,pose,skin,dye)
-  face(w,pose,skin,dye)
+  const style=s[`${id}Look`]
+  dress(w,pose,skin,dye,style)
+  face(w,pose,skin,dye,style)
   w.matte=false
 }
 

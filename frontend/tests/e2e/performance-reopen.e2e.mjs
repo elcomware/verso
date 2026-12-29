@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { measure, rss, url, waitFrames, write } from '../helpers/bench-profile.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { seedDesign } from '../helpers/bundled-design.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 await measure(async(page,browser)=>{
   const samples=[]
@@ -30,6 +31,7 @@ await measure(async(page,browser)=>{
     })
     assert.ok(freed, 'unmounted canvases should release their bitmaps')
   }
+  await seedDesign(page,url,'coast')
   await page.goto(url+'/#home')
   await button('My projects').click()
   await page.locator('.ws-open').first().click()

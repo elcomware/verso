@@ -28,7 +28,7 @@ const bundle = await build({
     resolveDir: process.cwd(),
   },
   // Use the default private watermark policy without reading a developer environment.
-  define: { 'import.meta.env': '{}' },
+  define: { 'import.meta.env': '{}', 'import.meta.url': 'location.href' },
   bundle: true, format: 'iife', globalName: 'bench', loader: { '.jpg': 'dataurl' }, write: false,
 })
 

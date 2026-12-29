@@ -1,4 +1,5 @@
 import {add,at,bound,cos,cross,dot,len,mix,mul,norm,origin,PI,point,sin,smooth,sub,type Frame,type V} from '../stage3d/geometry.ts'
+import {sole,shoeDepth} from './sole.ts'
 import {delivery} from './speech.ts'
 import {play,ease} from '../premium/motion.ts'
 import type {Stage} from '../stage3d/validateStage.ts'
@@ -38,7 +39,7 @@ function touchdown(path:Mark[],j:number,side:number):V{
   // box on the inner arc of a turn, narrow the gait on straight runs.
   const turning=smooth((far[2]-near[2])/.91)
   const stance=j===0||j===path.length-1?.102:.079+.054*turning
-  return point(frame(mark),[side*stance,.083,0])
+  return point(frame(mark),[side*stance,sole.height,0])
 }
 function stations(path:Mark[]){
   // Average the path rather than foot positions. During a pivot the two
@@ -86,11 +87,18 @@ function steps(s:Stage,t:number,duration:number){
   const effort=smooth(step/.75)*smooth((last-step)/.8)
   const next=sample(trajectory,step+.98),lastStep=sample(trajectory,step-.98)
   const speed=smooth(Math.hypot(next[0]-lastStep[0],next[1]-lastStep[1])/.76)
+  // Shift onto the left foot before the first right heel rises. This
+  // also works for short takes with only a fraction of a second of lead.
+  const load=last?ease(t,Math.max(0,approach-.34),approach)*(1-ease(step,0,.62)):0
+  const depth=shoeDepth(s.pipModel==='maya')
   const feet=sides.map(side=>{
     const starts=side===1?0:1
     const j=starts+2*Math.floor((step-starts)/2)
     const phase=bound((step-j-.012)/.955)
-    const swing=.86*smooth(phase)+.14*ease(phase,0,1)
+    // Separate ankle rotation from travel. At each end of the swing
+    // a real patch of the sole stays fixed while the ankle arcs over it.
+    const flight=bound((phase-.11)/.8)
+    const swing=.33*smooth(flight)+.67*ease(flight,0,1)
     const first=Math.max(0,Math.min(last,j-1)),lastIndex=j<last&&j>=0?j+1:first
     const from=path[first],to=path[lastIndex]
     const a=touchdown(path,first,side),b=touchdown(path,lastIndex,side)
@@ -98,22 +106,21 @@ function steps(s:Stage,t:number,duration:number){
     const travel=smooth(len(sub(b,a))/.69)
     const angle=from[2]+swing*(to[2]-from[2])
     const p=mix(a,b,swing)
-    const opening=side*lift*(.012+.039*(1-travel))
-    // Heel lifts first. Rotate about the toe before swing and about the
-    // heel on arrival. The two arcs have zero slope at the crossover.
-    const toe=ease(phase,0,.43)*(1-ease(phase,.37,.71))*(.058+.192*travel)
-    const heel=ease(phase,.53,.789)*(1-ease(phase,.82,1))*(.033+.086*travel)
+    const clearance=sin(PI*flight)**2
+    const opening=side*clearance*(.012+.039*(1-travel))
+    const toe=ease(phase,0,.37)*(1-ease(phase,.31,.715))*(.065+.207*travel)
+    const heel=ease(phase,.56,.817)*(1-ease(phase,.817,1))*(.04+.094*travel)
     const pitch=toe-heel
-    const compensation=.194*sin(toe)+.070*sin(heel)
-    const forward=.083*sin(pitch)+.194*(1-cos(toe))-.070*(1-cos(heel))
+    const pivot=depth*(sole.centre+(pitch>0?sole.radius:-sole.radius))
+    const forward=sole.height*sin(pitch)+pivot*(1-cos(pitch))
     const heading=angle+.067*side
     p[0]+=cos(angle)*opening+sin(heading)*forward
     p[2]-=sin(angle)*opening-cos(heading)*forward
-    p[1]+=compensation+.083*(cos(pitch)-1)+lift*(.010+.009*travel)
+    p[1]+=depth*((sole.centre+sole.radius)*sin(toe)+(sole.radius-sole.centre)*sin(heel))+sole.height*(cos(pitch)-1)+clearance*(.011+.011*travel)
     const shoe=at(origin,p,heading,pitch)
     return {side,shoe,lift}
   })
-  return {feet,x,z,yaw,ahead,step,effort,speed,available}
+  return {feet,x,z,yaw,ahead,step,effort,speed,available,load}
 }
 
 function bend(root:V,end:V,pole:V,upper:number,lower:number):V{
@@ -141,7 +148,7 @@ export function performanceAt(stage:Stage,time:number,span:number){
     const lips=delivery(stage,voiceTime,end,play(stage,voiceTime,end))
     for(const key of ['jaw','round','wide','teeth','seal'] as const)words[key]=lips[key]
   }
-  const {feet,x,z,yaw,ahead,step,effort,speed,available}=steps(stage,t,duration)
+  const {feet,x,z,yaw,ahead,step,effort,speed,available,load}=steps(stage,t,duration)
   const narrow=stage.pipModel==='maya'
   const walking=stage.pip==='walk'||stage.pip==='turn'
   const stride=cos(PI*step),swing=speed*effort
@@ -149,9 +156,9 @@ export function performanceAt(stage:Stage,time:number,span:number){
   const weightShift=sin(1.31*t+.32*sin(.76*t))*.82+.18*sin(2.36*t)
   const transfer=effort*sin(PI*(step+.092))
   const pointAt=stage.pip==='point'?p.raise:0
-  const weight=-transfer*(.052-.02*speed)+quiet*.022*weightShift-.024*pointAt
+  const weight=-transfer*(.052-.02*speed)+quiet*.022*weightShift*(1-load)-.024*pointAt-.029*load
   const base=at(origin,[x,0,z],yaw)
-  const roll=-transfer*(.028+.012*speed)+quiet*.023*weightShift-.025*pointAt
+  const roll=-transfer*(.028+.012*speed)+quiet*.023*weightShift*(1-load)-.025*pointAt-.015*load
   const pelvicYaw=.107*stride*swing+.14*ahead+.018*quiet*sin(1.27*t)
   const pelvic=at(base,[weight,0,0],pelvicYaw,0,roll)
   let h=.946-effort*(.006+.019*speed)*cos(PI*(step-.011))**2+.002*p.breathe

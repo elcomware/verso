@@ -10,8 +10,9 @@ dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
-assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6', '-R7', '-SS6')
-ss6 = revision == '-SS6'
+assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6', '-R7', '-SS6', '-Maths')
+maths = revision == '-Maths'
+ss6 = revision in ('-SS6', '-Maths')
 # The six approved trees predate planAccess. Never accept a downgraded
 # manifest if the source contains the plan-aware build or the new layout.
 modules = json.loads((src / "features.json").read_text())
@@ -33,8 +34,8 @@ launcher = work/'r4-tools' if early else base
 outfile = work / f"{product}-{version}-Linux-x64{revision}.zip"
 if ss6:
     assert plan_aware
-    launcher = base/'ss6'
-    outfile = work/'Verso-SS6-Linux-x64.zip'
+    launcher = base/('maths' if maths else 'ss6')
+    outfile = work/('Verso-Maths-Linux-x64.zip' if maths else 'Verso-SS6-Linux-x64.zip')
 assert not outfile.exists() and not (work / "extracted").exists()
 assert json.loads((dist / 'features.json').read_text()) == {'disabled':[]}
 def command(*args):
@@ -69,9 +70,9 @@ files = {k:(launcher/k).read_bytes() for k in ('start-test','START-HERE.txt')}
 day = 28 if revision in ('-R6', '-R7') else 27
 if ss6:
     day = 29
-    assert b'$HOME/Verso-SS6-test' in files['start-test']
+    assert (b'$HOME/Verso-Maths-test' if maths else b'$HOME/Verso-SS6-test') in files['start-test']
     assert b'alpha12-test' not in files['start-test']
-    assert b'Verso-SS6-Character-Studio.ewstudio' in files['START-HERE.txt']
+    assert (b'Verso-One-Wheel-Six-Questions.ewstudio' if maths else b'Verso-SS6-Character-Studio.ewstudio') in files['START-HERE.txt']
 if revision in ('-R6', '-R7'):
     files['START-HERE.txt'] = (base/f'START{revision}.txt').read_bytes()
 if ss6 or revision in ('-R6', '-R7'):
@@ -139,7 +140,8 @@ if ss6:
     for name in ('verso-quickstart.md','verso-quickstart-fr.md', animation):
         for link in re.findall(r'\]\(([^)]+)\)',files[name].decode()):
             assert link in files or link.startswith(('https:', '#')), (name,link)
-label = f"{product} SS6   {version}" if ss6 else f"{product} {version}{revision}"
+edition = "Maths" if maths else "SS6"
+label = f"{product} {edition}   {version}" if ss6 else f"{product} {version}{revision}"
 files['BUILD.txt'] = f"""{label}   Linux x86-64
 Unsigned private owner test • {day} December 2026
 Source revision    {marker('commit.sha')}

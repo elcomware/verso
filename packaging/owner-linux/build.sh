@@ -16,6 +16,7 @@ case "$tree" in
   f5556ed742ef83547269a827cb7dee8a84214870) source_commit=3f4317b38ec732acbd97959e779dedd2afee45c5; revision="-R6" ;;
   37906024440eb5adfcf63de6192955aefcfdb3d5) source_commit=95c4b5d3cf8a3e1baf2d820b61473e87746f0850; revision="-R7" ;;
   b0fa3003743e7dac3812f68b9afad6798712d548) source_commit=ae0e47ba4679a216e95a2c68335ab4faf6667cce; revision="-SS6" ;;
+  3efa53ed57c1ae89703596977a55ae7d1580997d) source_commit=bbd234b9c8acf58abdc3996c5421346549a3a468; revision="-Maths" ;;
   *) echo "Choose a verified alpha.12 source tree. Other trees need their own review." >&2; exit 1 ;;
 esac
 work=${2:?Supply a new, absolute output folder outside the repository}
@@ -25,17 +26,17 @@ printf '%s\n' "$tree" > "$work/tree.sha"
 # Use the verified remote revision even for a tree reconstructed from a local mirror.
 printf '%s\n' "$source_commit" > "$work/commit.sha"
 mkdir "$work/build"
-if [[ $revision == -R7 || $revision == -SS6 ]]; then
+if [[ $revision == -R7 || $revision == -SS6 || $revision == -Maths ]]; then
   git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' ':!packaging/assets/mark.png' | tar -xf - -C "$work/build"
 else
   git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' | tar -xf - -C "$work/build"
 fi
-if [[ $revision != -R5 && $revision != -R6 && $revision != -R7 && $revision != -SS6 ]]; then
+if [[ $revision != -R5 && $revision != -R6 && $revision != -R7 && $revision != -SS6 && $revision != -Maths ]]; then
   # The R4 tree contains the exact launcher and instructions used for R1–R4.
   # Extract just those files so every revision uses today's package checks.
   mkdir "$work/r4-tools"
   git archive "$r4_tree:packaging/owner-linux" start-test START-HERE.txt | tar -xf - -C "$work/r4-tools"
-elif [[ $revision != -R7 && $revision != -SS6 ]]; then
+elif [[ $revision != -R7 && $revision != -SS6 && $revision != -Maths ]]; then
   # Pin the approved guides too. Later edits and renames must not change R5/R6.
   guides_tree=a6bc9a14c6dac5bd6b0cb5a59a80ec5f126d4e73
   mkdir "$work/guides"
@@ -61,12 +62,13 @@ fi
 node "$review" --check
 # Run the original build tools from the pinned tree.
 go mod verify
-if [[ $revision == -R7 || $revision == -SS6 ]]; then
+if [[ $revision == -R7 || $revision == -SS6 || $revision == -Maths ]]; then
   test -z "$(node packaging/build/release.mjs)"
   bash packaging/build/native.sh linux
   bash packaging/build/server.sh
   bash packaging/checks/acceptance.sh legacy-marks
   if [[ $revision == -SS6 ]]; then bash packaging/checks/acceptance.sh character-library; fi
+  if [[ $revision == -Maths ]]; then bash packaging/checks/acceptance.sh teaching-templates wheel-control cue-recording; fi
 else
   legacy=packaging
   test -z "$(node "$legacy/release.mjs")"

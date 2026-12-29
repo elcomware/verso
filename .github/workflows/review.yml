@@ -51,7 +51,9 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
-          ../bin/verso-server -data "$RUNNER_TEMP/verso-tests" &
+          # Each runner on the owner's server sets its own STUDIO_PORT.
+          export STUDIO_PORT="${STUDIO_PORT:-7891}"
+          ../bin/verso-server -port "$STUDIO_PORT" -data "$RUNNER_TEMP/verso-tests" &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
           node tests/e2e/window.e2e.mjs
@@ -60,9 +62,8 @@ jobs:
       # Google Chrome includes the H.264 encoder that the video suites need.
       # Each suite gets its own disposable server and profile.
       - name: Check accounts, packs, video, audio and saved projects
-        env:
-          STUDIO_PORT: '7892'
         run: |
+          export STUDIO_PORT="${STUDIO_PORT:-7892}"
           if [[ "$RUNNER_ENVIRONMENT" != self-hosted ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg

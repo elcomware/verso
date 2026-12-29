@@ -52,7 +52,7 @@ type Props = {
   page: Page
   change: (patch: Partial<Page>) => void
   search: string
-  done: () => void
+  done: (member?: Layer) => void
   scene?:boolean
 }
 
@@ -215,7 +215,7 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
             return
           }
           a.selectMember(l.id)
-          done()
+          done(l)
         }}>
         {l.photo ? <img src={l.photo} alt="" draggable={false} /> : <Icon />}<span>{name}</span>
         {placeholder&&<small aria-hidden="true" className="pm-placeholder">{t('Empty','Vide')}</small>}

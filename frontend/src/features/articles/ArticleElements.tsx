@@ -1,7 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { AudioLines, FileImage, Film, ImagePlus, Plus, ImageIcon, Minus } from 'lucide-react'
+import { AudioLines, FileImage, Film, ImagePlus, Plus, ImageIcon, Minus, Link2 } from 'lucide-react'
 import { richCSS } from '../typography/richStyle.ts'
 import { articleSpans, articleURL, fonts, richParts, tones, type Block } from './articleText.ts'
+import { InspectorFold } from '../editor/InspectorFold'
 import { displayMath } from './articleMath.ts'
 
 export const labels = {
@@ -74,6 +75,18 @@ export function Reader({blocks,fr,locale}:{blocks:Block[];fr:boolean;locale?:'fr
   </div>
 }
 export function TableEdit({b,fr,patch,n}:Props) {
+  const c=b.cells!
+  const t=(en:string,f:string)=>fr?f:en
+  return <div className="ab-table-edit">
+    <div className="ab-grid"><table><tbody>{c.map((row,r)=>
+      <tr key={r}>{row.map((v,j)=><td key={j}><textarea rows={1}
+        aria-label={t('Table','Tableau')+' '+n+' · '+(r+1)+' × '+(j+1)}
+        placeholder={!r?t('Heading','Titre')+' '+(j+1):''} value={v} maxLength={500}
+        onChange={e=>patch({cells:c.map((old,i)=>r===i?old.map((text,col)=>j===col?e.target.value:text):old)})}/></td>)}</tr>)}</tbody></table></div>
+    <TableControls b={b} fr={fr} patch={patch}/>
+  </div>
+}
+export function TableControls({b,fr,patch,inspector=false}:Omit<Props,'n'>&{inspector?:boolean}) {
   const c=b.cells!,width=c[0].length
   const t=(en:string,f:string)=>fr?f:en
   function shrink(row:boolean) {
@@ -81,19 +94,12 @@ export function TableEdit({b,fr,patch,n}:Props) {
     if (values.some(v=>v.trim()) && !window.confirm(t('Remove the values in these cells?','Effacer le contenu de ces cellules ?'))) return
     patch({cells:row?c.slice(0,-1):c.map(r=>r.slice(0,-1))})
   }
-  return <div className="ab-table-edit">
-    <div className="ab-grid"><table><tbody>{c.map((row,r)=>
-      <tr key={r}>{row.map((v,j)=><td key={j}><textarea rows={1}
-        aria-label={t('Table','Tableau')+' '+n+' · '+(r+1)+' × '+(j+1)}
-        placeholder={!r?t('Heading','Titre')+' '+(j+1):''} value={v} maxLength={500}
-        onChange={e=>patch({cells:c.map((old,i)=>r===i?old.map((text,col)=>j===col?e.target.value:text):old)})}/></td>)}</tr>)}</tbody></table></div>
-    <div className="ab-controls">
-      <button type="button" disabled={c.length>=20} onClick={()=>patch({cells:[...c,Array(width).fill('')]})}><Plus/>{t('Row','Ligne')}</button>
-      <button type="button" disabled={width>=8} onClick={()=>patch({cells:c.map(r=>[...r,''])})}><Plus/>{t('Column','Colonne')}</button>
-      <button type="button" disabled={c.length===1} onClick={()=>shrink(true)}><Minus/>{t('Last row','Dernière ligne')}</button>
-      <button type="button" disabled={width===1} onClick={()=>shrink(false)}><Minus/>{t('Last column','Dernière colonne')}</button>
+  return <div className={inspector?"wr-table-size":"ab-controls"}>
+      <button type="button" disabled={c.length>=20} onClick={()=>patch({cells:[...c,Array(width).fill('')]})}><Plus/>{inspector?t('Add row','Ajouter une ligne'):t('Row','Ligne')}</button>
+      <button type="button" disabled={width>=8} onClick={()=>patch({cells:c.map(r=>[...r,''])})}><Plus/>{inspector?t('Add column','Ajouter une colonne'):t('Column','Colonne')}</button>
+      <button type="button" disabled={c.length===1} onClick={()=>shrink(true)}><Minus/>{inspector?t('Remove last row','Supprimer la dernière ligne'):t('Last row','Dernière ligne')}</button>
+      <button type="button" disabled={width===1} onClick={()=>shrink(false)}><Minus/>{inspector?t('Remove last column','Supprimer la dernière colonne'):t('Last column','Dernière colonne')}</button>
     </div>
-  </div>
 }
 export function EquationEdit({b,fr,patch,n}:Props) {
   const field=useRef<HTMLInputElement>(null)
@@ -142,7 +148,7 @@ export async function localPhoto(file:File) {
     URL.revokeObjectURL(url)
   }
 }
-export function MediaEdit({b,fr,n,patch}:Props) {
+export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boolean}) {
   const t=(en:string,f:string)=>fr?f:en
   const file=useRef<HTMLInputElement>(null)
   const [failure,fail]=useState(false)
@@ -158,30 +164,53 @@ export function MediaEdit({b,fr,n,patch}:Props) {
     } catch {fail(true)} finally { read(false) }
   }
   const photo=b.kind==='image', button=b.kind==='button', title=labels[b.kind][fr?1:0]
-  return <div className="ab-media">
-    {photo && <>
-      {b.src && <MediaPreview b={{...b,placement:b.placement==='behind'?'behind':'wide'}} fr={fr}/>}
-      <input ref={file} type="file" hidden aria-label={t('Local photo','Photo locale')+' '+n} accept="image/jpeg,image/png,image/webp"
-        onChange={e=>{void addPhoto(e.target.files?.[0]);e.target.value=''}}/>
-      <div className="ab-controls">
-        <button type="button" disabled={reading} onClick={()=>file.current?.click()}><ImagePlus/>{reading?'…':b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
+  const imageLayout=t('Image layout','Disposition de l’image')
+  const placement=['wide','left','right','behind','front']
+  const positions=fr?['Pleine largeur','À gauche du texte','À droite du texte','Derrière la légende','Au premier plan']:
+    ['Full width','Wrap left','Wrap right','Behind caption','Foreground']
+  const layouts=<select aria-label={inspector?imageLayout:imageLayout+' '+n} value={b.placement||'wide'}
+    onChange={e=>patch({placement:e.target.value as Block['placement']})}>
+    {placement.map((v,i)=><option value={v} key={v}>{positions[i]}</option>)}
+  </select>
+  const picture=photo&&<>
+    {b.src&&(inspector?<img className="wr-photo" src={b.src} alt={b.alt||''}/>:
+      <MediaPreview b={{...b,placement:b.placement==='behind'?'behind':'wide'}} fr={fr}/>)}
+    <input ref={file} type="file" hidden aria-label={inspector?t('Image file','Fichier image'):t('Local photo','Photo locale')+' '+n}
+      accept="image/jpeg,image/png,image/webp" onChange={e=>{void addPhoto(e.target.files?.[0]);e.target.value=''}}/>
+    <div className={inspector?'wr-photo-options':'ab-controls'}>
+      <button type="button" disabled={reading} onClick={()=>file.current?.click()}><ImagePlus/>
+        {reading?'…':inspector?(b.src?t('Replace image','Remplacer l’image'):t('Choose image','Choisir une image')):
+          b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
+      {!inspector&&<>
         <button type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
-        <select aria-label={t('Image layout','Disposition de l’image')+' '+n} value={b.placement||'wide'} onChange={e=>patch({placement:e.target.value as Block['placement']})}>
-          {['wide','left','right','behind','front'].map((v,i)=><option value={v} key={v}>{(fr?
-            ['Pleine largeur','À gauche du texte','À droite du texte','Derrière la légende','Au premier plan']:
-            ['Full width','Wrap left','Wrap right','Behind caption','Foreground'])[i]}</option>)}
-        </select>
-        {b.src && <button type="button" onClick={()=>patch({src:undefined})}>{t('Remove photo','Retirer la photo')}</button>}
-      </div>
-    </>}
-    <div className="ab-meta">
-      <label>{button?t('Button text','Texte du bouton'):photo?t('Alternative text','Texte alternatif'):t('Media title','Titre du média')}
-        <input maxLength={button?16000:1000} aria-label={title+' '+n+' · '+(button?'Label':photo?'Alt':'Title')} value={button?b.text:b.alt||''}
-          onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>
-      <label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
-        <input aria-label={title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>
-      {!button && <label>{t('Caption','Légende')}<input aria-label={t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
+        {layouts}
+      </>}
+      {b.src && <button type="button" disabled={reading} onClick={()=>patch({src:undefined})}>
+        {inspector?t('Remove image','Retirer l’image'):t('Remove photo','Retirer la photo')}</button>}
     </div>
-    {(failure || (!!b.url&&!articleURL(b.url))) && <small role="alert">{failure?t('Choose a JPEG, PNG or WebP up to 16 MiB.','Choisissez un JPEG, PNG ou WebP de 16 Mio maximum.'):t('Use a public HTTPS address.','Utilisez une URL HTTPS publique.')}</small>}
+    {inspector&&<>
+      <label>{imageLayout}{layouts}</label>
+      <label className="bk-toggle"><input type="checkbox" checked={!!b.featured} onChange={e=>patch({featured:e.target.checked})}/>
+        {t('Use as featured image','Utiliser comme image à la une')}</label>
+    </>}
+    {failure&&<small role="alert">{t('Choose a JPEG, PNG or WebP up to 16 MiB.','Choisissez un JPEG, PNG ou WebP de 16 Mio maximum.')}</small>}
+  </>
+  const details=<div className={inspector?'wr-media-meta':'ab-meta'}>
+    <label>{button?t('Button text','Texte du bouton'):photo?t('Alternative text','Texte alternatif'):t('Media title','Titre du média')}
+      <input maxLength={button?16000:1000} aria-label={inspector?undefined:title+' '+n+' · '+(button?'Label':photo?'Alt':'Title')} value={button?b.text:b.alt||''}
+        onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>
+    <label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
+      <input aria-label={inspector?undefined:title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>
+    {!button && <label>{t('Caption','Légende')}<input aria-label={inspector?undefined:t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
+    {!!b.url&&!articleURL(b.url)&&<small role="alert">{t('Use a public HTTPS address.','Utilisez une URL HTTPS publique.')}</small>}
   </div>
+  if(!inspector)return <div className="ab-media">{picture}{details}</div>
+  return <>
+    {photo&&<InspectorFold icon={ImageIcon} title={t('Photo and layout','Photo et disposition')} summary={positions[placement.indexOf(b.placement||'wide')]}>
+      {picture}
+    </InspectorFold>}
+    <InspectorFold icon={button?Link2:photo?FileImage:b.kind==='video'?Film:AudioLines}
+      title={button?t('Button link','Lien du bouton'):photo?t('Image details','Détails de l’image'):t('Media details','Détails du média')}
+      summary={button?b.text:b.alt}>{details}</InspectorFold>
+  </>
 }

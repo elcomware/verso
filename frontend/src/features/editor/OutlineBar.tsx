@@ -17,7 +17,7 @@ export function useOutlineSections(compact:boolean, initial:Section) {
       },
     }
   }
-  return {pages:section('pages'), layers:section('layers')}
+  return {compact, pages:section('pages'), layers:section('layers')}
 }
 
 type Tip={host:Element; title:string; x:number; y:number; above:boolean}

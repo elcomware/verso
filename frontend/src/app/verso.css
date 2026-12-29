@@ -1,16 +1,16 @@
 /* Chrome only. Keep authored paper colours and rendered artwork independent. */
 :root {
-  --sv-bg:#eff2ef;
-  --sv-panel:#fbfaf6;
+  --sv-bg:#e1dfd5;
+  --sv-panel:#eeeadd;
   --sv-ink:#1c3335;
-  --sv-muted:#556a6a;
-  --sv-line:#d8dfda;
+  --sv-muted:#465e5c;
+  --sv-line:#c7c8ba;
   --sv-accent:#09675c;
-  --sv-soft:#dcefe7;
-  --sv-hover:#e8efea;
+  --sv-soft:#d3e8da;
+  --sv-hover:#e2e4d8;
   --sv-on-accent:#f7fffa;
-  --sv-field:#fffefa;
-  --sv-support:#e3eae5;
+  --sv-field:#f7f1e1;
+  --sv-support:#d9dcd1;
   --sv-promo:linear-gradient(112deg,#f1eee1 20%,#e7e4d8 52%,#dae6de);
 }
 :root[data-theme='dark'] {

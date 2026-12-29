@@ -89,7 +89,7 @@ try {
   const body=page.getByRole('textbox',{name:'Supporting text',exact:true})
   await body.fill('A field guide to the quiet bays and fishing villages of the Atlantic coast.')
   await body.press('End')
-  await checkFolds(['Language & counts','Text formatting','Design preview'])
+  await checkFolds(['Language & counts','Text block','Character styles','Text formatting','Design preview'])
   await fold('Text formatting').click()
   await loc('.sv-inspector select').last().selectOption('DM')
   await button('Centre',loc('.sv-inspector')).click()

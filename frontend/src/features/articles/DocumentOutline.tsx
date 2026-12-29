@@ -1,10 +1,12 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   ArrowDown, ArrowUp, BookPlus, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
-  ChevronsUpDown, FilePlus2, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
+  ChevronsUpDown, FilePlus2, Folder, Group, Heading3, ListTree, MoreHorizontal, Plus, Search, X,
 } from 'lucide-react'
-import { plain } from '../editor/SidePanels'
+import { OutlineSplitter, plain } from '../editor/SidePanels'
+import { useOutlineSections } from '../editor/OutlineBar'
 import { labels } from './ArticleElements'
+import { blockIcons } from './BlockProperties'
 import { partNames, type bookStructure } from './bookDesign.ts'
 import type { Block } from './articleText.ts'
 import { arrange, pageInfo, type Sheet, type Update } from './documentPages.ts'
@@ -16,7 +18,7 @@ type Leaf = {folio?:string;kind?:Block['kind'];label?:string}
 type Branch = Leaf & {key:string; title:string; i:number; children:Branch[]; type?:string; depth?:number}
 type Props = {
   blocks:Block[]; structure:Structure; sheets:Sheet[]; active:number
-  fr:boolean; book?:boolean; limit:number; contents?:()=>void
+  fr:boolean; book?:boolean; readOnly?:boolean; pagesLabel?:string; limit:number; contents?:()=>void
   jump:(index:number,page?:boolean)=>void; move:(to:number)=>void; update:(edit:Update)=>void
 }
 function branches() {
@@ -45,7 +47,7 @@ type OutlineCommands={
   group:(i:number,depth?:number)=>void; page:(i:number)=>void
 }
 type TreeProps={
-  model:ReturnType<typeof branches>; fr:boolean; page:boolean; selected:number
+  model:ReturnType<typeof branches>; fr:boolean; page:boolean; selected:number; readOnly:boolean
   folded:Set<string>; actions:RefObject<OutlineCommands>
 }
 
@@ -60,7 +62,7 @@ function sameTree(a:Branch[],b:Branch[]):boolean {
   })
 }
 
-const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actions}:TreeProps){
+const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actions,readOnly}:TreeProps){
   const t=(en:string,f:string)=>fr?f:en
   const parents=model.parents[selected]||[]
   const rows=(nodes:Branch[],page:boolean,indent=0):ReactNode=>nodes.map(({i,key,title,children,type,depth,folio,kind,label:marker})=>{
@@ -69,6 +71,7 @@ const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actio
     const label=type==='chapter'?t('Chapter','Chapitre'):type==='section'?'Section':''
     const name=label?label+' · '+title:title
     const layer=type==='group'
+    const Icon=blockIcons[kind??'paragraph']
     const parent=!expanded&&parents.includes(key)
     return <div className="wr-node" key={key}>
       <div className="wr-node-row" data-type={type} data-parent={parent} style={{paddingInlineStart:indent*10+5}}>
@@ -76,17 +79,17 @@ const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actio
           aria-label={(expanded?t('Collapse ','Réduire '):t('Expand ','Développer '))+name}
           onClick={()=>actions.current.toggle(key)}><Caret size={13}/>{layer&&<Folder size={13}/>}
           <span>{name}</span>
-        </button>{layer&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
+        </button>{layer&&!readOnly&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
           onClick={()=>actions.current.group(i,depth)}><MoreHorizontal size={14}/></button>}</>:
         page?<><button className="wr-page-link" type="button" aria-pressed={selected===i} title={title}
           aria-label={'Page '+folio+' · '+title} onClick={()=>actions.current.gotoPage(i)}>
           <small>{folio}</small><span>{title}</span>
-        </button><button className="wr-branch-action" title={t('Page options','Options de page')}
+        </button>{!readOnly&&<button className="wr-branch-action" title={t('Page options','Options de page')}
           aria-label={t('Page options ','Options de page ')+folio} type="button"
-          onClick={()=>actions.current.page(i)}><MoreHorizontal size={15}/></button></>:
+          onClick={()=>actions.current.page(i)}><MoreHorizontal size={15}/></button>}</>:
         <button type="button" className="wr-node-link" aria-pressed={selected===i} data-kind={kind}
           onClick={()=>actions.current.jump(i)} title={name}>
-          {kind==='h2'?<Heading2 size={14}/>:kind==='h3'?<Heading3 size={14}/>:<Text size={13}/>}
+          <Icon size={14}/>
           {marker&&<small>{marker}</small>}
           <span>{name}</span>
         </button>}
@@ -95,7 +98,7 @@ const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actio
     </div>
   })
   return rows(model.roots,page)
-},(a,b)=>a.fr===b.fr&&a.page===b.page&&a.selected===b.selected&&a.folded===b.folded&&
+},(a,b)=>a.fr===b.fr&&a.readOnly===b.readOnly&&a.page===b.page&&a.selected===b.selected&&a.folded===b.folded&&
   a.actions===b.actions&&sameTree(a.model.roots,b.model.roots))
 
 function reveal(container:HTMLElement|null) {
@@ -107,36 +110,56 @@ function reveal(container:HTMLElement|null) {
   else if(row.top<view.top)container.scrollTop-=view.top-row.top
 }
 
-export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update}:Props) {
+export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update,readOnly=false,pagesLabel='Pages'}:Props) {
   const t=(en:string,f:string)=>fr?f:en
   const [search,find]=useState('')
+  const [pageSearch,searchPages]=useState('')
+  const [findingPages,showPageSearch]=useState(false)
+  const searchButton=useRef<HTMLButtonElement>(null)
   const pages=useRef<HTMLDivElement>(null),tree=useRef<HTMLElement>(null)
   const [folded,fold]=useState(new Set<string>())
-  const [pagesOpen,showPages]=useState(true)
+  const sections=useOutlineSections(false,'layers')
+  const {pages:{expanded:pagesOpen,onExpand:showPages},layers:{expanded:layersOpen,onExpand:showLayers}}=sections
   const [action,open]=useState<{kind:'page'}|{kind:'group';index:number;depth?:number}>()
   const model=useMemo(()=>pageInfo(sheets,structure),[sheets,structure])
   const current=Math.max(0,sheets.findIndex(s=>s.some(v=>v.index===active)))
   const {body:sheet,folio,part}=model[current]
   const nameOf=(b:Block)=>(b.text.trim()||b.alt||labels[b.kind][fr?1:0]).slice(0,120)
-  const term=plain(search.trim())
+  const term=plain(search.trim()),needle=plain(pageSearch.trim())
+  const searching=pagesOpen&&findingPages
+  const searchLabel=fr?'Rechercher dans '+pagesLabel:'Search '+pagesLabel.toLowerCase()
+  const closeSearch=()=>{
+    searchPages('')
+    showPageSearch(false)
+    requestAnimationFrame(()=>searchButton.current?.focus({preventScroll:true}))
+  }
+  function matches(b:Block,i:number,query:string) {
+    return plain([b.text,b.alt,b.caption,b.print?.bookmark,b.cells?.flat().join(' '),
+      structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(query)
+  }
   const index=useMemo(()=>{
     const list=branches()
-    model.forEach(({key,part,title,heading,subheading,division,folio},i)=>{
+    model.forEach(({key,part,title,heading,subheading,division,folio,body},i)=>{
       const path:{id:string;type:string;title:string}[]=book?[{id:part,type:'matter',title:partNames[part][fr?1:0]}]:[]
       if(book&&part==='body'){
         if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
         if(heading)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
         if(subheading)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
       }
-      list.insert(path,i,title||t('Untitled page','Page sans titre'),key,{folio})
+      if(needle){
+        const names=['Page '+folio,title,...path.map(v=>v.title)].join(' ')
+        if(!plain(names).includes(needle)&&!body.some(v=>matches(v.block,v.index,needle)))return
+      }
+      // Flatten matches so a folded chapter cannot conceal a result.
+      list.insert(needle?[]:path,i,title||t('Untitled page','Page sans titre'),key,{folio})
     })
     return list
-  },[model,fr,book])
+  },[model,fr,book,needle,structure])
   const layers=useMemo(()=>{
     const list=branches()
     if(term)blocks.forEach((b,i)=>{
       const title=nameOf(b)
-      if(plain([b.text,title,b.alt,b.print?.bookmark,structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(term))
+      if(matches(b,i,term))
         list.insert([],i,title,b.id,{kind:b.kind,label:structure[i]?.label})
     })
     else sheet.forEach(({block:b,index:i})=>{
@@ -145,17 +168,6 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     })
     return list
   },[sheet,term,blocks,structure,fr])
-  const [split,resize]=useState(()=>{
-    try {const n=Number(localStorage.getItem('verso.document.split'));if(n>=15&&n<=80)return n}catch{}
-    return 46
-  })
-  const dragging=useRef<{top:number;h:number;value:number}|undefined>(undefined)
-  const clamp=(n:number)=>Math.max(15,Math.min(80,Math.round(n)))
-  function ratio(n:number) {
-    const value=clamp(n)
-    resize(value)
-    try{localStorage.setItem('verso.document.split',String(value))}catch{}
-  }
   function toggle(key:string) {
     fold(previous=>{
       const next=new Set(previous)
@@ -175,7 +187,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       return next
     })
   },[selected,path])
-  useLayoutEffect(()=>{reveal(tree.current);reveal(pages.current)},[active,selected,term,folded,current,pagesOpen])
+  useLayoutEffect(()=>{reveal(tree.current);reveal(pages.current)},[active,selected,term,needle,folded,current,pagesOpen,layersOpen])
   useLayoutEffect(()=>{
     const observer=new ResizeObserver(entries=>{
       for(const entry of entries)reveal(entry.target as HTMLElement)
@@ -192,14 +204,14 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     if(pages.current)observer.observe(pages.current)
     if(tree.current)observer.observe(tree.current)
     return ()=>observer.disconnect()
-  },[pagesOpen,book])
+  },[pagesOpen,layersOpen,book])
   const gotoPage=(n:number)=>{
     const first=sheets[n]?.[0]
     if(first)jump(first.index,true)
     else if(n===sheets.length-1)jump(blocks.length)
   }
   const apply=(result:Update|undefined)=>{
-    if(result){open(undefined);find('');update(result)}
+    if(result){open(undefined);find('');searchPages('');showPageSearch(false);update(result)}
   }
   const add=(heading?:'h2'|'h3')=>apply(arrange(model,current,{kind:'add',heading},!!book))
   const [pageTarget,setPageTarget]=useState(0)
@@ -225,18 +237,31 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       {anyOpen?<ChevronsDownUp size={15}/>:<ChevronsUpDown size={15}/>}
     </button>
   }
-  return <div className="wr-index" data-open={pagesOpen} style={{'--wr-pages-height':split+'%'} as React.CSSProperties}>
+  return <div className="wr-index" data-open={pagesOpen} data-layers={layersOpen}>
     <section className="wr-pages">
-      <header>
-        <button type="button" aria-expanded={pagesOpen} className="wr-pages-title" onClick={()=>showPages(!pagesOpen)}>
-          {pagesOpen?<ChevronDown size={15}/>:<ChevronRight size={15}/>}Pages <small>{book?sheets.length:folio+' / '+sheets.length}</small>
+      <header data-searching={searching}>
+        <button type="button" aria-expanded={pagesOpen} className="wr-pages-title"
+          title={(pagesOpen?t('Collapse ','Réduire '):t('Expand ','Développer '))+pagesLabel} onClick={()=>showPages(!pagesOpen)}>
+          {pagesOpen?<ChevronDown size={15}/>:<ChevronRight size={15}/>}{!searching&&<>{pagesLabel} <small>{book?sheets.length:folio+' / '+sheets.length}</small></>}
         </button>
+        {searching?<div className="wr-page-search">
+          <input type="search" autoFocus autoComplete="off" aria-label={searchLabel} placeholder={t('Search','Rechercher')}
+            value={pageSearch} onChange={event=>searchPages(event.target.value)}
+            onKeyDown={event=>{
+              if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSearch()}
+              if(event.key==='Enter'&&index.roots.length){event.preventDefault();gotoPage(index.roots[0].i)}
+            }}/>
+          <button type="button" {...accessible(t('Close search','Fermer la recherche'))} onClick={closeSearch}><X size={14}/></button>
+        </div>:<>
+        <button type="button" ref={searchButton} {...accessible(searchLabel)} data-active={!!needle}
+          onClick={()=>{showPages(true);showPageSearch(true)}}><Search size={15}/></button>
         <button type="button" {...accessible(t('Previous page','Page précédente'))} disabled={current===0}
           onClick={()=>gotoPage(current-1)}><ChevronUp size={15}/></button>
         <button type="button" {...accessible(t('Next page','Page suivante'))} disabled={current+1>=sheets.length}
           onClick={()=>gotoPage(current+1)}><ChevronDown size={15}/></button>
         {pagesOpen&&foldControl(index.keys,t('Collapse all','Tout réduire'),t('Expand all','Tout développer'))}
-        <div className="wr-add-pages">
+        </>}
+        {!readOnly&&<div className="wr-add-pages">
           <button type="button" {...accessible(t('Add page','Ajouter une page'))} disabled={blocks.length>limit-2}
             onClick={()=>add()}><FilePlus2 size={16}/></button>
           {book&&part==='body'&&<>
@@ -245,62 +270,46 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
             <button type="button" {...accessible(t('Add section','Ajouter une section'))} disabled={blocks.length>limit-3}
               onClick={()=>add('h3')}><Heading3 size={16}/><Plus size={9}/></button>
           </>}
-        </div>
+        </div>}
       </header>
       {pagesOpen&&<div className="wr-page-list" ref={pages}>
-        {contents&&<button type="button" className="wr-toc" onClick={contents}>
+        {!index.roots.length&&<button className="wr-toc" type="button" onClick={closeSearch}>
+          {t('No matches · Clear search','Aucun résultat · Effacer')}</button>}
+        {contents&&!needle&&<button type="button" className="wr-toc" onClick={contents}>
           <ListTree size={14}/>{t('Table of contents','Sommaire')}</button>}
-        <OutlineTree model={index} fr={fr} page selected={current} folded={folded} actions={actions}/>
+        <OutlineTree readOnly={readOnly} model={index} fr={fr} page selected={current} folded={folded} actions={actions}/>
       </div>}
     </section>
-    {pagesOpen&&<div className="wr-split" role="separator" tabIndex={0} aria-orientation="horizontal"
-      aria-label={t('Resize pages and layout','Redimensionner les pages et la disposition')}
-      aria-valuemin={15} aria-valuemax={80} aria-valuenow={split}
-      onPointerDown={e=>{
-        const r=e.currentTarget.parentElement!.getBoundingClientRect()
-        dragging.current={top:r.top,h:r.height,value:split}
-        e.currentTarget.setPointerCapture(e.pointerId)
-      }}
-      onPointerMove={e=>{
-        // A drag only changes CSS. Commit once on release, even for a 200-page outline.
-        const d=dragging.current
-        if(!d)return
-        const value=clamp(100*(e.clientY-d.top)/d.h)
-        if(value===d.value)return
-        d.value=value
-        e.currentTarget.parentElement!.style.setProperty('--wr-pages-height',value+'%')
-      }}
-      onLostPointerCapture={()=>{const d=dragging.current;dragging.current=undefined;if(d)ratio(d.value)}}
-      onDoubleClick={()=>ratio(46)}
-      onKeyDown={e=>{
-        const next=e.key==='ArrowUp'?split-5:e.key==='ArrowDown'?split+5:e.key==='Home'?15:e.key==='End'?80:null
-        if(next!==null){e.preventDefault();ratio(next)}
-      }}/>}
+    <OutlineSplitter sections={sections} fr={fr} kind="document"/>
     <div className="wr-layout-head">
-      <strong>{t('Layout','Disposition')} <small>· {folio}</small></strong>
+      <button type="button" className="wr-layers-title" aria-expanded={layersOpen}
+        title={layersOpen?t('Collapse Layers','Réduire les calques'):t('Expand Layers','Développer les calques')}
+        onClick={()=>showLayers(!layersOpen)}>
+        {layersOpen?<ChevronDown size={15}/>:<ChevronRight size={15}/>}{t('Layers','Calques')} <small>{term?layers.roots.length:sheet.length}</small>
+      </button>
       <div className="wr-search">
         <Search size={13}/><input type="search" {...accessible(t('Search blocks','Rechercher un bloc'))}
-          placeholder={t('Search','Rechercher')} value={search} onChange={e=>find(e.target.value)}/>
+          placeholder={t('Search','Rechercher')} value={search} onFocus={()=>showLayers(true)} onChange={e=>{showLayers(true);find(e.target.value)}}/>
       </div>
-      {foldControl(layers.keys,t('Collapse groups','Réduire les groupes'),t('Expand groups','Développer les groupes'))}
-      <button type="button" {...accessible(t('Group layers','Grouper les éléments'))} disabled={!sheet.some(v=>v.index===active)}
-        onClick={()=>open({kind:'group',index:active})}><Group size={15}/></button>
+      {layersOpen&&foldControl(layers.keys,t('Collapse groups','Réduire les groupes'),t('Expand groups','Développer les groupes'))}
+      {!readOnly&&<button type="button" {...accessible(t('Group layers','Grouper les éléments'))} disabled={!sheet.some(v=>v.index===active)}
+        onClick={()=>open({kind:'group',index:active})}><Group size={15}/></button>}
     </div>
-    <nav ref={tree} aria-label={t('Document outline','Plan du document')}>
+    {layersOpen&&<nav ref={tree} aria-label={t('Document outline','Plan du document')}>
       {!layers.roots.length&&<div className="wr-empty" role="status">
         {term?t('No matching blocks.','Aucun bloc trouvé.'):t('This page is empty.','La page est vide.')}
         {term&&<button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>}
       </div>}
-      <OutlineTree model={layers} fr={fr} page={false} selected={active} folded={folded} actions={actions}/>
-    </nav>
-    {blocks.length>0&&<div className="wr-shift">
+      <OutlineTree readOnly={readOnly} model={layers} fr={fr} page={false} selected={active} folded={folded} actions={actions}/>
+    </nav>}
+    {!readOnly&&layersOpen&&blocks.length>0&&<div className="wr-shift">
       <button type="button" {...accessible(t('Move selection up','Monter la sélection'))}
         disabled={!sheet.some(v=>v.index===active-1)} onClick={()=>move(active-1)}><ArrowUp size={15}/></button>
       <button type="button" {...accessible(t('Move selection down','Descendre la sélection'))}
         disabled={!sheet.some(v=>v.index===active+1)} onClick={()=>move(active+1)}><ArrowDown size={15}/></button>
       <small>{t('Layer','Élément')} {Math.max(0,sheet.findIndex(v=>v.index===active)+1)} / {sheet.length}</small>
     </div>}
-    {action?.kind==='page'&&<PageActions pages={model} current={pageTarget} active={active} book={book} fr={fr} close={()=>open(undefined)} apply={apply}/>}
-    {action?.kind==='group'&&<GroupActions blocks={blocks} index={action.index} depth={action.depth} sheet={sheet} fr={fr} close={()=>open(undefined)} apply={apply}/>}
+    {!readOnly&&action?.kind==='page'&&<PageActions pages={model} current={pageTarget} active={active} book={book} fr={fr} close={()=>open(undefined)} apply={apply}/>}
+    {!readOnly&&action?.kind==='group'&&<GroupActions blocks={blocks} index={action.index} depth={action.depth} sheet={sheet} fr={fr} close={()=>open(undefined)} apply={apply}/>}
   </div>
 }

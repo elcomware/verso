@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { contrast } from '../brand/brand'
+import { listBreak } from '../editor/writingBlocks'
 import { renderFace } from '../typography/localFonts'
 import type { Item } from '../rendering/scene'
 import { richCSS } from '../typography/richStyle'
@@ -48,7 +50,7 @@ function restore(el: HTMLElement, [start, end]: RangePair) {
 }
 
 interface EditorProps {
-  manuscript?: { label:string; placeholder:string; activate:()=>void; locked?:boolean }
+  manuscript?: { label:string; placeholder:string; activate:()=>void; locked?:boolean; preserveInk?:boolean }
   item: Pick<Item,'raw'|'l'|'ink'|'bold'|'face'|'size'|'leading'|'tracking'|'align'>
   lang: Locale
   range: RangePair
@@ -106,8 +108,19 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
         fontStyle: a.italic ? 'italic' : 'normal',
         textDecoration: 'none',
         ...richCSS(a),
-        ...(manuscript && {color: a.highlight ? (a.ink || '#172627') : 'inherit'}),
       })
+      if (manuscript && !manuscript.preserveInk) {
+        // Ink meant for a black poster may disappear on a light writing sheet.
+        // Show the actual colour wherever readable and keep the layer intact.
+        if (a.highlight) {
+          span.style.color = a.ink && contrast(a.ink,a.highlight)>=4.5 ? a.ink :
+            contrast('#000000',a.highlight)>=4.5 ? '#000000' : '#ffffff'
+        } else if (a.ink) {
+          span.style.setProperty('--draft-day',contrast(a.ink,'#f7f1e1')>=4.5?a.ink:'var(--ei)')
+          span.style.setProperty('--draft-night',contrast(a.ink,'#263c45')>=4.5?a.ink:'var(--ei)')
+          span.style.color='var(--draft-ink)'
+        } else span.style.color='inherit'
+      }
       if (simple) plain.current = { span, style }
       fragment.appendChild(span)
     }
@@ -151,8 +164,15 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
     if (commitEdit) finish()
     else cancel()
   }
-  function insert(txt: string) {
-    const [from, to] = offsets(el.current!) ?? range
+  function insert(txt: string, continuation = false) {
+    let [from, to] = offsets(el.current!) ?? range
+    if (continuation && from === to) {
+      const edit = listBreak(raw, from)
+      if (edit) {
+        from = edit.from
+        txt = edit.text
+      }
+    }
     const s = raw.slice(0, from) + txt + raw.slice(to)
     const cursor = Math.min(from + txt.length, 4000)
     el.current!.textContent = s.slice(0, 4000)
@@ -172,7 +192,12 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
       contentEditable={manuscript?.locked?false:'plaintext-only'}
       aria-readonly={manuscript?.locked||undefined}
       spellCheck
-      style={manuscript ? {textAlign:item.align,fontFamily:l.face?renderFace(l.face):undefined} : {
+      style={manuscript ? {textAlign:item.align,fontFamily:l.face?renderFace(l.face):undefined,
+        // Keep poster type legible at manuscript scale, even for a 400 px headline.
+        backgroundColor:manuscript.preserveInk?l.textBackground:undefined,
+        color:manuscript.preserveInk?l.ink:undefined,
+        fontSize:l.size ? Math.max(14, Math.min(36, l.size * .46)) : undefined,
+        lineHeight:l.leading,letterSpacing:l.tracking ? l.tracking*.46+'px' : undefined} : {
         boxSizing:'border-box',
         padding:l.padding?[l.padding.top,l.padding.right,l.padding.bottom,l.padding.left].map(v=>v*100+'%').join(' '):undefined,
         fontFamily: renderFace(item.face),
@@ -211,7 +236,7 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
         if (e.key === 'Enter') {
           e.preventDefault()
           if (e.ctrlKey || e.metaKey) leave(true)
-          else insert('\n')
+          else insert('\n', !!manuscript && !e.shiftKey)
         }
         if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u'].includes(key)) {
           e.preventDefault()

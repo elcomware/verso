@@ -8,7 +8,7 @@ import { motionIssues, fitAnimations, extendAnimations, startDrawing } from '../
 import Elements from '../layers/elements/ElementPicker'
 import {flowPatch} from '../layers/containerFlow'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
-import { OutlineBar, useOutlineSections } from '../editor/OutlineBar'
+import { useOutlineSections } from '../editor/OutlineBar'
 import { useNarrowTools } from '../editor/useNarrowTools'
 import { Group as RibbonGroup } from '../editor/Workflow'
 import { Captions as CaptionIcon } from 'lucide-react'
@@ -70,8 +70,8 @@ import {
 import type { EditorProps } from '../../app/types'
 import { useCanvas } from '../canvas/Canvas'
 import { targetOf } from '../publishing/placement'
-import { LayerTree } from '../editor/LayerOutline'
-import { Grip, PageOutline, plain, reorder, useEditorTarget } from '../editor/SidePanels'
+import { ProjectOutline } from '../editor/ProjectOutline'
+import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
 import { Inspector, EditorHead, Popup, Rail, Tool, limit, type RailAction } from '../canvas/CanvasView'
 import { clonePage, blankPage, id, formatInfo, type Page } from '../projects/model'
 import { timeline as animationTimeline } from '../animation/engine'
@@ -256,7 +256,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const fr = p.locale === 'fr'
   const narrow = useNarrowTools(true)
   const sections = useOutlineSections(narrow==='phone'||narrow==='landscape','pages')
-  const searchLabel=fr?'Rechercher un calque':'Search scene layers'
   const slotName = (key:Slot)=>slotLabel(key,fr)
   const kind=audioKind(slot)
   const voice=kind==='voice'
@@ -988,7 +987,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
           <div className="pe-row">
             {dialog === 'Project media' && (
-              <Tool title="Close project media" icon={ChevronLeft} run={() => show('')}>
+              <Tool title="Close project media" icon={ChevronRight} run={() => show('')}>
                 Done
               </Tool>
             )}
@@ -1027,20 +1026,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
           {bin==='Generate'?<Generate fr={fr} mode={generation} change={setGeneration} insert={generated} scope="motion" initialKind="video"/>:<>
           {bin==='Project'?<>
-            <PageOutline x={x} sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene}
+            <ProjectOutline a={artwork} x={x} page={scenePage} change={changeArtwork}
+              search={layerSearch} query={searchLayer} done={()=>{show('');open(tab==='Animate'?'Animate':'Object')}}
+              sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene}
               end={<button type="button" aria-label={newSceneLabel} title={newSceneLabel}
                 disabled={p.pages.length>=rights.pages} onClick={newScene}><Plus/></button>}/>
-            <section className="ss-structure" data-expanded={sections.layers.expanded}
-              aria-label={fr?'Calques de la scène':'Scene layers'}>
-              <OutlineBar layers fr={fr} label={fr?'Calques':'Layers'}
-                count={artwork.scene.items.filter(({l})=>l.kind!=='brand'||scenePage.logo!=='none').length}
-                searchLabel={searchLabel} hint={searchLabel} term={layerSearch} search={searchLayer}
-                {...sections.layers}/>
-              {sections.layers.expanded&&<div className="pe-tree">
-                <LayerTree scene key={pg.id} a={artwork} page={scenePage} change={changeArtwork} search={layerSearch}
-                  done={()=>{show('');open(tab==='Animate'?'Animate':'Object')}}/>
-              </div>}
-            </section>
           </>:<>
           <label className="pe-row">
             <Search />
@@ -1085,7 +1075,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <span>{activeTracks.length?(fr?'Pistes audio':'Audio tracks')+' · '+activeTracks.length:(fr?'Ajouter un son':'Add audio')}
               <small>{activeTracks.length?kinds.filter(type=>activeTracks.some(k=>audioKind(k)===type)).map(slotName).join(' · '):audioStatus}</small>
             </span>
-            {activeTracks.length?<ChevronRight/>:<Plus/>}
+            {activeTracks.length?<ChevronLeft/>:<Plus/>}
           </button>}
           </>}
         </div>

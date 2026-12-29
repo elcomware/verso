@@ -4,12 +4,14 @@ import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
 import { writingDraft } from './writingStarters.ts'
 import { DocumentCaption, DocumentPost } from './DocumentPost'
-import type { PostCaptions } from '../publishing/copy'
+import { channels, type PostCaptions } from '../publishing/copy'
 import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
 import { BookProperties } from './BookTools'
-import { BookPreview } from './BookPreview'
+import { PreviewOutline, ReadingOutline } from './PreviewOutline'
+import { content, stack, type Layer } from '../layers/layers'
+import { BookPreview, type PreviewActions } from './BookPreview'
 import { Workflow, Ribbon, Group, Command } from '../editor/Workflow'
 import { Preview } from '../rendering/Preview'
 import { motionFromArticle } from './articleMotion'
@@ -108,6 +110,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [stage, mode] = useState<Stage>('write')
   // Independent text per network. Keep these drafts out of saved, shared
   // and approved CMS content and drop them when the document changes.
+  const previewActions=useRef<PreviewActions>(null)
+  const [storyboard,setStoryboard]=useState({index:0,layer:''})
+  const [postLayer,focusPost]=useState('caption')
   const [network,setNetwork] = useState<keyof PostCaptions>('linkedin')
   const [captions,setCaptions] = useState<PostCaptions>({})
   const social = stage==='social'
@@ -422,13 +427,32 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     if(busy||discard)return
     showTab('')
     mode(next)
+    setStoryboard({index:0,layer:''})
     setPanel('')
-    if(next==='cover'||next==='publish'||next==='preview'||next==='design'||next==='social')showInspector(true)
+    if(next!=='write')showInspector(true)
     requestAnimationFrame(()=>{
       jump()
       dialog.current?.querySelector('.ar-story')?.scrollTo(0,0)
       dialog.current?.querySelector('#wr-properties')?.scrollTo(0,0)
     })
+  }
+  function showInPreview(selector:string, index=0) {
+    setPanel('')
+    requestAnimationFrame(()=>{
+      const target=dialog.current?.querySelectorAll<HTMLElement>('.ar-story '+selector)[index]
+      if(!target)return
+      target.scrollIntoView({block:'center',inline:'nearest'})
+      if(target.tabIndex<0)target.tabIndex=-1
+      target.focus({preventScroll:true})
+    })
+  }
+  function toggleInspector(){
+    if(matchMedia('(min-width:1101px)').matches){showInspector(!showTools);return}
+    if(writing)switchPanel(panel==='properties'?'':'properties')
+    else {
+      setPanel('')
+      requestAnimationFrame(()=>dialog.current?.querySelector('#wr-properties')?.scrollIntoView({block:'start'}))
+    }
   }
   function property(selector:string,keyboard=false,tabOnly=false) {
     showTab(selector.split(' ')[0])
@@ -450,7 +474,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       }
       const target=selector.includes(' ')?node:node.querySelector<HTMLElement>('.sv-fold')??node
       revealSetting(target)
-      const field=target.querySelector<HTMLElement>('input:not([disabled]):not([type=hidden]),textarea:not([disabled]),select:not([disabled])')
+      const field=target.querySelector<HTMLElement>('input:not([disabled]):not([type=hidden]):not([hidden]),textarea:not([disabled]),select:not([disabled])')
         ?? target.querySelector<HTMLElement>('button:not([disabled])')
         ?? target.querySelector<HTMLElement>('summary')
       if(!field)target.tabIndex=-1
@@ -604,6 +628,13 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   }
   const fallback = publishing&&!social ? (book?'.ar-transfer':(!draft&&features.planner?'.wr-schedule':'.wr-site')) : sections[0]?.[0]||''
   const activeTab=sections.some(([selector])=>selector===inspectorTab)?inspectorTab:fallback
+  const scene=trailer?.pages[storyboard.index]
+  const sceneItem=scene&&stack(scene).find(l=>l.id===storyboard.layer)
+  const sceneNames:Record<string,string>={
+    label:t('Label','Libellé'),footer:t('Footer','Pied de page'),body:t('Description','Description'),
+    title:t('Title','Titre'),photo:'Photo',rule:t('Line','Ligne'),
+  }
+  const sceneName=(layer:Layer)=>sceneNames[layer.field||layer.id]||layer.name||t('Layer','Calque')
   const at = t('Publication time', 'Heure de publication')
 
   return createPortal(
@@ -718,16 +749,13 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               <Command label={t('Export','Exporter')} icon={FileDown} onClick={()=>property('.ar-transfer')}/>
               {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
-            {writing&&<Group label={t('Workspace','Espace de travail')}>
-              {!coverMode&&<Command label={t('Pages & layout','Pages et disposition')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsLeft:ChevronsRight} active={showTree} onClick={()=>{
+            <Group label={t('Workspace','Espace de travail')}>
+              <Command label={t('Pages & layers','Pages et calques')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsRight:ChevronsLeft} active={showTree} onClick={()=>{
                 if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='outline'?'':'outline')
                 else showOutline(!showTree)
-              }}/>}
-              <Command label={t('Inspector','Inspecteur')} icon={(matchMedia('(max-width:1100px)').matches?panel==='properties':showTools)?ChevronsRight:ChevronsLeft} active={showTools} onClick={()=>{
-                if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='properties'?'':'properties')
-                else showInspector(!showTools)
               }}/>
-            </Group>}
+              <Command label={t('Inspector','Inspecteur')} icon={(matchMedia('(max-width:1100px)').matches?panel==='properties':showTools)?ChevronsLeft:ChevronsRight} active={showTools} onClick={toggleInspector}/>
+            </Group>
           </Ribbon>
         </div>}
         {discard ? (
@@ -780,15 +808,15 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             </button>
           </div>
         ) : null}
-        {writing && <div className="wr-mobile" ref={panelButtons} inert={busy || !!discard}>
-          <button type="button" data-control="properties" aria-controls="wr-properties" aria-expanded={panel==='properties'}
-            onClick={()=>switchPanel(panel==='properties' ? '' : 'properties')}>
+        {a && <div className="wr-mobile" ref={panelButtons} inert={busy || !!discard}>
+          <button type="button" data-control="properties" aria-controls="wr-properties" aria-expanded={writing?panel==='properties':undefined}
+            onClick={toggleInspector}>
             <Settings2 size={16}/>{coverMode?t('Cover tools','Couverture'):t('Properties','Propriétés')}
           </button>
-          {!coverMode&&<button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
+          <button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
             onClick={()=>switchPanel(panel==='outline' ? '' : 'outline')}>
-            <ListTree size={16}/>{book?'Pages':t('Outline','Plan')}
-          </button>}
+            <ListTree size={16}/>{coverMode?t('Faces','Faces'):trailer?t('Scenes','Scènes'):social?t('Networks','Réseaux'):book?'Pages':t('Outline','Plan')}
+          </button>
           {panel && <button type="button" onClick={()=>switchPanel('',true)}>{t('Done','OK')}</button>}
         </div>}
         <div className="ar-scroll" ref={surface} aria-busy={busy} inert={busy || !!discard}>
@@ -886,15 +914,22 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   <h2>{t('Video storyboard','Scénario vidéo')}</h2>
                   <p>{t('Create a separate, editable video from the title, excerpts and section headings. Your original stays in the library.',
                     'Créez une vidéo modifiable à partir du titre, des extraits et des intertitres. L’original reste dans la bibliothèque.')}</p>
-                  <div>{trailer.pages.map((page,i)=><figure key={page.id}>
+                  <div>{trailer.pages.map((page,i)=><figure key={page.id} role="button" tabIndex={0} aria-current={i===storyboard.index}
+                    aria-label={t('Select scene ','Choisir la scène ')+(i+1)+' · '+page[trailer.locale].title}
+                    onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}}} onClick={()=>setStoryboard({index:i,layer:''})}>
                     <Preview p={page} format={trailer.format} lang={trailer.locale} scale={.36}/>
                     <figcaption>{String(i+1).padStart(2,'0')} · {page.duration}s</figcaption>
                   </figure>)}</div>
                 </section>:
-                coverMode?<BookCoverEditor openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                coverMode?<BookCoverEditor outline={outline} openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
-                !writing&&book?<BookPreview a={a} fr={fr}/>:
-                <ArticleBody commands={body} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
+                !writing&&book?<BookPreview a={a} fr={fr} actions={previewActions}/>:
+                <ArticleBody commands={body}
+                  header={{title:a.title,excerpt:a.excerpt,edit}}
+                  inspect={()=>{if(activeTab!=='.wr-document'){
+                    showTab('.wr-document')
+                    inspector?.closest('#wr-properties')?.scrollTo(0,0)
+                  }}} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -940,8 +975,16 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
                 <DocumentInspector key={stage} current={activeTab} fr={fr} links={sections} visit={(selector,keyboard)=>property(selector,keyboard,true)}
-                  close={writing?()=>showInspector(false):undefined}/>
+                  close={()=>showInspector(false)}/>
                 {trailer?<section>
+                  {scene&&<InspectorFold icon={Type} title={t('Scene','Scène')+' '+(storyboard.index+1)} summary={sceneItem?sceneName(sceneItem):scene.duration+' s'}>
+                    {sceneItem?<><strong>{sceneName(sceneItem)}</strong>
+                      {sceneItem.kind==='text'&&<p>{content(scene,sceneItem,trailer.locale)}</p>}
+                      {sceneItem.x!=null&&sceneItem.y!=null&&sceneItem.w!=null&&
+                        <span>X {Math.round(sceneItem.x*100)}% · Y {Math.round(sceneItem.y*100)}% · {t('Width','Largeur')} {Math.round(sceneItem.w*100)}%</span>}
+                    </>:<strong>{scene[trailer.locale].title}</strong>}
+                    <small>{t('Open the video editor to edit the scenes and their layers.','Ouvrez l’éditeur vidéo pour modifier les scènes et leurs calques.')}</small>
+                  </InspectorFold>}
                   <InspectorFold icon={Film} title={t('Video','Vidéo')} summary={trailer.pages.length*5+' s'}>
                     <strong>{trailer.pages.length} {t('scenes','scènes')} · {trailer.pages.length*5}s</strong>
                     <span>1080 × 1920 · 30 fps</span>
@@ -1289,7 +1332,39 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 )}
                 </>}
               </aside>
-              {writing&&!coverMode&&<><Grip side="outline" fr={fr}/><div id="wr-tree" className="wr-outline" ref={setOutline}/></>}
+              <Grip side="outline" fr={fr}/>
+              <div id="wr-tree" className="wr-outline" ref={setOutline}>
+                {!writing&&(trailer?<PreviewOutline fr={fr} label={t('Scenes','Scènes')} pages={trailer.pages.map((pg,index)=>{
+                  const choose=(layer='')=>{
+                    setStoryboard({index,layer})
+                    showInPreview('.wr-trailer figure',index)
+                    if(layer){
+                      showInspector(true)
+                      requestAnimationFrame(()=>revealSetting(dialog.current?.querySelector('#wr-properties .sv-fold')))
+                    }
+                  }
+                  return {
+                    name:pg[trailer.locale].title,selected:scene===pg,choose:()=>choose(),
+                    items:stack(pg).map(l=>({kind:l.kind==='image'?'image':l.kind==='box'?'divider':l.field==='title'?'h2':'paragraph',name:sceneName(l)+(l.kind==='text'?' · '+content(pg,l,trailer.locale):''),
+                      selected:l===sceneItem,choose:()=>choose(l.id)})),
+                  }
+                })}/>:social?<PreviewOutline fr={fr} label={t('Networks','Réseaux')} pages={channels.map(({id,name})=>{
+                  const choose=(layer='')=>{
+                    setNetwork(id)
+                    focusPost(layer)
+                    setPanel('')
+                    if(layer==='caption')property('.wr-social-caption')
+                    else showInPreview(layer?'.svp-media':'.wr-social-bar')
+                  }
+                  return {name,selected:id===network,choose:()=>choose(),items:[
+                    {name:t('Post caption','Légende de publication'),selected:id===network&&postLayer==='caption',choose:()=>choose('caption')},
+                    {name:t('Preview image','Image d’aperçu'),kind:'image',selected:id===network&&postLayer==='image',choose:()=>choose('image')},
+                  ]}
+                })}/>:<ReadingOutline article={a} fr={fr} jump={(n,anchor)=>{
+                  if(book){setPanel('');previewActions.current?.reveal(n,anchor)}
+                  else showInPreview('.ab-preview > *',n)
+                }}/>)}
+              </div>
             </div>
           )}
         </div>

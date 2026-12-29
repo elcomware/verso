@@ -5,7 +5,7 @@
 .pe-root.pe-root .ss-search {color:var(--em);border:1px solid var(--el);border-radius:7px;padding:0 6px;background:var(--ef);margin:3px 0 6px}
 .pe-root.pe-root .pe-work .ss-search :is(input,select) {width:0;min-width:0;flex:auto;box-sizing:border-box;border:none;padding:0 3px;height:30px;background:transparent;font:12px Inter;color:var(--ei)}
 .pe-root.pe-root .pe-work .ss-search select {width:auto;max-width:78px;flex:none;background:var(--ef);border-left:1px solid var(--el);border-radius:0}
-.pe-root.pe-root .pe-work .ss-page-list {display:block;padding:0;overflow:auto;max-height:var(--ss-panel-pages,150px);min-height:0}
+.pe-root.pe-root .pe-work .ss-page-list {display:block;padding:0;overflow:auto;max-height:150px;min-height:0}
 .pe-root.pe-root .pe-work .ss-page-list button {display:flex;width:100%;align-items:center;gap:8px;background:none;height:34px;padding:4px 6px;font:500 12px Inter;text-align:left;min-width:0;color:var(--ei)}
 .pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:none}
 .pe-root.pe-root .ss-page-list button:hover {background:var(--ea)}
@@ -13,7 +13,18 @@
 .pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:7px;margin:0 -3px;z-index:3}
 .pe-root .ss-grip:after {content:"";position:absolute;inset:46% 2px;background:var(--em);opacity:.45;border-radius:3px}
 .pe-root .ss-grip-pages {cursor:row-resize;width:100%;height:10px;margin:0}
-.pe-root .ss-grip-pages:after {inset:4px 42%}
+.pe-root .ss-grip-pages:after {inset:3px calc(50% - 18px)}
+.pe-root .ss-grip-pages:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+.pe-root .pe-work .ss-pages[data-split=true] {
+  display:flex;flex-direction:column;flex:0 1 auto;min-height:calc(var(--sv-outline-height) + 10px);border-bottom:0
+}
+.pe-root .pe-work .ss-pages[data-split=true]>.ss-grip-pages {
+  background:linear-gradient(var(--el),var(--el)) center / 100% 1px no-repeat
+}
+.pe-root.sv-workspace .pe-work .ss-pages[data-split=true][data-fill=false] .ss-page-list {
+  height:var(--ss-list-size,auto);min-height:var(--sv-outline-row);max-height:var(--ss-list-size,150px)
+}
+.pe-root.sv-workspace.pm-root .pe-work .ss-pages[data-split=true] .ss-page-list {min-height:44px}
 .pe-root .ss-grip:is(:hover,:focus-visible,:active):after {background:var(--ei);opacity:1}
 @media(min-width:1101px){
   .pe-root.pe-root .pe-work > :is(.pe-layers,.pm-bin) {width:var(--ss-panel-outline,270px)}
@@ -100,8 +111,7 @@
   font:var(--sv-outline-title)
 }
 @media(min-width:1101px) {
-  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer,
-  .pe-root.sv-workspace .pe-work .sv-outline .sv-blocks>button {
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer {
     box-sizing:border-box;height:var(--sv-outline-row);min-height:var(--sv-outline-row);
     font:500 12px/1.35 Inter,system-ui,sans-serif;padding-block:0
   }
@@ -204,7 +214,6 @@
   .pe-root .pe-work .ss-outline-bar :is(button,.ss-page-kind,.ss-page-find) {height:36px}
   .pe-root .pe-work .ss-outline-bar svg {width:17px;height:17px}
   .pe-root .pe-work .ss-brand-dots button {height:33px;width:29px}
-  .pe-root[data-layout=split] .pe-work .pe-layers .ss-page-list {max-height:min(var(--ss-panel-pages),15dvh)}
   .pe-root[data-layout=split] .pe-work .pe-layers .ss-pages[data-fill=true] .ss-page-list {max-height:none}
 }
 @container (max-width:245px) {

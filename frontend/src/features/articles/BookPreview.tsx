@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type Ref, useImperativeHandle, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { articleBook } from './articleBook'
 import { articleIssue } from './articleText'
@@ -11,7 +11,8 @@ type Stop={id:string;title:string}
 
 // Read the generated offline document. Page breaks are editorial choices.
 // The physical page count is decided by the print engine, never guessed here.
-export function BookPreview({a,fr}:{a:Article;fr:boolean}) {
+export type PreviewActions={reveal:(index:number,anchor?:string)=>void}
+export function BookPreview({a,fr,actions}:{a:Article;fr:boolean;actions?:Ref<PreviewActions>}) {
   const t=(en:string,f:string)=>fr?f:en
   const [view,setView]=useState<View>('pages')
   const [zoom,setZoom]=useState(100)
@@ -38,6 +39,19 @@ export function BookPreview({a,fr}:{a:Article;fr:boolean}) {
     doc.documentElement.scrollTop=to===0?0:doc.documentElement.scrollTop+top-16
     setIndex(to)
   }
+  useImperativeHandle(actions,()=>({
+    reveal(index,anchor){
+      setView('pages')
+      requestAnimationFrame(()=>{
+        const doc=frame.current?.contentDocument
+        if(!doc)return
+        const node=anchor&&doc.getElementById(anchor)
+        // Older unstyled books have one top-level node per block.
+        const target=node||doc.querySelectorAll('article > :not(header,nav,section), article > section > *')[index]
+        if(target)target.scrollIntoView({block:'start',inline:'nearest'})
+      })
+    },
+  }))
   function readStops(){
     unsubscribe.current?.()
     const doc=frame.current?.contentDocument

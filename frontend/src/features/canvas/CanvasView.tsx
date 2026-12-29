@@ -10,7 +10,7 @@ import {normalise,settingResults, type PropertyJump,type Tab} from '../editor/se
 import {moveContainer} from '../layers/containers'
 import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
-import { OutlineBar, useOutlineSections, useHints } from '../editor/OutlineBar'
+import { useOutlineSections, useHints } from '../editor/OutlineBar'
 import { lazy, Suspense } from 'react'
 import { useNarrowTools } from '../editor/useNarrowTools'
 import { CanvasViewMenu } from './CanvasViewMenu'
@@ -121,10 +121,10 @@ import { frameBuffer, interactionScale } from './frameBuffer'
 import { Preview } from '../rendering/Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../../adapters/platform'
 import '../editor/editors.css'
-import { LayerCommands, GroupInspector, GroupBar } from '../layers/LayerPanel'
+import { GroupInspector, GroupBar } from '../layers/LayerPanel'
 import { EmptyInspector } from '../layers/ContainerProperties'
-import { LayerTree } from '../editor/LayerOutline'
-import { Grip, PageOutline, plain, reorder, useEditorTarget } from '../editor/SidePanels'
+import { ProjectOutline } from '../editor/ProjectOutline'
+import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
 import { InspectorTools, useSection } from '../editor/InspectorTools'
 import { initials as initialRange, rangeKey } from './rangeKeys'
 import '../editor/responsiveEditor.css'
@@ -1135,7 +1135,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const sections = useOutlineSections(narrow==='phone','layers')
   const footerHints = useHints()
   const barHints = useHints()
-  const { expanded: layersOpen, onExpand: expand } = sections.layers
+  const { onExpand: expand } = sections.layers
   const closeTitle = p.locale === 'fr' ? 'Fermer le panneau' : 'Collapse panel'
   const [fit, resize] = useState(450)
   const faces = useLocalFaces()
@@ -1486,19 +1486,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       <div className="pe-work">
         {panel && (
           <div className="pe-layers">
-                <PageOutline x={x} select={select} move={movePage} sections={sections}
+                <ProjectOutline a={a} x={x} page={pg} select={select} move={movePage} sections={sections}
+                  change={change} search={search} query={query} done={()=>{if(docked)setPanel('')}}
                   end={<button type="button" title={closeTitle} aria-label={closeTitle}
-                    onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsLeft/>}</button>}/>
-                <OutlineBar label={a.fr?'Calques':'Layers'} layers fr={a.fr}
-                  count={a.scene.items.filter(({l})=>l.kind!=='brand'||pg.logo!=='none').length}
-                  searchLabel={a.fr?'Rechercher dans les calques':'Search layers'}
-                  hint={a.fr?'Rechercher dans les calques':'Search layers'} term={search} search={query}
-                  {...sections.layers}>
-                  <LayerCommands a={a} />
-                </OutlineBar>
-                {layersOpen&&<div className="pe-tree">
-                  <LayerTree key={pg.id} a={a} page={pg} change={change} search={search} done={() => { if(docked) setPanel('') }} />
-                  {pg.picture && !search && (
+                    onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsRight/>}</button>}>
+                  {pg.picture && (
                     <button
                       className="pe-cover"
                       onClick={() => {
@@ -1512,7 +1504,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                       <LockKeyhole />
                     </button>
                   )}
-                </div>}
+                </ProjectOutline>
             <div className="ss-outline-foot" {...footerHints.events}>
               {footerHints.tooltip}
               <button type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
@@ -1555,7 +1547,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         <div className="pe-centre">
           <div className="pe-tools ss-canvas-bar" {...barHints.events}>
             {barHints.tooltip}
-            {!panel && <Tool title="Show layers" icon={ChevronsRight} run={() => menu('Layers')} />}
+            {!panel && <Tool title="Show layers" icon={ChevronsLeft} run={() => menu('Layers')} />}
             <FormatPicker p={p} choose={() => openTool('Resize')} />
             {!docked ? <div className="ss-context">
               {selectionTools}

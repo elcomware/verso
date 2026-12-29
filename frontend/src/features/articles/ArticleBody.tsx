@@ -1,3 +1,4 @@
+import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spacing } from './BlockProperties'
 import { InspectorFold } from '../editor/InspectorFold'
 import { Group,Command } from '../editor/Workflow'
 import { BookBlockTools } from './BookTools'
@@ -24,17 +25,19 @@ import './articleBody.css'
 
 export type BodyCommands = { insertImage:()=>void }
 type Props = {
-  commands?:Ref<BodyCommands>; contents?:()=>void
+  commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
+  header?:{title:string;excerpt:string;edit:(props:{title?:string;excerpt?:string})=>void}
   ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
-export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
   const [anchor,menu]=useState<HTMLElement|null>(null)
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
+  const [intro,selectIntro]=useState<'title'|'excerpt'>()
   const [id,setId]=useState(blocks[0]?.id)
   const [range,setRange]=useState<SelectionRange>({from:0,to:0})
   function select(r:SelectionRange) {
@@ -58,7 +61,8 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const last=useRef({id:'',time:0})
   const active=Math.max(0,blocks.findIndex(b=>b.id===id))
   const item=blocks[active]
-  const text=item && !source && textKinds.includes(item.kind)
+  const Icon=item&&blockIcons[item.kind]
+  const text=item && !intro && !source && textKinds.includes(item.kind)
   const limit=book?bookLimit:articleLimit
   const max=blocks.length>=limit
   const existing=item?.runs?.find(r=>r.from<=range.from && r.to>range.from)
@@ -67,6 +71,9 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const blockName=(k:Block['kind'])=>labels[k][fr?1:0]
   const field=()=>root.current?.querySelector<HTMLElement>('.ab-block[data-active=true] .ab-field')
   const act=(block:Block)=>{
+    if(intro)selectIntro(undefined)
+    inspect?.()
+    if(intro||block.id!==id)inspector?.closest('#wr-properties')?.scrollTo(0,0)
     if (block.id!==id) {setId(block.id);select({from:0,to:0});prompt(undefined);ask('')}
   }
   function change(next:Block[],typing='') {
@@ -241,13 +248,13 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     const from=Math.min(r.from,item.text.length),to=Math.min(r.to,item.text.length)
     return from<to?{from,to}:{from:0,to:item.text.length}
   }
-  function mark(delta:Change) {
+  function mark(delta:Change,restore=true) {
     if (!text) return
     const r=target()
     if (!r.to) {say(t('Write a few words first.','Écrivez quelques mots.'));return}
     select(r)
     patch(item,{rich:true,runs:applyRichStyle(item.runs||[],r.from,r.to,delta)})
-    pending.current={index:active,r}
+    if(restore)pending.current={index:active,r}
   }
   function toggle(name:'bold'|'italic'|'underline'|'strike'|'link') {
     if (name==='link') {
@@ -282,9 +289,18 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
       onMouseDown={e=>e.preventDefault()} onClick={click}><Icon size={16}/></button>
   const options=(values:Block['kind'][])=>values.map(k=><option key={k} value={k}>{blockName(k)}</option>)
   const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
-  const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
+  const defaultSize=defaultFontSize(item?.kind)
+  const headline=intro==='title'
+  const introLabel=headline?t('Headline','Titre'):t('Excerpt','Extrait')
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
-  return <div className="ab-editor" data-long={sheets.length>12} data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
+  return <div className="ab-editor" data-long={sheets.length>12} data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onFocusCapture={e=>{
+    const field=(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')
+    if(field&&header){
+      selectIntro(field.matches('.ar-headline')?'title':'excerpt')
+      inspect?.()
+      inspector?.closest('#wr-properties')?.scrollTo(0,0)
+    }
+  }} onKeyDown={e=>{
     if(e.nativeEvent.isComposing)return
     if(e.key==='Enter'&&!e.shiftKey&&(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')) {
       e.preventDefault()
@@ -306,29 +322,40 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     {notice&&<div className="wr-feedback" role="status">{notice}
       {button(t('Dismiss','Fermer'),X,()=>say(''))}
     </div>}
-    {inspector && !item && createPortal(<div className="wr-empty">
+    {inspector&&intro&&header&&createPortal(<div className="wr-selected">
+      <div className="wr-active-line">
+        <Type size={15}/><strong>{introLabel}</strong>
+        {button(t('Locate field','Localiser le champ'),Search,()=>root.current?.querySelector<HTMLElement>(headline?'.ar-headline textarea':'.ar-excerpt textarea')?.focus())}
+      </div>
+      <InspectorFold icon={LetterText} title={t('Text','Texte')} summary={header[intro].length+' / '+(headline?300:1000)}>
+        <label>{headline?t('Title text','Texte du titre'):t('Short description','Description courte')}
+          <textarea rows={headline?3:5} maxLength={headline?300:1000} value={header[intro]} onChange={e=>header.edit(
+            headline?{title:e.target.value.replace(/[\r\n]/g,' ')}:{excerpt:e.target.value})}/>
+        </label>
+      </InspectorFold>
+    </div>,inspector)}
+    {inspector && !item && !intro && createPortal(<div className="wr-empty">
       <p>{t('The page has no blocks.','Cette page ne contient aucun bloc.')}</p>
       <button type="button" onClick={()=>add(0,'paragraph')}><Plus size={14}/>{t('Add paragraph','Ajouter un paragraphe')}</button>
     </div>,inspector)}
-    {inspector&&item&&createPortal(<div className="wr-selected">
+    {inspector&&item&&!intro&&createPortal(<div className="wr-selected" data-kind={item.kind}>
       <div className="wr-active-line">
-        {text?<Type size={15}/>:<ListTree size={15}/>}
+        <Icon size={15}/>
         <strong>{blockName(item.kind)} {active+1}</strong>
         {button(t('Locate block','Localiser le bloc'),Search,()=>focus(active))}
         {button(t('Duplicate selection','Dupliquer la sélection'),Copy,()=>add(active+1,item.kind,item),max)}
       </div>
-      {text && <InspectorFold icon={AlignLeft} title={t('Block formatting','Format du bloc')} summary={blockName(item.kind)}>
-        <div className="bk-pair"><label>{t('Block type','Type de bloc')}
-          <select value={item.kind} onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
-            {options(articleKinds.filter(k=>textKinds.includes(k)))}</select>
-        </label>
-        <label>{t('Alignment','Alignement')}
-          <select value={item.align||'left'} onChange={e=>patch(item,{align:e.target.value as Block['align']})}>
-            <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Centre','Centre')}</option>
-            <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
-          </select>
-        </label></div>
-      </InspectorFold>}
+      <BlockProperties b={item} fr={fr} n={active+1} patch={values=>patch(item,values)}
+        source={source} run={existing} selection={range.from!==range.to} mark={delta=>mark(delta,false)}/>
+      <InspectorFold title={t('Position','Position')} icon={ListTree} summary={(active+1)+' / '+blocks.length}>
+        {item.kind!=='pagebreak'&&<div className="bk-pair">
+          <button type="button" disabled={!active} onClick={()=>move(active,active-1)}><ArrowUp/>{t('Move up','Monter')}</button>
+          <button type="button" disabled={active===blocks.length-1} onClick={()=>move(active,active+1)}><ArrowDown/>{t('Move down','Descendre')}</button>
+        </div>}
+        <button className="ar-danger" type="button" onClick={()=>{focus(active);ask(item.id)}}>
+          <Trash2/>{t('Remove selection…','Supprimer la sélection…')}
+        </button>
+      </InspectorFold>
       {book&&<BookBlockTools part={structure[active].part} block={item} fr={fr} full={max} accent={structure[active].accent}
         patch={print=>patch(item,{print})} insert={next=>add(active+1,next.kind,next)}/>}
     </div>,inspector)}
@@ -352,7 +379,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
         </select>
         <select disabled={!text} value={item?.size||defaultSize} aria-label={t('Block font size','Taille du bloc')}
           onChange={e=>patch(item,{size:Number(e.target.value)})}>
-          {[12,14,16,17,18,20,22,23,24,26,28,30,32,36,40,44,48,56,64,72,80,96].map(n=><option key={n}>{n}</option>)}
+          {choices(blockSizes,item?.size).map(n=><option key={n}>{n}</option>)}
         </select>
         <i/>
         {style('bold',Bold,t('Bold','Gras'))}{style('italic',Italic,t('Italic','Italique'))}{style('underline',Underline,t('Underline','Souligné'))}
@@ -378,7 +405,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
           button(t(en,f),Icon,()=>patch(item,{align:v}),!text,(item?.align||'left')===v))}
         <select disabled={!text} title={t('Line spacing','Interligne')} aria-label={t('Line spacing','Interligne')} value={item?.leading||''}
           onChange={e=>patch(item,{leading:Number(e.target.value)||undefined})}>
-          <option value="">Auto</option>{[100,115,125,140,150,165,180,200,220,240].map(v=><option key={v} value={v}>{v/100}</option>)}
+          <option value="">Auto</option>{choices(spacing,item?.leading).map(v=><option key={v} value={v}>{v/100}</option>)}
         </select>
         <i/>
         <label className="ab-case" title={t('Change case','Modifier la casse')}><CaseSensitive size={18}/>

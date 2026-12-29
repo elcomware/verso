@@ -1,5 +1,6 @@
 // Isolated book editor. Persist editorial pages, nested groups & explicit matter.
-import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
+import { importBookFixture } from '../helpers/document-folds.mjs'
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -24,14 +25,14 @@ const layers=editor.locator('.wr-index nav')
 const tab=name=>editor.getByRole('tab',{name,exact:true})
 const settle=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
 const shot=async name=>{await settle();await page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})}
-const split=editor.getByRole('separator',{name:'Resize pages and layout'})
+const split=editor.getByRole('separator',{name:'Resize pages and layers'})
 async function checkPageTools(){
   const header=editor.locator('.wr-pages header')
   const layout=editor.locator('.wr-layout-head')
   const grip=editor.getByRole('separator',{name:'Resize the page outline'})
   for(const tool of ['Add page','Add chapter','Add section','Collapse all'])await btn(tool,header).waitFor()
   await btn('Group layers',layout).waitFor()
-  assert.match(await layout.innerText(),/^Layout/)
+  assert.match(await layout.innerText(),/^Layers/)
   // Force a classic scrollbar even on tall displays. Check actual pointer hits
   // before Playwright can helpfully scroll a clipped button into view.
   const style=await page.addStyleTag({content:'.wr-index .wr-page-list{scrollbar-width:auto!important;overflow-y:scroll!important}'})
@@ -41,13 +42,17 @@ async function checkPageTools(){
     if(width>1100)await grip.press(width===1101?'Home':width>2000?'End':'Enter')
     for(const key of ['Home','End']){
       await split.press(key)
+      const folded=key==='Home'?nav:layers
+      assert.equal(await folded.count(),0)
+      await split.press(key==='Home'?'ArrowDown':'ArrowUp')
+      await folded.waitFor()
       await settle()
       const where=width+'×'+height+' '+key
       const fit=await editor.locator('.wr-index').evaluate(el=>{
         const bar=el.querySelector('.wr-layout-head')
-        const title=bar.querySelector('strong').getBoundingClientRect()
+        const title=bar.querySelector('.wr-layers-title').getBoundingClientRect()
         const search=bar.querySelector('input').getBoundingClientRect()
-        const tools=bar.querySelector('button').getBoundingClientRect()
+        const tools=bar.querySelector('button:not(.wr-layers-title)').getBoundingClientRect()
         const list=el.querySelector('.wr-page-list')
         const active=list.querySelector('[aria-pressed=true]+button')
         const r=active.getBoundingClientRect(),view=list.getBoundingClientRect()
@@ -86,7 +91,7 @@ async function group(name,first,last) {
 }
 try {
   await page.goto(origin+'/#books')
-  await useWritingTemplate(page, 'Brand guide')
+  await importBookFixture(page, 'Brand guide')
   await nav.waitFor()
   const initial=await sheets.count()
   assert.equal(initial,4)
@@ -102,6 +107,20 @@ try {
   assert.deepEqual(await numbers(),['i','1','2','3'])
   assert.equal(await nav.locator('[data-type=chapter]').count(),2)
   assert.equal(await nav.locator('[data-type=section]').count(),2)
+  const pageSearch=editor.getByRole('searchbox',{name:'Search pages',exact:true})
+  await editor.locator('.wr-pages-title').click()
+  await click('Search pages')
+  assert.ok(await pageSearch.evaluate(node=>document.activeElement===node))
+  await pageSearch.fill('Brass arch')
+  assert.deepEqual(await numbers(),['i'])
+  await pageSearch.fill('not in the book')
+  assert.deepEqual(await numbers(),[])
+  await pageSearch.fill('Ink and paper')
+  assert.deepEqual(await numbers(),['2'])
+  await pageSearch.press('Escape')
+  await settle()
+  assert.ok(await btn('Search pages').evaluate(node=>document.activeElement===node))
+  assert.deepEqual(await numbers(),['i','1','2','3'])
   await click('Page i · At the door')
   await assertFlat()
   await click('Page options i')
@@ -167,6 +186,31 @@ try {
   assert.deepEqual(await layers.locator('.wr-node-link').first().innerText().then(s=>s.includes('Clear space')),true)
   await click('Undo body edit')
   await click('Page 1 · Spacing and scale')
+  const pagesTitle=editor.locator('.wr-pages-title')
+  const layersTitle=editor.locator('.wr-layers-title')
+  await layersTitle.click()
+  assert.equal(await layers.count(),0)
+  await editor.getByRole('searchbox',{name:'Search blocks'}).focus()
+  await layers.waitFor()
+  await pagesTitle.click()
+  assert.equal(await nav.count(),0)
+  await pagesTitle.click()
+  for(const dir of [1,-1]){
+    const {x,y}=await split.boundingBox()
+    await page.mouse.move(x+50,y+5)
+    await page.mouse.down()
+    await page.mouse.move(x+50,dir===1?970:10,{steps:10})
+    await page.mouse.up()
+    assert.equal(await (dir===1?layersTitle:pagesTitle).getAttribute('aria-expanded'),'false')
+    const edge=await split.boundingBox()
+    await page.mouse.move(edge.x+50,edge.y+5)
+    await page.mouse.down()
+    await page.mouse.move(edge.x+50,y+5,{steps:10})
+    await page.mouse.up()
+    await layers.waitFor()
+    await nav.waitFor()
+  }
+  await split.press('Enter')
   const before=await nav.evaluate(el=>el.clientHeight)
   const rect=await split.boundingBox()
   await page.mouse.move(rect.x+40,rect.y+4)

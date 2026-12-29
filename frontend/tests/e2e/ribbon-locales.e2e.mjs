@@ -31,13 +31,13 @@ const settle=()=>page.evaluate(async()=>{
 const shot=name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
 const inventory={}
 const labels={
-  write:['Créer à partir de texte','Nouvelle page','Paragraphe','Gras','Italique','Souligner','Barrer','Surligner',
+  write:['Créer à partir de texte','Nouvelle page','Paragraphe','Insérer un bloc','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
   design:['Modèles','Texte','','Formes','Éléments','Disposition','Graphiques','Bibliothèque','Réutiliser',
     'Médias','Fonds','Marque','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
-  video:['Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
-    'Importer','Exemples','Animer','Voix off','Sous-titres','Rechercher Ctrl /',''],
+  video:['Modèles','Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
+    'Importer','Exemples','Animer','Voix off','Sous-titres','',''],
   publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Plateforme et taille','Légende','Planifier'],
 }
 async function record(name,selector){
@@ -106,7 +106,7 @@ try {
   assert.equal(await body.evaluate(el=>el.style.textAlign),'center')
   await tool('Source').click()
   await loc('.sv-paper textarea').first().waitFor()
-  for(const name of labels.write.slice(3,10))assert.ok(await tool(name).isDisabled(),name+' in Source')
+  for(const name of labels.write.slice(4,11))assert.ok(await tool(name).isDisabled(),name+' in Source')
   await button('Revenir à la mise en forme').click()
   await body.waitFor()
   assert.equal(await body.innerText(),'Au bord de la lagune')
@@ -205,6 +205,7 @@ try {
   assert.ok(await remove.isEnabled())
 
   await inspect('video')
+  assert.ok(await tool('Rechercher un outil').locator('svg').isVisible())
   await compact('video',['Média','Images','Clips','Scinder','Marque','Plus'])
   const options=loc('.pm-options')
   await openVideoGroups(page, 'Actions du clip')

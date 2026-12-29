@@ -16,7 +16,7 @@ export type EditorMemory = { key: string; layer: string; folder?: string }
 
 // Keep just the current target, in memory, across changes of editing surface.
 // Never put selection or a client's text in the portable project or global storage.
-export function useEditorTarget(x:EditorProps, page:Page, a:Engine) {
+export function useEditorTarget(x:EditorProps, page:Page, a:Engine, writing=false) {
   const key = JSON.stringify([x.workspaceKey, x.p.id, page.id])
   const folder = a.group?.layer.folderId
   useEffect(() => {
@@ -27,9 +27,14 @@ export function useEditorTarget(x:EditorProps, page:Page, a:Engine) {
     else if (matched) a.selectMember(matched.id)
     else if (!x.inVideo) {
       const title = layers.find(l => l.field === 'title' && !l.hidden && !l.locked)
-      if (title) a.select(title.id)
+      if (writing) {
+        // Custom templates can omit the standard title. Keep a grouped
+        // headline directly editable when the manuscript first opens.
+        const text = title ?? layers.find(l => l.kind === 'text' && !l.hidden && !l.locked)
+        if (text) a.selectMember(text.id)
+      } else if (title) a.select(title.id)
     }
-  }, [key, x.p.locale, x.p.format])
+  }, [key, x.p.locale, x.p.format, writing])
   useEffect(() => {
     if (x.target && a.item) x.target.current = { key, layer: a.selection, folder }
   }, [a.selection, folder, key, !!a.item])
@@ -44,16 +49,15 @@ export function reorder(pages:Page[], active:number, from:number, to:number) {
 }
 
 export function PageOutline({x, select, move, sections, end}: {
-  sections?: ReturnType<typeof useOutlineSections>; end?:ReactNode
+  sections: ReturnType<typeof useOutlineSections>; end?:ReactNode
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
   const fr=p.locale==='fr'
   const [term, search] = useState('')
   const [filter, setFilter] = useState('')
-  const [opened, setOpened] = useState(true)
-  const {expanded,onExpand}=sections?.pages??{expanded:opened,onExpand:setOpened}
-  const fill=!!sections&&!sections.layers.expanded
+  const {expanded,onExpand}=sections.pages
+  const fill=!sections.layers.expanded
   const rows = useRef<HTMLDivElement>(null)
   const label = video ? (fr?'Scènes':'Scenes') : 'Pages'
   const unit = video ? (fr?'Scène':'Scene') : 'Page'
@@ -98,7 +102,7 @@ export function PageOutline({x, select, move, sections, end}: {
       if (top<0 || top+active.offsetHeight>root.clientHeight) root.scrollTop+=top
     }
   },[i,p.pages.length,filter,term,expanded,fill])
-  return <section className="ss-pages" aria-label={label} data-fill={fill}>
+  return <section className="ss-pages" aria-label={label} data-fill={fill} data-split={!sections.compact}>
     <OutlineBar label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
       fr={fr} term={term} search={search} hint={hint}
       searchLabel={fr?hint:video?'Search scenes':'Search pages'}>
@@ -134,17 +138,103 @@ export function PageOutline({x, select, move, sections, end}: {
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>
           {fr?'Aucun résultat · Effacer':'No matches · Clear search'}</button>}
       </div>
-      {!fill&&<Grip side="pages" fr={fr}/>}
     </>}
+    {!sections.compact&&<OutlineSplitter sections={sections} fr={fr} kind={video?'scene':'page'}/>}
   </section>
+}
+
+// Keep the grip mounted at either end, so a single drag can fold, reopen,
+// and resize either list. Only the two scrolling bodies share the travel.
+// The headers, toolbar, brand and audio controls remain outside that space.
+export function OutlineSplitter({sections,fr,kind}:{
+  sections:ReturnType<typeof useOutlineSections>; fr:boolean; kind:'document'|'scene'|'page'
+}) {
+  const {pages,layers}=sections
+  const book=kind==='document'
+  const key=book?'verso.document.split':'ss-panel-pages'
+  const grip=useRef<HTMLDivElement>(null)
+  const [preference,prefer]=useState(()=>{
+    try {
+      const saved=Number(localStorage.getItem(key))
+      if(saved>0&&Number.isFinite(saved)&&(!book||saved<100))return saved
+    } catch { /* optional sizing preference */ }
+    return book?46:0
+  })
+  const [{space,size},measure]=useState({space:0,size:0})
+  const drag=useRef<{space:number;before:number;next?:number}|null>(null)
+  useLayoutEffect(()=>{
+    const root=grip.current!.closest<HTMLElement>('.wr-index,.pm-bin,.pe-layers')!
+    const upper=root.querySelector<HTMLElement>(book?'.wr-page-list':'.ss-page-list')
+    const lower=root.querySelector<HTMLElement>(book?'nav':'.pe-tree')
+    function update(){
+      const size=upper?.offsetHeight??0
+      const space=size+(lower?.offsetHeight??0)
+      measure(old=>old.space===space&&old.size===size?old:{space,size})
+    }
+    update()
+    const watch=new ResizeObserver(update)
+    if(upper)watch.observe(upper)
+    if(lower)watch.observe(lower)
+    return ()=>watch.disconnect()
+  },[book,pages.expanded,layers.expanded])
+  useLayoutEffect(()=>{
+    const root=grip.current!.parentElement!
+    if(pages.expanded&&layers.expanded&&preference&&space){
+      const px=book?Math.round(preference*space/100):preference
+      root.style.setProperty('--ss-list-size',px+'px')
+    }
+    return ()=>{ root.style.removeProperty('--ss-list-size') }
+  },[preference,space,book,pages.expanded,layers.expanded])
+  function save(n:number){
+    prefer(n)
+    try {
+      if(n)localStorage.setItem(key,String(n))
+      else localStorage.removeItem(key)
+    }catch{ /* optional sizing preference */ }
+  }
+  function restore(){
+    if(!pages.expanded)pages.onExpand(true)
+    if(!layers.expanded)layers.onExpand(true)
+  }
+  function change(px:number){
+    // Folding also removes the document move toolbar. Keep this gesture's
+    // bounds fixed and preserve the last useful split when it ends folded.
+    const total=drag.current?.space??space
+    if(!total)return
+    if(px<=10||px>=total-10){
+      if(drag.current)drag.current.next=undefined
+      return (px<=10?pages:layers).onExpand(false)
+    }
+    restore()
+    const next=book?Math.round(px/total*1000)/10:Math.round(px)
+    if(!drag.current)return save(next)
+    drag.current.next=next
+    prefer(next)
+  }
+  const divider=useDivider({size,min:0,max:space,change,reset:()=>{restore();save(book?46:0)}})
+  const title=kind==='scene'?(fr?'Redimensionner les scènes et les calques':'Resize scenes and layers'):
+    (fr?'Redimensionner les pages et les calques':'Resize pages and layers')
+  return <div ref={grip} {...divider} className={book?'wr-split':'ss-grip ss-grip-pages'}
+    title={title} aria-label={title} aria-valuetext={space?Math.round(size*100/space)+'%':undefined}
+    onPointerDown={event=>{
+      if(event.button===0&&event.isPrimary)drag.current={space,before:preference}
+      divider.onPointerDown(event)
+    }}
+    onLostPointerCapture={()=>{
+      divider.onLostPointerCapture()
+      const active=drag.current
+      drag.current=null
+      if(active?.next!==undefined)save(active.next)
+      else if(active)prefer(active.before)
+    }}/>
 }
 
 // Adapted from Studiora's OutlineSplitter and InspectorResizer. Keep space
 // for the monitor even when both sides were set on a much wider display.
-export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) {
-  const vertical=side!=='pages', inspector=side==='inspector'
-  const min=inspector?282:vertical?232:46
-  const standard=inspector?310:vertical?270:150
+export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
+  const inspector=side==='inspector'
+  const min=inspector?282:232
+  const standard=inspector?310:270
   const key='ss-panel-'+side
   const [value,set]=useState(()=>{
     try { return Math.max(min, Math.min(600, Number(localStorage.getItem(key)) || standard)) }
@@ -154,7 +244,7 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
   const grip=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const node=grip.current!, work=node.closest<HTMLElement>('.pe-work')!
-    const update=()=>limit(Math.max(min, vertical ? Math.min(inspector?480:400,Math.floor((work.clientWidth-440)*(inspector?.54:.46))) : Math.min(320,Math.floor(work.clientHeight*.4))))
+    const update=()=>limit(Math.max(min, Math.min(inspector?480:400,Math.floor((work.clientWidth-440)*(inspector?.54:.46)))))
     update()
     const observer=new ResizeObserver(update)
     observer.observe(work)
@@ -171,13 +261,13 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
     set(n)
     try { localStorage.setItem(key,String(n)) } catch { /* optional sizing preference */ }
   }
-  const label=inspector?(fr?'Redimensionner l’inspecteur':'Resize the inspector'):vertical?
-    (fr?'Redimensionner le plan des pages':'Resize the page outline'):(fr?'Redimensionner les pages et la structure':'Resize pages and structure')
-  const divider=useDivider({vertical,reverse:inspector,size,min,max,change,reset:()=>change(standard)})
+  const label=inspector?(fr?'Redimensionner l’inspecteur':'Resize the inspector'):
+    (fr?'Redimensionner le plan des pages':'Resize the page outline')
+  const divider=useDivider({vertical:true,reverse:side==='outline',size,min,max,change,reset:()=>change(standard)})
   return <div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
 }
 
-// A divider can resize its preceding (outline) or following (inspector,
+// A divider can resize its preceding (inspector) or following (outline,
 // timeline) panel. Use the same drag, keyboard and reset gestures for both.
 export function useDivider({vertical=false,reverse=false,size,min,max,change,reset}:{
   vertical?:boolean;reverse?:boolean;size:number;min:number;max:number

@@ -1,15 +1,18 @@
 /* Two independent scroll areas with a keyboard- and touch-resizable divider. */
 .studio-articles.ss.sv-workspace #wr-tree .wr-index {
   --wr-tool:28px;--wr-row:30px;
+  --wr-pages-height:calc(var(--ss-list-size,120px) + var(--sv-outline-height));
   --wr-min-list:calc(var(--sv-outline-height) + var(--wr-row) + 6px);
   container:wr-document / inline-size
 }
-/* Leave at least one full row at either end of the splitter travel.
-   Layout also needs room for the divider and the move controls. */
+/* Reserve one full row until either half is folded. */
 .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=true]>.wr-pages {
   min-height:var(--wr-min-list);
   height:clamp(var(--wr-min-list),var(--wr-pages-height),calc(100% - var(--wr-min-list) - 53px));
   padding:0;border-bottom:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-index[data-layers=false]>.wr-pages {
+  height:auto;flex:1;min-height:0
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=false]>.wr-pages {
   padding:0;border-bottom:0
@@ -46,10 +49,11 @@
 }
 .studio-articles.ss #wr-tree .wr-split:is(:hover,:focus-visible)::after {background:var(--sv-accent);opacity:1}
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-layout-head {
-  gap:0;padding-inline:10px 6px;border-bottom:1px solid var(--wr-edge)
+  gap:0;padding-inline:6px;border-bottom:1px solid var(--wr-edge)
 }
-.studio-articles.ss #wr-tree .wr-layout-head strong {white-space:nowrap}
-.studio-articles.ss #wr-tree .wr-layout-head strong small {color:var(--sv-muted);font-weight:500}
+.studio-articles.ss #wr-tree .wr-layout-head .wr-layers-title {white-space:nowrap}
+.studio-articles.ss #wr-tree .wr-layout-head .wr-layers-title svg {color:var(--sv-accent)}
+.studio-articles.ss #wr-tree .wr-layout-head .wr-layers-title small {color:var(--sv-muted);font-weight:500}
 .studio-articles.ss #wr-tree .wr-layout-head .wr-search {flex:1;min-width:0;margin-inline:9px 4px}
 .studio-articles.ss.sv-workspace #wr-tree .wr-search input {
   box-sizing:border-box;min-width:0;min-height:var(--wr-tool);height:var(--wr-tool);font-size:12px;
@@ -63,7 +67,7 @@
   .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages-title svg {width:12px;height:12px}
   .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header button.wr-pages-title small {font-size:10px}
   .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-add-pages {padding-inline-start:1px;margin-inline-start:1px}
-  .studio-articles.ss.sv-workspace #wr-tree .wr-layout-head strong small,
+  .studio-articles.ss.sv-workspace #wr-tree .wr-layout-head .wr-layers-title small,
   .studio-articles.ss.sv-workspace #wr-tree .wr-search svg {display:none}
   .studio-articles.ss.sv-workspace #wr-tree .wr-search input {padding-inline-start:6px}
 }
@@ -147,11 +151,13 @@
     display:grid;min-height:152px;grid-template-columns:minmax(0,1fr) auto;
     grid-template-rows:clamp(var(--wr-min-list),var(--wr-pages-height),calc(100% - var(--wr-min-list) - 10px)) auto auto minmax(0,1fr)
   }
-  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=false] {grid-template-rows:auto 0 auto minmax(0,1fr)}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=false] {grid-template-rows:auto auto auto minmax(0,1fr)}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-layers=false] {grid-template-rows:minmax(0,1fr) auto auto 0}
   .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open]>.wr-pages {height:auto;grid-area:1/1/2/-1}
   .studio-articles.ss.sv-workspace #wr-tree .wr-pages header {padding-block:0}
   .studio-articles.ss.sv-workspace #wr-tree .wr-split {grid-area:2/1/3/-1}
   .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-layout-head {grid-area:3/1}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-layers=false] .wr-layout-head {grid-column-end:-1}
   .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-shift {
     grid-area:3/2;border:0;border-bottom:1px solid var(--wr-edge);padding:0 6px 0 0
   }
@@ -164,10 +170,10 @@
 .studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-pages>header,.wr-layout-head) {
   min-height:var(--sv-outline-height);box-sizing:border-box
 }
-.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head strong,.wr-pages header .wr-pages-title) {
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head .wr-layers-title,.wr-pages header .wr-pages-title) {
   font:var(--sv-outline-title);gap:4px
 }
-.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head strong,.wr-pages-title) small {
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head .wr-layers-title,.wr-pages-title) small {
   font:500 11px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums
 }
 
@@ -181,3 +187,23 @@
 }
 .studio-articles.ss #wr-tree .wr-actions .wr-page-title select:hover {background-color:var(--sv-hover)}
 .studio-articles.ss .bk-pair>label:only-child {grid-column:1/-1}
+
+.studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header[data-searching=true] .wr-pages-title {
+  flex:0 0 var(--wr-tool);justify-content:center
+}
+.studio-articles.ss #wr-tree .wr-pages header .wr-page-search {
+  display:flex;align-items:center;flex:1;min-width:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-page-search input {
+  flex:1;min-width:0;width:0;height:var(--wr-tool);min-height:0;padding:2px 6px;border-radius:4px;font-size:12px
+}
+.studio-articles.ss #wr-tree .wr-page-search input::-webkit-search-cancel-button {display:none}
+.studio-articles.ss #wr-tree .wr-pages header button[data-active=true] {color:var(--sv-accent);background:var(--sv-soft)}
+@container wr-document (max-width:350px) {
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header:has(.wr-add-pages button:nth-child(3)) {
+    --wr-tool:clamp(23px,9.35cqi,32px)
+  }
+}
+@container wr-document (max-width:294px) {
+  .studio-articles.ss #wr-tree .wr-pages header:has(.wr-add-pages button:nth-child(3)) .wr-pages-title small {display:none}
+}

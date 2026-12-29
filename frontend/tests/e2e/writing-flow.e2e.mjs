@@ -214,7 +214,9 @@ try {
         },await list.elementHandle(),{timeout:2000})
       }
       await shot('phone')
-      await dialog.getByRole('separator',{name:'Resize pages and layout'}).press('Home')
+      await dialog.getByRole('separator',{name:'Resize pages and layers'}).press('Home')
+      assert.equal(await pages.count(),0)
+      await dialog.getByRole('separator',{name:'Resize pages and layers'}).press('ArrowDown')
       await button('Page options 75').tap()
       assert.equal(await options.getAttribute('aria-label'),'Page 75')
       await button('Close',options).tap()

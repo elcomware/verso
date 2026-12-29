@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode, BookOpen, LayoutGrid, Move, Type } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
-import { CoverParts, CoverISBN } from './CoverParts'
+import { PreviewOutline, type OutlineItem } from './PreviewOutline'
+import { availableParts, partNames, CoverParts, CoverISBN } from './CoverParts'
 import { faces, type Piece, type Bounds } from './coverLayout'
 import { CoverSurface } from './CoverSurface'
-import { AddCoverElement, CoverLayers } from './CoverLayers'
+import { AddCoverElement, CoverLayers, coverKinds } from './CoverLayers'
 import { maxCoverElements, type CoverElement } from './bookCover'
 import './bookCover.css'
 
@@ -18,6 +19,7 @@ type Props = {
   fr: boolean
   openTools:()=>void
   inspector?: HTMLDivElement | null
+  outline?: HTMLDivElement | null
   paper?: CoverPaper
 }
 type TextKey = 'title' | 'subtitle' | 'byline' | 'spineTitle' | 'publisher' | 'blurb'
@@ -30,7 +32,7 @@ function picture(c:BookCover, title:string, author:string, paper:CoverPaper, fac
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bookCoverSVG(c, title, author, paper, face))
 }
 
-export function BookCoverEditor({openTools,inspector,value, onChange, title, author, fr, paper='A4'}: Props) {
+export function BookCoverEditor({openTools,inspector,outline,value, onChange, title, author, fr, paper='A4'}: Props) {
   const [panel, setPanel] = useState<typeof panels[number]>('design')
   const [selected,select]=useState(-1)
   const [current,setCurrent]=useState<Piece>()
@@ -165,6 +167,19 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
     </label>
   const colourLabels = [t('Paper','Fond'),t('Text','Texte')]
   return <section className="book-cover" aria-label={t('Cover design','Création de la couverture')}>
+    {outline&&createPortal(<PreviewOutline fr={fr} label={t('Cover faces','Faces')} pages={
+      (['front','spine','back'] as const).map(face=>({
+        name:labels[face],selected:face===target,choose:()=>{side(face);openTools()},
+        items:[
+          ...availableParts(c,c.byline||author,face).map<OutlineItem>(k=>({
+            name:partNames(fr)[k]+(k==='isbn'?' · ISBN':''),kind:k==='graphic'?'image':k.endsWith('Rule')?'divider':'paragraph',selected:k===current,choose:()=>{choosePart(k);editProperties('.bc-parts select')},
+          })),
+          ...all.flatMap<OutlineItem>((el,i)=>el.panel!==face?[]:[{
+            name:(i+1)+' · '+(el.text.trim()||coverKinds(fr)[el.kind]),kind:el.kind==='photo'?'image':'paragraph',selected:i===selected,choose:()=>{choose(i);editElement()},
+          }]),
+        ],
+      }))
+    }/>,outline)}
     <div className="bc-work">
       <div className="bc-proof">
         <div className="bc-strip" role="group" aria-label={t('Book cover','Couverture du livre')}>

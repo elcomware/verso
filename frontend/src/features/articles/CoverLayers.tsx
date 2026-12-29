@@ -6,13 +6,13 @@ import { localPhoto } from './ArticleElements'
 import { clamp } from './CoverSurface'
 
 type Kind=CoverElement['kind']
-function kinds(fr:boolean){
+export function coverKinds(fr:boolean){
   return {text:fr?'Texte':'Text',photo:'Photo',box:'Rectangle',ellipse:'Ellipse',rule:fr?'Ligne':'Line'}
 }
 
 export function AddCoverElement({cover,face,fr,add}:{cover:BookCover;face:CoverPanel;fr:boolean;add:(el:CoverElement)=>void}) {
   const t=(en:string,f:string)=>fr?f:en
-  const names=kinds(fr)
+  const names=coverKinds(fr)
   const all=cover.elements||[]
   const photoLimit=all.filter(l=>l.kind==='photo').length>=2
   const full=all.length>=maxCoverElements
@@ -84,7 +84,7 @@ export function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:
 
 export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
   const t=(en:string,f:string)=>fr?f:en
-  const names=kinds(fr)
+  const names=coverKinds(fr)
   const sides={front:t('Front','Avant'),back:t('Back','Arrière'),spine:t('Spine','Dos')}
   const layer=all[i]
   const limit=layer?.kind==='text'?t('Text size','Corps du texte'):t('Stroke width','Épaisseur')

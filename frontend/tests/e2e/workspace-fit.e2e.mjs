@@ -22,7 +22,7 @@ const screens = ['landing', 'home', ...Object.keys(modes), 'projects', 'media', 
 const widths = [320, 360, 420, 640, 689, 690, 720, 768, 806, 820, 821, 950, 951, 1024, 1100,
   1101, 1180, 1280, 1366, 1440, 1920, 2560]
 const details = {
-  create: ['Editorial', 'Patterns'],
+  create: ['Design ideas', 'Visuals'],
   projects: ['My content', 'Shared with me', 'Favourites'],
   media: ['My uploads', 'Backgrounds', 'Collections', 'Saved'],
   brand: ['Usage rules', 'Voice & copy', 'Permissions'],
@@ -103,9 +103,16 @@ try {
     for (const width of widths) await check(route, width, true)
     for (const title of details[route] || []) {
       if (route === 'create') {
-        const editorial=title==='Editorial'
-        await page.locator('.sv-library-switch').getByRole('button',{name:editorial?'Editorial layouts':'Visuals',exact:true}).click()
-        if(!editorial)await page.getByLabel('Template collection').selectOption({label:title})
+        await page.locator('.sv-library-switch').getByRole('button',{name:title,exact:true}).click()
+        if(title==='Design ideas'){
+          await page.locator('.vi-controls select').first().selectOption({index:1})
+          await page.locator('.vi-options>button').nth(3).waitFor()
+        }else{
+          const root=page.locator('.cg-library')
+          const name='Step by step'
+          await root.getByRole('searchbox').fill(name)
+          assert.equal(await root.locator('.cg-card').count(),1)
+        }
       }
       else await page.locator('.ss-body').getByRole('button', { name: title, exact: true }).first().click()
       const label = route + '-' + title.toLowerCase().replace(/[^a-z]+/g, '-')

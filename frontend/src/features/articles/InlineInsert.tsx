@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { plain } from '../editor/SidePanels'
 import { articleKinds, type Block } from './articleText.ts'
+import './inlineInsert.css'
 import { labels } from './ArticleElements'
 
 const icons={
@@ -14,12 +15,12 @@ const icons={
   pagebreak:FilePlus2,callout:MessageSquareQuote,
 }
 
-type Props={anchor:HTMLElement;fr:boolean;choose:(kind:Block['kind'])=>void;close:(restore:boolean)=>void}
-export function InlineInsert({fr,anchor,choose,close}:Props) {
+type Props={kinds?:readonly Block['kind'][];anchor:HTMLElement;fr:boolean;choose:(kind:Block['kind'])=>void;close:(restore:boolean)=>void}
+export function InlineInsert({kinds=articleKinds,fr,anchor,choose,close}:Props) {
   const [term,find]=useState('')
   const [index,select]=useState(0)
   const box=useRef<HTMLDivElement>(null)
-  const options=articleKinds.filter(k=>plain(labels[k][fr?1:0]).includes(plain(term.trim())))
+  const options=kinds.filter(k=>plain(labels[k][fr?1:0]).includes(plain(term.trim())))
   const name=fr?'Insérer un bloc':'Insert block'
   useLayoutEffect(()=>{
     const menu=box.current!
@@ -80,5 +81,5 @@ export function InlineInsert({fr,anchor,choose,close}:Props) {
       })}
       {!options.length&&<p role="status">{fr?'Aucun résultat':'No matching blocks'}</p>}
     </div>
-  </div>,anchor.closest('dialog')||document.body)
+  </div>,anchor.closest('dialog,.sv-write')||document.body)
 }

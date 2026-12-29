@@ -572,6 +572,8 @@
   .ss .bv-live {justify-self: center}
 }
 @container (max-width: 390px) {
+  .ss .bv .bv-heading .bv-actions {flex-wrap: wrap}
+  .ss .bv .bv-actions button.sb:first-child:not(.bv-show) {flex: 1 0 auto}
   .ss .bv .bv-actions button.sb {gap: 5px; padding-inline: 6px}
   .ss .bv-actions button.bv-share {width: 44px}
   .ss .bv-actions button.bv-share span, .ss .bv-actions button.sb.dark svg,

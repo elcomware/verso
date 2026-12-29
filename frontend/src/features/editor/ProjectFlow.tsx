@@ -1,16 +1,16 @@
 import { InspectorFold, revealSetting } from './InspectorFold'
 import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Plus, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
   CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
-  MoveVertical, LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
-  Underline, X, LockKeyhole, Type, Image, Files, NotebookText } from 'lucide-react'
+  LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
+  Underline, X, LockKeyhole, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand/brand'
 import { pageForSize, sharedPatch } from '../projects/copyVariants'
 import { Inline, type RangePair } from '../canvas/Inline'
-import { content, inkAt, mark, revise, stack, update, letterCase, validTextRuns, type Layer, type Emphasis } from '../layers/layers'
-import { blankPage, clonePage, formatInfo, id, type Project, type Page } from '../projects/model'
+import { content, inkAt, mark, revise, stack, letterCase, validTextRuns, type Layer, type Emphasis } from '../layers/layers'
+import { blankPage, clonePage, formatInfo, type Project, type Page } from '../projects/model'
 import { targetOf } from '../publishing/placement'
 import { channelFor, channels } from '../publishing/copy'
 import { ProviderMark } from '../../ui/ProviderMark'
@@ -20,17 +20,27 @@ import { prepareWatermark } from '../export/watermark'
 import { prepareMarks } from '../brand/legacyMarks'
 import { paint } from '../rendering/render'
 import '../publishing/publication.css'
-import { compose } from '../rendering/scene'
-import { Num } from '../../ui/NumberField'
+import { useCanvas } from '../canvas/Canvas'
+import { flowPatch } from '../layers/containerFlow'
+import { ProjectOutline } from './ProjectOutline'
+import { useOutlineSections } from './OutlineBar'
+import { useNarrowTools } from './useNarrowTools'
+import { InlineInsert } from '../articles/InlineInsert'
+import { labels } from '../articles/ArticleElements'
+import { writingKinds, writingLayer, type WritingKind } from './writingBlocks'
+import { makeTable, writingTable, WritingTable } from './WritingTable'
+import { WritingInspector } from './WritingInspector'
+import type { LetterCase } from '../typography/richStyle'
+import './manuscript.css'
+
 import { Preview } from '../rendering/Preview'
 import { usePolicy } from '../../app/Policy'
 import { EditorHead, Popup } from '../canvas/CanvasView'
 import { PostCopy } from '../publishing/PostCopy'
 import { BuildFromText } from '../creation/Guided'
 import type { EditorProps } from '../../app/types'
-import { Grip, PageOutline, reorder } from './SidePanels'
+import { Grip, reorder, useEditorTarget } from './SidePanels'
 import { Command, Group, Ribbon } from './Workflow'
-import { builtInFaces,fontNames,type Face } from '../typography/faces'
 
 function usePage(x:EditorProps) {
   const {p}=x,fr=p.locale==='fr',i=Math.min(x.i,p.pages.length-1),master=p.pages[i]
@@ -55,23 +65,38 @@ function Artwork({x,index=x.i}:{x:EditorProps;index?:number}) {
   </div>
 }
 
-function Structure({x,children,move,jump,close}:{x:EditorProps;children?:React.ReactNode;move:(from:number,to:number)=>void;jump:(i:number)=>void;close:()=>void}) {
-  const fr=x.p.locale==='fr'
+function useFlowLayers(x:EditorProps,page:Page,i:number,closePanel:()=>void,writing=false) {
+  const {p}=x,lang=p.locale
+  function changeAt(n:number,doc:Partial<Page>,remember=true,step?:symbol) {
+    const master=p.pages[n]
+    const pg=pageForSize(master,p.format)
+    const next=sharedPatch(master,p.format,flowPatch(pg,doc,p.format,lang))
+    x.edit({pages:p.pages.map((g,k)=>n===k?{...g,...next}:g)},remember,step)
+  }
+  const change=(doc:Partial<Page>,remember=true,step?:symbol)=>changeAt(i,doc,remember,step)
+  // Share the layer engine and target with Design. Its board shortcuts stay
+  // inactive here so Delete, Enter and arrows always belong to the writer.
+  const a=useCanvas({p:page,lang,format:p.format,platform:targetOf(p),change,
+    cancelEdit:x.cancelEdit??x.undo,closePanel,notify:x.notify,inactive:true})
+  useEditorTarget(x,page,a,writing)
+  return {a,change,changeAt}
+}
+
+function FlowOutline({close,...props}:React.ComponentProps<typeof ProjectOutline>&{close:()=>void}) {
+  const fr=props.a.fr
   return <>
-    <section className="sv-outline">
+    <section className="sv-outline pe-layers">
       <button type="button" className="sv-close" onClick={close}><X/>{fr?'Fermer':'Close'}</button>
-      <PageOutline x={x} select={jump} move={move}/>
-      {children}
+      <ProjectOutline {...props}/>
     </section>
     <Grip side="outline" fr={fr}/>
   </>
 }
 
-type Target={page:string;layer:string}
 type ViewMode='pages'|'continuous'|'source'
 type ManuscriptProps={ x:EditorProps; plan:()=>void; openDoc:(doc:Project)=>void; brand?:Brand|null }
 export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
-  const {p,fr,i,page,t,patch,move}=usePage(x)
+  const {p,fr,i,page,t,move}=usePage(x)
   const lang=p.locale
   const policy=usePolicy()
   const sheets=useRef<HTMLDivElement>(null)
@@ -79,44 +104,46 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
   const [modal,dialog]=useState('')
   const [layout,view]=useState<ViewMode>('pages')
   const [range,selectRange]=useState<RangePair>([0,0])
-  const [target,choose]=useState<Target|null>(null)
+  const [anchor,menu]=useState<HTMLElement>()
+  const [search,query]=useState('')
+  const sections=useOutlineSections(useNarrowTools()==='phone','pages')
+  const video=p.videoProject||p.contentType==='video'
   const session=useRef(Symbol())
   const blocks=(g:Page)=>stack(g).filter(l=>l.kind==='text'&&!l.hidden)
   const text=blocks(page)
-  const remembered=x.target?.current
-  const selectionKey=JSON.stringify([x.workspaceKey,p.id,page.id])
-  const preferred=target?.page===page.id?target.layer:remembered?.key===selectionKey?remembered.layer:''
-  const layer=text.find(l=>l.id===preferred)??text.find(l=>!l.locked&&l.field==='title')??text.find(l=>!l.locked)??text[0]
+  const {a,change,changeAt}=useFlowLayers(x,page,i,()=>show(''),true)
+  const selected=stack(page).find(l=>l.id===a.selection)
+  const layer=selected?.kind==='text'&&!a.activeFolder?selected:undefined
   const value=layer?content(page,layer,lang):''
   const from=Math.min(range[0],value.length),to=Math.min(range[1],value.length)
   const style=layer?inkAt(layer,lang,from):{}
-  // Measure the selected page once for both the point controls and the live proof.
-  const drawing=useMemo(()=>compose(p.pages[i],p.format,lang),[p.pages[i],p.format,lang])
-  const current=drawing.items.find(item=>item.l.id===layer?.id)
-  const editable=!!layer&&!layer.locked
-  const blocked=!editable||layout==='source'
+  const blocked=!layer||!!layer.locked||!!layer.hidden||layout==='source'
+  useLayoutEffect(()=>{
+    session.current=Symbol()
+    selectRange([0,0])
+  },[page.id,a.selection,a.activeFolder,lang,layout])
   const label=(l:Layer)=>({
     title:t('Headline','Titre'),label:t('Eyebrow','Surtitre'),body:t('Supporting text','Corps du texte'),footer:t('Footer','Pied de page'),
-  })[l.field!]||l.name||t('Paragraph','Paragraphe')
+  })[l.field!]||l.name||labels.paragraph[+fr]
   function start(n:number,l:Layer) {
-    if(target?.layer!==l.id||target.page!==p.pages[n].id||n!==i) {
-      session.current=Symbol()
-      selectRange([0,0])
-    }
-    if(i!==n) x.select(n)
-    choose({page:p.pages[n].id,layer:l.id})
-    if(x.target) x.target.current={key:JSON.stringify([x.workspaceKey,p.id,p.pages[n].id]),layer:l.id}
+    if(i!==n)x.select(n)
+    if(i!==n||a.selection!==l.id||a.activeFolder)a.selectMember(l.id)
+    if(x.target)x.target.current={key:JSON.stringify([x.workspaceKey,p.id,p.pages[n].id]),layer:l.id}
   }
   function jump(n:number,l?:Layer) {
-    x.select(n)
-    selectRange([0,0])
+    if(l)start(n,l)
+    else x.select(n)
     show('')
-    if(l) start(n,l)
     requestAnimationFrame(()=>{
       const pg=sheets.current?.querySelector<HTMLElement>('[data-sheet="'+n+'"]')
-      const field=l&&Array.from(pg?.querySelectorAll<HTMLElement>('[data-block]')??[]).find(el=>el.dataset.block===l.id)
+      const field=l&&pg?.querySelector<HTMLElement>('[data-block="'+CSS.escape(l.id)+'"]')
       ;(field??pg)?.scrollIntoView({block:field?'center':'start',inline:'nearest'})
-      field?.querySelector<HTMLElement>('[role=textbox],textarea')?.focus({preventScroll:true})
+      const input=field?.matches('textarea,button')?field:field?.querySelector<HTMLElement>('[role=textbox],textarea')
+      input?.focus({preventScroll:true})
+      if(input?.isContentEditable&&/^(•|1\.) $/.test(input.textContent??'')){
+        getSelection()?.selectAllChildren(input)
+        getSelection()?.collapseToEnd()
+      }
     })
   }
   function saveText(n:number,l:Layer,raw:string) {
@@ -125,26 +152,22 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     const next=revise(pg,l,lang,raw)
     const runs=next.layers?.find(candidate=>candidate.id===l.id)?.runs?.[lang]
     if(runs&&!validTextRuns(runs,raw))return x.notify(t('Simplify the formatting of this paragraph.','Simplifiez la mise en forme de ce paragraphe.'))
-    patch(sharedPatch(p.pages[n],p.format,next),session.current,n)
-  }
-  function change(props:Partial<Layer>) {
-    if(!editable)return
-    patch(sharedPatch(p.pages[i],p.format,update(page,layer,props)))
+    changeAt(n,next,true,session.current)
   }
   function emphasize(props:Emphasis) {
-    if(blocked)return
+    if(blocked||!layer)return
     const next=mark(layer,lang,value.length,from,to,props)
     if(!validTextRuns(next.runs?.[lang]??[],value))return x.notify(t('Too many text styles','Trop de styles de texte'))
-    if(from===to&&props.typeface) change({face:props.typeface,runs:next.runs})
-    else change(next)
+    if(from===to&&props.typeface) a.patch({face:props.typeface,runs:next.runs})
+    else a.patch(next)
   }
   function toggle(key:'bold'|'italic'|'underline'|'strike') {
     emphasize({[key]:!(style[key]??(key==='bold'&&layer?.field==='title'))})
   }
-  function casing(mode:'upper'|'lower') {
-    if(!editable)return
+  function casing(mode:LetterCase) {
+    if(blocked||!layer)return
     const result=letterCase(page,layer,lang,from,to,mode)
-    if(result){patch(sharedPatch(p.pages[i],p.format,result.patch));selectRange([from,result.end])}
+    if(result){change(result.patch);selectRange([from,result.end])}
   }
   function addPage(copy=false) {
     if(p.pages.length>=policy.pages)return x.notify(t('Page limit reached','Limite de pages atteinte'))
@@ -153,12 +176,18 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     x.edit({pages})
     jump(i+1)
   }
-  function paragraph() {
-    if(stack(page).length>=64)return x.notify(t('Layer limit reached','Limite de calques atteinte'))
-    const next:Layer={id:id(),name:t('Paragraph','Paragraphe'),kind:'text',en:'',fr:'',x:.09,w:.82,
-      y:Math.min(.84,.49+.09*text.filter(l=>!l.field).length),size:38}
-    patch(sharedPatch(p.pages[i],p.format,{layers:[...stack(page),next]}))
-    jump(i,next)
+  function insert(kind:WritingKind) {
+    menu(undefined)
+    if(kind==='pagebreak')return addPage()
+    const name=labels[kind][+fr]
+    function add(items:Layer[]) {
+      if(!a.insertLayers(items,name))return
+      query('')
+      jump(i,items[0])
+    }
+    if(kind==='table')return add(makeTable(page,p.format,fr))
+    if(kind==='image')return x.media(photo=>add([writingLayer(kind,name,page,a.scene,photo)]),'Layer')
+    add([writingLayer(kind,name,page,a.scene)])
   }
   function removePage() {
     if(p.pages.length===1)return
@@ -168,17 +197,37 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
   }
   const words=(g:Page)=>blocks(g).map(l=>content(g,l,lang)).join(' ').trim().split(/\s+/).filter(Boolean).length
   const close=()=>dialog('')
-  const [w,h]=formatInfo(p.format)
   const fp=(e:React.MouseEvent)=>e.preventDefault()
   const body=(
     <div ref={sheets} className="sv-papers">
       {p.pages.map((g,n)=>{
         if(layout!=='continuous'&&n!==i)return null
         const doc=pageForSize(g,p.format)
+        const seenTables=new Set<string>()
         return <article key={g.id+lang} className="sv-paper" data-sheet={n} aria-current={n===i?'page':undefined}
           onClick={()=>{if(n!==i)x.select(n)}}>
           <div className="sv-paper-top"><span>{p.name}</span><span>{String(n+1).padStart(2,'0')} / {String(p.pages.length).padStart(2,'0')}</span></div>
-          {blocks(doc).map(l=>{
+          {stack(doc).filter(l=>!l.hidden).map(l=>{
+            if(l.folderId&&seenTables.has(l.folderId))return null
+            const table=layout==='source'?undefined:writingTable(doc,l)
+            if(table) {
+              seenTables.add(table.folder)
+              return <div key={table.folder} className="sv-field" data-current={n===i&&table.folder===selected?.folderId}>
+                <div className="sv-field-name">{labels.table[+fr]}</div>
+                <WritingTable sheet range={range} setRange={selectRange} formatKey={toggle} cancel={step=>x.cancelEdit?.(step)} finish={x.canvas} page={doc} selected={n===i&&selected?.folderId===table.folder?selected:l} format={p.format} fr={fr} notify={x.notify}
+                  select={id=>start(n,stack(doc).find(o=>o.id===id)!)}
+                  change={(d,record,step)=>changeAt(n,d,record,step)}/>
+              </div>
+            }
+            if(l.kind==='image')return <div className="sv-field" key={l.id} data-current={n===i&&selected?.id===l.id}>
+              <div className="sv-field-name">{l.locked&&<LockKeyhole/>}{l.name||'Image'}</div>
+              <button type="button" data-block={l.id} className="sv-draft-image"
+                aria-label={l.name||'Image'} aria-pressed={n===i&&selected?.id===l.id}
+                onClick={()=>start(n,l)}><img loading="lazy" alt="" src={l.photo}/></button>
+            </div>
+            if(l.kind==='line'&&(l.id.startsWith('divider-')||l.name&&labels.divider.includes(l.name)))return <button key={l.id} type="button" className="sv-draft-divider"
+              aria-label={l.name||labels.divider[+fr]} data-block={l.id} aria-pressed={n===i&&selected?.id===l.id} onClick={()=>start(n,l)}><hr/></button>
+            if(l.kind!=='text')return null
             const raw=content(doc,l,lang)
             const name=label(l),heading=l.field==='title'
             return <div key={l.id} data-block={l.id} data-field={l.field} className="sv-field"
@@ -187,14 +236,15 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
               {layout==='source'?<textarea spellCheck={false} aria-label={name} rows={Math.min(20,Math.max(2,raw.split('\n').length))}
                 value={raw} readOnly={l.locked} maxLength={4000} onFocus={()=>start(n,l)} onChange={e=>saveText(n,l,e.target.value)}/>
                 :<Inline item={{raw,l,ink:'inherit',bold:heading,face:l.face??'Inter',size:16,leading:1.5,tracking:0,align:l.align??'left'}}
-                   manuscript={{label:name,locked:l.locked,activate:()=>start(n,l),placeholder:heading?t('Give this page a title','Donnez un titre à votre page'):
+                   manuscript={{label:name,locked:l.locked,activate:()=>start(n,l),preserveInk:!!(l.ink&&l.textBackground),placeholder:heading?t('Give this page a title','Donnez un titre à votre page'):
                      l.field==='label'?t('Section or series name','Rubrique ou collection'):
                      l.field==='footer'?t('Add a credit or call to action','Crédit ou appel à l’action'):t('Start writing…','Commencez à écrire…')}}
                    lang={lang} range={range} setRange={selectRange} write={str=>saveText(n,l,str)}
                    finish={()=>x.canvas()} cancel={()=>x.cancelEdit?.(session.current)} format={toggle}/>}
             </div>
           })}
-          {!blocks(doc).length&&<button type="button" onClick={()=>{if(i===n)paragraph();else jump(n)}}>{n===i?t('Add a paragraph','Ajouter un paragraphe'):t('Select this page','Sélectionner cette page')}</button>}
+          {!blocks(doc).length&&<button type="button" onClick={()=>{if(i===n)insert('paragraph');else jump(n)}}>{n===i?t('Add a paragraph','Ajouter un paragraphe'):t('Select this page','Sélectionner cette page')}</button>}
+          {n===i&&<button className="sv-add-block" type="button" onClick={e=>menu(e.currentTarget)}><Plus/>{t('Insert block','Insérer un bloc')}</button>}
           <footer>{words(doc)} {t('words','mots')} · {lang.toUpperCase()}</footer>
         </article>
       })}
@@ -206,7 +256,8 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
       <Group label={t('Draft','Brouillon')}>
         <Command label={t('Build from text','Créer à partir de texte')} icon={ClipboardType} onClick={()=>dialog('build')}/>
         <Command label={t('New page','Nouvelle page')} icon={FilePlus2} onClick={()=>addPage()}/>
-        <Command label={t('Paragraph','Paragraphe')} icon={LetterText} onClick={paragraph}/>
+        <Command label={t('Paragraph','Paragraphe')} icon={LetterText} onClick={()=>insert('paragraph')}/>
+        <Command label={t('Insert block','Insérer un bloc')} icon={Plus} onClick={e=>menu(e.currentTarget)}/>
       </Group>
       <Group label={t('Text','Texte')}>
         {([['bold',Bold,t('Bold','Gras')],['italic',Italic,t('Italic','Italique')],['underline',Underline,t('Underline','Souligner')],['strike',Strikethrough,t('Strike','Barrer')]] as const).map(([key,icon,name])=>
@@ -227,18 +278,14 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     </Ribbon>
     <MobilePanels fr={fr} panel={panel} show={show}/>
     <div className="pe-work sv-flow-grid" data-panel={panel}>
-      <Structure x={x} move={move} jump={jump} close={()=>show('')}>
-        <h3>{t('Structure','Structure')}</h3>
-        <div className="sv-blocks">{text.map(l=>
-          <button type="button" key={l.id} onClick={()=>jump(i,l)} aria-pressed={l.id===layer?.id}>
-            {l.locked?<LockKeyhole/>:<Type/>}<span>{content(page,l,lang).trim()||label(l)}</span>
-          </button>)}</div>
-      </Structure>
+      <FlowOutline x={x} page={page} a={a} sections={sections} move={move} select={jump}
+        search={search} query={query} change={change} close={()=>show('')}
+        done={l=>{if(l&&!l.hidden)jump(i,l);else show('')}}/>
       {body}
       <Grip side="inspector" fr={fr}/>
       <aside className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
-        <h3 className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{t('Page','Page')} {i+1} / {p.pages.length}</span></h3>
+        <h3 className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{video?t('Scene','Scène'):'Page'} {i+1} / {p.pages.length}</span></h3>
         <InspectorFold className="sv-writing-meta" title={t('Language & counts','Langue et statistiques')} icon={Languages} summary={lang.toUpperCase()}>
           <label>{t('Language','Langue')}<select value={lang} onChange={e=>{x.edit({locale:e.target.value as 'en'|'fr'});selectRange([0,0])}}>
             <option value="en">English</option><option value="fr">Français</option>
@@ -247,34 +294,18 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
             <div><dt>{t('Characters','Caractères')}</dt><dd>{text.reduce((n,l)=>n+Array.from(content(page,l,lang)).length,0)}</dd></div>
           </dl>
         </InspectorFold>
-        <InspectorFold title={t('Text formatting','Mise en forme')} icon={Type} summary={layer && label(layer)}>
-          {!layer ? <button type="button" onClick={paragraph}><LetterText/>{t('Add a paragraph','Ajouter un paragraphe')}</button> : <>
-            <small>{layer.locked?t('Locked','Verrouillé'):layout==='source'?t('Source','Source'):from!==to?t('Selection','Sélection'):t('Text layer','Calque de texte')}</small>
-            <label>{t('Typeface','Police')}<select disabled={blocked} value={style.typeface??layer.face??'Inter'} onChange={e=>emphasize({typeface:e.target.value as Face})}>
-              {builtInFaces.map(id=><option key={id} value={id}>{fontNames[id]}</option>)}
-            </select></label>
-            {current && !blocked && <div className="sv-metrics">
-              <div><small>{t('Font size','Corps')}</small>
-                <Num text={t('Layer size','Corps du calque')} min={8} max={400} caption="Aa" unit="px" value={current.nominal} change={size=>change({size})}/></div>
-              <div><small>{t('Line height','Interligne')}</small>
-                <Num text={t('Layer line height','Interligne du calque')} min={80} max={250} caption={<MoveVertical/>} unit="%" value={current.leading*100} change={n=>change({leading:n/100})}/></div>
-            </div>}
-            <div className="sv-align">
-              {([['left',AlignLeft,t('Align left','Aligner à gauche')],['center',AlignCenter,t('Centre','Centrer')],['right',AlignRight,t('Align right','Aligner à droite')]] as const).map(([align,Icon,name])=>
-                <button key={align} disabled={blocked} aria-label={name} title={name} aria-pressed={(current?.align??'left')===align} onClick={()=>change({align})}><Icon/></button>)}
-              <label>{t('Ink','Encre')}<input type="color" disabled={blocked} value={style.ink??current?.ink??'#263d38'} onChange={e=>emphasize({ink:e.target.value})}/></label>
-            </div>
-            {blocked ? <button className="sv-edit-mode" type="button" onClick={()=>layer.locked?x.canvas():view('pages')}>
-              {layer.locked?t('Open Design to unlock','Ouvrir Création pour déverrouiller'):t('Return to page formatting','Revenir à la mise en forme')}
-            </button> : from!==to && <small>{t('Typeface and ink apply to the selection. Size, spacing and alignment affect the layer.','Police et couleur pour la sélection. Corps, interligne et alignement pour le calque.')}</small>}
-          </>}
-        </InspectorFold>
-        <InspectorFold title={t('Design preview','Aperçu du visuel')} icon={Scan} summary={w+' × '+h+' px'}>
+        <WritingInspector a={a} page={page} x={x} selected={selected} label={label} style={style}
+          range={from!==to} setRange={selectRange} emphasize={emphasize} casing={casing} source={layout==='source'}
+          add={()=>insert('paragraph')} returnToPage={()=>view('pages')} change={change}/>
+        <InspectorFold title={t('Design preview','Aperçu du visuel')} icon={Scan} summary={formatInfo(p.format).slice(0,2).join(' × ')+' px'}>
           <button className="sv-proof-link" onClick={x.canvas} title={t('Open Design','Ouvrir Création')}><Artwork x={x}/></button>
           <button type="button" className="sv-edit-mode" onClick={x.canvas}>{t('Edit in Design','Modifier dans Création')}<ChevronRight/></button>
         </InspectorFold>
       </aside>
     </div>
+    {anchor&&<InlineInsert anchor={anchor} fr={fr} kinds={writingKinds} choose={kind=>{
+      if(writingKinds.some(k=>k===kind))insert(kind as WritingKind)
+    }} close={restore=>{menu(undefined);if(restore)anchor.focus()}}/>}
     {modal==='build'&&<BuildFromText startingDraft={p.pages.map(g=>{
       const doc=pageForSize(g,p.format)
       const copy=blocks(doc).filter(l=>l.field!=='label'&&l.field!=='footer'&&l.name!=='Page-number')
@@ -289,8 +320,8 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
 
 function MobilePanels({fr,panel,show}:{fr:boolean;panel:string;show:(v:string)=>void}) {
   return <div className="sv-panes">
-    <button type="button" aria-pressed={panel==='outline'} onClick={()=>show(panel==='outline'?'':'outline')}><ListTree/>{fr?'Plan':'Outline'}</button>
     <button type="button" aria-pressed={panel==='inspector'} onClick={()=>show(panel==='inspector'?'':'inspector')}><Settings2/>{fr?'Propriétés':'Inspector'}</button>
+    <button type="button" aria-pressed={panel==='outline'} onClick={()=>show(panel==='outline'?'':'outline')}><ListTree/>{fr?'Plan':'Outline'}</button>
   </div>
 }
 
@@ -403,6 +434,16 @@ export function Publication({x}:{x:EditorProps}) {
   const [slide,turn]=useState<string>()
   const index=mode==='album'&&slide?p.pages.findIndex(pg=>pg.id===slide):-1
   const sheet=index<0?i:index
+  const layerPage=pageForSize(p.pages[sheet],p.format)
+  const {a,change}=useFlowLayers(x,layerPage,sheet,()=>show(''))
+  const sections=useOutlineSections(useNarrowTools()==='phone','pages')
+  const [search,query]=useState('')
+  // A carousel's visible slide can differ from the post caption's source.
+  // Open the selected artwork on its own page without moving the caption.
+  function openLayer(action:()=>void) {
+    if(sheet!==i)x.select(sheet)
+    action()
+  }
   const channel=channelFor(network)!
   const variant=master.channelCaptions?.[p.locale]?.[channel.id]
   const version=(specific??(variant!==undefined))?network:''
@@ -463,22 +504,8 @@ export function Publication({x}:{x:EditorProps}) {
     </Ribbon>
     <MobilePanels fr={fr} panel={panel} show={show}/>
     <div className="pe-work sv-flow-grid" data-panel={panel}>
-      <Structure x={x} move={move} jump={jump} close={()=>show('')}>
-        <h3>{t('Review','Vérification')}</h3>
-        <section className="svp-review">{checks.map(([name,text,field,at])=>
-          <button type="button" key={name} onClick={()=>focusText(field)}>
-            {text.trim()?<Check/>:<MessageSquareText/>}
-            {name}{mode==='album'?' · Page '+(at+1):''}
-            <small>{text.trim()?t('Ready','Prêt'):t('Add','Ajouter')}</small>
-          </button>)}
-        </section>
-        <section className="svp-spec">
-          <strong>{t('Post preview','Aperçu de publication')}</strong>
-          <span>{destination==='Other'?'':destination+' · '}{w} × {h} px · {mode==='page'?'Page '+(i+1):p.pages.length===1?'1 page':p.pages.length+' pages'}</span>
-          {manual ? t('Export and share this format manually.','Exportez et partagez ce format manuellement.') :
-            t('Planner attaches the current page as a JPEG. Choose the account and audience there.','Le planning joint la page active en JPEG. Choisissez le compte et le public dans le planning.')}
-        </section>
-      </Structure>
+      <FlowOutline x={{...x,i:sheet}} page={layerPage} a={a} sections={sections} move={move} select={jump}
+        search={search} query={query} change={change} close={()=>show('')} done={()=>show('')}/>
       <div className="sv-papers">
         <article className="sv-delivery">
           <div className="svp-tools">
@@ -530,6 +557,29 @@ export function Publication({x}:{x:EditorProps}) {
           slide={mode==='album'?{page:p.pages[sheet],number:sheet+1,change:doc=>patch(doc,undefined,sheet)}:undefined}
           styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
           onVersion={val=>val?selectNetwork(val):customise(false)}/>
+        {(a.item||a.activeFolder)&&<section className="svp-selection">
+          <strong>{a.group?.layer.folderName||a.item?.l.name||a.item?.raw||t('Group','Groupe')}</strong>
+          <div>
+            {x.write&&<button type="button" className="sv-edit-mode" onClick={()=>openLayer(x.write!)}>
+              {t('Edit in Write','Modifier dans Écrire')}</button>}
+            <button type="button" className="sv-edit-mode" onClick={()=>openLayer(x.canvas)}>
+              {t('Edit in Design','Modifier dans Création')}</button>
+          </div>
+        </section>}
+        <h3>{t('Review','Vérification')}</h3>
+        <section className="svp-review">{checks.map(([name,text,field,at])=>
+          <button type="button" key={name} onClick={()=>focusText(field)}>
+            {text.trim()?<Check/>:<MessageSquareText/>}
+            {name}{mode==='album'?' · Page '+(at+1):''}
+            <small>{text.trim()?t('Ready','Prêt'):t('Add','Ajouter')}</small>
+          </button>)}
+        </section>
+        <section className="svp-spec">
+          <strong>{t('Post preview','Aperçu de publication')}</strong>
+          <span>{destination==='Other'?'':destination+' · '}{w} × {h} px · {mode==='page'?'Page '+(i+1):p.pages.length===1?'1 page':p.pages.length+' pages'}</span>
+          {manual ? t('Export and share this format manually.','Exportez et partagez ce format manuellement.') :
+            t('Planner attaches the current page as a JPEG. Choose the account and audience there.','Le planning joint la page active en JPEG. Choisissez le compte et le public dans le planning.')}
+        </section>
       </aside>
     </div>
     {preview&&<Popup title={channel.name+' · '+t('Post preview','Aperçu de publication')} close={()=>review(false)}>{post()}</Popup>}

@@ -55,7 +55,7 @@ async function canvasRow() {
   await hit(tools.locator('button, select, input'))
 }
 async function layout(video=false) {
-  const entry = video ? ['.pm-bin','.pm-monitor','.pm-options'] : ['.pe-layers','.pe-centre','.pe-inspect']
+  const entry = video ? ['.pm-options','.pm-monitor','.pm-bin'] : ['.pe-inspect','.pe-centre','.pe-layers']
   const [left,centre,right] = await Promise.all(entry.map(e => loc('.pe-work > '+e).boundingBox()))
   assert.ok(left.x+left.width <= centre.x+1 && centre.x+centre.width <= right.x+1)
   assert.ok(centre.width >= 420 && centre.height >= 235)
@@ -144,7 +144,7 @@ try {
     const grip = loc('.ss-grip-'+side)
     const before=Number(await grip.getAttribute('aria-valuenow'))
     await grip.press('ArrowRight')
-    assert.equal(Number(await grip.getAttribute('aria-valuenow')),before+(side==='inspector'?-12:12))
+    assert.equal(Number(await grip.getAttribute('aria-valuenow')),before+(side==='inspector'?12:-12))
     await grip.press('Enter')
     assert.equal(Number(await grip.getAttribute('aria-valuenow')),before)
   }

@@ -171,7 +171,13 @@ try {
     }
     if (await button('Browse project media').isVisible()) {
       await tap('Browse project media')
-      await el('.pm-library-open .pm-assets button').first().tap()
+      const firstScene=el('.pm-library-open .pm-assets button').first()
+      await firstScene.waitFor()
+      await settle()
+      const row=await firstScene.boundingBox()
+      const layers=await el('.pm-library-open .ss-layers-bar').boundingBox()
+      assert.ok(row.y+row.height<=layers.y+1, 'Layers overlap the first scene at '+width+'px')
+      await firstScene.tap()
       assert.equal(await el('.pm-library-open').count(), 0)
       assert.ok(await el('.pm-root').isVisible())
     }
@@ -210,7 +216,7 @@ try {
   await el('.pe-root:not(.pm-root)').waitFor()
   await page.emulateMedia({ colorScheme: 'light' })
   await page.waitForSelector('html[data-theme=light]')
-  assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(251, 250, 246)')
+  assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(238, 234, 221)')
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForSelector('html[data-theme=dark]')
   await tap('Video editor')

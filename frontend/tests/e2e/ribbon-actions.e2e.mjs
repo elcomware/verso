@@ -21,7 +21,7 @@ const command=name=>button(name,bar)
 const dialog=name=>page.getByRole('dialog',{name,exact:true})
 const press=key=>page.keyboard.press(key)
 const labels={
-  write:['Build from text','New page','Paragraph','Bold','Italic','Underline','Strike','Highlight',
+  write:['Build from text','New page','Paragraph','Insert block','Bold','Italic','Underline','Strike','Highlight',
     'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
   design:['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
     'Media','Backgrounds','Brand','Layers',
@@ -64,7 +64,9 @@ async function inventory(stage) {
   for(const c of commands) {
     assert.equal(c.name,c.title)
     assert.ok(c.group&&c.name)
-    assert.equal(c.caption.replace(/\s+/g,' '),captions[c.name]??c.name,c.name+' desktop caption')
+    const iconOnly=stage==='video'&&c.name==='Find a tool'
+    assert.equal(c.caption.replace(/\s+/g,' '),iconOnly?'':captions[c.name]??c.name,c.name+' desktop caption')
+    if(iconOnly)assert.ok(await command(c.name).locator('svg').first().isVisible())
     assert.equal(c.disabled,stage==='write'&&c.name==='Delete',stage+' initial state of '+c.name)
     const b=command(c.name)
     await b.scrollIntoViewIfNeeded()
@@ -347,9 +349,12 @@ try {
   }
   await click('Source')
   await loc('.sv-paper textarea').first().waitFor()
-  for(const name of labels.write.slice(3,10))assert.ok(await command(name).isDisabled(),name+' in Source')
+  for(const name of labels.write.slice(4,11))assert.ok(await command(name).isDisabled(),name+' in Source')
   await click('Page')
   await body.waitFor()
+  await click('Insert block')
+  await page.getByRole('option',{name:'Table',exact:true}).waitFor()
+  await press('Escape')
   await click('Paragraph')
   await page.getByRole('textbox',{name:'Paragraph',exact:true}).fill('Third line')
   await click('Duplicate')

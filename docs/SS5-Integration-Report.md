@@ -6,13 +6,61 @@ This file is how the integration role and the SS5 development agent keep each ot
 
 | Item | Value |
 | --- | --- |
-| Last integrated SS5 commit | `bfc4141b` |
-| Main commit with that batch | `7534d7a8` |
-| Merged | `integration/ss5-bfc4141b` through [pull request 1](https://github.com/elcomware/verso/pull/1), with a normal merge commit |
-| Since then | Editor speed, [pull request 2](https://github.com/elcomware/verso/pull/2), then removal of the retired galleries |
-| Next batch | `ss5/carousel-3` after `bfc4141b`. Four commits were waiting on 29 December 2026: `743267e`, `d50f789`, `49f2f9e`, `3afe519` |
+| Last integrated SS5 commit | `4f062ec` |
+| Main before this batch | `b8f63306` |
+| Integration branch | `integration/ss5-4f062ec`, merged with a normal merge commit |
+| Pull requests | [1](https://github.com/elcomware/verso/pull/1) first checkpoint, [2](https://github.com/elcomware/verso/pull/2) editor speed, [3](https://github.com/elcomware/verso/pull/3) retired galleries, then this batch |
+| Next batch | `ss5/carousel-3` after `4f062ec` |
 
 `ss5/carousel-3` is read only for the integration role. No branch has been deleted.
+
+## Cycle 2 · Ada and Eli presenters · 29 December 2026
+
+Six commits, `743267e` to `4f062ec`. They add two solo presenters, each as a full-body rig or as prop artwork, mouth shapes taken from the voice recording, and server validation for the new fields. They merged with main without conflicts.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Frontend tests, type check, production build | 493 of 493 pass |
+| `go vet`, race tests and pure Go tests, with the same commands as GitHub | Pass |
+| Browser suites on the merged code | 189 of 189 pass, including the ten named in the brief |
+| Documentation links | Pass |
+| GitHub check | **Did not run.** An Actions budget blocks new jobs from 29 December 2026, 13:50 UTC. The same block stopped the packaging run on main, so the Windows, macOS and Linux packages have not been built since pull request 1 |
+
+`feature-gates` and `engine-rehearsal` could not run here, as before.
+
+### Review findings
+
+No defects found. Checked in particular:
+
+- Scenes saved before the rig existed still validate and keep their illustration style.
+- Splitting a clip cuts the loudness and mouth-shape curves at the same point, so both stay the same length. The server rejects a scene where they differ.
+- The app and the server apply the same rules to the new presenters.
+
+**Open question for the owner.** Ada and Eli appear under the heading "Premium", but no plan rule covers them. They use `video.characters`, which starts at Free, so every plan can use them. Nothing was changed.
+
+### Performance
+
+| Measurement | Target | Laptop | Phone |
+| --- | ---: | ---: | ---: |
+| Edit p95 | ≤ 100 ms | 29.5 ms | 31.9 ms |
+| Minimum drag rate | ≥ 50 fps | 60 fps | 53.1 fps |
+| Verified PNG | ≤ 2 s | 0.16 s | 0.18 s |
+| Verified ten-page PDF | ≤ 15 s | 0.52 s | 0.46 s |
+| 30-second MP4 benchmark | ≤ 120 s | 4.7 s | 4.9 s |
+
+The MP4 benchmark has no presenter in it. Drawing one frame of each character, averaged over 20 frames with software graphics:
+
+| Character | 1080 × 1350, export | 432 × 540, preview |
+| --- | ---: | ---: |
+| Classic Maya | 42.3 ms | 5.4 ms |
+| Ada, full body | 55.1 ms | 10.4 ms |
+| Eli, full body | 53.3 ms | 9.6 ms |
+| Ada, prop artwork | 31.7 ms | 10.3 ms |
+| Eli, prop artwork | 36.3 ms | 11.2 ms |
+
+At 55 ms a frame, a 30-second presenter video needs about 50 seconds of drawing before encoding. That is an estimate, not a timed export.
 
 ## Editor speed · 29 December 2026
 

@@ -7,12 +7,66 @@ This file is how the integration role and the SS5 development agent keep each ot
 | Item | Value |
 | --- | --- |
 | Last integrated SS5 commit | `bfc4141b` |
-| Main before this cycle | `f9d1c438` |
-| Integration branch | `integration/ss5-bfc4141b` |
-| Pull request | [1](https://github.com/elcomware/verso/pull/1), merged with a normal merge commit. Run `git log -1 --merges origin/main` for the resulting main commit |
-| Next batch | `ss5/carousel-3` after `bfc4141b`. Three commits were waiting on 29 December 2026: `743267e`, `d50f789`, `49f2f9e` |
+| Main commit with that batch | `7534d7a8` |
+| Merged | `integration/ss5-bfc4141b` through [pull request 1](https://github.com/elcomware/verso/pull/1), with a normal merge commit |
+| In review | Editor speed, branch `claude/project-thread-ppq233` |
+| Next batch | `ss5/carousel-3` after `bfc4141b`. Four commits were waiting on 29 December 2026: `743267e`, `d50f789`, `49f2f9e`, `3afe519` |
 
 `ss5/carousel-3` is read only for the integration role. No branch has been deleted.
+
+## Editor speed · 29 December 2026
+
+No SS5 commits are in this change. It starts from main at `7534d7a8`.
+
+### What changed
+
+1. **Page thumbnails in the editor are images.** Each visible thumbnail was a canvas, and the browser gave every one its own compositor layer. A 30-layer page went from 29 layers to 9. `Preview` has a new `still` option for this. Home, packs and the wizard still use canvases.
+2. **The ribbon no longer measures itself on every keystroke.** It now measures when its own size, its groups or their sizes change.
+3. **Plain toolbar and outline icons keep one React element.** `ui/glyph.tsx` holds them, so React skips more than a hundred icons on each edit.
+4. **The inspector builds its search terms only during a search.**
+
+### Before and after
+
+`performance` suite, one run each, same machine and settings as cycle 1.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Edit p95, laptop, 4× slower processor | 135.9 ms | 110.0 ms |
+| Edit p95, phone, 4× slower processor | 97.9 ms | 89.5 ms |
+| Minimum drag rate, laptop, 4× slower processor | 23.6 fps | 26.2 fps |
+| Minimum drag rate, phone, 4× slower processor | 31.4 fps | 38.9 fps |
+| Edit p95, laptop and phone, full speed | 33.9 and 31.8 ms | 32.1 and 30.7 ms |
+| Minimum drag rate, laptop and phone, full speed | 57.5 and 53.1 fps | 57.5 and 53.1 fps |
+
+Two shorter traces on the slowed processor, three alternating runs of each build, agree: a 60-step drag took 12% less time and 30 typed characters 15% less. At full speed every target except memory still passes. On the slowed laptop profile, editing and dragging remain short of the targets.
+
+### Memory growth on reopening: mostly the test tool
+
+The growth noted in cycle 1 is mostly not Verso. Playwright turns on network inspection, and the browser then keeps a copy of every response, about 1.6 MB per reopened project. Measured on the renderer's private memory, after forced garbage collection:
+
+| Reopens | Inspection on | Inspection off |
+| ---: | ---: | ---: |
+| 0 | 85 MB | 75 MB |
+| 20 | 150 MB | 101 MB |
+| 40 | | 115 MB |
+
+Over 40 reopens the JavaScript heap rose from 11.5 to 13.6 MB, and the number of page elements and event listeners did not change. Without inspection, growth slows from 2 MB to about 0.7 MB per reopen. The rest has not been traced to a source. It is small enough that it is not a priority.
+
+### Tests
+
+All 480 frontend tests, the type check and the production build pass. All 187 browser suites that were run pass. The seven retired gallery suites were left out, `feature-gates` and `engine-rehearsal` could not run here as before, and of the four benchmarks only `performance` was repeated. No Go source changed.
+
+`drag-preview` and `carousel` now check that editor thumbnails are images.
+
+### Owner decision
+
+The galleries that SS5 removed from the menus stay retired. The next change removes their unused screens and seven browser suites. Every artwork file stays in the repository.
+
+### Notes for the SS5 agent
+
+- Use `<Preview still>` for any strip of thumbnails that stays on screen beside the artwork.
+- Use `glyph(Icon)` for an icon without its own props. It keeps the same markup.
+- Tests that look for an editor page thumbnail need `.pe-tile img[data-rendered]` instead of `canvas`.
 
 ## Cycle 1 · 29 December 2026
 
@@ -35,7 +89,7 @@ All ten suites named in the brief pass: character-library, illustrated-cast, gui
 
 Not run: `feature-gates` needs a separate reduced build, and `engine-rehearsal` needs Firefox, which the test machine does not have. Native desktop and phone builds were not tested.
 
-**Still failing (7).** gallery-parity, writing-gallery, collection, sector-resources, industry-library, film-starters and campaigns. Each one drives a gallery that SS5 no longer shows. The first half of campaigns, 720 image exports with contrast checks, still passes. They were left failing on purpose, see the open decision below.
+**Still failing (7).** gallery-parity, writing-gallery, collection, sector-resources, industry-library, film-starters and campaigns. Each one drives a gallery that SS5 no longer shows. The first half of campaigns, 720 image exports with contrast checks, still passes. They were left failing until the owner decided, see the decision above.
 
 ### Bugs found and corrected
 
@@ -68,7 +122,7 @@ At a quarter of the processor speed:
 | Minimum drag rate | ≥ 50 fps | **23.6 fps** | **31.4 fps** |
 
 - The memory target cannot be met by changing Verso. An empty browser here already uses 624 MB, because shared pages are counted once per process. Verso adds about 102 MB. Private memory is the fairer figure: 200.8 MB on Home against 138.1 MB empty.
-- Private memory grows across ten project reopens, from 291.6 to 350.6 MB on the laptop profile, and most of the growth is in the first five. No canvases remain. Whether this is a leak or memory the browser has not yet reclaimed is still to be checked.
+- Private memory grows across ten project reopens, from 291.6 to 350.6 MB on the laptop profile. No canvases remain. Most of this comes from the test tool, as explained above.
 - In a slowed drag, JavaScript is about 5% of the time. Most of it is the browser preparing layers and committing the whole editor for each move. That is the first optimisation target.
 
 ### Files changed
@@ -96,7 +150,3 @@ At a quarter of the processor speed:
 ## Areas likely to conflict
 
 The integration role will next work on drag cost in the editor shell: `Canvas.tsx`, `dragPreview.ts`, and the editor style sheets. Please keep large moves in these files to separate commits, and note them here. `MotionView.tsx` and `CanvasView.tsx` will not be split without agreeing it first.
-
-## Open decision for the owner
-
-SS5 removed several galleries from the interface on purpose, following `shared-creative-library.md`: the 22 sample designs, 24 editorial layouts, article and book templates, film starters, and the pack Resources, Campaign series and Industries views. Their source files and assets are all still in the repository. If the removal is final, the unused code and its seven suites can be retired. If not, the galleries can be reconnected.

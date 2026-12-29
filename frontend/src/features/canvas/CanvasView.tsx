@@ -118,6 +118,7 @@ import { type Layer, update, revise } from '../layers/layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../projects/model'
 import { paint } from '../rendering/render'
 import { frameBuffer, interactionScale } from './frameBuffer'
+import { glyph } from '../../ui/glyph'
 import { Preview } from '../rendering/Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../../adapters/platform'
 import '../editor/editors.css'
@@ -172,7 +173,7 @@ export function Tool({
       className={'pe-btn ' + kind}
       onClick={run}
     >
-      {Icon && <Icon />}
+      {Icon && glyph(Icon)}
       {children}
     </button>
   )
@@ -1368,7 +1369,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         }}
       >
         <Preview p={g} format={p.format} lang={p.locale} scale={large ? 0.26 : docked ? 0.1 : 0.12}
-          lazy={p.pages.length > 12} defer={n === i && a.editing && !large} />
+          lazy={p.pages.length > 12} defer={n === i && a.editing && !large} still />
         <small>{n + 1}</small>
       </button>
     ))

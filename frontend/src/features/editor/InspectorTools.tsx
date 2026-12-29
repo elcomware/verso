@@ -12,8 +12,11 @@ export function useSection(title:string) {
   const base=fields[title as keyof typeof fields]??[]
   const isLine=kind==='line'&&title==='Shape'
   const names:readonly Key[]=isLine?[...base,'strokeStyle','h']:base
-  const terms=normalise(sectionTerms(title,kind))
-  const matches=query?normalise(query).split(/\s+/).every(s=>terms.includes(s)):tab===null||tab===categories[title]||
+  function found() {
+    const terms=normalise(sectionTerms(title,kind))
+    return normalise(query).split(/\s+/).every(s=>terms.includes(s))
+  }
+  const matches=query?found():tab===null||tab===categories[title]||
     (title==='Shape'&&tab==='Appearance')
   const keys=names.filter(key=>different.includes(key))
   // Thickness and markers resize the line about its axis. Restore the two

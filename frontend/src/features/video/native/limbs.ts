@@ -1,4 +1,5 @@
 import {sole as contact,shoeDepth} from './sole.ts'
+import {drawNotebook,handScale,notebook,notebookThumb} from './grip.ts'
 import {add,at,cos,cross,dot,len,mix,mul,norm,O,origin,sin,smooth,sub,tau,type Frame,type V,type World} from '../stage3d/geometry.ts'
 import {fitted,pattern,shade,surface,type Section} from './pattern.ts'
 
@@ -161,11 +162,11 @@ const fingerProfile=[
   [0,.88],[.09,1],[.29,.95],[.37,.99],[.43,.98],[.50,.89],
   [.607,.866],[.685,.875],[.776,.805],[.889,.763],[.95,.68],[.988,.401],[1,.055]
 ]
-export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1){
+export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1,prop?:'notebook'){
   // Palm +Y follows the fingers. The wrist comes out of the sleeve at
   // the same angle as the forearm, even while the palm rotates.
   const d:V=[dot(fore,palm.x),dot(fore,palm.y),dot(fore,palm.z)]
-  const size=narrow?.925:1
+  const size=handScale(narrow),holding=prop==='notebook'
   const f={...palm,x:mul(palm.x,size),y:mul(palm.y,size),z:mul(palm.z,size)}
   const wrist:Section[]=[[-.045,.022,.016],[-.028,.029,.023],[-.004,.028,.021],[.012,.032,.021],
     [.027,.037,.02],[.044,.041,.019],[.063,.043,.016],[.082,.041,.013],[.089,.037,.01],[.093,.033,.004]]
@@ -174,10 +175,15 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
     const [y,x,z]=wrist[i],loc=mix(mul(d,y),[0,y,0],smooth((y+.04)/.068))
     const a=tau*u,q=sin(a),edge=q*side,bend=smooth((y-.01)/.08)
     const cup=Math.max(0,cos(a))*sin(a*2)**2
+    // On the open supporting hand the four knuckle ridges recede into
+    // the wrist. Keep the opposing palm surface flat against the pad.
+    const ridge=holding&&cos(a)<0?.0038*sin(2*Math.PI*q)**2*
+      smooth((y-.009)/.06)*(1-smooth((y-.074)/.02))*cos(a):0
+    const depth=ridge+loc[2]+z*cos(a)+cup*.0025+(.003+.006*turn)*bend*q*q
     return [loc[0]+x*q,loc[1]-bend*.014*Math.max(edge,0)**2,
-      loc[2]+z*cos(a)+cup*.0025+(.003+.006*turn)*bend*q*q]
+      holding&&y>=.044?Math.min(depth,notebook.back):depth]
   }
-  w.skin(surface(w.height>450?22:14,wrist.length-1,true,palmAt),f,skin,'skin')
+  w.skin(surface(w.height>450?(holding?42:22):14,wrist.length-1,true,palmAt),f,skin,'skin')
   function nail(center:V,length:number,width:number,tilt:number,splay:number){
     // Follow the terminal phalanx rather than the forearm.
     w.ball(at(f,center,0,tilt,-splay),O,[width,length,.0028],shade(skin,1.135),.22)
@@ -185,7 +191,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   for(let i=0;i<knuckles.length;i++){
     const [x,h,r,start,fan]=knuckles[i]
     const grip=curl*(1-pointing)*(i===0?.75:.96+.095*i)+(i?pointing:0)
-    const spreadAngle=(.028+.972*spread)*fan*side*(1-Math.min(1,grip))
+    const spreadAngle=holding?.23*fan*side:(.028+.972*spread)*fan*side*(1-Math.min(1,grip))
     // The little finger closes first. Bend limits belong to each joint
     // rather than distributing the same rotation along a rubber tube.
     const angle=(t:number)=>{
@@ -194,15 +200,24 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
       return root+grip*(1.62*smooth((t-.328)/.154)+.901*smooth((t-.62)/.138))
     }
     let y=start-.006,z=.002+(.003+.006*turn)*(x/.042)**2,dx=x*side
+    const baseZ=z
     const path=fingerProfile.map(([t,scale],j)=>{
+      let tilt=angle(t)
       if(j){
         const prev=fingerProfile[j-1][0],a=angle((prev+t)/2)
         const length=h*(t-prev)
-        y+=length*cos(a)*cos(spreadAngle)
-        dx+=length*cos(a)*sin(spreadAngle)
-        z+=length*sin(a)
+        if(holding){
+          // Solve the distal pad against the cover while retaining the
+          // length of each phalanx and the rounded end of the finger.
+          const target=notebook.back-r*Math.max(.76,scale)
+          tilt=Math.asin((baseZ+(target-baseZ)*smooth(t/.68)-z)/length)
+        }
+        const pitch=holding?tilt:a
+        y+=length*cos(pitch)*cos(spreadAngle)
+        dx+=length*cos(pitch)*sin(spreadAngle)
+        z+=length*sin(pitch)
       }
-      return {y,z,dx,tilt:angle(t),radius:r*scale}
+      return {y,z,dx,tilt,radius:r*scale}
     })
     w.skin(surface(w.height>480?10:7,path.length-1,true,(u,j)=>{
       const {y,z,dx,tilt,radius}=path[j],depth=radius*cos(u*tau)
@@ -217,7 +232,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   // Saddle joint moves the thumb away from the palm when presenting,
   // then across the knuckles when pointing. A wide base forms the web.
   const flex=smooth(turn)
-  const thumb:Section[]=[
+  const thumb:Section[]=holding?notebookThumb:[
     [.003,.009,.009,.002,.017],[.02,.017,.015,.006,.022],
     [.035,.019,.018,.01,.029],[.046,.016,.016,.015,.034],
     [.055,.013,.013,.019,.038],[.068,.0126,.013,.024,.042],
@@ -225,6 +240,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
     [.096,.009,.009,.032,.044],[.102,.006,.006,.033,.043],[.104,.001,.001,.034,.043]
   ]
   const pad=thumb.map(([y,rx,rz,z=0,x=0])=>{
+    if(holding)return {y,x:-side*x,z,rx,rz}
     const q=smooth((y-.027)/.075)
     return {y:y-q*(.019*spread+.004*flex),x:-side*(x+q*(.034*spread-.025*flex)),z:z+.027*q*flex,rx,rz}
   })
@@ -234,9 +250,11 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   }),f,skin,'skin')
   if(w.height>480){
     const tip=pad[7]
-    w.ball(at(f,[tip.x-side*.008,tip.y,tip.z-.003],side*1.13,0,side*(spread*.59-flex*.4)),
+    if(holding)nail([tip.x+.004,tip.y+.003,tip.z+.0095],.016,.012,0,.81)
+    else w.ball(at(f,[tip.x-side*.008,tip.y,tip.z-.003],side*1.13,0,side*(spread*.59-flex*.4)),
       O,[.013,.016,.003],shade(skin,1.135),.22)
   }
+  if(holding)drawNotebook(w,f)
 }
 
 export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:boolean,boots:boolean){

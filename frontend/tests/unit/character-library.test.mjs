@@ -107,7 +107,7 @@ test('full body direction and illustrated props are independent and portable for
       assert.ok(!Object.hasOwn(same,'castStyle'))
       for(const stage of [art,legacy,body]){
         for(const pip of ['walk','turn','wave','idle','point','reach','look','hide']){
-          const actions=stage===body?['walk','turn','wave','idle','point']:['wave','idle','point','reach','look']
+          const actions=stage===body?['walk','turn','wave','idle','point','look']:['wave','idle','point','reach','look']
           const scene={...stage,pip}
           assert.equal(validStage(scene),actions.includes(pip))
           if(!actions.includes(pip))continue
@@ -121,7 +121,7 @@ test('full body direction and illustrated props are independent and portable for
           for(const key of ['pipLook','speaker','speechCurve','speechShape','talkFrom','talkUntil','move']){
             assert.deepEqual(switched[key],scene[key])
           }
-          if(['wave','idle','point'].includes(pip))assert.equal(switched.pip,pip)
+          if(['wave','idle','point','look'].includes(pip))assert.equal(switched.pip,pip)
         }
       }
       assert.ok(!validStage({...body,nori:'turn'}))

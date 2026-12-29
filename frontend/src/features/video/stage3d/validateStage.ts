@@ -26,7 +26,7 @@ export type Action=Options['action'][number]|'turn'
 export const presenterStyles=['body','illustration'] as const
 export type CastStyle=typeof presenterStyles[number]
 export const presenterActions=['point','reach','idle','look','wave'] as const satisfies readonly Action[]
-export const bodyActions=['walk','turn','idle','wave','point'] as const satisfies readonly Action[]
+export const bodyActions=['walk','turn','idle','wave','point','look'] as const satisfies readonly Action[]
 // Saved solo scenes from before the full-body rig have no style marker.
 export function actionsForPresenter(style?:CastStyle):readonly Action[]{
   return style==='body'?bodyActions:presenterActions

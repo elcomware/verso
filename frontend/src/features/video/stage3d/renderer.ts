@@ -201,7 +201,7 @@ function portraitVertex(out:Float32Array,i:number,batch:number[],base:number,mat
   const head=mat===FACE||mat===BEARD,skin=head||mat===SKIN
   const key=-.543*nx+.558*ny+.628*nz
   const light=smooth((key+.56)/1.68)
-  const diff=ink?light+(smooth((key-.06)/.15)-light)*(skin?.31:.51):light
+  const diff=ink?light+(.13+.43*smooth((key+.01)/.16)+.39*smooth((key-.54)/.16)-light)*(skin?.69:.84):light
   const hemi=.5*ny+.5,bounce=Math.max(0,-ny)
   let ao=1,blush=0,beard=0
   if(head&&z>.005){
@@ -236,7 +236,8 @@ function portraitVertex(out:Float32Array,i:number,batch:number[],base:number,mat
   const edge=Math.max(0,-.70*nx+.50*ny-.51*nz),grazing=(1-view)*(1-view)*(1-view)
   const rim=edge*(.075*edge+.24*grazing)
   const shadow=skin?Math.max(0,1-Math.abs(key)*2.5)*(1-diff):0
-  const outline=ink?.87*(1-smooth((view-.005)/(skin?.16:.245)))*(1-.66*edge):0
+  if(ink)gloss*=.42
+  const outline=ink?.91*(1-smooth((view-.005)/(skin?.2:.305)))*(1-.66*edge):0
   const strength=255*(1-outline)
   const r=.39+.13*hemi+.605*diff+.18*bounce+(skin?.095:0)
   const g=.31+.22*hemi+.562*diff+.104*bounce+(skin?.067:0)

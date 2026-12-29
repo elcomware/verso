@@ -149,7 +149,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
     const wide=look.eyes==='wide'?1.15:look.eyes==='almond'?.84:1
     const open=(1-blink)*(1-.12*smile+.07*bound(p.brow/6))
     const radius=softFace?21.7:20.8
-    const gaze=-max(-5,min(5,p.gazeY))
+    const gaze=-max(-5,min(6.5,p.gazeY))
     // A spherical anterior surface and a narrowing palpebral fissure.
     const depth=surface(x0,y0)
     function eyeZ(x:number,y:number){

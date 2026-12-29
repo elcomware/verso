@@ -257,7 +257,7 @@ export function dress(world:World,pose:BodyPose,person:Character,skin:number):vo
   }
   for(const arm of pose.arms){
     cover(world,arm.shoulder,arm.elbow,arm.wrist,undefined,narrow,coat,false,arm.side,pose.torso)
-    hand(world,arm.palm,norm(sub(arm.wrist,arm.elbow)),arm.side,skin,narrow,arm.point,arm.fingerCurl,arm.spread)
+    hand(world,arm.palm,norm(sub(arm.wrist,arm.elbow)),arm.side,skin,narrow,arm.point,arm.fingerCurl,arm.spread,arm.grip)
   }
   world.matte=wasMatte
 }

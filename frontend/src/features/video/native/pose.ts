@@ -1,5 +1,6 @@
 import {add,at,bound,cos,cross,dot,len,mix,mul,norm,origin,PI,point,sin,smooth,sub,type Frame,type V} from '../stage3d/geometry.ts'
 import {sole,shoeDepth} from './sole.ts'
+import {notebookCentre} from './grip.ts'
 import {delivery} from './speech.ts'
 import {play,ease} from '../premium/motion.ts'
 import type {Stage} from '../stage3d/validateStage.ts'
@@ -8,7 +9,7 @@ export type BodyPose={
   pelvis:Frame
   torso:Frame
   head:Frame
-  arms:{side:number;shoulder:V;elbow:V;wrist:V;palm:Frame;point:number;fingerCurl:number;spread:number}[]
+  arms:{side:number;shoulder:V;elbow:V;wrist:V;palm:Frame;point:number;fingerCurl:number;spread:number;grip?:'notebook'}[]
   legs:{side:number;hip:V;knee:V;shoe:Frame}[]
 }
 
@@ -174,6 +175,8 @@ export function performanceAt(stage:Stage,time:number,span:number){
     const knee=bend(hip,shoe.p,add(dir,mul(base.x,side*.085)),.439,.425)
     return {side,hip,knee,shoe}
   })
+  const reading=stage.pip==='look'
+  const raiseBook=reading?p.raise:0
   const gesture=stage.pip==='wave'||stage.pip==='point'?p.raise:0
   // Relax the pointing elbow while returning eye contact, then reaffirm
   // the point. The index finger stays extended throughout this movement.
@@ -187,8 +190,8 @@ export function performanceAt(stage:Stage,time:number,span:number){
   // adds a small accent, never a new arm movement for each audio peak.
   const clock=elapsed+.16*sin(1.37*elapsed)+(narrow?0:.18)
   const open=phrase*available*(.67+.109*emphasis+.08*sin(t*2.37))
-  const present=open*(.32+.68*smooth(.51+.58*cos((clock-.97)*1.7)))
-  const answer=stage.pip==='idle'?open*.78*smooth(.25-.78*cos((clock-.86)*1.7)):0
+  const present=reading?0:open*(.32+.68*smooth(.51+.58*cos((clock-.97)*1.7)))
+  const answer=stage.pip==='idle'||reading?open*.78*smooth(.25-.78*cos((clock-.86)*1.7)):0
   const twist=-.119*cos(PI*step-.19)*swing+.51*ahead+.037*sin(t*1.7)*quiet-.27*gesture+.119*(answer-present)
   const torso=at(base,[weight,h,0],twist,.022+.048*swing+.011*p.breathe+.029*phrase*emphasis,-.54*roll-.034*gesture)
   const arms=sides.map(side=>{
@@ -210,13 +213,27 @@ export function performanceAt(stage:Stage,time:number,span:number){
     }
     if(lifted){
       const arc=sin(lifted*PI)
-      const up:V=pointing?[-.925,.039-.245*reset,.38+.13*reset]:[-.598,-.704,.38]
-      const reach:V=pointing?[-.99,.125+.044*sin(2.36*t)+.149*reset,.064-.163*reset]:[.211+.303*wave,.969,.254]
+      const up:V=pointing?[-.925,-.076-.205*reset,.38+.13*reset]:[-.598,-.704,.38]
+      const reach:V=pointing?[-.99,.24+.04*sin(2.36*t)+.149*reset,.073-.14*reset]:[.211+.303*wave,.969,.254]
       upper=norm(add(mix(upper,up,lifted),[-.205*arc,0,.265*arc]))
       lower=norm(add(mix(lower,reach,lifted),[-.173*arc,0,.825*arc]))
     }
+    const holding=reading&&side===1
+    if(holding){
+      // Carry the pad at the waist, then raise it to chest height. Move
+      // the upper arm first and let the forearm follow into the hold.
+      const lead=ease(p.f,.012,.207)*(1-ease(p.f,.804,1))
+      upper=norm([.15-.035*lead,-1,.285+.315*lead])
+      lower=norm([-.50-.045*raiseBook,.035+.57*raiseBook+.035*sin(t*2.21),.89])
+    }
     const elbow=add(shoulder,mul(upper,.31))
     const wrist=add(elbow,mul(lower,.268))
+    if(holding){
+      const tilt=.94-.42*raiseBook+.022*sin(t*2.37)
+      const palm=at(torso,wrist,PI+.235,-tilt,-.32)
+      return {side,shoulder:point(torso,shoulder),elbow:point(torso,elbow),wrist:palm.p,palm,
+        point:0,fingerCurl:0,spread:0,grip:'notebook' as const}
+    }
     const goal:V=pointing?[-1,.047,.067]:[.203+.579*wave,1,.206]
     const y=norm(mix(lower,goal,lifted*.82))
     const turn=lifted*1.52+speaking*1.40
@@ -231,14 +248,29 @@ export function performanceAt(stage:Stage,time:number,span:number){
   })
   // Eyes arrive first, followed by the head, sternum and finally the hips.
   const check=stage.pip==='point'?ease(p.f,.029,.23)*(1-ease(p.f,.46,.62)):0
+  // A short saccade leads the head to the target. Let the eyes come
+  // back to the audience before the index finger withdraws.
+  const eyeLead=stage.pip==='point'?ease(p.f,.008,.057)*(1-ease(p.f,.414,.479)):0
   const look=walking?.83*ahead-.054*swing:-.53*check
   const nod=.044*emphasis+.025*phrase*sin(4.2*t+.6*sin(2*t))
   const head=at(torso,[0,.693+.003*p.breathe,.024],look-.76*twist+.059*sin(t*1.63)+.048*(present-answer),
     .008+nod+.013*sin(t*2.14)-.053*swing,-.52*roll+.031*sin(t*1.81)-.035*present)
   const pose:BodyPose={legs,pelvis,torso,arms,head}
   const glance=(start:number,end:number)=>ease(t,start,start+.078)*(1-ease(t,end,end+.108))
-  const gazeX=3.53*look+1.22*glance(.31,.68)-1.78*glance(1.11,1.69)+1.65*glance(4.87,5.58)-.41*sin(2.1*t)
-  const gazeY=.41*sin(t*2.28)+1.41*glance(2.7,3.09)-.66*check
+  let gazeX=3.53*look-3.28*eyeLead+1.22*glance(.31,.68)-1.78*glance(1.11,1.69)+1.65*glance(4.87,5.58)-.41*sin(2.1*t)
+  let gazeY=.41*sin(t*2.28)+1.41*glance(2.7,3.09)-.66*check
+  if(reading){
+    // Look at the actual page in world space, with an audience glance
+    // between lines. Reads depend only on the take clock, even on a seek.
+    const target=sub(point(arms[1].palm,notebookCentre(narrow)),head.p)
+    const yawToPage=Math.atan2(dot(target,head.x),dot(target,head.z))
+    const down=Math.atan2(-dot(target,head.y),Math.hypot(dot(target,head.x),dot(target,head.z)))
+    const glanceAt=(f:number)=>ease(f,.09,.235)*(1-ease(f,.49,.615)+.76*ease(f,.67,.74))*(1-ease(f,.75,.86))
+    const follow=glanceAt(p.f),eyes=glanceAt(p.f+.04)
+    pose.head=at(head,[0,0,0],yawToPage*.76*follow,down*.77*follow)
+    gazeX=gazeX*(1-eyes)+eyes*(yawToPage*4.8+1.43*sin(12*t))
+    gazeY=gazeY*(1-eyes)+eyes*Math.min(6.5,down*11.8)
+  }
   const expression={...words,blink:p.blink,gazeX,gazeY,brow:1.2*sin(2.91*t)+3.9*emphasis+2.31*check}
   return {pose,expression}
 }

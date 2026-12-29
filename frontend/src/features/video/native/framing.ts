@@ -13,7 +13,8 @@ export function bodyCamera(stage:Stage,pose:BodyPose,time:number,duration:number
   const track=wide&&!portrait&&aspect>1.25?.48+.52*opening:.94
   const focus:V=close?[pose.head.p[0],pose.head.p[1]-.042,pose.head.p[2]]:
     [pose.pelvis.p[0]*track,wide?.895+.564*opening:1.269,pose.pelvis.p[2]*.76]
-  const size=(close?(portrait?.433:.62):wide?2.079-1.237*opening:1.199)*(1.08-.16*push)
+  const reading=close&&!portrait&&stage.pip==='look'
+  const size=(reading?.98:close?(portrait?.433:.62):wide?2.079-1.237*opening:1.199)*(1.08-.16*push)
   // A wide still is a locked camera. Frame the whole route once,
   // including the approach and the settling beat. A cut shares its take.
   let width=close?.351:wide?1.051-.42*opening:.82
@@ -32,6 +33,12 @@ export function bodyCamera(stage:Stage,pose:BodyPose,time:number,duration:number
     focus[0]=-.34
     focus[2]=0
     width=1.72
+  }
+  if(reading){
+    focus[0]=.052
+    focus[1]=1.395
+    focus[2]=.16
+    width=.69
   }
   const range=close?2.33:4.89
   const eye:V=[focus[0],focus[1]+(wide?.27:.051),focus[2]+range]

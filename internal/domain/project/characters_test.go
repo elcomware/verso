@@ -68,9 +68,9 @@ func TestPresenterStyle(t *testing.T) {
 					NoriModel: "hidden", Camera: "wide", Move: "still", Speaker: "pip", SpeechCurve: "09a", SpeechShape: "0b7"}
 				for _, action := range []string{"walk", "turn", "idle", "point", "wave", "look", "reach", "fix"} {
 					s.Pip = action
-					want := action == "idle" || action == "point" || action == "wave" ||
+					want := action == "idle" || action == "point" || action == "wave" || action == "look" ||
 						style == "body" && (action == "turn" || action == "walk") ||
-						style != "body" && (action == "look" || action == "reach")
+						style != "body" && action == "reach"
 					raw, err := json.Marshal(s)
 					var roundTrip Stage
 					if err != nil || json.Unmarshal(raw, &roundTrip) != nil || s != roundTrip || roundTrip.valid() != want {

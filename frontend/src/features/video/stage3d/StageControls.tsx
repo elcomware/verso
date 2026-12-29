@@ -113,7 +113,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
         {edition&&<Choice label={'Action · '+actor} items={actionsForPresenter(stage.castStyle)}
           names={body
             ?[t('Walk and turn','Marcher et tourner'),t('Turn around','Faire un tour'),t('Stand and talk','Parler debout'),
-              t('Greet','Saluer'),t('Explain and point','Expliquer et montrer')]
+              t('Greet','Saluer'),t('Explain and point','Expliquer et montrer'),t('Read a notebook','Lire un carnet')]
             :[edition==='ada'?t('Draw a planet','Dessiner une planète'):t('Magic book','Livre magique'),
               t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
           value={stage.pip??'idle'} choose={pip=>change(setPresenterAction(stage,pip))}/>}

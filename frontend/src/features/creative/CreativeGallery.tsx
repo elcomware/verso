@@ -1,4 +1,5 @@
 import {chapters,chapterClip,attachFirstLine} from '../video/films/firstLine'
+import { getSceneAccess } from '../animation/motionAccess'
 import { PreviewActions } from '../plans/PreviewActions'
 import { useContext,useEffect,useMemo,useRef,useState } from 'react'
 import { ArrowUpRight, Play, Plus, Minus, Pause } from 'lucide-react'
@@ -20,6 +21,8 @@ export { libraryTemplates } from './templateLibrary'
 import './gallery.css'
 
 const keywords:Partial<Record<Key,string>>={
+  characters:'Ada Eli Tari 2D 3D walk turn point notebook marche rotation carnet personnages animation',
+  wheel:'math mathematics maths mathématiques 3D cercle circle π pi radius rayon geometry géométrie lesson leçon',
   firstline:'documentary design creative process carousel Speakwell sous-titres documentaire montage',
   beam:'3D animation lighthouse robots phare film cinéma',
   moon:'doodle teacher music voiceover lune école',
@@ -61,8 +64,11 @@ function Film({project,scene,still=false}:{project:Project;scene:number;still?:b
       if(!live)return
       const player=renderer(),start=performance.now()
       release=()=>player.dispose()
+      // Show the finished drawing and the approaching walk before the turn.
+      const stage=pg.timing?.stage
+      const poster=stage?pg.duration*(stage.pip==='roundTrip'?.25:stage.pip==='point'?.82:.5):pg.duration-.1
       async function paint(){
-        const t=running?(performance.now()-start)/1000:pg.timing?.stage?pg.duration*.5:pg.duration-.1
+        const t=running?(performance.now()-start)/1000:poster
         painting=true
         try{
           await player.draw(buffer,project,pg,t,pg.timing!,still?.19:.48)
@@ -106,7 +112,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
   const [filter,setFilter]=useState('all')
   const groups=[['all',t('All videos','Toutes les vidéos')],['explainer',t('Explainers','Vidéos explicatives')],['doodle',t('Doodles','Dessins animés')],['film',t('Short films','Courts métrages')]]
-  const section=(e:Template)=>e.key==='beam'||e.key==='firstline'?'film':e.key==='doodle'?'doodle':'explainer'
+  const section=(e:Template)=>e.key==='beam'||e.key==='characters'||e.key==='firstline'?'film':e.key==='doodle'?'doodle':'explainer'
   const term=normalise(query)
   const matches=libraryTemplates.filter(e=>(kind==='all'||kind===e.kind)&&(!e.pack||features.packs)&&
     (e.kind!=='video'||features.video) &&
@@ -118,7 +124,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const album=choice?.key
   const samples=useMemo(()=>{
     const make=(key:Parameters<typeof templateSample>[0])=>templateColours(templateSample(key,fr?'fr':'en',count),palette)
-    return {firstline:make('firstline'),beam:make('beam'),doodle:make('doodle'),moon:make('moon'),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
+    return {characters:make('characters'),wheel:make('wheel'),firstline:make('firstline'),beam:make('beam'),doodle:make('doodle'),moon:make('moon'),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
   },[fr,count,palette])
   function sample(e:Template,large=false){
     const key=e.key
@@ -127,18 +133,27 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
     if(key==='firstline'&&large&&slide>0&&slide<=chapters.length)
       return <ChapterPreview index={slide-1} key={slide} fr={fr}/>
     if(key==='firstline')return <Film project={p} scene={0} still={!large} key={key}/>
+    if(key==='characters'&&!large)return <Film project={p} scene={5} still/>
+    if(key==='wheel'&&!large)return <Film project={p} scene={0} still/>
     if(key==='beam'&&!large)return <Film project={p} scene={1} still/>
     if(large&&e.kind==='video')return <Film project={p} scene={slide<e.pages?slide:0} key={key+slide}/>
     return <Preview p={p.pages[0]} format={p.format} lang={p.locale} scale={large?.65:.33}/>
   }
   // Keep previews available, including those with more scenes than this plan.
   // Only the real copy can load recordings, original photos or editable layers.
+  function sceneKeys(e:Template){
+    if(e.key==='firstline')return ['video.clips']
+    if(e.key==='beam')return ['video.stage']
+    if(e.key==='characters'||e.key==='wheel')
+      return [...new Set(samples[e.key].pages.flatMap(p=>getSceneAccess(p.timing)))]
+    return []
+  }
   function rule(e:Template,r=rights){
     const key='template.'+e.key
     if(isCarousel(e.key))return collectionAccess(e.key).find(k=>!r.enabled(k))??key
     if(!r.enabled(key))return key
-    if(e.key==='firstline'&&!r.enabled('video.clips'))return 'video.clips'
-    if(e.key==='beam'&&!r.enabled('video.stage'))return 'video.stage'
+    const blocked=sceneKeys(e).find(k=>!r.enabled(k))
+    if(blocked)return blocked
     if(!r.enabled('tool.templates'))return 'tool.templates'
     if(e.kind==='video'&&!r.enabled('video'))return 'video'
     return blockedLayerKey(samples[e.key].pages.flatMap(p=>p.layers??[]),r)??key
@@ -146,7 +161,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const locked=(e:Template)=>!rights.enabled(rule(e))||!entitled(e.pack,rights)
   function requirements(e:Template) {
     if(isCarousel(e.key))return collectionAccess(e.key)
-    return ['template.'+e.key,...(e.key==='beam'?['video.stage']:e.key==='firstline'?['video.clips']:[]),'tool.templates','tool.graphics',...(e.kind==='video'?['video']:[]),
+    return ['template.'+e.key,...sceneKeys(e),'tool.templates','tool.graphics',...(e.kind==='video'?['video']:[]),
       ...(e.pack?['pack.'+e.pack]:[]),
       ...layerAccessKeys(samples[e.key].pages.flatMap(p=>p.layers??[]))]
   }
@@ -207,7 +222,9 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
           }}>
           <span className={e.kind==='video'?'cg-art cg-video':'cg-art'}>{sample(e)}</span>
           <b>{e.name[i]}</b><small>{e.kind==='video'?
-            (e.key==='firstline'?t('Documentary · 15 chapters · 15 min','Documentaire · 15 chapitres · 15 min'):e.key==='beam'?t('3D film · 28 scenes · 5 min','Film 3D · 28 scènes · 5 min'):e.key==='moon'?t('Explainer · 12 scenes · 3 min','Explication · 12 scènes · 3 min'):
+            (e.key==='characters'?t('2D and 3D · 9 scenes','2D et 3D · 9 scènes'):
+            e.key==='wheel'?t('Maths · '+e.pages+' scenes','Maths · '+e.pages+' scènes'):
+            e.key==='firstline'?t('Documentary · 15 chapters · 15 min','Documentaire · 15 chapitres · 15 min'):e.key==='beam'?t('3D film · 28 scenes · 5 min','Film 3D · 28 scènes · 5 min'):e.key==='moon'?t('Explainer · 12 scenes · 3 min','Explication · 12 scènes · 3 min'):
             e.key==='doodle'?t('Starter · 1 scene · 9 s','Départ · 1 scène · 9 s'):t('Explainer · 1 scene','Explication · 1 scène')):
             types[e.kind][i]}{e.pages>1&&e.kind!=='video'?' · '+e.pages+' '+t('slides','pages'):''}</small>
         </button>)}
@@ -222,12 +239,17 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
           </select></label>
           <p>{t('Preview the original recordings. Open a copy to edit the cuts, English subtitles and credits.','Découvrez les prises originales. Ouvrez une copie pour modifier le montage, les sous-titres anglais et le générique.')}</p>
           {rights.enabled('video.audio')&&<p>{t('Includes English narration and three music tracks.','Narration anglaise et trois pistes musicales.')}</p>}
-        </>:choice.key==='beam'?<>
+        </>:choice.key==='beam'||choice.key==='characters'||choice.key==='wheel'?<>
           <label className="cg-shot">{t('Scene','Scène')}<select value={slide} onChange={e=>go(+e.target.value)}>
-            {samples.beam.pages.map((p,n)=><option key={p.id} value={n}>{String(n+1).padStart(2,'0')} · {p[fr?'fr':'en'].title||p[fr?'fr':'en'].alt}</option>)}
+            {samples[choice.key].pages.map((p,n)=><option key={p.id} value={n}>{String(n+1).padStart(2,'0')} · {p[fr?'fr':'en'].title||p[fr?'fr':'en'].alt}</option>)}
           </select></label>
-          <p>{t('Silent preview · 3D cast, camera moves and subtitles','Aperçu muet · Personnages 3D, caméra et sous-titres')}</p>
-          {rights.enabled('video.audio')&&<p>{t('Includes English dialogue, music and effects on five tracks.','Dialogue anglais, musique et effets sur cinq pistes.')}</p>}
+          {choice.key==='characters'?<p>{t('Direct Ada, Eli and Tari. Try the walk towards the camera in scene 9. Add your own voiceover.',
+            'Dirigez Ada, Eli et Tari. Essayez la marche vers la caméra dans la scène 9. Ajoutez votre voix.')}</p>:
+            choice.key==='wheel'?<p>{t('Change the wheel radius and watch the measurements update. Add your own narration.',
+              'Modifiez le rayon de la roue et observez les mesures changer. Ajoutez votre narration.')}</p>:<>
+              <p>{t('Silent preview · 3D cast, camera moves and subtitles','Aperçu muet · Personnages 3D, caméra et sous-titres')}</p>
+              {rights.enabled('video.audio')&&<p>{t('Includes English dialogue, music and effects on five tracks.','Dialogue anglais, musique et effets sur cinq pistes.')}</p>}
+            </>}
         </>:choice.key==='moon'?<>
           <div className="cg-slides">{samples.moon.pages.map((page,n)=><button type="button" key={page.id}
             title={page[samples.moon.locale].title} aria-label={t('Scene ','Scène ')+(n+1)} aria-pressed={slide===n}

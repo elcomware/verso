@@ -4,6 +4,30 @@ Build the editor and [loopback server](native.md#local-browser-acceptance). Use 
 
 Consult [asset rights](asset-review.md) before distributing source media. Keep the [private brand kit](private-resources.md) separate. A right to publish flattened work does not automatically permit redistribution of its source files. Track licences, attribution, allowed uses and release decisions independently for every pack.
 
+## Landing page samples · 29 December 2026
+
+Private review only. The seven JPEGs in `frontend/src/features/workspace/showcase` come from Verso's editor and native project renderer. The three workspace views show a demo text, Indigo Wave and The Moon That Almost Missed Class. The four square designs use sample copy in Coral Noir and Violet Grid. The second Violet Grid design reuses an Indigo Wave portrait. Verify the underlying images, type, marks, hand asset and artwork before external release. The examples do not change the editable originals.
+
+## Indigo Wave · 28 December 2026
+
+Private design review only. All four original photographs were generated
+for this project with OpenAI image generation. The people, school identity
+and event details are illustrative. The supplied reference was viewed for
+composition only. No screenshot pixels are distributed. The colour fields,
+text, shapes and masks are editable. Existing bundled font terms apply.
+
+| Original under frontend/src/features/creative/assets | Source size | Used on | Distribution |
+| --- | --- | --- | --- |
+| english-listening.jpg | 619 × 619 | Cover | Hold |
+| english-goals.jpg | 619 × 619 | Page 2 | Hold |
+| english-conversation.jpg | 1254 × 1254 | Pages 3 and 4 | Hold |
+| english-progress.jpg | 619 × 619 | Page 5 | Hold |
+
+The media catalogue uses four WebP previews. The five separate slide
+previews are navigation images. The library creates editable copies from
+the JSON recipe and original JPEGs. Confirm rights and the product decision
+before commercial redistribution.
+
 ## Industry resources
 
 The Industries picker and the pack Resources view are retired. Their written content remains in `src/features/packs/editorial`, `sector.ts` and `carousels/sectorSequence.ts`, and their artwork is unchanged. Projects made from them still open.

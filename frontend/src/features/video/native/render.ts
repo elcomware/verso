@@ -1,8 +1,10 @@
 import {finishOf,type Character} from '../characters/parts'
 import type {Stage} from '../stage3d/validateStage'
-import {camera,project,smooth,World,type Lights,type V} from '../stage3d/geometry'
+import {point,project,smooth,World,type Lights,type V} from '../stage3d/geometry'
 import {renderMeshes} from '../stage3d/renderer'
-import {performanceAt,takeClock} from './pose'
+import {performanceAt} from './pose'
+import {bodyCamera} from './framing'
+import {sole,shoeDepth} from './sole'
 import {dress} from './clothes'
 import {head} from './face'
 
@@ -12,20 +14,7 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
   const {pose,expression}=performanceAt(stage,time,duration)
   const finish=finishOf(actor.look),ink=finish==='ink'
   const skin=({deep:0x81422c,warm:0xb96a46,light:0xf0ae83})[actor.skin]
-  const frame=stage.camera,close=frame==='pip',wide=frame==='wide'
-  const take=takeClock(stage,time,duration)
-  const progress=smooth(take.t/Math.max(take.duration,.001)),push=stage.move==='dolly'?progress:stage.move==='pull'?1-progress:.5
-  // A wide pull starts on the speaker, then reveals the entire stride
-  // without a cut or a second performance.
-  const opening=wide&&!portrait&&stage.move==='pull'&&stage.pip==='walk'
-    ?1-smooth((take.t/Math.max(.001,Math.min(take.duration,9))-.066)/.191):0
-  const track=wide&&!portrait&&w/h>1.25?.48+.52*opening:.94
-  const focus:V=close?[pose.head.p[0],pose.head.p[1]-.042,pose.head.p[2]]:
-    [pose.pelvis.p[0]*track,wide?.895+.564*opening:1.269,pose.pelvis.p[2]*.76]
-  const size=(close?(portrait?.433:.62):wide?2.079-1.237*opening:1.199)*(1.08-.16*push)
-  const range=close?2.33:4.89
-  const eye:V=[focus[0],focus[1]+(wide?.27:.051),focus[2]+range]
-  const cam=camera(eye,focus,range/Math.max(size,(close?.351:wide?1.051-.42*opening:.82)*h/w))
+  const {cam,focus,size,depth:downLane}=bodyCamera(stage,pose,time,duration,w/h,portrait)
   const world=new World(cam,w/h,h*detail)
   world.matte=true
   const lights:Lights={sun:[1.05,.984,.902],sky:[.886,.934,1.06],lamp:[1.3,2.1,2.7],power:1.15,mist:[.93,.82,.75],finish}
@@ -37,7 +26,7 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
     wall.addColorStop(.72,ink?'#f8eada':'#e1edec')
     wall.addColorStop(1,ink?'#c9a587':'#8c989c')
     ctx.fillStyle=wall;ctx.fillRect(0,0,w,h)
-    if(room)drawRoom(ctx,room,w,h,focus,size)
+    if(room)drawRoom(ctx,room,w,h,focus,size,downLane)
     // The penumbra broadens towards the head. Each shoe casts a
     // sharper shadow at foot contact.
     const fx=pose.pelvis.p
@@ -56,18 +45,17 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
       shadow(pose.head.p,.54,.24,.11)
       for(const {knee} of pose.legs)shadow(knee,.42,.27,.18)
     }
-    for(const leg of pose.legs){
-      const {p}=leg.shoe
-      const height=Math.max(0,p[1]-.083)
-      shadow([p[0]+leg.shoe.z[0]*.066,height,p[2]+leg.shoe.z[2]*.066],.18,.24,.79/(1+height*42))
-      const {x,y,f}=project(cam,w,h,[p[0],0,p[2]+.012])
-      ctx.save()
-      ctx.translate(x,y);ctx.scale(f,f*.17)
-      const g=ctx.createRadialGradient(0,0,.01,0,0,.45)
-      g.addColorStop(0,'rgba(28,19,28,'+Math.max(.12,.42-(p[1]-.083)*2)+')')
-      g.addColorStop(.45,'#2f242a21');g.addColorStop(1,'#28252500')
-      ctx.fillStyle=g;ctx.fillRect(-.46,-.46,.92,.92)
-      ctx.restore()
+    // Shadow each section from its actual distance to the floor.
+    // A rising heel no longer pulls the contact shadow away from the toe.
+    const depth=shoeDepth(actor.model==='maya')
+    for(const {shoe} of pose.legs){
+      const ground=(z:number)=>point(shoe,[0,-sole.height,depth*z])
+      const middle=ground(sole.centre)
+      shadow(middle,.32,.21,.36/(1+middle[1]*22))
+      for(const offset of [-.9,-.32,.32,.9]){
+        const contact=ground(sole.centre+sole.radius*offset)
+        shadow(contact,.104+contact[1],.18,.63/(1+contact[1]*64))
+      }
     }
   }
   dress(world,pose,actor,skin)
@@ -97,13 +85,15 @@ function backdrop(room:HTMLImageElement,level:number){
   planes.set(level,layer)
   return layer
 }
-function drawRoom(ctx:CanvasRenderingContext2D,room:HTMLImageElement,w:number,h:number,focus:V,size:number){
+function drawRoom(ctx:CanvasRenderingContext2D,room:HTMLImageElement,w:number,h:number,focus:V,size:number,downLane:boolean){
   const factor=Math.max(w/room.width,h/room.height)
   const tight=smooth((2.17-size)/1.55)
   const zoom=1.14+tight*.64
   const W=room.width*factor*zoom,H=room.height*factor*zoom
   const x=(w-W)*.5-focus[0]*(W-w)*.255
-  const y=(h-H)*(.565-.22*tight)
+  // In both sets the wall meets the floor three quarters down the artwork.
+  // Keep the floor visible at the far end, even on ultrawide canvases.
+  const y=downLane?Math.max(h-H,.715*h-.75*H):(h-H)*(.565-.22*tight)
   const blur=.39+1.61*tight,index=Math.floor(blur)
   ctx.drawImage(backdrop(room,index),x,y,W,H)
   if(blur>index){

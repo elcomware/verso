@@ -1,0 +1,135 @@
+Verso Maths  •  Linux x86-64  •  1.0.0-alpha.12
+Private test  /  Essai privé                         29 December 2026
+
+ENGLISH    Français ci-dessous
+
+1. Start Verso
+
+   Extract the entire ZIP into a new folder. Open a terminal in the
+   extracted Verso folder. Run these commands as your normal Linux user.
+
+       sha256sum -c SHA256SUMS
+       ./start-test
+
+   If the extractor removed execute permissions, run the following command
+   and try ./start-test again.
+
+       chmod +x start-test verso verso-server
+
+   The desktop app requires a graphical Linux session, Bash, GNU coreutils,
+   GTK 4 and WebKitGTK 6.0. If the desktop app cannot open, use the local
+   browser edition from the same Verso folder.
+
+       ./start-test --web
+
+   Wait for the server to start. Open http://127.0.0.1:7817/#home on this
+   computer. Leave the terminal open. After saving your work, press Ctrl+C
+   in that terminal to stop the server.
+
+2. Watch and edit the lesson
+
+   Download Verso-One-Wheel-Six-Questions.ewstudio separately.
+   Choose My projects → Import project and open the file. Play the film
+   with its English narration. Both English and French captions are stored.
+   To change the wheel, choose scene 3, open the Video settings and
+   expand Edit maths wheel. Adjust the radius, watch the distance change,
+   then undo. After changing a value, review your script and recordings.
+
+   For silent copies, go to New content → Video → Visuals. Choose
+   One Wheel, Six Questions or Character Studio and Open a copy.
+   These templates are assigned to Ultimate by default. For single scenes,
+   open Templates in the Video editor. In a copy with timed captions, use
+   an empty Voiceover track and Match recordings to captions. Select one
+   numbered take per caption. Each take needs to fit its time slot.
+
+3. Keep this test separate
+
+   Always launch through ./start-test or ./start-test --web. Maths leaves
+   earlier profiles in place and creates two independent folders.
+
+       Desktop    ~/Verso-Maths-test/desktop/
+       Browser    ~/Verso-Maths-test/web/
+
+   Keep using the same browser profile and address for browser media.
+   Transfer work between editions using a complete .ewstudio backup.
+   Keep the original project, and back up your test data with Verso closed.
+
+   MP4 export depends on local codec support. The desktop fallback uses
+   system FFmpeg with H.264 and AAC support. Allow extra time on laptops
+   using software rendering. See verso-quickstart.md for other editor tools.
+
+   This unsigned build is for private review. Leave external accounts,
+   publishing, purchases and paid providers off. Keep the notices in licenses.
+   For issue reports, include the revision in BUILD.txt, your Linux version,
+   the edition, the scene and time, and what you expected and observed.
+   Remove personal information from any screenshots and logs.
+
+
+FRANÇAIS   29 décembre 2026
+
+1. Démarrer Verso
+
+   Extrayez toute l’archive ZIP dans un nouveau dossier. Ouvrez un terminal
+   dans le dossier Verso obtenu. Utilisez votre compte Linux habituel.
+
+       sha256sum -c SHA256SUMS
+       ./start-test
+
+   Si l’extraction a supprimé les droits d’exécution, lancez la commande
+   suivante, puis réessayez ./start-test.
+
+       chmod +x start-test verso verso-server
+
+   L’application de bureau nécessite une session graphique Linux, Bash,
+   GNU coreutils, GTK 4 et WebKitGTK 6.0. Si elle ne démarre pas, essayez
+   la version locale pour navigateur depuis le même dossier Verso.
+
+       ./start-test --web
+
+   Attendez le démarrage du serveur. Sur cet ordinateur, ouvrez
+   http://127.0.0.1:7817/#home dans votre navigateur. Laissez le terminal
+   ouvert. Après avoir enregistré votre travail, appuyez sur Ctrl+C
+   dans ce terminal pour arrêter le serveur.
+
+2. Regarder et modifier la leçon
+
+   Téléchargez séparément Verso-One-Wheel-Six-Questions.ewstudio.
+   Choisissez Mes projets → Importer un projet, puis ouvrez le fichier.
+   La narration est en anglais. Le projet comprend les sous-titres
+   anglais et français. Sélectionnez la scène 3, ouvrez les réglages
+   vidéo et modifiez le rayon de la roue. Regardez la distance changer,
+   puis annulez. Vérifiez le texte et la voix après chaque modification.
+
+   Dans Nouveau contenu → Vidéo → Visuels, ouvrez une copie sans voix
+   de « Une roue, six questions » ou de « Studio de personnages ».
+   Par défaut, ces modèles sont inclus dans Ultimate. Pour réutiliser
+   une scène, ouvrez les modèles dans l’éditeur vidéo. Sur une piste
+   de voix off vide, choisissez « Caler les prises sur les sous-titres ».
+   Chaque fichier numéroté doit tenir dans la durée de son sous-titre.
+
+3. Conserver les données d’essai séparément
+
+   Démarrez toujours Verso avec ./start-test ou ./start-test --web.
+   Maths conserve vos anciens profils et crée deux dossiers indépendants.
+
+       Bureau        ~/Verso-Maths-test/desktop/
+       Navigateur    ~/Verso-Maths-test/web/
+
+   Pour retrouver vos médias dans le navigateur, utilisez toujours le même
+   profil et la même adresse. Pour passer d’une version à l’autre, exportez
+   une sauvegarde complète au format .ewstudio et importez-la dans l’autre
+   version. Gardez le projet d’origine. Fermez Verso avant de sauvegarder
+   vos dossiers de test.
+
+   L’export MP4 dépend des codecs disponibles. L’application de bureau peut
+   utiliser FFmpeg avec prise en charge de H.264 et AAC. Le rendu logiciel
+   peut être plus lent. Consultez verso-quickstart-fr.md pour découvrir
+   les autres outils.
+
+   Cette version de développement non signée est réservée aux essais privés.
+   Laissez les comptes externes, la publication, les achats et les services
+   payants désactivés. Conservez les mentions du dossier licenses.
+   En cas de problème, indiquez la révision figurant dans BUILD.txt,
+   votre version de Linux, le mode utilisé, la scène, le moment concerné,
+   le résultat attendu et le résultat observé. Retirez toute information
+   personnelle des captures d’écran et des journaux.

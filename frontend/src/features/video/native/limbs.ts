@@ -1,3 +1,5 @@
+import {sole as contact,shoeDepth} from './sole.ts'
+import {drawNotebook,handScale,notebook,notebookThumb} from './grip.ts'
 import {add,at,cos,cross,dot,len,mix,mul,norm,O,origin,sin,smooth,sub,tau,type Frame,type V,type World} from '../stage3d/geometry.ts'
 import {fitted,pattern,shade,surface,type Section} from './pattern.ts'
 
@@ -25,12 +27,23 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boo
   const inside=cross(axis,a)
   const theta=Math.atan2(len(crossAxis),dot(a,b))
   const half=Math.min(3.3,Math.tan(theta/2))
+  // Transport the grain from the shoulder or hip. Near a straight arm
+  // the elbow plane can turn by almost half a radian between samples.
+  const grain=torso?Math.atan2(dot(torso.z,axis),dot(torso.z,inside)):0
   const top=leg?(narrow?.094:.100):(narrow?.063:.073)
   const mid=leg?(narrow?.063:.069):(narrow?.047:.054)
   const bottom=leg?(narrow?.052:.059):(narrow?.039:.045)
   const compression=smooth(theta/1.5)
   const detail=w.height>450
   const tip=add(end,mul(b,leg?(boots?-.088:narrow?-.054:-.015):-.026))
+  const radius=Math.min(.045,mid*.85)
+  const upperLength=len(sub(root,bend)),lowerLength=len(sub(tip,bend))
+  const raised=torso&&!leg?smooth((dot(a,torso.y)+1)/.91):0
+  // At the crook, the cloth needs at least r*tan(theta/2) of room
+  // along BOTH bones. Move neighbouring rows with the fillet, fading
+  // the displacement to zero at the root and cuff so rows cannot cross.
+  const outside=radius*(1-.76*compression)
+  const room=Math.min(half*mid*1.16,.86*Math.min(upperLength,lowerLength)-outside)
   const rings:{center:V;direction:V;r:number;slide:V;fold:number;ridge:number}[]=[]
   function ring(center:V,angle:number,r:number,fold=0,slide:V=O,ridge=0){
     const direction=add(mul(inside,cos(angle)),mul(a,-sin(angle)))
@@ -41,21 +54,23 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boo
     const cap=leg?1:.905
     ring(add(root,mul(a,-top*cos(phi)*cap)),0,top*sin(phi))
   }
-  if(leg)ring(mix(root,bend,.13),0,top)
-  ring(mix(root,bend,.24),0,top*.991,.009)
-  if(leg){
-    ring(mix(root,bend,.33),0,top*.968,.018)
-    ring(mix(root,bend,.43),0,top*.935,.014)
+  function upper(t:number,r:number,fold=0,ridge=0){
+    ring(mix(root,bend,t),0,r,fold,mul(a,-t*upperLength/(upperLength-radius)),ridge)
   }
-  ring(mix(root,bend,.54),0,top*.64+mid*.36,leg?.016:.025)
+  if(leg)upper(.13,top)
+  upper(.24,top*.991,.009)
+  if(leg){
+    upper(.33,top*.968,.018)
+    upper(.43,top*.935,.014)
+  }
+  upper(.54,top*.64+mid*.36,leg?.016:.025)
   const crease=leg?.034:.049
   const tension=.55+.82*compression
-  ring(mix(root,bend,.68),0,top*.32+mid*.68,.021)
-  ring(mix(root,bend,.748),0,mid*1.107,.028,O,crease*tension)
-  ring(mix(root,bend,.792),0,mid*1.046,.021,O,-crease*tension*.9)
-  ring(mix(root,bend,.824),0,mid*1.077,.036,O,crease*tension)
+  upper(.68,top*.32+mid*.68,.021)
+  upper(.748,mid*1.107,.028,crease*tension)
+  upper(.792,mid*1.046,.021,-crease*tension*.9)
+  upper(.824,mid*1.077,.036,crease*tension)
   // Fillet the elbow or knee in its natural bend plane.
-  const radius=Math.min(.045,mid*.85)
   const n=w.height<=320?4:7
   for(let i=0;i<=n;i++){
     const t=i/n,phi=theta*t
@@ -67,44 +82,48 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boo
   for(const [t,scale,wrinkle] of [[.226,1.05,.022],[.27,1.013,.028],[.32,1.04,.015],
     [.48,leg?1.045:1.018,.017],[.69,.995,.012],[.77,1.028,.025],[.803,.993,.024],[.85,1.041,.009],
     [.884,1.023,.014],[.9,1.001,.005],[.971,1,0],[1,.99,0],[1,.18,0]]){
-    ring(mix(bend,tip,t),theta,scale*(mid+(bottom-mid)*smooth(t)),wrinkle)
+    ring(mix(bend,tip,t),theta,scale*(mid+(bottom-mid)*smooth(t)),wrinkle,mul(b,(1-t)*lowerLength/(lowerLength-radius)))
   }
   const count=rings.length-1
   const nx=w.height<=320?10:detail?22:16
   function vertex(u:number,i:number):V{
     const {center,direction,r,slide,fold,ridge}=rings[i]
-    const x=sin(u*tau),z=-cos(u*tau)
+    const x=sin(u*tau+grain),z=-cos(u*tau+grain)
     const weave=fold*sin(3*u*tau+.81*i+side*.61)
     // Bias the fold toward the crook of the elbow and preserve the outside
     // contour. Slant a wrinkle across the arm instead of making hoop seams.
-    const pressure=(.62+.38*x)*(.58+.42*sin(u*tau*2+side*i*.3))
+    const pressure=(.62+.38*x*compression)*(.58+.42*sin(u*tau*2+side*i*.3))
     const rr=r*(1+weave+ridge*pressure)
-    const along=Math.max(x,0)*Math.max(0,half*r-radius*.38)
+    const along=outside-radius+Math.max(x,0)*room
     const p:V=[
       center[0]+(direction[0]*x+axis[0]*z)*rr+along*slide[0],
       center[1]+(direction[1]*x+axis[1]*z)*rr+along*slide[1],
       center[2]+(direction[2]*x+axis[2]*z)*rr+along*slide[2],
     ]
     if(leg)return tuck(p,leg,narrow)
-    if(torso&&i<6){
-      // Ease the cap toward the shoulder cloth, never rotate a spherical
-      // end cap above the neckline when an arm is raised.
-      const delta=dot(sub(p,root),torso.x)*side
-      const blend=smooth((.035-delta)/.084)*(1-smooth((i-2)/4))
-      return add(p,add(mul(torso.y,.016*blend),mul(torso.x,-side*.014*blend)))
+    if(torso&&i<7){
+      // The top of the sleeve follows the shoulder line. Lifting the
+      // arm pulls the cloth under the armpit into a shallow gusset.
+      const d=sub(p,root),height=dot(d,torso.y)
+      const inset=smooth((.055-side*dot(d,torso.x))/.101)
+      const crest=smooth((height+.012)/.065)
+      const under=raised*smooth(-height/.065)
+      const weight=1-smooth((i-4)/3)
+      const rise=.006*inset+.009*crest*(inset-1.43)-.033*under
+      const draw=side*(.014*inset+.010*inset*crest+.011*under)
+      return add(p,add(mul(torso.y,rise*weight),mul(torso.x,-draw*weight)))
     }
     return p
   }
   w.skin(surface(nx,count,true,vertex),origin,dye,leg?'trousers':'sleeve')
-  const cuff:Frame={p:tip,x:cross(axis,b),y:b,z:mul(axis,-1)}
+  const cuff=at({p:tip,x:cross(axis,b),y:b,z:mul(axis,-1)},O,grain)
   const dark=shade(dye,.635)
   const hem=leg?bottom*1.004:bottom*1.013
   w.cyl(cuff,[0,-.002,0],hem,.003,dark)
   if(torso&&detail){
     // Turn the seam to the outside of the sleeve. Keep its angular
     // coordinate attached to the cloth even as the forearm twists.
-    const across=dot(cuff.x,torso.x)*side,perp=dot(cuff.z,torso.x)*side
-    const angle=Math.atan2(across,perp)+side*.27
+    const angle=(side<0?Math.PI:0)+side*.27
     const u=angle/tau
     const from=leg?10:5
     const span=count-from-1
@@ -116,7 +135,7 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boo
   if(!leg){
     w.cyl(cuff,[0,.007,0],bottom*.898,.027,0xe3d4bb,.13)
     w.cyl(cuff,[0,.018,0],bottom*.905,.002,0xb89978,.13)
-    const angle=torso?Math.atan2(dot(cuff.x,torso.x)*side,dot(cuff.z,torso.x)*side)+side*.72:1.25
+    const angle=torso?(side<0?Math.PI:0)+side*.72:1.25
     const trim=at(cuff,O,angle)
     if(narrow){
       w.skin(fitted('cinch'+narrow,[[-.058,hem*.993,hem*.993],[-.057,hem*1.067,hem*1.067],
@@ -143,11 +162,11 @@ const fingerProfile=[
   [0,.88],[.09,1],[.29,.95],[.37,.99],[.43,.98],[.50,.89],
   [.607,.866],[.685,.875],[.776,.805],[.889,.763],[.95,.68],[.988,.401],[1,.055]
 ]
-export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1){
+export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1,prop?:'notebook'){
   // Palm +Y follows the fingers. The wrist comes out of the sleeve at
   // the same angle as the forearm, even while the palm rotates.
   const d:V=[dot(fore,palm.x),dot(fore,palm.y),dot(fore,palm.z)]
-  const size=narrow?.925:1
+  const size=handScale(narrow),holding=prop==='notebook'
   const f={...palm,x:mul(palm.x,size),y:mul(palm.y,size),z:mul(palm.z,size)}
   const wrist:Section[]=[[-.045,.022,.016],[-.028,.029,.023],[-.004,.028,.021],[.012,.032,.021],
     [.027,.037,.02],[.044,.041,.019],[.063,.043,.016],[.082,.041,.013],[.089,.037,.01],[.093,.033,.004]]
@@ -156,10 +175,15 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
     const [y,x,z]=wrist[i],loc=mix(mul(d,y),[0,y,0],smooth((y+.04)/.068))
     const a=tau*u,q=sin(a),edge=q*side,bend=smooth((y-.01)/.08)
     const cup=Math.max(0,cos(a))*sin(a*2)**2
+    // On the open supporting hand the four knuckle ridges recede into
+    // the wrist. Keep the opposing palm surface flat against the pad.
+    const ridge=holding&&cos(a)<0?.0038*sin(2*Math.PI*q)**2*
+      smooth((y-.009)/.06)*(1-smooth((y-.074)/.02))*cos(a):0
+    const depth=ridge+loc[2]+z*cos(a)+cup*.0025+(.003+.006*turn)*bend*q*q
     return [loc[0]+x*q,loc[1]-bend*.014*Math.max(edge,0)**2,
-      loc[2]+z*cos(a)+cup*.0025+(.003+.006*turn)*bend*q*q]
+      holding&&y>=.044?Math.min(depth,notebook.back):depth]
   }
-  w.skin(surface(w.height>450?22:14,wrist.length-1,true,palmAt),f,skin,'skin')
+  w.skin(surface(w.height>450?(holding?42:22):14,wrist.length-1,true,palmAt),f,skin,'skin')
   function nail(center:V,length:number,width:number,tilt:number,splay:number){
     // Follow the terminal phalanx rather than the forearm.
     w.ball(at(f,center,0,tilt,-splay),O,[width,length,.0028],shade(skin,1.135),.22)
@@ -167,7 +191,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   for(let i=0;i<knuckles.length;i++){
     const [x,h,r,start,fan]=knuckles[i]
     const grip=curl*(1-pointing)*(i===0?.75:.96+.095*i)+(i?pointing:0)
-    const spreadAngle=(.028+.972*spread)*fan*side*(1-Math.min(1,grip))
+    const spreadAngle=holding?.23*fan*side:(.028+.972*spread)*fan*side*(1-Math.min(1,grip))
     // The little finger closes first. Bend limits belong to each joint
     // rather than distributing the same rotation along a rubber tube.
     const angle=(t:number)=>{
@@ -176,15 +200,24 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
       return root+grip*(1.62*smooth((t-.328)/.154)+.901*smooth((t-.62)/.138))
     }
     let y=start-.006,z=.002+(.003+.006*turn)*(x/.042)**2,dx=x*side
+    const baseZ=z
     const path=fingerProfile.map(([t,scale],j)=>{
+      let tilt=angle(t)
       if(j){
         const prev=fingerProfile[j-1][0],a=angle((prev+t)/2)
         const length=h*(t-prev)
-        y+=length*cos(a)*cos(spreadAngle)
-        dx+=length*cos(a)*sin(spreadAngle)
-        z+=length*sin(a)
+        if(holding){
+          // Solve the distal pad against the cover while retaining the
+          // length of each phalanx and the rounded end of the finger.
+          const target=notebook.back-r*Math.max(.76,scale)
+          tilt=Math.asin((baseZ+(target-baseZ)*smooth(t/.68)-z)/length)
+        }
+        const pitch=holding?tilt:a
+        y+=length*cos(pitch)*cos(spreadAngle)
+        dx+=length*cos(pitch)*sin(spreadAngle)
+        z+=length*sin(pitch)
       }
-      return {y,z,dx,tilt:angle(t),radius:r*scale}
+      return {y,z,dx,tilt,radius:r*scale}
     })
     w.skin(surface(w.height>480?10:7,path.length-1,true,(u,j)=>{
       const {y,z,dx,tilt,radius}=path[j],depth=radius*cos(u*tau)
@@ -199,7 +232,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   // Saddle joint moves the thumb away from the palm when presenting,
   // then across the knuckles when pointing. A wide base forms the web.
   const flex=smooth(turn)
-  const thumb:Section[]=[
+  const thumb:Section[]=holding?notebookThumb:[
     [.003,.009,.009,.002,.017],[.02,.017,.015,.006,.022],
     [.035,.019,.018,.01,.029],[.046,.016,.016,.015,.034],
     [.055,.013,.013,.019,.038],[.068,.0126,.013,.024,.042],
@@ -207,6 +240,7 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
     [.096,.009,.009,.032,.044],[.102,.006,.006,.033,.043],[.104,.001,.001,.034,.043]
   ]
   const pad=thumb.map(([y,rx,rz,z=0,x=0])=>{
+    if(holding)return {y,x:-side*x,z,rx,rz}
     const q=smooth((y-.027)/.075)
     return {y:y-q*(.019*spread+.004*flex),x:-side*(x+q*(.034*spread-.025*flex)),z:z+.027*q*flex,rx,rz}
   })
@@ -216,9 +250,11 @@ export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:bo
   }),f,skin,'skin')
   if(w.height>480){
     const tip=pad[7]
-    w.ball(at(f,[tip.x-side*.008,tip.y,tip.z-.003],side*1.13,0,side*(spread*.59-flex*.4)),
+    if(holding)nail([tip.x+.004,tip.y+.003,tip.z+.0095],.016,.012,0,.81)
+    else w.ball(at(f,[tip.x-side*.008,tip.y,tip.z-.003],side*1.13,0,side*(spread*.59-flex*.4)),
       O,[.013,.016,.003],shade(skin,1.135),.22)
   }
+  if(holding)drawNotebook(w,f)
 }
 
 export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:boolean,boots:boolean){
@@ -226,7 +262,7 @@ export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:b
   const leather=boots?0x583426:trainer?0xf5ebd9:0x312624
   const sole=trainer?0xc5bba7:0x171516
   const welt=trainer?0xfdf4df:boots?0x8f6044:0x48372b
-  const f=narrow?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,.92)}:shoe
+  const f=narrow?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,shoeDepth(narrow))}:shoe
   // The shin and shoe can point in different directions during heel lift.
   // Carry the ankle inside the trouser leg, not vertically through its side.
   const up=norm(sub(knee,shoe.p))
@@ -243,7 +279,7 @@ export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:b
       return [width*sin(a)*(1+.17*cos(a)),y,offset+depth*cos(a)]
     }))
   }
-  w.skin(last('sole',[[-.083,.002,.002,.062],[-.083,.054,.123,.062],[-.079,.059,.131,.062],
+  w.skin(last('sole',[[-contact.height,.002,.002,contact.centre],[-contact.height,.054,contact.radius,contact.centre],[-.079,.059,.131,.062],
     [heel,.059,.131,.062],[heel,.01,.03,.062]]),f,sole)
   w.skin(last('welt',[[heel-.013,.058,.131,.062],[heel-.01,.061,.134,.062],
     [heel,.06,.131,.062],[heel+.002,.056,.126,.062]]),f,welt)

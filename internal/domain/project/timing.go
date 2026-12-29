@@ -19,6 +19,7 @@ type OverlayWindow struct {
 	End   float64 `json:"end"`
 }
 type Timing struct {
+	Wheel  Wheel  `json:"wheel,omitzero"`
 	Roll   bool   `json:"roll,omitempty"`
 	Stage  *Stage `json:"stage,omitempty"`
 	Lesson Lesson `json:"lesson,omitzero"`
@@ -45,6 +46,9 @@ type Timing struct {
 func validTiming(t *Timing, duration float64) bool {
 	if t == nil {
 		return float64(int(duration)) == duration
+	}
+	if t.Wheel != (Wheel{}) && (!t.Wheel.valid() || t.Lesson != (Lesson{}) || t.Stage != nil || t.Source != nil) {
+		return false
 	}
 	if t.Lesson != (Lesson{}) && (!t.Lesson.valid() || t.Stage != nil || t.Source != nil) {
 		return false

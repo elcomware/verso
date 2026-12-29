@@ -362,7 +362,14 @@ export async function paint(
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
-  if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
+  // Use the same diagram for live playback, exported frames and static
+  // previews. Keep text and other editable artwork above the diagram.
+  if (p.timing?.wheel) {
+    const { drawWheel } = await import('../video/wheel/render')
+    c.save()
+    drawWheel(c, w, h, p.timing.wheel, lessonTime ?? p.duration*.82, p.duration, locale)
+    c.restore()
+  } else if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (rollOffset) c.translate(0, h * rollOffset)
   const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete

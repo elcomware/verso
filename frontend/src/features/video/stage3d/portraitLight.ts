@@ -99,7 +99,16 @@ vec3 characterLight(vec3 n,vec3 v,vec3 p,vec4 pigment,int style){
     if(mat==WOOL)occlusion-=.13*smoothstep(.11,.209,abs(p.x));
     shine=.009;
   }else if(mat==LEATHER){shine=.093;exponent=59.;}
-  if(drawn)diff=mix(diff,smoothstep(.06,.21,keyN),skin?.31:.51);
+  if(drawn){
+    // Keep broad planes of value, retaining the curved highlight on
+    // faces. Filter each band in screen space as the shot pulls back.
+    float aa=clamp(fwidth(keyN),.045,.17);
+    float steps=.13+.43*smoothstep(.07-aa,.07+aa,keyN)
+                   +.39*smoothstep(.62-aa,.62+aa,keyN);
+    diff=mix(diff,steps,skin?.69:.84);
+    tint=mix(vec3(1.),tint,fabric?.29:.81);
+    shine*=.42;
+  }
   float hemi=clamp(n.y*.5+.5,0.,1.);
   vec3 fill=mix(vec3(.39,.31,.30),vec3(.52,.53,.59),hemi);
   if(skin)fill+=vec3(.095,.067,.049);
@@ -111,8 +120,8 @@ vec3 characterLight(vec3 n,vec3 v,vec3 p,vec4 pigment,int style){
   col+=lightRim*(edge*edge*(fabric?.058:.092)+edge*grazing*.24);
   col+=vec3(1.,.68,.37)*pow(max(0.,dot(n,vec3(.91,.22,-.345))),4.)*(.047+.21*grazing);
   if(drawn){
-    float ink=(1.-smoothstep(.005,skin?.165:.25,viewN))*(1.-.66*edge);
-    col=mix(col,vec3(.068,.038,.047),ink*.87);
+    float ink=(1.-smoothstep(.005,skin?.205:.31,viewN))*(1.-.66*edge);
+    col=mix(col,vec3(.068,.038,.047),ink*.91);
   }
   return min(vec3(1.),col);
 }

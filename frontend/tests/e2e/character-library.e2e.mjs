@@ -226,14 +226,28 @@ try{
   assert.equal(await action.inputValue(),'walk')
   assert.equal(await select('Camera').inputValue(),'wide')
   assert.equal(await select('Camera move').inputValue(),'still')
-  assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),['walk','turn','idle','wave','point'])
+  assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),
+    ['walk','turn','idle','wave','point','look','approach','depart','roundTrip'])
   await action.selectOption('turn')
   const turned=(await saved()).pages[1].timing.stage
   assert.equal(turned.castStyle,'body')
   assert.equal(turned.pip,'turn')
   await shot('14-body-turn')
+  for(const [value,label] of [['approach','Walk towards camera'],['depart','Walk away from camera'],['roundTrip','Walk towards camera and back']]){
+    await select('Camera').selectOption('pip')
+    await select('Camera move').selectOption('dolly')
+    await action.selectOption({label})
+    assert.equal(await action.inputValue(),value)
+    assert.equal(await select('Camera').inputValue(),'wide')
+    assert.equal(await select('Camera move').inputValue(),'still')
+  }
+  const returnWalk=(await saved()).pages[1]
+  assert.equal(returnWalk.timing.stage.pip,'roundTrip')
+  assert.equal(await stage.getByText(/Allow 8\.5 seconds/).count(),returnWalk.duration<8.5?1:0)
   await style.selectOption('illustration')
+  assert.equal(await action.inputValue(),'point')
   assert.deepEqual(await action.locator('option').evaluateAll(items=>items.map(o=>o.value)),['point','reach','idle','look','wave'])
+  assert.equal(await action.locator('option[value="look"]').textContent(),'Read')
   await action.selectOption('reach')
   await select('Camera').selectOption('wide')
   const updated=await saved()
@@ -305,9 +319,10 @@ try{
     assert.equal(scene.pipLook.name,c.label)
     checkCast(doc,1,'pip',scene.pipLook,'warm','teal')
   }
-  await select('Action · Nina').selectOption('point')
+  await select('Action · Nina').selectOption({label:'Read a notebook'})
   await select('Backdrop').selectOption('office')
   const beforeSwitch=await saved()
+  assert.equal(beforeSwitch.pages[1].timing.stage.pip,'look')
   await select('Drawing style').selectOption('ink')
   const afterSwitch=await saved()
   const original=beforeSwitch.pages[1].timing.stage
@@ -318,9 +333,10 @@ try{
   await clips.nth(1).click()
   await page.locator('.vm-modes [data-mode="3d"]').click()
   await openVideoGroups(page,'3D stage')
-  assert.equal(await select('Action · Nina').inputValue(),'point')
+  assert.equal(await select('Action · Nina').inputValue(),'look')
   assert.equal(await select('Drawing style').inputValue(),'ink')
   assert.equal(await select('Backdrop').inputValue(),'office')
+  await select('Action · Nina').selectOption('point')
   await gallery(13)
   await click('Customise',maker)
   assert.equal(await name.inputValue(),'Nina')

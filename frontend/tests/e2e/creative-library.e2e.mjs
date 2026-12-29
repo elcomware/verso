@@ -59,6 +59,8 @@ try {
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
+    ['Character Studio','video',9,undefined],
+    ['One Wheel, Six Questions','video',27,undefined],
     ['From the First Line','video',78,undefined],
     ['The Last Beam','video',28,undefined],
     ['The Moon That Almost Missed Class','video',12,undefined],
@@ -89,7 +91,21 @@ try {
     assert.equal(doc.contentType,kind)
     assert.equal(doc.pages.length,pages)
     if(kind==='carousel')assert.equal(doc.format,['Garden Grid','Fieldwork Atlas'].includes(title)?'portrait':'square')
+    if(title==='One Wheel, Six Questions'){
+      assert.ok(doc.pages.some(p=>p.timing.wheel))
+      assert.ok(doc.pages.some(p=>p.timing.stage))
+    }
     for(const pg of doc.pages) {
+      if(title==='Character Studio'){
+        assert.equal(pg.timing.stage.speaker,'none')
+        assert.equal(pg.timing.stage.castStyle,'body')
+        continue
+      }
+      if(title==='One Wheel, Six Questions'){
+        assert.ok(pg.timing.wheel||pg.timing.stage||pg.layers?.length)
+        assert.ok(!pg.timing.source)
+        continue
+      }
       if(title==='From the First Line'&&pg.timing.source){assert.ok(pg.picture.startsWith('data:image/jpeg;base64,'));continue}
       if(title==='The Last Beam'){
         assert.ok(pg.timing.stage)
@@ -152,7 +168,7 @@ try {
   await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Seventeen templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
+  console.log('Creative library passed. Nineteen templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

@@ -79,7 +79,8 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
       delete fresh.earrings
       choose({...starters[0],look:fresh})
     }
-    rename(!fromBase&&saved?preview:'')
+    // A scene can override the drawing style without changing the saved character's name.
+    rename(!fromBase&&library.some(c=>keyOf(c)===keyOf(person))?preview:'')
     edit(true);select('base');base(fromBase);zoom(false);play(false)
   }
   function use(remove=false){

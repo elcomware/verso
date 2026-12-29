@@ -1,0 +1,143 @@
+.pe-root .pe-folder-heading summary span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-root .pe-folder-heading > summary {
+  padding-left: 2px;
+  min-height: 40px;
+}
+.pe-root.pe-root .pe-folder-heading > summary button.pe-btn {
+  color: var(--em);
+  width: 36px;
+  height: 36px;
+}
+.pe-root .hit.folder-peer {
+  outline: calc(1px / var(--scale, 0.5)) dashed #4077db;
+}
+.pe-root .pe-layers:has(.pe-commands) .pe-tree {
+  min-height: 120px;
+  overscroll-behavior: contain;
+}
+.pe-root.pe-root .pe-layers:has(.pe-commands) .pe-cover {
+  padding: 12px 15px;
+}
+.pe-root.pe-root .pe-image-tools button.pe-btn {
+  width: auto;
+  padding: 0 8px;
+}
+@media (max-width: 1100px) {
+  .pe-root .pe-layers:has(.pe-commands) {
+    width: min(310px, 100%);
+  }
+  .pe-root .pe-layers:has(.pe-commands) .pe-layer {
+    height: 45px;
+  }
+  .pe-root.pe-root .pe-layers:has(.pe-commands) .pe-layer button.pe-btn {
+    width: 35px;
+    height: 38px;
+    opacity: 0.85;
+  }
+}
+
+.layer-surface .group-frame {
+  outline-style: solid;
+  outline-color: #316ddc;
+}
+.pe-root .hit.picked.folder-peer { outline-offset: 0; }
+.pe-root.pe-root .pe-folder-heading > summary {
+  gap: 1px;
+  padding-left: 0;
+}
+.pe-root.pe-root .pe-folder-heading > summary .pe-group-pick {
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 0 4px;
+  gap: 5px;
+  text-align: left;
+}
+.pe-root.pe-root .pe-folder-heading > summary .pe-btn { width: 31px; padding: 0; }
+.pe-root.pe-root .pe-folder-heading > summary:has([aria-pressed=true]) {
+  background: var(--ef);
+  border-radius: 6px;
+}
+.pe-root .pe-group-inspector .pe-heading b,
+.pe-root .pe-group-members span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pe-root.pe-root .pe-group-inspector .pe-row { gap: 4px; }
+.pe-root.pe-root .pe-group-inspector .pe-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pe-root.pe-root .pe-group-tools .pe-pair > .pe-row { justify-content: flex-end; }
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 5px;
+}
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts button {
+  background: var(--ef);
+  flex-direction: column;
+  height: 55px;
+  gap: 5px;
+  font-size: 12px;
+  padding: 0 3px;
+}
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts button:hover:enabled {
+  background: var(--ei);
+  color: var(--ep);
+}
+.pe-root .pe-group-inspector [role=alert] { color: #bd461e; }
+.pe-root .pe-group-members { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pe-root.pe-root .pe-group-members button {
+  justify-content: space-between;
+  padding: 8px;
+  text-align: left;
+  font-size: 13px;
+  min-height: 36px;
+}
+.pe-root.pe-root .pe-inspect button.pe-return-group {
+  height: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  overflow-wrap: anywhere;
+  background: var(--ef);
+}
+@media (max-width: 1100px) {
+  .pe-root.pe-root .pe-folder-heading > summary .pe-btn { width: 38px; height: 42px; }
+}
+
+.pe-root .ss-layer-outline .pe-folder-heading .pe-folder-heading {
+  border-inline-start: 1px solid var(--el);
+  padding-inline-start: 6px;
+}
+.pe-root .ss-layer-outline [data-move-target="inside"] {
+  outline: 2px solid #4783dc;
+  outline-offset: -2px;
+  background: var(--ef);
+}
+.pe-root .ss-layer-outline button.pe-group-pick,
+.pe-root .ss-layer-outline button.pe-group-pick span { min-width: 0; }
+.pe-root .ss-layer-outline .pe-folder-heading > summary > svg { flex: none; }
+.pe-root .ss-layer-outline .pe-folder-heading > summary { min-width: 195px; }
+.pe-root .ss-move-layer {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid var(--el);
+  margin-top: 5px;
+  padding: 8px 5px;
+  font-size: 12px;
+}
+.pe-root .ss-move-layer select { min-width: 0; width: 100%; }
+.pe-root .pe-layer-capacity { display: block; padding-block: 6px; overflow-wrap: anywhere; }
+.pe-root .ss-group-path { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+.pe-root .ss-group-path button { min-height: 34px; overflow-wrap: anywhere; font-size: 12px; }
+.pe-root .ss-layer-outline { container-type: inline-size; }
+.pe-root .ss-group-grid label { font-size: 12px; display:grid; gap:4px; min-width:0; }
+.pe-root .ss-group-grid select { width: 100%; min-width:0; }

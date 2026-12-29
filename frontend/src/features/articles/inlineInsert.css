@@ -1,0 +1,22 @@
+.sv-write .wr-inserter {--wr-ctrl:var(--sv-panel);--wr-text:var(--ei);--wr-edge:var(--el)}
+:is(.studio-articles.ss,.sv-write) .wr-inserter {
+  position:fixed;z-index:100;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--wr-ctrl);color:var(--wr-text);border:1px solid var(--wr-edge);border-radius:7px;
+  width:min(270px,calc(100dvw - 16px));max-height:min(335px,calc(100dvh - 18px));
+  box-shadow:0 8px 30px #0c211c26,0 1px 4px #0c211c0d
+}
+:is(.studio-articles.ss,.sv-write) .wr-inserter header {
+  flex:none;display:flex;align-items:center;padding:5px 5px 5px 12px;gap:7px;border-bottom:1px solid var(--wr-edge)
+}
+:is(.studio-articles.ss,.sv-write) .wr-inserter header input {
+  flex:1;min-width:0;min-height:32px;padding:5px 0;font:500 13px Inter,sans-serif;
+  border:none;box-shadow:none;background:transparent;color:inherit;outline:none
+}
+:is(.studio-articles.ss,.sv-write) .wr-inserter [role=listbox] {overflow:auto;padding:5px;overscroll-behavior:contain;scrollbar-width:thin}
+:is(.studio-articles.ss,.sv-write) .wr-inserter button {
+  display:flex;justify-content:flex-start;align-items:center;gap:10px;color:inherit;border:0;
+  min-height:33px;padding:7px 9px;border-radius:4px;font:500 13px Inter,sans-serif
+}
+:is(.studio-articles.ss,.sv-write) .wr-inserter button[role=option] {width:100%}
+:is(.studio-articles.ss,.sv-write) .wr-inserter button:is([aria-selected=true],:hover) {background:var(--sv-soft);color:var(--sv-accent)}
+:is(.studio-articles.ss,.sv-write) .wr-inserter p {margin:5px 10px;font-size:13px;color:var(--sv-muted)}

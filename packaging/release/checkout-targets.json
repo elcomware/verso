@@ -1,0 +1,10 @@
+{
+  "targets": [
+    "Linux",
+    "Windows",
+    "macOS",
+    "Web",
+    "Android",
+    "iOS"
+  ]
+}

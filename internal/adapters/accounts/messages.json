@@ -1,0 +1,286 @@
+{
+  "fields": {
+    "en": "Check the request fields.",
+    "fr": "Vérifiez les champs de la demande."
+  },
+  "route": {
+    "en": "Unknown account route.",
+    "fr": "Cette opération est inconnue."
+  },
+  "version_request": {
+    "en": "Invalid version request.",
+    "fr": "La demande de version est incorrecte."
+  },
+  "version_missing": {
+    "en": "Version unavailable.",
+    "fr": "Version indisponible."
+  },
+  "history": {
+    "en": "Could not read version history.",
+    "fr": "Impossible de lire l’historique des versions."
+  },
+  "revision": {
+    "en": "Invalid revision.",
+    "fr": "Révision incorrecte."
+  },
+  "google_disabled": {
+    "en": "Google sign-in is unavailable on this account host.",
+    "fr": "La connexion Google est indisponible sur ce serveur."
+  },
+  "google_link": {
+    "en": "Choose the Google account linked to Verso. For help recovering an existing account, contact support.",
+    "fr": "Choisissez le compte Google associé à Verso. Pour récupérer un compte existant, contactez l’assistance."
+  },
+  "google_drive": {
+    "en": "Approve Google Drive access with your linked Google account on this device.",
+    "fr": "Autorisez l’accès à Google Drive avec le compte Google associé sur cet appareil."
+  },
+  "device_limit": {
+    "en": "All device slots are in use. Sign out on another device and sign in again.",
+    "fr": "Tous les emplacements sont occupés. Déconnectez-vous sur un autre appareil, puis reconnectez-vous ici."
+  },
+  "google_limit": {
+    "en": "Please wait before trying Google sign-in again.",
+    "fr": "Patientez avant de réessayer la connexion Google."
+  },
+  "google_completion": {
+    "en": "That code is invalid or expired.",
+    "fr": "Ce code est incorrect ou a expiré."
+  },
+  "session_expired": {
+    "en": "Sign in again.",
+    "fr": "Reconnectez-vous."
+  },
+  "licence": {
+    "en": "Check the licence key, billing email and plan.",
+    "fr": "Vérifiez la clé de licence, l’adresse de facturation et la formule."
+  },
+  "subscription_conflict": {
+    "en": "Resolve the existing subscription link before switching.",
+    "fr": "Vérifiez l’abonnement déjà associé avant de changer de formule."
+  },
+  "subscription_disabled": {
+    "en": "Subscription linking is unavailable.",
+    "fr": "L’association d’un abonnement est indisponible."
+  },
+  "subscription_provider": {
+    "en": "Could not verify your subscription. Retry shortly.",
+    "fr": "Impossible de vérifier votre abonnement. Réessayez dans un instant."
+  },
+  "account_error": {
+    "en": "Cannot access your account at the moment.",
+    "fr": "Votre compte est temporairement inaccessible."
+  },
+  "google_local": {
+    "en": "Unavailable in local Google test mode.",
+    "fr": "Indisponible en mode de test local Google."
+  },
+  "workspace": {
+    "en": "Workspace unavailable.",
+    "fr": "Espace de travail indisponible."
+  },
+  "workspace_action": {
+    "en": "Workspace action unavailable.",
+    "fr": "Action indisponible dans cet espace de travail."
+  },
+  "storage_disabled": {
+    "en": "Project storage is disabled on this account service.",
+    "fr": "Le stockage de projets est désactivé sur ce serveur."
+  },
+  "workspace_removed": {
+    "en": "Workspace access removed.",
+    "fr": "Votre accès à l’espace de travail a été retiré."
+  },
+  "organisation_details": {
+    "en": "Check organisation details.",
+    "fr": "Vérifiez les informations de l’organisation."
+  },
+  "organisation_action": {
+    "en": "Organisation action unavailable.",
+    "fr": "Action indisponible pour cette organisation."
+  },
+  "directory": {
+    "en": "Organisation directory unavailable.",
+    "fr": "Annuaire des organisations indisponible."
+  },
+  "organisation_conflict": {
+    "en": "Check the organisation name or registered account.",
+    "fr": "Vérifiez le nom de l’organisation ou le compte enregistré."
+  },
+  "owner": {
+    "en": "Plan owner access required.",
+    "fr": "Cette action est réservée au responsable des formules."
+  },
+  "plan_settings": {
+    "en": "Plan settings unavailable.",
+    "fr": "Paramètres des formules indisponibles."
+  },
+  "plan_draft": {
+    "en": "Supply exactly one draft or previous revision.",
+    "fr": "Sélectionnez un brouillon ou une révision antérieure."
+  },
+  "plan_changed": {
+    "en": "The policy changed. Reload before publishing.",
+    "fr": "Les règles ont changé. Rechargez avant de publier."
+  },
+  "plan_version": {
+    "en": "Choose an earlier version.",
+    "fr": "Choisissez une version antérieure."
+  },
+  "plan_invalid": {
+    "en": "Check the plan limits, available formats, destinations and annual offers.",
+    "fr": "Vérifiez les limites des formules, les formats disponibles, les destinations et les offres annuelles."
+  },
+  "plan_unchanged": {
+    "en": "No changes to publish.",
+    "fr": "Aucun changement à publier."
+  },
+  "plan_confirm": {
+    "en": "Confirm the change for existing subscribers.",
+    "fr": "Confirmez la modification pour les abonnés actuels."
+  },
+  "preferences_unavailable": {
+    "en": "Preferences unavailable. Your local settings are unchanged.",
+    "fr": "Préférences indisponibles. Vos réglages locaux sont inchangés."
+  },
+  "request": {
+    "en": "Check the request.",
+    "fr": "Vérifiez la demande."
+  },
+  "preferences": {
+    "en": "Check your preferences.",
+    "fr": "Vérifiez vos préférences."
+  },
+  "project_store": {
+    "en": "Could not access the project store.",
+    "fr": "Impossible d’accéder aux projets enregistrés."
+  },
+  "project_revision": {
+    "en": "Check the project and revision.",
+    "fr": "Vérifiez le projet et sa révision."
+  },
+  "project": {
+    "en": "Project unavailable.",
+    "fr": "Projet indisponible."
+  },
+  "project_pages": {
+    "en": "Project exceeds the plan page limit.",
+    "fr": "Le projet dépasse la limite de pages de la formule."
+  },
+  "project_request": {
+    "en": "Unsupported project request.",
+    "fr": "Opération non prise en charge pour ce projet."
+  },
+  "project_limit": {
+    "en": "Synced project limit reached.",
+    "fr": "Limite de projets synchronisés atteinte."
+  },
+  "project_changed": {
+    "en": "This project changed on another device.",
+    "fr": "Ce projet a été modifié sur un autre appareil."
+  },
+  "jpeg_access": {
+    "en": "Could not confirm JPEG export access.",
+    "fr": "Impossible de vérifier l’accès à l’export JPEG."
+  },
+  "jpeg_disabled": {
+    "en": "Full-size JPEG export is unavailable on this plan.",
+    "fr": "L’export JPEG en taille réelle est indisponible avec cette formule."
+  },
+  "review_details": {
+    "en": "Check the review, recipient, expiry and selected JPEG outputs.",
+    "fr": "Vérifiez la révision, le destinataire, la date d’expiration et les images JPEG sélectionnées."
+  },
+  "reviews": {
+    "en": "Could not open reviews.",
+    "fr": "Impossible d’ouvrir les révisions."
+  },
+  "review": {
+    "en": "Review unavailable.",
+    "fr": "Révision indisponible."
+  },
+  "review_size": {
+    "en": "Check the selected pages and stay within 12 MiB.",
+    "fr": "Vérifiez les pages sélectionnées et respectez la limite de 12 Mio."
+  },
+  "review_preview": {
+    "en": "Organisation reviews accept previews only.",
+    "fr": "Les révisions d’organisation acceptent uniquement les aperçus."
+  },
+  "review_brand": {
+    "en": "Private brand designs cannot be shared for review.",
+    "fr": "Les créations de marque privées ne peuvent pas être partagées pour révision."
+  },
+  "review_recipient": {
+    "en": "Check the synced project and recipient account.",
+    "fr": "Vérifiez le projet synchronisé et le compte du destinataire."
+  },
+  "review_changed": {
+    "en": "The project revision changed. Sync again before inviting.",
+    "fr": "La révision du projet a changé. Synchronisez à nouveau avant d’envoyer une invitation."
+  },
+  "review_action": {
+    "en": "Unsupported review operation.",
+    "fr": "Opération de révision non prise en charge."
+  },
+  "source_piece": {
+    "en": "Check the source and piece number.",
+    "fr": "Vérifiez le fichier source et le numéro du segment."
+  },
+  "source_changed": {
+    "en": "Project or source changed. Keep your local file.",
+    "fr": "Le projet ou la source a changé. Conservez votre fichier local."
+  },
+  "source_missing": {
+    "en": "Source unavailable.",
+    "fr": "Source indisponible."
+  },
+  "source_interrupted": {
+    "en": "Source transfer interrupted.",
+    "fr": "Transfert du fichier source interrompu."
+  },
+  "storage_full": {
+    "en": "Private test storage full.",
+    "fr": "L’espace de stockage de test privé est plein."
+  },
+  "subscription_retry": {
+    "en": "Subscription check unavailable. Refresh your plan.",
+    "fr": "Vérification de l’abonnement indisponible. Actualisez votre formule."
+  },
+  "licence_inactive": {
+    "en": "The linked licence is no longer active for this account.",
+    "fr": "La licence associée n’est plus active pour ce compte."
+  },
+  "purchase_retry": {
+    "en": "Some purchases could not be verified. Refresh to retry.",
+    "fr": "Certains achats n’ont pas pu être vérifiés. Actualisez pour réessayer."
+  },
+  "callback_title": {
+    "en": "Google request incomplete",
+    "fr": "Demande Google incomplète"
+  },
+  "callback_failed": {
+    "en": "Return to Verso and start again. No account was connected by this request.",
+    "fr": "Revenez dans Verso et recommencez. Aucun compte n’a été connecté par cette demande."
+  },
+  "callback_login": {
+    "en": "Sign in to Verso",
+    "fr": "Se connecter à Verso"
+  },
+  "callback_link": {
+    "en": "Link Google to Verso",
+    "fr": "Associer Google à Verso"
+  },
+  "callback_drive": {
+    "en": "Allow Verso to use Google Drive files",
+    "fr": "Autoriser Verso à utiliser les fichiers Google Drive"
+  },
+  "callback_enter": {
+    "en": "Enter this one-time code only in the Verso window where you started this request.",
+    "fr": "Saisissez ce code à usage unique uniquement dans la fenêtre de Verso où vous avez lancé la demande."
+  },
+  "callback_expiry": {
+    "en": "Expires in five minutes. Never share this code. If you did not start this request, close this page.",
+    "fr": "Ce code expire dans cinq minutes. Ne le partagez jamais. Si vous n’avez pas lancé cette demande, fermez cette page."
+  }
+}

@@ -1,0 +1,31 @@
+.ss .vs-writing {padding-bottom:24px}
+.ss .vs-writing section {border-top:1px solid var(--sv-line);margin-top:22px}
+.ss .vs-writing :is(h2,.vs-language,.vs-enable,form,li,.vs-reset) {display:flex;align-items:center;gap:10px}
+.ss .vs-writing h2 {justify-content:space-between;margin:20px 0 4px}
+.ss .vs-writing p,.ss .vs-writing small {font:400 14px/1.55 DM;color:var(--sv-muted);margin:0}
+.ss .vs-writing small {display:block;font-size:12px;flex:none}
+.ss .vs-writing :is(.vs-enable,.vs-language,form,.vs-reset) {margin:14px 0;flex-wrap:wrap}
+.ss .vs-writing :is(label,li,.vs-reset) {font:500 14px/1.5 DM}
+.ss .vs-writing .vs-enable {flex-wrap:nowrap}
+.ss .vs-writing .vs-enable input {accent-color:var(--sv-accent);flex:none;width:17px;height:17px}
+.ss .vs-writing :is(input:not([type=checkbox]),select) {font:400 14px DM;color:var(--sv-ink);background:var(--sv-field);border:1px solid var(--sv-line);border-radius:7px;padding:8px 10px;min-width:0;max-width:100%;height:39px}
+.ss .vs-writing form input {flex:1 1 190px}
+.ss .vs-writing ul {list-style:none;padding:0;max-height:245px;overflow-y:auto;margin:10px 0}
+.ss .vs-writing li {border-bottom:1px solid var(--sv-line);padding:5px 0;gap:4px}
+.ss .vs-writing li span {flex:1;overflow-wrap:anywhere;min-width:0}
+.ss .vs-writing li .sb {padding:8px;min-width:34px;border-color:transparent}
+.ss .vs-writing .sb:disabled {opacity:.55}
+.ss .vs-writing [role=alert] {border-left:3px solid var(--sv-accent);padding-left:10px;color:var(--sv-ink)}
+.ss .vs-writing .vs-reset {background:var(--sv-hover);padding:10px;border-radius:8px}
+.ss .vs-points form>input:first-child {flex-basis:100%}
+.ss .vs-points form>div,.ss .vs-points .vs-point-filters,.ss .vs-points li>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ss .vs-points form>div {flex-basis:100%}
+.ss .vs-points .vs-point-filters {padding-top:14px;border-top:1px solid var(--sv-line)}
+.ss .vs-points .vs-point-filters input {flex:1 1 190px}
+.ss .vs-points .vs-point-filters select,.ss .vs-points form select {flex:1 1 185px}
+.ss .vs-points li {padding:9px 0;flex-wrap:wrap}
+.ss .vs-points li>span {flex:1 1 180px}
+.ss .vs-points li>div {margin-left:auto;gap:2px}
+.ss .vs-points li .sb:first-child {border-color:var(--sv-line);font-size:12px;min-height:33px}
+.ss .vs-points b[data-status=approved] {color:var(--sv-accent)}
+.ss .vs-points b[data-status=pending] {color:var(--sv-ink)}

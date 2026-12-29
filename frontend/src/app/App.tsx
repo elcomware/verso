@@ -1,0 +1,1191 @@
+import { blockedEditKey } from '../features/layers/access'
+import { getMotionAccess, getSceneAccess } from '../features/animation/motionAccess'
+import { PlanLocks } from '../features/plans/PlanLocks'
+import { routeKey } from '../features/plans/catalogue'
+import { blockedLayerKey } from '../features/creative/access'
+import { TemplateColourProvider } from '../features/brand/TemplateColours'
+import { pageColours } from '../features/brand/templatePalette'
+import { profileKeys } from '../adapters/profileKeys.ts'
+import { features } from './release'
+import { hostView, readView } from './routes'
+import { useDriveBackups } from '../features/drive/DriveBackups'
+import { BrowserDrafts } from '../adapters/offline/BrowserDrafts'
+import { addCredit, copyForSize } from '../features/projects/copyVariants'
+import { PostCopy } from '../features/publishing/PostCopy'
+import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks'
+import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
+import { pageTemplateKind } from '../features/catalog/pageTemplate'
+import { withoutMotif } from '../features/backgrounds/motifLayers'
+import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
+import { RenderedVideo } from '../features/video/RenderedVideo'
+import { BrandPanel, PackPanel } from '../features/brand/Kits'
+import { ExportFontWarning } from '../features/typography/ExportFontWarning'
+import { PaintField } from '../ui/PaintField'
+import { brandLocked, contrast, neutral, withBrand, type Brand } from '../features/brand/brand'
+import {policy,PolicyContext} from './Policy'
+import { useAccess, PlanDialog } from '../features/plans/Billing'
+import { stack, type Layer } from '../features/layers/layers'
+import WindowControls from './WindowControls'
+import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  Sun,
+  Moon,
+  PackageOpen,
+  Trash2,
+  ImagePlus,
+  Check,
+  FileDown,
+  X,
+  Copy,
+  LoaderCircle,
+} from 'lucide-react'
+import {
+  blankPage,
+  createProject,
+  importProject,
+  formatInfo,
+  accents,
+  type Project,
+  type Summary,
+  type Page,
+} from '../features/projects/model'
+import { photo } from '../features/rendering/render'
+import { Watermarks } from '../features/export/Watermarks'
+import { deliver, jpeg } from '../features/export/export'
+import { ExportQueue, WebHint } from '../features/export/ExportQueue'
+import { request, useProjects } from '../features/projects/project'
+import Planner, { useDueReminders } from '../features/planner/Planner'
+import '../style.css'
+import './shell.css'
+import './adaptive.css'
+import { Landing } from '../features/workspace/Landing'
+import { Workspace } from '../features/workspace/Workspace'
+import { LimitedWorkspace } from '../features/accounts/LimitedWorkspace'
+import { afterWelcome } from '../features/accounts/welcomeRoute'
+import { AccountWelcome } from '../features/accounts/AccountWelcome'
+import { workspaceAccess } from '../features/accounts/workspaceAccess'
+import { MediaPicker } from '../features/media/Media'
+import { Stock } from '../features/media/Stock'
+import { presetVersion } from '../features/publishing/placement'
+import { PlatformSettings, targetOf, type Target } from '../features/publishing/PlatformPicker'
+import { ToolDrawer } from '../features/editor/ToolDrawer'
+import { CanvasView } from '../features/canvas/CanvasView'
+import { MotionView } from '../features/video/MotionView'
+import { jpegSource } from '../features/catalog/catalog'
+import { validLayerPhoto } from '../features/media/raster'
+import type { View, Tool, EditorProps } from './types'
+import { useAccountAudio } from '../features/teams/useAccountAudio'
+import { localNamespace, projectSaveMessage } from '../adapters/platform'
+import './titlebar.css'
+import '../features/workspace/displayMode.css'
+import '../features/editor/commandBar.css'
+import './verso.css'
+import '../features/editor/workflow.css'
+import '../features/editor/studio.css'
+import '../features/editor/properties.css'
+import { Manuscript, Publication } from '../features/editor/ProjectFlow'
+import { Spellcheck } from '../features/spelling/Spellcheck'
+
+const PageLayouts = React.lazy(()=>import('../features/catalog/PageLayouts').then(m=>({default:m.PageLayouts})))
+const types = [
+  ['png', 'PNG', 'Current page'],
+  ['jpg', 'JPEG', 'Current page'],
+  ['webp', 'WebP', 'Current page'],
+  ['pdf', 'PDF document', 'All pages'],
+  ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
+  ...(features.video ? [['mp4', 'MP4 motion', 'All pages · optional audio']] : []),
+  ['json', 'Editable project', 'JSON · all pages'],
+  ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
+]
+const movieTypes = [...types].sort(([a], [b]) => Number(b === 'mp4') - Number(a === 'mp4'))
+const videoDetails: Record<string, [string, string]> = {
+  mp4: ['All scenes · optional audio', 'Toutes les scènes · audio facultatif'],
+  pdf: ['All scenes', 'Toutes les scènes'],
+  zip: ['ZIP · stills and copy', 'ZIP · images et textes'],
+  json: ['JSON · all scenes', 'JSON · toutes les scènes'],
+  ewstudio: ['Project, clips and audio', 'Projet, vidéos et audio'],
+}
+function runtime(project: Project) {
+  const ms = Math.round(project.pages.reduce((sum, scene) => sum + scene.duration, 0) * 1000)
+  return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
+    (ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '')
+}
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
+export function Verso() {
+  const access = useAccess()
+  const can = workspaceAccess(access.status)
+  const [hash, setHash] = useState(location.hash)
+  const [continued, proceed] = useState(false)
+  const beforeLeaving = useRef<(() => Promise<void>) | null>(null)
+  useEffect(() => {
+    const route = async (event: HashChangeEvent) => {
+      const next = location.hash
+      if (beforeLeaving.current && (readView() === 'landing' || next.startsWith('#welcome'))) {
+        try {
+          await beforeLeaving.current()
+        } catch {
+          if (location.hash === next) {
+            history.replaceState(null, '', new URL(event.oldURL).hash || '#home')
+            window.alert('Could not save your work. Try again before leaving.')
+          }
+          return
+        }
+      }
+      if (location.hash === next) setHash(next)
+    }
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
+  if (!access.loaded) return <div className="boot">Opening Verso…</div>
+  const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
+  const web = !native && !browserDrafts && !localGoogle
+  const member = !!(signedIn || localProfile)
+  const returning = hash === '#welcome' || hash.startsWith('#welcome/')
+  const welcomeAvailable = (features.teams && (accountEnabled || (desktop && localWorkspaces))) ||
+    (features.google && localGoogle)
+  const firstVisit = !hash && !new URLSearchParams(location.search).has('start')
+  // Public navigation must never initialise project loading, autosave or editor commands.
+  if (web && (hash === '#landing' || hash.startsWith('#landing/') || (firstVisit && !member))) {
+    return <PolicyContext.Provider value={policy('Free', access.status.matrix)}>
+      <Landing section={hash.split('/')[1]} member={member} prices={access.status.publicPrices}
+        preview={!!access.preview} />
+    </PolicyContext.Provider>
+  }
+  if (!member && (returning || (!web && firstVisit && welcomeAvailable && !continued && !localOrganisation)))
+    return <AccountWelcome access={access} web={web} guest={() => {
+      if (returning) {
+        const next = afterWelcome()
+        history.replaceState(next.state, '', next.hash)
+        setHash(next.hash)
+      }
+      proceed(true)
+    }} />
+  if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
+  return <EditorStudio access={access} can={can} beforeLeaving={beforeLeaving} />
+}
+
+function EditorStudio({ access, can, beforeLeaving }: {
+  beforeLeaving: React.MutableRefObject<(() => Promise<void>) | null>
+  access: ReturnType<typeof useAccess>
+  can: ReturnType<typeof workspaceAccess>
+}) {
+  const [route, setView] = useState<View>(() => {
+    const initial = readView()
+    return initial === 'landing' ? 'home' : initial
+  })
+  const [pick, setPick] = useState<{
+    choose?: (url: string) => void
+    tab?: 'Saved'
+    layer?: boolean
+    online?: boolean
+    query?: string
+    source?: string
+  } | null>(null)
+  function go(target: View) {
+    const key=routeKey(target)
+    if(key&&!rights.requireAccess(key))return
+    const v = allowedView(hostView(target))
+    if (location.hash !== '#' + v) location.hash = v
+    setView(v)
+    open(false)
+    show('')
+    setPick(null)
+  }
+  useEffect(() => {
+    const f = () => {
+      const next = readView()
+      if (next === 'landing') return
+      if ((next === 'canvas' || (native && next === 'home')) && location.hash !== '#' + next) {
+        history.replaceState(history.state, '', '#' + next)
+      }
+      setView(next)
+      open(false)
+      show('')
+      setPick(null)
+    }
+    f()
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  useEffect(() => {
+    if (!ready) return
+    beforeLeaving.current = save
+    return () => { beforeLeaving.current = null }
+  }, [ready, save, beforeLeaving])
+  const [blocked,lock]=useState('')
+  const [selected, select] = useState(0),
+    [tool, choose] = useState<Tool>('Templates'),
+    [drawer, open] = useState(false)
+  const [preferredNetwork, preferNetwork] = useState('')
+  const [previewProfile, setPreviewProfile] = useState<string>()
+  const [manualCopy, setManualCopy] = useState<import('../features/planner/socialSchedule').Piece[]>()
+  const [modal, show] = useState(''),
+    [mode, kind] = useState('png'),
+    [busy, loading] = useState(''),
+    [error, warn] = useState(''),
+    [note, tell] = useState('')
+  const videoExport = useRef<AbortController | null>(null)
+  const editorTarget = useRef<import('../features/editor/SidePanels').EditorMemory | null>(null)
+  const exportPanel = useRef<HTMLDialogElement>(null)
+  React.useLayoutEffect(() => {
+    const dialog = exportPanel.current
+    if (modal !== 'export' || !dialog) return
+    const previous = document.activeElement
+    dialog.showModal()
+    dialog.querySelector<HTMLButtonElement>('.chosen')?.focus()
+    return () => {
+      dialog.close()
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [modal])
+  const plan = (reason = '') => {
+    if (!features.plans && (reason || !features.teams || !(access.status.accountEnabled || access.status.editableServer))) {
+      if (reason) notify(p.locale === 'fr' ? 'Cette action est indisponible.' : 'This action is unavailable.')
+      else go('settings')
+      return
+    }
+    access.explain(reason)
+    show('plan')
+  }
+  const accountLanguage = access.language === 'auto' ? p.locale : access.language
+  const rights = policy(
+    access.current,
+    access.status.matrix,
+    access.status.signedIn && access.status.sandbox && !/^(android|ios)$/i.test(access.status.device ?? '')
+      ? access.status.annual
+      : undefined,
+    accountLanguage === 'fr',
+    access.status.packs,
+    access.status.signedIn,
+    access.status.packIssues,
+    can,lock,
+  )
+  useDriveBackups(features.drive && rights.enabled('sync.google') && ready && (!!access.status.localProfile ||
+    (!!access.status.signedIn && access.status.workspace?.role === 'owner')))
+  const routeRestriction=routeKey(route)
+  useEffect(()=>{
+    if(routeRestriction&&!rights.enabled(routeRestriction))lock(routeRestriction)
+  },[routeRestriction,rights.plan,access.status.matrix])
+  function allowedView(target:View):View {
+    if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
+    if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
+    if (target === 'packs' && !features.packs) return 'home'
+    if(routeKey(target)&&!rights.enabled(routeKey(target)))return target==='write'||target==='publish'?'canvas':'home'
+    return target
+  }
+  const view = allowedView(route)
+  const templateKind=pageTemplateKind(p,view==='motion',rights.enabled('video'))
+  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
+  const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
+  const workspace = localNamespace()
+  const videoDialog = view === 'motion' || mode === 'mp4'
+  const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
+  const mp4 = useVideoCheck(
+    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace,
+  )
+  const timer = useRef<number>(0)
+  const i = Math.min(selected, p.pages.length - 1),
+    pg = p.pages[i],
+    lang = p.locale,
+    copy = copyForSize(pg, p.format, lang),
+    fmt = formatInfo(p.format)
+  const opened = useRef('')
+  useEffect(() => {
+    if (!ready || !['canvas','write','publish','motion'].includes(view)) return
+    try {
+      const scope = localNamespace()
+      const key = (scope === profileKeys.device ? 'studio' : scope) + '.page.' + p.id
+      if (opened.current !== p.id) {
+        opened.current = p.id
+        const last = localStorage.getItem(key)
+        const index = p.pages.findIndex((v) => v.id === last)
+        if (index >= 0 && index !== i) {
+          select(index)
+          return
+        }
+      }
+      localStorage.setItem(key, pg.id)
+    } catch {
+      /* Preferences are optional in private browsing. */
+    }
+  }, [ready, view, p.id, pg.id, i, p.pages])
+  const chosen = pg.brand ?? kits.data.brand ?? neutral
+  const [collection, setCollection] = useState<typeof import('../features/catalog/editions')>()
+  useEffect(() => {
+    void import('../features/catalog/editions')
+      .then(setCollection)
+      .catch(() => notify('Photo library unavailable. Reopen Verso to retry.'))
+  }, [])
+  const notify = (s: string) => {
+    tell(s)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => tell(''), 4200)
+  }
+  const audioSync=useAccountAudio(p.id,!!(features.teams && features.video && ready && access.status.signedIn &&
+    access.status.projectSync && rights.enabled('sync.projects') && can('projects.sync') && can('assets.read') &&
+    rights.enabled('video.audio') && ['canvas','write','motion','publish'].includes(view)),
+    can('assets.write'),lang==='fr',notify)
+  useEffect(() => {
+    if (!ready || !['canvas','write','motion','publish'].includes(view) || !needsMark(pg)) return
+    let active = true
+    void legacyMark(pg).then((mark) => {
+      if (active && !mark) notify(markNotice(lang))
+    })
+    return () => { active = false }
+  }, [ready, view, p.id, pg.id, pg.logo, pg.light, !!pg.brand, lang])
+  // Recheck insertions and changed library references, including paste and
+  // keyboard duplication. A downgrade must not prevent moving or deleting
+  // existing artwork, typing into it or backing up the original document.
+  const edit:typeof applyEdit=(patch,...args)=>{
+    for(const next of patch.pages??[]){
+      const old=p.pages.find(v=>v.id===next.id)
+      if(next.timing!==old?.timing){
+        const prior=new Set(getSceneAccess(old?.timing))
+        const key=getSceneAccess(next.timing).find(k=>!prior.has(k)&&!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
+      }
+      if(!next.layers||next.layers===old?.layers)continue
+      for(const l of next.layers){
+        const prev=old?.layers?.find(v=>v.id===l.id)
+        if(prev===l)continue
+        if(prev&&old){
+          const field=prev.runs!==l.runs&&prev.field&&prev.field===l.field?prev.field:undefined
+          const key=blockedEditKey(field?{...prev,en:old.en[field],fr:old.fr[field]}:prev,
+            field?{...l,en:next.en[field],fr:next.fr[field]}:l,rights)
+          if(key&&!rights.requireAccess(key))return
+        }
+        const changed=!prev||l.elementId!==prev.elementId||l.libraryItem!==prev.libraryItem||l.libraryPack!==prev.libraryPack
+        const motion=!prev||l.entrance!==prev.entrance||(l.motion!==prev.motion&&JSON.stringify(l.motion)!==JSON.stringify(prev.motion))
+        if(!changed&&!motion)continue
+        const key=changed?blockedLayerKey([l],rights):getMotionAccess(l).find(k=>!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
+      }
+    }
+    return applyEdit(patch,...args)
+  }
+  const change = (patch: Partial<Page>, record = true, group?: symbol) =>
+    edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
+  const [target, setTarget] = useState<Target | null>(null)
+  // The preview stays outside the saved project and undo stack. Always reflow
+  // from the original so exploring several sizes cannot accumulate changes.
+  const candidate = React.useMemo(() => {
+    if (!drawer || tool !== 'Resize' || !target) return p
+    return {
+      ...p,
+      ...target,
+      pages: target.format === p.format ? p.pages : p.pages.map(
+        (page) => reflowEditorial(page, p.format, target.format) ?? collection?.reflow(page, p.format, target.format) ?? page,
+      ),
+    }
+  }, [drawer, tool, target, p, collection])
+  const selectTool = (t: Tool) => {
+    if(t==='Templates'&&!rights.enabled('tool.templates'))return plan('Template gallery · '+rights.unlock('tool.templates'))
+    if (t === 'Resize'||t === 'Templates') tell('')
+    if (t === 'Resize') {
+      setTarget({ platform: targetOf(p), format: p.format })
+    }
+    choose(t)
+    open(true)
+  }
+  async function switchTo(doc: Project, next?: View, wizard=false) {
+    if(!doc.revision){
+      const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
+      if(key&&!rights.requireAccess(key))return
+    }
+    const projectLimit=rights.projectLimit(doc)
+    if(wizard && doc.pages.length>projectLimit)throw Error(rights.fr?'Trop de pages pour cette offre.':'This format exceeds the current page limit.')
+    if(!doc.revision && doc.pages.length>projectLimit && rights.matrix) return plan('Page limit · '+projectLimit)
+    try {
+      await save()
+      // The same project can be reopened from Home without a document reload.
+      // Restore its last page before the initial selection can replace it.
+      opened.current = ''
+      replace(doc)
+      if (next) go(next)
+      select(next === 'motion' && !doc.revision && doc.pages[0].edition === 'film' ? 1 : 0)
+      open(false)
+    } catch (e) {
+      if(wizard)throw e
+      notify(errMsg(e))
+    }
+  }
+  function applyBrand(b: Brand, all: boolean, includeOverrides: boolean, coloursOnly=false) {
+    if (!rights.can('projects.write')) return
+    let protectedKit = false
+    const pages = p.pages.map((v, j) => {
+      if (all ? v.ownTheme && !includeOverrides : j !== i) return v
+      if (brandLocked(v)) {
+        protectedKit = true
+        return v
+      }
+      const recoloured = pageColours(v, b)
+      return { ...(coloursOnly ? recoloured : withBrand(recoloured, b)), ownTheme: all ? undefined : true }
+    })
+    if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
+      return notify('Try a smaller logo or apply to just one page.')
+    if (protectedKit) {
+      const applied = pages.some((page, j) => page !== p.pages[j])
+      if (applied) {
+        edit({ pages })
+        open(false)
+      }
+      return notify(p.locale === 'fr'
+        ? 'Les pages avec des éléments de marque verrouillés gardent leur thème.'
+        : 'Pages with locked brand elements keep their theme.')
+    }
+    edit({ pages })
+    open(false)
+    if(coloursOnly) {
+      const count=pages.filter((v,index)=>v!==p.pages[index]).length
+      return notify(rights.fr?'Pages recolorées · '+count+' / '+pages.length:'Colours applied · '+count+' / '+pages.length)
+    }
+    notify(
+      all
+        ? pages.some((page) => page.ownTheme)
+          ? 'Page overrides preserved.'
+          : 'Theme applied to all pages.'
+        : 'This page now has its own theme.',
+    )
+  }
+  function applyPage(next: Page) {
+    if (!rights.enabled('tool.templates')) return plan('Template gallery · ' + rights.unlock('tool.templates'))
+    const key = 'background.' + next.style
+    if (next.style !== 12 && !rights.enabled(key)) return plan('Background · ' + rights.unlock(key))
+    const pages = p.pages.map((page,n) => n === i ? {
+      ...next, id:pg.id, duration:pg.duration, timing:pg.timing,
+    } : page)
+    if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024) {
+      notify('This template would exceed the project size limit. Choose a smaller page.')
+      return
+    }
+    edit({pages})
+    open(false)
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        modal === 'plan' ||
+        !['canvas','write','motion','publish'].includes(view) ||
+        document.querySelector('dialog[open]')
+      )
+        return
+      if (e.key === 'Escape') {
+        if (!busy) {
+          show('')
+          open(false)
+        }
+        return
+      }
+      if (!e.ctrlKey && !e.metaKey) return
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        void save()
+          .then(() => notify(projectSaveMessage(p.id)))
+          .catch((e) => notify(errMsg(e)))
+      } else if (
+        e.key.toLowerCase() === 'z' &&
+        !(
+          e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input,textarea,select'))
+        )
+      ) {
+        e.preventDefault()
+        e.shiftKey ? redo() : undo()
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  async function download() {
+    if (busy || (mode === 'mp4' && !mp4.ready)) return
+    if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
+    warn('')
+    loading('Preparing…')
+    const controller = mode === 'mp4' ? new AbortController() : null
+    videoExport.current = controller
+    try {
+      const out = mode === 'ewstudio'
+        ? await (await import('../features/projects/portable')).downloadBackup(p)
+        : await deliver(p, i, mode, loading, rights.plan, controller?.signal)
+      if (out !== 'cancelled') {
+        show('')
+        notify(out === 'shared'
+          ? lang === 'fr' ? 'Partage demandé' : 'Share requested'
+          : lang === 'fr' ? 'Export prêt' : 'Export ready')
+      } else {
+        warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
+      }
+    } catch (e) {
+      warn(controller?.signal.aborted
+        ? lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
+        : errMsg(e))
+    } finally {
+      videoExport.current = null
+      loading('')
+    }
+  }
+  // Some templates use editable cover layers above the page background.
+  // Hide those layers reversibly so a selected background is immediately visible.
+  const coverOf = (page: Page) =>
+    page.layers?.find(
+      (l) =>
+        ((l.id === 'photograph' && l.kind === 'image') || (l.id === 'paper' && l.kind === 'box')) &&
+        !l.angle &&
+        (l.x ?? 0) === 0 &&
+        (l.y ?? 0) === 0 &&
+        l.w === 1 &&
+        l.h === 1,
+    )
+  const cover = coverOf(pg)
+  function backdrop(page: Page, visible = false): Partial<Page> {
+    const cleaned = withoutMotif(page)
+    const prepared = { ...page, ...cleaned }
+    const cover = coverOf(prepared)
+    return cover
+      ? {
+          layers: prepared.layers?.map((l) =>
+            l === cover || l.id === 'wash' ? { ...l, hidden: !visible, hiddenBy: undefined } : l,
+          ),
+        }
+      : cleaned
+  }
+  const solidPaint = (page: Page, fill: string): Page => {
+    const theme = page.brand ?? neutral
+    const light = contrast(fill, theme.ink) >= contrast(fill, theme.paper)
+    return {
+      ...page,
+      ...backdrop(page),
+      fill,
+      light,
+      style: 12,
+      picture: '',
+      background: undefined,
+      shade: 0,
+    }
+  }
+  function colors() {
+    return (
+      <>
+        <div className="switch">
+          {[false, true].map((v) => (
+            <button
+              key={String(v)}
+              className={pg.light === v ? 'on' : ''}
+              onClick={() => change({ light: v, fill: undefined })}
+            >
+              {v ? <Sun /> : <Moon />}
+              {v ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+        {pg.brand ? (
+          <label className="kit-accent">
+            Accent
+            <input
+              aria-label="Page accent"
+              type="color"
+              value={pg.brand.accent}
+              onChange={(e) => change({ brand: { ...chosen, accent: e.target.value } })}
+            />
+            <button onClick={() => selectTool('Brand')}>Edit theme</button>
+          </label>
+        ) : (
+          <div className="swatches">
+            Accent{' '}
+            {Object.entries(accents).map(([k, v]) => (
+              <button
+                key={k}
+                title={k}
+                aria-label={k}
+                style={{ background: v }}
+                onClick={() => change({ accent: k as Page['accent'] })}
+              >
+                {pg.accent === k && <Check />}
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    )
+  }
+  async function takeFile(file: File) {
+    try {
+      change({ ...backdrop(pg), picture: await photo(file), background: undefined })
+    } catch (e) {
+      notify(errMsg(e))
+    }
+  }
+
+  function panel(which: Tool = tool) {
+    switch (which) {
+      case 'Brand':
+        return (
+          <BrandPanel
+            hasOverrides={p.pages.some((page) => page.ownTheme)}
+            key={pg.id}
+            kits={kits}
+            page={pg}
+            format={p.format}
+            locale={p.locale}
+            notify={notify}
+            apply={applyBrand}
+          />
+        )
+      case 'Packs':
+        if (!rights.enabled('packs')) return null
+        return (
+          <PackPanel
+            kits={kits}
+            notify={notify}
+            apply={(background) => {
+              if (
+                new Blob([
+                  JSON.stringify({
+                    ...p,
+                    pages: p.pages.map((v, j) => (i === j ? { ...v, picture: '', background } : v)),
+                  }),
+                ]).size >
+                16 * 1024 * 1024
+              )
+                return notify('Choose a smaller background for this project.')
+              change({ ...backdrop(pg), background, picture: '', shade: 30 })
+              open(false)
+            }}
+          />
+        )
+      case 'Templates':
+        return (
+          <React.Suspense fallback={<small role="status">{rights.fr?'Chargement…':'Loading…'}</small>}>
+            <PageLayouts key={pg.id} kind={templateKind} format={p.format} locale={p.locale} duration={pg.duration}
+              plan={()=>plan()} blank={()=>applyPage(blankPage(kits.data.brand ?? neutral))} apply={applyPage} />
+          </React.Suspense>
+        )
+      case 'Backgrounds':
+        return (
+          <>
+            {cover && (
+              <div className="cover-switch">
+                <span>
+                  {cover.hidden
+                    ? 'Template cover hidden'
+                    : 'New backgrounds will hide the template cover.'}
+                </span>
+                <button onClick={() => change(backdrop(pg, !!cover.hidden))}>
+                  {cover.hidden ? 'Restore cover' : 'Hide cover'}
+                </button>
+              </div>
+            )}
+            <PaintField
+              name="Page colour"
+              value={pg.style === 12 && !pg.picture && !pg.background ? pg.fill : undefined}
+              clear={() => change({fill:undefined, light:true})}
+              palette={[chosen.ink, chosen.paper, chosen.accent]}
+              change={(fill) => change(solidPaint(pg, fill))}
+            />
+            <button className="lineBtn" type="button" onClick={() =>
+              change({...backdrop(pg), style:12, light:true, fill:undefined, picture:'', background:undefined, shade:0})
+            }>
+              {rights.fr ? 'Sans couleur · papier par défaut' : 'No colour · default paper'}
+            </button>
+            {p.pages.length > 1 && pg.fill && pg.style === 12 && !pg.picture && !pg.background && (
+              <button
+                className="lineBtn"
+                onClick={() => {
+                  edit({ pages: p.pages.map((v) => solidPaint(v, pg.fill!)) })
+                  notify('Background applied to all pages. Undo to restore.')
+                }}
+              >
+                <Copy />
+                Apply colour to all {p.pages.length} pages
+              </button>
+            )}
+            <button className="lineBtn" onClick={() => selectTool('Photo')}>
+              <ImagePlus />
+              Photo backgrounds
+            </button>
+            {rights.enabled('packs') && <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
+              <PackageOpen />
+              My background packs
+            </button>}
+            {pg.background && <small>From your library · {pg.background.name}</small>}
+            <BackgroundStudio
+              key={pg.id}
+              page={pg}
+              locale={lang}
+              format={p.format}
+              change={change}
+              prepare={() => backdrop(pg)}
+              colours={colors()}
+            />
+          </>
+        )
+      case 'Photo':
+        return (
+          <>
+            <button
+              className="lineBtn"
+              onClick={() =>
+                setPick({
+                  online: true,
+                  choose: (url) => {
+                    creditedEdit({
+                      pages: p.pages.map((page, index) =>
+                        index === i
+                          ? {
+                              ...page,
+                              ...backdrop(page),
+                              picture: url,
+                              background: undefined,
+                              shade: 38,
+                            }
+                          : page,
+                      ),
+                    })
+                    open(false)
+                  },
+                })
+              }
+            >
+              <ImagePlus />
+              Find free images
+            </button>
+            <label className="drop">
+              <ImagePlus />
+              Add a photo
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={(e) => {
+                  if (e.target.files?.[0]) void takeFile(e.target.files[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <small>
+              Use a photo behind your layers. To replace an existing image, select it on the canvas.
+            </small>
+            <div className="gallery">
+              {collection?.photos.map(([name, src]) => (
+                <button
+                  className="tile"
+                  key={name}
+                  onClick={() =>
+                    change({ ...backdrop(pg), picture: src, background: undefined, shade: 38 })
+                  }
+                >
+                  <img src={src} alt="" />
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+            {pg.picture && (
+              <>
+                <img className="photoPreview" src={pg.picture} alt="Page background" />
+                <PhotoAdjustments page={pg} format={p.format} locale={lang} change={change} />
+                {colors()}
+                <button className="lineBtn" onClick={() => change({ picture: '' })}>
+                  <Trash2 />
+                  Remove photo
+                </button>
+              </>
+            )}
+          </>
+        )
+      case 'Resize':
+        return target && (
+          <PlatformSettings
+            locale={lang}
+            value={target}
+            set={setTarget}
+            pages={p.pages.length}
+            apply={() => {
+              if (target.format !== p.format || p.platform !== target.platform)
+                edit({ ...target, presetVersion, pages: candidate.pages })
+              open(false)
+            }}
+          />
+        )
+      case 'Caption':
+        return (
+          <PostCopy
+            key={pg.id + lang}
+            page={pg}
+            project={p}
+            change={change}
+            edit={edit}
+            notify={notify}
+          />
+        )
+    }
+  }
+  const openTool = (t: Tool | 'Projects') => {
+    if (t === 'Projects') {
+      void save()
+        .then(() => go('projects'))
+        .catch((e) => notify(errMsg(e)))
+      return
+    }
+    selectTool(t)
+  }
+  const openPro = (doc: Project) =>
+    void switchTo(doc, doc.videoProject || doc.contentType==='video' || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
+  const windows = desktop ? (
+    <WindowControls fr={accountLanguage === 'fr'} host={desktopWindow} save={save} busy={!!busy} warn={notify} />
+  ) : null
+  const media = (choose?: (url: string) => void, target?: 'Saved' | 'Layer') =>
+    setPick({ choose, tab: target === 'Saved' ? target : undefined, layer: target === 'Layer' })
+  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
+  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string) => {
+    try {
+      const url = (pick?.layer || !pick?.choose) && validLayerPhoto(source) ? source : await jpegSource(source)
+      if (pick?.choose) {
+        pickedPhoto.current = credit || libraryPack || libraryItem ? { url, credit, libraryPack, libraryItem } : null
+        pick.choose(url)
+      } else {
+        const page = blankPage(kits.data.brand ?? neutral)
+        page.layers = [
+          { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph', libraryPack, libraryItem },
+        ]
+        page.en.caption = page.fr.caption = credit
+        openPro({
+          ...createProject(),
+          locale: access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale ?? 'en',
+          pages: [page], name: 'Photo post',
+        })
+      }
+    } catch (e) {
+      notify(errMsg(e))
+    }
+  }
+  const importFile = async (file: File) => {
+    try {
+      const archive = file.name.toLowerCase().endsWith('.ewstudio')
+      if (archive || file.name.toLowerCase().endsWith('.json')) {
+        if (!archive && file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
+        const backup = archive ? await (await import('../features/projects/portable')).openBackup(file) : undefined
+        const copy = backup?.project ?? importProject(await file.text())
+        if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))
+        // Decode each distinct embedded image before saving or leaving the current design.
+        const sources = new Set(
+          copy.pages.flatMap((page) => [
+            page.picture,
+            page.brand?.logo,
+            page.background?.src,
+            ...stack(page).map((layer) => layer.photo),
+          ]),
+        )
+        for (const src of sources) {
+          if (!src) continue
+          if (typeof src !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(src))
+            throw Error('This project contains unsupported media.')
+          const image = new Image()
+          image.src = src
+          try {
+            await image.decode()
+          } catch {
+            throw Error('The project contains a damaged image.')
+          }
+        }
+        await save()
+        const persist = () => request<Summary>('/' + copy.id, {
+          method: 'PUT',
+          body: JSON.stringify(copy),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        const meta = backup ? await backup.restore(persist) : await persist()
+        openPro({ ...copy, ...meta })
+      } else await useImage(await photo(file, 'layer'))
+    } catch (e) {
+      notify(errMsg(e))
+    }
+  }
+  const creditedEdit: EditorProps['edit'] = (patch, remember, group) => {
+    const selected = pickedPhoto.current
+    if (selected && patch.pages) {
+      const { credit, url, libraryPack, libraryItem } = selected
+      patch = {
+        ...patch,
+        pages: patch.pages.map((page) => {
+          if (
+            page.picture !== url &&
+            page.background?.src !== url &&
+            !page.layers?.some((l) => l.photo === url)
+          )
+            return page
+          pickedPhoto.current = null
+          // Keep the source on image layers created through legacy URL-only
+          // callbacks. Do not retag an unchanged photo elsewhere in a design.
+          if ((libraryPack||libraryItem) && page.layers) {
+            const prior = p.pages.find(pg => pg.id === page.id)
+            page = { ...page, layers: page.layers.map(l => l.photo === url &&
+              !prior?.layers?.some(old => old.id === l.id && old.photo === url)
+              ? { ...l, libraryPack, libraryItem } : l) }
+          }
+          if (!credit) return page
+          const add = (value: string) =>
+            value.includes(credit) ? value : [value, credit].filter(Boolean).join('\n\n')
+          return addCredit(page, add)
+        }),
+      }
+    }
+    edit(patch, remember, group)
+  }
+  const common: EditorProps = {
+    workspaceKey: workspace,
+    audioSync,
+    target: editorTarget,
+    lastRevision,
+    reloadProject: doc => {
+      replace(doc)
+      select(0)
+      open(false)
+    },
+    browserStorage: !native && workspace === profileKeys.device && !access.status.accountEnabled &&
+      !access.status.configured && !access.status.matrix && !access.status.signedIn
+      ? () => show('browser-drafts') : undefined,
+    signedIn: access.status.signedIn,
+    projectSync: access.status.projectSync && can('projects.sync'),
+    accountEmail: access.status.localProfile?.email ?? access.status.email,
+    organisationName: access.status.localOrganisation?.name ?? access.status.workspace?.organisation?.name,
+    accountSettings: () => plan(),
+    workflow: view==='motion'?'video':view==='write'||view==='publish'?view:'design',
+    write: () => go('write'),
+    publish: () => go('publish'),
+    queueAvailable: features.planner && can('jobs.write'),
+    exportAs: format => {
+      if(!types.some(([t])=>t===format)) return
+      if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
+      kind(format)
+      warn('')
+      show('export')
+    },
+    inVideo: view === 'motion',
+    p: candidate,
+    i,
+    select,
+    edit: creditedEdit,
+    save,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    cancelEdit,
+    home: () => {
+      void save()
+        .then(() => go('home'))
+        .catch((e) => notify(errMsg(e)))
+    },
+    openTool,
+    exportDesign: () => {
+      if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
+      else if (mode === 'mp4') kind('png')
+      warn('')
+      show('export')
+    },
+    dueCount,
+    schedule: () => { if (features.planner && can('jobs.write')) { preferNetwork(''); setPreviewProfile(undefined); setManualCopy(undefined); show('planner') } },
+    scheduleFor: (network,styles,profile) => { if (features.planner && can('jobs.write')) { preferNetwork(network); setPreviewProfile(profile); setManualCopy(styles); show('planner') } },
+    windows,
+    notify,
+    media,
+    onlineImage: (choose, target) => setPick({ online: true, choose, layer: target === 'Layer' }),
+    currentPlan: access.current,
+    motion: () => go('motion'),
+    canvas: () => go('canvas'),
+  }
+  if (!ready) return <div className="boot">Opening Verso…</div>
+  return (
+    <PolicyContext.Provider value={rights}>
+      <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
+      <TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
+      <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
+      {view === 'write' ? (
+        <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
+      ) : view === 'publish' ? (
+        <Publication key={p.id} x={common} />
+      ) : view === 'canvas' ? (
+        <CanvasView {...common} sheetOpen={drawer && !pick} sizing={drawer && tool === 'Resize'} />
+      ) : view === 'motion' ? (
+        <MotionView {...common} sheetOpen={drawer && !pick} />
+      ) : (
+        <Workspace
+          key={workspace}
+          {...common}
+          media={media}
+          workspace={workspace}
+          previewOf={rights.can('projects.read') ? previewOf : undefined}
+          kits={kits}
+          account={() => plan()}
+          go={go}
+          importFile={importFile}
+          open={openPro}
+          openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
+          write={doc => { void switchTo(doc, 'write') }}
+          newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
+          view={view}
+          accountStatus={access.status}
+          previewPlan={access.preview}
+          stockSearch={(query, source) => setPick({ online: true, query, source })}
+        />
+      )}
+      {drawer && !pick && (
+        <ToolDrawer
+          tool={tool}
+          scene={templateKind==='video'}
+          close={() => open(false)}
+          back={() => selectTool('Backgrounds')}
+          page={i + 1}
+          message={note}
+        >
+          {panel()}
+        </ToolDrawer>
+      )}
+      {pick?.online ? (
+        <Stock
+          initialSource={pick.source}
+          initialQuery={pick.query}
+          onOffline={() => media(pick.choose, pick.layer ? 'Layer' : undefined)}
+          onPick={(url, credit) => useImage(url, credit)}
+          close={() => setPick(null)}
+        />
+      ) : pick ? (
+        <MediaPicker
+          tab={pick.tab}
+          layer={pick.layer}
+          workspace={workspace}
+          choose={(url, credit, libraryPack, libraryItem) => {
+            void useImage(url, credit, libraryPack, libraryItem)
+            setPick(null)
+          }}
+          close={() => setPick(null)}
+        />
+      ) : null}
+      {(browserDrafts || modal === 'browser-drafts') && (
+        <BrowserDrafts project={p} replace={replace} save={save} status={status} opened={modal === 'browser-drafts'}
+          close={() => show('')} />
+      )}
+      {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
+      {features.planner && modal === 'planner' && can('jobs.write') && (
+        <Planner
+          preferredNetwork={preferredNetwork || undefined}
+          manualCopy={manualCopy}
+          previewProfile={previewProfile}
+          previewAuthor={common.organisationName || pg.brand?.name}
+          previewAvatar={pg.brand?.logo}
+          saveSource={async () => {
+            await save()
+            return { projectId: p.id, pageId: pg.id, revision: lastRevision() }
+          }}
+          allowAutomatic={can('jobs.publish')}
+          close={() => {setPreviewProfile(undefined);setManualCopy(undefined);show('')}}
+          name={p.name}
+          editorialNote={editorialNotice(pg, p.locale)}
+          caption={copy.caption}
+          channelCaptions={pg.channelCaptions?.[lang]}
+          locale={lang}
+          alt={copy.alt}
+          image={() => jpeg(p, i, rights.plan)}
+        />
+      )}
+      {modal === 'export' && (
+        <dialog
+          ref={exportPanel}
+          className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
+          aria-label={exportHeading}
+          aria-busy={!!busy}
+          onCancel={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!busy) show('')
+          }}
+          onClick={(e) => {
+            if (busy || e.target !== e.currentTarget) return
+            const box = e.currentTarget.getBoundingClientRect()
+            if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+              show('')
+          }}
+        >
+          <div className="section">
+            <h2>{exportHeading}</h2>
+            <button disabled={!!busy} title="Close export" onClick={() => show('')}>
+              <X />
+            </button>
+          </div>
+          <small>
+            {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
+            {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
+          </small>
+          <ExportFontWarning project={p} page={i} mode={mode} busy={!!busy} />
+          <div className="types" role="group" aria-label="Export format">
+            {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
+              <button
+                disabled={!!busy}
+                key={t} data-access={t==='ewstudio'||t==='json'?undefined:'export.'+t}
+                aria-pressed={t === mode}
+                className={t === mode ? 'chosen' : ''}
+                onClick={() => {
+                  if (restricted(t))
+                    return plan(
+                      rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
+                        ? 'Motion export requires Max or Ultimate. You can export still images for free.'
+                        : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
+                    )
+                  kind(t)
+                  warn('')
+                }}
+              >
+                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable'
+                  : view === 'motion' && t === 'zip' ? 'PNG + JPEG' : title}
+                <small>
+                  {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
+                  {videoDialog ? (videoDetails[t] ?? ['Current scene', 'Scène actuelle'])[lang === 'fr' ? 1 : 0]
+                    : t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
+                </small>
+              </button>
+            ))}
+            <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
+          </div>
+          {mode === 'mp4' && !restricted('mp4') && (
+            <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
+              if (scene) select(scene - 1)
+              go('motion')
+            }} />
+          )}
+          {mode !== 'json' && mode !== 'ewstudio' && (
+            <Watermarks project={p} page={i} current disabled={!!busy} />
+          )}
+          {mode === 'webp' && <WebHint project={p} />}
+          {native && !desktop && mode === 'mp4' && !restricted('mp4') &&
+            <RenderedVideo key={p.id} fr={lang === 'fr'} busy={!!busy} loading={loading}
+              done={message => {show('');notify(message)}} />}
+          {mode === 'ewstudio' && <small className="eq-hint">
+            {lang === 'fr'
+              ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
+              : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
+          </small>}
+          {error && <p role="alert">{error}</p>}
+          {busy && videoExport.current && (
+            <button className="lineBtn" type="button" onClick={() => videoExport.current?.abort()}>
+              {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
+            </button>
+          )}
+          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && !mp4.ready)} onClick={download}>
+            {busy ? <LoaderCircle /> : <FileDown />}
+            {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
+          </button>
+        </dialog>
+      )}
+      {note && (
+        <div role="status" className="toast">
+          {note}
+        </div>
+      )}
+      </TemplateColourProvider>
+    </PolicyContext.Provider>
+  )
+}

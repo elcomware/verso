@@ -1,10 +1,18 @@
+import { articleFormat, isArticleFormat, reminderUID } from '../projects/fileFormats.ts'
+import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
-import { id } from '../../model.ts'
-import { makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
+import { id } from '../projects/model.ts'
+import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
+export type ArticleKind = 'article' | 'book'
+export type ArticleLocale = 'en' | 'fr'
 export type Article = {
   id: string
   revision: number
+  // Older drafts in the SQLite store and v1 files predate both fields.
+  layout?: BookLayout
+  kind?: ArticleKind
+  locale?: ArticleLocale
   title: string
   excerpt: string
   slug: string
@@ -21,16 +29,19 @@ export type Article = {
 export type ArticleRow = Omit<Article, 'blocks'>
 export type Act = 'submit' | 'approve' | 'cancel' | 'reopen' | 'confirm' | 'delete'
 export const cmsNames = { wordpress: 'WordPress', ghost: 'Ghost', manual: 'Other CMS' }
-export function newArticle(zone: string): Article {
+export function newArticle(zone: string, locale?: ArticleLocale, kind: ArticleKind = 'article'): Article {
+  const book = kind === 'book'
   return {
-    id: id(),
+    id: 'v-' + id(),
     revision: 0,
+    kind,
+    locale,
     title: '',
     excerpt: '',
     slug: '',
     site: '',
-    cms: 'wordpress',
-    blocks: [makeBlock('paragraph')],
+    cms: book ? 'manual' : 'wordpress',
+    blocks: book ? [makeBlock('h2'), makeBlock('paragraph')] : [makeBlock('paragraph')],
     scheduledAt: '',
     zone,
     status: 'draft',
@@ -38,7 +49,7 @@ export function newArticle(zone: string): Article {
   }
 }
 export function isDue(row: ArticleRow, now: number) {
-  return row.status === 'queued' && Date.parse(row.scheduledAt) <= now
+  return row.kind !== 'book' && row.status === 'queued' && Date.parse(row.scheduledAt) <= now
 }
 export function displayTime(a: ArticleRow, fr: boolean) {
   if (!a.scheduledAt) return ''
@@ -88,7 +99,7 @@ function line(value: string) {
 }
 export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
   const at = Date.parse(a.scheduledAt)
-  if (a.status !== 'queued' || !Number.isFinite(at) || at <= now) throw Error('Schedule first')
+  if (a.kind === 'book' || a.status !== 'queued' || !Number.isFinite(at) || at <= now) throw Error('Schedule first')
   const escape = (s: string) =>
     s
       .replace(/\\/g, '\\\\')
@@ -98,9 +109,9 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Elcomware//Social Studio//EN',
+    'PRODID:-//Elcomware//Verso//EN',
     'BEGIN:VEVENT',
-    'UID:' + a.id + '@social-studio.local',
+    'UID:' + reminderUID(a.id),
     'SEQUENCE:' + a.revision,
     'DTSTAMP:' + utc(now),
     'DTSTART:' + utc(at),
@@ -109,8 +120,8 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
     'DESCRIPTION:' +
       escape(
         fr
-          ? 'Ouvrez le planning de Social Studio pour publier sur ' + a.site
-          : 'Open Social Studio Planner to publish on ' + a.site,
+          ? 'Ouvrez le planning de Verso pour publier sur ' + a.site
+          : 'Open the Verso planner to publish on ' + a.site,
       ),
     'BEGIN:VALARM',
     'TRIGGER:PT0S',
@@ -129,12 +140,23 @@ export function articleSite(site: string): boolean {
   return articleURL(site) && !/[?#]/.test(site)
 }
 
+function validDocument(a: ArticleRow) {
+  return (a.layout===undefined || (a.kind==='book' && validBookLayout(a.layout))) &&
+    (a.kind === undefined || a.kind === 'article' || a.kind === 'book') &&
+    (a.locale === undefined || a.locale === 'en' || a.locale === 'fr') &&
+    (a.kind !== 'book' || (a.cms === 'manual' && !a.site && !a.scheduledAt && !a.slug))
+}
+
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
+  if (!validDocument(a) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
-    format: 'social-studio.article.v1',
+    format: articleFormat,
+    kind: a.kind,
+    layout: a.layout,
+    locale: a.locale,
     title: a.title,
     excerpt: a.excerpt,
     slug: a.slug,
@@ -158,10 +180,11 @@ export function readArticleFile(source: string): Article {
     return v
   }
   if (
-    doc?.format !== 'social-studio.article.v1' ||
+    !isArticleFormat(doc?.format) ||
+    !validDocument(doc) ||
     !Array.isArray(doc.blocks) ||
     !doc.blocks.length ||
-    doc.blocks.length > 200 ||
+    doc.blocks.length > (doc.kind==='book'?bookLimit:articleLimit) ||
     !Object.hasOwn(cmsNames, doc.cms) ||
     typeof doc.cms !== 'string'
   )
@@ -169,7 +192,8 @@ export function readArticleFile(source: string): Article {
   const zone = line(doc.zone, 100)
   if (!zone || zone === 'Local') throw Error()
   new Intl.DateTimeFormat('en', { timeZone: zone })
-  const next = newArticle(zone)
+  const next = newArticle(zone, doc.locale, doc.kind)
+  if (doc.layout) next.layout = doc.layout
   next.cms = doc.cms
   next.site = line(doc.site, 2048)
   if (next.site && !articleSite(next.site)) throw Error()
@@ -187,17 +211,21 @@ export function readArticleFile(source: string): Article {
   next.blocks = doc.blocks.map((block: Block) => {
     if (!articleKinds.includes(block?.kind)) throw Error()
     const row = makeBlock(block.kind)
+    if (block.print!==undefined) {
+      if (doc.kind!=='book'||!validPrint(block.print)) throw Error()
+      row.print=block.print
+    }
     row.text = line(block.text, 16000, true)
     if (['image','button','audio','video'].includes(row.kind)) row.url = line(block.url ?? '', 2048)
     if (['image','video','audio'].includes(row.kind)) {
       row.alt = line(block.alt, 1000)
       row.caption = line(block.caption ?? '', 1000)
     }
-    for (const k of ['align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
+    for (const k of ['groups','align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
       if (Object.hasOwn(block, k)) Object.assign(row, { [k]: block[k] })
     }
     return row
   })
-  if (articleIssue(next.blocks, false)) throw Error()
+  if (articleIssue(next.blocks, false, next.kind==='book')) throw Error()
   return next
 }

@@ -1,0 +1,57 @@
+/* This popover may live inside a native dialog with its own form styling. */
+:root .vs-spelling {
+  position:fixed;inset:auto;z-index:5000;margin:0;padding:0;box-sizing:border-box;
+  background:var(--sv-panel);color:var(--sv-ink);border:1px solid var(--sv-line);
+  border-radius:7px;overflow:auto;font:13px/1.4 DM,sans-serif;text-align:start;
+  color-scheme:inherit;box-shadow:0 2px 6px #102a3420;
+}
+:root .vs-spelling * {box-sizing:border-box;min-width:0}
+:root .vs-spelling.vs-spelling-panel {
+  width:min(336px,calc(100vw - 16px));max-height:min(480px,calc(100dvh - 16px));
+  border-radius:10px;overscroll-behavior:contain;box-shadow:0 4px 10px #12232b12,0 14px 48px #12232b2b
+}
+:root .vs-spelling section {display:block;margin:0;padding:0;background:none;outline:none;border:0}
+:root .vs-spelling :is(button,select,summary) {
+  display:inline-flex;gap:5px;align-items:center;justify-content:center;
+  font:600 12px/1.3 DM,sans-serif;letter-spacing:normal;cursor:pointer;box-shadow:none;
+  padding:5px 7px;color:inherit;background:none;border:1px solid transparent;
+  border-radius:5px;width:auto;height:auto;min-height:30px;margin:0;white-space:normal;overflow-wrap:anywhere
+}
+:root .vs-spelling select {display:block;appearance:auto;border-color:var(--sv-line);background:var(--sv-field)}
+:root .vs-spelling :is(button,summary):hover {background:var(--sv-hover)}
+:root .vs-spelling :focus-visible:not(section) {outline:2px solid var(--sv-accent);outline-offset:-2px}
+:root .vs-spelling svg {width:16px;height:16px;flex:none;stroke-width:1.8}
+:root .vs-spelling .vs-spelling-action {width:30px;height:30px;min-width:0;padding:4px;color:var(--sv-accent)}
+:root .vs-spelling .vs-spelling-action svg {width:19px;height:19px}
+.vs-spelling-title,.vs-spelling-foot,.vs-spelling-choices,.vs-spelling-suggestions {
+  display:flex;align-items:center;gap:6px
+}
+.vs-spelling-title {padding:9px 7px 9px 14px;border-bottom:1px solid var(--sv-line)}
+.vs-spelling-title svg:first-child {color:var(--sv-accent)}
+.vs-spelling-title strong,.vs-spelling-foot span {margin-inline-end:auto}
+.vs-spelling-body {padding:12px 14px}
+:root .vs-spelling .vs-spelling-body small {font:500 12px/1.3 DM,sans-serif;color:var(--sv-muted)}
+:root .vs-spelling .vs-spelling-body p {color:var(--sv-ink);font:14px/1.5 DM,sans-serif;overflow-wrap:anywhere;margin:5px 0}
+:root .vs-spelling mark {background:var(--sv-soft);color:var(--sv-accent);padding:1px 2px;font-weight:700}
+.vs-spelling-suggestions,.vs-spelling-choices {flex-wrap:wrap;margin-top:10px}
+:root .vs-spelling .vs-spelling-suggestions button {background:var(--sv-soft);color:var(--sv-accent);font-size:13px}
+:root .vs-spelling .vs-spelling-suggestions button:hover {background:var(--sv-accent);color:var(--sv-on-accent)}
+:root .vs-spelling .vs-spelling-choices button {border-color:var(--sv-line)}
+:root .vs-spelling details {padding:3px 8px;border-top:1px solid var(--sv-line);margin:0}
+:root .vs-spelling details div {display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow:auto}
+.vs-spelling-foot {border-top:1px solid var(--sv-line);color:var(--sv-muted);padding:9px 14px;font-size:11px;gap:10px}
+:root .vs-spelling .vs-spelling-foot a {font:inherit;color:var(--sv-muted);text-decoration:underline;text-underline-offset:3px}
+@media (pointer:coarse) {
+  :root .vs-spelling :is(button,select,summary) {min-height:37px}
+  :root .vs-spelling .vs-spelling-action {width:37px}
+}
+/* Host dialogs often stretch selects to the full width. This shared control
+   must leave room for the heading and the dismiss button in either locale. */
+:root .vs-spelling .vs-spelling-title strong{flex:none}
+:root .vs-spelling .vs-spelling-title select{
+  flex:0 1 100px;width:100px;min-width:78px;max-width:100px;padding:5px 7px;
+  font:600 12px/1.3 DM,sans-serif;color:inherit
+}
+:root .vs-spelling .vs-spelling-title button{flex:none;width:30px;padding:4px}
+:root .vs-spelling .vs-spelling-foot{flex-wrap:wrap}
+.vs-grammar{border-top:1px solid var(--sv-line);overflow-wrap:anywhere}

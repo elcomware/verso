@@ -1,0 +1,18 @@
+.pe-root .pe-inspect .ss-layout-fields {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.pe-root .pe-inspect .ss-layout-fields > :is(label,div) {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;
+  color:var(--em);font:500 12px/1.4 Inter,sans-serif;
+}
+.pe-root .pe-inspect .ss-layout-fields > label:last-child:nth-child(odd) {grid-column:1/-1}
+.pe-root.pe-root .pe-inspect .ss-layout-fields select {
+  font:500 12px/1.4 Inter,sans-serif;height:32px;width:100%;padding:0 6px;
+}
+.pe-root .pe-inspect .ss-layout-fields .pe-step {color:var(--ei);min-width:0}
+.pe-root .pe-inspect .ss-layout-extra > summary {
+  cursor:pointer;font:600 12.5px/1.4 Inter,sans-serif;padding:10px 14px;
+}
+.pe-root .pe-inspect .ss-layout-extra:not([open]) {border-bottom:1px solid var(--el)}
+.pe-root .pe-work .pe-group-inspector .ss-layout-properties {display:flex;min-width:0;flex-direction:column;gap:8px}
+.pe-root .pe-work .pe-group-inspector .ss-layout-properties [role=alert] {line-height:1.5}

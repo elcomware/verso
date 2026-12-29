@@ -1,0 +1,176 @@
+import { stageOptions, type Stage } from './validateStage'
+import { cameraAvailable, cast, direct, outfits, performances, setCast, skinTones, slots, visibleCast, type Slot } from './characterDirection'
+import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
+import { slotLabel } from '../audioMix'
+import './stageControls.css'
+
+const french = {
+  setting:['Atelier','Terrasse','Lanterne','Côte','Studio'],
+  camera:['Plan large','Duo','Pip','Nori','Lanterne','Engrenages','Vue aérienne'],
+  move:['Fixe','Avancer','Orbite','Travelling','Reculer'],
+  palette:['Jour','Coucher de soleil','Crépuscule','Nuit'],
+  light:['Éteint','Vacillant','Allumage','Allumé'],
+  gear:['Bloqué','En rotation','Chute','Remontée','Au sol'],
+  speaker:['Personne','Pip','Nori','Les deux'],
+  action:['Repos','Marcher','Montrer','Tendre le bras','Réparer','Saluer','S’inquiéter','Célébrer','Regarder','Masquer'],
+  mood:['Auto','Joyeux','Calme','Inquiet'],
+  skin:['Foncé','Doré','Clair'],
+  outfit:['Sarcelle','Corail','Or','Bleu marine'],
+  performance:['Saluer','Présenter','Entrer en scène','Célébrer'],
+}
+const capitalise = (s:string) => s[0].toUpperCase()+s.slice(1)
+type Props = { stage: Stage; change:(next:Stage)=>void; fr:boolean; duration?:number; audio?:VoiceInput }
+type Choices<T extends string> = {
+  label:string
+  name?:string
+  value:T
+  items:readonly T[]
+  names:readonly string[]
+  choose:(value:T)=>void
+  available?:(value:T)=>boolean
+}
+function Choice<T extends string>({label,name,value,items,names,choose,available}:Choices<T>) {
+  return <label>{label}
+    <select aria-label={name ?? label} value={value} onChange={e=>choose(e.target.value as T)}>
+      {items.map((option,i)=>!available || available(option)
+        ? <option key={option} value={option}>{names[i]}</option> : null)}
+    </select>
+  </label>
+}
+
+export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
+  const t=(en:string,frText:string)=>fr?frText:en
+  const people = visibleCast(stage)
+  const voices = audio && stage.speaker && stage.speaker!=='none' ? sceneVoices(audio,duration) : []
+  const illustrated = stage.setting==='illustrated'
+  const studio = stage.setting==='studio'||illustrated
+  const coast = stage.setting==='coast'
+  const name=(id:Slot)=>{
+    const model=cast(stage,id)
+    if(model==='robot')return capitalise(id)
+    const look=stage[`${id}Look`]
+    if(look)return look.name
+    const duplicate=cast(stage,id==='pip'?'nori':'pip')===model
+    return capitalise(model)+(duplicate ? id==='pip'?' 1':' 2' : '')
+  }
+  const choices=(field:'setting'|'camera'|'move'|'palette'|'gear'|'light'|'speaker',label:string)=>{
+    const items = stageOptions[field]
+    const names = items.map((v,i)=>{
+      if(v==='pip'||v==='nori')return name(v)
+      if(v==='pair'&&people.length<2)return t('Centre','Centré')
+      return fr ? french[field][i] : capitalise(v)
+    })
+    const current=stage[field]??(field==='camera'?'pair':items[0])
+    return <Choice label={label} value={current} items={items} names={names}
+      available={value=>{
+        if(field==='camera')return cameraAvailable(stage,value as NonNullable<Stage['camera']>)
+        if(field==='speaker')return value==='both'?people.length===2:value==='none'||people.includes(value as Slot)
+        return true
+      }}
+      choose={value=>{
+        const next = {...stage,[field]:value}
+        if(field==='setting'&&next.camera&&!cameraAvailable(next,next.camera))next.camera='pair'
+        change(next)
+      }}/>
+  }
+  function character(id:Slot) {
+    const model=cast(stage,id)
+    const actor = name(id)
+    const look = stage[`${id}Look`]
+    const mood=`${id}Mood` as const,skin=`${id}Skin` as const,outfit=`${id}Outfit` as const
+    const update=(field:typeof mood|typeof skin|typeof outfit,value:string)=>change({...stage,[field]:value})
+    const prefix=t('Character ','Personnage ')+(id==='pip'?'1':'2')
+    const outfitColour=stage[outfit]??(model==='maya'?'teal':'gold')
+    const skinColour=stage[skin]??(model==='maya'?'deep':'warm')
+    return <div className="stage3d-role" key={id}>
+      <div className="stage3d-pair">
+        {look?<label>{prefix}<select aria-label={prefix} value="saved" onChange={e=>{
+            if(e.target.value!=='saved')change(setCast(stage,id,e.target.value as NonNullable<Stage['pipModel']>))
+          }}>
+          <option value="saved">{look.name}</option>
+          {!illustrated&&<option value="robot">{capitalise(id)} (robot)</option>}
+          <option value="maya">Maya</option><option value="leo">Leo</option>
+          {(!illustrated||people.length>1)&&<option value="hidden">{t('Hidden','Masqué')}</option>}
+        </select></label>:<Choice label={prefix} items={stageOptions.pipModel} value={model}
+          names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
+          available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
+          choose={value=>change(setCast(stage,id,value))}/>}
+        {model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
+          items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
+          value={stage[id]??'idle'} choose={value=>change({...stage,[id]:value})} available={v=>v!=='hide'}/>}
+      </div>
+      {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
+        <summary>{t('Appearance','Apparence')} · {actor}
+          <span aria-hidden="true" className="stage3d-swatches">
+            {[skinTones[skinColour],outfits[outfitColour]].map(value=><i key={value} style={{background:'#'+value.toString(16).padStart(6,'0')}}/>)}
+          </span>
+        </summary>
+        <div className="stage3d-pair">
+          <Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
+            names={fr?french.mood:stageOptions.pipMood.map(capitalise)} value={stage[mood]??'auto'} choose={v=>update(mood,v)}/>
+          <Choice label={t('Skin tone','Teint')} name={t('Skin tone','Teint')+' · '+actor} items={stageOptions.pipSkin}
+            names={fr?french.skin:stageOptions.pipSkin.map(capitalise)} value={skinColour} choose={v=>update(skin,v)}/>
+          <Choice label={t('Outfit','Tenue')} name={t('Outfit','Tenue')+' · '+actor} items={stageOptions.pipOutfit}
+            names={fr?french.outfit:stageOptions.pipOutfit.map(capitalise)} value={outfitColour} choose={v=>update(outfit,v)}/>
+        </div>
+      </details>}
+    </div>
+  }
+  function timing(key:'talkFrom'|'talkUntil',label:string) {
+    return <label>{label}
+      <input type="number" min={0} max={duration} step="0.01" value={stage[key]===undefined?'':+stage[key].toFixed(3)}
+        placeholder={key==='talkFrom'?'0':t('Scene end','Fin de scène')} onChange={e=>{
+          const next={...stage}
+          if(!e.currentTarget.value)delete next[key]
+          else {
+            const n=Math.max(0,Math.min(duration,e.currentTarget.valueAsNumber))
+            if(!Number.isFinite(n))return
+            if(key==='talkFrom')next.talkFrom=Math.min(n,next.talkUntil??duration)
+            else {
+              if(next.talkFrom!==undefined)next.talkFrom=Math.min(next.talkFrom,duration)
+              next.talkUntil=Math.max(n,next.talkFrom??0)
+            }
+          }
+          change(next)
+        }}/>
+    </label>
+  }
+  return <div className="stage3d-controls">
+    <div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>
+    {studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
+      <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
+        <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>
+        {performances.map((v,i)=><option value={v} key={v}>{fr?french.performance[i]:['Wave hello','Give a talk','Walk on','Celebrate'][i]}</option>)}
+      </select>
+    </label>}
+    {!coast&&slots.map(character)}
+    <div className="stage3d-pair">{choices('camera',t('Camera','Caméra'))}{choices('move',t('Camera move','Déplacement'))}</div>
+    {people.length>0&&<>
+      {choices('speaker',t('Lip sync','Parole'))}
+      {stage.speaker&&stage.speaker!=='none'&&<>
+        <div className="stage3d-pair">{timing('talkFrom',t('Speech in (s)','Début (s)'))}{timing('talkUntil',t('Speech out (s)','Fin (s)'))}</div>
+        {audio&&voices.length>0&&<div className="stage3d-pair">
+          {voices.map(({slot,segment})=><button key={slot} type="button" data-access="audio.voice"
+            className="stage3d-match pe-btn outline" onClick={()=>{
+              if(!audio.allow())return
+              const cue=voiceCurve(segment,audio.start,duration)
+              if(!cue)return audio.notify(t('No audible speech in this scene. Check the track or select another scene.',
+                'Aucune parole audible dans cette scène. Vérifiez la piste ou changez de scène.'))
+              change({...stage,...cue})
+              audio.notify(t('Mouth movement matched to this scene.','Mouvement de la bouche synchronisé pour cette scène.'))
+            }}>{t('Match ','Synchroniser ')+slotLabel(slot,fr)}</button>)}
+        </div>}
+        {stage.speechCurve?<small>{t('Match again after editing the audio.','Après le montage audio, relancez la synchronisation.')}</small>
+          :!voices.length&&<small>{t('This animates the mouth. Add an audible voiceover to this scene in Audio.',
+            'La bouche s’anime. Ajoutez une voix off audible à cette scène dans Audio.')}</small>}
+      </>}
+    </>}
+    {!studio&&<div className="stage3d-pair">
+      {!coast&&choices('gear',t('Gear','Engrenage'))}
+      {choices('light',t('Beacon','Feu'))}
+      <label>{t('Wind','Vent')} · {Math.round((stage.wind??.25)*100)}%
+        <input type="range" min={0} max={1} step={.01} value={stage.wind??.25}
+          onChange={e=>change({...stage,wind:e.target.valueAsNumber})}/></label>
+    </div>}
+  </div>
+}

@@ -1,4 +1,4 @@
-import type { Locale } from '../../model'
+import type { Locale } from '../projects/model'
 
 // Match the queue's public codes. Keep service diagnostics out of user messages.
 const messages = {

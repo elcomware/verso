@@ -1,0 +1,117 @@
+// All account and native host calls are simulated locally.
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
+const out = process.env.STUDIO_RESULTS || 'test-results/account-menu'
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+const errors = []
+const profile = { id: '3'.repeat(32), email: 'designer@example.test' }
+const button = (el, name) => el.getByRole('button', { name, exact: true })
+
+async function check(host) {
+  const installed = host !== 'web'
+  const desktop = host === 'desktop'
+  const width = host === 'phone' ? 320 : 1360
+  const page = await browser.newPage({ viewport: { width, height: 820 }, serviceWorkers: 'block' })
+  page.setDefaultTimeout(12000)
+  page.on('pageerror', error => errors.push(error.message))
+  let signed = true, requests = 0, deny = !installed, failSave = !installed
+  const plan = () => ({
+    tier: 'free', configured: false, preview: true, accountEnabled: !installed,
+    localGoogle: installed, signedIn: signed && !installed,
+    ...(signed && (installed ? { localProfile: profile } : {
+      accountId: profile.id, email: profile.email,
+      workspace: { id: profile.id, role: 'owner', actions: ['projects.read', 'projects.write', 'assets.read'] },
+    })),
+  })
+  function api(method, path) {
+    if (failSave && method==='PUT' && path.startsWith('/api/projects/')) return {
+      status:503, headers:{'Content-Type':'application/json','X-Studio-Workspace':'profile'},
+      body:JSON.stringify({error:'Simulated save failure'}),
+    }
+    if (path === '/api/account/logout') {
+      assert.equal(method, 'POST')
+      requests++
+      if (!deny) signed = false
+    }
+    const data = path === '/api/billing' || path === '/api/account/logout' ? plan() :
+      path === '/api/account/google/status' ? { enabled: true, local: installed, linked: signed, drive: false } :
+      path === '/api/kits' ? { brand: null, packs: [] } : method === 'GET' ? [] : { revision: 1 }
+    return { status: deny && path === '/api/account/logout' ? 503 : 200,
+      headers: { 'X-Studio-Workspace': signed ? 'profile' : 'guest', 'Content-Type': 'application/json' },
+      body: JSON.stringify(data) }
+  }
+  if (installed) await page.exposeFunction('fixtureApi', api)
+  await page.route('**/*', route => {
+    const req = route.request()
+    const { pathname, origin: address } = new URL(req.url())
+    if (address !== (installed ? 'https://wails.localhost' : origin)) return route.abort()
+    if (!installed) {
+      if (pathname.startsWith('/api/')) return route.fulfill(api(req.method(), pathname))
+      return route.continue()
+    }
+    if (/^\/assets\/dist-[\w-]+\.js$/.test(pathname)) return route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        export const Window = { IsMaximised: async () => false }
+        export const Events = { On: () => () => {} }
+        export const Call = { ByName: async (name, method, path) =>
+          name.endsWith('.Request') ? window.fixtureApi(method, path) : undefined }
+      `,
+    })
+    return route.fulfill({ path: 'dist' + (pathname === '/' ? '/index.html' : pathname) })
+  })
+  await page.goto((installed ? 'https://wails.localhost' : origin) + (desktop ? '/?host=desktop' : installed ? '/' : '/?start=post') + '#home')
+  const trigger = button(page, 'Account menu')
+  const menu = page.locator('#ws-account-options')
+  await trigger.click()
+  await menu.getByText(profile.email).waitFor()
+  assert.ok(await menu.evaluate(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth))
+  assert.ok(await page.locator('.ss-header').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  await page.screenshot({ path: out + '/' + host + '-account.png' })
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden' })
+  assert.ok(await trigger.evaluate(el => document.activeElement === el))
+  if (!installed) {
+    await trigger.click()
+    await button(menu, 'Account settings').click()
+    await page.locator('.ws-settings').waitFor()
+    await trigger.click()
+    await button(menu, 'Sign out').click()
+    await menu.getByRole('alert').filter({hasText:'Could not save'}).waitFor()
+    assert.equal(requests,0)
+    failSave=false
+    await button(menu, 'Sign out').click()
+    await menu.getByRole('alert').filter({hasText:'Could not confirm'}).waitFor()
+    assert.equal(new URL(page.url()).hash, '#settings')
+    deny = false
+  } else await trigger.click()
+  await page.evaluate(() => sessionStorage.setItem('social-studio.preview-plan', 'mini'))
+  await button(menu, 'Sign out').click()
+  if (!installed) {
+    await page.locator('.launch-head').waitFor()
+    assert.equal(new URL(page.url()).hash, '#landing')
+    await button(page.locator('.launch-head'), 'Sign in').click()
+  }
+  await page.locator('.wel-card').waitFor()
+  await button(page, 'Sign in with Google').waitFor()
+  assert.equal(new URL(page.url()).search, desktop ? '?host=desktop' : '')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('social-studio.preview-plan')), null)
+  await page.locator('.wel-guest').click()
+  await trigger.click()
+  assert.equal(await menu.getByText(profile.email).count(), 0)
+  await button(menu, 'Back to start').click()
+  await page.locator(installed ? '.wel-card' : '.launch-head').waitFor()
+  assert.equal(requests, installed ? 1 : 2)
+  await page.close()
+}
+
+try {
+  for (const host of ['web', 'desktop', 'phone']) await check(host)
+  assert.deepEqual(errors, [])
+  console.log('Account menu, failed sign-out, guest navigation, landing and installed welcome passed.')
+} finally { await browser.close() }

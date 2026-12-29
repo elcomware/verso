@@ -1,0 +1,147 @@
+import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { AudioLines, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
+import type { Soundtrack } from './motionAudio'
+
+const icons = { soundtrack: Music2, voice: Mic, effects: AudioLines }
+export const kinds = Object.keys(icons) as AudioKind[]
+type Tracks = {
+  fr: boolean
+  active: Slot[]
+  selected: Slot
+  tracks: Partial<Record<Slot, Soundtrack>>
+  edit: (key: Slot) => void
+  add: () => void
+  busy: boolean
+  full: boolean
+}
+export function AudioIcon({slot}:{slot:Slot}) {
+  const Icon = icons[audioKind(slot)]
+  return <Icon aria-hidden/>
+}
+
+export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show}: Tracks & {
+  show:boolean
+  mute:(key:Slot)=>void
+}) {
+  const label=fr?'Ajouter un son':'Add audio'
+  return <div className="pm-names">
+    <button data-access="audio.add" type="button" className="pm-add-audio" aria-label={label}
+      disabled={busy||full} onClick={add}><Plus aria-hidden/>{label}</button>
+    <b>{fr?'Scènes':'Scenes'}</b>
+    {active.map(key=>{
+      const track=tracks[key], name=slotLabel(key,fr)
+      const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name
+      return <div key={key} data-kind={audioKind(key)} className="pm-lane-name">
+        <button type="button" title={name} aria-label={(fr?'Modifier':'Edit')+' · '+name}
+          aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
+          <AudioIcon slot={key}/><span>{name}</span>
+        </button>
+        {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy} data-access="audio.mute"
+          aria-pressed={track.muted} onClick={()=>mute(key)}>
+          {track.muted?<VolumeX/>:<Volume2/>}
+        </button>}
+      </div>
+    })}
+    {!active.length&&<b>Audio</b>}
+  </div>
+}
+
+// Keep the waveform aligned with the editable clip, including trims and fades.
+// Reading samples on every playhead tick would block playback on longer films.
+const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:number}) {
+  const {buffer,start,trimStart,trimEnd,fadeIn,fadeOut}=track
+  const wave=useMemo(()=>{
+    const cut=trackSegment(track,duration)
+    if(!cut)return null
+    const span=cut.end-cut.at
+    const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c))
+    const samples=Array.from({length:800},(_,i)=>{
+      const begin=cut.at+i*span/800, end=begin+span/800
+      let peak=0
+      for(let t=begin;t<end;t+=12/buffer.sampleRate){
+        const index=Math.floor((cut.source+t-cut.at)*buffer.sampleRate)
+        for(const channel of channels)peak=Math.max(peak,Math.abs(channel[index]??0))
+      }
+      return peak*level(cut,begin)
+    })
+    const scale=17/Math.max(.01,...samples)
+    const path=samples.map((peak,i)=>{
+      const h=Math.max(.45,peak*scale)
+      return 'M'+i+' '+(18-h).toFixed(1)+'v'+(2*h).toFixed(1)
+    }).join('')
+    return {path,left:100*cut.at/duration+'%',width:100*span/duration+'%'}
+  },[buffer,start,trimStart,trimEnd,fadeIn,fadeOut,duration])
+  if(!wave)return null
+  return <svg aria-hidden viewBox="0 0 800 36" preserveAspectRatio="none"
+    style={{left:wave.left,width:wave.width,opacity:track.muted||!track.gain?0.22:0.95}}>
+    <path d={wave.path} stroke="currentColor" fill="none" strokeWidth=".75"/>
+  </svg>
+})
+
+export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,point,handles}: Tracks & {
+  point:(slot:Slot,at?:number)=>void;handles:ReactNode
+  duration:number;show:boolean
+}) {
+  const current=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{
+    const lane=current.current, view=lane?.closest('.pm-scroll')
+    if(!show||!lane||!view)return
+    // Keep the user's horizontal zoom position when revealing a lower track.
+    const box=view.getBoundingClientRect(), row=lane.getBoundingClientRect()
+    const top=view.querySelector('.pm-line')?.getBoundingClientRect().bottom??box.top
+    const bottom=box.top+view.clientHeight
+    if(row.top<top)view.scrollTop+=row.top-top-3
+    else if(row.bottom>bottom)view.scrollTop+=row.bottom-bottom+3
+  },[show,selected,active.length])
+  if(!active.length)return <button type="button" className="pm-empty-audio" disabled={busy} data-access="audio.add" onClick={add}>
+    <AudioLines aria-hidden/>{busy?(fr?'Chargement…':'Loading…'):(fr?'Musique, voix off ou effets sonores':'Music, voiceover or sound effects')}
+  </button>
+  return <>{active.map(key=>{
+    const track=tracks[key], name=slotLabel(key,fr)
+    const file=track?.file.name??(fr?'Source indisponible':'Source unavailable')
+    const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
+    return <button key={key} type="button" className="pm-sound" data-slot={key} data-kind={audioKind(key)}
+      ref={selected===key?current:undefined} title={[name,file,status].join(' · ')}
+      aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={e=>{
+        const r=e.currentTarget.getBoundingClientRect()
+        point(key,e.detail?duration*(e.clientX-r.x)/r.width:undefined)
+      }}>
+      {track&&<Wave track={track} duration={duration}/>}
+      <span><b>{file}</b><small>{status}</small></span>
+      {show&&key===selected&&handles}
+    </button>
+  })}</>
+}
+
+export function ProjectTracks({fr,active,selected,tracks,edit,add,busy,full,remove}:Tracks & {remove:(key:Slot)=>void}) {
+  const current=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{
+    const button=current.current, list=button?.parentElement?.parentElement
+    if(!list||!button)return
+    const row=button.getBoundingClientRect(), box=list.getBoundingClientRect()
+    if(row.top<box.top)list.scrollTop+=row.top-box.top
+    if(row.bottom>box.bottom)list.scrollTop+=row.bottom-box.bottom
+  },[selected,active.length])
+  return <div className="pm-project-audio">
+    <div className="pm-audio-heading">
+      <b>{fr?'Pistes audio':'Audio tracks'} · {active.length}</b>
+      <button type="button" data-access="audio.add" onClick={add} disabled={busy||full}><Plus/>{fr?'Ajouter un son':'Add audio'}</button>
+    </div>
+    {full&&<small>{fr?'Les 12 pistes sont utilisées.':'All 12 tracks are in use.'}</small>}
+    <div className="pm-audio-list" role="group" aria-label={fr?'Piste à modifier':'Track to edit'}>
+      {active.map(key=>{
+        const track=tracks[key], name=slotLabel(key,fr)
+        const del=(fr?'Retirer la piste':'Remove track')+' · '+name
+        return <div className="pm-track-row" data-kind={audioKind(key)} key={key}>
+          <button type="button" ref={key===selected?current:undefined} aria-label={(fr?'Modifier ':'Edit ')+name}
+            title={track?.file.name} aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
+            <AudioIcon slot={key}/><span><b>{name}</b><small>{track?.file.name??(fr?'Source indisponible':'Source unavailable')}</small></span>
+            {track&&(track.muted?<VolumeX/>:<small>{Math.round(track.gain*100)}%</small>)}
+          </button>
+          <button type="button" title={del} aria-label={del} disabled={busy} data-access="audio.remove" onClick={()=>remove(key)}><Trash2/></button>
+        </div>
+      })}
+    </div>
+  </div>
+}

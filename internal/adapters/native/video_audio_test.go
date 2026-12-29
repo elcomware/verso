@@ -14,8 +14,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/adapters/ffmpeg"
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/adapters/ffmpeg"
+	"github.com/elcomware/verso/internal/domain/video"
+	"github.com/elcomware/verso/internal/ports"
 )
 
 // Exercise the real AAC encoder and native ordering contract. Short,
@@ -34,8 +35,8 @@ func TestVideoAAC(t *testing.T) {
 	}
 	e := &Exporter{Choose: func(string) (string, error) { return target, nil }}
 	defer e.Abort()
-	spec := application.VideoSpec{Width: 128, Height: 128, FPS: 30, Frames: 60}
-	encoder := func(path string) application.VideoEncoder { return ffmpeg.Encoder{Destination: path} }
+	spec := video.Spec{Width: 128, Height: 128, FPS: 30, Frames: 60}
+	encoder := func(path string) ports.VideoEncoder { return ffmpeg.Encoder{Destination: path} }
 	begin := func() {
 		t.Helper()
 		if ok, err := e.BeginVideoWithAudio("clip.mp4", spec, 2, encoder); !ok || err != nil {
@@ -69,7 +70,7 @@ func TestVideoAAC(t *testing.T) {
 		}
 		clean(true)
 	}
-	const rate = application.PCMSampleRate
+	const rate = video.PCMSampleRate
 	pcm := make([]byte, rate*2*4)
 	for i := rate / 4; i < 3*rate/4; i++ {
 		pulse := int16(9000 * math.Sin(2*math.Pi*1000*float64(i)/rate))
@@ -125,8 +126,8 @@ func TestVideoAAC(t *testing.T) {
 	if err != nil || json.Unmarshal(probe, &metadata) != nil || len(metadata.Streams) != 2 {
 		t.Fatal("missing streams", err)
 	}
-	video, audio := metadata.Streams[0], metadata.Streams[1]
-	if video.Codec != "h264" || video.Duration != "2.000000" || audio.Codec != "aac" || audio.Channels != 2 || audio.Rate != "48000" {
+	picture, audio := metadata.Streams[0], metadata.Streams[1]
+	if picture.Codec != "h264" || picture.Duration != "2.000000" || audio.Codec != "aac" || audio.Channels != 2 || audio.Rate != "48000" {
 		t.Fatal(metadata)
 	}
 	decoded, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-i", target, "-vn", "-f", "s16le", "-").Output()

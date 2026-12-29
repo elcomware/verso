@@ -6,7 +6,10 @@ import {
   ChevronRight,
   CircleHelp,
   ExternalLink,
-  HardDrive,
+  MonitorSmartphone,
+  Search,
+  UserRound,
+  UsersRound,
   Link2,
   LockKeyhole,
   Plus,
@@ -14,10 +17,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Network } from '../../pro/UI'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { desktop, native, studioFetch } from '../../platform'
-import { usePolicy } from '../../Policy'
+import { Network } from '../../ui/UI'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { desktop, openDesktopURL, native, studioFetch } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
 import './connectedAccounts.css'
 
 export type Target = { id: string; channel: string; name: string; handle: string; kind: string }
@@ -79,7 +82,7 @@ function ProfileLink({ profile, fr }: { profile: Target; fr: boolean }) {
       onClick={event => {
         if (!desktop) return
         event.preventDefault()
-        void import('@wailsio/runtime').then(({ Browser }) => Browser.OpenURL(url)).catch(() => {
+        void openDesktopURL(url).catch(() => {
           window.prompt(fr ? 'Copiez cette adresse dans votre navigateur' : 'Copy this address into your browser', url)
         })
       }}>
@@ -111,13 +114,15 @@ export function ConnectedAccounts({
   fr?: boolean
   workspace?: string
 }) {
-  const { can } = usePolicy()
+  const { can, enabled, requireAccess } = usePolicy()
   const manage = can('channels.manage')
   const t = (en: string, french: string) => (fr ? french : en)
   const ref = useRef<HTMLDialogElement>(null)
   const [channels, networks] = useState<SocialNetwork[]>([])
   const [profiles, list] = useState<Target[]>([])
   const [selected, select] = useState('linkedin')
+  const [query, search] = useState('')
+  const info = useRef<HTMLDivElement>(null)
   const [kind, change] = useState('organisation')
   const [name, rename] = useState('')
   const [handle, edit] = useState('')
@@ -128,6 +133,13 @@ export function ConnectedAccounts({
   const [busy, wait] = useState(false)
   const [message, status] = useState('')
   const current = channels.find((c) => c.id === selected)
+  const local = profiles.filter(p => p.channel === selected)
+  const term = query.trim().toLocaleLowerCase()
+  const match = (n: SocialNetwork) => !term || n.name.toLocaleLowerCase().includes(term) ||
+    profiles.some(p => p.channel === n.id && (p.name+' '+p.handle).toLocaleLowerCase().includes(term))
+  const networkKey = 'network.' + selected
+  const profileRules = ['publish.profiles','publish.manual',networkKey,'action.planner.add_profile','action.planner.public_handle_or_id']
+  const permission = profileRules.find(key=>!enabled(key)) ?? 'action.planner.add_profile'
   async function reload() {
     try {
       const { channels, targets } = await accountList()
@@ -149,6 +161,7 @@ export function ConnectedAccounts({
     return () => element.close()
   }, [])
   function choose(id: string) {
+    info.current?.scrollTo(0,0)
     select(id)
     change(kinds[id]?.[0] ?? 'profile')
     edit('')
@@ -190,6 +203,7 @@ export function ConnectedAccounts({
   async function store(event?: FormEvent) {
     event?.preventDefault()
     if (busy || !manage) return
+    if (event && !profileRules.every(key=>requireAccess(key))) return
     const target = event ? '' : remove
     if (!event && !target) return
     wait(true)
@@ -250,14 +264,18 @@ export function ConnectedAccounts({
             key={n.id}
             type="button"
             disabled={busy}
+            data-filtered={!match(n)}
+            aria-label={n.name}
             className="sc-network"
             onClick={() => choose(n.id)}
             aria-pressed={selected === n.id}
           >
-            <Network id={n.id} size={25} member={count > 0} decorative />
+            <Network id={n.id} size={22} member={count > 0} decorative />
             <b>{n.name}</b>
             {count > 0 && <span className="sc-count">{count}</span>}
-            {n.connected && <CheckCircle2 size={15} />}
+            {!enabled('network.'+n.id)
+              ? <LockKeyhole className="sc-restricted" aria-label={t('Plan required','Offre requise')} size={14}/>
+              : n.connected && <CheckCircle2 className="sc-linked" aria-label={t('Connected','Connecté')} size={15} />}
             <ChevronRight size={15} />
           </button>
         )
@@ -281,13 +299,14 @@ export function ConnectedAccounts({
     >
       <div className="sc-frame">
         <header>
-          <Link2 size={24} />
+          <span className="sc-brand"><Link2 size={21} /></span>
           <div>
             <h2 id="sc-heading">{t('Connected accounts', 'Comptes associés')}</h2>
             <small>
-              {workspace || t('Current workspace', 'Espace actuel')} · {t('This device', 'Cet appareil')}
+              {workspace || t('Current workspace', 'Espace actuel')}
             </small>
           </div>
+          <small className="sc-device"><MonitorSmartphone size={15}/>{t('This device','Cet appareil')}</small>
           <button
             disabled={busy}
             type="button"
@@ -299,12 +318,28 @@ export function ConnectedAccounts({
         </header>
         <div className="sc-body">
           <nav aria-label={t('Networks', 'Réseaux')}>
-            <h3>{t('Publishing accounts', 'Comptes de publication')}</h3>
-            {networkRows(true)}
-            <h3>{t('Finish in the app', 'Finaliser dans l’application')}</h3>
-            {networkRows(false)}
+            <div className="sc-search">
+              <Search size={15}/>
+              <input type="search" value={query} aria-label={t('Search networks and profiles','Rechercher des réseaux et profils')}
+                placeholder={t('Find a network or profile','Réseau ou profil')} onChange={event=>search(event.target.value)}
+                onKeyDown={event=>{
+                  if(event.key==='Escape' && query){event.preventDefault();search('')}
+                  if(event.key==='Enter' && term && !busy){
+                    const result = event.currentTarget.closest('nav')?.querySelector<HTMLButtonElement>('button[data-filtered=false]')
+                    result?.click()
+                    result?.focus()
+                  }
+                }}/>
+            </div>
+            <section><h3>{t('Publishing accounts', 'Comptes de publication')}</h3>
+              {networkRows(true)}
+            </section>
+            <section><h3>{t('Finish in the app', 'Finaliser dans l’application')}</h3>
+              {networkRows(false)}
+            </section>
+            {term && !channels.some(match) && <p className="sc-empty-search" role="status">{t('No matches','Aucun résultat')}</p>}
           </nav>
-          <div className="sc-info">
+          <div className="sc-info" ref={info}>
             {error && (
               <p className="sc-error" role="alert">
                 {error}
@@ -317,9 +352,14 @@ export function ConnectedAccounts({
             )}
             {current && (
               <>
-                <div className="sc-title">
-                  <Network id={current.id} size={34} member={profiles.some(p => p.channel === current.id)} decorative />
+                <div className="sc-heading">
+                  <Network id={current.id} size={42} member={!!local.length} decorative />
                   <h2>{current.name}</h2>
+                  <span className="sc-method" data-ready={current.connected && enabled(networkKey)}>
+                    {!enabled(networkKey) ? <><LockKeyhole size={13}/>{t('Plan required','Offre requise')}</> :
+                      current.connected ? <><CheckCircle2 size={14}/>{t('Connected','Connecté')}</> :
+                      t('Manual posting','Envoi manuel')}
+                  </span>
                 </div>
                 {!!current.accounts?.length && (
                   <>
@@ -375,19 +415,19 @@ export function ConnectedAccounts({
                   <p className="sc-lock">
                     <LockKeyhole size={16} />
                     {t(
-                      'Automatic publishing is off. This host has no approved provider connection.',
-                      'Publication automatique désactivée. Aucune connexion approuvée sur ce serveur.',
+                      'Automatic publishing is off. Ask your administrator to connect this network.',
+                      'Publication automatique désactivée. Demandez à votre administrateur de connecter ce réseau.',
                     )}
                   </p>
                 )}
-                <div className="sc-title">
+                <div className="sc-title sc-profiles">
                   <div className="sc-title">
-                    <h3>{t('Manual profiles', 'Profils manuels')}</h3>
+                    <h3>{t('Manual profiles', 'Profils manuels')}{!!local.length && <span className="sc-count">{local.length}</span>}</h3>
                     <StudioHelp
                       fr={fr}
                       title={t('How manual profiles work', 'Utiliser les profils manuels')}
                       icon={Link2}
-                      tone="blue"
+                      tone="green"
                       footer={t(
                         'Profiles and reminders stay in this workspace.',
                         'Les profils et les rappels restent dans cet espace.',
@@ -400,12 +440,13 @@ export function ConnectedAccounts({
                     </StudioHelp>
                   </div>
                   {manage && !add && (
-                    <button
+                    <button data-access={permission}
                       type="button"
                       disabled={busy}
                       className="sc-dark"
                       onClick={() => {
                         form(true)
+                        askDisconnect(undefined)
                         confirm('')
                         status('')
                       }}
@@ -415,13 +456,19 @@ export function ConnectedAccounts({
                     </button>
                   )}
                 </div>
-                <div className="sc-callout">
-                  <HardDrive size={17} />
-                  {t(
-                    'A manual profile grants no access to the network. You publish in the social app.',
-                    'Un profil manuel ne donne aucun accès au réseau. Vous publiez dans son application.',
-                  )}
-                </div>
+                {!add && !local.length ? (
+                  <div className="sc-blank">
+                    <div className="sc-stack" aria-hidden="true">
+                      <span><UserRound size={21}/></span>
+                    </div>
+                    <strong>{t('No saved profiles yet','Aucun profil enregistré')}</strong>
+                    <p>{t('Save a public handle to choose the right account when you schedule a post. You’ll publish it in the social app.',
+                      'Enregistrez un identifiant public pour choisir le bon compte lors de la planification. Vous publierez dans l’application du réseau.')}</p>
+                  </div>
+                ) : <p className="sc-explain">{t(
+                  'Publish in the social app. Verso only saves your public profile details.',
+                  'Publiez dans l’application du réseau. Verso ne conserve que votre profil public.',
+                )}</p>}
                 {add && (
                   <form onSubmit={store}>
                     <fieldset disabled={busy}>
@@ -447,7 +494,7 @@ export function ConnectedAccounts({
                       </label>
                       <label>
                         {t('Public handle or ID', 'Identifiant public')}
-                        <input
+                        <input data-access="action.planner.public_handle_or_id"
                           value={handle}
                           autoComplete="off"
                           required
@@ -473,11 +520,10 @@ export function ConnectedAccounts({
                     </fieldset>
                   </form>
                 )}
-                {profiles
-                  .filter((p) => p.channel === current.id)
-                  .map((p) => (
+                {local.map((p) => (
                     <div className="sc-profile" key={p.id}>
-                      <div className="sc-title">
+                      <div className="sc-title sc-person">
+                        <span className="sc-avatar" aria-hidden="true">{p.kind==='organisation'?<UsersRound size={18}/>:<UserRound size={18}/>}</span>
                         <div>
                           <b>{p.name}</b>
                           <small>
@@ -492,6 +538,7 @@ export function ConnectedAccounts({
                             aria-label={t('Remove ', 'Retirer ') + p.handle}
                             onClick={() => {
                               form(false)
+                              askDisconnect(undefined)
                               confirm(p.id)
                             }}
                           >

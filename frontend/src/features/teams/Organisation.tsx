@@ -1,13 +1,12 @@
-import { features } from '../release'
 import { useEffect, useMemo, useState } from 'react'
 import { LockKeyhole, ChevronRight, AlertTriangle } from 'lucide-react'
-import type { Project, Format, Locale } from '../../model'
-import { importProject } from '../../model'
-import { studioFetch } from '../../platform'
-import { Preview } from '../../Preview'
-import { Dialog } from '../../pro/UI'
-import { campaignProject, campaignVideo, type Campaign } from '../../pro/Campaigns'
-import { usePolicy } from '../../Policy'
+import type { Project, Format, Locale } from '../projects/model'
+import { importProject } from '../projects/model'
+import { studioFetch } from '../../adapters/platform'
+import { Preview } from '../rendering/Preview'
+import { Dialog } from '../../ui/UI'
+import { campaignProject, campaignVideo, type Campaign } from '../catalog/Campaigns'
+import { usePolicy } from '../../app/Policy'
 import './organisation.css'
 
 type Catalogue = {
@@ -269,7 +268,7 @@ function PrivateStudio({
               <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('series')}>
                 {t('Use carousel', 'Carrousel')}
               </button>
-              {features.video && <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('film')}>
+              {rights.enabled('video') && <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('film')}>
                 {t('Video', 'Vidéo')} · 14 s
               </button>}
             </div>

@@ -1,0 +1,117 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#EEE8D9","#573825","#BD5A38","#7D9D84"],
+    font: 'serif', style: 'journal', align: 'left',
+    art: [
+      ["box", 3, 8, 41, 84, 46],
+      ["ellipse", 0, 44, 44, 30, 21],
+      ["box", 1, 8, 48, 37, 39],
+      ["box", 0, 14, 53, 25, 25],
+      ["box", 2, 46, 62, 39, 25],
+      ["box", 1, 51, 67, 12, 20],
+      ["box", 0, 67, 67, 13, 10],
+      ["rule", 1, 46, 58, 46, 1],
+      ["box", 0, 8, 82, 37, 5],
+    ],
+  },
+  en: {
+    story: [
+      "A viewing at four in the afternoon",
+      "One sketch helped a family remember which room they had actually liked.",
+      "At the first house, sunlight fell across the kitchen table. At the second, a window looked straight into a mango tree. By the time they reached home, the family had given the first kitchen the second house’s view.",
+      "A useful mark on a plan",
+      "On the next visit, they drew a rectangle for each room and added an arrow wherever light came in. A word beside each arrow described the view. At the top they noted the time and the weather.",
+      "How much of what we remember belongs to the hour we visited?",
+      "The sketch gave them a reason to return earlier in the day. At breakfast time, it was the little room off the kitchen that caught the sun. That was where they imagined putting the table.",
+    ],
+    guide: [
+      "Through the house",
+      "A viewing notebook for everyday routines",
+      "Walk through a home with three ordinary routines in mind. Use a sketch, a few measurements and a second look to compare impressions after the visit.",
+      "A room set for a viewing offers one version of a day. Bring your own version along. Perhaps you carry shopping through a narrow door or use the dining table as a desk. Choose one activity that matters enough to follow from start to finish.",
+      "Imagine arriving home on an ordinary Tuesday.",
+    ],
+    lessons: [
+      [
+        "The threshold",
+        "At a viewing, the front door may already be open. It is easy to miss the space the door takes up or the route around a visitor standing just inside.",
+        "Trace the arrival",
+        "With permission, open the door from outside. Imagine carrying your most awkward everyday item. Mark the place where you would set it down, hang a bag or change shoes. Follow the route to the next room.",
+        "Where would a second person wait?",
+      ],
+      [
+        "The working corner",
+        "An empty corner may seem just right for a desk. A chair pulled out for use changes the amount of space left for someone passing behind it.",
+        "Measure a familiar setup",
+        "At home, measure the space from the back of your desk to the back of the chair while seated. Compare that distance with the corner. Mark any door swing on your sketch.",
+        "Which movement would be hardest to make?",
+      ],
+      [
+        "The changing room",
+        "A single viewing captures one hour of light and sound. Write down when you visited before comparing a bright room with a quieter one elsewhere.",
+        "Return at another hour",
+        "If a second visit is possible, choose the time you expect to use the room most. Stand in the same spot. Record the view, the direction of the light and the sounds that reach you.",
+        "What changed between visits?",
+      ],
+    ],
+    card: [
+      "Viewing notes",
+      "Use one page per address. Put the date, hour and weather at the top. Add a small sketch before leaving.",
+      "Where do bags and shoes go?",
+      "How much room does the chair need?",
+      "Which sounds reach the room?",
+      "Write one observation you made yourself and one question that still needs an answer. Keep them on separate lines.",
+    ],
+  },
+  fr: {
+    story: [
+      "Une visite à seize heures",
+      "Un croquis a aidé une famille à se rappeler quelle pièce lui avait vraiment plu.",
+      "Dans la première maison, le soleil tombait sur la table de cuisine. Dans la deuxième, une fenêtre donnait sur un manguier. Une fois rentrée, la famille avait attribué à la première cuisine la vue de la deuxième.",
+      "Un signe utile sur le plan",
+      "À la visite suivante, chacun a tracé un rectangle par pièce et une flèche pour chaque entrée de lumière. Un mot près de la flèche décrivait la vue. En haut de la feuille figuraient l’heure et la météo.",
+      "Quelle part de notre souvenir tient à l’heure de la visite ?",
+      "Le croquis leur a donné envie de revenir plus tôt. À l’heure du petit déjeuner, la lumière entrait dans la petite pièce à côté de la cuisine. C’est là qu’ils ont imaginé leur table.",
+    ],
+    guide: [
+      "De pièce en pièce",
+      "Un carnet de visite au rythme du quotidien",
+      "Parcourez une maison en imaginant trois scènes de la vie courante. Un croquis, quelques mesures et un second passage aideront à comparer vos impressions.",
+      "Une pièce préparée pour la visite présente une façon d’y vivre. Apportez la vôtre. Peut-être passez-vous par une porte étroite avec les courses ou travaillez-vous sur la table du repas. Choisissez une activité à suivre du début à la fin.",
+      "Imaginez votre retour un mardi ordinaire.",
+    ],
+    lessons: [
+      [
+        "Le seuil",
+        "Lors d’une visite, la porte d’entrée est parfois déjà ouverte. On remarque alors moins la place qu’elle occupe ou le détour à faire pour contourner une personne dans l’entrée.",
+        "Refaites votre arrivée",
+        "Avec permission, ouvrez la porte de l’extérieur. Imaginez porter un objet encombrant du quotidien. Marquez où le poser, accrocher un sac ou changer de chaussures. Continuez jusqu’à la pièce suivante.",
+        "Où attendrait une deuxième personne ?",
+      ],
+      [
+        "Le coin bureau",
+        "Un angle vide paraît idéal pour un bureau. Mais une fois la chaise reculée, quelle place restera-t-il pour circuler derrière ?",
+        "Mesurez votre installation",
+        "Chez vous, mesurez la distance entre le fond du bureau et le dossier de la chaise quand vous êtes assis. Comparez cette profondeur à l’espace disponible. Tracez le débattement des portes sur le croquis.",
+        "Quel déplacement serait le plus difficile ?",
+      ],
+      [
+        "Au fil des heures",
+        "Une visite donne un seul aperçu de la lumière et des bruits. Notez l’heure avant de comparer une pièce lumineuse à une autre qui semblait plus calme.",
+        "Revenez à une autre heure",
+        "Si possible, revenez à l’heure où vous utiliserez le plus la pièce. Placez-vous au même endroit. Notez la vue, la direction de la lumière et les bruits qui vous parviennent.",
+        "Qu’est-ce qui a changé entre les visites ?",
+      ],
+    ],
+    card: [
+      "Notes de visite",
+      "Réservez une page par adresse. En haut, précisez la date, l’heure et le temps qu’il faisait. Ajoutez un croquis avant de partir.",
+      "Où mettre les sacs et les chaussures ?",
+      "Quelle place prend la chaise ?",
+      "Quels bruits parviennent à la pièce ?",
+      "Sur deux lignes distinctes, écrivez une observation personnelle et une question qui reste à éclaircir.",
+    ],
+  },
+} satisfies Volume

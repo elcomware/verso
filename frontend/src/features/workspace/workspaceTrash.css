@@ -1,0 +1,25 @@
+.ss .ws-trash { max-width: 920px; }
+.ss .ws-trash header { display: flex; flex-wrap: wrap; gap: 12px; }
+.ss .ws-trash .ws-empty > svg { color: var(--sub); margin-bottom: 12px; }
+.ss .ws-trash p { max-width: 64ch; line-height: 1.55; color: var(--sub); }
+.ss .ws-trash .ws-empty p { margin-inline: auto; }
+.ss .ws-trash > p { margin: 16px 0 24px; }
+.ss .ws-trash ul { padding: 0; margin: 0; border-top: 1px solid var(--line); list-style: none; }
+.ss .ws-trash li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ss .ws-trash small { display: block; margin-top: 5px; line-height: 1.5; }
+.ss .ws-trash .sb { flex: none; min-height: 42px; }
+.ss .ws-project .ws-view-trash { color: var(--sub); font-size: 13px; min-height: 40px; gap: 6px; }
+.ss .ws-project .ws-sub { flex-wrap: wrap; }
+.ss .ws-project .ws-sub > button.sx { max-width: 100%; }
+.ss .ws-project .ws-sub > button.sx small { overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .ss .ws-trash li { align-items: flex-start; flex-direction: column; }
+}

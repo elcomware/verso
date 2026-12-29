@@ -6,7 +6,7 @@ jobs:
   verify:
     name: Test editor and plain Go services
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,15 +34,28 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          bash packaging/build-server.sh
-          tar -C bin -czf social-studio-server-linux-amd64.tar.gz social-studio-server
+          bash packaging/build/server.sh
+          tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
       - name: Check layouts and user flows on a clean database
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
-          ../bin/social-studio-server -data "$RUNNER_TEMP/social-studio-tests" &
+          ../bin/verso-server -data "$RUNNER_TEMP/verso-tests" &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
-          node tests/window.e2e.mjs
-          node tests/layouts.e2e.mjs
-          node tests/studio.e2e.mjs
+          node tests/e2e/window.e2e.mjs
+          node tests/e2e/layouts.e2e.mjs
+          node tests/e2e/studio.e2e.mjs
+      # Google Chrome includes the H.264 encoder that the video suites need.
+      # Each suite gets its own disposable server and profile.
+      - name: Check accounts, packs, video, audio and saved projects
+        env:
+          STUDIO_PORT: '7892'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          export STUDIO_BROWSER="$(command -v google-chrome)"
+          bash packaging/checks/acceptance.sh \
+            accounts pack-store pack-offers personal-template responsive \
+            character-library illustrated-cast guided-video photo-movie video-modes \
+            stage-film timeline-edit audio-tracks drive-complete editor-roundtrip

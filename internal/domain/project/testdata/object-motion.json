@@ -1,0 +1,33 @@
+{
+  "valid": [
+    {"kind":"text","motion":{"startTime":0,"clipOffset":0,"afterPrevious":false,"drawDuration":50,"pauseAfter":0,"voiceoverAnchorId":500,"easingCurve":"easeInOutQuad","exitEffect":"hand_erase","exitDuration":50,"exitStart":300000,"interactionType":"draw_trace","presenterEnabled":false,"handAssetId":"pen","handSide":"left","handSize":60,"shortCuff":true,"skinTone":"medium","toolTipX":-500,"toolTipY":500,"entryDirection":"bottom_right","exitDirection":"bottom_left","handJitter":0,"jitterHz":0,"cameraAction":"pan_to_object","cameraTransitionDuration":0,"cameraPadding":500,"anchorX":0,"anchorY":1,"scaleX":-8,"scaleY":0.01,"glyphPaths":["M 0 0 L 500 1000 1000 0 Z","m0 500h1000"],"strokeOrder":[1,0],"reversePaths":[0],"strokeWidth":0.1,"strokeColor":"#FF22ba","lineCap":"round","lineJoin":"miter","dashArray":[0.01,500],"penLiftThreshold":0,"fillMode":"hand_scribble","fillDelay":0,"fillDuration":0,"revealMaskPath":"M0 0 Q500 920 1000 1000","revealBrushWidth":1500,"writeMode":"character_by_character"}},
+    {"kind":"image","photo":"data:image/jpeg;base64,AA==","motion":{"interactionType":"scribble_reveal","startTime":300000,"clipOffset":300000,"drawDuration":60000,"exitDuration":60000,"revealBrushWidth":1,"afterPrevious":true,"exitEffect":"wipe_left","cameraAction":"zoom_to_fit"}},
+    {"kind":"line","motion":{"interactionType":"hand_slide_in","paths":["M10,10c0 100 100 100 200 100s50 20 100 0t110 0","M100 100 A50 50 0 1 1 200 100 z"],"strokeOrder":[1],"reversePaths":[],"lineCap":"butt","lineJoin":"bevel","fillMode":"none","entryDirection":"left","exitDirection":"bottom"}},
+    {"kind":"box","motion":{"interactionType":"hand_place","easingCurve":"linear","handAssetId":"hand","anchorX":0.2,"scaleX":-0.01,"scaleY":8,"cameraAction":"zoom_out_scene","fillMode":"fade_in","cameraTransitionDuration":60000}},
+    {"kind":"ellipse","motion":{"interactionType":"fade","presenterEnabled":true,"exitEffect":"fade_out","entryDirection":"top","exitDirection":"right","strokeOrder":[]}},
+    {"kind":"brand","motion":{"interactionType":"rise","handAssetId":"stylus","handJitter":10,"jitterHz":20,"fillMode":"instant_pop","cameraAction":"hold"}},
+    {"kind":"element","elementId":214,"ink":"#AACCEE","motion":{"interactionType":"pop","reversePaths":[0,1],"exitEffect":"slide_out","paths":["M0 0H1000V1000H0Z","M0,0 l5e2,500 -150-150"],"lineCap":"square","lineJoin":"round"}},
+    {"kind":"text","motion":{"interactionType":"show","handAssetId":"marker","handSide":"right","handSize":140,"shortCuff":false,"skinTone":"dark","writeMode":"word_by_word"}},
+    {"kind":"text","motion":{"interactionType":"slide","handAssetId":"chalk","skinTone":"light","writeMode":"line_wipe"}}
+  ],
+  "invalid": [
+    {"startTime":-1},{"clipOffset":300001},{"drawDuration":49},{"pauseAfter":60001},{"voiceoverAnchorId":0},
+    {"voiceoverAnchorId":501},{"voiceoverAnchorId":1.5},{"afterPrevious":0},{"exitEffect":"none2"},{"exitDuration":0},
+    {"exitStart":300001},{"easingCurve":"other"},{"interactionType":"other"},{"presenterEnabled":"yes"},
+    {"handSide":"reverse"},{"handSize":59.99},{"handSize":140.01},{"shortCuff":"yes"},{"handSize":"100"},{"handSide":null},
+    {"handAssetId":"custom"},{"skinTone":"custom"},{"toolTipX":-501},{"toolTipY":501},{"entryDirection":"top_left"},
+    {"exitDirection":"high"},{"handJitter":11},{"jitterHz":21},{"cameraAction":"zoom"},
+    {"cameraTransitionDuration":-1},{"cameraPadding":501},{"anchorX":1.1},{"anchorY":-0.1},{"scaleX":0},
+    {"scaleY":-0.009},{"scaleX":8.01},{"scaleY":-8.01},{"strokeWidth":0},{"strokeColor":"red"},
+    {"lineCap":"flat"},{"lineJoin":"invalid"},{"dashArray":[0]},{"dashArray":[501]},{"dashArray":[1,-2]},
+    {"penLiftThreshold":-1},{"fillMode":"solid"},{"fillDuration":60001},{"fillDelay":-1},
+    {"revealBrushWidth":1501},{"writeMode":"invalid"},{"strokeOrder":[0,0]},{"strokeOrder":[0.5]},
+    {"strokeOrder":[-1]},{"reversePaths":[3,3]},{"reversePaths":[256]},{"reversePaths":[null]},
+    {"paths":["M0 0 L10 10"],"strokeOrder":[1]},{"glyphPaths":["M1 2"],"reversePaths":[1]},
+    {"paths":["<svg/>"]},{"paths":["M 0 0 L1001 1"]},{"paths":["M1 1 l-2 0"]},{"paths":["M0 0L"]},
+    {"paths":["M10,20,,30"]},{"paths":["L0 0"]},{"paths":["M0 0 A20 20 0 2 1 50 50"]},
+    {"paths":["M0 0 C10 20 30 1001 50 60"]},{"paths":["M0 0 Z 20 20"]},{"paths":["M1e500,0"]},
+    {"paths":["M0 0<script>"]},{"glyphPaths":[]},{"revealMaskPath":"url(#a)"},{"revealMaskPath":"M-1 0"},
+    {"drawDuration":null},{"svg":"M0 0"}
+  ]
+}

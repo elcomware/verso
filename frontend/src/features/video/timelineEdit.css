@@ -1,0 +1,68 @@
+/* The grip follows its own source, not the project playhead. */
+.pm-root .pm-rows .pm-grab {
+  position:absolute;top:0;bottom:0;width:12px;z-index:1;display:grid;place-items:center;
+  cursor:ew-resize;touch-action:none;user-select:none;
+  background:color-mix(in srgb, var(--tone,var(--sv-accent)) 15%,transparent)
+}
+.pm-root .pm-grab:after {content:"";width:3px;height:55%;background:var(--tone,var(--sv-accent));border-radius:4px}
+.pm-root .pm-grab-end {transform:translateX(-100%)}
+.pm-root .pm-rows .pm-grab-move {top:2px;bottom:auto;height:15px;width:29px;border-radius:4px;transform:translateX(-50%);cursor:grab;background:var(--bed)}
+.pm-root .pm-rows .pm-grab-move:after {width:17px;height:7px;background:radial-gradient(circle,var(--tone) 1px,transparent 1.3px) 0 0/4px 4px}
+.pm-root .pm-rows .pm-grab:hover {background:var(--tone,var(--sv-accent))}
+.pm-root .pm-rows .pm-grab:hover:after {background:var(--bed,var(--sv-on-accent))}
+.pe-root.pm-root .pm-line button.pm-clip[aria-pressed=true] {padding-inline:13px;border-color:var(--sv-accent);background:var(--sv-soft);color:var(--sv-ink)}
+.pe-root.pm-root .pm-line button.pm-clip[aria-pressed=false] {border-color:var(--sv-line);background:var(--sv-hover);color:var(--sv-ink)}
+.pe-root.pm-root .pm-timeline .pm-sound[aria-pressed=true]>span {padding-left:10px}
+.pm-root .pm-rows .pm-mark-guide {
+  position:absolute;top:0;bottom:0;z-index:3;pointer-events:none;box-sizing:border-box;
+  border-inline:2px solid #f3a345;background:rgba(237,158,65,.19);
+}
+.pm-root .pm-rows .pm-mark-guide strong {
+  display:inline-block;position:sticky;top:0;padding:3px 7px;background:#f9c474;color:#31251a;
+  white-space:nowrap;border-radius:3px;font:650 12px/1.3 Inter
+}
+.pm-root .pm-mark-controls {min-width:0;display:flex;align-items:center;gap:6px;font:550 12px Inter;font-variant-numeric:tabular-nums}
+.pm-root .pm-mark-controls button,.pm-root .pe-popup .pm-uploads button {
+  display:inline-flex;gap:6px;align-items:center;justify-content:center;background:var(--sv-field);color:var(--sv-ink);
+  padding:6px 10px;min-height:30px;border:1px solid var(--sv-line);border-radius:5px;white-space:nowrap;font:600 12px/1.3 Inter
+}
+.pm-root .pm-mark-controls button:first-of-type,.pm-root .pe-popup .pm-uploads button:last-child,
+.pm-root .pe-popup .pm-uploads button[aria-pressed=true] {background:var(--sv-accent);color:var(--sv-on-accent);border-color:transparent}
+.pm-root .pm-mark-controls button:hover,.pm-root .pe-popup .pm-uploads button:hover {box-shadow:0 0 0 1px var(--sv-accent)}
+.pm-root .pe-popup:has(.pm-uploads){width:min(94vw,690px);max-width:94vw}
+.pm-root .pe-popup .pm-uploads {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(244px,100%),1fr));gap:10px;align-items:start}
+.pm-root .pe-popup .pm-uploads>:is(div,small) {grid-column:1/-1}
+.pm-root .pe-popup .pm-uploads article {display:grid;min-width:0;gap:10px;border:1px solid var(--sv-line);border-radius:8px;padding:10px}
+.pm-root .pe-popup .pm-uploads :is(video,audio) {width:100%;height:125px;min-width:0;border-radius:4px}
+.pm-root .pe-popup .pm-uploads video {background:#142326}
+.pm-root .pe-popup .pm-uploads :is(div,b) {display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:0}
+.pm-root .pe-popup .pm-uploads div {flex-wrap:wrap}
+.pm-root .pe-popup .pm-uploads b {font:600 13px/1.3 Inter;overflow-wrap:anywhere}
+.pm-root .pe-popup .pm-uploads svg {width:15px;height:15px;flex:none}
+.pm-root .pe-popup .pm-uploads .pm-queue {position:sticky;bottom:0;background:var(--sv-panel);padding:8px 0;border-top:1px solid var(--sv-line)}
+.pm-root .pm-mixer .pm-audio-list {max-height:clamp(96px,17vh,170px)}
+.pm-root .pm-controls .pm-import-clip {color:var(--sv-accent)}
+@media(max-width:1450px) {
+  .pe-root.pm-root .pm-timeline .pm-controls .pe-row:first-child button:not(.pm-import-clip,.pm-upload-sound,.pm-file-list) span {display:none}
+}
+@media(min-width:1040px) and (max-width:1199px) {
+  .pe-root.pm-root .pm-controls .pe-row:first-child button:is(.pm-import-clip,.pm-upload-sound,.pm-file-list) {width:auto;padding-inline:6px;gap:5px}
+  .pe-root.pm-root .pm-controls .pe-row:first-child button:is(.pm-import-clip,.pm-upload-sound,.pm-file-list) span {display:inline;font:600 12px Inter}
+}
+@media (max-width: 1100px) {
+  .pe-root.pm-root .pm-timeline .pm-controls>.pe-row:first-child {
+    flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin
+  }
+  .pe-root.pm-root .pm-timeline .pm-controls>.pe-row:first-child button {flex:none}
+}
+@media (min-width:681px) and (max-width:810px) {
+  .pe-root.pm-root .pm-timeline .pm-controls>.pe-row:last-child input {width:50px;min-width:32px}
+  .pe-root.pm-root .pm-timeline .pm-controls>.pe-row:first-child button.pe-btn {width:32px;padding-inline:3px}
+}
+@media(max-width:680px) {
+  .pe-root.pm-root .pm-controls .pe-row:first-child {min-width:0;overflow-x:auto;scrollbar-width:thin}
+  .pe-root.pm-root .pm-controls .pe-row:first-child button {flex:none}
+  .pe-root.pm-root .pm-timeline .pm-controls:has(.pm-mark-controls) .pe-row:nth-child(2) {display:none}
+  .pm-root .pm-mark-controls {font-size:10px;gap:3px;white-space:normal}
+  .pm-root .pm-mark-controls button {padding-inline:6px;font-size:11px}
+}

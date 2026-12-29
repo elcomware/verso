@@ -1,0 +1,116 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F4EADF","#51242B","#C9532E","#CDA472"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["box", 3, 8, 40, 84, 47],
+      ["box", 1, 26, 49, 8, 33],
+      ["box", 2, 31, 49, 37, 19],
+      ["box", 1, 67, 63, 5, 19],
+      ["box", 1, 31, 63, 37, 5],
+      ["box", 0, 34, 68, 33, 14],
+      ["rule", 1, 8, 82, 84, 1],
+      ["ellipse", 2, 59, 43, 18, 13],
+    ],
+  },
+  en: {
+    story: [
+      "Will the chair slide under the desk?",
+      "One missing measurement can turn an evening of online shopping into a week of messages.",
+      "The listing had six beautiful photographs. There was a close view of the stitching, a picture of the chair beside a window and even a view from above. Nowhere could a shopper see how high the arms were.",
+      "A photograph with a job",
+      "The maker moved the chair against a wall and marked the arm height with a strip of tape. A side photograph showed the distance from the floor. The same number went into the product description, where a screen reader could pick it up.",
+      "Each new photograph should answer a different question.",
+      "For the next listing, the maker started with the questions in the shop inbox. Colour in daylight came first. Then came the measurements of the box. The window portrait stayed, too.",
+    ],
+    guide: [
+      "Before checkout",
+      "A practical guide to selling furniture online",
+      "Walk through a product page with a customer’s question in hand. Learn to pair photographs, measurements and delivery choices so a buyer can make a decision from home.",
+      "Take a chair from your own collection and put it beside the table where you work. Now imagine a customer with a narrower table, a darker room and two flights of stairs. Which details in your listing could they rely on?",
+      "The shopper knows the room. You know the chair.",
+    ],
+    lessons: [
+      [
+        "What fits",
+        "The height of a chair can mean three different things to a customer. A total height tells them how much of the back will show. Seat height helps them compare it with a chair they own. Arm height tells them whether it will tuck away.",
+        "Label the side view",
+        "Draw three arrows on a copy of the side photograph. Start each at the floor. Give every arrow a name and a unit. Put the same measurements in a short text table below the image.",
+        "Can a buyer find the arm height with images turned off?",
+      ],
+      [
+        "Which finish",
+        "A colour name can mean different things to different people. A customer comparing two finishes needs something stable in both pictures. Moving the chair to the other side of the room changes the light as well as the view.",
+        "Make a matched pair",
+        "Place both swatches beside the same piece of plain card. Photograph them together in daylight. Label the finishes in their display order and describe how to request a real sample.",
+        "Does each option keep its name all the way to the basket?",
+      ],
+      [
+        "What arrives",
+        "A finished chair and its shipping carton occupy different amounts of space. A shopper may have measured an alcove without thinking about the turn at the stair landing.",
+        "Follow a delivery",
+        "Open the listing on a phone. Find the carton dimensions, assembly requirements and where the courier stops. Select a finish and enter a test delivery area. Stop before ordering. Compare the summary with the page.",
+        "Where does the shop state any extra carrying charge?",
+      ],
+    ],
+    card: [
+      "Listing review",
+      "Ask a colleague who has never sold this chair to find the following details on a phone. Note where they pause.",
+      "The height that matters under a desk",
+      "The correct finish in the basket",
+      "The size of the unopened carton",
+      "Turn the longest pause into a small change. Repeat the task with a different reader and keep the clearer version.",
+    ],
+  },
+  fr: {
+    story: [
+      "Ce fauteuil passe-t-il sous le bureau ?",
+      "Une seule mesure manquante peut transformer une soirée d’achats en ligne en une semaine de messages.",
+      "La fiche comptait six belles photos. On voyait les coutures de près, le fauteuil près d’une fenêtre et même une vue de dessus. Impossible pourtant de connaître la hauteur des accoudoirs.",
+      "Une photo qui renseigne",
+      "Le fabricant a placé le fauteuil contre un mur et marqué la hauteur des accoudoirs avec du ruban adhésif. Une vue de profil montrait la distance au sol. Il a repris la mesure dans la description pour la rendre accessible aux lecteurs d’écran.",
+      "Chaque nouvelle photo devrait répondre à une question différente.",
+      "Pour la fiche suivante, il a commencé par relire les messages de la boutique. D’abord la couleur à la lumière du jour, puis les dimensions du carton. Il a aussi gardé le portrait près de la fenêtre.",
+    ],
+    guide: [
+      "Avant la commande",
+      "Vendre du mobilier en ligne",
+      "Parcourez une fiche produit avec une question de client en tête. Associez photos, dimensions et choix de livraison pour permettre un achat réfléchi à distance.",
+      "Placez un fauteuil de votre collection près de votre table de travail. Imaginez maintenant un client dont la table est plus étroite, la pièce plus sombre et le logement au deuxième étage. Sur quels détails de votre fiche pourra-t-il compter ?",
+      "Le client connaît sa pièce. Vous connaissez le fauteuil.",
+    ],
+    lessons: [
+      [
+        "Les dimensions",
+        "La hauteur totale indique quelle partie du dossier restera visible. La hauteur d’assise permet de comparer le fauteuil à un siège que l’on possède déjà. Celle des accoudoirs permet de savoir si le fauteuil se glissera sous la table.",
+        "Annotez la vue de profil",
+        "Sur une copie de la photo, tracez trois flèches partant du sol. Donnez à chacune un nom et une unité. Reportez ces mesures dans un petit tableau sous la photo.",
+        "Peut-on trouver la hauteur des accoudoirs sans afficher les photos ?",
+      ],
+      [
+        "La finition",
+        "Un nom de couleur évoque rarement la même nuance pour tout le monde. Pour comparer deux finitions, il faut un repère stable. Déplacer le fauteuil dans la pièce change aussi l’éclairage.",
+        "Comparez deux échantillons",
+        "Posez les deux tissus sur un même carton uni. Photographiez-les ensemble à la lumière du jour. Nommez les finitions dans leur ordre d’apparition et expliquez comment obtenir un échantillon.",
+        "Le même nom suit-il la finition jusqu’au panier ?",
+      ],
+      [
+        "La livraison",
+        "Le fauteuil et son carton n’occupent pas le même volume. On peut avoir mesuré un recoin du salon sans penser au tournant de l’escalier.",
+        "Simulez une livraison",
+        "Sur un téléphone, cherchez les dimensions du carton, le montage prévu et l’endroit où le livreur s’arrête. Sélectionnez une finition et une zone de livraison. Arrêtez-vous avant la commande. Comparez le récapitulatif à la fiche.",
+        "Où la boutique indique-t-elle les éventuels frais de montée ?",
+      ],
+    ],
+    card: [
+      "Relecture de la fiche",
+      "Demandez à un collègue qui ne vend pas ce fauteuil de retrouver les informations suivantes sur son téléphone. Notez ses hésitations.",
+      "La hauteur utile sous un bureau",
+      "La bonne finition dans le panier",
+      "La taille du carton fermé",
+      "Modifiez le passage qui a demandé le plus de temps. Refaites l’essai avec une autre personne et gardez la version la plus claire.",
+    ],
+  },
+} satisfies Volume

@@ -1,10 +1,10 @@
-# Connecting a Studio installation to shared accounts
+# Connecting a Verso installation to shared accounts
 
 Sign in on each device with the same Google account. Each device gets its own revocable session. The account service owns the link to the subscription. Once linked from a direct desktop or web build, the plan is available to the other devices at their next check. Signing out ends the session on this installation. Unlinking changes access on **all** devices and does not cancel billing.
 
 ## Client configuration
 
-Use one HTTPS service origin for all installations. Omit the `/v1` suffix. The Studio process reads `STUDIO_ACCOUNT_URL` at startup and falls back to the Go linker variable `main.accountURL`. Only the public URL belongs in a distributed build. Keep Google client secrets, the Freemius API token and social channel credentials out of application bundles.
+Use one HTTPS service origin for all installations. Omit the `/v1` suffix. The Verso process reads `STUDIO_ACCOUNT_URL` at startup and falls back to the Go linker variable `main.accountURL`. Only the public URL belongs in a distributed build. Keep Google client secrets, the Freemius API token and social channel credentials out of application bundles.
 
 Start the local browser editor against an account service on the same development machine.
 
@@ -17,20 +17,20 @@ For production builds, replace the example origin below. Follow [native.md](nati
 ```sh
 export STUDIO_ACCOUNT_URL=https://accounts.example.org
 export STUDIO_COMMERCIAL=true
-bash packaging/native.sh linux
-bash packaging/native.sh prepare
-go build -tags server,commercial -ldflags="-s -w -X main.accountURL=$STUDIO_ACCOUNT_URL" -o bin/studio-web .
+bash packaging/build/native.sh linux
+bash packaging/build/native.sh prepare
+go build -tags server,commercial -ldflags="-s -w -X main.accountURL=$STUDIO_ACCOUNT_URL" -o bin/verso-server .
 ```
 
 The `prepare` task generates the mobile projects. Run the actual Android or iOS packaging command with the same variables on the appropriate SDK host. The build scripts accept HTTPS origins with a DNS host, optional numeric port and simple path. By default the scripts produce pilot builds and embed no URL.
 
-A commercial build refuses HTTP and sandbox grants. Development builds allow HTTP only at runtime for loopback addresses. The bridge rejects redirects, embedded credentials and query parameters. With no URL, Studio keeps the single-installation pilot path and local licensing rules. Configuring an origin disables any local preview unlock and local subscription fallback.
+A commercial build refuses HTTP and sandbox grants. Development builds allow HTTP only at runtime for loopback addresses. The bridge rejects redirects, embedded credentials and query parameters. With no URL, Verso keeps the single-installation pilot path and local licensing rules. Configuring an origin disables any local preview unlock and local subscription fallback.
 
 The browser editor still runs on loopback, one active account per process. Do not expose it as a shared internet application. A hosted editor needs per-browser server sessions and tenant storage. The separately deployed account service is the network-facing component.
 
 ## Local work and privacy
 
-- Guest work stays in the existing database. Signed-in profiles use separate SQLite files per service origin and account ID. Only projects with explicit sync consent travel across installations. [Project handoff](accounts.md#continue-a-project-on-another-device) covers scope, conflicts and offline use.
+- Guest work stays in the existing database. Signed-in profiles use separate SQLite files per service origin and account ID. Only projects with explicit sync consent travel across installations. [Project handoff](accounts.md#optional-private-project-transfer-tests) covers scope, conflicts and offline use.
 - The Go host saves a token in `accounts/<origin-hash>/device-session.json` under the private app data directory. The directory and file have owner-only permissions on Unix. Windows relies on the user's profile ACL. The file contains a bearer credential in plaintext. Exclude it from backups, support bundles and exports. Use separate OS logins on shared hardware and one running instance per data directory. Platform keychain integration remains a release hardening task.
 - A service outage pauses Pro operations. An unexpired profile can keep editing locally. A rejected or expired session returns to the guest workspace on refresh. Signing out removes the local token even if the service cannot be reached. In that case remote revocation is unconfirmed.
 - Store clients can retrieve their existing plan. The bridge blocks key activation and unlinking on Android and iOS and omits checkout URLs. Direct commercial clients accept a Freemius checkout URL from the configured account service.
@@ -63,7 +63,7 @@ The Go client calls the authenticated account service. `GET /v1/projects` lists 
 
 ## Verification
 
-Run `go test -race -tags server . ./internal/accountbridge ./internal/publishing` and `go test -tags server,commercial . ./internal/accountbridge`. The integration suite uses a real local account service with in-memory SQLite, a fake inbox and a test subscription provider. No external mail, payments or social sends occur.
+Run `go test -race -tags server ./internal/adapters/host ./internal/adapters/accountbridge ./internal/adapters/publishing` and `go test -tags server,commercial ./internal/adapters/host ./internal/adapters/accountbridge`. The integration suite uses a real local account service with in-memory SQLite, a fake inbox and a test subscription provider. No external mail, payments or social sends occur.
 
 ## Versioned workspace contract for signed-in installations
 
@@ -80,4 +80,4 @@ The browser host and native request bridge share a private JSON API. Read the in
 
 The adapter reuses the project, media, history and publishing services with their existing limits. The ID in a request never opens another profile. A client must discard stale work after a workspace change. Keep offline saves on the local project route. Queue contents remain installation-specific. The pilot currently enrols the account owner only. Team membership administration, remote job hosting and shared editing are separate work.
 
-Run `go test -tags server -race -run 'TestSignedWorkspaceContract|TestWorkspaceAllowedActions' . ./internal/accountbridge`. The same operations run over net/http and the Wails request adapter in desktop and mobile configurations. These are simulated clients.
+Run `go test -tags server -race -run 'TestSignedWorkspaceContract|TestWorkspaceAllowedActions' ./internal/adapters/host ./internal/adapters/accountbridge`. The same operations run over net/http and the Wails request adapter in desktop and mobile configurations. These are simulated clients.

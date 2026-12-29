@@ -1,11 +1,12 @@
-import { accountText } from '../../accountMessages'
-import { features } from '../release'
+import { accountText } from '../accounts/accountMessages'
+import { inBuild } from '../plans/buildAccess'
+import { features } from '../../app/release'
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { ArrowUpRight, ShoppingBag } from 'lucide-react'
-import { desktop, native, validSandboxCheckout, openCheckout } from '../../platform'
-import { usePolicy } from '../../Policy'
-import { Dialog } from '../../pro/UI'
+import { desktop, native, validSandboxCheckout, openCheckout } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
+import { Dialog } from '../../ui/UI'
 
 export type Annual = {
   release?: { id: string; version: number; revision: string }
@@ -24,7 +25,7 @@ export type Annual = {
   refundFr: string
 }
 
-function listed(key: string, o?: Annual): o is Annual {
+export function listed(key: string, o?: Annual): o is Annual {
   if (
     !o ||
     (native && !desktop) ||
@@ -58,11 +59,11 @@ function listed(key: string, o?: Annual): o is Annual {
   )
 }
 export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?: (name: string) => void }) {
-  const { annual, fr } = usePolicy()
+  const { annual, fr, plan, enabled } = usePolicy()
   const item = annual?.[offerKey]
   const [selected, select] = useState('')
   const [error, failed] = useState(false)
-  if (!features.plans || (!features.packs && offerKey.startsWith('pack.')) || !listed(offerKey, item)) return null
+  if (!features.plans || (offerKey.startsWith('pack.') && (!enabled('packs') || !inBuild(plan,offerKey))) || !listed(offerKey, item)) return null
   const pack = offerKey.startsWith('pack.')
   const name = pack ? offerKey.slice(5) : offerKey[0].toUpperCase() + offerKey.slice(1)
   const total = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', {
@@ -127,8 +128,8 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
                 {pack && (
                   <p>
                     {fr
-                      ? 'Ce pack se renouvelle indépendamment de votre abonnement Studio.'
-                      : 'This pack renews separately from your Studio plan.'}
+                      ? 'Ce pack se renouvelle indépendamment de votre abonnement Verso.'
+                      : 'This pack renews separately from your Verso plan.'}
                   </p>
                 )}
                 <dl>
@@ -174,9 +175,9 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
 }
 
 export function PackOffers({ inspect }: { inspect?: (name: string) => void }) {
-  const { annual, fr } = usePolicy()
-  const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(k, annual?.[k]))
-  if (!features.plans || !features.packs || !keys.length) return null
+  const { annual, fr, plan, enabled } = usePolicy()
+  const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && inBuild(plan,k) && listed(k, annual?.[k]))
+  if (!features.plans || !enabled('packs') || !keys.length) return null
   return (
     <section className="pk-offers">
       <details>

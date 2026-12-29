@@ -1,0 +1,88 @@
+dialog.ss.studio-articles[open]:has(.ar-columns) {width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}
+.studio-articles .ar-columns {--el:#dfe4df;--ei:#1b2920;--em:#596960;--ep:white}
+.studio-articles .wr-outline {border-radius:10px;background:white;border:1px solid var(--el);padding:14px;overflow:auto}
+.wr-outline .wr-layout-head,.wr-outline .wr-shift,.wr-outline button {display:flex;gap:5px;align-items:center}
+.studio-articles.ss .wr-outline button {padding:7px 5px;min-height:32px;border:none;border-radius:6px;cursor:pointer;color:inherit;font-size:12px;background:transparent}
+.wr-outline .wr-layout-head {justify-content:space-between;margin-bottom:8px}
+.wr-outline nav {margin:8px 0}
+.studio-articles.ss .wr-outline nav button {width:100%;text-align:left;justify-content:flex-start}
+.wr-outline nav button[data-kind=h2] {font-weight:700}
+.wr-outline nav button span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wr-outline small {flex:none;opacity:.8;font-size:11px}
+.wr-outline .wr-shift {border-top:1px solid var(--el);padding-top:8px}
+.wr-outline .wr-shift small {margin-left:auto}
+.studio-articles.ss .wr-outline button:is(:hover,[aria-pressed=true]) {background:#e4eee8;color:#143829}
+.studio-articles.ss .wr-outline input {border:1px solid var(--el);padding:7px 10px;min-height:34px;width:100%;font-size:13px}
+.wr-selected {display:flex;flex-direction:column;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--el)}
+.studio-articles .ss-grip {touch-action:none;cursor:col-resize;align-self:stretch;position:relative}
+.studio-articles .ss-grip::before {content:"";position:absolute;inset:0 4px;background:var(--el)}
+.studio-articles .ss-grip:hover::before {background:currentColor}
+@media (min-width:1101px) {
+  .studio-articles.ss .ar-columns.pe-work {grid-template-columns:var(--ss-panel-inspector,292px) 10px minmax(0,1fr) 10px var(--ss-panel-outline,240px);gap:0;max-width:none;padding:10px;height:100%;align-items:stretch}
+  .studio-articles.ss .ar-columns[data-writing=false] {grid-template-columns:var(--ss-panel-inspector,310px) 10px minmax(0,1fr)}
+  .ar-columns.pe-work > * {grid-row:1;min-height:0}
+  .ar-columns.pe-work aside {grid-column:1;overflow:auto}
+  .ar-columns .ss-grip-inspector {grid-column:2}
+  .ar-columns.pe-work .ar-story {grid-column:3;overflow:auto;padding:16px clamp(42px,3vw,52px) 52px;min-height:0;scroll-padding-top:125px}
+  .ar-columns .ss-grip-outline {grid-column:4}
+  .ar-columns .wr-outline {grid-column:5}
+}
+@media(max-width:1100px){
+  .studio-articles .ar-columns .ss-grip {display:none}
+  .studio-articles.ss .ar-columns.pe-work {display:flex;flex-direction:column;padding:10px;gap:10px}
+  .studio-articles.ss .ar-columns.pe-work > * {width:100%;min-height:auto}
+  .ar-columns .wr-outline {order:-1;max-height:170px}
+  .ar-columns .ar-story {padding-inline:18px}
+}
+:root[data-theme=dark] .studio-articles .wr-outline {background:#242629;color:#fafafa;--el:#47494d}
+.studio-articles .wr-mobile {display:none}
+@media(max-width:1100px) {
+  .studio-articles.ss .wr-mobile {display:flex;align-items:center;flex:none;gap:6px;padding:4px 10px;background:var(--paper,#fff);border-bottom:1px solid var(--line,#dde3de)}
+  .studio-articles.ss .wr-mobile button {gap:6px;min-height:42px;padding:0 8px;display:flex;align-items:center;font:600 13px Inter;border-radius:8px;color:inherit}
+  .studio-articles.ss .wr-mobile button[aria-expanded=true] {background:#deeee6;color:#143829}
+  .studio-articles.ss .wr-mobile button:not([aria-expanded]) {margin-left:auto}
+  .studio-articles.ss .ar-columns[data-writing=true]:not([data-panel=properties]) > aside,
+  .studio-articles.ss .ar-columns[data-writing=true]:not([data-panel=outline]) > .wr-outline {display:none}
+  .studio-articles.ss .ar-columns[data-writing=true] > :is(aside,.wr-outline) {order:-1;overflow:auto;max-height:40dvh;overscroll-behavior:contain}
+  .studio-articles.ss .wr-outline nav button {min-height:42px}
+}
+/* From 881px, the selected block has a 38px vertical action strip.
+   Reserve this gutter until the document docks between both panels. */
+@media(min-width:881px) and (max-width:1100px) {
+  .studio-articles .ar-columns .ar-story {padding-inline:30px 44px}
+}
+
+/* Keep save and close on the same row as the back control. The draft
+   status belongs under the document name when the window is narrow. */
+@media (max-width: 555px) {
+  .studio-articles.ss header.ar-top:has(.ar-badge) {
+    display: grid;
+    grid-template-columns: 38px minmax(0,1fr) auto 38px;
+    grid-template-rows: auto auto;
+    gap: 2px 6px;
+    padding: 8px 10px;
+  }
+  .studio-articles.ss .ar-top:has(.ar-badge) > div:not(.ar-spacer) {
+    max-width: none;
+    grid-area: 1 / 2;
+  }
+  .studio-articles.ss .ar-top:has(.ar-badge) :is(.ar-spacer,small) {display:none}
+  .studio-articles.ss .ar-top:has(.ar-badge) h2 {font-size:16px;line-height:1.15}
+  .studio-articles.ss .ar-top .ar-badge {
+    grid-area: 2 / 2;
+    justify-self: start;
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .studio-articles.ss .ar-top:has(.ar-badge) > button {grid-row: 1 / 3; min-height: 40px}
+  .studio-articles.ss .ar-top:has(.ar-badge) > button:first-child {grid-column: 1}
+  .studio-articles.ss .ar-top .ar-save {grid-column: 3}
+  .studio-articles.ss .ar-top:has(.ar-badge) > button:last-child {grid-column: 4}
+}
+@media (max-width: 360px) {
+  .studio-articles.ss .ar-top :is(.ar-save,.ar-primary) svg {display:none}
+}
+@media (min-width:560px) and (max-height:520px) {
+  .studio-articles.ss header.ar-top {padding-block:6px}
+  .studio-articles.ss .wr-mobile {padding-block:0}
+}

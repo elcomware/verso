@@ -1,13 +1,17 @@
+import {applyCamera} from '../animation/engine'
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
-import { isPreset, progress } from '../../brandMotion'
-import { legacyMark } from '../../legacyMarks'
-import { drawCaptions } from '../../captions'
-import type { Page, Project } from '../../model'
-import { formatInfo } from '../../model'
-import { paint } from '../../render'
-import { compose, drawScene } from '../../scene'
-import { localNamespace } from '../../platform'
-import { defaults, frameCount, layersAt, validTiming, type Timing } from '../../timing'
+import { sequentialDecoder } from './decoder'
+import { isPreset, progress } from '../animation/brandMotion'
+import { legacyMark } from '../brand/legacyMarks'
+import { drawCaptions } from '../animation/captions'
+import type { Page, Project } from '../projects/model'
+import { formatInfo } from '../projects/model'
+import { fonts, paint } from '../rendering/render'
+import { imageCache } from '../rendering/imageCache'
+import { compose, drawScene } from '../rendering/scene'
+import { localNamespace } from '../../adapters/platform'
+import { defaults, frameCount, layersAt, validTiming, type Timing } from '../animation/timing'
 export { defaults, localVideo }
 export type Motion = Timing
 
@@ -15,10 +19,24 @@ export type Motion = Timing
 // and project, even when a portable copy retains the same logical asset.
 export const clipKey = (project: string, asset: string) =>
   localNamespace() + ':video:' + project + ':' + asset
+// Reuse full-resolution backing surfaces throughout a long export. Assigning
+// width and height on every frame can allocate multiple 8 MB surfaces per pass.
+function resetFrame(canvas: HTMLCanvasElement, width: number, height: number) {
+  const w=Math.round(width),h=Math.round(height)
+  if(canvas.width!==w || canvas.height!==h) {
+    canvas.width=w
+    canvas.height=h
+  } else {
+    const context=canvas.getContext('2d')!
+    if (typeof context.reset==='function') context.reset()
+    else canvas.width=w
+  }
+}
 export class MissingClip extends Error {}
 export function retrieve(proj: string, page: Page): Motion | undefined {
   if (page.timing) return page.timing
-  if (localNamespace().startsWith('social-studio.account.')) return undefined
+  const frameSettings = page.layers?.some(l=>l.motion) ? defaults : undefined
+  if (localNamespace() !== profileKeys.device) return frameSettings
   try {
     const raw = localStorage.getItem('studio:motion:v1:' + proj + ':' + page.id)
     if (raw) {
@@ -26,10 +44,11 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
       if (validTiming(settings, page.duration)) return settings
     }
   } catch {}
+  return frameSettings
 }
 export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('social-studio-local-clips', 1)
+    const req = indexedDB.open(profileKeys.clips, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
     req.onerror = () => reject(req.error)
     req.onsuccess = () => {
@@ -74,21 +93,14 @@ export function effectAt(m: Motion, time: number, d: number) {
 }
 
 // The same frame operation is used for scrubbing, playback and MP4 encoding.
-export function renderer() {
+export function renderer(sequential = false) {
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
-  const images = new Map<string, Promise<HTMLImageElement>>()
-  function load(src: string) {
-    if (!images.has(src)) {
-      const img = new Image()
-      img.src = src
-      images.set(
-        src,
-        img.decode().then(() => img),
-      )
-    }
-    return images.get(src)!
-  }
+  const originals = new WeakMap<HTMLVideoElement, File>()
+  type Decoder = Awaited<ReturnType<typeof sequentialDecoder>>
+  let active: { video: HTMLVideoElement; decoder?: Decoder } | undefined
+  const images = imageCache()
+  const { load } = images
   async function videoFrame(
     dst: HTMLCanvasElement,
     p: Project,
@@ -100,12 +112,19 @@ export function renderer() {
   ) {
     if (!m.source) throw new MissingClip('Select a video before choosing a cover.')
     const address = clipKey(p.id, m.source.asset)
+    if (!videos.has(address) && videos.size>=3) {
+      const oldest=videos.keys().next().value!
+      void videos.get(oldest)?.then(releaseVideo,()=>{})
+      videos.delete(oldest)
+    }
     if (!videos.has(address))
       videos.set(
         address,
-        saveClip(address).then((f) => {
+        saveClip(address).then(async (f) => {
           if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
-          return localVideo(f, p.locale)
+          const video = await localVideo(f, p.locale)
+          if (sequential) originals.set(video, f)
+          return video
         }),
       )
     const v = await videos.get(address)!
@@ -122,19 +141,38 @@ export function renderer() {
         // A released or undecodable proxy falls back to the original.
       }
     }
-    if (frame === v) await seekVideo(v, m.start + time * m.speed, p.locale)
     const [w, h] = formatInfo(p.format)
-    dst.width = w * factor
-    dst.height = h * factor
+    resetFrame(dst, w * factor, h * factor)
     const ctx = dst.getContext('2d')!,
       k = Math.max(dst.width / v.videoWidth, dst.height / v.videoHeight) * (m.crop?.zoom ?? 1)
-    ctx.drawImage(
-      frame,
+    const paintFrame = (source: HTMLVideoElement | VideoFrame) => ctx.drawImage(
+      source,
       (dst.width - v.videoWidth * k) * (m.crop?.x ?? 0.5),
       (dst.height - v.videoHeight * k) * (m.crop?.y ?? 0.5),
       v.videoWidth * k,
       v.videoHeight * k,
     )
+    const sourceTime = m.start + time * m.speed
+    // Only exports are monotone. Retain at most one full-resolution decoder,
+    // including during dissolves. Seeking remains available for every cut.
+    if (frame === v && sequential) {
+      if (active?.video !== v) {
+        active?.decoder?.close()
+        active = { video: v, decoder: await sequentialDecoder(originals.get(v)!, v) }
+      }
+      if (active.decoder) {
+        try {
+          const decoded = await active.decoder.at(sourceTime)
+          if (decoded) return paintFrame(decoded)
+        } catch {
+          // Some WebViews expose VideoFrame but cannot draw it to a canvas.
+        }
+        active.decoder.close()
+        active.decoder = undefined
+      }
+    }
+    if (frame === v) await seekVideo(v, sourceTime, p.locale)
+    paintFrame(frame)
   }
   async function poster(p: Project, g: Page, time: number, m: Motion) {
     // The canvas editor draws the live layers above this still. Never bake them in twice.
@@ -157,33 +195,55 @@ export function renderer() {
     m: Motion,
     factor: number,
     preview?: HTMLVideoElement,
+    stageScale = factor,
+    cpuPreview = false,
   ) {
     let overflow = false
     const title = isPreset(m.effect) && m.effect !== 'Still'
       ? { timing: m, time, duration: g.duration }
       : undefined
-    g = layersAt(g, time)
-    if (m.source) {
-      await videoFrame(raw, p, g, time, m, factor, preview)
+    g = layersAt(g, time, p)
+    const e = effectAt(m, time, g.duration)
+    // An opaque 3D export without a whole-frame transform can be composed in
+    // place. Keep the intermediate surface for filters, fades and zooms.
+    const direct = sequential && m.stage && e.scale===1 && e.opacity===1 && e.rise===0 &&
+      m.brightness===100 && m.contrast===100 && m.saturation===100
+    const target = direct ? dst : raw
+    if (m.source || m.stage) {
+      if(m.stage){
+        await fonts
+        const [width,height]=formatInfo(p.format)
+        resetFrame(target,width*factor,height*factor)
+        if (m.stage.setting==='illustrated') {
+          const {drawCast}=await import('./guide/drawCast')
+          drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+        } else {
+          const {renderStage}=await import('./stage3d')
+          renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+        }
+      }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
-          ctx = raw.getContext('2d')!
-        ctx.scale(raw.width / scene.w, raw.height / scene.h)
+          ctx = target.getContext('2d')!
+        ctx.save()
+        ctx.scale(target.width / scene.w, target.height / scene.h)
+        if(m.roll)ctx.translate(0,scene.h*(1-2*time/g.duration))
+        applyCamera(ctx,scene.items,scene.w,scene.h)
         const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
         await drawScene(ctx, scene, g, logo, load, '', title)
+        ctx.restore()
         overflow = scene.overflow
       }
-    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title)
-    dst.width = raw.width
-    dst.height = raw.height
+    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
+    if (direct) return overflow
+    resetFrame(dst,raw.width,raw.height)
     const c = dst.getContext('2d')!,
       w = dst.width,
       h = dst.height
-    const e = effectAt(m, time, g.duration)
     c.fillStyle = '#111'
     c.fillRect(0, 0, w, h)
-    c.filter =
-      'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
+    if (m.brightness!==100 || m.saturation!==100 || m.contrast!==100)
+      c.filter = 'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
     c.globalAlpha = e.opacity
     c.drawImage(raw, (w * (1 - e.scale)) / 2, h * ((1 - e.scale) / 2 + e.rise), w * e.scale, h * e.scale)
     return overflow
@@ -191,7 +251,7 @@ export function renderer() {
   // Cross-dissolve from the last frame of the preceding cut, without changing
   // scene lengths or the audio clock. Cache the outgoing still while scrubbing.
   const outgoing = document.createElement('canvas')
-  let cached: { page: Page; format: string; locale: string; factor: number } | undefined
+  let cached: { page: Page; format: string; locale: string; factor: number; stageScale: number; cpuPreview: boolean } | undefined
   async function draw(
     dst: HTMLCanvasElement,
     p: Project,
@@ -200,16 +260,21 @@ export function renderer() {
     m: Motion,
     factor = 1,
     preview?: HTMLVideoElement,
+    stageScale = factor,
+    cpuPreview = false,
   ) {
     const fps = m.fps ?? 30
     const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
-    const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.indexOf(g) - 1] : undefined
+    const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.findIndex(page=>page.id===g.id) - 1] : undefined
     if (prev && m.dissolve) {
       if (
         cached?.page !== prev ||
         cached.format !== p.format ||
         cached.locale !== p.locale ||
-        cached.factor !== factor
+        cached.factor !== factor || cached.cpuPreview !== cpuPreview ||
+        // A drop in playback detail does not invalidate a sharper frozen
+        // frame. Upgrades (including pause) still refresh a coarse stage.
+        cached.stageScale < stageScale
       ) {
         try {
           const prior = retrieve(p.id, prev) || defaults
@@ -221,16 +286,18 @@ export function renderer() {
             (frameCount(prev.duration, rate) - 1) / rate,
             prior,
             factor,
+            undefined,
+            stageScale, cpuPreview,
           )
         } catch (error) {
           if (error instanceof MissingClip)
             throw Error('Relink the preceding video to preview the dissolve.')
           throw error
         }
-        cached = { page: prev, format: p.format, locale: p.locale, factor }
+        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor, stageScale, cpuPreview }
       }
     }
-    const overflow = await drawCut(dst, p, g, frame, m, factor, preview)
+    const overflow = await drawCut(dst, p, g, frame, m, factor, preview, stageScale, cpuPreview)
     if (prev && m.dissolve) {
       const ctx = dst.getContext('2d')!
       ctx.filter = 'none'
@@ -240,7 +307,7 @@ export function renderer() {
     const track = p.locale === 'fr' ? p.captionsFr : p.captions
     if (track?.burn) {
       const start =
-        p.pages.slice(0, p.pages.indexOf(g)).reduce((t, page) => t + Math.round(page.duration * 10), 0) /
+        p.pages.slice(0, p.pages.findIndex(page=>page.id===g.id)).reduce((t, page) => t + Math.round(page.duration * 10), 0) /
         10
       drawCaptions(dst, track, start + frame)
     }
@@ -250,9 +317,13 @@ export function renderer() {
     draw,
     poster,
     dispose() {
+      active?.decoder?.close()
+      active = undefined
       videos.forEach((v) => void v.then(releaseVideo, () => {}))
       videos.clear()
       images.clear()
+      cached = undefined
+      raw.width = outgoing.width = 0
     },
   }
 }

@@ -1,0 +1,228 @@
+.pe-root .ss-pages {flex:none;min-width:0;border-bottom:1px solid var(--el);padding:0 7px}
+.pe-root .ss-outline-bar,.pe-root .ss-search {display:flex;align-items:center;gap:4px;min-width:0}
+.pe-root .ss-outline-bar small,.pe-root .ss-pages small {color:var(--em);font:500 11px/1.3 Inter;white-space:nowrap;margin:0}
+.pe-root .ss-outline-bar svg,.pe-root .ss-search svg {width:15px;height:15px;flex:none}
+.pe-root.pe-root .ss-search {color:var(--em);border:1px solid var(--el);border-radius:7px;padding:0 6px;background:var(--ef);margin:3px 0 6px}
+.pe-root.pe-root .pe-work .ss-search :is(input,select) {width:0;min-width:0;flex:auto;box-sizing:border-box;border:none;padding:0 3px;height:30px;background:transparent;font:12px Inter;color:var(--ei)}
+.pe-root.pe-root .pe-work .ss-search select {width:auto;max-width:78px;flex:none;background:var(--ef);border-left:1px solid var(--el);border-radius:0}
+.pe-root.pe-root .pe-work .ss-page-list {display:block;padding:0;overflow:auto;max-height:150px;min-height:0}
+.pe-root.pe-root .pe-work .ss-page-list button {display:flex;width:100%;align-items:center;gap:8px;background:none;height:34px;padding:4px 6px;font:500 12px Inter;text-align:left;min-width:0;color:var(--ei)}
+.pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:none}
+.pe-root.pe-root .ss-page-list button:hover {background:var(--ea)}
+.pe-root.pe-root .pe-work .ss-page-list button > span {display:block;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;color:inherit;font:inherit}
+.pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:7px;margin:0 -3px;z-index:3}
+.pe-root .ss-grip:after {content:"";position:absolute;inset:46% 2px;background:var(--em);opacity:.45;border-radius:3px}
+.pe-root .ss-grip-pages {cursor:row-resize;width:100%;height:10px;margin:0}
+.pe-root .ss-grip-pages:after {inset:3px calc(50% - 18px)}
+.pe-root .ss-grip-pages:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+.pe-root .pe-work .ss-pages[data-split=true] {
+  display:flex;flex-direction:column;flex:0 1 auto;min-height:calc(var(--sv-outline-height) + 10px);border-bottom:0
+}
+.pe-root .pe-work .ss-pages[data-split=true]>.ss-grip-pages {
+  background:linear-gradient(var(--el),var(--el)) center / 100% 1px no-repeat
+}
+.pe-root.sv-workspace .pe-work .ss-pages[data-split=true][data-fill=false] .ss-page-list {
+  height:var(--ss-list-size,auto);min-height:var(--sv-outline-row);max-height:var(--ss-list-size,150px)
+}
+.pe-root.sv-workspace.pm-root .pe-work .ss-pages[data-split=true] .ss-page-list {min-height:44px}
+.pe-root .ss-grip:is(:hover,:focus-visible,:active):after {background:var(--ei);opacity:1}
+@media(min-width:1101px){
+  .pe-root.pe-root .pe-work > :is(.pe-layers,.pm-bin) {width:var(--ss-panel-outline,270px)}
+  .pe-root.pe-root .pe-work > :is(.pe-inspect,.pm-options) {width:var(--ss-panel-inspector,310px)}
+}
+.pe-root.pe-root .pe-tree {min-height:116px}
+.pe-root.pm-root .pe-work .pm-bin:has(.ss-pages) {padding:10px 10px 12px;gap:6px}
+.pe-root.pm-root .pm-bin .ss-pages {padding:0}
+.pe-root.pm-root .pe-work .pm-options > .pe-inspect {width:100%;overflow:visible;min-height:auto;border:none}
+.pe-root.pm-root .pm-options > .pe-inspect > * {flex:none}
+.pe-root.pm-root .pm-bin .ss-structure {flex:1 0 126px;min-width:0;display:flex;flex-direction:column;min-height:126px}
+.pe-root.pm-root .pm-bin .ss-structure[data-expanded=false] {flex:none;min-height:0}
+.pe-root.pm-root .pm-bin .ss-structure .pe-tree {min-height:86px;padding:0;flex:1 1 0}
+.pe-root.pm-root .ss-pages small {color:inherit}
+.pe-root.pm-root .pm-bin .ss-pages button {border:0}
+.pe-root.pm-full .ss-grip,.pe-root.pe-focus .ss-grip {display:none}
+@media(max-width:1100px){.pe-root .ss-grip:not(.ss-grip-pages){display:none}}
+.pe-root .ss-settings {padding:8px 10px 4px;border-bottom:1px solid var(--el)}
+.pe-root .ss-settings .ss-tabs {display:flex;gap:2px;flex-wrap:wrap;margin-bottom:6px}
+.pe-root.pe-root .ss-settings .ss-tabs button,.pe-root.pe-root .ss-settings .ss-search button {font:550 11px Inter;padding:5px 4px;min-height:29px;flex:1}
+.pe-root.pe-root .ss-settings .ss-search button {flex:none}
+.pe-root.pe-root .ss-settings button[aria-pressed=true] {color:var(--ep);background:var(--ei)}
+.pe-root .ss-overrides {padding:10px 4px;font-size:12px}
+.pe-root .ss-overrides > div {display:flex;align-items:center;gap:8px;margin-top:6px}
+.pe-root .ss-overrides output {margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe-root .ss-inspector-body:has(.pe-section) .ss-no-settings {display:none}
+.pe-root .ss-no-settings {display:block;padding:12px}
+.pe-root .ss-inspector-body .pe-section {min-height:auto}
+.pe-root.pm-root .pm-assets.ss-page-list button {flex-flow:row}
+.pe-root.pm-root .pm-assets.ss-page-list button small {position:static;background:none;color:inherit;padding:0}
+
+/* The outline is a single list. Media cards use a separate aspect ratio,
+   outline and inset that would squeeze the image and crowd the row number. */
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets button {
+  display:grid;grid-template-columns:2.4ch 38px minmax(0,1fr) auto;gap:9px;
+  align-items:center;height:44px;padding:4px 8px;border-radius:6px;text-align:left;
+}
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets button:only-child:not([aria-pressed]) {display:flex}
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets button:focus-visible {outline-offset:-2px}
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--ei) 9%,var(--ep));box-shadow:none;
+}
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets button > div.ss-scene-thumb {
+  position:relative;display:grid;place-items:center;width:38px;height:34px;
+  padding:0;margin:0;border-radius:4px;aspect-ratio:auto;overflow:hidden;
+  outline:none;background:color-mix(in srgb,var(--ei) 6%,var(--ep));
+}
+.pe-root.pm-root .ss-scene-thumb canvas {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pe-root.pm-root .pm-bin .ss-page-list.pm-assets small {font-variant-numeric:tabular-nums}
+
+/* The two halves of the navigator share their title and row metrics.
+   Scene thumbnails retain their taller media rows. */
+.sv-workspace {
+  --sv-outline-title:650 13px/1.3 Inter,system-ui,sans-serif;
+  --sv-outline-height:38px;
+  --sv-outline-row:30px
+}
+.pe-root.sv-workspace .pe-work :is(.sv-outline,.pe-layers)>.ss-pages {padding-top:0}
+.pe-root.sv-workspace .pe-work .ss-outline-bar,
+.pe-root.sv-workspace .pe-work .pe-layers>.pe-heading,
+.pe-root.sv-workspace .pe-work .sv-outline>h3 {
+  display:flex;align-items:center;box-sizing:border-box;min-height:var(--sv-outline-height);
+  height:var(--sv-outline-height);font:var(--sv-outline-title);letter-spacing:normal
+}
+.pe-root.sv-workspace .pe-work .ss-outline-bar button[aria-expanded] {
+  font:var(--sv-outline-title);padding-inline:2px;gap:4px
+}
+.pe-root.sv-workspace .pe-work .pe-layers>.pe-heading,
+.pe-root.sv-workspace .pe-work .sv-outline>h3 {padding:0 8px 0 12px}
+.pe-root.sv-workspace .pe-work .pe-layers>.pe-heading button.pe-btn {
+  width:30px;height:30px;min-height:30px;justify-content:center
+}
+.pe-root.sv-workspace .pe-work .pe-layers>.pe-heading svg {width:15px;height:15px}
+.pe-root.sv-workspace .pe-work .ss-page-list:not(.pm-assets)>button {
+  min-height:var(--sv-outline-row);height:var(--sv-outline-row)
+}
+.pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer.chosen {background:var(--sv-soft);color:var(--sv-accent)}
+@media(max-width:1100px) {
+  .sv-workspace {--sv-outline-height:42px;--sv-outline-row:44px}
+  .pe-root.sv-workspace .pe-work .pe-layers>.pe-heading button.pe-btn {width:38px;height:38px}
+}
+.pe-root.sv-workspace .pe-work .pe-layers>.pe-cover {
+  box-sizing:border-box;min-height:var(--sv-outline-height);padding:4px 12px;
+  font:var(--sv-outline-title)
+}
+@media(min-width:1101px) {
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer {
+    box-sizing:border-box;height:var(--sv-outline-row);min-height:var(--sv-outline-row);
+    font:500 12px/1.35 Inter,system-ui,sans-serif;padding-block:0
+  }
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer button.pe-btn {
+    width:28px;height:28px;min-height:28px
+  }
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer.chosen>button:first-child {background:none}
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer.chosen,
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-group>summary {font-weight:650}
+  .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-group>summary {font-size:12px;min-height:var(--sv-outline-row)}
+}
+
+/* Matching toolbars share a flexible slot for the heading or search. */
+.pe-root .pe-work :is(.ss-pages,.ss-layers-bar,.ss-outline-foot) {container-type:inline-size}
+.pe-root .pe-work .ss-outline-bar {--slot:28px;gap:0;flex:none;min-width:0;white-space:nowrap}
+.pe-root .pe-work .pe-layers .ss-layers-bar {padding-inline:7px;border-bottom:1px solid var(--el)}
+.pe-root .ss-outline-bar .pe-commands {display:flex;align-items:center;flex:none}
+.pe-root .pe-work .ss-outline-bar :is(button,.ss-page-kind) {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:var(--slot);height:30px;min-height:0;min-width:0;padding:0;flex:none;
+  border-radius:5px;color:var(--ei)
+}
+.pe-root.sv-workspace .pe-work .ss-outline-bar button.ss-outline-title {
+  flex:1 1 auto;width:auto;justify-content:flex-start;overflow:hidden
+}
+.pe-root .pe-work .ss-outline-bar .ss-outline-title small {
+  display:inline-flex;align-items:center;justify-content:center;line-height:1;font-weight:600;
+  min-width:17px;height:17px;padding:0 3px;border-radius:5px;
+  background:color-mix(in srgb,var(--ei) 6%,transparent);font-variant-numeric:tabular-nums
+}
+.pe-root.sv-workspace .pe-work .ss-outline-bar[data-searching=true] button.ss-outline-title {
+  width:24px;flex:none;justify-content:center
+}
+.pe-root .pe-work .ss-outline-bar :is(button:enabled:hover,.ss-page-kind:hover,[data-filtered=true],[data-active=true]) {
+  background:var(--sv-soft);color:var(--sv-accent)
+}
+.pe-root .pe-work .ss-outline-bar .ss-page-kind {position:relative}
+.pe-root .pe-work .ss-outline-bar .ss-page-kind select {
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer
+}
+.pe-root .pe-work .ss-outline-bar .ss-page-find {
+  display:flex;align-items:center;min-width:0;flex:1;box-sizing:border-box;
+  height:30px;background:var(--sv-field,var(--ef));border-radius:5px;
+  box-shadow:inset 0 0 0 1px var(--el)
+}
+.pe-root .pe-work .ss-outline-bar :is(.ss-page-kind,.ss-page-find):focus-within {
+  box-shadow:inset 0 0 0 1.5px var(--sv-accent)
+}
+.pe-root.sv-workspace .pe-work .ss-outline-bar .ss-page-find input[type=search] {
+  box-sizing:border-box;min-width:0;width:0;height:100%;min-height:0;flex:1;
+  border:none;box-shadow:none;background:transparent;padding:0 1px 0 7px;
+  outline:none;color:var(--ei);font:12px/1.3 Inter,sans-serif
+}
+.ss-page-find input::-webkit-search-cancel-button {display:none}
+.pe-root .pe-work .ss-outline-bar .ss-page-find button {width:25px;min-width:0}
+.ss-outline-hint[data-above=true] {transform:translate(-50%,-100%)}
+.ss-outline-hint {
+  position:fixed;transform:translateX(-50%);pointer-events:none;
+  z-index:5000;max-width:min(200px,90vw);padding:6px 9px;border-radius:5px;
+  color:#fff;background:#142d2b;border:1px solid #ffffff28;font:500 12px/1.35 Inter,sans-serif;
+  box-shadow:0 2px 8px #061b1926;text-align:center;overflow-wrap:anywhere;line-clamp:2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.pe-root .pe-work .ss-pages[data-fill=true] {
+  flex:1 1 0;min-height:0;display:flex;flex-direction:column
+}
+.pe-root .pe-work .ss-pages[data-fill=true] .ss-page-list {flex:1;max-height:none}
+.pe-root.sv-workspace.sv-visual .pe-work .pe-layers>.pe-tree {
+  flex:1 1 0;overflow:auto;max-height:none;min-height:58px;padding:4px 7px
+}
+.pe-root .pe-work .ss-outline-foot {
+  display:flex;align-items:center;flex:none;gap:7px;padding:5px 9px;
+  border-top:1px solid var(--el);min-height:44px;margin-top:auto
+}
+.pe-root .pe-work .ss-outline-foot .ss-brand-link {
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;padding-inline:2px;
+  font:600 12px Inter;flex:1;min-width:0
+}
+.pe-root .ss-brand-link :is(svg,img) {width:17px;height:17px;object-fit:contain;flex:none;color:var(--sv-accent)}
+.pe-root .ss-brand-link span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-root .ss-brand-dots {display:flex;align-items:center;gap:0}
+.pe-root .pe-work .ss-brand-dots button {
+  width:24px;height:28px;padding:0;border:2px solid transparent;
+  background-clip:padding-box!important;border-radius:7px;position:relative
+}
+.pe-root .ss-brand-dots button::before {
+  content:"";position:absolute;inset:0;border-radius:5px;box-shadow:inset 0 0 0 1px #85858555
+}
+.pe-root .ss-brand-dots button:hover:enabled::before {outline:1px solid var(--ei);outline-offset:1px}
+.pe-root .pe-work .ss-outline-foot .pe-lang {
+  position:relative;border-inline-start:1px solid var(--el);padding:5px 0 5px 7px;
+  display:flex;align-items:center;gap:2px;font:600 12px Inter
+}
+.pe-root .ss-outline-foot .pe-lang svg {width:14px;height:14px}
+.pe-root .ss-outline-foot .pe-lang select {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer
+}
+.pe-root .ss-outline-foot .pe-lang:focus-within {outline:2px solid var(--sv-accent);outline-offset:2px}
+@media(max-width:1100px) {
+  .pe-root .pe-work .ss-outline-bar {--slot:35px}
+  .pe-root .pe-work .ss-outline-bar :is(button,.ss-page-kind,.ss-page-find) {height:36px}
+  .pe-root .pe-work .ss-outline-bar svg {width:17px;height:17px}
+  .pe-root .pe-work .ss-brand-dots button {height:33px;width:29px}
+  .pe-root[data-layout=split] .pe-work .pe-layers .ss-pages[data-fill=true] .ss-page-list {max-height:none}
+}
+@container (max-width:245px) {
+  .pe-root .pe-work .ss-outline-bar :is(button:not(.ss-outline-title),.ss-page-kind) {width:25px}
+  .pe-root.sv-workspace .pe-work .ss-outline-bar button.ss-outline-title {gap:3px;padding-inline:0}
+  .pe-root .pe-work .ss-outline-foot .ss-brand-link {justify-content:center}
+  .pe-root .pe-work .ss-outline-foot .ss-brand-link span {display:none}
+  .pe-root .pe-work .ss-outline-foot .ss-brand-dots button {width:24px}
+}
+@container (max-width:212px) {
+  .pe-root .pe-work .ss-outline-bar .ss-outline-title small {display:none}
+}

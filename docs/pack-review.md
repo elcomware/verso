@@ -1,8 +1,22 @@
-# Industry pack review · 27 December 2026
+# Industry pack review
 
-On 26 December, in a private Chromium workspace, `pack-proofs` generated every catalogue item using the store's actual project builder. The suite imported the resulting JSON and checked 78 designs containing 124 pages. The first pass flagged 45 instances of low sampled text contrast, principally white type on photographs. An editable layer now darkens the masthead and caption areas while leaving more light on the subject. The shorter infographic banner has its own shading. The rerun found no warnings. This check samples text on the rendered background at 28% scale. It does not certify accessibility, licensing or visual quality.
+Build the editor and [loopback server](native.md#local-browser-acceptance). Use `bash packaging/checks/acceptance.sh pack-proofs campaigns` with a fresh results directory. Check each collection in English and French. Inspect both themes, all format ratios and exports on actual devices. Verify that text, chart labels, artwork and imported media remain editable. Changing a bar label alone does not resize a bar.
 
-The sheet covers carousel, infographic, square post, artwork, photo background and pattern background. The last two columns below distinguish the underlying photograph pool from original illustrations. The generated dashboard has no stock photograph. The script also checks that no two pattern projects have the same ordered shape geometry when colours and labels are removed.
+Consult [asset rights](asset-review.md) before distributing source media. Keep the [private brand kit](private-resources.md) separate. A right to publish flattened work does not automatically permit redistribution of its source files. Track licences, attribution, allowed uses and release decisions independently for every pack.
+
+## Industry resources
+
+Open **New content → Templates → Industries** or **Pack store → Resources**. Both use the same resource picker. Search the collection names and subjects in either language. **Included in my plan** filters the current pack entitlements. Check that locked packs allow a preview and block copying. A plan or workspace may restrict particular tools and page counts within a pack.
+
+The picker prepares a photo post, an infographic, a photo carousel, a square campaign, a diagram, artwork, a patterned background, a video storyboard, an article or a book. Inspect each page before opening a copy. The video uses the editor timeline. An article can include either of the two photographs as its featured image or start with text alone. The book preview uses the same cover data as the editor. Review the front, back and spread.
+
+**Design → Backgrounds → Pack motifs** applies artwork from the same collection to an existing page. Shapes form a group under the foreground. They count toward the 64-layer limit. Changing the palette retains hand-edited colours. **Design → Insert → Elements** includes the 150 drawings from the Toolkit. A saved layer references a permanent catalogue number. Keep these numbers stable and append new IDs. Older builds that predate the element layer cannot open projects containing one.
+
+The source for both catalogues is the private review archive `Verso-Industry-Library-01.zip` (SHA-256 `30d95af207915ce27efc8d7e3acc2e33d42b0ce1af502c56c63bfab310d4d540`). The geometry and the palettes are stored in the app. The 30 matching photographs already present in the source are reused. Keep the archive out of the application bundle.
+
+Run `bash packaging/checks/acceptance.sh industry-library elements sector-resources` with a disposable profile to verify the preview and editor handoffs. Consult [plan configuration](plan-configuration.md) before changing access. The two generated photographs per collection are fictional illustrations of different settings. They do not document real clients or events. Review all imagery and replace illustrative claims before external use.
+
+## Built-in collection references
 
 | Pack | Pages | Media references | Editable artwork |
 | --- | ---: | --- | --- |
@@ -22,27 +36,6 @@ The sheet covers carousel, infographic, square post, artwork, photo background a
 | Sunday fellowship | 9 | Architecture, mountains, courtyard | Arched windows and cross |
 | Business briefing | 9 | Furniture, architecture, dining | Column chart and markers |
 
-## Current collection checks
+## Release checks
 
-On 27 December, the 15 collections passed checks for 90 editable designs and 142 pages. The proof suite decoded 284 English and French page PNGs and sampled 360 video frames with no layout or sampled contrast warnings. The campaign suite produced another 720 PNGs for four sizes in both languages and tones. The lowest sampled campaign contrast ratio was 5.87. Loading a French campaign kept the French plan controls and video editor project language. The free sample still opened independently.
-
-The Education, NGO, Christian and Business filters work alongside the full industry list. Sunday fellowship and Business briefing share existing plan and annual pack rules with Summit series and Product pulse respectively. Their assets are editable examples in the built-in catalogue. The separate [media package catalogue](pack-download-implementation.md) uses signed per-release metadata, size checks and user-selected downloads.
-
-## Original 26 December export review
-
-Run `bash packaging/acceptance.sh artwork photo-proofs layouts pack-proofs guided pack-store` after building the editor and local host. The contact sheets stay in the private test results directory. Do not ship them with the application.
-
-- **Backgrounds.** The artwork suite compares 576 previews and exports. Its 192 full-size PNGs cover six families, Soft and Detailed compositions, light and dark, four ratios and English and French. The remaining 384 are reduced previews of Studio and textured options. The lowest sampled contrast ratio across this set was 10.61. Review the first eight columns of each untextured sheet for the original 24 options. Each group reads light EN, light FR, dark EN, dark FR.
-- **Photographs.** The phone simulation used Chromium at 360 × 800 CSS pixels. Eight briefs in seven sizes and two languages produced 112 decoded full-resolution PNGs. The first six briefs cover the baseline 84. The first run found Forest trail body text at 4.10 in English Pin and 4.19 in French Story. Darkening the editable overlay brought the lowest sample across all 112 images to 4.97. Larger labels and supporting text improve cover, link and landscape previews. The 196 original layout combinations also passed.
-- **Order and motion.** Both six-page portrait ZIPs matched the corresponding PNG files byte for byte in the expected order, including checks on page IDs, captions and alternative text. Each silent six-second MP4 used one second per brief. FFmpeg decoded the first frame of each cut for comparison with its still at 360 × 450. All 12 had a mean absolute channel difference below 3.15 on a 0–255 scale. The midpoint sheets show the normal photo zoom. The shortened cuts are for testing. Choose reading times before publishing.
-- **Catalogue.** The 13 industry packs now carry separate editable English and French sample titles, invitations, captions, alternative text and step instructions. The product dashboard uses bilingual labels in its shared illustration. Changing a guided brief keeps the creator's own text in both initial copies. Pick the language in the editor to adapt each copy independently. Existing saved designs remain unchanged. Portraits used in the sample infographics have a separate picture area to avoid cropping faces under the heading.
-
-The updated pack check decoded 248 full-size PNGs for the 124 catalogue pages in English and French, including the text-free backgrounds. It found no text collisions or sampled contrast warnings. For the 13 additional campaign series it rendered 312 portrait frames at 360 × 450 using the motion renderer. Both language versions were checked at the start, after half a second, at the midpoint and at the end of each cut. All 52 dissolves started on the preceding final frame. These sampled frames do not establish that every 14-second MP4 plays correctly.
-
-The same provisional 621 × 621 images are used at larger export sizes. Verify the originals, subject permissions, reproduction rights and effective resolution before distribution. The English and French carousel and video checks ran in a browser. Review stills and motion on physical phones and compare the background exports on native targets.
-
-## Release gates
-
-- The eight JPEGs under `frontend/src/photographs` recur across fourteen collections. Verify provenance, redistribution, commercial end use and any necessary subject releases before sale. The existing photographs are internal examples. Replace repeated hero photographs with subject-specific cleared imagery. Do not infer a right to redistribute a photo from a right to publish a flattened design.
-- All fifteen additional series use original copy and geometry, with separate light and dark versions and English and French content. Their 720 PNGs are checked in `campaigns`. They do not rely on the photographs above. The chart is a set of editable bars and labels. Changing a number does not resize a bar. Final terms and update commitments remain open.
-- The ten further campaigns cover a hotel itinerary, timber finishes, seasonal menu, fragrance notes, pottery stages, peer observations, floor areas, conference agenda, walking route and architecture review. Each has an editable cover, diagram, invitation and a timed variant. Native export, physical-device legibility and independent creative review are pending.
+Verify the eight JPEGs under `frontend/src/features/media/photographs` for provenance, redistribution, commercial use and any necessary subject releases. Treat them as internal examples pending approval. Replace repeated hero photos with cleared, subject-specific material before sale. Review native exports, physical-device legibility, commercial terms and update commitments independently.

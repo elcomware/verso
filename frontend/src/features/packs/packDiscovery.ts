@@ -1,5 +1,5 @@
 import { packFrench } from './packFrench'
-import type { Collection, PackAsset } from '../../pro/guidedProjects'
+import type { Collection, PackAsset } from '../catalog/guidedProjects'
 
 export type PackView = PackAsset | 'Campaign series' | 'Video'
 export const categories = [
@@ -13,7 +13,7 @@ export const categories = [
 // Each row contains the displayed English and French tags and any search synonyms.
 const tags: Record<string, [string, string, string]> = {
   'Hotel essentials': ['Hotel · Weekend', 'Hôtel · Week-end', 'stay resort vacances séjour'],
-  'Studio collection': ['Retail · Interiors', 'Boutique · Intérieur', 'furniture shop commerce mobilier'],
+  'Studio collection': ['Retail · Interiors', 'Boutique · Intérieur', 'furniture shop commerce mobilier ecommerce e-commerce boutique livraison'],
   'Campus life': ['School · Admissions', 'École · Inscriptions', 'university université collège campus études'],
   'Field to table': ['Dining · Menu', 'Cuisine · Menu', 'food restaurant hospitality repas'],
   'The ritual': ['Beauty · Skincare', 'Beauté · Soins', 'wellness bien-être cosmétique'],
@@ -25,8 +25,8 @@ const tags: Record<string, [string, string, string]> = {
   'Trail journal': ['Hiking · Tourism', 'Randonnée · Tourisme', 'travel walking sentier marche voyage'],
   'Design practice': ['Architecture · Design', 'Architecture · Design', 'interior architecte chantier'],
   'Product pulse': ['Software · Analytics', 'Logiciel · Analyse', 'saas dashboard tableau de bord technologie'],
-  'Sunday fellowship': ['Church · Worship', 'Église · Culte', 'christian faith ministry prayer chapel chrétien foi prière paroisse'],
-  'Business briefing': ['Team · Strategy', 'Équipe · Stratégie', 'company business entreprise réunion planning meeting'],
+  'Sunday fellowship': ['Church · Worship', 'Église · Culte', 'christian christianity christianisme faith ministry prayer chapel chrétien foi prière paroisse'],
+  'Business briefing': ['Team · Strategy', 'Équipe · Stratégie', 'company business startup entrepreneurship entrepreneur entrepreneuriat entreprise réunion planning meeting'],
 }
 
 const labels: Record<PackView, string> = {

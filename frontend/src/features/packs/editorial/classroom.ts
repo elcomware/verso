@@ -1,0 +1,117 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#173751","#F6F0DE","#F4A84A","#7DB8B9"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["box", 3, 8, 41, 56, 20],
+      ["box", 3, 15, 60, 8, 6],
+      ["rule", 0, 16, 47, 36, 2],
+      ["rule", 0, 16, 53, 28, 2],
+      ["box", 1, 37, 63, 55, 18],
+      ["box", 1, 78, 79, 8, 7],
+      ["rule", 0, 44, 68, 35, 2],
+      ["rule", 0, 44, 74, 24, 2],
+      ["ellipse", 2, 71, 43, 18, 13],
+    ],
+  },
+  en: {
+    story: [
+      "The question after the answer",
+      "A colleague listening at the back of the room noticed the same five words after every correct response.",
+      "“Good. Who has another one?” The teacher kept the lesson moving. Six pupils offered different ways to make twelve. At the end, the observer could list every answer but could not explain why any pupil had chosen it.",
+      "Changing a single turn",
+      "The next morning the teacher wrote one answer on the board and asked the class to predict how its author had arrived there. Two pupils drew different pictures. A third used counters to show why both pictures worked.",
+      "What could someone else see in your answer?",
+      "The observer brought back a page of drawings. At the next planning meeting the pair chose one drawing to revisit. This time they wanted to hear what the class would change to make thirteen.",
+    ],
+    guide: [
+      "Listening in class",
+      "A field guide for peer observation",
+      "Two colleagues can learn a great deal from five minutes of classroom talk. Agree on a question, trace a few exchanges and design a small change together.",
+      "An observation can quickly become a long list of things the visitor would have done differently. Before the lesson, give the teacher a pencil and a blank card. Invite them to write one question they would like the visit to answer. Let that question decide what gets recorded.",
+      "Write down what you could hear before deciding what it meant.",
+    ],
+    lessons: [
+      [
+        "The focus",
+        "“Are pupils engaged?” is hard to answer from one seat. “What do pupils say to one another after I give the task?” gives the observer a moment to watch and words to listen for.",
+        "Choose a short interval",
+        "Agree on a start signal and a stopping point. Try the first five minutes of pair work. Decide where the observer can sit and what will stay outside the notes. Omit names.",
+        "Could a second observer recognise the same moment?",
+      ],
+      [
+        "The record",
+        "A phrase like “the group was confused” combines an observation and a guess. Recover the words or actions that led to that impression.",
+        "Separate two columns",
+        "On the left, record a short exchange in the order it happened. On the right, write a question for later. For “Which page are we on?” the question might be “Where was the page number displayed?”",
+        "Which words did you actually hear?",
+      ],
+      [
+        "The conversation",
+        "A teacher may recognise a detail that the visitor has missed. Start the conversation with a brief extract from the notes and allow time for the teacher to interpret it.",
+        "Design a second look",
+        "Invite the teacher to choose one change. Agree what pupils might say or do if it helps. Schedule a second visit during the same kind of task and compare two short extracts.",
+        "What would count as a useful difference?",
+      ],
+    ],
+    card: [
+      "Peer review card",
+      "Use this card together. Keep it with the teaching plan and agree when to dispose of the raw notes.",
+      "Which question belongs to the teacher?",
+      "Which exchange illustrates it?",
+      "What will we listen for next time?",
+      "End by naming something you still cannot tell from the evidence. That sentence may become the question for your next visit.",
+    ],
+  },
+  fr: {
+    story: [
+      "La question après la réponse",
+      "Au fond de la classe, une collègue remarque la même relance après chaque bonne réponse.",
+      "« Bien. Qui en a une autre ? » La leçon avance. Six élèves proposent différentes façons d’obtenir douze. À la fin, l’observatrice peut citer toutes les réponses, mais elle ignore pourquoi chaque élève a choisi la sienne.",
+      "Une seule relance change",
+      "Le lendemain, l’enseignant écrit une réponse au tableau. Comment son auteur l’a-t-il trouvée ? Deux élèves font des dessins différents. Une troisième montre avec des jetons pourquoi les deux dessins fonctionnent.",
+      "Que peut voir un camarade dans ta réponse ?",
+      "L’observatrice rapporte une page de dessins. À la réunion suivante, les deux collègues en choisissent un à reprendre. Cette fois, ils veulent entendre ce que la classe changerait pour obtenir treize.",
+    ],
+    guide: [
+      "Écouter en classe",
+      "Petit guide de l’observation entre pairs",
+      "Cinq minutes de dialogue en classe peuvent nourrir le travail de deux collègues. Choisissez une question, relevez quelques échanges et préparez ensemble un petit changement.",
+      "Une observation peut vite devenir la liste de ce que le visiteur aurait fait autrement. Avant la séance, tendez une fiche et un crayon à votre collègue. Invitez-le à écrire une question à laquelle la visite pourrait répondre. Cette question guidera vos notes.",
+      "Notez ce que vous entendez avant de chercher à l’expliquer.",
+    ],
+    lessons: [
+      [
+        "La cible",
+        "Difficile de savoir depuis une seule place si toute la classe participe. « Que se disent les élèves après la consigne ? » donne à l’observateur un moment précis et des paroles à relever.",
+        "Choisissez un court intervalle",
+        "Convenez d’un signal de départ et d’un moment pour arrêter. Essayez les cinq premières minutes du travail à deux. Choisissez où vous asseoir et ce qui restera hors des notes. Omettez les noms.",
+        "Un autre observateur reconnaîtrait-il le même moment ?",
+      ],
+      [
+        "Les traces",
+        "Écrire « le groupe était perdu » mêle un constat et une hypothèse. Retrouvez les paroles ou les gestes à l’origine de cette impression.",
+        "Tracez deux colonnes",
+        "À gauche, relevez un bref échange dans l’ordre. À droite, notez une question à reprendre. Pour « On est à quelle page ? », on pourrait écrire « Où le numéro de page était-il affiché ? ».",
+        "Quels mots avez-vous vraiment entendus ?",
+      ],
+      [
+        "Le dialogue",
+        "L’enseignant peut reconnaître un détail qui a échappé au visiteur. Commencez par lire un extrait des notes et laissez à votre collègue le temps de l’interpréter.",
+        "Préparez un second regard",
+        "Invitez l’enseignant à choisir un changement. Que pourraient dire ou faire les élèves si cela les aide ? Prévoyez une deuxième visite lors d’une tâche semblable et comparez deux extraits.",
+        "Quelle différence serait utile ?",
+      ],
+    ],
+    card: [
+      "Fiche de concertation",
+      "Remplissez cette fiche ensemble. Gardez-la avec la préparation du cours et convenez du moment où détruire les notes brutes.",
+      "Quelle est la question de l’enseignant ?",
+      "Quel échange l’illustre ?",
+      "Qu’écouterons-nous la prochaine fois ?",
+      "Terminez en nommant un point que les observations ne permettent pas encore de trancher. Il pourra guider la visite suivante.",
+    ],
+  },
+} satisfies Volume

@@ -1,7 +1,7 @@
 version: '3'
-# Run packaging/native.sh prepare before invoking the generated Wails tasks.
+# Run packaging/build/native.sh prepare before invoking the generated Wails tasks.
 vars:
-  APP_NAME: social-studio
+  APP_NAME: verso
   APP_ID: com.elcomware.socialstudio
   BUNDLE_ID: com.elcomware.socialstudio
   BIN_DIR: bin

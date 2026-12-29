@@ -43,26 +43,57 @@
 .pm-root .pm-screen {
   margin: 18px 0;
 }
+.pm-root .pm-screen > div { container-type: size; }
+.pm-root .pm-start-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ei);
+  font-size: 13px;
+}
+.pm-root .pm-start-scene b {
+  text-align: center;
+  font-size: 15px;
+  padding: 6px 12px 10px;
+  color: #203930;
+}
+.pe-root.pm-root .pm-start-scene button {
+  display: flex;
+  gap: 9px;
+  padding: 9px 12px;
+  align-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--el);
+  background: var(--ep);
+  color: var(--ei);
+  font: 500 12px Inter, sans-serif;
+}
+.pe-root.pm-root .pm-start-scene button svg {width: 16px; height: 16px}
+.pe-root.pm-root .pm-start-scene button:is(:hover,:focus-visible) {
+  border-color: var(--sv-accent, #108779);
+  background: color-mix(in srgb, var(--sv-accent,#108779) 10%,var(--ep));
+}
+@container (max-height: 202px) {
+  .pm-root .pm-start-scene b {display: none}
+}
+@container (max-width: 202px) {
+  .pe-root.pm-root .pm-start-scene button {
+    max-width: 168px;
+    padding-inline: 7px;
+    gap: 5px;
+    white-space: normal;
+  }
+}
+@container (max-width: 174px) or (max-height: 144px) {
+  .pm-root .pm-start-scene {display: none}
+}
 .pe-root.pm-root .pm-head:before {
   width: 12px;
   height: 14px;
   left: -5px;
-}
-.pm-root .pm-poster {
-  position: relative;
-  overflow: hidden;
-}
-.pm-root .pm-poster canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pm-root .pm-poster small {
-  align-self: flex-end;
-  position: relative;
-  font: 11px Mono;
 }
 .pe-root.pm-root .pm-assets {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -161,9 +192,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pe-root.pm-root .pm-line button.pm-title[aria-pressed='true'] {
-  background: #564971;
-}
 .pe-root.pm-root .pm-line button.pm-clip[aria-pressed='true'] {
   background: #434a55;
 }
@@ -173,16 +201,6 @@
 .pe-root.pm-root .pm-line button:focus-visible {
   outline: 2px solid var(--ei);
   outline-offset: -2px;
-}
-.pe-root.pm-root .pm-line button.pm-title {
-  border-radius: 0;
-  display: block;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-}
-.pe-root.pm-root .pm-line button.pm-title svg {
-  vertical-align: middle;
-  margin-right: 6px;
 }
 .pm-root .pm-ruler small:first-child {
   transform: translateX(8px);
@@ -268,4 +286,66 @@
     height: clamp(302px, 45dvh, 420px);
     max-height: 60%;
   }
+}
+
+/* The timeline and audio rows share the same scroll area. */
+.pe-root.pm-root:not(.pm-full) .pm-timeline .pm-controls {
+  height:var(--transport);min-height:var(--transport);padding-inline:12px;
+}
+.pe-root.pm-root .pm-timeline .pm-ruler small {top:3px}
+.pe-root.pm-root .pm-timeline .pm-clip {min-height:0;height:100%;padding-block:2px;line-height:1.2}
+.pe-root.pm-root .pm-timeline .pm-clip canvas {object-fit:contain;max-width:46px}
+@media(max-width:1100px) {
+  .pe-root.pm-root .pe-work .pe-rail button.pe-btn[title='Browse project media'] {display:inline-flex}
+  .pe-root.pm-root:not(.pm-full) .pm-timeline .pm-controls {min-width:0;padding-inline:4px}
+  .pe-root.pm-root .pm-timeline {min-width:0}
+}
+@media(min-width:560px) and (max-width:1100px) and (max-height:530px) {
+  .pe-root.pm-root.pm-root:not(.pm-full) .pm-timeline {height:auto}
+  .pe-root.pm-root.pm-root:not(.pm-full) {grid-template-rows:46px minmax(0,1fr) 41px 51px}
+}
+/* Transient feedback stays above the tracks, clear of the scrubber and
+   playback controls. It must never intercept a cut, tap or drag. */
+#root:has(.pm-root) .toast {
+  position:fixed;pointer-events:none;inset:auto 12px calc(clamp(172px,21dvh,194px) + 10px) auto;
+  transform:none;font:500 13px/1.45 Inter,sans-serif;padding:8px 12px;
+}
+@media(max-height:530px) {
+  #root:has(.pm-root) .toast {inset:6px auto auto 8px;max-width:min(42vw,280px)}
+}
+.pm-root .pm-start-scene{pointer-events:none}
+.pm-root .pm-start-scene button{pointer-events:auto}
+.pm-root .pm-placeholder{font-weight:400;opacity:.76;font-size:10px;margin-left:auto;white-space:nowrap}
+.pm-root .pe-popup .pm-timing-review{gap:9px}
+.pm-root .pe-popup .pm-timing-review>button{background:color-mix(in srgb,var(--ei) 5%,var(--ep));justify-content:center;min-height:36px;border:1px solid var(--el)}
+.pm-root .pe-popup .pm-timing-review>button:last-child{background:transparent}
+.pm-root .pe-popup .pm-timing-review>button:hover{border-color:var(--sv-accent,#147564)}
+.pm-root .pe-popup .pm-timing-review>button:first-of-type{justify-content:flex-start}
+/* On narrow screens Import video and Split are already in the toolbar. */
+@media(max-width:400px) {
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn.pm-import-clip{display:none}
+}
+@media(max-width:345px) {
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn.pm-split-clip{display:none}
+}
+
+/* Keep the scene selectors and transport visible when property groups close. */
+.pe-root.pm-root.sv-workspace .pm-options > .pe-section.pm-folds {
+  min-width:0; gap:0; padding-block:0;
+}
+.pm-root .pm-folds > .sv-fold:first-child {border-top:0}
+.pm-root .pm-folds > :not(.sv-fold) {margin-block:9px}
+.pm-root .pm-folds > :not(.sv-fold) + :not(.sv-fold) {margin-top:0}
+.pm-root .pm-options .sv-fold {scroll-margin-top:46px}
+.pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {
+  min-height:35px; height:auto; text-align:left; justify-content:flex-start;
+  white-space:normal; padding:6px 9px; gap:7px;
+}
+.pe-root.pm-root .pm-options .pm-folds .cc-language {margin:0}
+.pe-root.pm-root .pm-options .pm-folds .cc-entry {white-space:normal}
+.pm-root .pm-folds .pm-source-sound {border:0;padding:0}
+.pm-root .pm-track-name b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-root .pm-folds .pm-curve+select {min-width:0;flex:1}
+@media (pointer:coarse) {
+  .pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {min-height:42px}
 }

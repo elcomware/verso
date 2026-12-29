@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, CopyPlus, RefreshCw } from 'lucide-react'
-import { usePolicy } from '../../Policy'
-import { localNamespace } from '../../platform'
-import type { Project } from '../../model'
+import { usePolicy } from '../../app/Policy'
+import { localNamespace } from '../../adapters/platform'
+import type { Project } from '../projects/model'
 import {
   applyVersion, choices, compare, links, syncChange, watch,
   type Choice, type Operation, type Review,
 } from './driveSync'
+import { mediaProblem } from './drivePackage'
+import type { DriveMedia } from './driveMedia'
 import './driveSync.css'
 
 export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void> }) {
@@ -19,13 +21,14 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
   const [review, show] = useState<Review>()
   const [saved, refresh] = useState(links)
   const [busy, wait] = useState(false)
-  const [error, fail] = useState(false)
+  const [error, fail] = useState('')
+  const [progress, report] = useState('')
   const [message, note] = useState('')
   const link = saved.find((v) => v.id === selected)
   const changed = saved.filter((v) => v.auto && v.changed).length
   const choice = rows.find((v) => v.id === selected)
   const state = review?.state
-  const tooLarge = !!(policy.matrix && review?.remote && review.remote.pages.length > policy.pages)
+  const tooLarge = !!(policy.matrix && review?.remote && review.remote.pages.length > policy.projectLimit(review.remote))
   const lock = useRef(false)
   useEffect(() => {
     const update = () => refresh(links())
@@ -39,20 +42,24 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
   if (!policy.can('projects.write')) return null
 
   async function run(work: () => Promise<void>) {
-    if (lock.current) return
+    if (lock.current || !policy.requireAccess('sync.google')) return
     lock.current = true
     wait(true)
-    fail(false)
+    fail('')
     note('')
     try {
       if (scope.current !== localNamespace()) throw Error()
       await save()
       await work()
-    } catch {
-      fail(true)
+    } catch (e) {
+      fail(mediaProblem(e, fr) || t(
+        'Check Drive access, device storage and your saved draft. Choose Sync now to compare again.',
+        'Vérifiez l’accès à Drive, le stockage et le projet enregistré. Relancez la comparaison.',
+      ))
       show(undefined)
     } finally {
       lock.current = false
+      report('')
       wait(false)
     }
   }
@@ -70,29 +77,39 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
   function apply(operation: Operation) {
     if (!review) return
     void run(async () => {
-      await applyVersion(scope.current, review, operation)
+      const label = operation === 'send' ? t('Saving to Drive', 'Enregistrement sur Drive')
+        : t('Restoring project', 'Restauration du projet')
+      report(label + '…')
+      await applyVersion(scope.current, review, operation, (completed, total) =>
+        report(label + ' · ' + completed + ' / ' + total))
       show(undefined)
       await load()
       note(operation === 'send'
         ? t('Version saved in Drive.', 'Version enregistrée dans Drive.')
         : operation === 'both'
-          ? t('Both drafts are in Projects. Your original is unchanged.', 'Les deux projets sont enregistrés. Votre original est intact.')
-          : t('Local draft updated. Open it in Projects.', 'Projet local mis à jour. Ouvrez-le dans Projets.'))
+          ? t('Both drafts are in My projects. Your original is unchanged.', 'Les deux projets sont enregistrés. Votre original est intact.')
+          : t('Local draft updated. Open it in My projects.', 'Projet local mis à jour. Ouvrez-le dans Projets.'))
     })
   }
-  function detail(label: string, project?: Project) {
+  function detail(label: string, project?: Project, media?: DriveMedia) {
+    const sizes = new Map([...(media?.tracks ?? []), ...(media?.clips ?? [])].map(v => [v.digest, v.size]))
+    const total = [...sizes.values()].reduce((sum, n) => sum + n, 0)
     return <div>
       <small>{label}</small>
       {project ? <>
         <strong>{project.name}</strong>
         <span>{new Date(project.updated).toLocaleString(fr ? 'fr' : 'en')}</span>
         <span>r{project.revision} · {project.pages.length} {project.pages.length === 1 ? 'page' : 'pages'}</span>
+        {media && total > 0 && <span>
+          {t('Audio', 'Audio')} · {media.tracks.length}/12 · {t('Video', 'Vidéo')} · {media.clips.length}
+          {' · '}{(total / 1048576).toFixed(1)} {fr ? 'Mio' : 'MiB'}
+        </span>}
         <span>{project.pages[0][project.locale].title.slice(0, 100)}</span>
       </> : <span>{t('No local draft', 'Aucun projet local')}</span>}
     </div>
   }
   return (
-    <section className="drive-sync">
+    <section className="drive-sync" data-access="sync.google">
       <div className="google-actions">
         <button type="button" className="sb" disabled={busy} aria-expanded={expanded}
           onClick={() => { open(true); void run(load) }}>
@@ -106,8 +123,8 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
       {!!changed && <small role="status">{t('Drive changes to review', 'Modifications à vérifier')} · {changed}</small>}
       {expanded && <>
         <p>{t(
-          'Choose a draft to compare devices. You confirm each update. Audio and video originals stay separate.',
-          'Choisissez un projet à comparer. Vous confirmez chaque transfert. Les originaux audio et vidéo restent séparés.',
+          'Choose a project to compare. Each transfer includes its original media, animation and audio settings.',
+          'Chaque transfert comprend les médias originaux et les réglages d’animation et de son du projet choisi.',
         )}</p>
         <select aria-label={t('Compare a draft', 'Comparer un projet')} disabled={busy} value={selected}
           onChange={(e) => {
@@ -120,13 +137,10 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
             {r.name} · {r.local ? r.remote ? t('Both', 'Les deux') : t('This device', 'Cet appareil') : 'Drive'}
           </option>)}
         </select>
-        {busy && <small role="status">{t('Checking drafts…', 'Vérification…')}</small>}
+        {busy && <small role="status">{progress || t('Checking drafts…', 'Vérification…')}</small>}
         {!busy && !rows.length && !error && <small>{t('No drafts found.', 'Aucun projet.')}</small>}
         {message && <p role="status">{message}</p>}
-        {error && <p role="alert">{t(
-          'Check Drive access and your saved draft. Choose Sync now to compare again before retrying.',
-          'Vérifiez l’accès à Drive et le projet enregistré. Relancez la comparaison avant de réessayer.',
-        )}</p>}
+        {error && <p role="alert">{error}</p>}
         {review && <>
           {review.heads.length > 1 && choice &&
             <select aria-label={t('Drive version', 'Version Drive')} value={review.head.file.id} disabled={busy}
@@ -134,8 +148,8 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
               {review.heads.map((v) => <option key={v.file.id} value={v.file.id}>{v.name} · {v.file.digest.slice(0, 8)}</option>)}
             </select>}
           <div className="ds-compare">
-            {detail(t('This device', 'Cet appareil'), review.local?.project)}
-            {review.remote && detail('Google Drive', review.remote)}
+            {detail(t('This device', 'Cet appareil'), review.local?.project ?? review.empty, review.local?.media)}
+            {review.remote && detail('Google Drive', review.remote, review.incoming?.media)}
             {!review.remote && state === 'send' && review.head && <div>
               <small>Google Drive</small>
               <strong>{review.head.name}</strong>
@@ -144,14 +158,18 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
           </div>
           {state === 'same' && <p role="status">{t('Up to date.', 'À jour.')}</p>}
           {state === 'send' && <p>{t(
-            'Save text, comments and embedded images to Synced drafts in Drive. Anyone with folder access may see them.',
-            'Enregistrez textes, commentaires et images dans Synced drafts. Toute personne ayant accès au dossier peut les voir.',
+            'Send the project, including comments, images, videos and all audio tracks, to Drive. Anyone with folder access may see them.',
+            'Envoyez le projet avec les commentaires, images, vidéos et pistes audio. Toute personne ayant accès au dossier peut les voir.',
           )}</p>}
           {state === 'update' && <p>{t(
             'A newer Drive version is available. This draft has no local edits since its last sync.',
             'Une version plus récente est disponible. Ce projet n’a pas été modifié ici depuis la dernière synchronisation.',
           )}</p>}
-          {(state === 'conflict' || state === 'missing') && <p role="alert">{t(
+          {review.fill && <p>{t(
+            'This browser already has the document. Download its media without changing the shared project.',
+            'Le document est déjà présent. Téléchargez ses médias sans modifier le projet partagé.',
+          )}</p>}
+          {!review.fill && (state === 'conflict' || state === 'missing') && <p role="alert">{t(
             'Changes overlap or the version history is incomplete. Your local draft will stay untouched. You can also restore individual copies in Google Drive.',
             'Modifications concurrentes ou historique incomplet. Votre projet local reste intact. Vous pouvez aussi restaurer une copie dans Google Drive.',
           )}</p>}
@@ -160,17 +178,17 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
             {state === 'send' && <button className="sb" disabled={busy} type="button" onClick={() => apply('send')}>
               <ArrowUpFromLine size={16} /> {t('Send to Drive', 'Envoyer vers Drive')}
             </button>}
-            {(state === 'receive' || state === 'update') && <button className="sb" disabled={busy || tooLarge}
+            {(review.fill || state === 'receive' || state === 'update') && <button className="sb" disabled={busy || tooLarge}
               type="button" onClick={() => apply('receive')}>
-              <ArrowDownToLine size={16} /> {state === 'receive' ? t('Get this draft', 'Importer ce projet') : t('Use Drive version', 'Utiliser la version Drive')}
+              <ArrowDownToLine size={16} /> {review.fill ? t('Get project media', 'Récupérer les médias') : state === 'receive' ? t('Get this draft', 'Importer ce projet') : t('Use Drive version', 'Utiliser la version Drive')}
             </button>}
             {review.copy && <button className="sb" type="button" disabled={busy || tooLarge} onClick={() => apply('both')}>
-              <CopyPlus size={16} /> {review.local ? t('Keep both', 'Conserver les deux') : t('Restore a copy', 'Restaurer une copie')}
+              <CopyPlus size={16} /> {review.local || review.empty ? t('Keep both', 'Conserver les deux') : t('Restore a copy', 'Restaurer une copie')}
             </button>}
           </div>
           {link && <label><input type="checkbox" disabled={busy} checked={!!link.auto}
-            onChange={(e) => { try { watch(selected, e.target.checked) } catch { fail(true) } }} />
-            {t('Check this draft for Drive updates while Studio is open', 'Vérifier les mises à jour de ce projet quand Studio est ouvert')}
+            onChange={(e) => { try { watch(selected, e.target.checked) } catch { fail(t('Check storage.', 'Vérifiez le stockage.')) } }} />
+            {t('Check this draft for Drive updates while Verso is open', 'Vérifier les mises à jour de ce projet quand Verso est ouvert')}
           </label>}
         </>}
       </>}

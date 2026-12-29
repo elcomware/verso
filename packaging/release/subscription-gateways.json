@@ -1,0 +1,5 @@
+{
+  "mini":     { "provider": "freemius", "product": 51113, "plan": 90758, "enabled": false },
+  "max":      { "provider": "freemius", "product": 51113, "plan": 90760, "enabled": false },
+  "ultimate": { "provider": "freemius", "product": 51113, "plan": 90761, "enabled": false }
+}

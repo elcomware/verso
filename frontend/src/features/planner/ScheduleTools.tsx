@@ -1,84 +1,5 @@
-import { type RefObject } from 'react'
-import { Bold, Italic, List, Underline } from 'lucide-react'
-import { expandSchedule, formatted, type CalendarPlan, type RepeatRule } from './socialSchedule'
+import { expandSchedule, type CalendarPlan, type RepeatRule } from './socialSchedule'
 import './scheduleTools.css'
-import { StyledCaption } from '../../StyledCaption'
-
-type CopyProps = {
-  value: string
-  rich: boolean
-  set: (value: string, rich: boolean) => void
-  field: RefObject<HTMLTextAreaElement | null>
-  fr: boolean
-  busy: boolean
-}
-export function CaptionTools({ value, rich, set, field, fr, busy }: CopyProps) {
-  const t = (en: string, f: string) => (fr ? f : en)
-  function wrap(symbol: string) {
-    const node = field.current
-    if (!node) return
-    let a = node.selectionStart,
-      b = node.selectionEnd
-    if (symbol === '• ') {
-      a = value.lastIndexOf('\n', a - 1) + 1
-      set(value.slice(0, a) + '• ' + value.slice(a, b).split('\n').join('\n• ') + value.slice(b), rich)
-    } else {
-      const selection = value.slice(a, b) || t('Text', 'Texte')
-      set(value.slice(0, a) + symbol + selection + symbol + value.slice(b), true)
-      b = a + selection.length
-    }
-    requestAnimationFrame(() => {
-      node.focus()
-      node.setSelectionRange(a + symbol.length, b + symbol.length)
-    })
-  }
-  return (
-    <div className="sp-tools">
-      <div className="sp-inline">
-        {(
-          [
-            [Bold, '**', t('Bold', 'Gras')],
-            [Italic, '*', t('Italic', 'Italique')],
-            [Underline, '__', t('Underline', 'Souligné')],
-            [List, '• ', t('Bullets', 'Liste')],
-          ] as const
-        ).map(([Icon, s, label]) => (
-          <button
-            type="button"
-            key={s}
-            disabled={busy}
-            title={label}
-            aria-label={label}
-            onClick={() => wrap(s)}
-          >
-            <Icon size={15} />
-          </button>
-        ))}
-        {rich && (
-          <button type="button" disabled={busy} onClick={() => set(value, false)}>
-            {t('Show literally', 'Afficher tel quel')}
-          </button>
-        )}
-      </div>
-      {rich && (
-        <>
-          <StyledCaption
-            key={value}
-            parts={formatted(value)}
-            fr={fr}
-            copyLabel={t('Copy formatted draft', 'Copier le texte enrichi')}
-          />
-          <p className="ep-note">
-            {t(
-              'Manual posts keep this formatting for copying. Automatic delivery and custom captions use plain text.',
-              'Les envois manuels conservent le style à copier. Les envois automatiques et légendes personnalisées utilisent le texte brut.',
-            )}
-          </p>
-        </>
-      )}
-    </div>
-  )
-}
 
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 const zones = [
@@ -130,7 +51,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
     <fieldset className="sp-repeat" disabled={busy}>
       <label>
         {t('Time zone', 'Fuseau horaire')}
-        <select value={zone} onChange={(e) => changeZone(e.target.value)}>
+        <select data-access="publish.schedule" value={zone} onChange={(e) => changeZone(e.target.value)}>
           {[...new Set([zone, ...zones])].map((z) => (
             <option key={z}>{z}</option>
           ))}
@@ -138,7 +59,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
       </label>
       <label>
         {t('Frequency', 'Fréquence')}
-        <select
+        <select data-access="publish.schedule"
           value={rule.frequency}
           onChange={(e) => update({ frequency: e.target.value as RepeatRule['frequency'], fold: '' })}
         >
@@ -181,7 +102,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
                 rule.frequency
               ]
             }
-            <input
+            <input data-access="publish.schedule"
               type="number"
               min={1}
               max={12}
@@ -192,7 +113,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
           </label>
           <label>
             {t('Posts per account', 'Publications par compte')}
-            <input
+            <input data-access="action.planner.posts_per_account"
               type="number"
               min={2}
               max={31}
@@ -206,7 +127,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
       {(preview.error === 'fold' || rule.fold) && (
         <label className="sp-wide">
           {t('Repeated clock time', 'Heure répétée')}
-          <select
+          <select data-access="action.planner.repeated_clock_time"
             value={rule.fold}
             onChange={(e) => update({ fold: e.target.value as RepeatRule['fold'] })}
           >

@@ -4,7 +4,7 @@
 
 Start the installed application and open a saved project or create one as a guest. Before disconnecting, import any photos, voices, clips and permitted pack originals needed for the campaign. Make a local backup from the project menu. Keep separate originals with the backup when prompted. Verify local access by closing and reopening the project before travelling.
 
-Edit the two languages independently. Check each preview and export a local PNG. Manual reminders need the application running. Sign-in, fetching new media, live licence checks and network transfers need connectivity. Reopen Studio and compare saved versions before accepting a Drive update. Keep both copies if two devices edited the same draft. Never restore a queued posting database over a live publishing host.
+Edit the two languages independently. Check each preview and export a local PNG. Manual reminders need the application running. Sign-in, fetching new media, live licence checks and network transfers need connectivity. Reopen Verso and compare saved versions before accepting a Drive update. Keep both copies if two devices edited the same draft. Never restore a queued posting database over a live publishing host.
 
 ## Build a local test package
 
@@ -13,17 +13,31 @@ Use an ordinary Linux x64 account with Go, Node.js, Debian packaging tools, Open
 ```bash
 npm --prefix frontend ci
 npm --prefix frontend run build
-bash packaging/native.sh linux
-python3 packaging/linux-upgrade.py
+bash packaging/build/native.sh linux
+python3 packaging/linux/upgrade.py
 ```
 
-The test builds two private test versions with [linux-deb.sh](../packaging/linux-deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. It declares GTK4 and WebKitGTK 6.0 dependencies and has no maintainer scripts. Profiles remain outside the package.
+The test builds two private test versions with [deb.sh](../packaging/linux/deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. It declares GTK4 and WebKitGTK 6.0 dependencies and has no maintainer scripts. Profiles remain outside the package.
 
-For the full three-campaign exercise, use the [isolated Xvfb test setup](native.md#private-linux-keyboard-window-and-export-checks) with `python3 packaging/linux-upgrade.py --native` as the Python command. This controls the disposable display with simulated keyboard and pointer input. Do not run it on an active personal desktop.
+For the full three-campaign exercise, use the [isolated Xvfb test setup](native.md#private-linux-keyboard-window-and-export-checks) with `python3 packaging/linux/upgrade.py --native` as the Python command. This controls the disposable display with simulated keyboard and pointer input. Do not run it on an active personal desktop.
 
-## Evidence from 27 December 2026
+## Compare two desktop binaries
 
-- A temporary test key signed each package. The interrupted package failed verification and extraction, leaving the first version and profile unchanged. The test uses a private dpkg database under a disposable root. It checks the actual archive payload, then adjusts archive ownership in the temporary copy to let unprivileged dpkg unpack, upgrade, downgrade and remove it. It checks the executable against the original bytes after each unpack. No host-wide installation occurred.
-- Three fresh GTK profiles saved **Meet the team / Notre collectif**, **Open day / Portes ouvertes** and **Read together / Lire ensemble**. Each campaign passed window controls, independent edits, restart, narrow preview, cancelled file selection and two 1080 × 1350 PNG exports. Each reopened with the expected revision and both headlines after the upgrade and rollback. Removing the package retained all three projects, the test database and a separate media fixture.
-- The first run timed out entering text in the second profile. Explicit window activation, additional time for the input to open and a typed-text screenshot made the repeatable workflow observable. The complete rerun passed. The container used Xvfb with a disposable D-Bus session and a test-only WebKit sandbox exception. Normal desktop launch, accessibility tools and physical hardware still require verification.
-- Both test versions used the same compiled application. This checks package replacement and file retention. It cannot establish upgrade compatibility with an earlier schema. Require real distribution signatures, a previous signed binary, a dependency-resolving installation in an isolated system, a failed migration exercise and platform-specific Windows and macOS tests before release. Nothing here authorises distribution.
+Extract each owner ZIP into a different private folder. Verify the ZIP hashes against the owner handoff, then run the commands below with the paths of the two extracted directories. Keep the matching built frontend and feature selection available. The test packages use temporary Debian versions `1.0.0~test.1` and `1.0.0~test.2`. These labels distinguish the two package payloads even when both ZIPs describe the same alpha.
+
+```bash
+first=/private/initial/Verso
+next=/private/next/Verso
+(cd "$first" && sha256sum -c SHA256SUMS)
+(cd "$next" && sha256sum -c SHA256SUMS)
+python3 packaging/linux/upgrade.py \
+  --from-binary "$first/verso" --to-binary "$next/verso"
+```
+
+The pair must contain distinct executable bytes. Each unpack checks its own reference SHA-256, including the restore of the initial package. Omit both paths for a single-binary rehearsal. Keep package identifiers stable for in-place updates.
+
+On a disposable X11 session with an active window manager, repeat the Python command with `--native --campaigns 1` for one complete campaign. Omit `--campaigns` to use all three profiles. The GTK check edits and exports with the initial application, closes it, opens the saved profile with the new one, then checks it again after restoring the initial build.
+
+## Remaining release checks
+
+Verify distribution signatures, a previous signed release, dependency resolution, installation in a disposable operating system, interrupted schema migration and rollback. Repeat on Windows and macOS. Do not install test packages over a working profile.

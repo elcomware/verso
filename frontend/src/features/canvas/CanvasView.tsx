@@ -1,0 +1,1727 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
+import {ScenePreview} from '../animation/ScenePreview'
+import {MotionPanel} from '../animation/MotionPanel'
+import {GroupContext} from '../layers/GroupControls'
+import {LimitFields,ColourField,TransformFields,FrameFields,BlendField,TimingFields,ShadowFields,SpacingFields,TypeFields,ValuePair} from './LayerFields'
+import {canFinish,supports} from '../layers/properties'
+import {layerGroup} from '../layers/layerGroupGeometry'
+import {RotateCcw,Box,Frame,Move,Scan,Crosshair,SquareDashed,SunDim,Blend as Gradient,Strikethrough,Superscript,Subscript,Highlighter} from 'lucide-react'
+import {normalise,settingResults, type PropertyJump,type Tab} from '../editor/settingIndex'
+import {moveContainer} from '../layers/containers'
+import {StackOrder} from '../layers/StackOrder'
+import {flowPatch} from '../layers/containerFlow'
+import { useOutlineSections, useHints } from '../editor/OutlineBar'
+import { lazy, Suspense } from 'react'
+import { useNarrowTools } from '../editor/useNarrowTools'
+import { CanvasViewMenu } from './CanvasViewMenu'
+import { Grid3x3, Ruler, Clapperboard, Palette } from 'lucide-react'
+import { BoardRulers } from '../editor/Workflow'
+import { Workflow, Ribbon, Group as RibbonGroup } from '../editor/Workflow'
+import {ToolGallery,galleries,type Gallery} from '../editor/ToolGallery'
+import { useModalFocus } from '../../ui/useModalFocus'
+import { features } from '../../app/release'
+import { pageForSize, sharedPatch } from '../projects/copyVariants'
+import { CopyScope } from '../publishing/CopyScope'
+import {usePolicy} from '../../app/Policy'
+import { TypeWarning, GlyphHelp } from '../typography/TypeWarning'
+import { BrandChecks } from '../brand/BrandChecks'
+import { FontPicker, useLocalFaces } from '../typography/FontPicker'
+import { Num } from '../../ui/NumberField'
+import { FormatPicker } from '../publishing/PlatformPicker'
+import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
+import { contour, pigments } from '../layers/elements/elementPalette'
+import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
+import { useTemplateColours } from '../brand/TemplateColours'
+import { ShapeControls, BorderControls, FinishControls } from './ShapeControls'
+import { emptyTextPrompt } from './Inline'
+import { shapePatch } from '../layers/shape'
+
+import { ProjectNotes, type ReviewClock } from '../review/ProjectNotes'
+import { ProjectSync } from '../teams/ProjectSync'
+import { Cloud, CloudOff } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
+import {
+  AlignStartHorizontal,
+  AlignCenterHorizontal,
+  AlignEndHorizontal,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Boxes, Columns2, ChartNoAxesCombined,
+  ArrowLeft,
+  ArrowRight,
+
+  Blend,
+  Bold,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  CircleHelp,
+  CloudCheck,
+  Copy,
+  CopyPlus,
+  Crop,
+  Film,
+  PanelsTopLeft,
+  Download,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  GalleryHorizontalEnd,
+  Globe2,
+  Group,
+  Image,
+  Images,
+  Italic,
+  Layers3,
+  LayoutGrid,
+  LayoutTemplate,
+  LibraryBig,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Maximize,
+  MessageSquare,
+  Minus,
+  MoveHorizontal,
+  MoveVertical,
+  ChevronsLeft,
+  ChevronsRight,
+  Pencil,
+  Play,
+  Plus,
+  Redo2,
+  RotateCw,
+  ScanLine,
+  Search,
+  Settings2,
+  Shapes,
+  Square,
+  SwatchBook,
+  Trash2,
+  Type,
+  Underline,
+  Undo2,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { type EditorProps } from '../../app/types'
+import { targetOf as guideTarget } from '../publishing/placement'
+import { useCanvas } from './Canvas'
+import { type Layer, update, revise } from '../layers/layers'
+import { type Page, formatInfo, clonePage, blankPage } from '../projects/model'
+import { paint } from '../rendering/render'
+import { frameBuffer, interactionScale } from './frameBuffer'
+import { Preview } from '../rendering/Preview'
+import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../../adapters/platform'
+import '../editor/editors.css'
+import { GroupInspector, GroupBar } from '../layers/LayerPanel'
+import { EmptyInspector } from '../layers/ContainerProperties'
+import { ProjectOutline } from '../editor/ProjectOutline'
+import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
+import { InspectorTools, useSection } from '../editor/InspectorTools'
+import { initials as initialRange, rangeKey } from './rangeKeys'
+import '../editor/responsiveEditor.css'
+import '../editor/precision.css'
+import { EditorTheme } from '../workspace/EditorTheme'
+import '../editor/editorBars.css'
+
+const VectorSource = lazy(()=>import('../layers/elements/VectorSource'))
+const LibraryPicker = lazy(() => import('../creative/LibraryPicker'))
+
+export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+export function Tool({
+  title,
+  icon: Icon,
+  run,
+  active,
+  disabled,
+  children,
+  kind = '',
+  hint,
+  gallery,
+  access,
+}: {
+  access?:string
+  title: string
+  icon?: LucideIcon
+  run: () => void
+  active?: boolean
+  disabled?: boolean
+  children?: ReactNode
+  kind?: string
+  hint?: string
+  gallery?:string
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      data-hint={hint}
+      data-access={access} data-gallery={gallery} aria-haspopup={gallery?'dialog':undefined}
+      aria-expanded={gallery?!!active:undefined}
+      aria-label={title}
+      aria-pressed={gallery?undefined:active}
+      disabled={disabled}
+      className={'pe-btn ' + kind}
+      onClick={run}
+    >
+      {Icon && <Icon />}
+      {children}
+    </button>
+  )
+}
+export function Popup({
+  title,
+  children,
+  close,
+  onKeyDown,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>
+}) {
+  const ref = useModalFocus()
+  return (
+    <dialog
+      ref={ref}
+      className="pe-popup"
+      onKeyDown={onKeyDown}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div>
+        <div className="pe-row">
+          <b>{title}</b>
+          <span />
+          <Tool title="Close" run={close} icon={X} />
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+const railIds:Record<string,string>={'Find free images':'assets.online','New page':'page.add','Copy this page':'page.copy','Used in this design':'tool.reuse','My elements':'tool.reuse',Templates:'tool.templates',Text:'tool.text','Text styles':'tool.styles',Shapes:'tool.shapes',Elements:'tool.graphics',Layouts:'tool.layouts',Graphics:'tool.charts','Creative library':'tool.library',Reuse:'tool.reuse',Media:'tool.media',Backgrounds:'control.background',Brand:'tool.brand','Free images':'assets.online',Clips:'video.clips',Audio:'video.audio',Effects:'motion.enabled',Split:'video.split'}
+const railKey=(name:string)=>railIds[name]
+export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string, access?:string]
+const commandFrench: Record<string,string> = {
+  'Creative library':'Bibliothèque', Templates:'Modèles', Shapes:'Formes',Layouts:'Disposition',Elements:'Éléments',Graphics:'Graphiques',Reuse:'Réutiliser','Text styles':'Styles de texte', Text:'Texte', 'Free images':'Images libres',
+  Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
+  Inspector:'Propriétés', Effects:'Effets', Split:'Scinder', Clips:'Clips', Audio:'Audio',
+  'Help & shortcuts':'Aide et raccourcis', 'Import video':'Importer une vidéo', Resize:'Redimensionner',
+  'New page':'Nouvelle page','Copy this page':'Dupliquer cette page','See all pages':'Afficher toutes les pages',
+  'Find free images':'Images libres','Media library':'Médiathèque','Used in this design':'Dans cette création','My elements':'Mes éléments',
+  Rulers:'Règles', Grid:'Grille', 'Safe area':'Zone de sécurité', 'Fit canvas':'Ajuster à la fenêtre', 'Focus canvas':'Plein écran',
+}
+const commandAliases:Record<string,string>={
+  Audio:'music narration recording sound effects track son musique piste voix',
+  Shapes:'rectangle ellipse square circle line carré cercle trait',
+  Graphics:'chart graph diagram bar progress infographic graphique diagramme',
+  Layouts:'group container grid column row groupe grille colonne ligne',
+  Reuse:'saved parts ingredients éléments enregistrés',
+  Resize:'channel social network format plateforme canal taille',
+  'Copy this page':'duplicate slide dupliquer diapositive',
+  'See all pages':'overview aperçu',
+  'Creative library':'catalogue assets bibliothèque',
+}
+export function Rail({
+  items,
+  active,
+  help,
+  fr,
+  extra = [],
+  searchResults,
+  shortcuts,
+}: {
+  items: RailAction[]
+  active: string
+  help: () => void
+  fr: boolean
+  extra?: RailAction[]
+  searchResults?:(query:string)=>RailAction[]
+  shortcuts?: ReactNode
+}) {
+  const [query, setQuery] = useState<string | null>(null)
+  const label = fr ? 'Rechercher un outil' : 'Find a tool'
+  const input = useRef<HTMLInputElement>(null)
+  const {requireAccess}=usePolicy()
+  const commands: RailAction[] = [...items, ...extra, ['Help & shortcuts', CircleHelp, help]]
+  const caption = (name:string) => fr ? commandFrench[name] ?? name : name==='Creative library'?'Library':name
+  const words = plain(query?.trim() ?? '').split(/\s+/)
+  const results = query===null ? [] : commands.filter(([name,,,title]) => {
+    const terms=plain([name,caption(name),title,commandAliases[name]].join(' '))
+    return words.every(word=>terms.includes(word))
+  })
+  if(query?.trim()){
+    if(searchResults)results.push(...searchResults(query))
+    // A named command takes precedence over a synonym, e.g. Grid vs Layouts.
+    const term=plain(query.trim())
+    const exact=([name,,,title]:RailAction)=>Number([name,caption(name),title??''].some(v=>plain(v)===term))
+    results.sort((a,b)=>exact(b)-exact(a))
+  }
+  useEffect(() => {
+    const find = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== '/' || document.querySelector('dialog[open]')) return
+      e.preventDefault()
+      setQuery('')
+    }
+    window.addEventListener('keydown', find)
+    return () => window.removeEventListener('keydown', find)
+  }, [])
+  useLayoutEffect(() => { if (query === '') input.current?.focus() }, [query])
+  const choose = (run: () => void) => {
+    setQuery(null)
+    run()
+  }
+  const video=items.some(([name])=>name==='Clips')
+  const groups = video ? [
+    [fr?'Sources':'Sources',['Templates','Media','Free images','Clips']],
+    [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
+    [fr?'Projet':'Project',['Brand','More']],
+  ] as const : [
+    [fr?'Mise en page':'Layout',['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics']],
+    [fr?'Illustrations':'Artwork',['Creative library','Reuse','Media','Backgrounds']],
+    [fr?'Espace de travail':'Workspace',['Brand','Layers','Inspector','More']],
+  ] as const
+  return <>
+    <nav className="pe-rail sv-tools" aria-label="Editor tools">
+      <Ribbon fr={fr} name={fr?'Outils du projet':'Project tools'} end={<>
+        <Tool title={label} kind="ss-command-find" icon={Search} run={() => setQuery('')}>
+          <span>{fr?'Rechercher':'Find tool'}</span> <kbd>Ctrl /</kbd>
+        </Tool>
+        <Tool title="Help & shortcuts" hint={caption('Help & shortcuts')} icon={CircleHelp} run={help} />
+      </>}>
+        {groups.map(([label,names])=><RibbonGroup key={label} label={label}>
+          {items.filter(([name])=>(names as readonly string[]).includes(name)).map(([name,Icon,fn,title,access])=>{
+            const gallery=video?undefined:galleries[name as Gallery]?.[0]
+            const split=gallery==='text'
+            return <Tool key={name} access={access??railKey(name)} title={title??name} hint={fr?caption(name):undefined} active={active===name||undefined}
+              kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>
+              {!split&&<>
+                <span className="sv-long-name">{caption(name)}</span>
+                <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:fr?'Régl.':'Edit',Layers:fr?'Plans':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
+                {gallery&&<ChevronDown className="sv-menu-chevron" aria-hidden/>}
+              </>}
+            </Tool>
+          })}
+        </RibbonGroup>)}
+        {shortcuts&&<div className="sv-shortcuts">{shortcuts}</div>}
+      </Ribbon>
+    </nav>
+    {query !== null && <Popup title={label} close={() => setQuery(null)} onKeyDown={e => {
+      if (e.key === 'Escape') {e.preventDefault(); e.stopPropagation(); setQuery(null); return}
+      if (!['ArrowDown','ArrowUp'].includes(e.key)) return
+      e.preventDefault()
+      const options = [input.current, ...e.currentTarget.querySelectorAll<HTMLButtonElement>('.ss-commands button')]
+      const at = options.indexOf(e.target as HTMLButtonElement)
+      options[(at + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus()
+    }}>
+      <input ref={input} className="ss-command-input" aria-label={label} type="search" value={query}
+        placeholder={video?(fr?'Outil ou calque à animer':'Search tools and scene layers'):searchResults?(fr?'Outil ou réglage du calque':'Search tools and layer settings'):fr?'Nom de l’outil':'Search by tool name'} onChange={e => setQuery(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && results.length) {e.preventDefault(); const key=results[0][4]??railKey(results[0][0]); if(!key||requireAccess(key)) choose(results[0][2])}
+        }}/>
+      <div className="ss-commands">
+        {results.map(([name, Icon, fn, title, access]) => <Tool key={name} access={access??railKey(name)} title={title ?? name} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
+        {!results.length && <p role="status">{fr ? 'Aucun outil trouvé' : 'No matching tools'}</p>}
+      </div>
+    </Popup>}
+  </>
+}
+export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspaceTools, mediaBusy }: ReviewClock & { mediaBusy?:boolean; workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
+  const rights = usePolicy()
+  const { p, i, edit, canUndo, canRedo, undo, redo } = x
+  const syncState = useSyncExternalStore(subscribeToSync, () => syncForProject(p.id))
+  const pending = syncState === 'pending' || syncState === 'conflict'
+  const syncNotice = syncState === 'conflict'
+    ? (p.locale === 'fr' ? 'Deux versions à comparer' : 'Two versions to compare')
+    : (p.locale === 'fr' ? 'Enregistré sur cet appareil · Synchronisation en attente' : 'Saved locally · Sync pending')
+  const pg = p.pages[i] || p.pages[0]
+  const [modal, set] = useState(''),
+    [name, rename] = useState(p.name)
+  const close = () => set('')
+  const open = (label: string) => {
+    rename(p.name)
+    set(label)
+  }
+  const hints=useHints()
+  const french=p.locale==='fr'
+  const notesTitle = p.locale === 'fr' ? 'Notes du projet' : 'Project notes'
+  const openNotes = () => {
+    pauseNotes?.()
+    open('Project notes')
+  }
+  return (
+    <>
+      <div className="pe-head" {...hints.events}>
+        {hints.tooltip}
+        <button className="pe-product" aria-label="Return to workspace" title={french?'Retour à l’espace de travail':'Return to workspace'} onClick={x.home}>
+          <img alt="Verso" src="/verso.svg" />
+        </button>
+        <Tool title="My projects" hint={french?'Mes projets':undefined} icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
+          <b>{p.locale==='fr'?'Mes projets':'My projects'}</b>
+        </Tool>
+        <ChevronRight aria-hidden className="sv-breadcrumb-arrow" />
+        {pg.brand?.name && (
+          <span className="pe-breadcrumb" title="Project brand">
+            {pg.brand.name}
+            <ChevronRight />
+          </span>
+        )}
+        <div className="pe-title">
+          <b title={p.name}>{browserDrafts && (p.locale === 'fr' ? 'Hors ligne · ' : 'Offline · ')}{p.name}</b>
+          <button className="pe-options" data-hint={french?'Options du projet':undefined} title="Project options" aria-label="Project options"
+            aria-haspopup="dialog" onClick={() => open('Project options')}>
+            <ChevronDown />
+          </button>
+        </div>
+        <Tool
+          title="Save project" hint={french?'Enregistrer le projet':undefined}
+          icon={pending ? CloudOff : CloudCheck}
+          run={() =>
+            void x
+              .save()
+              .then(() => x.notify(projectSaveMessage(p.id)))
+              .catch((e) => x.notify(e.message))
+          }
+        />
+        <i className="pe-sep" />
+        <Tool title="Undo" hint={french?'Annuler':undefined} icon={Undo2} run={undo} disabled={!canUndo} />
+        <Tool title="Redo" hint={french?'Rétablir':undefined} icon={Redo2} run={redo} disabled={!canRedo} />
+        <span className="pe-drag" />
+        {features.planner && x.dueCount > 0 && (
+          <Tool title="Open due reminders" kind="pe-due" hint={x.dueCount+(french?" rappels":" due")} icon={CalendarClock} run={x.schedule}>
+            <sup>{x.dueCount>99?'99+':x.dueCount}</sup>
+          </Tool>
+        )}
+        {features.teams && x.signedIn && x.projectSync && (
+          <Tool access="sync.projects" title="Project sync settings" icon={Cloud} run={() => open('Sync project')}/>
+        )}
+        <EditorTheme fr={french}/>
+        <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
+        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline pe-preview-play"/>
+        <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={x.exportDesign} kind="black">
+          <b>{mediaBusy?(french?'Chargement…':'Loading…'):(french?'Exporter':'Export')}</b>
+        </Tool>
+        {x.windows}
+      </div>
+      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
+        onChange={next=>{
+          pauseNotes?.()
+          if(next==='design') x.canvas()
+          else if(next==='video') x.motion?.()
+          else if(next==='write') x.write?.()
+          else x.publish?.()
+        }} />
+      {modal && (
+        <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
+          {features.teams && modal === 'Sync project' && x.projectSync && rights.enabled('sync.projects') ? (
+            <ProjectSync x={x} close={close} />
+          ) : modal === 'Project notes' ? (
+            <ProjectNotes key={p.id} x={x} playhead={playhead} seekNote={seekNote} close={close} />
+          ) : (
+            <>
+              <form
+                className="pe-row"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (name.trim()) {
+                    edit({ name: name.trim() })
+                    close()
+                  }
+                }}
+              >
+                <input
+                  aria-label="Project name"
+                  value={name}
+                  onChange={(e) => rename(e.target.value)}
+                  maxLength={78}
+                  required
+                />
+                <button type="submit">Rename</button>
+              </form>
+              {pending && <p role="status">{syncNotice}</p>}
+              {x.browserStorage && (
+                <button type="button" onClick={() => { close(); x.browserStorage?.() }}>
+                  {p.locale === 'fr' ? 'Brouillons hors ligne' : 'Offline drafts'}
+                </button>
+              )}
+              {features.teams && x.projectSync && (
+                <Tool access="sync.projects" title="Sync project" icon={Cloud} run={() => open('Sync project')}>
+                  Sync project
+                </Tool>
+              )}
+              {features.planner && rights.can('jobs.write') && <Tool access="menu.planner"
+                title="Schedule post"
+                icon={CalendarClock}
+                run={() => {
+                  close()
+                  x.schedule()
+                }}
+              >
+                Schedule post
+              </Tool>}
+              <button
+                className="pe-small-header"
+                onClick={() => {
+                  close()
+                  x.openTool('Projects')
+                }}
+              >
+                My projects
+              </button>
+              <button type="button" onClick={openNotes}>
+                {notesTitle}
+              </button>
+              <Tool access="action.canvas.edit_caption"
+                title="Edit caption"
+                icon={MessageSquare}
+                run={() => {
+                  close()
+                  x.openTool('Caption')
+                }}
+              >
+                Edit caption
+              </Tool>
+            </>
+          )}
+        </Popup>
+      )}
+    </>
+  )
+}
+const sectionIcons: Record<string,LucideIcon> = {
+  Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
+  Typography: Type, Letters:Highlighter, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
+  Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
+  'Stack order': Layers3, Animation: Film, Shape: Shapes,
+}
+// The replacement catalogue has its own independent group headings.
+// It stays available when the layer's name and parent fields are folded.
+function ElementBrowser({a}: {a:Engine}) {
+  const {visible}=useSection('Content')
+  if(!visible)return null
+  return <Suspense fallback={<small>…</small>}>
+    <VectorSource l={a.item!.l} change={a.patch} fr={a.fr}/>
+  </Suspense>
+}
+
+function Section({
+  title,
+  caption,
+  toggleLabel,
+  summary,
+  children,
+}: {
+  title: string
+  caption?: string
+  toggleLabel?: string
+  summary?: string
+  children: ReactNode
+}) {
+  const [manual, toggle] = useState(false)
+  const {fr,locked,visible,expand,count,restore,jump,query}=useSection(title)
+  const el=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(!visible||jump?.section!==title)return
+    toggle(true)
+    const raf=requestAnimationFrame(()=>el.current?.scrollIntoView({block:'start'}))
+    return ()=>cancelAnimationFrame(raf)
+  },[jump,visible,title])
+  const Icon=sectionIcons[title]??Settings2
+  useLayoutEffect(()=>{if(visible&&expand)toggle(true)},[visible,expand,query])
+  const show=manual
+  if(!visible)return null
+  return (
+    <div className="pe-section" data-setting={title} ref={el}>
+      <div className="vf-summary">
+      <button type="button" className="pe-summary" aria-label={toggleLabel} aria-expanded={show} onClick={() => toggle(!show)}>
+        <Icon aria-hidden="true"/><b>{caption ?? title}</b>
+        {summary&&!show&&<small title={summary}>{summary}</small>}
+        {show ? <ChevronDown /> : <ChevronRight />}
+      </button>
+      {!!count && <button className="vf-reset" type="button" disabled={locked} title={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)} aria-label={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)}
+        onClick={restore}>{count}<RotateCcw/></button>}
+      </div>
+      {show && <fieldset className="vf-fields" disabled={locked}>{children}</fieldset>}
+    </div>
+  )
+}
+// Motion is a set of peer disclosures. Keep the preview, reset action,
+// timing and exit controls outside the effect settings.
+function MotionSections({children}:{children:ReactNode}) {
+  const {visible,locked,jump,query,fr,count,restore}=useSection('Animation')
+  const root=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(!visible||(!query&&jump?.section!=='Animation'))return
+    const term=normalise(query||jump?.query||'')
+    const selector=/tip |jitter|frequen|pointe|vibration|hand adj|reglages de la main/.test(term)?'.om-hand-adjustments':
+      /hand|main|marker|pen|stylus|chalk|craie|stylo|dessin|draw|feutre|skin/.test(term)?'.om-hand':
+      /window|until|show from|entrance|visibil|entree/.test(term)?'.om-window':
+      /timing|time|cue|duration|debut|minutage|duree/.test(term)?'.om-timing':''
+    const panel=root.current!
+    const match=selector ? panel.querySelector(selector) : term && Array.from(panel.querySelectorAll('.sv-fold>summary'))
+      .find(s=>normalise(s.getAttribute('aria-label')||'').includes(term))?.parentElement
+    const target=match||panel.querySelector('.om-settings')
+    revealSetting(target)
+    if(!query)target?.scrollIntoView({block:'nearest'})
+  },[visible,jump,query])
+  if(!visible)return null
+  return <div ref={root} className="pe-section vf-motion-sections" data-setting="Animation">
+    {!!count&&<div className="vf-summary"><button type="button" className="vf-reset" disabled={locked}
+      onClick={restore}><RotateCcw/>{fr?'Réinitialiser l’animation':'Reset motion'} · {count}</button></div>}
+    <fieldset disabled={locked}>{children}</fieldset>
+  </div>
+}
+type Engine = ReturnType<typeof useCanvas>
+const layerIcons = {
+  element: Shapes,
+  text: Type,
+  brand: ScanLine,
+  line: Minus,
+  ellipse: Circle,
+  box: Square,
+  image: Image,
+}
+const typeNames = {
+  element: 'Element',
+  text: 'Text',
+  brand: 'Logo',
+  line: 'Line',
+  ellipse: 'Ellipse',
+  box: 'Rectangle',
+  image: 'Image',
+}
+function TextTools({ a, more }: { a: Engine; more: () => void }) {
+  const it = a.item
+  if (a.group || !it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
+  const al = ['left', 'center', 'right'] as const
+  const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
+  return (
+    <div
+      className={'pe-text-tools' + (a.editing ? ' writing' : '')}
+      aria-label="Format selected words"
+      role="toolbar"
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).closest('button')) e.preventDefault()
+      }}
+    >
+      <FontPicker compact label="Font family" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
+      <i className="pe-sep" />
+      <Tool access="action.canvas.decrease_size"
+        title="Decrease size"
+        icon={Minus}
+        disabled={it.nominal <= 8}
+        run={() => a.patch({ size: it.nominal - 1 })}
+      />
+      <Num
+        caption={<></>}
+        text="Font size"
+        value={it.nominal}
+        min={8}
+        max={400}
+        change={(size) => a.patch({ size })}
+      />
+      <Tool access="action.canvas.increase_size"
+        title="Increase size"
+        icon={Plus}
+        disabled={it.nominal >= 400}
+        run={() => a.patch({ size: it.nominal + 1 })}
+      />
+      <i className="pe-sep" />
+      {(['bold', 'italic', 'underline'] as const).map((k, n) => (
+        <Tool
+          key={k}
+          title={k.charAt(0).toUpperCase() + k.slice(1)}
+          icon={[Bold, Italic, Underline][n]}
+          active={a.words?(a.selectedStyle[k]??(k==='bold'&&it.bold)):a.active(k)}
+          run={() => a.words?a.applyLetters({[k]:!(a.selectedStyle[k]??(k==='bold'&&it.bold))}):a.formatKey(k)}
+        />
+      ))}
+      <i className="pe-sep" />
+      <div className="vf-extra-text">
+        <Tool access="layer.strike" title={a.fr?'Barrer la sélection':'Strike selected text'} icon={Strikethrough} active={!!a.selectedStyle.strike}
+          run={()=>a.applyLetters({strike:!a.selectedStyle.strike})}/>
+        <Tool access="layer.subscript" title={a.fr?'Mettre en indice':'Set subscript'} icon={Subscript} active={a.selectedStyle.script==='sub'}
+          run={()=>a.applyLetters({script:a.selectedStyle.script==='sub'?undefined:'sub'})}/>
+        <Tool access="layer.superscript" title={a.fr?'Mettre en exposant':'Set superscript'} icon={Superscript} active={a.selectedStyle.script==='super'}
+          run={()=>a.applyLetters({script:a.selectedStyle.script==='super'?undefined:'super'})}/>
+        <Tool access="layer.highlight" title={a.fr?'Surligner la sélection':'Highlight selected text'} icon={Highlighter} active={!!a.selectedStyle.highlight}
+          run={()=>a.applyLetters({highlight:a.selectedStyle.highlight?undefined:'#ffe495'})}/>
+        <i className="pe-sep"/>
+      </div>
+      <label className="pe-format">
+        <Align />
+        <ChevronDown />
+        <select data-access="layer.align"
+          aria-label="Text alignment"
+          value={it.align}
+          onChange={(e) => a.patch({ align: e.target.value as Layer['align'] })}
+        >
+          {al.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+      <i className="pe-sep" />
+      <label className="pe-color" title="Text colour" style={{ borderBottomColor: (a.words?a.selectedStyle.ink:a.ink.ink) ?? it.ink }}>
+        A
+        <input data-access="layer.ink"
+          type="color"
+          aria-label="Text colour"
+          value={(a.words?a.selectedStyle.ink:a.ink.ink) ?? it.ink}
+          onChange={(e) => a.words?a.applyLetters({ink:e.target.value}):a.apply({ ink: e.target.value })}
+        />
+      </label>
+      <label
+        className="pe-color pe-frame-colour"
+        title="Text background colour"
+        style={{ backgroundColor: it.l.textBackground }}
+      >
+        <PanelsTopLeft size={16} />
+        <input data-access="action.canvas.text_frame_fill"
+          type="color"
+          aria-label="Text frame fill"
+          value={it.l.textBackground ?? '#ffffff'}
+          onChange={(e) => a.patch({ textBackground: e.target.value })}
+        />
+      </label>
+      <Tool title="More typography settings" icon={Ellipsis} run={more} />
+      <i className="pe-sep" />
+      {a.editing && <Tool title="Cancel edits" icon={X} run={a.cancel} />}
+      <Tool
+        title={a.editing ? 'Finish editing' : 'Edit on canvas'}
+        icon={a.editing ? Check : Pencil}
+        kind="black"
+        run={() => (a.editing ? a.finish() : a.select(it.l.id, true))}
+      />
+    </div>
+  )
+}
+
+function TextRange({a,text,edit}:{a:Engine;text:string;edit:(value:string)=>void}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const [count,set] = useState(1)
+  const t = (en:string,fr:string)=>a.fr?fr:en
+  function pick(initials:boolean) {
+    const field=ref.current
+    if(!field) return
+    const [start,end] = initials ? initialRange(text,count) : [0,0]
+    field.focus({preventScroll:true})
+    field.setSelectionRange(start,end)
+    a.selectWords(start,end)
+  }
+  return <>
+    <textarea ref={ref} rows={3} aria-label={t('Selected text','Texte sélectionné')} value={text}
+      placeholder={emptyTextPrompt(a.item?.l.field, a.fr)} maxLength={4000}
+      onKeyDown={e=>rangeKey(e,key=>a.words?a.applyLetters({[key]:!a.selectedStyle[key]}):a.formatKey(key))}
+      onSelect={e=>a.selectWords(e.currentTarget.selectionStart,e.currentTarget.selectionEnd)}
+      onChange={e=>edit(e.target.value)} />
+    {!!text.trim() && <>
+    <div className="ss-initials">
+      <button type="button" onClick={()=>pick(true)}>
+        {t('Select first','Sélectionner')}{' '}{count===1?t('letter','la lettre'):t('letters','les lettres')}
+      </button>
+      <input data-access="action.canvas.initial_character_count" aria-label={t('Initial character count','Nombre de caractères')} type="number"
+        value={count} min={1} max={100} onChange={e=>set(Math.max(1,Math.min(100,Math.floor(+e.target.value))))} />
+      <button type="button" disabled={!a.words} onClick={()=>pick(false)}>{t('Reset','Annuler')}</button>
+    </div>
+    <small className="ss-range-tip" role="status">{a.words ?
+      t('Style the selection in the toolbar or Appearance.','Modifiez la sélection dans la barre d’outils ou dans Aspect.') :
+      t('Select letters to style them separately.','Sélectionnez des lettres à mettre en forme.')}</small>
+    </>}
+  </>
+}
+function AlignFields({a}:{a:Engine}) {
+  const it=a.item!, {w,h}=a.scene
+  const parent=layerGroup(a.scene,it.l,it.l.folderId)
+  const [inside,setInside]=useState(false)
+  const target=inside&&parent?parent:{x:0,y:0,w,h}
+  const t=(en:string,fr:string)=>a.fr?fr:en
+  const label=t('Align to','Aligner sur')
+  return <>
+    {parent&&<ValuePair label={label}><select aria-label={label} value={inside?'group':'page'} onChange={e=>setInside(e.target.value==='group')}>
+      <option value="page">Page</option><option value="group">{t('Group','Groupe')} · {parent.layer.folderName}</option>
+    </select></ValuePair>}
+    <div className="pe-align">
+      {[AlignStartVertical,AlignCenterVertical,AlignEndVertical,AlignStartHorizontal,AlignCenterHorizontal,AlignEndHorizontal].map((ic,n)=>
+        <Tool key={n} title={['Align left','Centre horizontally','Align right','Align top','Centre vertically','Align bottom'][n]}
+          hint={a.fr?['À gauche','Centrer horizontalement','À droite','En haut','Centrer verticalement','En bas'][n]:undefined} icon={ic}
+          run={()=>a.patch(n<3?{x:limit((target.x+(target.w-it.w)*n/2)/w,0,1)}:
+            {y:limit((target.y+(target.h-it.h)*(n-3)/2)/h,0,1)})}/>)}
+    </div>
+  </>
+}
+
+export function Inspector({
+  a,
+  x,
+  change,
+  hide,
+  jump,
+}: {
+  jump?: PropertyJump
+  a: Engine
+  x: EditorProps
+  change: (d: Partial<Page>) => void
+  hide: () => void
+}) {
+  const rights = usePolicy()
+  const it = a.item,
+    { w, h } = a.scene,
+    [pw, ph] = formatInfo(x.p.format)
+  const master = x.p.pages[x.i] || x.p.pages[0]
+  const pg = pageForSize(master, x.p.format)
+  if (a.activeFolder&&!a.group) return <EmptyInspector key={a.activeFolder} a={a} page={pg} hide={hide}/>
+  if (a.group) return <GroupInspector project={x.p} page={pg} format={x.p.format} change={change} key={a.group.layer.folderId}
+    a={a} hide={hide} jump={jump?.layer===a.activeFolder?jump:undefined} />
+  if (!it)
+    return (
+      <div className="pe-inspect">
+        <div className="pe-heading">
+          Page {x.i + 1}
+          <span />
+          <Tool title="Close panel" run={hide} icon={X} />
+        </div>
+        <Section title="Background">
+          <button data-access="action.canvas.colour_and_pattern" className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
+            <PanelsTopLeft />
+            Colour and pattern
+          </button>
+          <button data-access="tool.media"
+            className="pe-btn outline"
+            onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
+          >
+            <Images /> Media library
+          </button>
+          <button
+            className="pe-btn outline"
+            onClick={() =>
+              x.onlineImage((picture) => change({ picture, background: undefined, shade: 0 }))
+            }
+          >
+            <Globe2 /> Find a free background
+          </button>
+
+          {(pg.picture || pg.background) && (
+            <>
+              <Num
+                text="Shade"
+                min={0}
+                max={100}
+                unit="%"
+                value={pg.shade}
+                change={(shade) => change({ shade })}
+              />
+              <button onClick={() => change({ picture: '', background: undefined })}>
+                Remove photo
+              </button>
+            </>
+          )}
+        </Section>
+        <Section title="Copy">
+          <CopyScope page={master} format={x.p.format} lang={x.p.locale} field="caption" change={change} />
+          <textarea data-access="action.canvas.caption"
+            rows={5}
+            aria-label="Caption"
+            value={pg[x.p.locale].caption}
+            onChange={(e) => change({ [x.p.locale]: { ...pg[x.p.locale], caption: e.target.value } })}
+          />
+        </Section>
+      </div>
+    )
+  const l = it.l,
+    Icon = layerIcons[l.kind]
+  const t=(en:string,fr:string)=>a.fr?fr:en
+  const shapeProps={item:it,scene:a.scene,patch:a.patch,fr:a.fr,pixelHeight:ph,
+    palette:pg.brand?[pg.brand.ink,pg.brand.paper,pg.brand.accent]:[]}
+  const opacity = (l.opacity ?? 1) * 100
+  const left = (it.x / w) * pw,
+    top = (it.y / h) * ph,
+    width = (it.w / w) * pw,
+    height = (it.h / h) * ph
+  const field = (
+    n: string,
+    v: number,
+    max: number,
+    change: (v: number) => void,
+    min = 0,
+    caption?: ReactNode,
+    unit = '',
+  ) => <Num text={n} value={v} change={change} min={min} max={max} caption={caption} unit={unit} />
+  const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
+  return (
+    <div className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
+      <InspectorTools jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
+        reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
+        heading={<>
+          <Icon/>
+          <b>{a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
+          <small>{Math.round(width)} × {Math.round(height)} px</small>
+        </>}
+        group={l.folderId&&<Tool title={(a.fr?'Sélectionner le groupe':'Select group')+' · '+l.folderName}
+          icon={Group} run={()=>a.selectGroup(l.id,l.folderId!)}/>}
+        actions={<>
+          <Tool title={l.locked?'Unlock':'Lock'} hint={a.fr?(l.locked?'Déverrouiller':'Verrouiller'):undefined}
+            icon={l.locked?LockKeyhole:LockKeyholeOpen} run={()=>a.patch({locked:!l.locked})}/>
+          <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>
+        </>}
+        colours={<SelectionColours a={a}/>}>
+        <Section title="Content" caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
+          toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
+          summary={l.kind==='element'?l.name:undefined}>
+          <ValuePair label={t('Name','Nom')}>
+            <input data-access="layer.name" aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
+              value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>
+          </ValuePair>
+          {l.kind==='image'&&<PhotoSource a={a} replace={()=>x.media(photo=>a.patch({photo}),'Layer')}
+            online={()=>x.onlineImage(photo=>a.patch({photo}),'Layer')}/>}
+          {l.kind==='brand'&&<button data-access="action.canvas.brand_settings" className="pe-btn outline" onClick={()=>x.openTool('Brand')}><SwatchBook/>{t('Brand settings','Réglages de marque')}</button>}
+          {l.kind==='text'&&<>
+            <GlyphHelp item={it} change={a.patch} />
+            {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
+            <TextRange key={pg.id+l.id+x.p.locale} a={a} text={it.raw}
+              edit={value => change(revise(pg, l, x.p.locale,value))}/>
+            <button type="button" className="vf-adjust" disabled={l.hidden} onClick={()=>a.editing?a.finish():a.select(l.id,true)}>
+              <Pencil/>{a.editing?t('Finish on canvas','Terminer sur le canevas'):t('Edit text on canvas','Modifier sur le canevas')}
+            </button>
+          </>}
+          {l.folderId&&<button data-access="action.canvas.parent" type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
+            <Group/>{t('Parent','Parent')} · {l.folderName}</button>}
+        </Section>
+        {l.kind==='element'&&<ElementBrowser a={a}/>}
+        {l.kind === 'text' && <>
+          <Section title="Typography" caption={t('Typography','Typographie')}>
+            <div className="pe-row">
+              <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
+              {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
+            </div>
+            <FontPicker label="Typeface" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
+            <div className="pe-pair">
+              <div>
+                <small>{t('Line height','Interligne')}</small>
+                {field(
+                  'Line height',
+                  it.leading * 100,
+                  250,
+                  (v) => a.patch({ leading: v / 100 }),
+                  80,
+                  <MoveVertical />,
+                  '%',
+                )}
+              </div>
+              <div>
+                <small>{t('Tracking','Approche')}</small>
+                <Num
+                  text="Tracking"
+                  min={-24}
+                  max={24}
+                  step={0.1}
+                  value={it.tracking}
+                  change={(tracking) => a.patch({ tracking })}
+                  caption={<MoveHorizontal />}
+                  unit="px"
+                />
+              </div>
+            </div>
+            <TypeFields a={a}/>
+          </Section>
+          <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
+            {a.letters}
+            <div className="pe-row">
+              <small>{t('Text box','Zone de texte')}</small>
+              <span />
+              <Tool access="action.canvas.auto_width" title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
+                Auto
+              </Tool>
+              <Tool access="action.canvas.fixed_width" title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
+                Fixed
+              </Tool>
+            </div>
+          </Section>
+        </>}
+        <Section title="Stack order" caption={a.fr?'Ordre des calques':'Layer order'}>
+          <StackOrder a={a}/>
+        </Section>
+        <Section title="Position">
+          <AlignFields a={a}/>
+          <div className="pe-pair">
+            {field('X',left,Math.max(0,pw-width),v=>a.patch({x:v/pw}))}
+            {field('Y',top,Math.max(0,ph-height),v=>a.patch({y:v/ph}))}
+            {field('Rotation',l.angle??0,180,angle=>a.patch({angle}),-180,<RotateCw/>,'°')}
+            {field('Opacity',opacity,100,v=>a.patch({opacity:v/100}),0,<Blend/>,'%')}
+          </div>
+          <TransformFields a={a}/>
+        </Section>
+        <Section title="Dimensions" caption={t('Dimensions','Dimensions')}>
+          <div className="pe-pair">
+            <div><small>{t('Width','Largeur')}</small>
+              {field('Width',width,pw-left,v=>a.resize(v),Math.ceil(pw*.01),'W','px')}</div>
+            <div><small>{t('Height','Hauteur')}</small>
+              {field('Height',height,ph-top,v=>a.resize(undefined,v),Math.ceil(ph*.001),'H','px')}</div>
+          </div>
+        </Section>
+        <Section title="Limits" caption={t('Resize limits','Limites de taille')}>
+          <LimitFields a={a} pw={pw} ph={ph} width={width} height={height}/>
+        </Section>
+        {l.kind==='text'&&<Section title="Spacing" caption={t('Padding','Marges internes')}>
+          <SpacingFields a={a} width={width}/>
+        </Section>}
+        {supports(l,'stroke')&&<Section title="Shape" caption={l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
+          <ShapeControls {...shapeProps}/>
+        </Section>}
+        {l.kind === 'image' ? <>
+          <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
+            {x.inVideo ? <button data-access="action.canvas.crop_on_canvas" className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
+          </Section>
+          <Section title="Framing" caption={t('Framing','Cadrage précis')}>
+            {field(
+              'Zoom',
+              (l.zoom || 1) * 100,
+              400,
+              (v) => a.patch({ zoom: v / 100 }),
+              100,
+              undefined,
+              '%',
+            )}
+            {field('Horizontal', (l.cropX ?? 0.5) * 100, 100, (v) => a.patch({ cropX: v / 100 }))}
+            {field('Vertical', (l.cropY ?? 0.5) * 100, 100, (v) => a.patch({ cropY: v / 100 }))}
+          </Section>
+          {!x.inVideo&&<>
+            <Section title="Focus" caption={t('Focal point','Point focal')}>
+              <FocalPoint a={a}/>
+            </Section>
+            <Section title="Edges" caption={t('Crop by edge','Recadrer par bord')}>
+              <CropEdges a={a}/>
+            </Section>
+          </>}
+        </> : (
+          l.kind !== 'brand' && !l.outlineOnly && (
+            <Section title="Fill" caption={a.fr ? 'Remplissage' : 'Fill'}>
+              {!l.outlineOnly && <ColourField fr={a.fr}
+                name={pigments[l.elementId!]?t('Outline','Contour'):t('Layer colour','Couleur du calque')}
+                value={ink}
+                change={(ink) => l.kind !== 'text' ? a.patch({ ink }) : a.words ? a.applyLetters({ink}) : a.apply({ ink })}
+                palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
+              />}
+              {l.kind==='element'&&pigments[l.elementId!]&&
+                <button type="button" className="pe-btn vf-adjust"
+                  disabled={l.locked||(!l.elementPalette&&l.ink===contour)}
+                  onClick={()=>a.patch({elementPalette:undefined,ink:contour})}>
+                  {t('Restore illustration colours','Rétablir les couleurs de l’illustration')}
+                </button>}
+              {l.kind === 'element' && (
+                <ColourField fr={a.fr}
+                  name={a.fr ? 'Fond de l’élément' : 'Element background'}
+                  value={l.elementPaper}
+                  change={elementPaper => a.patch({ elementPaper })}
+                  clear={() => a.patch({ elementPaper: undefined })}
+                  palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
+                />
+              )}
+              {l.kind === 'text' && (
+                <ColourField fr={a.fr}
+                  name={t('Text background','Fond du texte')}
+                  value={l.textBackground}
+                  change={(textBackground) => a.patch({ textBackground })}
+                  clear={() => a.patch({ textBackground: undefined })}
+                />
+              )}
+            </Section>
+          )
+        )}
+        {supports(l,'paper')&&<Section title="Fill" caption={t('Background','Fond')}>
+          <ColourField fr={a.fr} name={t('Frame background','Fond du cadre')} value={l.framePaper} change={framePaper=>a.patch({framePaper})}
+            clear={()=>a.patch({framePaper:undefined})} palette={shapeProps.palette}/>
+        </Section>}
+        {supports(l,'shape')&&<Section title="Border" caption={t('Border','Contour')}>
+          <BorderControls {...shapeProps}/>
+        </Section>}
+        {supports(l,'frame')&&<Section title="Border" caption={t('Border & corners','Bordure et coins')}>
+          <FrameFields a={a}/>
+        </Section>}
+        {canFinish(l)&&!l.outlineOnly&&<Section title="Finish" caption={t('Gradient & texture','Dégradé et motif')}>
+          <FinishControls {...shapeProps}/>
+        </Section>}
+        <Section title="Shadow" caption={t('Shadow','Ombre')}>
+          <ShadowFields a={a}/>
+        </Section>
+        <Section title="Visibility" caption={t('Blending & visibility','Fusion et visibilité')}>
+          <BlendField a={a}/>
+          <div className="pe-row">
+            <small>{t('Opacity','Opacité')} {Math.round(opacity)}%</small>
+            <input data-access="layer.opacity" aria-label={t('Layer opacity','Opacité du calque')} type="range" min={0} max={100} value={opacity} onChange={e=>a.patch({opacity:+e.target.value/100})}/>
+            <Tool title={l.hidden?'Show layer':'Hide layer'} icon={l.hidden?EyeOff:Eye} run={()=>a.patch({hidden:!l.hidden})}/>
+          </div>
+        </Section>
+        {rights.enabled('video') && <MotionSections>
+          {l.motion&&<ScenePreview fr={a.fr} project={x.p} page={pg} selected={l.id}/>}
+          <MotionPanel changePage={change} l={l} fr={a.fr} page={pg} project={x.p} patch={a.patch}/>
+          <InspectorFold icon={CalendarClock} title={t('Visibility window','Plage de visibilité')} className="om-window"
+            summary={((l.window?.start??0)*pg.duration).toFixed(1)+' – '+((l.window?.end??1)*pg.duration).toFixed(1)+' s'}>
+          <TimingFields a={a} duration={pg.duration}/>
+          {pg.timing?.source ? (
+            <div className="pe-num">
+              Clip duration <b>{pg.duration.toFixed(1)} s</b>
+            </div>
+          ) : (
+            field(
+              'Duration',
+              pg.duration,
+              15,
+              (n) => change({ duration: Math.round(n) }),
+              1,
+              undefined,
+              's',
+            )
+          )}
+          </InspectorFold>
+        </MotionSections>}
+      </InspectorTools>
+      <div className="pe-edit-foot">
+        <Tool access="layer.duplicate" title="Duplicate object" icon={Copy} run={a.duplicate}>
+          Duplicate
+        </Tool>
+        <i className="pe-sep" />
+        <Tool title="Delete object" icon={Trash2} run={a.remove} disabled={l.locked}>
+          Delete
+        </Tool>
+      </div>
+    </div>
+  )
+}
+export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean }) {
+  const rights=usePolicy()
+  const { p, edit, select, openTool, notify } = x,
+    i = limit(x.i, 0, p.pages.length - 1),
+    master = p.pages[i]
+  const pg = useMemo(() => pageForSize(master, p.format), [master, p.format])
+  const [pw, ph] = formatInfo(p.format),
+    ratio = pw / ph
+  const [docked, dock] = useState(innerWidth <= 1100)
+  const [library, browseLibrary] = useState(false)
+  const [panel, setPanel] = useState(innerWidth > 1100 ? 'Layers' : ''),
+    [inspect, setInspect] = useState(innerWidth > 1100)
+  const [gallery,showGallery]=useState<Gallery>()
+  const [saved,showSaved]=useState(false)
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1101px)')
+    const sync = () => {
+      dock(!wide.matches)
+      showGallery(undefined)
+      setPanel(wide.matches ? 'Layers' : '')
+      setInspect(wide.matches)
+    }
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
+  const [modal, show] = useState(''),
+    [zoom, Z] = useState(1),
+    [collapsed, collapse] = useState(false),
+    [focus, F] = useState(false)
+  const [search, query] = useState('')
+  const narrow = useNarrowTools()
+  const sections = useOutlineSections(narrow==='phone','layers')
+  const footerHints = useHints()
+  const barHints = useHints()
+  const { onExpand: expand } = sections.layers
+  const closeTitle = p.locale === 'fr' ? 'Fermer le panneau' : 'Collapse panel'
+  const [fit, resize] = useState(450)
+  const faces = useLocalFaces()
+  const cv = useRef<HTMLCanvasElement>(null),
+    stage = useRef<HTMLDivElement>(null)
+  const change = (d: Partial<Page>, remember = true, group?: symbol) =>
+    edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, flowPatch(pg,d,p.format,p.locale)) } : g)) }, remember, group)
+  const [frames] = useState(frameBuffer)
+  const a = useCanvas({
+    board:cv,
+    onPreviewStart:frames.clear,
+    p: pg,
+    lang: p.locale,
+    format: p.format,
+    platform: guideTarget(p),
+    change,
+    cancelEdit: x.cancelEdit || x.undo,
+    closePanel: inserted => {
+      if(inserted)return finishInsert()
+      if (innerWidth <= 1100) {
+        setPanel('')
+        setInspect(false)
+      }
+    },
+    notify,
+    inactive: false,
+  })
+  const { item, scene } = a
+  function insertLayers(added:Layer[], label:string, target?:Layer) {
+    if (!a.insertLayers(added,label,target)) return false
+    finishInsert()
+    return true
+  }
+  function reuseLayers(layers: Layer[], selection: string, folder?: string, containers?:Page['containers']) {
+    const destination={layers,containers:containers??pg.containers}
+    if(a.activeFolder){
+      const patch=moveContainer({...pg,...destination},{layer:selection,folder},a.activeFolder)
+      if(!patch){
+        notify(a.fr?'Vérifiez le verrouillage et la profondeur des groupes.':'Check group locks and nesting depth.')
+        return
+      }
+      change(patch)
+    }else change(destination)
+    if (folder) a.selectGroup(selection, folder)
+    else a.selectMember(selection)
+    finishInsert()
+  }
+  function finishInsert() {
+    showGallery(undefined)
+    query('')
+    expand(true)
+    setPanel(docked ? '' : 'Layers')
+    setInspect(!docked)
+  }
+  useEditorTarget(x, pg, a)
+  useEffect(() => {
+    const mounted = cv.current
+    return () => {
+      frames.clear()
+      if (mounted) mounted.width = 0
+    }
+  }, [frames])
+  const liveScale = a.editing ? interactionScale(pw, ph, scene.w * a.scale, window.devicePixelRatio) : 1
+  useEffect(() => frames.submit(
+    c => paint(c, pg, p.format, p.locale, liveScale, 0, a.editing ? a.selection : '', false, undefined, a.preparedScene),
+    () => a.preview.current ? null : cv.current,
+    () => notify('Could not render this page.'),
+  ), [frames, docked, liveScale, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
+  useLayoutEffect(() => {
+    const ob = new ResizeObserver(([r]) =>
+      resize(
+        Math.max(
+          80,
+          Math.min(r.contentRect.width - 32, (r.contentRect.height - 22) * ratio),
+        ),
+      ),
+    )
+    ob.observe(stage.current!)
+    return () => ob.disconnect()
+  }, [ratio, docked])
+  const close = () => show('')
+  const movePage = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= p.pages.length) return
+    if(!rights.requireAccess('page.order'))return
+    const {pages,index}=reorder(p.pages,i,from,to)
+    edit({ pages })
+    select(index)
+  }
+  const append = (copy = false) => {
+    if(!rights.requireAccess(copy?'page.copy':'page.add'))return
+    if (p.pages.length >= rights.pages)
+      return notify(
+        !features.plans || rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
+          ? 'Each design supports up to 20 pages.'
+          : 'Free designs support five pages.',
+      )
+    const pages = p.pages.slice()
+    pages.splice(i + 1, 0, copy ? clonePage(master) : blankPage(pg.brand))
+    edit({ pages })
+    select(i + 1)
+  }
+  const pageDelete = () => {
+    if (p.pages.length < 2) return
+    edit({ pages: p.pages.filter((_, n) => n !== i) })
+    select(Math.min(i, p.pages.length - 2))
+    close()
+  }
+  function openGallery(name:Gallery,mine=false) {
+    const key=railKey(name)
+    if(name!==gallery&&key&&!rights.requireAccess(key))return
+    showSaved(mine)
+    showGallery(old=>old===name?undefined:name)
+  }
+  const menu = (which: string) => {
+    showGallery(undefined)
+    setPanel(panel === which ? '' : which)
+    if (innerWidth <= 1100) setInspect(false)
+  }
+  const [jump,jumpTo]=useState<PropertyJump>()
+  useEffect(()=>jumpTo(undefined),[pg.id,a.selection,a.activeFolder])
+  const goTo=(tab:Tab,section:string,query?:string)=>{
+    a.showPaint(undefined)
+    details()
+    jumpTo({layer:a.activeFolder??a.selection,tab,section,query})
+  }
+  const details = () => {
+    showGallery(undefined)
+    F(false)
+    setInspect(true)
+    if (innerWidth <= 1100) setPanel('')
+  }
+  const inspectText = (id: string) => {
+    close()
+    a.selectMember(id)
+    details()
+    jumpTo({layer:id,tab:'Content',section:'Content'})
+  }
+  const active = gallery??panel
+  useEffect(()=>{
+    if(narrow==='full' && modal==='More tools') show('')
+  },[narrow,modal])
+  const reusable=rights.can('projects.read')&&rights.can('projects.write')
+  const pickMedia=()=>{showGallery(undefined);x.media(url=>a.add('image',url),'Layer')}
+  const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>a.add('image',url),'Layer')}
+  const drop=(name:Gallery,icon:LucideIcon):RailAction=>[name,icon,()=>openGallery(name)]
+  const rail: RailAction[] = [
+    ['Templates', LayoutTemplate, () => openTool('Templates')],
+    [
+      'Text',
+      Type,
+      () => {
+        a.addText()
+        expand(true)
+        query('')
+        if (innerWidth > 1100) setPanel('Layers')
+      },
+    ],
+    drop('Text styles',ChevronDown),
+    drop('Shapes',Shapes),
+    drop('Elements',Boxes),drop('Layouts',Columns2),drop('Graphics',ChartNoAxesCombined),
+    ...(rights.can('assets.read') ? [['Creative library', LibraryBig, () => {showGallery(undefined);browseLibrary(true)}] as RailAction] : []),
+    ...(reusable?[drop('Reuse',Copy)]:[]),
+    drop('Media',Images),
+    ['Backgrounds', PanelsTopLeft, () => openTool('Backgrounds')],
+    ['Brand', SwatchBook, () => openTool('Brand')],
+    ['Layers', Layers3, () => menu('Layers')],
+    ...(docked ? [['Inspector', Settings2, details, 'Open inspector'] as RailAction] : []),
+    ...(narrow==='full' ? [] : [['More', Ellipsis, () => show('More tools')] as RailAction]),
+  ]
+  const split = !!(docked && !focus && (panel || inspect))
+  // Temporarily fit the artwork while a panel is open. Restore the chosen zoom on close.
+  const width = fit * (split || x.sheetOpen ? 1 : zoom)
+  useEffect(() => {
+    if (!split) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]') ||
+          (event.target as HTMLElement)?.matches('input,textarea,select,[contenteditable]')) return
+      event.preventDefault()
+      showGallery(undefined)
+      setInspect(false)
+      setPanel('')
+    }
+    window.addEventListener('keydown', dismiss, true)
+    return () => window.removeEventListener('keydown', dismiss, true)
+  }, [split])
+  const {brand:savedBrand} = useTemplateColours()
+  const brand = pg.brand ?? savedBrand
+  const swatches = brand
+    ? [
+        ...new Set([
+          brand.ink,
+          brand.accent,
+          ...(brand.name === 'Maison Ora' ? ['#e2c6a4', '#729db9'] : []),
+          brand.paper,
+          '#ffffff',
+        ]),
+      ]
+    : ['#202124', '#c84221', '#e2c6a4', '#729db9', '#ffffff']
+  const navigatePreview: KeyboardEventHandler<HTMLDialogElement> = (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+    const target = event.key === 'ArrowLeft' ? i - 1 : event.key === 'ArrowRight' ? i + 1 :
+      event.key === 'Home' ? 0 : event.key === 'End' ? p.pages.length - 1 : null
+    if (target === null) return
+    event.preventDefault()
+    if (target >= 0 && target < p.pages.length && target !== i) select(target)
+  }
+  const pageLabel = p.locale === 'fr'
+    ? `Page ${i + 1} sur ${p.pages.length}` : `Page ${i + 1} of ${p.pages.length}`
+  const grid = (large = false) =>
+    p.pages.map((g, n) => (
+      <button
+        key={g.id}
+        className="pe-tile"
+        draggable
+        onDragStart={(e) => e.dataTransfer.setData('application/x-social-page', String(n))}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          const v = e.dataTransfer.getData('application/x-social-page')
+          if (v !== '') movePage(Number(v), n)
+        }}
+        title={'Page ' + (n + 1)}
+        aria-label={'Page ' + (n + 1)}
+        aria-pressed={i === n}
+        onClick={() => {
+          select(n)
+          if (large) close()
+        }}
+      >
+        <Preview p={g} format={p.format} lang={p.locale} scale={large ? 0.26 : docked ? 0.1 : 0.12}
+          lazy={p.pages.length > 12} defer={n === i && a.editing && !large} />
+        <small>{n + 1}</small>
+      </button>
+    ))
+  // Keep the selection bar outside the artwork so zooming or moving a layer never hides a command.
+  const selectionTools = (
+    <>
+      <TextTools a={a} more={() => docked?show('Text settings'):goTo('Type','Typography')} />
+      {docked && a.group && <GroupBar a={a} details={details} />}
+      {!a.group && item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
+        <div
+          className="pe-text-tools pe-image-tools"
+          role="toolbar"
+          aria-label="Image actions"
+        >
+          <Tool access="action.canvas.crop_on_canvas" title="Crop on canvas" icon={Crop} run={a.beginCrop}>
+            Crop
+          </Tool>
+          <FeatherAction a={a} />
+          {!docked&&<>
+            <Tool access="layer.photo" title={a.fr?'Source de l’image':'Image source'} icon={Images} run={()=>goTo('Content','Content')}/>
+            <Tool access="action.canvas.photo_shape_and_fit" title={a.fr?'Forme et cadrage':'Photo shape and fit'} icon={Frame} run={()=>goTo('Photo','Crop')}/>
+            <Tool access="action.canvas.shadow_settings" title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
+          </>}
+          <Tool access="layer.duplicate" title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
+            Duplicate
+          </Tool>
+          <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
+        </div>
+      )}
+      {item && !a.group && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
+        <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label="Object actions">
+          <Tool title="Object settings" hint={a.fr?'Propriétés de l’objet':undefined} icon={Settings2}
+            run={()=>supports(item.l,'stroke') ? goTo('Appearance','Shape') : goTo('Content','Content')}>
+            {a.fr && item.l.kind === 'element' ? 'Élément' : typeNames[item.l.kind]}
+          </Tool>
+          <ColourShortcut a={a} details={details}/>
+          {!docked&&<>
+            {item.l.kind==='element'&&<Tool access="action.canvas.vector_source" title={a.fr?'Source du vecteur':'Vector source'} icon={Shapes} run={()=>goTo('Content','Content')}/>}
+            {item.l.kind!=='line'&&<Tool access="action.canvas.border_settings" title={a.fr?'Contour':'Border settings'} icon={SquareDashed} run={()=>goTo('Appearance','Border')}/>}
+            {item.l.kind==='line'&&<Tool access="action.canvas.line_settings" title={a.fr?'Style du trait':'Line settings'} icon={Minus} run={()=>goTo('Appearance','Shape')}/>}
+            {canFinish(item.l)&&!item.l.outlineOnly&&<Tool access="action.canvas.gradient_and_texture" title={a.fr?'Dégradé et motif':'Gradient and texture'} icon={Gradient} run={()=>goTo('Appearance','Finish')}/>}
+            <Tool access="action.canvas.shadow_settings" title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
+          </>}
+          <Tool access="layer.duplicate" title="Duplicate selected object" icon={CopyPlus} run={a.duplicate}>
+            Duplicate
+          </Tool>
+          <Tool title="Delete selected object" icon={Trash2} run={a.remove} disabled={item.l.locked} />
+        </div>
+      )}
+    </>
+  )
+  // A selected group has a representative layer. Its shortcuts must use the
+  // group's bounds, palette and timing, never just that layer's controls.
+  const editable = narrow==='full' && item && !a.cropping && !a.layerTools.lockedFolder &&
+    (a.group ? !a.group.locked && a.group.items.some(it=>!it.l.hidden) : !item.l.locked && !item.l.hidden)
+  const paints = editable ? selectionColours(a) : []
+  const paintOpen = inspect && !focus && !!activePaint(a,paints)
+  const t = (en:string,fr:string) => a.fr ? fr : en
+  const workspaceTools = narrow==='full' && <div className="sv-aids" role="group" aria-label={t('Design shortcuts','Raccourcis de création')}>
+    <Tool title={t('Toggle inspector','Afficher les propriétés')} icon={Settings2} active={inspect&&!focus}
+      run={()=>{if(focus||!inspect)details();else{showGallery(undefined);setInspect(false)}}}>{t('Inspector','Propriétés')}</Tool>
+    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
+      gallery="reuse" active={gallery==='Reuse'} run={()=>{F(false);openGallery('Reuse')}}>{t('Reuse','Réutiliser')}</Tool>}
+    {editable&&<>
+      <Tool title={a.group?t('Position group','Position du groupe'):t('Position layer','Position du calque')}
+        icon={Move} run={()=>goTo('Layout','Position')}>Position</Tool>
+      <Tool access="action.canvas.arrange" title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
+        icon={Layers3} run={()=>goTo('Layout','Stack order')}>{t('Arrange','Ordre')}</Tool>
+      {!!paints.length&&<Tool access="action.canvas.colours" title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
+        icon={Palette} active={paintOpen} run={()=>{
+          details()
+          a.showPaint(paintOpen?undefined:paints[0])
+        }}>{t('Colours','Couleurs')}</Tool>}
+      {features.video&&<Tool access="motion.enabled" title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
+        icon={Clapperboard} run={()=>goTo('Motion','Animation')}>{t('Animate','Animer')}</Tool>}
+    </>}
+  </div>
+  const [gridLines, showGrid] = useState(false)
+  const [rulers, showRulers] = useState(false)
+  const thumbnails = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (docked)
+      thumbnails.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({
+        inline: 'nearest',
+        block: 'nearest',
+      })
+  }, [docked, i, collapsed, focus])
+  return (
+    <div
+      className={'pe-root sv-workspace sv-visual' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
+      data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
+    >
+      <EditorHead x={x} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
+        <Rail items={rail} fr={a.fr} active={active}
+          searchResults={item&&!a.activeFolder?query=>settingResults(item.l,rights.enabled('video'),a.fr,query)
+            .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query)]):undefined}
+          shortcuts={<RibbonGroup label="Pages">
+            <Tool access="page.add" title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
+            <Tool access="page.copy" title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
+            <Tool title={a.fr?'Afficher toutes les pages':'See all pages'} icon={LayoutGrid} run={()=>show('Pages')}>{a.fr?'Aperçu':'Overview'}</Tool>
+          </RibbonGroup>}
+          extra={[
+            ['New page',Plus,()=>append()],['Copy this page',CopyPlus,()=>append(true)],['See all pages',LayoutGrid,()=>show('Pages')],
+            ['Find free images',Globe2,pickFree],['Media library',Images,pickMedia],
+            ...(reusable?[['Used in this design',Boxes,()=>openGallery('Reuse')] as RailAction]:[]),
+            ...(reusable&&rights.can('assets.read')?[['My elements',Copy,()=>openGallery('Reuse',true)] as RailAction]:[]),
+            ['Resize', Maximize, () => openTool('Resize'), 'Change platform and size'],
+            ['Safe area', ScanLine, a.toggleGuides],
+            ['Rulers', Ruler, ()=>showRulers(!rulers)],
+            ['Grid', Grid3x3, ()=>showGrid(!gridLines)],
+            ['Fit canvas', Maximize, () => Z(1)],
+            ['Focus canvas', Eye, () => F(!focus)],
+            ...(!docked ? [['Inspector', Settings2, details] as RailAction] : []),
+          ]} help={() => show('Help & shortcuts')} />
+      {library && rights.can('assets.read') && <Suspense fallback={<small role="status">{a.fr?'Chargement…':'Loading…'}</small>}>
+        <LibraryPicker key={pg.id} page={pg} format={p.format} group={a.group} insert={insertLayers}
+          close={()=>browseLibrary(false)}/>
+      </Suspense>}
+      <div className="pe-work">
+        {panel && (
+          <div className="pe-layers">
+                <ProjectOutline a={a} x={x} page={pg} select={select} move={movePage} sections={sections}
+                  change={change} search={search} query={query} done={()=>{if(docked)setPanel('')}}
+                  end={<button type="button" title={closeTitle} aria-label={closeTitle}
+                    onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsRight/>}</button>}>
+                  {pg.picture && (
+                    <button data-access="action.canvas.cover_photo"
+                      className="pe-cover"
+                      onClick={() => {
+                        a.reset()
+                        details()
+                      }}
+                    >
+                      <img src={pg.picture} alt="" />
+                      Cover photo
+                      <span />
+                      <LockKeyhole />
+                    </button>
+                  )}
+                </ProjectOutline>
+            <div className="ss-outline-foot" {...footerHints.events}>
+              {footerHints.tooltip}
+              <button data-access="action.canvas.edit_brand_kit" type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
+                aria-label={a.fr?'Modifier le kit de marque':'Edit brand kit'} onClick={() => openTool('Brand')}>
+                {brand?.logo?<img src={brand.logo} alt=""/>:<SwatchBook/>}
+                <span>{brand?.name || (a.fr?'Marque':'Brand')}</span>
+              </button>
+              <div className="ss-brand-dots" role="group" aria-label={a.fr?'Couleurs de marque':'Brand colours'}>
+                {swatches.map((c) => (
+                  <button
+                    key={c} type="button" aria-label={(a.fr?'Appliquer ':'Apply ') + c}
+                    style={{ background: c }}
+                    title={(a.fr?'Appliquer ':'Apply ') + c}
+                    onClick={() => {
+                      if (inspect && a.paintTarget && activePaint(a)) return a.changePaint(a.paintTarget,c)
+                      if (a.group && !a.group.locked)
+                        return notify(a.fr?'Choisissez la couleur à remplacer dans le groupe.':'Choose a colour to replace in the group first.')
+                      if (!item || a.group || item.l.locked || item.l.kind==='image' || item.l.kind==='brand')
+                        return notify(a.fr?'Sélectionnez un texte, une forme ou une icône déverrouillés.':'Select unlocked text, a shape or an icon.')
+                      if (item.l.outlineOnly) a.patch({strokeInk:c})
+                      else if (a.words) a.applyLetters({ink:c})
+                      else a.apply({ink:c})
+                    }}
+                  />
+                ))}
+              </div>
+              <label className="pe-lang">
+                <span aria-hidden="true">{p.locale.toUpperCase()}</span><ChevronDown/>
+                <select aria-label="Language" value={p.locale}
+                  title={a.fr?'Langue de la création':'Design language'}
+                  onChange={(e) => edit({ locale: e.target.value as 'fr' | 'en' })}>
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        )}
+        {panel && <Grip side="outline" fr={a.fr}/>}
+        <div className="pe-centre">
+          <div className="pe-tools ss-canvas-bar" {...barHints.events}>
+            {barHints.tooltip}
+            {!panel && <Tool title="Show layers" icon={ChevronsLeft} run={() => menu('Layers')} />}
+            <FormatPicker p={p} choose={() => openTool('Resize')} />
+            {!docked ? <div className="ss-context">
+              {selectionTools}
+              {a.activeFolder&&<GroupContext key={a.activeFolder} a={a} details={details} inspectorOpen={inspect&&!focus}
+                page={pg} format={p.format} change={change}/>}
+              {!a.activeFolder && (!item || item.l.hidden || item.l.locked || a.cropping) &&
+                <small>{a.cropping ? (a.fr?'Recadrage':'Cropping') : item?.l.locked ? (a.fr?'Calque verrouillé':'Layer locked') :
+                  item?.l.hidden ? (a.fr?'Calque masqué':'Layer hidden') : (a.fr?'Sélectionnez un calque':'Select a layer to edit')}</small>}
+            </div> : <span/>}
+            <CanvasViewMenu fr={a.fr} zoom={zoom} setZoom={Z} fit={fit} width={width} pageWidth={pw}
+              rulers={rulers} grid={gridLines} safe={a.guides} focus={focus}
+              toggleRulers={()=>showRulers(!rulers)} toggleGrid={()=>showGrid(!gridLines)}
+              toggleSafe={a.toggleGuides} toggleFocus={()=>F(!focus)}/>
+            {docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
+          </div>
+          <div className="pe-stage" ref={stage}>
+            <div className="pe-board" style={{ width, height: width / ratio }}>
+              {gridLines&&<div className="sv-grid" aria-hidden/>}
+              <div className="artboard" ref={a.frame}>
+                <canvas ref={cv} />
+                {!x.sizing && a.overlay}
+              </div>
+            </div>
+          </div>
+          {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} />}
+          {docked && selectionTools}
+          <TypeWarning scene={scene} inspect={inspectText} />
+          <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>
+            <button onClick={() => show('Pages')}>
+              <GalleryHorizontalEnd />
+              <b>Pages</b>
+              <small>
+                {i + 1} / {p.pages.length}
+              </small>
+            </button>
+            {!collapsed && (
+              <div className="pe-thumbs" ref={thumbnails}>
+                {grid()}
+                <button data-access="action.canvas.add_page" className="pe-tile empty" title="Add page" onClick={() => append()}>
+                  <Plus />
+                </button>
+              </div>
+            )}
+            <div className="pe-row">
+              <Tool access="page.copy" title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
+              <Tool
+                title="Delete current page"
+                icon={Trash2}
+                disabled={p.pages.length < 2}
+                run={() => show('Delete page ' + (i + 1) + '?')}
+              />
+              <Tool access="action.canvas.page_overview" title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
+              <Tool
+                title={collapsed ? 'Expand pages' : 'Collapse pages'}
+                icon={collapsed ? ChevronUp : ChevronDown}
+                run={() => collapse(!collapsed)}
+              />
+            </div>
+          </div>
+        </div>
+        {inspect && <Grip side="inspector" fr={a.fr}/>}
+        {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)} />}
+      </div>
+      {gallery&&<ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
+        basic={gallery==='Shapes'?a.shapes:gallery==='Media'?a.upload:null}
+        close={()=>showGallery(undefined)} media={fn=>x.media(fn,'Layer')} free={pickFree} browse={pickMedia}
+        insert={insertLayers} reuse={reuseLayers}
+        target={a.group?.layer.folderName??pg.containers?.find(c=>c.id===a.activeFolder)?.name}
+        clearTarget={a.reset} create={flow=>{if(a.layerTools.newGroup(a.activeFolder,flow))finishInsert()}}/>}
+      {modal && (
+        <Popup title={modal} close={close} onKeyDown={modal === 'Preview' ? navigatePreview : undefined}>
+          {modal.startsWith('Delete page ') && (
+            <>
+              <p>This removes the page and its layers. You can undo this change.</p>
+              <div className="pe-row">
+                <Tool title="Cancel" run={close}>
+                  Cancel
+                </Tool>
+                <span />
+                <Tool title="Delete page" kind="black" icon={Trash2} run={pageDelete}>
+                  Delete page
+                </Tool>
+              </div>
+            </>
+          )}
+          {modal === 'Preview' && (
+            <>
+              <Preview p={pg} format={p.format} lang={p.locale} scale={1}
+                description={pg[p.locale].alt?.trim() || scene.items
+                  .filter(({ l }) => l.kind === 'text' && !l.hidden && l.opacity !== 0)
+                  .map(({ raw }) => raw.trim()).filter(Boolean).join(' · ') || pageLabel}
+              />
+              <TypeWarning scene={scene} inspect={inspectText} />
+              <div className="pe-row">
+                <Tool title="Previous" icon={ChevronLeft} disabled={!i} run={() => select(i - 1)} />
+                <div role="status" aria-live="polite" aria-atomic="true" aria-label={pageLabel} lang={p.locale}>
+                  {i + 1} / {p.pages.length}
+                </div>
+                <Tool
+                  title="Next"
+                  icon={ChevronRight}
+                  disabled={i === p.pages.length - 1}
+                  run={() => select(i + 1)}
+                />
+                <span />
+                {features.planner && rights.can('jobs.write') && <Tool access="action.canvas.schedule"
+                  title="Schedule"
+                  icon={CalendarClock}
+                  run={() => {
+                    close()
+                    x.schedule()
+                  }}
+                >
+                  Schedule
+                </Tool>}
+              </div>
+              <BrandChecks page={pg} format={p.format} locale={p.locale} inspect={inspectText} change={change} />
+            </>
+          )}
+          {modal === 'Pages' && (
+            <>
+              <div className="pe-grid">{grid(true)}</div>
+              <div className="pe-row">
+                <Tool access="action.canvas.move_left" title="Move left" icon={ArrowLeft} disabled={!i} run={() => movePage(i, i - 1)} />
+                <Tool access="action.canvas.move_right"
+                  title="Move right"
+                  icon={ArrowRight}
+                  disabled={i === p.pages.length - 1}
+                  run={() => movePage(i, i + 1)}
+                />
+                <Tool access="action.canvas.add_page" title="Add page" icon={Plus} run={() => append()} />
+                <Tool access="page.copy" title="Duplicate page" icon={Copy} run={() => append(true)} />
+                <Tool
+                  title="Delete page"
+                  icon={Trash2}
+                  disabled={p.pages.length <= 1}
+                  run={pageDelete}
+                />
+              </div>
+            </>
+          )}
+          {modal === 'Help & shortcuts' && (
+            <p>
+              Use Media for free images and uploads, or Library for built-in assets. Double-click
+              text to edit it. Drag any handle to resize. Double-tap an image to crop it. In Layers, use
+              New group to make an empty container. Drag a layer into it or use Move into. Pick a child row to edit it alone. Ctrl+C copies a layer or group, Ctrl+V pastes
+              it on this or another page, and Ctrl+D duplicates it. Ctrl+G groups the selection. In Layers, use Alt with the arrow keys to reorder, indent or outdent.
+              Ctrl+Shift+G ungroups. Use the arrow keys to nudge, or hold Shift to move ten pixels. Drag
+              pages to reorder them. Ctrl+B, Ctrl+I and Ctrl+U format selected words. On Mac, use Command
+              instead of Ctrl. Escape cancels an inline edit. Ctrl+Enter saves your text. In Preview, use
+              the left and right arrows to change pages, or Home and End for the first and last page.
+            </p>
+          )}
+          {modal === 'Text settings' && a.inspector}
+          {modal === 'More tools' && (
+            <>
+              {rail.filter(([key])=>key==='Text styles'||(narrow==='phone'&&['Graphics','Reuse','Backgrounds'].includes(key))).map(([key,Icon,run])=>
+                <button key={key} onClick={()=>{close();run()}}><Icon size={16}/>{a.fr?commandFrench[key]:key}</button>)}
+              {narrow==='phone' && <>
+                <button onClick={()=>{close();openTool('Templates')}}>{a.fr?'Modèles':'Templates'}</button>
+                {rights.can('assets.read')&&<button data-access="tool.library" onClick={()=>{close();browseLibrary(true)}}>{a.fr?'Bibliothèque créative':'Creative library'}</button>}
+                <button data-access="tool.brand" onClick={()=>{close();openTool('Brand')}}>{a.fr?'Marque':'Brand'}</button>
+              </>}
+              <button data-access="action.canvas.rulers" aria-pressed={rulers} onClick={()=>{close();showRulers(!rulers)}}>{a.fr?'Règles':'Rulers'}</button>
+              <button data-access="action.canvas.grid" aria-pressed={gridLines} onClick={()=>{close();showGrid(!gridLines)}}>{a.fr?'Grille':'Grid'}</button>
+              <button onClick={()=>show('Help & shortcuts')}>{a.fr?'Aide et raccourcis':'Help & shortcuts'}</button>
+            </>
+          )}
+        </Popup>
+      )}
+    </div>
+  )
+}

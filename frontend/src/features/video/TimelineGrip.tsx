@@ -1,0 +1,73 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useDivider } from '../editor/SidePanels'
+
+const preference = 'ss-panel-timeline'
+const clamp = (n:number, min:number, max:number) => Math.max(min,Math.min(max,Math.round(n)))
+
+// Preserve a usable preview after window, screen orientation and ribbon changes.
+// The automatic height follows the first four tracks. Larger mixes can scroll.
+export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
+  const grip=useRef<HTMLDivElement>(null)
+  const [preferred,set]=useState(()=>{
+    try {return Number(localStorage.getItem(preference))||0} catch {return 0}
+  })
+  const [bounds,measure]=useState({min:150,max:540,normal:194,split:false})
+  useLayoutEffect(()=>{
+    const root=grip.current!.closest<HTMLElement>('.pm-root')!
+    const work=root.querySelector<HTMLElement>('.pe-work')!
+    const update=()=>{
+      const height=root.clientHeight, short=height<=530
+      const available=root.getBoundingClientRect().bottom-work.getBoundingClientRect().top
+      const min=short?115:150
+      const max=Math.max(min,Math.floor(available-(short?126:root.clientWidth<=1100?206:172)))
+      const normal=short?143:root.clientWidth<=810?194:
+        clamp(194+35*(tracks-2),194,Math.max(194,height*.34))
+      measure({min,max,normal:Math.min(normal,max),split:getComputedStyle(work).display==='contents'})
+    }
+    const observer=new ResizeObserver(update)
+    for(const el of root.querySelectorAll(':scope > .pe-head, :scope > .sv-tools')) observer.observe(el)
+    observer.observe(root)
+    update()
+    return ()=>observer.disconnect()
+  },[tracks])
+  const {min,max,normal}=bounds
+  const size=preferred&&!bounds.split?clamp(preferred,min,max):normal
+  const change=(value?:number)=>{
+    const n=value===undefined?0:clamp(value,min,max)
+    set(n)
+    try {
+      if(n)localStorage.setItem(preference,String(n))
+      else localStorage.removeItem(preference)
+    } catch { /* resizing is also available without storage */ }
+  }
+  const divider=useDivider({size,min,max,reverse:true,change,reset:()=>change()})
+  useLayoutEffect(()=>{
+    const panel=grip.current!.parentElement!
+    // Resize the contents with the panel. The time axis is independent so
+    // that dragging never changes the playhead, time scale or clip offsets.
+    const short=min===115
+    const scale=clamp((size-min)*100/Math.max(1,normal-min),0,100)/100
+    const extra=Math.max(0,size-normal), count=Math.max(1,tracks)
+    const gap=short?1:Math.round(1+scale*2)
+    const transport=short?36:Math.round(40+scale*4+Math.min(8,extra/18))
+    const ruler=Math.round(21+scale*(short?1:5)+Math.min(8,extra/20))
+    const scene=Math.round(28+scale*(short?2:12)+Math.min(134,extra/(count+1)))
+    const room=(size-transport-ruler-scene-gap*(count+1)-12)/count
+    // Give a dense stack some growth even before all tracks fit on screen.
+    const base=short?24:Math.max(27,32-Math.max(0,count-4))
+    const lane=Math.max(23+scale*(base-23)+extra/(3*count),Math.min(250,room))
+    const values={'timeline-h':size,'scene-h':scene,'lane-h':lane,'ruler-h':ruler,'lane-gap':gap,transport}
+    for(const [key,value] of Object.entries(values))panel.style.setProperty('--'+key,value+'px')
+    panel.dataset.density=lane<29?'compact':lane>44?'large':'normal'
+    panel.dataset.thumbnails=scene>=76?'above':'beside'
+    return ()=>{
+      delete panel.dataset.thumbnails
+      for(const key of Object.keys(values))panel.style.removeProperty('--'+key)
+      delete panel.dataset.density
+    }
+  },[size,normal,min,tracks])
+  const label=fr?'Redimensionner la timeline':'Resize timeline'
+  const hint=fr?'Glisser pour redimensionner. Double-cliquer pour rétablir la taille automatique.':
+    'Drag to resize the timeline. Double-click for automatic height.'
+  return <div ref={grip} {...divider} className="pm-timeline-resizer" data-access="video.resize" aria-label={label} title={hint}/>
+}

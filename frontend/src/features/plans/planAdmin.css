@@ -257,3 +257,27 @@ dialog.policy-admin nav button[aria-pressed='true'],
     white-space: nowrap;
   }
 }
+
+dialog.policy-admin[open] {width:min(880px,96vw);height:min(800px,94dvh);background:var(--sv-panel);color:var(--sv-ink)}
+.policy-admin header,.policy-admin section,.policy-admin section thead th {background:var(--sv-panel)}
+.policy-admin section :is(th,td),.policy-admin header small,.policy-admin article small {color:var(--sv-ink);border-color:var(--sv-line);overflow-wrap:anywhere}
+.policy-admin section tr:hover,.policy-admin button:hover:enabled {background:var(--sv-hover)}
+.policy-admin nav,.policy-admin footer {border-color:var(--sv-line)}
+.policy-admin .policy-search {display:flex;gap:6px;align-items:center;padding:8px 18px}
+.policy-admin .policy-search input {flex:1;min-width:0}
+.policy-admin .policy-search button {min-width:30px;font-size:20px;line-height:1;padding:2px}
+.policy-admin .policy-search small {color:var(--sv-muted);white-space:nowrap}
+.policy-admin section th small {display:block;font-size:11px;line-height:1.2;color:var(--sv-muted)}
+.policy-admin input:not([type='checkbox']),.policy-admin select {color:var(--sv-ink);background:var(--sv-field);border-color:var(--sv-line)}
+.policy-admin select.policy-min {display:block;border:0;margin-top:3px;background:transparent;color:var(--sv-accent);font-size:11px;padding:0;max-width:120px;height:22px}
+.policy-admin option {color:var(--sv-ink);background:var(--sv-panel)}
+.policy-admin [data-parent-blocked] {opacity:.45}
+.policy-admin nav {padding-block:5px;gap:2px}
+.policy-admin nav button {min-height:31px;padding:4px 7px}
+.policy-admin section th:first-child {width:42%}
+@media(max-width:560px){
+ .policy-admin .policy-search {padding:5px 8px}
+ .policy-admin section th:first-child {width:35%}
+ .policy-admin nav button {font-size:11px;padding:3px 5px}
+ .policy-admin section thead th {font-size:10px;letter-spacing:-.35px}
+}

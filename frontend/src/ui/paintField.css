@@ -1,0 +1,139 @@
+.paint-field {
+  display: grid;
+  gap: 9px;
+  margin: 2px 0 6px;
+  width: 100%;
+  min-width: 0;
+}
+.paint-field > span {
+  font:
+    600 12px Inter,
+    sans-serif;
+  color: var(--ei, #27282c);
+}
+.paint-field .paint-entry,
+.paint-field .paint-palette {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.paint-field .paint-entry {
+  border: 1px solid #d9dcdd;
+  border-radius: 7px;
+  padding: 3px 4px;
+  background: var(--ep, white);
+}
+.paint-field .paint-entry .paint-chip {
+  display: block;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  position: relative;
+  flex: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.paint-field .paint-chip.clear {
+  background: linear-gradient(135deg, transparent 46%, #b54646 47% 53%, transparent 54%), white;
+}
+.paint-field .paint-chip input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.paint-field .paint-chip:focus-within {
+  outline: 2px solid #2964b7;
+  outline-offset: 1px;
+}
+.paint-field .paint-entry input[type='text'] {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  font:
+    500 13px Inter,
+    sans-serif;
+  color: inherit;
+  min-width: 0;
+  flex: 1;
+  width: 10ch;
+  letter-spacing: 0.015em;
+}
+.paint-field .paint-entry input[aria-invalid='true'] {
+  color: #b63531;
+}
+.paint-field .paint-entry button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  background: var(--ef, #f3f4f5);
+  border-radius: 4px;
+}
+.paint-field .paint-palette {
+  gap: 8px;
+  padding: 2px;
+}
+.paint-field.paint-field .paint-palette button {
+  display: block;
+  flex: 0 1 30px;
+  padding: 0;
+  width: auto;
+  height: 25px;
+  min-width: 16px;
+  border-radius: 5px;
+  border: 1px solid #0002;
+}
+.paint-field .paint-palette button[aria-pressed='true'] {
+  outline: 1.5px solid currentColor;
+  outline-offset: 2px;
+}
+.paint-field .paint-palette button:hover {
+  transform: translateY(-1px);
+}
+.cover-switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #f6f6f5;
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 12px;
+  justify-content: space-between;
+}
+.cover-switch button {
+  height: 31px;
+  white-space: nowrap;
+  border: 1px solid #dadcdd;
+  background: white;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.ss-spectrum {width:100%;min-width:0;color:inherit;font:500 12px/1.4 Inter,sans-serif}
+.ss-spectrum summary {display:flex;gap:7px;align-items:center;cursor:pointer;min-height:30px}
+.ss-spectrum summary:before {content:"";display:block;width:28px;height:12px;border-radius:3px;
+ background:linear-gradient(100deg,#df4242,#eebb41,#59b65c,#039fbd,#5845ce,#d83992)}
+.ss-spectrum summary:after {content:"+";margin-left:auto;font-size:16px}
+.ss-spectrum[open] summary:after {content:"−"}
+.ss-spectrum .ss-spectrum-plane {position:relative;height:116px;border-radius:6px;touch-action:none;cursor:crosshair;
+ background-image:linear-gradient(to top,black,transparent),linear-gradient(to right,white,transparent);margin:6px 3px 12px}
+.ss-spectrum-plane i {position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid white;
+ box-shadow:0 0 0 1px #000a;transform:translate(-50%,-50%);pointer-events:none}
+.ss-spectrum.ss-spectrum label {display:grid;grid-template-columns:auto minmax(32px,1fr) 35px;align-items:center;
+ gap:6px;margin:0;min-height:30px;font-size:11px;color:inherit}
+.ss-spectrum label output {text-align:right;font-variant-numeric:tabular-nums}
+.ss-spectrum.ss-spectrum input[type=range] {margin:0;width:100%;height:24px;padding:0;accent-color:#32806b;min-width:0}
+.ss-spectrum.ss-spectrum button.ss-spectrum-apply {display:flex;align-items:center;justify-content:center;width:100%;
+ padding:7px 5px;gap:9px;border-radius:6px;background:var(--ef,#eee);font:600 12px Inter,sans-serif;color:inherit;margin:6px 0}
+.ss-spectrum-apply i {width:20px;height:20px;border:1px solid #8885;border-radius:4px}
+.paint-field .paint-palette {flex-wrap:wrap}
+.paint-field .paint-palette button {min-height:24px}
+.letter-paint { min-width: 0; font: 500 12px/1.4 Inter, sans-serif }
+.letter-paint > summary { cursor: pointer; padding: 8px 0 }
+.letter-paint > .paint-field + .paint-field { margin-top: 14px }
+.letter-paint > div { min-width: 0 }

@@ -1,6 +1,6 @@
 # EW-071 · Recovery of scheduled Instagram carousels
 
-Instagram is still a **manual handoff** in the app. These developer checks run the [existing rehearsal](instagram-rehearsal.md) against a disposable SQLite database. They use plain generated JPEGs and simulated provider responses. The queue has no HTTP route, real publisher registration or connection to Studio's live delivery tables.
+Instagram is still a **manual handoff** in the app. These developer checks run the [existing rehearsal](instagram-rehearsal.md) against a disposable SQLite database. They use plain generated JPEGs and simulated provider responses. The queue has no HTTP route, real publisher registration or connection to Verso's live delivery tables.
 
 ## Local scheduling
 
@@ -15,9 +15,9 @@ Instagram is still a **manual handoff** in the app. These developer checks run t
 Run from the repository root. No provider or account configuration is needed.
 
 ```sh
-go test -race -tags server -run 'Instagram|UnsupportedRoutesAndUnsafeRetries' ./internal/publishing/...
-go test -tags server ./internal/publishing/...
-go vet ./internal/publishing/...
+go test -race -tags server -run 'Instagram|UnsupportedRoutesAndUnsafeRetries' ./internal/adapters/publishing/...
+go test -tags server ./internal/adapters/publishing/...
+go vet ./internal/adapters/publishing/...
 ```
 
 The SQLite tests close and reopen the database between stages, race two workers, interrupt the receipt transaction and try conflicting receipts. They also exercise withdrawal, expiry, revoked grants, foreign workspaces, early reads, partial cleanup and media corruption.

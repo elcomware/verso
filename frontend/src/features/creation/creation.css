@@ -1,0 +1,98 @@
+/* One creation header from templates to editable graphics. */
+.ss .ss-creating {--desk-limit:1600px}
+.ss .ss-creating:is(.ss-quick,.ss-info) {--desk-limit:1360px}
+.ss .ss-creating > :is(.new-head,.s-tabs,.guided,.sh-templates) {
+  max-width:var(--desk-limit);
+  margin-inline:auto;
+  width:100%;
+}
+.ss .new-title,.ss .new-modes,.ss .new-modes button {
+  display:flex; align-items:center; gap:10px;
+}
+.ss .new-title {justify-content:space-between}
+.ss .new-title button.sb {padding-inline:14px}
+.ss .new-title button svg,.ss .new-modes svg {width:18px;height:18px}
+.ss .new-modes {
+  gap:clamp(8px,1.7vw,28px);
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+  margin:16px 0 22px;
+}
+.ss .new-modes button {
+  border-radius:0;
+  padding:0 2px;
+  position:relative;
+  height:48px;
+  gap:8px;
+  color:var(--sub);
+  font:500 14px DM,sans-serif;
+}
+.ss .new-modes button:hover:enabled {background:transparent;color:var(--ink)}
+.ss .new-modes button[aria-current] {color:var(--ink);font-weight:700}
+.ss .new-modes button[aria-current]::after {
+  content:''; position:absolute; inset:auto 0 -1px; height:2px; background:var(--ink);
+}
+.ss .ss-creating .sh-bookmarks[aria-pressed=true] {color:var(--sv-accent);background:var(--sv-soft)}
+.ss .ss-creating .guided .g-title {margin-bottom:16px}
+.ss .ss-creating .guided .g-title h2 {font:650 20px DM;letter-spacing:-.035em}
+.ss .ss-creating .guided .g-title .sb {min-height:36px}
+@media(max-height:820px) and (min-width:1101px) {
+  .ss .new-modes {margin:8px 0 12px}
+  .ss .new-modes button {height:43px}
+}
+@media(max-width:1100px){
+  .ss .ss-creating .new-modes {margin:8px 0 18px}
+  .ss .ss-diagrams .s-tabs {display:none}
+  .ss .ss-creating .g-title {display:flex;justify-content:flex-end}
+  .ss .ss-creating .g-title h2 {display:none}
+}
+@media(max-width:720px) {
+  .ss .ss-creating .new-title h1 {font:700 23px DM;letter-spacing:-.04em}
+  .ss .ss-creating .new-title button.sb {font-size:13px;gap:5px;padding-inline:10px}
+}
+.ss .sh-body.sh-full {grid-template-columns:minmax(0,1fr)}
+.ss .sh-grid:empty {display:none}
+@media (max-width:1190px) {
+  .ss .ss-creating .new-modes {gap:6px;justify-content:space-between}
+  .ss .ss-creating .new-modes button {font-size:12px;gap:4px}
+}
+/* Fit all formats on tablet. On phones, centre a shorter second row
+   even if only a subset of the design tools is enabled. */
+@media (max-width:820px) {
+  .ss .ss-creating .new-modes {justify-content:center;gap:4px;margin:12px 0 16px}
+  .ss .ss-creating .new-modes button {
+    flex:1 1 0;
+    flex-direction:column;
+    justify-content:center;
+    min-width:0;
+    height:52px;
+    padding:0;
+    font-size:clamp(10px,2.9vw,12px);
+    letter-spacing:-.022em;
+  }
+  .ss .new-modes svg {width:20px;height:20px}
+}
+@media (max-width:689px) {
+  .ss .ss-creating .new-modes button {flex:0 0 calc(25% - 3px)}
+}
+.ss.s-shell .ss-creating .sv-gallery-filter {flex:0 1 auto;max-width:100%;margin:0}
+.ss.s-shell .ss-creating .sv-gallery-filter[data-active=true] {border-color:var(--sv-accent);background:var(--sv-soft)}
+.ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:0 1 auto}
+.ss.s-shell .ss-creating .sh-find[data-compact=true]:empty {display:none}
+.ss.s-shell .ss-creating .sv-gallery-bar>.sh-bookmarks {padding:0 10px;height:38px}
+@container collection (max-width:680px) {
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:1 1 135px}
+}
+@container collection (max-width:480px) {
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:1 1 135px;padding-inline:7px}
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter select {font-size:12px}
+}
+@media(max-width:689px) {
+  .ss.s-shell .ss-creating .sv-gallery-bar>.sv-gallery-filter {flex:1 1 135px;min-width:0}
+  .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 195px}
+  .ss.s-shell .ss-creating .sv-gallery-bar .sv-gallery-filter select {font-size:12px}
+}
+@media(max-width:480px) {
+  .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 100%}
+  .ss.s-shell :is(.ss-quick,.ss-posters) .sv-gallery-bar>.sv-gallery-filter {flex-basis:110px}
+}

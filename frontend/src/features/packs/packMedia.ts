@@ -1,5 +1,5 @@
-import { blankPage, createProject, id } from '../../model'
-import { studioFetch } from '../../platform'
+import { blankPage, createProject, id } from '../projects/model'
+import { studioFetch } from '../../adapters/platform'
 
 type Discovery = {
   category?: string

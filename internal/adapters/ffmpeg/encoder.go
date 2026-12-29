@@ -13,7 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
+	"github.com/elcomware/verso/internal/ports"
 )
 
 var ErrUnavailable = errors.New("local FFmpeg is unavailable")
@@ -30,13 +31,14 @@ type Encoder struct {
 	Destination string
 }
 
-var _ application.VideoEncoder = Encoder{}
+var _ ports.VideoEncoder = Encoder{}
 
-func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render application.RenderFrame) error {
+func (e Encoder) Encode(ctx context.Context, s video.Spec, render ports.RenderFrame, audio ports.ReadPCM) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !s.Valid() || render == nil || !filepath.IsAbs(e.Destination) || !strings.EqualFold(filepath.Ext(e.Destination), ".mp4") {
+	if !s.Valid() || render == nil || (s.AudioChannels > 0) != (audio != nil) ||
+		!filepath.IsAbs(e.Destination) || !strings.EqualFold(filepath.Ext(e.Destination), ".mp4") {
 		return errors.New("invalid desktop video export")
 	}
 	binary, err := exec.LookPath("ffmpeg")
@@ -60,7 +62,7 @@ func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render app
 		"-framerate", strconv.Itoa(s.FPS), "-i", "pipe:0",
 	}
 	flags := "+frag_keyframe+empty_moov+default_base_moof"
-	if s.Audio == nil {
+	if audio == nil {
 		args = append(args, "-an")
 	} else {
 		dir, err := os.MkdirTemp("", "studio-mix-*")
@@ -69,11 +71,11 @@ func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render app
 		}
 		defer os.RemoveAll(dir)
 		path := filepath.Join(dir, "audio.pcm")
-		if err := writeMix(ctx, path, s); err != nil {
+		if err := writeMix(ctx, path, s, audio); err != nil {
 			return err
 		}
-		args = append(args, "-f", "s16le", "-ar", strconv.Itoa(application.PCMSampleRate),
-			"-ac", strconv.Itoa(s.Audio.Channels), "-i", path, "-map", "0:v:0", "-map", "1:a:0",
+		args = append(args, "-f", "s16le", "-ar", strconv.Itoa(video.PCMSampleRate),
+			"-ac", strconv.Itoa(s.AudioChannels), "-i", path, "-map", "0:v:0", "-map", "1:a:0",
 			"-c:a", "aac", "-b:a", "128k")
 		// Preserve the edit list for AAC encoder priming. Without it FFmpeg
 		// stretches the first video frame by one 1024-sample audio packet.
@@ -131,7 +133,7 @@ func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render app
 	return os.Rename(file.Name(), e.Destination)
 }
 
-func stream(ctx context.Context, dst io.Writer, s application.VideoSpec, render application.RenderFrame) error {
+func stream(ctx context.Context, dst io.Writer, s video.Spec, render ports.RenderFrame) error {
 	frame := make([]byte, s.Width*s.Height*4)
 	for i := 0; i < s.Frames; i++ {
 		if err := ctx.Err(); err != nil {
@@ -154,7 +156,7 @@ func stream(ctx context.Context, dst io.Writer, s application.VideoSpec, render 
 	return nil
 }
 
-func writeMix(ctx context.Context, path string, s application.VideoSpec) error {
+func writeMix(ctx context.Context, path string, s video.Spec, audio ports.ReadPCM) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return err
@@ -164,11 +166,11 @@ func writeMix(ctx context.Context, path string, s application.VideoSpec) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		data, err := s.Audio.Read(ctx)
+		data, err := audio(ctx)
 		if err != nil {
 			return err
 		}
-		if len(data) == 0 || len(data) > left || len(data)%(2*s.Audio.Channels) != 0 {
+		if len(data) == 0 || len(data) > left || len(data)%(2*s.AudioChannels) != 0 {
 			return errors.New("invalid desktop audio block")
 		}
 		if _, err := file.Write(data); err != nil {

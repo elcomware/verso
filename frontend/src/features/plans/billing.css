@@ -1,17 +1,3 @@
-.studio .top .plan-button {
-  font-size: 11px;
-  gap: 6px;
-  color: #d8e0eb;
-  white-space: nowrap;
-}
-.top .plan-button svg {
-  color: var(--gold);
-}
-@media (max-width: 1150px) {
-  .plan-button span {
-    display: none;
-  }
-}
 dialog.billing:not([open]) {
   display: none;
 }

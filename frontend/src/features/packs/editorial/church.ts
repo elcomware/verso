@@ -1,0 +1,117 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F3E9DD","#453249","#CE783F","#EBC482"],
+    font: 'serif', style: 'classic', align: 'center',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["ellipse", 2, 22, 43, 56, 40],
+      ["ellipse", 3, 28, 47, 44, 32],
+      ["box", 0, 47, 50, 6, 27],
+      ["box", 0, 36, 57, 28, 4],
+      ["box", 1, 8, 72, 84, 13],
+      ["box", 3, 43, 72, 14, 2],
+      ["box", 3, 38, 76, 24, 2],
+      ["box", 3, 33, 80, 34, 2],
+    ],
+  },
+  en: {
+    story: [
+      "The chair by the door",
+      "A familiar Sunday greeting can become a real invitation when it leaves room for an answer.",
+      "The chairs were already in rows when Ruth brought one more from the hall. She set it by the door, beside the welcome table. A visitor had once told her that arriving early meant standing alone while everyone else rehearsed.",
+      "A place to wait",
+      "The next Sunday a man sat down there with a folded order of service. He wanted to know when the congregation stood and whether the children stayed in the room. Ruth pulled up another chair. Together they went through the page.",
+      "Sometimes the kindest thing a host can do is sit down.",
+      "At the next volunteers’ meeting Ruth suggested a different way to prepare for Sunday. Each person would arrive through the visitors’ entrance and look for a place to pause. They kept the two chairs.",
+    ],
+    guide: [
+      "Room at the table",
+      "Three gatherings on Christian hospitality",
+      "A small group can practise welcome before anyone arrives. Read three passages together, pay attention to the people at the edges of each scene and choose a simple act of hospitality.",
+      "One week the same volunteer lays every table. Another week the person who usually stays to wash up slips away unnoticed. Bring one ordinary moment like this to your group. Keep the people involved anonymous and let anyone pass during the discussion.",
+      "Who has the freedom to sit at our table, and who always serves?",
+    ],
+    lessons: [
+      [
+        "An unexpected guest",
+        "Read Luke 19, verses 1–10, in a translation your group uses. Notice where Zacchaeus is standing when Jesus addresses him. Listen for the change in speakers as the crowd reacts.",
+        "Draw the scene",
+        "Mark the road, the tree and the house on a sheet of paper. Place a counter for each person or group. Move the counters as you reread. What becomes visible from the edge of the crowd?",
+        "Whose welcome surprised you in this account?",
+      ],
+      [
+        "A choice of seats",
+        "Read James 2, verses 1–4. Listen to the different instructions given to the two visitors. Imagine hearing each instruction from the entrance to your meeting room.",
+        "Walk through the room",
+        "In pairs, trace the route a newcomer would take. Look for places where belongings reserve seats or private conversations close off a row. Choose one change you can try at the next gathering.",
+        "What do our seating habits communicate?",
+      ],
+      [
+        "A shared meal",
+        "Read Luke 14, verses 12–14. Give everyone a quiet moment to consider what a host might hope to receive in return for an invitation.",
+        "Plan one lunch",
+        "Agree who will invite, prepare, eat and wash up. Offer ways to join without bringing food or giving a reason for declining. At the following meeting, ask the people who served whether they had time to sit down.",
+        "Could someone join us without owing us a favour?",
+      ],
+    ],
+    card: [
+      "A prayer for hosts",
+      "Use this card before the next gathering. Let different members read the questions and leave a moment of silence after each one.",
+      "Who might find it hard to approach us?",
+      "Where could we make room today?",
+      "Who needs a turn to rest?",
+      "Lord Jesus, help us notice the person waiting at the door. Give us the grace to offer a place, to listen and to receive kindness in return. Amen.",
+    ],
+  },
+  fr: {
+    story: [
+      "La chaise près de la porte",
+      "Un mot de bienvenue le dimanche prend un autre sens quand on laisse le temps de répondre.",
+      "Les chaises étaient déjà en rang lorsque Ruth en a apporté une de plus. Elle l’a placée près de la porte, à côté de la table d’accueil. Une visiteuse lui avait confié qu’en arrivant tôt, elle restait seule debout pendant les répétitions.",
+      "Un endroit où attendre",
+      "Le dimanche suivant, un homme s’y est assis, le programme du culte plié en main. Quand fallait-il se lever ? Les enfants restaient-ils dans la salle ? Ruth a rapproché une seconde chaise. Ensemble, ils ont parcouru le programme.",
+      "Parfois, le geste le plus accueillant consiste à s’asseoir.",
+      "À la réunion des bénévoles, Ruth a proposé un exercice. Chacun entrerait le dimanche par la porte des visiteurs et chercherait un endroit où souffler. Les deux chaises sont restées.",
+    ],
+    guide: [
+      "Une place à table",
+      "Trois rencontres autour de l’hospitalité chrétienne",
+      "L’accueil se prépare en petit groupe. Lisez trois passages bibliques, observez les personnes en marge de chaque scène et choisissez un geste d’hospitalité.",
+      "Un dimanche, la même personne dresse toutes les tables. Un autre jour, celle qui fait toujours la vaisselle repart sans que personne ne le remarque. Évoquez en groupe un moment semblable. Gardez l’anonymat des personnes et laissez chacun libre de prendre la parole.",
+      "Qui peut s’asseoir à notre table et qui sert à chaque fois ?",
+    ],
+    lessons: [
+      [
+        "Un invité inattendu",
+        "Lisez Luc 19, versets 1 à 10, dans la traduction de votre groupe. Où se trouve Zachée quand Jésus s’adresse à lui ? Écoutez les différentes voix lorsque la foule réagit.",
+        "Dessinez la scène",
+        "Sur une feuille, tracez la route, l’arbre et la maison. Placez un pion pour chaque personne ou groupe. Déplacez les pions à la relecture. Que voit-on depuis le bord de la foule ?",
+        "Quel geste d’accueil vous surprend dans ce récit ?",
+      ],
+      [
+        "Le choix des places",
+        "Lisez Jacques 2, versets 1 à 4. Écoutez les consignes données aux deux visiteurs. Imaginez que vous les entendiez en entrant dans votre salle de réunion.",
+        "Parcourez la salle",
+        "À deux, suivez le trajet d’une personne qui vient pour la première fois. Repérez les sièges occupés par des sacs et les rangées fermées par une conversation. Choisissez une chose à changer dès la prochaine rencontre.",
+        "Que disent nos habitudes de placement ?",
+      ],
+      [
+        "Un repas partagé",
+        "Lisez Luc 14, versets 12 à 14. Prenez un temps de silence. Que pourrait espérer recevoir en retour la personne qui invite ?",
+        "Préparez un déjeuner",
+        "Répartissez les invitations, la cuisine et la vaisselle. Prévoyez de pouvoir venir sans rien apporter et de pouvoir décliner sans se justifier. À la rencontre suivante, demandez aux personnes de service si elles ont pu s’asseoir.",
+        "Peut-on venir sans se sentir redevable ?",
+      ],
+    ],
+    card: [
+      "Prière pour l’accueil",
+      "Avant la prochaine rencontre, répartissez la lecture des questions entre plusieurs personnes. Gardez un temps de silence après chacune.",
+      "Qui pourrait hésiter à venir vers nous ?",
+      "Où pouvons-nous faire de la place ?",
+      "Qui a besoin de se reposer ?",
+      "Seigneur Jésus, aide-nous à voir la personne qui attend à la porte. Donne-nous la grâce d’offrir une place, d’écouter et de recevoir à notre tour. Amen.",
+    ],
+  },
+} satisfies Volume

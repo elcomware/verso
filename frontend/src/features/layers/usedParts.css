@@ -1,0 +1,68 @@
+.pe-root .ve-used {
+  --part-action:30px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+  min-width:0;padding:8px 10px;color:var(--ei);font:12px/1.4 Inter,sans-serif;
+}
+.pe-root.pe-root .ve-used :is(input,select) {
+  width:100%;height:32px;box-sizing:border-box;min-width:0;font:inherit;padding:0 6px;line-height:normal;
+  text-overflow:ellipsis;
+}
+.pe-root .ve-used label {display:grid;gap:4px;min-width:0}
+.pe-root .ve-used small {font:11.5px/1.4 Inter,sans-serif;white-space:normal;overflow-wrap:anywhere}
+.pe-root .ve-used button {
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:var(--part-action);gap:4px;
+  border-radius:6px;font:inherit;padding:5px;
+}
+.pe-root .ve-used button:enabled:hover {background:var(--ef)}
+.pe-root .ve-used :is(button:focus-visible,.ve-used-filter:focus-within) {
+  outline:2px solid var(--sv-accent,#4880ac);outline-offset:1px;
+}
+.pe-root .ve-used button:disabled {opacity:.6;cursor:not-allowed}
+.ve-used-tools {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px}
+.ve-used-tools > input {grid-column:1/-1;margin-top:3px}
+.ve-used-tools > span {grid-column:1/3;font-weight:600}
+.pe-root .ve-used-tools :is(.ve-used-filter,.ve-used-search) {
+  display:grid;place-items:center;position:relative;
+  width:var(--part-action);height:var(--part-action);border-radius:5px;
+}
+.pe-root .ve-used-tools .ve-used-filter select {position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.pe-root .ve-used-tools .ve-used-filter:hover {background:var(--ef)}
+.pe-root .ve-used-tools :is(.ve-used-filter[data-active=true],.ve-used-search[aria-expanded=true]) {
+  background:var(--sv-soft,var(--ef));color:var(--sv-accent,var(--ei));
+}
+.ve-used-list {display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.ve-used-card {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;
+  min-width:0;
+}
+.pe-root .ve-used-card > button:first-child {
+  display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;
+  column-gap:9px;row-gap:3px;padding:6px 3px;text-align:left;
+}
+.pe-root .ve-used-card > button > :first-child {grid-row:1/3}
+.ve-used-card button span {
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  min-width:0;max-width:100%;font-weight:550;align-self:end;
+}
+.ve-used-card button small {display:flex;align-items:center;align-self:start;gap:3px;min-width:0}
+.pe-root .ve-used-card button small svg {width:13px;height:13px}
+.pe-root .ve-used canvas {
+  object-fit:contain;border-radius:5px;
+  background:repeating-conic-gradient(#96a0aa 0 25%,#a3adb7 25% 50%) 0 0/12px 12px;
+}
+.pe-root .ve-used-list canvas {width:48px;height:38px}
+.pe-root .ve-used-card button.ve-used-action {width:var(--part-action);color:var(--em)}
+.pe-root .ve-used-card button.ve-used-action:hover {color:var(--sv-accent,var(--ei))}
+.ve-used-pager {display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.ve-used-pager button {width:var(--part-action)}
+.pe-root .ve-used-save canvas {width:100%;height:86px}
+.ve-used-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pe-root .ve-used-actions button {background:var(--ef)}
+.pe-root .ve-used-actions button:last-child {color:var(--ep);background:var(--ei)}
+.pe-root .ve-used-actions button:last-child:enabled:hover {opacity:.85}
+.ve-used strong {overflow-wrap:anywhere}
+@media (pointer:coarse) {
+  .pe-root .ve-used {--part-action:38px}
+  .pe-root.pe-root .ve-used-tools > :is(input,select) {height:var(--part-action)}
+}

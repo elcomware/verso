@@ -1,7 +1,7 @@
-import { id } from '../../model'
-import { localNamespace } from '../../platform'
-import { storage, type Asset } from '../../pro/mediaStore'
-import { prepareImage, sameImage } from '../../pro/mediaFiles'
+import { id } from '../projects/model'
+import { localNamespace } from '../../adapters/platform'
+import { storage, type Asset } from '../media/mediaStore'
+import { prepareImage, sameImage } from '../media/mediaFiles'
 import { localOriginalName } from './driveDraft'
 
 export type DrivePhoto = { id: string; name: string; preview?: string; file: File }
@@ -34,7 +34,7 @@ export async function importDrivePhoto(scope: string, file: File) {
   if (prepared.original.type !== file.type) throw Error('Image type changed')
   const asset: Asset = {
     id: Date.now() + '-' + id(),
-    name: file.name.replace(/\.[^.]+$/, '').slice(0, 80).trim() || 'Studio',
+    name: file.name.replace(/\.[^.]+$/, '').slice(0, 80).trim() || 'Verso',
     source: 'My uploads',
     category: 'Imported',
     collection: 'My uploads',

@@ -79,3 +79,18 @@
   width: 100%;
   overflow-wrap: anywhere;
 }
+.ps-consent .source-tools .ps-mix {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.ps-consent .ps-mix ul {list-style:none;margin:0;padding:0;max-height:min(30dvh,225px);overflow:auto;overscroll-behavior:contain}
+.ps-consent .ps-mix li {
+  display:grid;grid-template-columns:minmax(85px,36%) minmax(0,1fr);gap:6px;
+  text-align:left;align-items:center;overflow-wrap:anywhere;border-bottom:1px solid var(--el);padding:6px 3px;
+}
+.ps-consent .ps-mix li strong {color:var(--sv-accent)}
+.ps-consent .ps-removed {overflow-wrap:anywhere;font-weight:600}
+.ps-consent .source-tools .ps-counts {margin-top:14px;border-bottom:1px solid var(--el);padding-block:6px}
+.ps-consent .source-tools .ps-track {min-height:30px;margin:0;border-bottom:1px solid var(--el);padding-block:4px}
+.pe-root.pe-root .ps-consent .ps-track button {font-size:12px;padding:5px 9px}
+.ps-consent .ps-track small {font:500 12px Inter;color:var(--em)}
+.pe-root.pe-root .ps-consent .ps-mix-actions button {flex:1;min-width:112px;justify-content:center;white-space:normal}
+.pe-root.pe-root .ps-consent .ps-mix-actions .ps-allow,
+.pe-root.pe-root .ps-consent .ps-mix .ps-allow {background:var(--sv-accent);color:var(--sv-on-accent)}

@@ -248,3 +248,36 @@
   border: 0;
   padding: 9px;
 }
+.ss-welcome .wel-local,
+.ss-welcome .wel-local label {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.ss-welcome .wel-local label {
+  gap: 6px;
+  font-weight: 600;
+}
+.ss-welcome .wel-local input {
+  min-width: 0;
+  padding: 10px 12px;
+  font: 400 16px/1.4 DM, sans-serif;
+  color: #222523;
+  background: white;
+  border: 1px solid #b8c4bc;
+  border-radius: 8px;
+}
+.ss-welcome .wel-local-start {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ss .org-panel .org-row {
+  padding: 0;
+  border: none;
+  background: transparent;
+  margin: 6px 0 0;
+}
+.ss .org-panel .org-row h3 {
+  font-family: DM, sans-serif;
+}

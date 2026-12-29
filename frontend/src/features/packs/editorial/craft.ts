@@ -1,0 +1,116 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#EDDCC1","#532B22","#B55332","#457470"],
+    font: 'serif', style: 'journal', align: 'left',
+    art: [
+      ["box", 3, 8, 41, 84, 46],
+      ["ellipse", 0, 18, 47, 64, 36],
+      ["box", 3, 18, 45, 64, 13],
+      ["box", 2, 20, 56, 60, 4],
+      ["ellipse", 1, 20, 54, 60, 5],
+      ["ellipse", 2, 25, 55, 50, 3],
+      ["box", 1, 37, 80, 26, 3],
+      ["rule", 0, 8, 84, 84, 1],
+    ],
+  },
+  en: {
+    story: [
+      "Two bowls and a thumbprint",
+      "An evening pottery class found an unexpected way to remember a demonstration.",
+      "After the first demonstration the students returned to their tables. Almost at once, someone asked where the teacher’s thumb had been. A second demonstration helped for a moment. Then the same question came from the back.",
+      "An unfinished example",
+      "The teacher made two small bowls. She stopped the first halfway, leaving a clear thumbprint in the clay. She finished the second and put the pair on a low shelf. Students could turn them around while they worked.",
+      "A finished piece hides the gesture that made it.",
+      "By the end of the evening, the shelf held five pairs. Each showed the point at which someone had needed to look again. The teacher photographed the sequence for the next class.",
+    ],
+    guide: [
+      "The open workshop",
+      "Teaching a craft through examples",
+      "A short handbook for people who show others how to make things. Plan a demonstration, leave useful examples on the table and bring the group back together for a close look.",
+      "Choose one gesture you perform without thinking. Perhaps you pinch a rim, fold a corner or turn a brush as it leaves the paper. Slow it down until you can name the moment at which a beginner might lose the thread.",
+      "Leave one stage unfinished so someone can study it.",
+    ],
+    lessons: [
+      [
+        "The view",
+        "The easiest place to stand when demonstrating a technique can give the class a perfect view of your sleeve. A small turn of the table can change the lesson.",
+        "Take the back seat",
+        "Ask a colleague to perform the gesture. Move between the seats and note where the fingers disappear. Choose a second viewing angle for anyone who cannot see the detail from their place.",
+        "Can the last person see the moment of contact?",
+      ],
+      [
+        "The pause",
+        "Showing a whole object in one continuous movement asks a beginner to remember several decisions. Pause just before a choice changes the shape of the piece.",
+        "Keep a pair",
+        "Prepare two samples from the same material. Stop one just before the change and carry the other one step further. Place them in order and add a card with the verb that describes the movement.",
+        "What can learners see when they compare the two edges?",
+      ],
+      [
+        "The last look",
+        "A workshop can end with a row of finished work and very little discussion of technique. Give the group a reason to look closely before packing away.",
+        "Invite a short account",
+        "Ask each maker to describe one decision that changed the piece. Offer a quiet alternative of writing the decision on a card. Gather the cards by gesture and read a few aloud with permission.",
+        "Which gesture deserves another demonstration?",
+      ],
+    ],
+    card: [
+      "Teaching notes",
+      "Keep this page with the examples. Next time, check the arrangement before the first learner arrives.",
+      "Which seat had the clearest view?",
+      "Which sample did people pick up?",
+      "What question came up twice?",
+      "Choose one question to open the next workshop. Put the matching sample on the table before anyone sits down.",
+    ],
+  },
+  fr: {
+    story: [
+      "Deux bols et une empreinte",
+      "Un cours de poterie du soir a trouvé une façon inattendue de garder la trace d’une démonstration.",
+      "À peine les élèves ont-ils regagné leur table que quelqu’un demande où se trouvait le pouce de la formatrice. Une deuxième démonstration aide un instant. Puis la même question revient du fond de la salle.",
+      "Un exemple inachevé",
+      "La formatrice façonne deux petits bols. Elle s’arrête à mi-chemin pour le premier et laisse une empreinte nette dans l’argile. Elle termine le deuxième et pose les deux sur une étagère basse. Chacun peut les retourner à sa guise.",
+      "L’objet fini cache le geste qui l’a façonné.",
+      "À la fin du cours, cinq paires occupent l’étagère. Chacune montre le moment qu’un élève a eu besoin de revoir. La formatrice photographie la série pour le cours suivant.",
+    ],
+    guide: [
+      "L’atelier ouvert",
+      "Transmettre un geste par l’exemple",
+      "Un carnet pour ceux qui enseignent un savoir-faire. Préparez une démonstration, laissez des exemples utiles sur la table et rassemblez le groupe pour un dernier regard.",
+      "Choisissez un geste que vous faites sans réfléchir. Pincer un bord, plier un coin ou tourner le pinceau au moment de quitter le papier. Ralentissez jusqu’à repérer l’instant où un débutant risque de perdre le fil.",
+      "Gardez une étape inachevée pour que chacun puisse l’étudier.",
+    ],
+    lessons: [
+      [
+        "Le point de vue",
+        "De l’endroit le plus confortable pour faire votre démonstration, vous offrez parfois au groupe une vue parfaite sur votre manche. Il suffit de tourner la table pour changer la leçon.",
+        "Asseyez-vous au dernier rang",
+        "Demandez à un collègue de faire le geste. Changez de siège et notez où les doigts disparaissent. Prévoyez un deuxième angle pour les personnes qui distinguent mal les détails.",
+        "Du dernier rang, voit-on le moment du contact ?",
+      ],
+      [
+        "La pause",
+        "Façonner un objet entier sans interruption oblige le débutant à retenir plusieurs décisions. Faites une pause juste avant le choix qui changera la forme.",
+        "Gardez deux exemples",
+        "Préparez deux pièces du même matériau. Arrêtez la première juste avant le changement et poussez la seconde une étape plus loin. Placez-les dans l’ordre avec une carte indiquant le verbe qui décrit le geste.",
+        "Que remarque-t-on en comparant les deux bords ?",
+      ],
+      [
+        "Le dernier regard",
+        "On peut finir un atelier avec une belle rangée d’objets et très peu d’échanges sur la technique. Donnez au groupe une raison d’observer avant de ranger.",
+        "Invitez chacun à raconter",
+        "Proposez de décrire une décision qui a changé la pièce ou de la noter sur une carte. Regroupez les cartes par geste et lisez-en quelques-unes avec l’accord des auteurs.",
+        "Quel geste mérite une nouvelle démonstration ?",
+      ],
+    ],
+    card: [
+      "Notes d’atelier",
+      "Gardez cette page avec les exemples. Vérifiez la disposition avant l’arrivée du prochain groupe.",
+      "De quel siège voyait-on le mieux ?",
+      "Quel exemple a-t-on pris en main ?",
+      "Quelle question est revenue ?",
+      "Choisissez une question pour ouvrir le prochain atelier. Posez la pièce correspondante sur la table avant que le groupe ne s’installe.",
+    ],
+  },
+} satisfies Volume

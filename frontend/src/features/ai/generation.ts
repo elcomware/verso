@@ -1,8 +1,8 @@
-import { studioFetch } from '../../platform'
-import { id } from '../../model'
+import { studioFetch } from '../../adapters/platform'
+import { id } from '../projects/model'
 
-import { decodeFile, type Engine, type Creation } from '../../pro/recordingLibrary'
-export * from '../../pro/recordingLibrary'
+import { decodeFile, type Engine, type Creation } from '../media/recordingLibrary'
+export * from '../media/recordingLibrary'
 const api='/api/media/generation/'
 export async function engines() {
   const res=await studioFetch(api+'engines',{cache:'no-store'})
@@ -11,7 +11,7 @@ export async function engines() {
 }
 
 export function builtins(fr:boolean):Engine[]{
-  const provider=fr?'Studio · sans IA':'Studio · non-AI'
+  const provider=fr?'Verso · sans IA':'Verso · non-AI'
   const licence=fr?'Création procédurale sur cet appareil':'Procedural media created on this device'
   const image={id:'local.texture',kind:'image' as const,provider,model:fr?'Papier découpé':'Cut paper',licence,format:'PNG'}
   const sound={id:'local.noise',kind:'audio' as const,provider,model:fr?'Ambiance naturelle':'Nature ambience',licence,format:'WAV · 12 s'}

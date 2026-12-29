@@ -1,0 +1,115 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F3EDDF","#21493F","#D56038","#B1C889"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["ellipse", 3, 15, 44, 35, 25],
+      ["ellipse", 0, 50, 44, 35, 25],
+      ["ellipse", 2, 32, 57, 36, 25],
+      ["ellipse", 1, 43, 65, 14, 10],
+      ["rule", 0, 8, 73, 26, 1],
+      ["rule", 0, 66, 73, 26, 1],
+    ],
+  },
+  en: {
+    story: [
+      "What happened to the Tuesday meeting?",
+      "An attendance register gave one answer. A walk to the market gave another.",
+      "For three Tuesdays, the same two people came to the reading room to help sort books. The volunteer coordinator nearly ordered another run of posters. On the way to the printer she stopped at a vegetable stall.",
+      "A missing detail",
+      "The stallholder knew the date, the address and the colour of the posters. Tuesday was also the day the produce truck came. Anyone taking a turn unloading it would reach the reading room just as the doors closed.",
+      "An invitation can reach everyone and still leave people out.",
+      "The next notice offered a second sorting session on Thursday. The coordinator kept the Tuesday slot too. She now had a better question for the register. Who could join on Thursday who had never been able to come before?",
+    ],
+    guide: [
+      "The return visit",
+      "A community project guide to reporting back",
+      "When a neighbourhood lends its time to a consultation, the next conversation belongs on the project calendar. Plan a return visit that lets residents check the record and see what changed.",
+      "At the end of a meeting, someone folds a sheet of handwritten suggestions and puts it in a bag. The people who stay behind to stack chairs may never see that sheet again. This guide follows it from the meeting room to a public response.",
+      "A report is useful when people can challenge what it says.",
+    ],
+    lessons: [
+      [
+        "A shared record",
+        "As two volunteers compare notes, they find different accounts of a request. One has written “more books”. The other has written “open later”. Both remember a parent pointing at the locked door.",
+        "Check the meaning",
+        "Read both versions aloud before people leave. Ask which words to retain and whether there were separate requests. Keep disagreement visible. Agree what may be made public and omit names from the shared record.",
+        "Can a participant correct the wording before it travels?",
+      ],
+      [
+        "The decision log",
+        "A neighbourhood group can change a schedule this week. Building a second room depends on land and funding. Recording both as promises gives the group an impossible deadline.",
+        "Sort the requests",
+        "Give each request a status. Try “agreed”, “under review” and “outside our remit”. Add a reason, a responsible role and the next review date. Read the list to a colleague who missed the meeting.",
+        "Which line could be mistaken for a promise?",
+      ],
+      [
+        "A second audience",
+        "Some people who use a service will have missed the first meeting. They need a way to question a decision too. A printed notice alone may miss the same people twice.",
+        "Take the reply outside",
+        "Pair the notice with a short spoken update at a place people already visit. Offer a private route for corrections. Set a day to collect comments and tell people where the revised record will appear.",
+        "How will someone know their correction was received?",
+      ],
+    ],
+    card: [
+      "Return visit card",
+      "Round off each visit with a short report that another volunteer can use. Leave sensitive details in the agreed private channel.",
+      "The original request in agreed words",
+      "The decision, its reason and its owner",
+      "The date and place for the next reply",
+      "Read the last line first at the next meeting. Did the reply arrive when and where the group expected it?",
+    ],
+  },
+  fr: {
+    story: [
+      "Où sont passés les bénévoles du mardi ?",
+      "Le registre de présence racontait une histoire. Un détour par le marché en a révélé une autre.",
+      "Trois mardis de suite, les deux mêmes personnes viennent trier les livres de la salle de lecture. La coordinatrice s’apprête à commander de nouvelles affiches. En chemin, elle s’arrête devant un étal de légumes.",
+      "Une précision qui change tout",
+      "La marchande connaît la date, l’adresse et même la couleur des affiches. Mais le mardi, le camion de légumes arrive. Ceux qui participent au déchargement parviennent à la salle de lecture à l’heure de la fermeture.",
+      "Une invitation peut toucher tout le monde et laisser des gens de côté.",
+      "L’affiche suivante propose un deuxième créneau le jeudi. La coordinatrice maintient celui du mardi. Elle pose désormais une autre question au registre. Qui peut venir le jeudi alors qu’il était impossible de se libérer le mardi ?",
+    ],
+    guide: [
+      "Revenir au quartier",
+      "Rendre compte aux habitants après une consultation",
+      "Quand un quartier donne de son temps, la rencontre suivante mérite déjà une place au calendrier. Préparez une restitution où les habitants pourront vérifier les propos recueillis et voir ce qui a changé.",
+      "À la fin d’une réunion, quelqu’un plie une feuille de suggestions et la glisse dans son sac. Les personnes qui restent pour ranger les chaises ne reverront peut-être jamais cette feuille. Suivons son parcours jusqu’à la réponse publique.",
+      "Un compte rendu gagne en utilité quand chacun peut le contester.",
+    ],
+    lessons: [
+      [
+        "Une trace commune",
+        "Deux bénévoles comparent leurs notes. L’un a écrit « davantage de livres », l’autre « ouvrir plus tard ». Tous deux se souviennent d’un parent qui montrait la porte fermée.",
+        "Vérifier le sens",
+        "Lisez les deux versions avant le départ du groupe. Quels mots retenir ? Y avait-il deux demandes ? Conservez les désaccords. Convenez des éléments à publier et retirez les noms du document partagé.",
+        "Peut-on corriger une phrase avant sa diffusion ?",
+      ],
+      [
+        "Le registre des décisions",
+        "Un collectif peut modifier un horaire dès cette semaine. Construire une salle suppose de disposer d’un terrain et de fonds. Présenter ces deux demandes comme acquises serait trompeur.",
+        "Classer les demandes",
+        "Attribuez une mention à chaque demande. Essayez « accepté », « à l’étude » et « hors de notre champ d’action ». Précisez le motif, la fonction responsable et la date du prochain examen. Faites relire le tout par une personne absente de la réunion.",
+        "Quelle phrase pourrait passer pour une promesse ?",
+      ],
+      [
+        "Un autre public",
+        "Certains usagers ont manqué la rencontre. Eux aussi doivent pouvoir interroger une décision. Une simple affiche risque de manquer deux fois les mêmes personnes.",
+        "Porter la réponse au dehors",
+        "Complétez l’affiche par une annonce orale dans un lieu fréquenté. Offrez un moyen discret de signaler une erreur. Fixez une date pour recueillir les remarques et annoncez où paraîtra la nouvelle version.",
+        "Comment saura-t-on qu’une correction a été reçue ?",
+      ],
+    ],
+    card: [
+      "Fiche de restitution",
+      "Terminez la visite par une courte note utilisable par un autre bénévole. Gardez les éléments sensibles dans le circuit confidentiel prévu.",
+      "La demande dans les termes convenus",
+      "La décision, son motif et son responsable",
+      "La date et le lieu de la prochaine réponse",
+      "À la prochaine réunion, relisez d’abord la dernière ligne. La réponse est-elle arrivée au lieu et au moment convenus ?",
+    ],
+  },
+} satisfies Volume

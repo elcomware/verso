@@ -1,8 +1,8 @@
-// Studio writes ordinary immutable draft JSON into its own Drive folder.
+// Verso writes immutable project versions into its own Drive folder.
 // The previous file digest records ancestry. Device clocks and local revision
 // numbers are display metadata, never an instruction to replace a draft.
-import type { Summary } from '../../model.ts'
-import { draftLimit, draftMime, validEntry, type DriveEntry } from './driveDraft.ts'
+import type { Summary } from '../projects/model.ts'
+import { projectLimit, projectMime, validEntry, type DriveEntry } from './driveDraft.ts'
 
 export const syncFolder = 'Synced drafts'
 export type Version = {
@@ -15,12 +15,12 @@ export type Checkpoint = { remote: string; local: string; auto?: boolean; change
 export type Comparison = 'send' | 'receive' | 'update' | 'same' | 'conflict' | 'missing'
 
 export function versionName(project: Summary, digest: string, parent = '') {
-  const label = Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim()).slice(0, 44).join('') || 'Studio'
+  const label = Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim()).slice(0, 44).join('') || 'Verso'
   return label + ' · ss1.' + project.id + '.' + (parent || 'new') + '.' + digest.slice(0, 16) + '.json'
 }
 
 export function parseVersion(file: DriveEntry): Version | undefined {
-  if (!validEntry(file) || file.folder || file.mime !== draftMime || file.size > draftLimit) return
+  if (!validEntry(file) || file.folder || !projectMime(file.mime) || file.size > projectLimit(file.mime)) return
   const parts = /^(.+) · ss1\.([\w-]{1,64})\.(new|[a-f0-9]{64})\.([a-f0-9]{16})\.json$/.exec(file.name)
   if (!parts || !file.digest.startsWith(parts[4])) return
   return { id: parts[2], name: parts[1], parent: parts[3] === 'new' ? '' : parts[3], file }

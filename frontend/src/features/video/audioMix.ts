@@ -1,6 +1,30 @@
+import { maxVideoSeconds } from '../plans/plans.ts'
 // Shared timing and gain math for the preview graph and the MP4 encoder.
-export const slots = ['soundtrack', 'voice'] as const
-export type Slot = (typeof slots)[number]
+// Keep the original two keys stable for old projects and the Moon starter.
+// Keep account validation in internal/ports/projectsync/sources.go aligned.
+// A 20-minute stereo WAV at 48 kHz and 16 bits needs 230,400,044 bytes.
+export const maxAudioSeconds = maxVideoSeconds
+export const maxAudioBytes = 220 << 20
+export const primarySlots = ['soundtrack', 'voice'] as const
+export type PrimarySlot = (typeof primarySlots)[number]
+export type AudioKind = PrimarySlot | 'effects'
+export type Slot = AudioKind | `${AudioKind}-${2 | 3 | 4}`
+export const slots: readonly Slot[] = [
+  ...primarySlots, 'effects',
+  'soundtrack-2', 'voice-2', 'effects-2',
+  'soundtrack-3', 'voice-3', 'effects-3',
+  'soundtrack-4', 'voice-4', 'effects-4',
+]
+export const audioKind = (slot: Slot) => slot.split('-')[0] as AudioKind
+const labels = {
+  soundtrack: ['Music', 'Musique'],
+  voice: ['Voiceover', 'Voix off'],
+  effects: ['Sound effects', 'Effets sonores'],
+}
+export function slotLabel(slot: Slot, fr: boolean) {
+  const number = slot.split('-')[1]
+  return labels[audioKind(slot)][fr ? 1 : 0] + (number ? ' ' + number : '')
+}
 export type Mix = {
   gain: number
   muted: boolean
@@ -30,7 +54,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     gain > 1 ||
     typeof muted !== 'boolean' ||
     typeof approved !== 'boolean' ||
-    ![start, trimStart, trimEnd, fadeIn, fadeOut].every((n) => Number.isFinite(n) && n >= 0 && n <= 600) ||
+    ![start, trimStart, trimEnd, fadeIn, fadeOut].every((n) => Number.isFinite(n) && n >= 0 && n <= maxAudioSeconds) ||
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')

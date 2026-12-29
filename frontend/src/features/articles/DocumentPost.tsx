@@ -1,0 +1,117 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
+import { usePreviewIdentity } from '../publishing/PreviewIdentity'
+import { CaptionField } from '../publishing/CaptionField'
+import type { Piece } from '../planner/socialSchedule'
+import { useRef, useState } from 'react'
+import { Copy, PenLine, RotateCcw, Share2 } from 'lucide-react'
+import { SocialPost } from '../publishing/SocialPost'
+import { channels, writingCount, type PostCaptions } from '../publishing/copy'
+import { articleSite, type Article } from './articlePlan'
+import { bookCoverSVG } from './bookCover'
+import './documentPost.css'
+
+type Network = keyof PostCaptions
+type Preview = {
+  article: Article
+  workspace: string
+  fr: boolean
+  network: Network
+  text: string
+  switchTo: (network: Network) => void
+  focusCaption: () => void
+}
+
+// Never fetch a remote photograph or visit the CMS to assemble a preview.
+// Show only the featured local image, or the first local one if none is set.
+function PostMedia({ article: a, fr, network }: Pick<Preview, 'article' | 'fr' | 'network'>) {
+  const book = a.kind === 'book'
+  const title = a.title || (fr ? 'Sans titre' : 'Untitled')
+  const layout = a.layout
+  const origin = !book && articleSite(a.site) ? new URL(a.site).hostname : ''
+  if (book && layout?.cover) {
+    const front = bookCoverSVG(layout.cover, title, layout.author, layout.paper, 'front')
+    return <div className="wr-social-cover">
+      <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(front)}
+        alt={(fr ? 'Couverture de ' : 'Cover of ') + title} />
+    </div>
+  }
+  const image = a.blocks.find(b=>b.kind==='image' && b.featured)
+    ?? a.blocks.find(b=>b.kind==='image' && b.src)
+  const local = image?.src && /^data:image\/(png|jpeg|webp);base64,/.test(image.src)
+  const link=!book && ['linkedin','facebook','x','threads','bluesky','mastodon'].includes(network)
+  return <div className="wr-social-card" data-link={link} data-photo={!!local}>
+    {local && <img src={image.src} alt={image.alt || ''} />}
+    <div>
+      <small>{origin || (book ? fr ? 'Livre' : 'Book' : 'Article')}</small>
+      <strong>{title}</strong>
+    </div>
+  </div>
+}
+
+export function DocumentPost({ article:a, workspace, fr, network, text, switchTo, focusCaption }: Preview) {
+  const t = (en:string, french:string) => fr ? french : en
+  const {profile,selector}=usePreviewIdentity(workspace,network,fr)
+  return <div className="wr-social-view">
+    <div className="wr-social-bar">
+      <label>{t('Preview network','Réseau à prévisualiser')}
+        <select data-access="action.articles.preview_network" value={network} aria-label={t('Preview network','Réseau à prévisualiser')}
+          onChange={e=>switchTo(e.target.value as Network)}>
+          {channels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      {selector}
+      <button data-access="action.articles.post_text" type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
+    </div>
+    <SocialPost network={network} fr={fr} author={profile?.name || a.layout?.author.trim() || workspace} handle={profile?.handle} individual={profile?.kind==='profile'}
+      title={a.title} text={text} media={<PostMedia article={a} fr={fr} network={network}/>} />
+    <p className="wr-social-note">{t('Local preview only. Copy your text and share manually in the app.',
+      'Aperçu local. Copiez le texte et publiez vous-même dans l’application.')}</p>
+  </div>
+}
+
+type Caption = Pick<Preview,'network'|'fr'|'text'> & {
+  custom:boolean
+  editable:boolean
+  change:(next?:string)=>void
+}
+
+export function DocumentCaption({network,fr,text,custom,editable,change}:Caption) {
+  const t = (en:string, french:string) => fr ? french : en
+  const field=useRef<HTMLTextAreaElement>(null)
+  const [message,say]=useState('')
+  const [formats,setFormats]=useState<Partial<Record<Network,Piece[]|undefined>>>({})
+  const {count,target,over}=writingCount(text,network)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      say(t('Post text copied.','Texte du post copié.'))
+    } catch {
+      revealSetting(field.current)
+      field.current?.focus()
+      field.current?.select()
+      say(t('Copy the selected text manually.','Copiez le texte sélectionné.'))
+    }
+  }
+  return <section className="wr-social-caption">
+    <InspectorFold title={t('Post text','Texte du post')} icon={Share2} summary={count+' / '+target}>
+      <CaptionField key={network} field={field} ariaLabel={t('Post text','Texte du post')} rows={6} maxLength={4000}
+        label={t('Post text','Texte du post')} text={text} readOnly={!editable} network={network} fr={fr}
+        placeholder={t('Write a caption…','Rédigez une légende…')} styles={formats[network]}
+        change={draft=>{say('');if(draft.text!==text)change(draft.text);setFormats(last=>({...last,[network]:draft.styles}))}}/>
+      <small data-over={over}>{count} {t('characters','caractères')} · {t('Suggested','Conseil')} {target}</small>
+      {editable&&<p>{t('Each network starts with your excerpt. Copy your changes before closing or submitting for review. They are not saved with the document.',
+        'Chaque réseau reprend votre extrait. Copiez vos modifications avant de fermer le document ou de le soumettre. Elles ne sont pas enregistrées.')}</p>}
+    </InspectorFold>
+    <InspectorFold title={editable?t('Copy & reset','Copier et réinitialiser'):t('Copy text','Copier le texte')} icon={Copy}>
+      <div className="wr-social-actions">
+        <button type="button" className="ar-primary" disabled={!text.trim()} onClick={copy}>
+          <Copy size={15}/>{t('Copy text','Copier le texte')}
+        </button>
+        {editable && <button data-access="action.articles.use_excerpt" type="button" disabled={!custom} onClick={()=>{say('');setFormats(last=>({...last,[network]:undefined}));change()}}>
+          <RotateCcw size={14}/>{t('Use excerpt','Utiliser l’extrait')}
+        </button>}
+      </div>
+      {!!message&&<small role="status">{message}</small>}
+    </InspectorFold>
+  </section>
+}

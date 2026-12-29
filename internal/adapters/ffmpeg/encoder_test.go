@@ -9,42 +9,47 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 func TestNoEncoderRequired(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("PATH", root)
-	valid := application.VideoSpec{Width: 1080, Height: 1920, Frames: 150, FPS: 30}
+	valid := video.Spec{Width: 1080, Height: 1920, Frames: 150, FPS: 30}
 	e := Encoder{Destination: filepath.Join(root, "clip.mp4")}
 	renderer := func(context.Context, int, []byte) error { t.Fatal("unexpected renderer call"); return nil }
-	if err := e.Encode(t.Context(), valid, renderer); !errors.Is(err, ErrUnavailable) {
+	if err := e.Encode(t.Context(), valid, renderer, nil); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("missing binary: %v", err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := e.Encode(ctx, valid, renderer); !errors.Is(err, context.Canceled) {
+	if err := e.Encode(ctx, valid, renderer, nil); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancelled: %v", err)
 	}
 	for _, target := range []string{"../../movie.mp4", "clip.mp4", filepath.Join(root, "clip.txt")} {
-		if err := (Encoder{Destination: target}).Encode(t.Context(), valid, renderer); err == nil || errors.Is(err, ErrUnavailable) {
+		if err := (Encoder{Destination: target}).Encode(t.Context(), valid, renderer, nil); err == nil || errors.Is(err, ErrUnavailable) {
 			t.Errorf("unsafe destination %q", target)
 		}
 	}
-	if err := e.Encode(t.Context(), valid, nil); err == nil || errors.Is(err, ErrUnavailable) {
+	if err := e.Encode(t.Context(), valid, nil, nil); err == nil || errors.Is(err, ErrUnavailable) {
 		t.Fatal("nil renderer")
 	}
-	for _, mutate := range []func(*application.VideoSpec){
-		func(s *application.VideoSpec) { s.Width = 0 },
-		func(s *application.VideoSpec) { s.Height = 1921 },
-		func(s *application.VideoSpec) { s.Width = 4098 },
-		func(s *application.VideoSpec) { s.FPS = 0 },
-		func(s *application.VideoSpec) { s.Frames = 0 },
-		func(s *application.VideoSpec) { s.Frames = 9001 },
+	read := func(context.Context) ([]byte, error) { t.Fatal("unexpected audio read"); return nil, nil }
+	if err := e.Encode(t.Context(), valid, renderer, read); err == nil || errors.Is(err, ErrUnavailable) {
+		t.Fatal("silent export accepted an audio source")
+	}
+	for _, mutate := range []func(*video.Spec){
+		func(s *video.Spec) { s.Width = 0 },
+		func(s *video.Spec) { s.Height = 1921 },
+		func(s *video.Spec) { s.Width = 4098 },
+		func(s *video.Spec) { s.FPS = 0 },
+		func(s *video.Spec) { s.Frames = 0 },
+		func(s *video.Spec) { s.Frames = video.MaxSeconds*s.FPS + 1 },
+		func(s *video.Spec) { s.AudioChannels = 1 },
 	} {
 		bad := valid
 		mutate(&bad)
-		if err := e.Encode(t.Context(), bad, renderer); err == nil || errors.Is(err, ErrUnavailable) {
+		if err := e.Encode(t.Context(), bad, renderer, nil); err == nil || errors.Is(err, ErrUnavailable) {
 			t.Errorf("invalid dimensions, timing or duration accepted: %+v", bad)
 		}
 	}
@@ -58,7 +63,7 @@ type shortSink struct{}
 func (shortSink) Write(buf []byte) (int, error) { return len(buf) - 1, nil }
 
 func TestSequentialFrames(t *testing.T) {
-	spec := application.VideoSpec{Width: 128, Height: 128, Frames: 3, FPS: 30}
+	spec := video.Spec{Width: 128, Height: 128, Frames: 3, FPS: 30}
 	var first *byte
 	next := 0
 	frame := func(ctx context.Context, index int, rgba []byte) error {

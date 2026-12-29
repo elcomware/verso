@@ -1,0 +1,180 @@
+/* Display preferences affect Studio chrome only. Printed artwork, image
+   previews and projects always use the colours stored in the design. */
+.ss .studio-mode {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 19px;
+  margin-bottom: 22px;
+  container-type: inline-size;
+}
+.ss .studio-mode > div {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 4px;
+  max-width: 460px;
+  background: var(--soft);
+  padding: 4px;
+  margin: 12px 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.ss .studio-mode > div button {
+  min-height: 42px;
+  font: 700 14px DM, sans-serif;
+  color: var(--sub);
+  white-space: normal;
+  border: 1px solid transparent;
+}
+.ss .studio-mode > div button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 1px 3px #15171814;
+}
+.ss .studio-mode small {
+  color: var(--sub);
+}
+@container (max-width: 325px) {
+  .ss .studio-mode > div button {
+    flex-direction: column;
+    min-height: 59px;
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+
+/* The palette compiler keeps each original light colour as its fallback. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --dm-ink: #f2f4f6;
+  --dm-muted: #bdc4cc;
+  --dm-panel: #22252a;
+  --dm-soft: #2a2e34;
+  --dm-raised: #393e46;
+  --dm-line: #474d56;
+  --dm-red: #ffb39d;
+  --dm-red-soft: #4b2c29;
+  --dm-green: #91dfc4;
+  --dm-green-soft: #1b423a;
+  --dm-amber: #ffd398;
+  --dm-amber-soft: #483724;
+  --dm-blue: #aacdff;
+  --dm-blue-soft: #263a55;
+  --rule: var(--dm-line);
+  --muted: var(--dm-muted);
+  --paper: var(--dm-panel);
+  --soft: var(--dm-soft);
+  --warm: var(--dm-amber-soft);
+  color: var(--dm-ink);
+  background: #191b1f;
+  scrollbar-color: #525862 transparent;
+}
+:root[data-theme='dark'] :is(.ss, .ew-planner, .studio, .tool-sheet, .gen, .pd) {
+  --ink: var(--dm-ink);
+  --sub: var(--dm-muted);
+  --line: var(--dm-line);
+  --paper: var(--dm-panel);
+  --soft: var(--dm-soft);
+  --green: var(--dm-green);
+  --mint: var(--dm-green-soft);
+  --gen-ink: var(--dm-ink);
+  --gen-muted: var(--dm-muted);
+  --gen-bg: var(--dm-panel);
+  --gen-sub: var(--dm-soft);
+  --gen-border: var(--dm-line);
+  --gen-active: var(--dm-green);
+  --gen-tint: var(--dm-green-soft);
+  --ep-ink: var(--dm-ink);
+  --ep-muted: var(--dm-muted);
+  --ep-rule: var(--dm-line);
+  --ep-ivory: var(--dm-soft);
+  --ep-action: #186650;
+  color-scheme: dark;
+}
+:root[data-theme='dark'] .pe-root {
+  --ei: var(--dm-ink);
+  --em: var(--dm-muted);
+  --el: var(--dm-line);
+  --ep: var(--dm-panel);
+  --ef: var(--dm-raised);
+  --ea: #191b1f;
+}
+:root[data-theme='dark'] :is(dialog,dialog.ss.studio-articles,dialog.social-accounts,dialog.studio-drive,.ew-planner) {
+  color-scheme: dark;
+}
+:root[data-theme='dark'] dialog:not(.pe-popup, .wm-panel, [class*='studio-help-']) {
+  color: var(--dm-ink);
+  background-color: var(--dm-panel);
+}
+:root[data-theme='dark'] .ss .ss-side {
+  background: #191b1f;
+}
+:root[data-theme='dark'] :is(input,select,textarea)::placeholder {
+  color: #acb3be;
+  opacity: 1;
+}
+:root[data-theme='dark'] :is(button, a, textarea, select, input):focus-visible {
+  outline-color: #9ac8ff;
+}
+:root[data-theme='dark'] .ss :is(button,a).sb.dark,
+:root[data-theme='dark'] .ss .ar-window button.ar-primary {
+  background: #e9edea;
+  color: #191d20;
+  border-color: #e9edea;
+}
+:root[data-theme='dark'] .ss .ar-window button.ar-primary:hover:enabled {
+  background: #cbf3e6;
+  color: #192624;
+}
+/* Keep the inverse mark in the app chrome. Export uses the original SVG. */
+:root[data-theme='dark'] :is(.pe-product, .smark, .cw-top, .wr-product) > img[src="/verso.svg"] {
+  content: url('/verso-inverse.svg');
+  filter: none;
+  outline: none;
+}
+:root[data-theme='dark'] .pe-root:not(.pm-root) .pe-centre {
+  background: #191b1f;
+}
+:root[data-theme='dark'] body {
+  background: #191b1f;
+}
+:root[data-theme='dark'] .ss :is(.snav.on, .ws-switch button[aria-pressed='true']) {
+  color: #f5f8fa;
+  background-color: var(--dm-raised);
+}
+
+/* The established dark video workbench keeps its own original tokens. */
+:root[data-theme='light'] .pe-root.pm-root > :is(.pe-head, .pe-work, .pm-timeline) {
+  --ei: #202124;
+  --ep: #fff;
+  --el: #d9dddf;
+  --em: #535c65;
+  --ef: #eef0f2;
+  --ea: #f7f7f6;
+  --pm-accent: #b03c18;
+  --pm-mint: #135c4d;
+  --pm-green: #d9ede8;
+  color-scheme: light;
+}
+:root[data-theme='light'] .pe-root.pm-root .pe-product img[src="/verso.svg"] {
+  filter: none;
+}
+:root[data-theme='light'] .pe-root.pm-root :is(.pm-monitor, .pm-scroll) {
+  background: #eaedee;
+}
+:root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-clip {
+  background-color: #f4f6f7;
+  border-color: #d1d7dc;
+}
+:root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-clip[aria-pressed='true'] {
+  background-color: #ffefe5;
+  border-color: var(--pm-accent);
+}
+:root[data-theme='light'] .pe-root.pm-root .pm-line button:hover {
+  filter: brightness(0.96);
+}
+:root[data-theme='light'] .pe-root.pm-root :is(.pe-head, .pe-work, .pm-timeline) :focus-visible {
+  outline-color: #3366c8;
+}
+:root[data-theme='light'] .pe-root.pm-root .pm-source-sound small[role='alert'] {
+  color: #9f3117;
+}

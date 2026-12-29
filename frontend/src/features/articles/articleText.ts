@@ -1,8 +1,12 @@
-import { validRichStyle, type RichRun } from '../../richStyle.ts'
+import type { PrintBlock } from './bookDesign.ts'
+import { validRichStyle, type RichRun } from '../typography/richStyle.ts'
 import { displayMath } from './articleMath.ts'
-import { id } from '../../model.ts'
+import { id } from '../projects/model.ts'
 
+export type BlockGroup = { id: string; name: string }
 export type Block = {
+  groups?: BlockGroup[]
+  print?: PrintBlock
   id: string
   kind: 'paragraph' | 'h2' | 'h3' | 'list' | 'quote' | 'image' | 'button'
     | 'ordered' | 'callout' | 'table' | 'equation' | 'divider' | 'pagebreak' | 'video' | 'audio'
@@ -26,6 +30,7 @@ export type Block = {
 export const articleKinds: Block['kind'][] = ['paragraph', 'h2', 'h3', 'list', 'ordered', 'quote', 'callout',
   'image', 'video', 'audio', 'table', 'equation', 'button', 'divider', 'pagebreak']
 export const articleLimit = 200
+export const bookLimit = 1200
 export const makeBlock = (kind: Block['kind']): Block => ({
   id: id(), kind, text: '',
   ...(kind === 'table' && { cells: Array.from({ length: 3 }, () => ['', '', '']) }),
@@ -39,7 +44,7 @@ export function moveBlock(blocks: Block[], from: number, to: number): Block[] {
 }
 
 // Only export explicit public web links. Never fetch the address or insert
-// external images into the Studio preview.
+// external images into the Verso preview.
 export function articleURL(value?: string): boolean {
   const link = value?.trim()
   if (!link || !/^https:\/\/[^/]/i.test(link) || /[\p{Cc}\s\\<>"\u007f]/u.test(link)) return false
@@ -85,10 +90,11 @@ export function articleSpans(value: string): Span[] {
   return spans
 }
 
-export function articleIssue(blocks: Block[], fr: boolean): string {
+export function articleIssue(blocks: Block[], fr: boolean, book=false): string {
   const t = (en: string, french: string) => fr ? french : en
   if (!blocks.length) return t('Add a block to the article.', 'Ajoutez un bloc à l’article.')
-  if (blocks.length > articleLimit) return t('Use up to 200 blocks.', 'Limitez l’article à 200 blocs.')
+  const limit=book?bookLimit:articleLimit
+  if (blocks.length > limit) return t('Use up to '+limit+' blocks.', 'Limitez le document à '+limit+' blocs.')
   const ids = new Set<string>()
   for (const [index, block] of blocks.entries()) {
     const prefix = t('Block ', 'Bloc ') + (index + 1) + ' · '
@@ -119,8 +125,6 @@ export function articleIssue(blocks: Block[], fr: boolean): string {
   }
   return ''
 }
-
-export const articleLines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
 
 function escape(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -173,7 +177,14 @@ export function validPhoto(value: unknown): value is string {
     value.startsWith('data:image/jpeg;base64,/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(23)) &&
     value.slice(23).length % 4 === 0
 }
+export function validGroups(groups: BlockGroup[] | undefined) {
+  return groups === undefined || (Array.isArray(groups) && groups.length <= 4 &&
+    groups.every(g=>g && typeof g.id==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(g.id) &&
+      typeof g.name==='string' && g.name.trim() && Array.from(g.name).length<=60 && !/[\p{Cc}]/u.test(g.name) &&
+      Object.keys(g).every(k=>k==='name'||k==='id')) && new Set(groups.map(g=>g.id)).size===groups.length)
+}
 export function validLayout(b: Block) {
+  if (!validGroups(b.groups)) return false
   const isText = textKinds.includes(b.kind)
   if (!range(b.size,12,96) || !range(b.leading,100,240) ||
       !opt(b.align,['left','right','justify','center']) || !opt(b.font,Object.keys(fonts)) ||

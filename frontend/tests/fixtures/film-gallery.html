@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Film starter compatibility fixture</title>
+  </head>
+  <body class="ss s-shell">
+    <main class="ss-body ss-videos ss-creating" id="gallery"></main>
+    <script type="module">
+      import { createElement } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import '/src/style.css'
+      import '/src/app/shell.css'
+      import '/src/app/adaptive.css'
+      import '/src/features/workspace/home.css'
+      import '/src/features/creation/creation.css'
+      import '/src/app/verso.css'
+      import { FilmStarters } from '/src/features/video/FilmStarters.tsx'
+      import { downloadBackup } from '/src/features/projects/portable.ts'
+
+      // Keep the old gallery available exclusively to compatibility tests.
+      // The real portable writer includes local originals from startReel.
+      // App.newVideo marks a visual starter as a video project. Reel's
+      // openDraft receives an already prepared video with three originals.
+      const open = project => downloadBackup({ ...project, videoProject: true })
+      createRoot(document.getElementById('gallery')).render(
+        createElement(FilmStarters, { open, openDraft: downloadBackup }),
+      )
+    </script>
+  </body>
+</html>

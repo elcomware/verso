@@ -1,0 +1,47 @@
+.pe-root .ch-maker{width:min(780px,calc(94vw - 44px));max-width:100%;display:grid;gap:14px;color:var(--ei);font:500 13px/1.4 DM,Inter,sans-serif}
+.ch-maker *{box-sizing:border-box;min-width:0}
+.ch-maker :is(.ch-top,.ch-switch,.ch-buttons,.ch-bottom,.ch-blank){display:flex;gap:7px;align-items:center}
+.ch-maker :is(.ch-top,.ch-bottom){justify-content:space-between}
+.ch-maker .ch-bottom{padding-top:12px;border-top:1px solid var(--el)}
+.ch-maker .ch-bottom>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-root .ch-maker button,.pm-root .pm-stage-controls button.ch-library{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ep);padding:7px 10px;color:var(--ei);border:1px solid var(--el);border-radius:6px;min-height:34px;font:600 12px/1.25 DM,Inter,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.pm-root .pm-stage-controls button.ch-library{width:100%;margin:3px 0 9px;justify-content:flex-start}
+.ch-maker svg,.pm-root button.ch-library svg{width:16px;height:16px;flex:none}
+.pe-root .ch-maker button:is(:hover,[aria-pressed=true]),.pm-root button.ch-library:hover{background:color-mix(in srgb,var(--sv-accent) 9%,var(--ep));border-color:var(--sv-accent);color:var(--sv-accent)}
+.ch-maker .ch-columns{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.24fr);gap:18px}
+.ch-maker .ch-figure{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;align-self:start;height:clamp(340px,52dvh,490px)}
+.ch-maker .ch-canvas{display:grid;place-items:center;background:radial-gradient(ellipse at 55% 42%,#f7f8ef,#d8e7e0);border-radius:8px;min-height:0;overflow:hidden;container-type:size}
+.ch-maker .ch-canvas canvas{height:100cqh;max-width:100cqw;object-fit:contain}
+.ch-maker :is(.ch-buttons,.ch-switch) button{flex:1;white-space:nowrap}
+.ch-maker .ch-custom{display:grid;gap:11px;align-content:start;overflow:auto;max-height:clamp(340px,52dvh,490px);padding:1px 4px 4px 1px}
+.pe-root .ch-maker .ch-new{justify-content:flex-start;min-height:41px}
+.ch-maker .ch-new svg:last-child,.ch-maker .ch-use{margin-left:auto}
+.ch-maker .ch-grid{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pe-root .ch-maker .ch-card{display:grid;grid-template-columns:100%;padding:3px 3px 6px;gap:5px}
+.ch-maker .ch-card strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-maker .ch-card span{border-radius:4px;overflow:hidden;position:relative}
+.ch-card span canvas{display:block;width:100%;height:auto;aspect-ratio:206/168}
+.ch-maker .ch-card svg{position:absolute;top:5px;right:5px;background:#066055;border:1px solid #fff;width:19px;height:19px;padding:2px;color:white;border-radius:50%}
+.ch-maker .ch-name,.ch-maker .ch-field{display:grid;gap:6px}
+.pe-root .ch-maker .ch-name input{width:100%;border:1px solid var(--el);border-radius:5px;background:var(--ep);padding:8px 9px;font:inherit;color:var(--ei)}
+.ch-maker .ch-field>div{display:flex;gap:6px;flex-wrap:wrap}
+.pe-root .ch-maker .ch-field button{padding-inline:8px}
+.ch-maker .ch-field i{display:block;width:17px;height:17px;border:1px solid #80808060;border-radius:50%}
+.ch-maker p{font:400 13px/1.5 DM,sans-serif;color:var(--em);margin:0}
+.ch-maker p[role]{padding:9px 12px;border-radius:6px;background:#fff2d6;color:#614818}
+.pe-root .ch-maker button.ch-use{font-weight:700;background:#08665a;border:1px solid #08665a;color:#fff;min-height:38px;padding-inline:14px}
+.pe-root .ch-maker button.ch-use:hover{background:#065448}
+@media(max-width:735px){
+ .ch-maker .ch-columns{grid-template-columns:minmax(0,1fr);gap:10px}
+ .ch-maker .ch-figure{height:clamp(177px,32dvh,268px);gap:5px}
+ .ch-maker .ch-custom{max-height:31dvh;gap:9px}
+ .pe-root .ch-maker button{padding:6px;min-height:33px}
+ .ch-maker .ch-switch{gap:3px}
+ .pe-root .ch-maker .ch-tabs button{padding:4px 2px;white-space:normal}
+ .ch-maker .ch-top{flex-wrap:wrap}
+ .ch-maker .ch-top>span{display:none}
+ .ch-maker .ch-top .ch-switch{flex:1}
+ .pe-root .ch-maker .ch-top .ch-back{font-size:0;gap:0}
+ .ch-maker .ch-bottom{padding-top:7px}
+ .pe-root .ch-maker{gap:9px}
+}

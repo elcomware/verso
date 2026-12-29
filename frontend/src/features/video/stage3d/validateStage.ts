@@ -1,0 +1,64 @@
+import { validLook, type Look } from '../characters/parts.ts'
+
+const models=['robot','maya','leo','hidden'] as const
+const moods=['auto','happy','calm','concerned'] as const
+const skin=['deep','warm','light'] as const
+const outfits=['teal','coral','gold','navy'] as const
+
+export const stageOptions={
+  setting:['workshop','deck','lantern','coast','studio'],
+  camera:['wide','pair','pip','nori','lantern','gears','aerial'],
+  move:['still','dolly','orbit','track','pull'],
+  palette:['day','sunset','dusk','night'],
+  light:['off','flicker','ignite','on'],
+  gear:['stuck','turning','fall','lift','fallen'],
+  speaker:['none','pip','nori','both'],
+  // Cast slots keep the original IDs so cameras, gestures and recorded
+  // speech still follow the same performer when their appearance changes.
+  pipModel:models,noriModel:models,
+  pipMood:moods,noriMood:moods,
+  pipSkin:skin,noriSkin:skin,
+  pipOutfit:outfits,noriOutfit:outfits,
+  action:['idle','walk','point','reach','fix','wave','worry','cheer','look','hide'],
+} as const
+type Options=typeof stageOptions
+export type Action=Options['action'][number]
+export type Stage={
+  [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
+} & {
+  setting?:Options['setting'][number]|'illustrated'
+  pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
+  seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string
+}
+
+export function validStage(input:unknown):input is Stage {
+  if(!input||typeof input!=='object'||Array.isArray(input))return false
+  for(const [key,value] of Object.entries(input)){
+    // Illustrated scenes share performance data but are never a 3D set.
+    if(key==='setting'&&value==='illustrated')continue
+    if(key==='pipLook'||key==='noriLook'){
+      if(!validLook(value))return false
+    }else if(key==='speechCurve'){
+      if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
+    }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
+      const max=key==='wind'?1:key==='seed'?65535:86400
+      if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>max||
+        (key==='seed'&&!Number.isInteger(value)))return false
+    }else{
+      if(key==='action')return false
+      const field=key==='pip'||key==='nori'?'action':key
+      if(!Object.hasOwn(stageOptions,field)||typeof value!=='string')return false
+      const options:readonly string[]=stageOptions[field as keyof Options]
+      if(!options.includes(value))return false
+    }
+  }
+  const s=input as Stage
+  if(s.setting==='illustrated'){
+    const human=(model:Stage['pipModel'])=>model==='maya'||model==='leo'
+    const visible=(id:'pip'|'nori')=>s[id]!=='hide'&&human(s[id==='pip'?'pipModel':'noriModel'])
+    if(!visible('pip')&&!visible('nori'))return false
+    if(s.pipModel==='robot'||s.noriModel==='robot')return false
+    if(s.camera&&s.camera!=='pair'&&s.camera!=='wide'&&!((s.camera==='pip'||s.camera==='nori')&&visible(s.camera)))return false
+  }
+  return (s.talkUntil??86400)>=(s.talkFrom??0)
+}

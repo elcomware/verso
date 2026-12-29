@@ -1,0 +1,90 @@
+.stage3d-controls {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  width:100%;
+  margin:10px 0;
+}
+.stage3d-controls label {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+  justify-content:space-between;
+  font:500 12px/1.3 Inter,sans-serif;
+  color:var(--em,var(--sv-muted));
+}
+.stage3d-controls label :is(input,select) {
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+  min-height:34px;
+  padding:5px 6px;
+  border-radius:5px;
+  color:var(--ei,var(--sv-ink));
+  background:var(--ef,var(--sv-field));
+  border:1px solid var(--sv-line);
+  accent-color:var(--sv-accent);
+  font:500 13px/1.2 Inter,sans-serif;
+}
+.stage3d-controls .stage3d-pair {
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(min(113px,100%),1fr));
+  gap:8px;
+  min-width:0;
+}
+.stage3d-controls .stage3d-role {
+  min-width:0;
+  padding-top:8px;
+  border-top:1px solid var(--el,var(--sv-line));
+}
+.stage3d-controls .stage3d-extra { margin:3px 0 0; }
+.stage3d-controls .stage3d-extra > summary {
+  cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  color:var(--ei,var(--sv-ink));
+  padding:7px 0;
+  overflow-wrap:anywhere;
+}
+.stage3d-controls .stage3d-extra[open] > summary { margin-bottom:4px; }
+.stage3d-controls .stage3d-extra > summary:focus-visible {
+  outline:2px solid var(--sv-accent);
+  outline-offset:2px;
+}
+.stage3d-controls small { color:var(--em,var(--sv-muted)); font-size:12px; line-height:1.4; }
+@media (pointer:coarse) {
+  .stage3d-controls label :is(input,select) { min-height:42px; }
+  .stage3d-controls .stage3d-extra > summary { padding:12px 0; }
+}
+.stage3d-controls .stage3d-swatches {
+  float:right;
+  display:inline-flex;
+  gap:5px;
+  align-items:center;
+  margin:1px 0 0 5px;
+}
+.stage3d-controls .stage3d-swatches i {
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  box-shadow:0 0 0 1px var(--el,var(--sv-line));
+}
+.stage3d-controls .stage3d-pair .stage3d-match {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font:600 12px/1.3 Inter,sans-serif;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  color:var(--ei,var(--sv-ink));
+  background:var(--ef,var(--sv-field));
+  border:1px solid var(--el,var(--sv-line));
+  min-width:0;
+  min-height:34px;
+  height:auto;
+  border-radius:5px;
+  padding:7px;
+  cursor:pointer;
+}
+.stage3d-controls .stage3d-pair .stage3d-match:hover { border-color:var(--sv-accent); }

@@ -1,0 +1,264 @@
+/* A single agenda powers the release desk and the date-based planner. */
+.ss.s-shell .ss-body:is(.ss-projects,.ss-planner) {
+  padding-block:clamp(16px,2.6vh,28px);
+}
+.ss.s-shell:not(.ws-compact) .ss-body:is(.ss-projects,.ss-planner) {
+  padding-inline:clamp(20px,2.1vw,38px);
+}
+.ss .ss-body > :is(.ws-project,.agenda) { max-width:1600px; margin-inline:auto }
+.ss .ss-body :is(.ws-project,.agenda) h1 { font-size:clamp(24px,2.15vw,34px); letter-spacing:-.045em }
+.ss.s-shell .sv-home { display:grid; grid-template-columns:minmax(0,1fr); gap:15px }
+.ss.s-shell .sv-home .ws-client-bar { margin:0; padding-block:0 12px; gap:8px 15px }
+.ss .sv-home .ag-head h2 { font:700 clamp(18px,2.2cqw,23px)/1.2 DM; letter-spacing:-.035em }
+.ss .sv-home .ag-head { gap:9px; flex-wrap:wrap }
+.ss .sv-home .ag-head .sb { padding-inline:14px }
+.ss .sv-home .ag-head .sb.dark { color:var(--sv-accent); background:var(--sv-soft); border-color:transparent }
+.ss .sv-home .ag-head .sb.dark:hover:enabled { color:var(--sv-on-accent); background:var(--sv-accent) }
+.ss .agenda .ag-layout { gap:clamp(14px,2cqw,26px); margin-top:14px }
+.ss .agenda .ag-main { padding-top:0 }
+.ss .agenda .ag-tools { flex-wrap:wrap; gap:7px }
+.ss .agenda .ag-tools strong { font:650 17px/1.25 DM; letter-spacing:-.025em }
+.ss .agenda .ag-tools .ag-total { font-size:15px; color:var(--sv-muted) }
+.ss .agenda .ag-head .ag-filter { background:var(--sv-field); min-width:0; flex:0 1 166px }
+.ss .agenda .ag-switch,.ss .ws-project .ws-switch {
+  border:1px solid var(--sv-line); background:var(--sv-bg); border-radius:6px; gap:2px;
+}
+.ss .agenda .ag-switch button {
+  flex:auto; white-space:nowrap; padding-inline:9px; gap:5px;
+  font:600 12.5px/1.2 DM; border-radius:4px; border:1px solid transparent;
+}
+.ss .agenda .ag-switch button[aria-pressed=true],
+.ss .ws-project .ws-switch button[aria-pressed=true] {
+  background:var(--sv-field); color:var(--sv-accent); border-color:var(--sv-line); box-shadow:none;
+}
+.ss .ag-start,.ss .agenda .ag-preview {
+  width:clamp(285px,33%,390px); flex:none; min-width:0;
+  border:1px solid var(--sv-line); background:var(--sv-bg); border-radius:8px;
+}
+.ss .ag-start { padding:clamp(14px,1.7cqw,24px); display:flex; flex-direction:column; gap:10px }
+.ag-start-date { display:flex; align-items:center; gap:9px; color:var(--sv-accent); font:600 14px/1.3 DM }
+.ss .ag-start h3 {
+  font:650 20px/1.25 DM; letter-spacing:-.035em; padding-top:16px;
+  margin:5px 0 0; border-top:1px solid var(--sv-line);
+}
+.ss .ag-start p { font:400 14px/1.55 DM; margin:0 0 9px; color:var(--sv-muted); text-wrap:pretty }
+.ss .ag-start button.sb { justify-content:flex-start; gap:10px; padding-inline:13px; font-size:13px }
+.ss .ag-start button.sb svg { color:var(--sv-accent) }
+.ss .agenda .ag-week { gap:5px; margin-top:15px }
+.ss .agenda .ag-week button.ag-day {
+  padding:7px 10px; height:82px; background:var(--sv-field); border-radius:6px;
+  justify-content:space-between; gap:3px;
+}
+.ss .agenda .ag-week.monthly button.ag-day { padding:6px 10px; height:55px }
+.ss .agenda .ag-week button.ag-day > b { font:650 19px/1.15 DM }
+.ss .agenda .ag-week.monthly button.ag-day > b { font-size:16px }
+.ss .agenda .ag-week button.ag-day > span { font-size:12px }
+.ss .agenda .ag-week button.ag-day > span:last-child { min-height:16px }
+.ss .agenda .ag-week button.ag-day[aria-current=date] { border-color:var(--sv-accent); color:var(--sv-accent) }
+.ss .agenda .ag-week button.ag-day[aria-pressed=true] {
+  background:var(--sv-soft); border-color:var(--sv-accent); color:var(--sv-accent);
+}
+.ss .agenda .ag-week button.ag-day[aria-pressed=true] > span { color:inherit }
+.ss .agenda .ag-week button.ag-day:hover { background:var(--sv-hover); border-color:var(--sv-accent) }
+.ss .agenda .ag-week .ag-day:has(.ag-dim)> b { color:var(--sv-muted) }
+.ss .agenda .ag-weekday { padding-block:2px 5px; font-size:12px }
+.ss .agenda .ag-section { margin:17px 0 8px; font-size:13px; gap:7px; flex-wrap:wrap; row-gap:2px }
+.ss .agenda .ag-section strong { font-size:15px }
+.ss .agenda .ag-section code { font:500 12px DM }
+.ss .agenda .ag-job {
+  padding-right:7px; gap:7px; background:var(--sv-field);
+  border-radius:6px; height:72px; min-height:0;
+}
+.ss .agenda .ag-job + .ag-job { margin-top:6px }
+.ss .agenda .ag-job .ag-pick { gap:12px; padding:6px 2px 6px 12px }
+.ss .agenda .ag-job .ag-pick time { font-size:13px; letter-spacing:-.03em }
+.ss .agenda .ag-thumb { width:44px; height:54px; display:grid; place-items:center; flex:none; color:var(--sv-muted) }
+.ss .agenda .ag-thumb > :not(svg) { width:100%; height:100% }
+.ss .agenda .ag-job.selected,.ss .agenda .ag-job:focus-within {
+  background:color-mix(in srgb,var(--sv-soft),var(--sv-field) 45%);
+  border-color:var(--sv-accent); box-shadow:none;
+}
+.ss .agenda .ag-job:hover { background:var(--sv-hover) }
+.ss .agenda .ag-job .ag-channel { color:var(--sv-muted); font-size:12px }
+.ss .agenda .ag-name { flex:1; gap:3px }
+.ss .agenda .ag-name strong { font-size:14px }
+.ss .agenda .ag-name span { font-size:12px }
+.ss .agenda .ag-preview { padding:12px 14px; gap:10px }
+.ss .agenda .ag-preview-head { font-size:16px }
+.ss .agenda .ag-preview .ag-post { width:min(100%,max(208px,calc((100dvh - 485px) * .8))) }
+.ss .agenda .ag-preview .ag-bottom { padding-top:10px; gap:8px; font-size:13px }
+.ss .agenda .ag-preview .ag-bottom small { font-size:11.5px }
+.ss .agenda .ag-preview .ag-bottom button { padding-inline:10px }
+.ss .agenda .ag-foot { padding-top:7px; margin-top:13px; flex-wrap:wrap; row-gap:3px }
+.ag-pages { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-top:12px; font-size:13px }
+.ss .agenda .ag-pages button { border:1px solid var(--sv-line) }
+.sv-overview { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+@container ag (max-width:865px) {
+  .ss .agenda .ag-layout { flex-direction:column }
+  .ss .agenda .ag-start { width:100%; flex-direction:row; flex-wrap:wrap; gap:8px; padding:14px }
+  .ss .ag-start :is(.ag-start-date,h3,p) { flex-basis:100% }
+  .ss .ag-start .ag-start-date { display:none }
+  .ss .ag-start h3 { margin:0; border:0; padding:0; font-size:17px }
+  .ss .ag-start p { font-size:13px; margin-bottom:4px }
+  .ss .ag-start button.sb { flex:1 1 180px }
+  .ss .agenda .ag-tools { gap:6px }
+  .ss .agenda .ag-head .ag-filter { flex-basis:146px }
+}
+@container ag (max-width:680px) {
+  .ss .sv-home .ag-head { display:flex; flex-wrap:wrap; gap:8px }
+  .ss .sv-home .ag-head h2 { flex:1 1 100px; font-size:17px }
+  .ss .sv-home .ag-head button.sb { padding-inline:10px; font-size:13px }
+  .ss .sv-home .ag-head label.ag-filter { order:3; flex:1 1 42% }
+  .ss .sv-home .ag-head button.ag-sample { order:4 }
+  .ss .agenda .ag-layout { margin-top:10px }
+}
+@container list (max-width:670px) {
+  .ss .agenda .ag-switch { width:100%; order:5 }
+  .ss .agenda .ag-tools .spacer { display:none }
+  .ss .agenda .ag-date { margin-right:auto }
+  .ss .agenda .ag-switch button { padding-inline:4px; font-size:12px }
+  .ss .agenda .ag-total { display:none }
+  .ss .agenda .ag-job { height:auto }
+  .ss .agenda .ag-week button.ag-day, .ss .agenda .ag-week.monthly button.ag-day {
+    padding-inline:2px; align-items:center;
+  }
+  .ss .agenda .ag-week.monthly button.ag-day { height:47px; padding-block:4px }
+}
+@container list (max-width:538px) {
+  .ss .agenda .ag-job { padding-right:2px; gap:0 }
+  .ss .agenda .ag-job button.ag-pick { padding:9px 4px 9px 9px; gap:4px 8px }
+  .ss .agenda .ag-week { gap:3px; margin-top:9px }
+  .ss .agenda .ag-weekday { font-size:11px; padding-bottom:1px }
+  .ss .agenda .ag-week button.ag-day { height:74px; padding-block:5px }
+  .ss .agenda .ag-week button.ag-day > span { gap:1px; font-size:11px }
+}
+@container list (max-width:390px) {
+  .ss .agenda .ag-switch button svg { display:none }
+  .ss .agenda .ag-tools strong { font-size:15px }
+  .ss .agenda .ag-tools { gap:4px }
+}
+@container list (max-width:330px) {
+  .ss .agenda .ag-tools button.iconbtn { width:32px }
+  .ss .agenda .ag-tools button.sb { padding-inline:6px }
+  .ss .agenda .ag-tools strong { font-size:14px }
+}
+/* Project library controls */
+.ss .ws-project { container:projects / inline-size }
+.ss .ws-project .s-tabs { margin:13px 0 16px; gap:clamp(11px,2cqw,24px); align-items:stretch; flex-wrap:wrap; row-gap:0 }
+.ss .ws-project .s-tabs button { font:600 14px DM; padding-block:10px }
+.ss .ws-project .ws-controls { gap:9px }
+.ss .ws-project .ws-sub { margin:20px 0 10px }
+.ss .ws-project .ws-sub h2 { font-size:18px }
+.ss .ws-project .ws-folders,.ss .ws-project .ws-designs { gap:14px }
+.ss .ws-project .ws-folders>div { height:68px; border-radius:7px; padding-inline:10px; background:var(--sv-field) }
+.ss .ws-project .ws-folders i { width:36px; height:36px; border-radius:5px }
+.ss .ws-project .ws-folders button.sx { gap:10px }
+.ss .ws-project .ws-folders button.sx i svg { width:20px; height:20px }
+.ss .ws-project .ws-folders strong { font-size:14px }
+.ss .ws-project .ws-thumbnail { border-radius:6px; background-color:var(--sv-bg); border:1px solid var(--sv-line) }
+.ss .ws-project .ws-designs .iconbtn { right:0 }
+.ss .ws-project .ws-pages { margin-top:18px; padding-top:12px }
+.ss .ws-project .ws-grid .ws-open > span { padding-top:9px }
+.ss .ws-project .ws-designs .ws-open:hover .ws-thumbnail { border-color:var(--sv-accent) }
+.ss .sh-tile .sh-open[aria-pressed=true] .sh-cover { outline:2px solid var(--sv-accent); outline-offset:2px }
+@container projects (max-width:790px) {
+  .ss .ws-project .ws-folders { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+}
+@container projects (max-width:570px) {
+  .ss .ws-project .s-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px 5px }
+  .ss .ws-project .s-tabs button { font-size:13px; min-height:42px }
+  .ss .ws-project .ws-folders { grid-template-columns:1fr; gap:6px }
+  .ss .ws-project .ws-folders>div { height:56px }
+  .ss .ws-project > .sx:first-child { gap:7px }
+  .ss .ws-project > .sx:first-child button.sb { font-size:13px; padding-inline:9px; min-height:44px }
+  .ss .ws-project .ws-sub { flex-wrap:wrap }
+}
+@container projects (max-width:370px) {
+  .ss .ws-project .ws-controls { gap:5px }
+  .ss .ws-project .ws-controls select { padding-inline:3px }
+  .ss .ws-project > .sx:first-child button[title] { font-size:0; gap:0; width:42px }
+  .ss .ws-project > .sx:first-child button.sb { padding-inline:6px }
+}
+.ss.s-shell.ws-compact .ws-dock button { min-width:0; font-size:11px; white-space:normal; line-height:1.1 }
+.ss.s-shell.ws-compact .sv-home .sh-top .sb { display:none }
+@media(max-width:410px) {
+  .ss.s-shell.ws-compact .ws-dock button { font-size:clamp(9.5px,2.8vw,11px); letter-spacing:-.025em }
+}
+@container (min-width:620px) {
+  .ss.s-shell .sv-home .sh-top { flex-wrap:nowrap }
+  .ss.s-shell .sv-home .sh-top > div { flex:1 1 auto }
+}
+@container ag (max-width:865px) {
+  .ss .agenda[data-empty=true] .ag-layout { gap:9px }
+  .ss .agenda[data-empty=true] .ag-start { order:-1 }
+  .ss .agenda[data-empty=true] .ag-start button.sb { flex:1 1 auto; justify-content:center; gap:6px; padding-inline:6px }
+}
+@container ag (max-width:430px) {
+  .ss .agenda[data-empty=true] .ag-start { gap:5px; padding:11px }
+  .ss .agenda[data-empty=true] .ag-start p { line-height:1.35 }
+  .ss .agenda[data-empty=true] .ag-start h3 { font-size:16px }
+  .ss .agenda[data-empty=true] .ag-start button.sb { font-size:12px; padding-inline:5px }
+  .ss .agenda[data-empty=true] .ag-start button.sb svg { display:none }
+}
+/* The release preview follows Publish. Real queue images retain the saved
+   aspect ratio, including landscape and square uploads. */
+.ss .ag-post.ag-network-preview {
+  background:transparent;border:0;border-radius:0;overflow:visible;flex:none
+}
+.ss .ag-network-preview .svp-media>.ag-picture {width:100%;height:auto;min-height:44px}
+.ss .ag-network-preview .svp-media>.ag-picture img {
+  display:block;width:100%;height:auto;max-height:60dvh;object-fit:contain
+}
+.ss .ag-network-preview [data-vertical=true] .svp-media>.ag-picture {
+  display:flex;align-items:center;height:100%
+}
+.ss .ag-network-preview [data-vertical=true] .svp-media>.ag-picture img {height:100%;max-height:100%}
+.ss .ag-network-preview .ag-sample-pages {display:flex;justify-content:center;gap:4px;padding-top:7px}
+.ss .ag-sample-pages button {width:32px;height:32px;font:600 12px Inter;border-radius:4px}
+.ss .ag-sample-pages button[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent)}
+.ss .ag-network-preview .svp-id {text-align:start}
+.ss .agenda .ag-preview .ag-network-preview .svp-actions {padding-block:8px}
+.ss .agenda .ag-preview .ag-network-preview .svp-media>.ag-picture img {
+  max-height:max(160px,calc(100dvh - 565px))
+}
+.ss .agenda .ag-browse,.ss .agenda .ag-pages,.ss .agenda :is(.ag-find,.ag-order,.ag-turn,.ag-pages label){
+  display:flex;align-items:center;gap:8px;min-width:0;font:500 13px/1.35 DM;color:var(--sv-muted)
+}
+.ss .agenda :is(.ag-browse,.ag-pages){flex-wrap:wrap;margin:10px 0;gap:6px 10px;font-variant-numeric:tabular-nums}
+.ss .agenda :is(.ag-find,.ag-order){
+  background:var(--sv-field);border:1px solid var(--sv-line);border-radius:5px;padding-inline:10px 6px;min-height:34px;
+}
+.ss .agenda .ag-find{flex:1 1 158px}
+.ss .agenda .ag-order{flex:0 1 auto}
+.ss .agenda .ag-browse svg{flex:none}
+.ss .agenda .ag-browse :is(input,select),.ss .agenda .ag-pages :is(input,select){
+  border:0;outline:0;box-shadow:none;margin:0;padding:3px 2px;min-width:0;width:100%;height:30px;
+  font:inherit;color:var(--sv-ink);background:var(--sv-field);border-radius:4px
+}
+.ss .agenda :is(.ag-find,.ag-order,.ag-pages label):focus-within{outline:1px solid var(--sv-accent);outline-offset:1px}
+.ss .agenda .ag-pages>span{margin-inline-end:auto}
+.ss .agenda .ag-pages :is(input,select){border:1px solid var(--sv-line);width:auto}
+.ss .agenda .ag-pages input{width:60px;text-align:center}
+.ss .agenda .ag-turn{gap:2px}
+.ss .agenda .ag-turn button{height:30px;min-width:30px;border:1px solid transparent;border-radius:4px;padding:0 5px;font:inherit;color:var(--sv-ink)}
+.ss .agenda .ag-turn button[aria-current=page]{background:var(--sv-soft);color:var(--sv-accent);border-color:var(--sv-line);font-weight:700}
+@container (max-width:540px){
+  .ss .agenda .ag-browse .ag-order{flex:1 0 auto}
+  .ss .agenda .ag-turn{flex:1 0 100%;justify-content:center}
+  .ss .agenda .ag-turn button{flex:auto;min-height:36px;min-width:24px}
+}
+@container ag (max-width:540px) {
+  .ss .agenda .ag-pages{justify-content:space-between;gap:5px}
+  .ss .agenda .ag-pages .ag-turn{flex:0 1 auto;order:3;gap:1px}
+  .ss .agenda .ag-pages>span{margin:0}
+  .ss .agenda .ag-pages[data-jump=true] .ag-turn button[aria-label^="Page "]{display:none}
+  .ss .agenda .ag-pages[data-jump=true]>span{width:100%;font-size:12px}
+  .ss .agenda .ag-pages label{gap:4px}
+  .ss .agenda .ag-pages label :is(select,input){height:34px}
+  .ss .agenda .ag-pages input{width:44px}
+  .ss .agenda .ag-pages[data-jump=false] .ag-turn{flex-basis:100%}
+  .ss .agenda .ag-browse{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  .ss .agenda .ag-browse :is(.ag-find,.ag-order){padding-inline:6px 3px;gap:4px}
+  .ss .agenda .ag-browse .ag-order svg{display:none}
+  .ss .agenda .ag-browse .ag-order{max-width:144px}
+}

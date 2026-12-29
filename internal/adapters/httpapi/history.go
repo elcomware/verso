@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
-func mountHistory(mux *http.ServeMux, s *projectsync.Service) {
+func mountHistory(mux *http.ServeMux, s projectsync.Synchronizer) {
 	mux.HandleFunc("GET /api/project-sync/{id}/versions", func(w http.ResponseWriter, r *http.Request) {
 		review, err := s.Review(r.Context(), r.PathValue("id"))
 		reply(w, review, err)

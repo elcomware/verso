@@ -1,0 +1,259 @@
+/* The shell owns the full viewport. Only the workspace pane scrolls, keeping
+   the phone dock and tablet rail clear of the content's touch targets. */
+.ss.s-shell.ws-compact {
+  --dock: 68px;
+  --gutter: clamp(16px, 3vw, 28px);
+  display: grid;
+  grid-template: minmax(0, 1fr) var(--dock) / minmax(0, 1fr);
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.ws-compact .ws-stage {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+.ws-compact .ss-body {
+  height: auto;
+  padding: 18px var(--gutter) 24px;
+  overscroll-behavior: contain;
+}
+.ws-compact .ss-header {
+  height: auto;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 var(--gutter) 0 calc(var(--gutter) - 10px);
+}
+.ws-compact .ss-header > .smark,
+.ws-compact .ss-header > .spacer,
+.ws-compact .ss-header button.ssearch {
+  display: flex;
+}
+.ws-compact .ss-header > .smark {
+  color: var(--ink);
+  /* Let the two words stack before a plan badge can leave the viewport. */
+  white-space: normal;
+  line-height: 1.1;
+}
+.ws-compact .ss-header > b {
+  display: block;
+  min-width: 0;
+  max-height: 2.4em;
+  overflow: hidden;
+  font: 700 17px DM;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.ws-compact .ss-header .iconbtn,
+.ws-compact .ss-header button.ssearch,
+.ss button.ws-dismiss {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+}
+.ws-compact .ss-header svg,
+.ss button.ws-dismiss svg {
+  width: 21px;
+  height: 21px;
+}
+.ws-compact .ss-header button.ssearch span,
+.ws-compact .ss-header button.ssearch small {
+  display: none;
+}
+.ws-compact .ss-header button.show-plans {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+}
+@media (max-width: 350px) {
+  .ws-compact .ss-header {
+    gap: 3px;
+  }
+  .ws-compact .ss-header button.show-plans {
+    padding: 0 10px;
+  }
+}
+.ss button.ws-dismiss {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+}
+.ws-compact:not(.s-drawer) .ss-side {
+  display: none;
+}
+.ws-compact.s-drawer .ss-side {
+  display: flex;
+  width: min(312px, 86vw);
+  position: fixed;
+  inset: env(safe-area-inset-top) auto env(safe-area-inset-bottom) env(safe-area-inset-left);
+  height: auto;
+  z-index: 91;
+}
+.ws-compact.s-drawer .ss-side .slogo {
+  height: 56px;
+}
+.ws-compact.s-drawer .s-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(16 18 21 / 40%) !important;
+  z-index: 90;
+}
+.ws-compact .studio-menu .snav {
+  min-height: 44px;
+  font-size: 15px;
+}
+.ws-compact .studio-menu .snav svg {
+  width: 19px;
+  height: 19px;
+}
+.ws-compact .studio-menu {
+  overscroll-behavior: contain;
+}
+.ws-compact .ws-dock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  background: #fcfcfb;
+}
+.ws-compact .ws-dock button {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  gap: 5px;
+  color: #575a60;
+  font: 500 11.5px/1.18 DM;
+  white-space: normal;
+  padding-inline: 3px;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+  position: relative;
+}
+.ws-compact .ws-dock button:focus-visible {
+  outline-offset: -3px;
+}
+.ws-compact .ws-dock button:nth-child(n + 6) {
+  display: none;
+}
+.ws-dock button svg {
+  width: 22px;
+  height: 22px;
+}
+.ws-compact .ws-dock button[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ws-dock button[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  height: 3px;
+  width: 32px;
+  background: var(--ink);
+}
+.ws-dock button[aria-current] svg {
+  stroke-width: 2.2;
+}
+.ws-dock .ws-to-create svg {
+  height: 32px;
+  width: 45px;
+  margin-top: -10px;
+  padding: 5px;
+  background: var(--ink);
+  color: white;
+  border-radius: 10px;
+}
+.ws-compact .sh-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 16px;
+}
+.ws-compact .sh-home .sh-top {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+.ws-compact .sh-home .sh-top > div {
+  flex: 1;
+}
+.ws-compact .sh-home .sh-top .slabel {
+  margin: 0 0 5px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.ws-compact .sh-home .sh-top h1 {
+  font-size: clamp(25px, 6vw, 34px);
+}
+.ws-compact .sh-home .sh-top .sb {
+  height: 42px;
+  padding: 0 12px;
+}
+.ws-compact .sh-home .sh-top .sb.dark,
+.ws-compact .sh-home .sh-top .spacer {
+  display: none;
+}
+@media (min-width: 690px), (min-width: 560px) and (max-height: 520px) {
+  .ss.s-shell.ws-compact {
+    grid-template: minmax(0, 1fr) / 80px minmax(0, 1fr);
+  }
+  .ws-compact .ws-stage {
+    grid-area: 1 / 2;
+  }
+  .ws-compact .ws-dock {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    grid-auto-rows: 76px;
+    border-right: 1px solid var(--line);
+    border-top: 0;
+    overflow-y: auto;
+  }
+  .ws-compact .ws-dock button:nth-child(n + 6) {
+    display: flex;
+  }
+  .ws-compact .ws-dock button[aria-current]::before {
+    top: auto;
+    left: 0;
+    width: 3px;
+    height: 29px;
+  }
+  .ws-compact .ss-header button.ssearch {
+    width: auto;
+    padding: 0 16px;
+    gap: 10px;
+    background: #f6f6f4;
+  }
+  .ws-compact .ss-header button.ssearch span {
+    display: inline;
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .ss.s-shell.ws-compact {
+    --gutter: 16px;
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .ws-compact .ws-stage {
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+  .ws-compact .ws-dock {
+    grid-auto-rows: max(61px, 20dvh);
+  }
+  .ws-compact .ss-body {
+    padding-block: 12px 18px;
+  }
+  .ws-compact .sh-home {
+    grid-template-columns: minmax(0, 1fr) minmax(155px, 28%);
+    gap: 12px;
+  }
+  .ws-compact .sh-home .sh-top {
+    grid-column: 1 / -1;
+  }
+  .ws-compact .sh-home .sh-top :is(h1, .slabel) {
+    font-size: 22px;
+  }
+  .ws-compact .sh-home .sh-top .slabel {
+    display: none;
+  }
+}

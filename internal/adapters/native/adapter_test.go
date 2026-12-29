@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -204,7 +205,7 @@ func TestDismissedHandoffClearsTemporaryFileAndAllowsRetry(t *testing.T) {
 				path = location
 				return outcome
 			}}
-			for _, err := range []error{context.Canceled, os.ErrPermission, nil} {
+			for _, err := range []error{context.Canceled, os.ErrPermission, syscall.ENOSPC, nil} {
 				outcome = err
 				if ok, err := out.Begin(item.name, 3); err != nil || !ok {
 					t.Fatal("begin", err)
@@ -219,9 +220,9 @@ func TestDismissedHandoffClearsTemporaryFileAndAllowsRetry(t *testing.T) {
 					if err != nil || status != "cancelled" || !os.IsNotExist(statErr) {
 						t.Fatal("dismissed", status, err, statErr)
 					}
-				case os.ErrPermission:
+				case os.ErrPermission, syscall.ENOSPC:
 					if err != outcome || status != "" || !os.IsNotExist(statErr) {
-						t.Fatal("denied", status, err, statErr)
+						t.Fatal("handoff failed", outcome, status, err, statErr)
 					}
 				case nil:
 					if err != nil || status != "shared" || statErr != nil {

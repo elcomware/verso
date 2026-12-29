@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react'
 import { History } from 'lucide-react'
 import { DriveSync } from './DriveSync'
 import { available, checkDriveChanges } from './driveSync'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { localNamespace, studioFetch } from '../../platform'
-import { request } from '../../project'
-import type { Project, Summary } from '../../model'
-import { driveDigest, driveProjectBlob, validEntry, type DriveEntry, type Listing } from './driveDraft'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { localNamespace, studioFetch } from '../../adapters/platform'
+import { request } from '../projects/project'
+import type { Project, Summary } from '../projects/model'
+import { snapshot } from './drivePackage'
+import { publishParts } from './driveParts'
+import { hasMedia } from './driveMedia'
+import { validEntry, type DriveEntry, type Listing } from './driveDraft'
 
-type Item = { id: string; digest?: string; time?: number; status?: 'current' | 'waiting' | 'blocked' }
+type Item = { id: string; originals?: boolean; digest?: string; time?: number; status?: 'current' | 'waiting' | 'blocked' | 'permission' }
 const changed = 'studio:backup'
 const store = () => localNamespace() + '.drive-backup.v1'
 function read(): Item[] {
@@ -91,11 +94,11 @@ async function run(force: boolean) {
       const res = await studioFetch('/api/account/google/status', { cache: 'no-store' })
       online = res.ok && (await res.json()).drive === true
     } catch {
-      /* Retry only while Studio is open. */
+      /* Retry only while Verso is open. */
     }
   for (const item of selected) {
     const id = item.id
-    const allowed = () => scope === store() && available(id) && read().some((x) => x.id === id)
+    const allowed = () => scope === store() && available(id) && read().some((x) => x.id === id && x.originals === item.originals)
     if (!allowed()) continue
     try {
       if (!online) {
@@ -104,8 +107,13 @@ async function run(force: boolean) {
       }
       const project = await request<Project>('/' + encodeURIComponent(id) + '?purpose=drive-copy')
       if (project.id !== id) throw Error()
-      const data = driveProjectBlob(project)
-      const digest = await driveDigest(data)
+      const { blob: data, digest, media, frames } = await snapshot(project)
+      if (!allowed()) continue
+      // Old installations approved documents and embedded images only.
+      if (hasMedia(media) && item.originals !== true) {
+        if (item.status !== 'permission') record(id, { status: 'permission' })
+        continue
+      }
       if (digest === item.digest && !force) {
         if (item.status !== 'current') record(id, { status: 'current' })
         continue
@@ -117,9 +125,15 @@ async function run(force: boolean) {
       const label =
         Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim())
           .slice(0, 52)
-          .join('') || 'Studio'
+          .join('') || 'Verso'
       const name = label + ' · r' + project.revision + ' · ' + digest.slice(0, 16) + '.json'
       if (!allowed()) continue
+      await publishParts(async (path, init) => {
+        if (!allowed() || item.originals !== true) throw Error()
+        const response = await studioFetch(path, { cache: 'no-store', ...init })
+        if (!response.ok || !allowed()) throw Error()
+        return response
+      }, frames)
       const listing = await backupFolder(project.updated, name, allowed)
       const existing = listing.entries.find((file) => file.name === name)
       if (!allowed()) continue
@@ -154,7 +168,7 @@ async function run(force: boolean) {
 }
 
 // Only explicit, installation-specific selections are considered. No
-// background job runs while Studio is closed or a different user is active.
+// background job runs while Verso is closed or a different user is active.
 export function useDriveBackups(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
@@ -234,7 +248,7 @@ export function DriveBackups({
   return (
     <>
     {connected && <DriveSync fr={fr} save={save} />}
-    <div className="drive-backups">
+    <div className="drive-backups" data-access="sync.google">
       <div className="sx">
         <button
           type="button"
@@ -259,8 +273,8 @@ export function DriveBackups({
             'L’arrêt de la sauvegarde conserve les copies déjà présentes dans Drive.',
           )}>
           {t(
-            'Studio saves a new version of each changed draft at most once every 15 minutes while online. Choose Back up now to save changes sooner.',
-            'En ligne, Studio sauvegarde chaque projet modifié au plus une fois toutes les 15 minutes. Choisissez « Sauvegarder maintenant » pour enregistrer les changements plus tôt.',
+            'Verso saves a new version of each changed draft at most once every 15 minutes while online. Choose Back up now to save changes sooner.',
+            'En ligne, Verso sauvegarde chaque projet modifié au plus une fois toutes les 15 minutes. Choisissez « Sauvegarder maintenant » pour enregistrer les changements plus tôt.',
           )}
           <br /><br />
           {t(
@@ -273,8 +287,8 @@ export function DriveBackups({
         <>
           <p>
             {t(
-              'While Studio is open, Drive backs up selected drafts, review comments and embedded images. Each version uses storage. Audio and video originals stay here.',
-              'Quand Studio est ouvert, Drive sauvegarde les projets choisis, les commentaires et les images intégrées. Chaque version occupe de l’espace. Les originaux audio et vidéo restent ici.',
+              'Enabling backup includes original videos, all audio tracks, animations, images and comments. Verso saves changes while open. Copies use Drive storage.',
+              'La sauvegarde inclut les vidéos, toutes les pistes audio, les animations, les images et les commentaires. Verso sauvegarde les modifications tant qu’il est ouvert. Les copies occupent de l’espace sur Drive.',
             )}
           </p>
           {connected && (
@@ -302,7 +316,7 @@ export function DriveBackups({
                   void act(async () => {
                     const current = read()
                     if (!current.some((x) => x.id === pick))
-                      write([...current, { id: pick, status: 'waiting' }])
+                      write([...current, { id: pick, originals: true, status: 'waiting' }])
                     select('')
                     await backUpNow()
                   })
@@ -321,10 +335,12 @@ export function DriveBackups({
                     ? t('Paused while in trash', 'En pause dans la corbeille')
                     : !connected
                       ? t('Reconnect Drive', 'Reconnectez Drive')
+                      : item.status === 'permission'
+                        ? t('Paused until you include media', 'En pause en attendant votre accord')
                       : item.status === 'blocked'
                         ? t(
-                            'Check access, storage or private content',
-                            'Vérifiez les accès, le stockage ou le contenu privé',
+                            'Check access, storage, media permissions and private content',
+                            'Vérifiez les accès, le stockage, les droits des médias et le contenu privé',
                           )
                         : item.status === 'current' && item.time
                           ? t('Last backup ', 'Sauvegarde du ') +
@@ -332,6 +348,13 @@ export function DriveBackups({
                           : t('Pending', 'En attente')}
                 </small>
               </span>
+              {connected && !item.originals && <button type="button" className="sb" disabled={busy}
+                onClick={() => void act(async () => {
+                  record(item.id, { originals: true, status: 'waiting' })
+                  await backUpNow(true)
+                })}>
+                {t('Include media', 'Inclure les médias')}
+              </button>}
               <button
                 type="button"
                 className="sb"

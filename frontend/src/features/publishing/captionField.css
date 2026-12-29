@@ -1,0 +1,26 @@
+:is(.post-copy,.ew-planner,.studio-articles) section.cap-format {
+ display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr);padding:0;border:none;
+ margin:-5px 0 0;color:var(--sv-ink,#223439);background:transparent;font:500 12px/1.4 Inter,sans-serif
+}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>[role=group] {
+ display:flex;gap:2px;align-items:center;flex-wrap:wrap;padding:3px;background:var(--sv-bg,#f1f4f2);
+ border:1px solid var(--sv-line,#dfe7e3);border-radius:6px
+}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>[role=group]>button,
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual>div>button {
+ display:inline-grid;place-items:center;width:28px;height:29px;min-width:24px;min-height:28px;padding:0;
+ flex:1 0 25px;max-width:43px;margin:0;color:var(--sv-ink,#223439);background:none;
+ border:0;border-radius:4px;box-shadow:none;cursor:pointer
+}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>[role=group]>button:nth-child(5) {margin-left:auto;box-shadow:-1px 0 var(--sv-line,#dfe7e3)}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>[role=group]>button svg {width:16px;height:16px;color:inherit}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>[role=group]>button:hover,
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual>div>button:hover {background:var(--sv-soft,#d1e8df);color:var(--sv-accent,#176d5a)}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-format>small {font:400 11.5px/1.5 Inter,sans-serif;color:var(--sv-muted,#556663)}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual {display:grid;gap:5px;min-width:0;grid-template-columns:minmax(0,1fr)}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual>div {display:flex;align-items:center;justify-content:space-between}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual .sp-rich {max-height:130px;overflow:auto;background:var(--sv-field,#fff);
+ color:var(--sv-ink,#223439);border:1px solid var(--sv-line,#dfe7e3);padding:8px;border-radius:5px;font:400 13px/1.5 Arial,sans-serif}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual .sp-rich strong {font-weight:700}
+:is(.post-copy,.ew-planner,.studio-articles) .cap-manual>button.sb {font:500 12px/1.4 Inter,sans-serif;color:var(--sv-accent,#176d5a);background:var(--sv-soft,#dbebe5);
+ display:flex;gap:5px;align-items:center;justify-content:center;min-height:32px;white-space:normal;height:auto;border:0;border-radius:5px;padding:6px;cursor:pointer}

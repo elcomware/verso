@@ -1,0 +1,1183 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  HardDrive,
+  Bookmark,
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  FolderPlus,
+  FileWarning,
+  Tag,
+  Link2,
+  Globe,
+  Image as ImageIcon,
+  Layers3,
+  Maximize2,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { library, PackPanel } from '../brand/Kits'
+import { blankPage, createProject, id, type Page } from '../projects/model'
+import { stack, type Layer } from '../layers/layers'
+import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
+import { Dialog } from '../../ui/UI'
+import { RecordingSearch } from './RecordingSearch'
+import { Generate, type Mode } from '../ai/Generate'
+import { Component } from 'lucide-react'
+import { type Creation, labelFor } from './recordingLibrary'
+import { usePolicy } from '../../app/Policy'
+import { features } from '../../app/release'
+import { PreviewActions } from '../plans/PreviewActions'
+import { OnlineMediaNotice, Stock } from './Stock'
+import type { WorkProps } from '../workspace/Workspace'
+import { jpegSource } from '../catalog/catalog'
+import { validLayerPhoto } from './raster'
+import { photo } from '../rendering/render'
+import {
+  recordChoice,
+  photoAccess,
+  included,
+  installed,
+  offlineBackgrounds,
+  preferences,
+  storage,
+  type Details,
+  type Asset,
+  type Preferences,
+} from './mediaStore'
+import './media.css'
+
+const PhotoLibrary = lazy(() => import('../creative/PhotoLibrary'))
+type PickerProps = {
+  tab?: 'Saved'
+  layer?: boolean
+  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) => void
+  close: () => void
+  workspace: string
+}
+type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
+const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
+const gap = <span className="spacer" />
+const photoName = (name: string) =>
+  name
+    .replace(/\.[^.]+$/, '')
+    .slice(0, 80)
+    .trim() || 'Untitled image'
+const asAsset = (src: string, name: string, credit?: string): Asset => ({
+  id: Date.now() + '-' + id(),
+  src,
+  name,
+  source: credit ? 'Online stock' : 'My uploads',
+  category: credit ? 'Stock' : 'Imported',
+  kind: 'Photo',
+  tags: credit || '',
+  collection: 'My uploads',
+  credit,
+})
+
+export function Media(x: WorkProps) {
+  return <Browser key={x.workspace} workspace={x.workspace} x={x} />
+}
+export function MediaPicker({ workspace, ...props }: PickerProps) {
+  const {fr}=usePolicy()
+  return (
+    <Dialog title={fr?'Choisir une image':'Choose an image'} width={1180} close={props.close}>
+      <Browser key={workspace} workspace={workspace} picker={props} />
+    </Dialog>
+  )
+}
+function Browser({
+  workspace,
+  x,
+  picker,
+}: {
+  workspace: string
+  x?: WorkProps
+  picker?: Omit<PickerProps, 'workspace'>
+}) {
+  const rights=usePolicy()
+  const currentRights=useRef(rights)
+  currentRights.current=rights
+  const ruleFor=(a:Asset)=>a.source!=='Included on device'?undefined:
+    a.kind==='Photo'?'photo.studio-'+a.id:'photo.backdrop-'+a.id.slice(3)
+  const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
+  const [mode,view]=useState<Mode>()
+  const [creativePrompt,seedPrompt]=useState('')
+  const [online, setOnline] = useState(false)
+  const [notice, announce] = useState('')
+  const [broken, failImage] = useState<string[]>([])
+  const [draft, edit] = useState<Details>({ tags: '' })
+  const replacement = useRef<HTMLInputElement>(null)
+  const localSource = (a: Asset) => a.collection === 'My uploads'
+  const missing = (a: Asset) =>
+    localSource(a) &&
+    (!a.src || broken.includes(a.id) || (a.format && a.source === 'My uploads' && !a.original))
+  const fr = x ? x.p.locale === 'fr' : rights.fr
+  const t = (en:string, french:string) => fr ? french : en
+  const tabLabels: Record<Tab, string> = {
+    'On device': 'Sur cet appareil', Photos: 'Photos', 'My uploads': 'Mes imports',
+    Backgrounds: 'Arrière-plans', Collections: 'Collections', Saved: 'Favoris',
+  }
+  const localAccess=(a:Asset,item=ruleFor(a))=>item ? photoAccess(item) : a.source==='Installed pack' ? ['packs'] : []
+  const displayName = (a:Asset) => {
+    const key=ruleFor(a)
+    return fr && key && rights.label(key)!==key ? rights.label(key) : a.name
+  }
+  const message = (e: unknown) => imageIssue(e, fr)
+  const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
+  const [local, save] = useState<Asset[]>([]),
+    [packArt, setPacks] = useState<Asset[]>([])
+  const [pref, update] = useState(() => preferences(workspace))
+  const [query, search] = useState(''),
+    [kind, type] = useState('All media'),
+    [sector, filter] = useState('All subjects')
+  const [selected, pick] = useState('facade'),
+    [group, collection] = useState(''),
+    [page, change] = useState(0)
+  const [label, rename] = useState(''),
+    [modal, show] = useState<Panel>(null),
+    [error, report] = useState(''),
+    [busy, working] = useState(false)
+  const [dimensions, measure] = useState<{ id: string; text: string }>()
+  const inspector = useRef<HTMLElement>(null)
+  const warning = useRef<HTMLParagraphElement>(null)
+  const files = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const [backgrounds] = useState(offlineBackgrounds)
+  useEffect(() => {
+    if (error && !modal) warning.current?.scrollIntoView({ block: 'nearest' })
+  }, [error, modal])
+  useEffect(() => {
+    const capture = camera.current
+    // Some system pickers report a refusal as cancellation. Do not assume
+    // permission or keep prompting. The regular picker remains available.
+    const cancelled = () =>
+      announce(
+        fr
+          ? 'Aucune photo prise. Réessayez ou choisissez une photo enregistrée.'
+          : 'No photo taken. Try again or choose a saved photo.',
+      )
+    capture?.addEventListener('cancel', cancelled)
+    return () => capture?.removeEventListener('cancel', cancelled)
+  }, [fr])
+  useEffect(() => {
+    let live = true
+    if (workspace)
+      storage(workspace)
+        .then((assets) => {
+          if (live) save(assets)
+        })
+        .catch((e) => {
+          if (live) report(message(e))
+        })
+    if (rights.enabled('packs') && picker)
+      library()
+        .then((data) => {
+          if (live) setPacks(installed(data.packs))
+        })
+        .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [workspace])
+  const all = [...included, ...local, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
+  const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
+  const matches = all.filter(
+    (a) =>
+      (tab === 'On device' ||
+        (tab === 'My uploads' && a.collection === 'My uploads') ||
+        (tab === 'Saved' && pref.saved.includes(a.id)) ||
+        (tab === 'Backgrounds' && a.kind === 'Background') ||
+        (tab === 'Collections' && current?.items.includes(a.id))) &&
+      (kind === 'All media' || a.kind === kind) &&
+      (sector === 'All subjects' || a.category === sector) &&
+      (matchesSearch(a,query) || (fr && matchesSearch({...a,name:displayName(a)},query))),
+  )
+  const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
+  const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
+  const count = split ? 8 : 12,
+    pages = Math.ceil(results.length / count),
+    n = Math.max(0, Math.min(page, pages - 1))
+  const images = results.slice(n * count, (n + 1) * count)
+  const visible = split ? [...images, ...backgrounds.slice(0, 4)] : images
+  const choice: Asset | undefined = visible.find((a) => a.id === selected) || visible[0]
+  function store(next: Preferences) {
+    update(next)
+    if (!workspace) {
+      report('Collections and saved images are available for this session only.')
+      return
+    }
+    try {
+      localStorage.setItem(workspace + '.studio-media-v1', JSON.stringify(next))
+    } catch {
+      report('Cannot save updates. Check storage on this device.')
+    }
+  }
+  function reset(t: Tab) {
+    announce('')
+    setOnline(false)
+    view(undefined)
+    showMedium('image')
+    visit(t)
+    change(0)
+    filter('All subjects')
+    type('All media')
+    search('')
+    report('')
+    show(null)
+  }
+  function launch(p: Panel) {
+    report('')
+    show(p)
+  }
+  function addGroup() {
+    const name = label.trim()
+    if (!name) return
+    if (pref.collections.some((g) => g.name.toLowerCase() === name.toLowerCase()))
+      return report('A collection already uses this name.')
+    const item = { id: id(), name, items: choice ? [choice.id] : [] }
+    reset('Collections')
+    rename('')
+    collection(item.id)
+    store({ ...pref, collections: [item, ...pref.collections] })
+  }
+  function toggle(items: string[], id: string) {
+    return items.includes(id) ? items.filter((v) => v !== id) : [id, ...items]
+  }
+  function bookmark(a: Asset) {
+    store({ ...pref, saved: toggle(pref.saved, a.id) })
+  }
+  function addTo(key: string) {
+    if (choice)
+      store({
+        ...pref,
+        collections: pref.collections.map((g) =>
+          g.id === key ? { ...g, items: toggle(g.items, choice.id) } : g,
+        ),
+      })
+  }
+  async function addAssets(items: Asset[]) {
+    if (!items.length) return
+    const stored = await storage(workspace, { kind: 'add', items })
+    save(stored)
+    reset('My uploads')
+    const first = stored.findIndex((a) => sameImage(a, items[0]))
+    pick(stored[first].id)
+    change(Math.floor(first / 12))
+    if (items.some((item) => !stored.some((a) => a.id === item.id)))
+      announce(fr ? 'Les doublons ont été ignorés.' : 'Duplicate images were skipped.')
+  }
+  function focusSelection() {
+    requestAnimationFrame(() => {
+      const box = inspector.current
+      if (box && (box.parentElement?.offsetWidth ?? 0) <= 830) {
+        box.scrollIntoView({ block: 'start' })
+        box.focus({ preventScroll: true })
+      }
+    })
+  }
+  function openFiles(input: HTMLInputElement | null) {
+    report('')
+    announce('')
+    try {
+      input?.click()
+    } catch (e) {
+      report(message(e))
+    }
+  }
+  async function upload(list: File[]) {
+    if (!list.length || busy) return
+    if (list.length > 20) return report('Choose up to 20 images at once.')
+    report('')
+    working(true)
+    try {
+      const items: Asset[] = []
+      for (const file of list) {
+        const info = await prepareImage(file)
+        items.push({
+          ...asAsset(info.src, photoName(file.name)),
+          ...info,
+          origin: file.name.slice(0, 200),
+        })
+      }
+      await addAssets(items)
+      if (list.length === 1) focusSelection()
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function saveDetails() {
+    if (!choice || busy || !localSource(choice)) return
+    working(true)
+    try {
+      const values: Details = { tags: draft.tags.trim() }
+      if (choice.source === 'My uploads') {
+        values.origin = draft.origin?.trim()
+        values.rights = draft.rights?.trim()
+      }
+      save(await storage(workspace, { kind: 'details', id: choice.id, values }))
+      launch(null)
+      announce(fr ? 'Détails enregistrés.' : 'Details saved.')
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function relink(file?: File) {
+    if (!file || !choice || busy || !missing(choice) || choice.source !== 'My uploads') return
+    const key = choice.id
+    working(true)
+    report('')
+    try {
+      const values = await prepareImage(file)
+      save(await storage(workspace, { kind: 'relink', id: key, values }))
+      failImage((old) => old.filter((id) => id !== key))
+      announce(fr ? 'Original réassocié.' : 'Original relinked.')
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function remove() {
+    if (!choice || busy || choice.collection !== 'My uploads') return
+    working(true)
+    try {
+      save(await storage(workspace, { kind: 'remove', id: choice.id }))
+      show(null)
+      store({
+        collections: pref.collections.map((g) => ({
+          ...g,
+          items: g.items.filter((v) => v !== choice.id),
+        })),
+        saved: pref.saved.filter((v) => v !== choice.id),
+      })
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function stockPhoto(
+    url: string,
+    credit: string,
+    title?: string,
+    provider?: { source: string; sourceUrl: string; license: string },
+  ) {
+    const item = asAsset(
+      url,
+      title?.trim().slice(0, 80) || 'Stock photo · ' + (credit || 'Imported').slice(0, 38),
+      credit,
+    )
+    item.source = 'Online stock'
+    item.tags = ''
+    if (provider) {
+      item.rights = provider.license
+      item.origin = provider.source + ' · ' + provider.sourceUrl
+    }
+    working(true)
+    try {
+      await addAssets([item])
+      if (picker) {
+        recordChoice(workspace, url, credit)
+        picker.choose(url, credit)
+        picker.close()
+      }
+    } finally {
+      working(false)
+    }
+  }
+  async function generatedImage(item: Creation) {
+    const info=await prepareImage(item.file)
+    const name=labelFor(item,fr)
+    const asset: Asset={...asAsset(info.src,name,item.credit),...info,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
+    return asset
+  }
+  async function insertResult(item:Creation,layer:boolean){
+    if(item.engine.kind==='image'){
+      const {outputFormat}=await import('./recordingProject')
+      return use(await generatedImage(item),layer,outputFormat(item))
+    }
+    if(!rights.enabled('video') || !x)return
+    if(item.engine.kind!=='video'&&!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
+    const {newMovie}=await import('./recordingProject')
+    x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
+  }
+  function generateFrom(text:string) {
+    seedPrompt(text);setOnline(false);view('generate');report('');announce('')
+  }
+  function useLibraryPhoto(src: string, name: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) {
+    // This is a project copy. Do not reclassify pack originals as personal uploads.
+    return use({ id: id(), name, src, kind: 'Photo', tags: '', category: 'Photo',
+      source: libraryPack ? 'Installed pack' : 'Included on device', collection: libraryPack || 'Verso',
+    }, true, undefined, libraryPack, libraryItem)
+  }
+  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a)) {
+    const access = localAccess(a,libraryItem)
+    const allowed = () => access.every(key=>currentRights.current.requireAccess(key))
+    if (busy || !allowed()) return
+    working(true)
+    report('')
+    try {
+      // Only image layers support transparency. Recover it from the private
+      // original, including uploads made before transparent layers existed.
+      const original = a.original
+      const asLayer = picker ? picker.layer : layer
+      const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
+        ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
+      if (!validLayerPhoto(url)) throw Error('Choose a valid image.')
+      if(!allowed())return
+      if (picker) {
+        recordChoice(workspace, url, a.credit)
+        picker.choose(url, a.credit, libraryPack,libraryItem)
+        picker.close()
+        return
+      }
+      if (!x) return
+      const page: Page = blankPage(x.kits.data.brand ?? undefined)
+      const detail = a.credit || ''
+      // Camera filenames can include a location, date or person's name.
+      // Keep the source label in the private library, out of shared designs.
+      const personal = a.source === 'My uploads' && a.format !== 'SVG'
+      const name = personal ? 'Photo' : a.name
+      page.en = { ...page.en, caption: detail, alt: personal ? '' : name }
+      page.fr = { ...page.fr, caption: detail, alt: personal ? '' : name }
+      if (layer)
+        page.layers = [
+          {
+            id: id(),
+            kind: 'image',
+            name: name.slice(0, 60),
+            photo: url,
+            libraryPack, libraryItem,
+            x: 0.08,
+            y: 0.14,
+            w: 0.84,
+            h: 0.72,
+          },
+          ...stack(page),
+        ]
+      else {
+        page.background = { name: name.slice(0, 80), src: url }
+        page.shade = 0
+      }
+      x.open({ ...createProject(), name, ...(format?{format}:{}), pages: [page] })
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  const card = (a: Asset) => (
+    <div className="ml-card" key={a.id}>
+      <button
+        className="ml-thumb"
+        aria-label={t('Preview ', 'Aperçu de ') + displayName(a)}
+        aria-pressed={choice?.id === a.id}
+        onClick={() => {
+          pick(a.id)
+          focusSelection()
+        }}
+      >
+        {missing(a) ? (
+          <span className="ml-file-warning">
+            <FileWarning />
+            {fr ? 'Original manquant' : 'Missing original'}
+          </span>
+        ) : (
+          <img
+            src={a.src}
+            alt=""
+            onError={() => {
+              if (localSource(a)) failImage((old) => (old.includes(a.id) ? old : [...old, a.id]))
+            }}
+          />
+        )}
+      </button>
+      <div className="sx">
+        <b>{displayName(a)}</b>
+        {gap}
+        <button
+          className="iconbtn"
+          title={pref.saved.includes(a.id) ? 'Unsave' : 'Save'}
+          aria-label={t('Bookmark ','Mettre en favori ')+displayName(a)}
+          aria-pressed={pref.saved.includes(a.id)}
+          onClick={() => bookmark(a)}
+        >
+          <Bookmark fill={pref.saved.includes(a.id) ? 'currentColor' : 'none'} />
+        </button>
+      </div>
+    </div>
+  )
+  function openOnline() {
+    report('')
+    show(null)
+    view(undefined)
+    setOnline(true)
+  }
+  const onlineOffer = (
+    <button className="ml-lookup" onClick={openOnline}>
+      <Globe size={16} />
+      <span>{fr ? 'Rechercher '+(query.trim()?'« '+query.trim()+' »':'des images libres')+' en ligne'
+        : 'Find '+(query.trim()?'“'+query.trim()+'”':'free images')+' online'}</span>
+      <ArrowRight size={16} />
+    </button>
+  )
+  const groupButton = (
+    <button data-access="action.media.new_collection"
+      className="sb ml-new"
+      aria-label={t('New collection','Nouvelle collection')}
+      title={t('New collection','Nouvelle collection')}
+      onClick={() => launch('new')}
+    >
+      <FolderPlus />
+      <span>{t('New collection','Nouvelle collection')}</span>
+    </button>
+  )
+  const uploadButton = (
+    <button className="sb dark" disabled={busy} onClick={() => openFiles(files.current)}>
+      <Upload />
+      {busy ? t('Preparing…','Préparation…') : t('Upload media','Importer des médias')}
+    </button>
+  )
+  const onlineNote = choice?.credit && <small className="ml-credit">{t('Photo credit','Crédit photo')} · {choice.credit}</small>
+  const useActions = choice && !missing(choice) && (
+    <div className="ml-use">
+      <PreviewActions access={localAccess(choice)} fr={fr}>
+        <button type="button" className="sb dark" disabled={busy} onClick={() => use(choice)}>
+          <ImageIcon />
+          {picker ? t('Choose image','Choisir l’image') : t('Use as background','Utiliser en fond')}
+        </button>
+      </PreviewActions>
+      {!picker && (
+        <button type="button" className="ml-layer" disabled={busy} onClick={() => use(choice, true)}>
+          <Layers3 size={16} />{t('Insert as layer','Insérer en calque')}
+        </button>
+      )}
+    </div>
+  )
+  const chosen = choice && (
+    <aside className="ml-selected" tabIndex={-1} ref={inspector} aria-label={t('Selected image','Image sélectionnée')}>
+      <button
+        className="ml-back"
+        onClick={() => {
+          const thumb = inspector.current?.parentElement?.querySelector<HTMLButtonElement>(
+            '.ml-thumb[aria-pressed="true"]',
+          )
+          thumb?.scrollIntoView({ block: 'center' })
+          thumb?.focus({ preventScroll: true })
+        }}
+      >
+        <ChevronLeft size={15} /> {t('Back to images','Retour aux images')}
+      </button>
+      <div className="sx">
+        <h3>{displayName(choice)}</h3>
+        {gap}
+        <button
+          className="iconbtn"
+          disabled={!!missing(choice)}
+          aria-label={t('Expand image','Agrandir l’image')}
+          onClick={() => launch('zoom')}
+        >
+          <Maximize2 />
+        </button>
+      </div>
+      <small>
+        {choice.category} &nbsp;·&nbsp; {choice.kind==='Background'?t('Background','Arrière-plan'):'Photo'}
+      </small>
+      {missing(choice) ? (
+        <div className="ml-missing">
+          <FileWarning />
+          <strong>{fr ? 'Original manquant' : 'Missing original'}</strong>
+          {choice.source === 'My uploads' ? (
+            <>
+              <small>
+                {fr
+                  ? 'Sélectionnez le fichier initial pour conserver ses détails et collections.'
+                  : 'Choose the original file to keep its details and collections.'}
+              </small>
+              <button data-access="action.media.relink_original" className="sb" disabled={busy} onClick={() => openFiles(replacement.current)}>
+                <Link2 />
+                {fr ? 'Réassocier l’original' : 'Relink original'}
+              </button>
+              <input
+                type="file"
+                hidden
+                aria-label={t('Choose original file','Choisir le fichier d’origine')}
+                accept={acceptedImages}
+                ref={replacement}
+                onChange={(e) => {
+                  void relink(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </>
+          ) : (
+            <small>
+              {fr
+                ? 'Réimportez cette image depuis sa source.'
+                : 'Import the image again from its provider.'}
+            </small>
+          )}
+        </div>
+      ) : (
+        <button data-access="action.media.inspect_image" className="ml-full" aria-label={t('Inspect image','Examiner l’image')} onClick={() => launch('zoom')}>
+          <img
+            key={choice.id}
+            src={choice.src}
+            alt={displayName(choice)}
+            onLoad={(e) =>
+              measure({
+                id: choice.id,
+                text: e.currentTarget.naturalWidth + ' × ' + e.currentTarget.naturalHeight + ' px',
+              })
+            }
+          />
+        </button>
+      )}
+      {useActions}
+      <div className="ml-info">
+        <div>
+          Collection{gap}
+          <button data-access="action.media.change_collections"
+            className="ml-link"
+            aria-label={t('Change collections','Modifier les collections')}
+            onClick={() => launch('collection')}
+          >
+            {pref.collections.find((g) => g.items.includes(choice.id))?.name ?? choice.collection}
+          </button>
+        </div>
+        <div>
+          Dimensions{gap}
+          <b>{missing(choice) ? '—' : dimensions?.id === choice.id ? dimensions.text : '…'}</b>
+        </div>
+        <div>
+          Source{gap}
+          <b>
+            {fr ? ({
+              'Included on device':'Sur cet appareil','Online stock':'Banque en ligne','Generated':'Généré',
+              'My uploads':tabLabels['My uploads'],'Installed pack':'Pack installé',
+            })[choice.source] : choice.source}
+            {choice.format ? ' · ' + choice.format : ''}
+          </b>
+        </div>
+        {localSource(choice) && (
+          <>
+            <div className="ml-detail-line">
+              {fr ? 'Droits' : 'Rights'}
+              {gap}
+              <b>{choice.rights || (fr ? 'À vérifier' : 'Unverified')}</b>
+            </div>
+            {choice.tags && choice.tags !== choice.credit && (
+              <div className="ml-detail-line">
+                {fr ? 'Mots-clés' : 'Tags'}
+                {gap}
+                <b>{choice.tags}</b>
+              </div>
+            )}
+            <button data-access="action.media.edit_details"
+              className="ml-meta"
+              disabled={busy}
+              onClick={() => {
+                edit({
+                  origin: choice.origin ?? '',
+                  rights: choice.rights ?? '',
+                  tags: choice.tags === choice.credit ? '' : choice.tags,
+                })
+                launch('details')
+              }}
+            >
+              <Tag size={15} />
+              {fr ? 'Modifier les détails' : 'Edit details'}
+            </button>
+          </>
+        )}
+      </div>
+      {onlineNote}
+      {choice.source === 'My uploads' && choice.original && choice.format !== 'SVG' && (
+        <small className="ml-private">
+          {fr
+            ? 'Original sur cet appareil. Le projet reçoit une copie sans données de localisation.'
+            : 'Original kept on this device. The design uses a copy without location metadata.'}
+        </small>
+      )}
+      <div className="sx ml-available">
+        {!missing(choice) && (
+          <>
+            <CircleCheck /> {t('Available offline','Disponible hors ligne')}
+          </>
+        )}
+        {gap}
+        <button data-access="action.media.add_to_collection"
+          className="iconbtn"
+          title={t('Add to collection','Ajouter à la collection')}
+          aria-label={t('Add to collection','Ajouter à la collection')}
+          onClick={() => launch('collection')}
+        >
+          <FolderPlus />
+        </button>
+        {choice.collection === 'My uploads' && (
+          <button
+            className="iconbtn"
+            title={t('Delete image','Supprimer l’image')}
+            aria-label={t('Delete image','Supprimer l’image')}
+            onClick={() => launch('delete')}
+          >
+            <Trash2 />
+          </button>
+        )}
+      </div>
+    </aside>
+  )
+  const titles = {
+    details: fr ? 'Détails de l’image' : 'Image details',
+    new: t('New collection','Nouvelle collection'),
+    filter: t('Filter media','Filtrer les médias'),
+    zoom: choice?displayName(choice):t('Preview','Aperçu'),
+    collection: t('Add to collections','Ajouter aux collections'),
+    delete: t('Remove uploaded image?','Retirer l’image importée ?'),
+    packs: t('Background packs','Packs d’arrière-plans'),
+  }
+  return (
+    <section
+      className={'ml' + (picker ? ' ml-picker' : '')}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer.files.length) {
+          e.preventDefault()
+          void upload(Array.from(e.dataTransfer.files))
+        }
+      }}
+    >
+      <input
+        hidden
+        type="file"
+        multiple
+        ref={files}
+        aria-label={t('Upload images','Importer des images')}
+        accept={acceptedImages}
+        onChange={(e) => {
+          void upload(Array.from(e.target.files || []))
+          e.target.value = ''
+        }}
+      />
+      <input data-access="action.media.camera_photo"
+        hidden
+        type="file"
+        ref={camera}
+        aria-label={fr ? 'Photo de l’appareil' : 'Camera photo'}
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0]
+          e.currentTarget.value = ''
+          if (file) void upload([file])
+          else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
+        }}
+      />
+      <div className="sx ml-top">
+        {!picker && <h1>{t('Media library','Médiathèque')}</h1>}
+        {gap}
+        {!online && !mode && groupButton}
+        <button data-access="action.media.take_photo" className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
+          <Camera />
+          {fr ? 'Prendre une photo' : 'Take photo'}
+        </button>
+        {uploadButton}
+      </div>
+      <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
+        <button
+          aria-current={!online && !mode && tab === 'On device' ? 'page' : undefined}
+          onClick={() => reset('On device')}
+        >
+          <HardDrive size={16} /> {t('On device',tabLabels['On device'])}
+        </button>
+        <button aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
+          onClick={() => reset('Photos')}>
+          <ImageIcon size={16}/> Photos
+        </button>
+        <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
+          <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
+        </button>
+        {features.ai && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
+          <Component size={16}/>{fr?'Générer':'Generate'}
+        </button>}
+        {tabs.map((name) => (
+          <button
+            key={name}
+            aria-current={!online && !mode && tab === name ? 'page' : undefined}
+            onClick={() => reset(name)}
+          >
+            {fr?tabLabels[name]:name}
+          </button>
+        ))}
+      </nav>
+      {error && !modal && (
+        <p ref={warning} className="ml-warning" role="alert">
+          {error}
+        </p>
+      )}
+      {!error && notice && !modal && (
+        <p role="status" className="ml-notice">
+          {notice}
+        </p>
+      )}
+      {mode ? (
+        <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
+          initial={creativePrompt} initialKind={medium} insert={insertResult}
+          saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
+      ) : online && !rights.enabled('assets.online') ? (
+        <OnlineMediaNotice inline close={() => setOnline(false)} onOffline={() => reset('On device')} />
+      ) : online ? (<>
+        {rights.enabled('video') && !picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
+          {(['image','video','audio'] as const).map((v,n)=><button key={v} aria-pressed={v===medium} onClick={()=>showMedium(v)}>
+            {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
+          </button>)}
+        </div></div></div>}
+        {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
+          inline
+          initialQuery={query}
+          onGenerate={rights.enabled('ai') ? generateFrom : undefined}
+          onUse={picker?undefined:(url,credit,title)=>use(asAsset(url,title||t('Stock photo','Photo en ligne'),credit),true)}
+          onIncluded={(url,name,key)=>useLibraryPhoto(url,name,undefined,key)}
+          onPick={stockPhoto}
+          close={() => setOnline(false)}
+          onOffline={() => reset('On device')}
+        />}
+      </>
+      ) : tab === 'Photos' ? (
+        <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>
+          <PhotoLibrary access="action.media.photos" choose={useLibraryPhoto}/>
+        </Suspense>
+      ) : (
+        <div className="ml-grid">
+          <div className="ml-library">
+            <div className="sx ml-search">
+              <label>
+                <Search />
+                <input
+                  type="search"
+                  aria-label={t('Search media','Rechercher des médias')}
+                  placeholder={fr ? 'Nom, mots-clés, source ou droits' : 'Name, tags, source or rights'}
+                  value={query}
+                  onChange={(e) => {
+                    search(e.target.value)
+                    change(0)
+                  }}
+                />
+              </label>
+              {tab !== 'Backgrounds' && (
+                <label>
+                  <select data-access="action.media.media_type"
+                    aria-label={t('Media type','Type de média')}
+                    value={kind}
+                    onChange={(e) => {
+                      type(e.target.value)
+                      change(0)
+                    }}
+                  >
+                    <option value="All media">{t('All media','Tous les médias')}</option>
+                    <option>Photo</option>
+                    <option value="Background">{t('Background','Arrière-plan')}</option>
+                  </select>
+                  <ChevronDown />
+                </label>
+              )}
+              <button data-access="action.media.filters"
+                className="sb"
+                aria-pressed={sector !== 'All subjects'}
+                onClick={() => launch('filter')}
+              >
+                <SlidersHorizontal />
+                {t('Filters','Filtres')}
+              </button>
+            </div>
+            {query.trim() && images.length > 0 ? onlineOffer : null}
+            {tab === 'Collections' && current && (
+              <div className="sx ml-groups">
+                <select data-access="action.media.collection"
+                  aria-label="Collection"
+                  value={current.id}
+                  onChange={(e) => {
+                    collection(e.target.value)
+                    change(0)
+                  }}
+                >
+                  {pref.collections.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                {gap}
+                <button data-access="action.media.browse_media" className="ml-link" onClick={() => reset('On device')}>
+                  {t('Browse media','Parcourir les médias')} <ArrowRight />
+                </button>
+              </div>
+            )}
+            {rights.enabled('packs') && tab === 'Backgrounds' && x && (
+              <div className="sx ml-groups">
+                <h3>{t('Backgrounds',tabLabels.Backgrounds)}</h3>
+                {gap}
+                <button data-access="action.media.manage_packs" className="sb small" onClick={() => launch('packs')}>
+                  <Layers3 />
+                  {t('Manage packs','Gérer les packs')}
+                </button>
+              </div>
+            )}
+            {!!images.length ? (
+              <div className="ml-cards">{images.map(card)}</div>
+            ) : (
+              <div className="ml-empty">
+                <h3>
+                  {query.trim()
+                    ? t('No matching images in this view.','Aucune image correspondante.')
+                    : tab === 'Saved' && !pref.saved.length
+                      ? t('Bookmark images to find them here.','Ajoutez des images aux favoris pour les retrouver ici.')
+                      : tab === 'Collections'
+                        ? t('Select an image to add to a collection.','Sélectionnez une image à ajouter à une collection.')
+                        : tab === 'My uploads'
+                          ? t('Upload a JPEG, PNG, WebP or static SVG image.','Importez une image JPEG, PNG, WebP ou SVG statique.')
+                          : t('No images match these filters.','Aucune image ne correspond à ces filtres.')}
+                </h3>
+                {onlineOffer}
+                <button data-access="action.media.explore_all_images" className="sb" onClick={() => reset('On device')}>
+                  {t('Explore all images','Parcourir toutes les images')}
+                </button>
+              </div>
+            )}
+            {split && (
+              <>
+                <div className="sx ml-bg-title">
+                  <h2>{t('Backgrounds',tabLabels.Backgrounds)}</h2>
+                  {gap}
+                  <button data-access="action.media.browse_all" className="ml-link" onClick={() => reset('Backgrounds')}>
+                    {t('Browse all','Tout parcourir')} <ArrowRight />
+                  </button>
+                </div>
+                <div className="ml-cards ml-bgs">{backgrounds.slice(0, 4).map(card)}</div>
+              </>
+            )}
+            {pages > 1 && (
+              <div className="sx ml-pages">
+                <small>
+                  {n * count + 1}–{n * count + images.length} of {results.length} images
+                </small>
+                {gap}
+                <button
+                  className="iconbtn"
+                  aria-label={t('Previous images','Images précédentes')}
+                  disabled={n === 0}
+                  onClick={() => change(n - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <small>
+                  {n + 1} / {pages}
+                </small>
+                <button
+                  className="iconbtn"
+                  aria-label={t('Next images','Images suivantes')}
+                  disabled={n === pages - 1}
+                  onClick={() => change(n + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
+          </div>
+          {chosen}
+        </div>
+      )}
+      {modal && (
+        <Dialog
+          title={titles[modal]}
+          close={() => launch(null)}
+          width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
+        >
+          <div className="ml-dialog">
+            {modal === 'details' && choice && (
+              <form
+                className="ml-details"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void saveDetails()
+                }}
+              >
+                <strong>{choice.name}</strong>
+                <label>
+                  {fr ? 'Mots-clés' : 'Tags'}
+                  <input data-access="action.media.tags"
+                    maxLength={240}
+                    value={draft.tags}
+                    onChange={(e) => edit({ ...draft, tags: e.target.value })}
+                    placeholder={fr ? 'Équipe, campagne, 2026' : 'Team, campaign, 2026'}
+                  />
+                </label>
+                <label>
+                  {fr ? 'Source ou auteur' : 'Source or creator'}
+                  <input data-access="action.media.source_or_creator"
+                    maxLength={200}
+                    readOnly={choice.source !== 'My uploads'}
+                    value={draft.origin || ''}
+                    onChange={(e) => edit({ ...draft, origin: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {fr ? 'Droits d’utilisation' : 'Usage rights'}
+                  <input data-access="action.media.usage_rights"
+                    maxLength={200}
+                    readOnly={choice.source !== 'My uploads'}
+                    value={draft.rights || ''}
+                    onChange={(e) => edit({ ...draft, rights: e.target.value })}
+                    placeholder={fr ? 'À vérifier' : 'Unverified'}
+                  />
+                </label>
+                {onlineNote}
+                <small>
+                  {fr
+                    ? 'Vérifiez les autorisations avant toute publication. Ces notes restent sur cet appareil.'
+                    : 'Confirm permission before publishing. These notes stay on this device.'}
+                </small>
+                {choice.format && choice.format !== 'JPEG' && (
+                  <small>
+                    {choice.original && (choice.format === 'PNG' || choice.format === 'WebP')
+                      ? (fr ? 'La transparence est conservée dans les calques. Les fonds utilisent une copie JPEG.'
+                        : 'Image layers keep transparency. Backgrounds use a JPEG copy.')
+                      : (fr ? 'Le projet utilise une copie JPEG sur fond blanc.'
+                        : 'Designs use a JPEG copy on a white background.')}
+                  </small>
+                )}
+                <button className="sb dark" type="submit" disabled={busy}>
+                  {fr ? 'Enregistrer les détails' : 'Save details'}
+                </button>
+              </form>
+            )}
+            {modal === 'new' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  addGroup()
+                }}
+              >
+                <label>
+                  {t('Collection name','Nom de la collection')}
+                  <input data-access="action.media.collection_name"
+                    autoFocus
+                    value={label}
+                    maxLength={64}
+                    onChange={(e) => rename(e.target.value)}
+                  />
+                </label>
+                {choice && <small>{fr?'L’image « '+displayName(choice)+' » sera incluse.':'The selected image “'+choice.name+'” will be included.'}</small>}
+                <button data-access="action.media.create_collection" type="submit" className="sb dark" disabled={!label.trim()}>
+                  {t('Create collection','Créer une collection')}
+                </button>
+              </form>
+            )}
+            {modal === 'filter' && (
+              <>
+                <label>
+                  {t('Subject','Sujet')}
+                  <select data-access="action.media.subject"
+                    value={sector}
+                    onChange={(e) => {
+                      filter(e.target.value)
+                      change(0)
+                    }}
+                  >
+                    {['All subjects', ...new Set(all.map((a) => a.category))].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="sx">
+                  <button className="sb" onClick={() => reset(tab)}>
+                    {t('Clear filters','Effacer les filtres')}
+                  </button>
+                  {gap}
+                  <button data-access="action.media.show" className="sb dark" onClick={() => launch(null)}>
+                    {fr?'Afficher '+matches.length+' résultats':'Show '+matches.length+' results'}
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === 'zoom' && choice && (
+              <>
+                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} />
+                {onlineNote}
+                {useActions}
+              </>
+            )}
+            {modal === 'collection' && choice && (
+              <>
+                {pref.collections.map((g) => (
+                  <label className="sx" key={g.id}>
+                    <input
+                      type="checkbox"
+                      checked={g.items.includes(choice.id)}
+                      onChange={() => addTo(g.id)}
+                    />
+                    {g.name}
+                  </label>
+                ))}
+                {groupButton}
+                <button className="sb dark" onClick={() => launch(null)}>
+                  {t('Done','Terminé')}
+                </button>
+              </>
+            )}
+            {modal === 'delete' && (
+              <>
+                <p>
+                  {fr ? 'Retirer « '+choice?.name+' » de cette bibliothèque et de ses collections ? Les créations enregistrées conservent leur copie.'
+                    : 'Remove “'+choice?.name+'” from this library and its collections? Saved designs retain the embedded image.'}
+                </p>
+                <div className="sx">
+                  <button className="sb" onClick={() => launch(null)}>
+                    {t('Cancel','Annuler')}
+                  </button>
+                  {gap}
+                  <button className="sb dark" disabled={busy} onClick={remove}>
+                    {t('Remove image','Supprimer l’image')}
+                  </button>
+                </div>
+              </>
+            )}
+            {rights.enabled('packs') && modal === 'packs' && x && (
+              <PackPanel
+                kits={x.kits}
+                notify={x.notify}
+                apply={(bg) => {
+                  show(null)
+                  void use({
+                    id: id(),
+                    name: bg.name,
+                    src: bg.src,
+                    kind: 'Background',
+                    source: 'Installed pack',
+                    category: 'Pack',
+                    collection: 'Pack',
+                    tags: '',
+                  })
+                }}
+              />
+            )}
+            {error && <small role="alert">{error}</small>}
+          </div>
+        </Dialog>
+      )}
+    </section>
+  )
+}

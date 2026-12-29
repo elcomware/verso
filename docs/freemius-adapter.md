@@ -1,4 +1,4 @@
-# Freemius activation for Social Studio
+# Freemius activation for Verso
 
 ## Annual offer pilot · private accounts only
 
@@ -10,32 +10,28 @@ The host constructs a fixed destination for the product, plan, licence quantity,
 
 ### Private merchant artwork
 
-For manual upload, open the [private merchant icons](merchant/) and use **Download raw file** on each PNG. The company mark belongs to the store and the Studio mark to the product. These files are excluded from client builds.
+Generate both 300 × 300 icons in a private checkout using `bash packaging/release/merchant-icons.sh`. The script requires ImageMagick, unzip and sha256sum. It checks both source marks and writes to an owner-only temporary directory. Keep these files out of builds and resource packs.
 
-To regenerate them from a private checkout on Linux, run `bash packaging/merchant-icons.sh` with ImageMagick, unzip and sha256sum installed. An optional first argument names a separate copy of the approved archive. The script checks both original 1024 px marks and writes two 300 × 300 PNGs to a new owner-only temporary directory outside the source tree. Keep the files private.
-
-| File | Dashboard destination |
+| Generated file | Dashboard destination |
 | --- | --- |
-| [Elcomware-Store-300x300.png](merchant/Elcomware-Store-300x300.png) | Elcomware store 24808 |
-| [Social-Studio-Product-300x300.png](merchant/Social-Studio-Product-300x300.png) | Elcomware Social Studio product 51113 |
-
-Preparation is local. Upload only to the corresponding settings page, check the preview before saving, then reload to verify. No app or release build runs this script.
+| `store.png` | Elcomware store 24808 |
+| `verso.png` | Verso product 51113 |
 
 ### Operator draft catalogue
 
-The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop app Elcomware Social Studio 51113. Free stays local. The three hidden plans have no configured annual amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.
+The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop product 51113 used by Verso. Free stays local. The three hidden plans have no configured annual amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.
 
-| Plan | Plan ID | Pages | Packs | Image, PDF and ZIP | MP4 on supported devices | Automatic posting |
-| --- | --- | --- | --- | --- | --- | --- |
-| Mini | 90758 | 20 | 9 | Yes | No | No |
-| Max | 90760 | 20 | 11 | Yes | Yes | No |
-| Ultimate | 90761 | 20 | 13 | Yes | Yes | Yes |
+| Plan | Draft plan ID |
+| --- | --- |
+| Mini | 90758 |
+| Max | 90760 |
+| Ultimate | 90761 |
 
-Dashboard feature IDs are 60503 through 60507 in column order starting with Pages. These descriptions reflect the initial policy. Review them after policy changes. Only the account service enforces the policy.
+The original dashboard descriptions can differ from the [current access rules](plan-policy.md#initial-access). Check those descriptions before enabling sales.
 
-For an owner-enabled sandbox host set `STUDIO_ACCOUNTS_OFFER_DRAFTS` to the absolute path of [freemius-drafts.json](freemius-drafts.json) or a private copy. Restart the host after replacing that file. It only accepts distinct numeric product and plan pairs for known paid plans and pack keys. In **Plan settings → Annual offers**, choose a plan and **Add mapping**. The IDs remain editable. Existing mappings stay unchanged. No price ID, annual amount or currency is inferred. The file has no credentials and is excluded from the frontend. Published terms still need the separate sandbox registry described above.
+For a sandbox host with a Verso administrator set `STUDIO_ACCOUNTS_OFFER_DRAFTS` to the absolute path of [freemius-drafts.json](freemius-drafts.json) or a private copy. Restart the host after replacing that file. It only accepts distinct numeric product and plan pairs for known paid plans and pack keys. In **Plan settings → Annual offers**, choose a plan and **Add mapping**. The IDs remain editable. Existing mappings stay unchanged. No price ID, annual amount or currency is inferred. The file has no credentials and is excluded from the frontend. Published terms still need the separate sandbox registry described above.
 
-The local [simulation fixture](../internal/accounts/testdata/annual-simulation.json) uses annual USD totals of 99 for Mini, 249 for Max and 549 for Ultimate, with synthetic price IDs. They are test inputs only. Neither the dashboard nor the customer application takes prices from that file. The Go tests use a simulated provider transport. Browser fixtures intercept checkout before navigation using the dashboard plan IDs, simulated prices and an independent simulated pack. The dashboard link was session-specific. Confirm the actual hosted URL format, isolated annual price, email delivery, licence and renewal in an authorised paid sandbox before enabling any purchase. Separate annual pack IDs are still pending. Never copy a session URL or private product credentials into this file.
+The local [simulation fixture](../internal/adapters/accounts/testdata/annual-simulation.json) uses annual USD totals of 99 for Mini, 249 for Max and 549 for Ultimate, with synthetic price IDs. They are test inputs only. Neither the dashboard nor the customer application takes prices from that file. The Go tests use a simulated provider transport. Browser fixtures intercept checkout before navigation using the dashboard plan IDs, simulated prices and an independent simulated pack. The dashboard link was session-specific. Confirm the actual hosted URL format, isolated annual price, email delivery, licence and renewal in an authorised paid sandbox before enabling any purchase. Separate annual pack IDs are still pending. Never copy a session URL or private product credentials into this file.
 
 ## Account activation in the annual pilot
 
@@ -47,11 +43,9 @@ The account screen shows pack-specific expiry, reported refunds, inactive licenc
 
 The account database stores one plan slot and one per independent pack. Each keeps its purchased mapping and immutable licence reference. Keep the original product token configured for refresh even after a mapping changes. Repeating activation for the same reference is safe. A different reference in the same slot requires resolution. Unlinking the plan leaves packs intact. Mobile can restore access with account sign-in. Offline editing uses an in-memory lease up to 15 minutes, bounded separately by the paid term and session. Restarting without a connection does not renew access. Neither path deletes projects.
 
-## Historical direct adapter
+## Direct adapter
 
-**Implementation status.** This page documents the current pilot. [M27–M33](monetization.md) specify the next phase. The single checkout setting and one-off pack labels below do not implement annual checkout for every offer. Do not enable production sales to test this work.
-
-The adapter covers one directly distributed desktop or loopback web installation per Studio data directory. It verifies existing customer keys. [Dashboard setup and pricing](monetization.md) cover creating the App product, checkout and purchase tests. No payment is taken by any activation route.
+The installation adapter verifies existing customer keys for a directly distributed desktop or loopback web installation. It does not take payment. Keep production sales disabled. Check [plan policy](plan-policy.md) and [open purchase checks](open-work.md) before changing offers.
 
 ## Host configuration
 
@@ -73,7 +67,7 @@ The installation UID is 32 random hexadecimal characters persisted in SQLite alo
 
 ## Go and HTTP contract
 
-Studio mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With all IDs unset, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
+Verso mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With all IDs unset, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
 
 Call `billing.Mount(mux, db)` once with the local HTTP mux and SQLite connection. Alternatively, `billing.MountWithAccess(mux, db)` registers the same routes and returns a `func(context.Context) bool` plus an error. The function checks for a verified Ultimate or legacy Pro publishing entitlement in the configured environment. Disabled billing yields false. Any complimentary pilot access is a separate decision by the host.
 
@@ -102,9 +96,32 @@ The [standalone activation guide](https://freemius.com/help/documentation/saas/i
 
 Only the Go client contacts `https://api.freemius.com`. It rejects redirects, caps each call at eight seconds and discards upstream messages, user data and tokens. Freemius requires the URL-encoded key in the validation **query string**. Exclude request URLs, bodies and transport errors from logs, outbound proxy traces and crash reports.
 
-Run `go test -race ./internal/billing` to exercise simulated activation, expiry, restart, storage, wrong plans, environment mismatches, deactivation and network failure. Tests use a fake transport and never call Freemius. Complete the owner-controlled sandbox checks in the pricing guide before enabling real sales.
+Run `go test -race ./internal/infrastructure/payments/freemius` to exercise simulated activation, expiry, restart, storage, wrong plans, environment mismatches, deactivation and network failure. Tests use a fake transport and never call Freemius. Complete the owner-controlled sandbox checks in the pricing guide before enabling real sales.
 
 This adapter assumes a trusted local process. It does not authenticate customers, share purchases across accounts, verify store receipts or defend against someone modifying their own executable or process environment. Hosted access requires per-account ownership, operator-controlled configuration, server-side enforcement and provider event reconciliation. Keep direct activation out of store builds that require platform billing.
+
+## Public annual prices
+
+The web landing page can show approved annual totals before sign-in. Leave `STUDIO_PUBLIC_PRICES` unset until approval. A missing tier has no advertised amount. The private dashboard drafts, sandbox fixtures and gateway IDs never supply these numbers.
+
+1. On the **Verso web host**, create a JSON file outside the web root. Start with `{}`. For each published tier, add a lowercase key (`mini`, `max` or `ultimate`) whose value is an object containing only `currency` (`USD`, `EUR` or `GBP`) and `annualMinor` (the full annual total in cents or pence, as a positive integer). Leave Free out. Omit unpublished tiers.
+2. Check the annual totals, currency and licence quantity against the approved offer. Set `STUDIO_PUBLIC_PRICES` to the file path and restart the web host. The file must be at most 8 KiB. Unknown fields, duplicate keys, invalid totals and missing files stop startup.
+3. Verify the values on the public Pricing section. Anyone can see these fields through `GET /api/billing` under `publicPrices`. Publishing a price leaves checkout and account access unchanged. Remove a tier and restart to withdraw its display price. Update the provider separately when changing the price charged.
+
+## Subscription checkout by plan
+
+The [gateway template](../packaging/release/subscription-gateways.json) lists Mini, Max and Ultimate separately. **All entries ship disabled.** Free needs no checkout. Keep `STUDIO_SUBSCRIPTION_GATEWAYS` and the legacy `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` unset while sales are off. A disabled entry leaves any separately configured legacy link unchanged.
+
+For a future approved production launch, configure the operator's Go host as follows.
+
+1. Copy the template outside the repository. Each tier has a lowercase key, `provider` set to `freemius`, positive numeric `product` and `plan` IDs and a Boolean `enabled`. Keep credentials, prices and URLs out of this file. Freemius is the only implemented subscription provider.
+2. Verify the product, plan, published price, renewal terms and channel in Freemius. Set `STUDIO_FREEMIUS_PRODUCT_ID` and the corresponding tier ID lists from [host configuration](#host-configuration). Use `STUDIO_FREEMIUS_SANDBOX=false` for production only. For hosted accounts, supply `STUDIO_ACCOUNTS_FREEMIUS_TOKEN` privately on **cmd/accounts**. The standalone adapter uses the installation settings above. Never distribute a provider token to client apps.
+3. Enable only reviewed entries. Set `STUDIO_SUBSCRIPTION_GATEWAYS` to the private copy's path and restart the host. An enabled entry must match the verified product and tier. The loader rejects unknown or duplicate fields, files larger than 8 KiB, enabled sandbox routes and conflicts with a legacy link for the same tier.
+4. An eligible direct commercial client receives the approved destinations in `GET /api/billing` under `checkouts`. Hosted accounts require a valid signed-in session. A plan selection opens that tier's external Freemius checkout. Returning to Verso leaves access unchanged until verification. The private annual pilot uses its own sandbox flow.
+
+Direct channels are `Web`, `linux`, `windows` and `darwin`. Native Android and iOS customers can sign in to restore verified account access. Mobile store purchases and receipt validation are separate work. Keep direct purchase links out of those apps.
+
+For local checks, run `go test -tags server,commercial ./internal/infrastructure/payments/... ./internal/adapters/accounts ./internal/adapters/accountbridge` and `bash packaging/checks/acceptance.sh checkout-profiles` after building the editor and server. These tests use fixtures.
 
 ## Direct distribution switches
 
@@ -114,10 +131,12 @@ For an approved direct release, add the Go build tag `commercial` alongside the 
 
 | Optional production setting | Effect |
 | --- | --- |
-| `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | A single positive plan ID from the configured paid plans. Set only on a direct commercial host with production licensing. Displays the selected tier’s checkout link for an inactive installation. |
+| `STUDIO_PUBLIC_PRICES` | Web host path for approved [public annual prices](#public-annual-prices). |
+| `STUDIO_SUBSCRIPTION_GATEWAYS` | Path to the separate [per-plan configuration](#subscription-checkout-by-plan). |
+| `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | Legacy single positive plan ID from the configured paid plans. Set only on a direct commercial host with production licensing. Displays the selected tier’s checkout link for an inactive installation. |
 | `STUDIO_FREEMIUS_PACKS` | Optional operator catalogue, up to 50 offers and 128 KiB. Leave unset while payment validation, delivery and channel approvals remain open. |
 
-One-off offers appear under **Pack store → Individual purchases** only on an explicitly listed direct commercial channel with sandbox set to false. Each offer needs a distinct `name`, positive integer `product` and `plan` pair, `channels` chosen from `Web`, `linux`, `windows` and `darwin`, plus nonempty strings for `version`, `price` (with currency), `contents`, `uses`, `ownership`, `delivery` and `refund`. Keep each term within 800 characters. The host derives the checkout URL from the numeric IDs. Legacy listings without approved terms stay hidden. See the synthetic fixture in `internal/billing/catalog_test.go`.
+One-off offers appear under **Pack store → Individual purchases** only on an explicitly listed direct commercial channel with sandbox set to false. Each offer needs a distinct `name`, positive integer `product` and `plan` pair, `channels` chosen from `Web`, `linux`, `windows` and `darwin`, plus nonempty strings for `version`, `price` (with currency), `contents`, `uses`, `ownership`, `delivery` and `refund`. Keep each term within 800 characters. The host derives the checkout URL from the numeric IDs. Legacy listings without approved terms stay hidden. See the synthetic fixture in `internal/infrastructure/payments/freemius/catalog_test.go`.
 
 Opening checkout grants nothing. Neither local JSON import, a subscription tier, a browser return nor a bookmark proves ownership. EW-132 through EW-135 still require payment validation, recovery, reversals and channel decisions. The store keeps built-ins separate and displays their plan requirement and sample photo warning.
 

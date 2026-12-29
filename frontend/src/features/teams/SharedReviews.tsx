@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, RefreshCw } from 'lucide-react'
-import { formatInfo, type Project } from '../../model'
-import { saveBlob, studioFetch, workspaceProject } from '../../platform'
-import { Preview } from '../../Preview'
-import { paint } from '../../render'
-import { usePolicy } from '../../Policy'
-import { markPreferences, prepareWatermark, rulesForMark } from '../../watermark'
-import { hasMark } from '../../watermarkPolicy'
-import { Dialog } from '../../pro/UI'
-import type { EditorProps } from '../../pro/types'
+import { formatInfo, type Project } from '../projects/model'
+import { saveBlob, studioFetch, workspaceProject } from '../../adapters/platform'
+import { Preview } from '../rendering/Preview'
+import { paint } from '../rendering/render'
+import { usePolicy } from '../../app/Policy'
+import { markPreferences, prepareWatermark, rulesForMark } from '../export/watermark'
+import { hasMark } from '../export/watermarkPolicy'
+import { Dialog } from '../../ui/UI'
+import type { EditorProps } from '../../app/types'
 import { reviewMessages } from './reviewMessages'
-import { observeAccountChange, ReviewPreviews, ReviewRequests } from '../../pro/reviewPreviews'
+import { observeAccountChange, ReviewPreviews, ReviewRequests } from '../review/reviewPreviews'
 import './sharedReviews.css'
 
 class ShareError extends Error {}
@@ -42,7 +42,7 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
 
   const marks = markPreferences(doc.id)
   const visibleMarks = [
-    rulesForMark(plan).visible(marks.hidden) && 'Social Studio',
+    rulesForMark(plan).visible(marks.hidden) && 'Verso',
     hasMark(marks.mark) && (marks.mark.name || text.myLogo),
   ].filter(Boolean)
 

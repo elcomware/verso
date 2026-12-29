@@ -21,12 +21,12 @@ type Reply struct {
 func Dispatch(ctx context.Context, api http.Handler, method, route, body string, headers map[string]string) (Reply, error) {
 	u, err := url.ParseRequestURI(route)
 	if err != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(u.Path, "/api/") || path.Clean(u.Path) != u.Path {
-		return Reply{}, errors.New("unavailable studio operation")
+		return Reply{}, errors.New("unavailable Verso operation")
 	}
 	switch method {
 	case "GET", "PUT", "POST", "DELETE":
 	default:
-		return Reply{}, errors.New("unsupported studio operation")
+		return Reply{}, errors.New("unsupported Verso operation")
 	}
 	if len(body) > 16<<20 {
 		return Reply{}, errors.New("project exceeds 16 MiB")

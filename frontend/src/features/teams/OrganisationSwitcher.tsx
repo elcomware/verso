@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Building2,
@@ -9,20 +9,20 @@ import {
   Globe,
   Plus,
   Settings2,
+  SwatchBook,
   Trash2,
   UserRoundPlus,
   Users,
 } from 'lucide-react'
 import type { Status } from '../plans/Billing'
-import { workspaceAccess, type Organisation } from '../../workspaceAccess'
-import { studioFetch } from '../../platform'
-import { closeOtherReviews } from '../../pro/reviewPreviews'
-import { Dialog } from '../../pro/UI'
+import { workspaceAccess, type Organisation } from '../accounts/workspaceAccess'
+import { studioFetch } from '../../adapters/platform'
+import { closeOtherReviews } from '../review/reviewPreviews'
+import { Dialog } from '../../ui/UI'
 import './organisationSwitch.css'
 
 type Member = { email: string; role: string; pending?: boolean }
 type Directory = { organisations: Organisation[]; members?: Member[]; created?: string }
-const endpoint = '/api/account/organisations'
 const zones = Array.from(
   new Set([
     'Africa/Lome',
@@ -37,7 +37,11 @@ export function OrganisationSwitcher({
   save,
   close,
   fr,
+  create = false,
+  brand,
 }: {
+  create?: boolean
+  brand?: () => void
   status: Status
   save: () => Promise<void>
   close: () => void
@@ -50,9 +54,13 @@ export function OrganisationSwitcher({
     reviewer: t('Reviewer', 'Relecteur'),
     'brand-manager': t('Brand manager', 'Responsable de marque'),
   }
-  const active = status.organisationId ?? status.accountId
+  const local = status.localWorkspaces === true
+  const personal = local ? 'personal' : status.accountId!
+  const active = status.localOrganisation?.id ?? status.organisationId ?? personal
+  const endpoint = local ? '/api/account/local-spaces' : '/api/account/organisations'
+  const canCreate = local || status.workspace?.role === 'owner' || !!status.organisationId
   const [directory, list] = useState<Organisation[]>([])
-  const [mode, view] = useState<'list' | 'create' | 'manage'>('list')
+  const [mode, view] = useState<'list' | 'create' | 'manage'>(create && canCreate ? 'create' : 'list')
   const [current, select] = useState<Organisation>()
   const [members, show] = useState<Member[]>([])
   const [name, rename] = useState('')
@@ -64,6 +72,7 @@ export function OrganisationSwitcher({
   const [error, warn] = useState('')
   const [note, tell] = useState('')
   const [remove, confirm] = useState('')
+  const nameInput = useRef<HTMLInputElement>(null)
   const can = workspaceAccess(status)
   async function call(path = '', body?: Record<string, string>): Promise<Directory> {
     const res = await studioFetch(
@@ -81,11 +90,15 @@ export function OrganisationSwitcher({
         throw Error(
           path === '/invite'
             ? t(
-                'Use an existing Studio account that has not already been invited.',
-                'Utilisez un compte Studio existant qui n’est pas déjà invité.',
+                'Use an existing Verso account that has not already been invited.',
+                'Utilisez un compte Verso existant qui n’est pas déjà invité.',
               )
             : t('Choose a different organisation name.', 'Choisissez un autre nom.'),
         )
+      if (local)
+        throw Error(res.status === 400
+          ? t('Check the name, language and time zone.', 'Vérifiez le nom, la langue et le fuseau horaire.')
+          : t('Could not open this local workspace. Try again.', 'Impossible d’ouvrir cet espace local. Réessayez.'))
       if (res.status === 403)
         throw Error(
           t('Check your membership and refresh the list.', 'Vérifiez votre accès et actualisez la liste.'),
@@ -116,6 +129,11 @@ export function OrganisationSwitcher({
   useEffect(() => {
     void run(refresh)
   }, [])
+  // WebKit initially focuses the modal's close control. The directory request
+  // temporarily disables the form, so focus the name only once it is usable.
+  useEffect(() => {
+    if (mode === 'create' && !busy && !error) nameInput.current?.focus()
+  }, [mode, busy, error])
   function back() {
     view('list')
     select(undefined)
@@ -126,20 +144,19 @@ export function OrganisationSwitcher({
     warn('')
     tell('')
   }
-  async function enter(id: string) {
+  async function enter(id: string, alreadySaved = false) {
     if (id === active) {
       close()
       return
     }
-    await save()
+    if (!alreadySaved) await save()
     await call('/switch', { id })
     closeOtherReviews()
     history.replaceState(null, '', '#home')
     location.reload()
   }
   async function manage(o: Organisation) {
-    const v = await call('/members/' + o.id)
-    show(v.members ?? [])
+    if (!local) show((await call('/members/' + o.id)).members ?? [])
     select(o)
     rename(o.name)
     language(o.locale)
@@ -155,8 +172,8 @@ export function OrganisationSwitcher({
     tell(
       path === '/invite'
         ? t(
-            'Invitation ready in their Studio workspace list.',
-            'Invitation disponible dans la liste des espaces Studio.',
+            'Invitation ready in their Verso workspace list.',
+            'Invitation disponible dans la liste des espaces Verso.',
           )
         : t('Membership updated.', 'Accès mis à jour.'),
     )
@@ -202,7 +219,7 @@ export function OrganisationSwitcher({
             <button
               className="sb org-options"
               aria-label={t('Manage ', 'Gérer ') + name}
-              title={t('Members and settings', 'Membres et paramètres')}
+              title={local ? t('Edit organisation', 'Modifier l’organisation') : t('Members and settings', 'Membres et paramètres')}
               onClick={() => void run(() => manage(org))}
             >
               <Settings2 />
@@ -230,14 +247,21 @@ export function OrganisationSwitcher({
         {mode === 'list' ? (
           <>
             <p>
-              {t(
+              {local ? t(
+                'Each client has separate designs, media, branding and schedules on this device. Team invitations require a shared account.',
+                'Chaque client garde ses créations, médias, marques et publications sur cet appareil. Les invitations nécessitent un compte partagé.',
+              ) : t(
                 'Choose where to work. Each workspace keeps its own designs, media, brand kits and posting queue.',
                 'Chaque espace conserve ses créations, médias, kits de marque et publications.',
               )}
             </p>
-            {entry(status.accountId!, t('Personal workspace', 'Espace personnel'), status.email ?? '')}
+            {entry(personal, t('Personal workspace', 'Espace personnel'),
+              local ? status.localProfile?.email || t('On this device', 'Sur cet appareil') : status.email ?? '')}
+            {brand && <button className="sb org-back" onClick={brand}>
+              <SwatchBook />{t('Edit current brand kit', 'Modifier le kit de marque actif')}
+            </button>}
             <div className="org-row">
-              <h3>Organisations</h3>
+              <h3>{t('Organisations & clients', 'Organisations et clients')}</h3>
               <button className="sb" onClick={() => void run(refresh)}>
                 {t('Refresh', 'Actualiser')}
               </button>
@@ -261,11 +285,13 @@ export function OrganisationSwitcher({
               <p>{t('Add your first client or business here.', 'Ajoutez votre première entreprise ici.')}</p>
             )}
             <div className="org-actions">
-              {((!status.organisationId && status.workspace?.role === 'owner') || status.organisationId) && (
+              {canCreate && (
                 <button
                   className="sb dark"
                   onClick={() => {
                     rename('')
+                    language(fr ? 'fr' : 'en')
+                    region(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
                     warn('')
                     view('create')
                   }}
@@ -274,7 +300,7 @@ export function OrganisationSwitcher({
                   {t('Create organisation', 'Créer une organisation')}
                 </button>
               )}
-              {can('projects.sync') && (
+              {!local && can('projects.sync') && (
                 <button
                   className="sb"
                   onClick={() =>
@@ -302,7 +328,7 @@ export function OrganisationSwitcher({
                 </button>
               )}
             </div>
-            {can('projects.sync') && (
+            {!local && can('projects.sync') && (
               <p>
                 {t(
                   'Only projects with sync enabled are shared. Conflicting edits are kept as separate copies. Original video and audio are transferred separately.',
@@ -322,6 +348,9 @@ export function OrganisationSwitcher({
               onSubmit={(e) => {
                 e.preventDefault()
                 void run(async () => {
+                  // A failed save must leave the person in the current workspace
+                  // without creating a client that conflicts with the next retry.
+                  if (!current) await save()
                   const v = await call(current ? '/update' : '/create', {
                     name: name.trim(),
                     locale,
@@ -329,8 +358,10 @@ export function OrganisationSwitcher({
                     ...(current ? { id: current.id } : {}),
                   })
                   list(v.organisations)
-                  if (v.created) await enter(v.created)
-                  else {
+                  if (v.created) {
+                    back()
+                    await enter(v.created, true)
+                  } else {
                     back()
                     window.dispatchEvent(new Event('studio:accesschange'))
                   }
@@ -342,7 +373,7 @@ export function OrganisationSwitcher({
                 <input
                   required
                   maxLength={80}
-                  autoFocus={!current}
+                  ref={nameInput}
                   value={name}
                   onChange={(e) => rename(e.target.value)}
                 />
@@ -377,7 +408,7 @@ export function OrganisationSwitcher({
                 {current ? t('Save settings', 'Enregistrer') : t('Create and open', 'Créer et ouvrir')}
               </button>
             </form>
-            {current && (
+            {current && !local && (
               <>
                 <h3>
                   <Users />
@@ -429,7 +460,7 @@ export function OrganisationSwitcher({
                   }}
                 >
                   <label>
-                    {t('Studio account email', 'Adresse du compte Studio')}
+                    {t('Verso account email', 'Adresse du compte Verso')}
                     <input
                       type="email"
                       required

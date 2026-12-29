@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Share2 } from 'lucide-react'
-import { saveBlob } from '../../platform'
+import { saveBlob } from '../../adapters/platform'
 import './renderedVideo.css'
 
 type Props = {
@@ -60,7 +60,7 @@ export function RenderedVideo({ fr, busy, loading, done }: Props) {
     allow(false)
     loading(t('Preparing to share…', 'Préparation du partage…'))
     try {
-      const outcome = await saveBlob(file, 'Studio-video.mp4')
+      const outcome = await saveBlob(file, 'Verso-video.mp4')
       if (outcome === 'cancelled') say(t('Sharing cancelled.', 'Partage annulé.'))
       else if (outcome === 'shared') done(t('Share requested', 'Partage demandé'))
       else done(t('Video saved', 'Vidéo enregistrée'))

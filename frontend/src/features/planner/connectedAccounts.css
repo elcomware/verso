@@ -1,271 +1,198 @@
 dialog.social-accounts {
-  position: fixed;
-  inset: 0;
-  display: none;
-  width: min(880px, calc(100vw - 32px));
-  max-width: 100%;
-  max-height: 100%;
-  height: fit-content;
-  margin: auto;
-  padding: 0;
-  border: none;
-  border-radius: 15px;
-  background: white;
-  color: #202326;
-  font:
-    14px/1.45 Inter,
-    system-ui,
-    sans-serif;
-  box-shadow: 0 18px 75px #14192838;
-  color-scheme: light;
-  overflow: hidden;
-  text-align: left;
+  --sc-surface: color-mix(in srgb,var(--sv-panel),var(--sv-field) 70%);
+  --sc-rule: color-mix(in srgb,var(--sv-line),transparent 25%);
+  --sc-danger: #973426;
+  position:fixed; inset:0; display:none; margin:auto; padding:0;
+  width:min(900px,calc(100vw - 40px)); max-width:100%;
+  max-height:100dvh; height:fit-content; border:1px solid var(--sv-line); border-radius:16px;
+  background:var(--sv-panel); color:var(--sv-ink); text-align:left; overflow:hidden;
+  font:400 14px/1.45 Inter,system-ui,sans-serif;
+  box-shadow:0 20px 80px #07191847,0 6px 18px #07191824;
 }
-dialog.social-accounts[open] {
-  display: block;
+:root[data-theme=dark] .social-accounts {--sc-danger:#ffb2a1}
+dialog.social-accounts[open] {display:block}
+.social-accounts::backdrop {background:#0a20267a}
+.social-accounts * {box-sizing:border-box}
+.social-accounts :is(p,small,header,fieldset,label,h2,h3,button,nav,form,input,select) {
+  margin:0; padding:0; border:0; text-transform:none; font:inherit; letter-spacing:normal;
+  color:inherit; width:auto; min-width:0; height:auto; background:none; box-shadow:none;
 }
-.social-accounts::backdrop {
-  background: #121b295c;
+.social-accounts .sc-frame {display:flex; flex-direction:column; max-height:calc(100dvh - 40px)}
+.social-accounts :is(header,.sc-title,.sc-heading,button,h3,.sc-search,.sc-method,.sc-device) {
+  display:flex; align-items:center; gap:10px;
 }
-.social-accounts * {
-  box-sizing: border-box;
+.social-accounts svg {flex:none}
+.social-accounts header {padding:16px 21px; border-bottom:1px solid var(--sv-line); flex:none; gap:12px}
+.social-accounts .sc-brand,.social-accounts .sc-avatar {
+  display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px;
+  background:var(--sv-soft); color:var(--sv-accent)
 }
-.social-accounts :is(p, small, header, fieldset, label, h2, h3, button, nav, form, input, select) {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  letter-spacing: normal;
-  text-transform: none;
-  font: inherit;
-  color: inherit;
-  width: auto;
-  min-width: 0;
-  height: auto;
-  background: none;
-  box-shadow: none;
-}
-.social-accounts .sc-frame {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100dvh - 32px);
-}
-.social-accounts header,
-.social-accounts .sc-title,
-.social-accounts button,
-.social-accounts h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.social-accounts header {
-  padding: 18px 24px;
-  border-bottom: 1px solid #ddd;
-  flex-shrink: 0;
-}
-.social-accounts header > button,
-.social-accounts .sc-title > :last-child:not(h2, h3, div) {
-  margin-left: auto;
-}
-.social-accounts :is(button, summary) {
-  cursor: pointer;
-  font:
-    700 14px/1.35 Inter,
-    system-ui,
-    sans-serif;
-}
-.social-accounts button {
-  min-height: 40px;
-  border-radius: 8px;
-  justify-content: center;
-  padding: 8px 12px;
-}
-.social-accounts button:hover {
-  background: #eee;
-}
-.social-accounts button:disabled {
-  opacity: 0.5;
-}
-.social-accounts :focus-visible {
-  outline: 2px solid #976d28;
-  outline-offset: 2px;
-}
-.social-accounts h2 {
-  font:
-    700 23px/1.25 'DM Sans',
-    Inter,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.65px;
-}
-.social-accounts h3 {
-  font-weight: 700;
-  font-size: 16px;
-}
-.social-accounts .sc-body {
-  display: grid;
-  grid-template-columns: 275px minmax(0, 1fr);
-  min-height: 0;
-  overflow: auto;
+.social-accounts .sc-brand {width:39px; height:39px; background:var(--sv-accent); color:var(--sv-on-accent)}
+.social-accounts header > div {min-width:0; margin-right:auto}
+.social-accounts header small {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.social-accounts header .sc-device {display:flex; flex:none; gap:7px; font-size:12px; border-right:1px solid var(--sv-line); padding-right:16px}
+.social-accounts header > button {padding:0; width:36px; flex:none}
+.social-accounts :is(button,summary) {cursor:pointer; font:600 13px/1.4 Inter,system-ui,sans-serif}
+.social-accounts button {min-height:36px; border-radius:8px; justify-content:center; padding:8px 12px; gap:7px}
+.social-accounts button:hover:enabled {background:var(--sv-hover)}
+.social-accounts button:disabled {opacity:.55;cursor:default}
+.social-accounts :focus-visible {outline:2px solid var(--sv-accent); outline-offset:2px}
+.social-accounts h2 {font:700 21px/1.22 DM,Inter,system-ui,sans-serif; letter-spacing:-.6px}
+.social-accounts h3 {font:650 16px/1.35 DM,Inter,system-ui,sans-serif; letter-spacing:-.3px; gap:6px}
+.social-accounts :is(p,small) {color:var(--sv-muted);display:block}
+.social-accounts small {font-size:12.5px; line-height:1.5}
+.social-accounts .sc-body {display:grid;grid-template-columns:248px minmax(0,1fr);min-height:0;overflow:hidden}
+.social-accounts nav,.social-accounts .sc-info {
+  overflow:auto; min-width:0; min-height:0; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:var(--sv-line) transparent;
 }
 .social-accounts nav {
-  background: #f7f7f5;
-  border-right: 1px solid #e4e4e2;
-  padding: 10px 14px 20px;
+  background:color-mix(in srgb,var(--sv-panel),var(--sv-bg) 34%);
+  border-right:1px solid var(--sv-line); padding:15px 12px;
 }
 .social-accounts nav h3 {
-  font-size: 13px;
-  margin: 15px 12px 8px;
-  color: #585e66;
+  font:650 11px/1.4 Inter,system-ui,sans-serif; margin:16px 10px 6px;
+  letter-spacing:.055em; text-transform:uppercase; color:var(--sv-muted)
 }
+.social-accounts .sc-search {
+  padding-inline:10px; gap:8px; color:var(--sv-muted); background:var(--sv-field);
+  border:1px solid var(--sv-line); border-radius:8px;
+}
+.social-accounts .sc-search input {width:100%;min-height:34px;color:var(--sv-ink);font-size:12.5px;outline:none}
+.social-accounts .sc-search input::placeholder {color:var(--sv-muted)}
+.social-accounts .sc-search:focus-within {border-color:var(--sv-accent)}
+.social-accounts .sc-empty-search {padding:22px 12px}
 .social-accounts .sc-network {
-  justify-content: start;
-  width: 100%;
-  text-align: left;
-  min-height: 45px;
-  font-weight: 400;
+  justify-content:start; width:100%; text-align:left; font-weight:400;
+  padding:7px 10px; min-height:38px; gap:10px;
 }
-.social-accounts .sc-network[aria-pressed='true'] {
-  background: #e2ece7;
-  color: #135d49;
-}
-.social-accounts .sc-network > b {
-  margin-right: auto;
-  font-weight: 500;
-}
+.social-accounts .sc-network > svg:last-child {opacity:0}
+.social-accounts .sc-network:hover > svg:last-child,
+.social-accounts .sc-network[aria-pressed=true] > svg:last-child {opacity:1}
+.social-accounts button.sc-network[aria-pressed=true] {background:var(--sv-soft); color:var(--sv-accent)}
+.social-accounts .sc-network > b {margin-right:auto; font-weight:500; min-width:0; overflow-wrap:anywhere}
+.social-accounts .sc-network[aria-pressed=true] > b {font-weight:650}
 .social-accounts .sc-count {
-  color: #343e42;
-  background: white;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 12px;
+  color:var(--sv-ink); background:var(--sv-support); padding:2px 7px; border-radius:9px; font:600 11px/1.35 Inter,sans-serif;
 }
-.social-accounts .sc-info {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 25px;
-  overflow-wrap: anywhere;
+.social-accounts .sc-network[aria-pressed=true] .sc-count {color:var(--sv-on-accent);background:var(--sv-accent)}
+.social-accounts .sc-linked {color:var(--sv-accent)}
+.social-accounts .sc-info {display:flex; flex-direction:column; gap:13px; padding:25px 28px; overflow-wrap:anywhere}
+.social-accounts .sc-info > * {flex-shrink:0}
+.social-accounts .sc-heading {gap:13px}
+.social-accounts .sc-heading h2 {font-size:23px}
+.social-accounts .sc-method {
+  margin-left:auto; color:var(--sv-muted); gap:6px; font-size:12px; font-weight:600;
+  border:1px solid var(--sv-line); background:var(--sc-surface); padding:5px 10px; border-radius:24px;
 }
-.social-accounts p,
-.social-accounts small {
-  color: #58606b;
-  display: block;
+.social-accounts .sc-method[data-ready=true] {background:var(--sv-soft); border-color:transparent; color:var(--sv-accent)}
+.social-accounts :is(.sc-callout,.sc-lock,.sc-error) {
+  display:flex; gap:9px; align-items:flex-start; background:var(--sv-soft);
+  color:var(--sv-accent); padding:10px 12px; border-radius:8px; font-size:13px;
 }
-.social-accounts small {
-  font-size: 13px;
-  line-height: 1.5;
+.social-accounts .sc-lock {background:var(--sv-hover);color:var(--sv-muted)}
+.social-accounts .sc-lock svg {margin-top:1px}
+.social-accounts .sc-title {justify-content:space-between; flex-wrap:wrap; gap:8px}
+.social-accounts .sc-profiles {margin-top:6px; padding-top:19px; border-top:1px solid var(--sv-line)}
+.social-accounts .sc-profiles .sc-title {gap:4px}
+.social-accounts .sc-explain {font-size:13px; max-width:62ch; line-height:1.55}
+.social-accounts :is(.sc-red,.sc-error,.sc-person button:hover:enabled) {
+  color:var(--sc-danger); background:color-mix(in srgb,var(--sc-danger),transparent 92%)
 }
-.social-accounts :is(.sc-callout, .sc-lock, .sc-error) {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  background: #edf6f2;
-  color: #175f4e;
-  padding: 12px 14px;
-  border-radius: 9px;
-  font-size: 13px;
+.social-accounts .sc-blank {
+  background:var(--sc-surface); display:flex; align-items:center; text-align:center; flex-direction:column;
+  padding:36px 20px; border:1px solid var(--sc-rule); border-radius:12px; gap:6px
 }
-.social-accounts .sc-lock {
-  background: #faf2e8;
-  color: #82401b;
+.social-accounts .sc-blank strong {font:650 17px/1.3 DM,Inter,sans-serif;letter-spacing:-.35px}
+.social-accounts .sc-blank p {max-width:40ch; font-size:13px;line-height:1.55}
+.social-accounts .sc-stack {position:relative; width:80px; height:49px; margin:9px 0 15px}
+.social-accounts .sc-stack:before,.social-accounts .sc-stack span {
+  position:absolute; width:64px; height:44px; left:2px; top:0; border-radius:7px; display:flex;
+  align-items:center; padding-left:9px; color:var(--sv-on-accent); background:var(--sv-accent); transform:rotate(7deg)
 }
-.social-accounts svg {
-  flex: none;
+.social-accounts .sc-stack:before {
+  content:''; background:#eab764; left:13px; top:-6px; transform:rotate(-11deg)
 }
-.social-accounts .sc-red,
-.social-accounts .sc-error {
-  color: #9d3525;
-  background: #fff2ef;
+.social-accounts .sc-stack span:after {
+  content:''; width:17px; height:2px; border-radius:3px; background:currentColor; margin:-6px 0 0 6px; box-shadow:0 6px currentColor
 }
-.social-accounts fieldset,
-.social-accounts .sc-profile,
-.social-accounts details {
-  padding: 14px;
-  display: grid;
-  gap: 12px;
-  border-radius: 9px;
-  border: 1px solid #dedfdf;
+.social-accounts :is(fieldset,.sc-profile,details) {
+  padding:13px 15px; display:grid; gap:12px; border-radius:10px;
+  background:var(--sc-surface); border:1px solid var(--sc-rule)
 }
-.social-accounts label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
+.social-accounts .sc-person {flex-wrap:nowrap; gap:12px}
+.social-accounts .sc-person > div {flex:1;min-width:0}
+.social-accounts .sc-person b {font-weight:650}
+.social-accounts .sc-person small {margin-top:3px}
+.social-accounts .sc-person button {padding:8px; color:var(--sv-muted); flex:none}
+.social-accounts .sc-public {display:inline-flex; align-items:center; vertical-align:middle; gap:6px; color:var(--sv-accent);
+  overflow-wrap:anywhere; max-width:100%; text-decoration:underline; text-underline-offset:3px}
+.social-accounts fieldset {grid-template-columns:1fr 1.4fr; padding:18px}
+.social-accounts fieldset > :nth-child(n+3) {grid-column:1/-1}
+.social-accounts fieldset > .sc-title {justify-content:flex-end}
+.social-accounts label {display:grid; gap:6px; font-size:13px; font-weight:600}
+.social-accounts label :is(input,select) {
+  display:block; background:var(--sv-field); font-weight:400; width:100%; min-height:42px;
+  border:1px solid var(--sv-line); border-radius:7px; padding:8px 11px; font-size:14px;
 }
-.social-accounts :is(input, select) {
-  display: block;
-  background: white;
-  font-weight: 400;
-  width: 100%;
-  min-height: 42px;
-  border: 1px solid #cdd1d4;
-  border-radius: 7px;
-  padding: 8px 11px;
-  font-size: 15px;
+.social-accounts button.sc-dark {background:var(--sv-accent); color:var(--sv-on-accent)}
+.social-accounts button.sc-dark:hover:enabled {background:color-mix(in srgb,var(--sv-accent),var(--sv-ink) 20%)}
+@media (min-width:701px) {
+  .social-accounts nav section:not(:has([data-filtered=false])), .social-accounts [data-filtered=true] {display:none}
+  .social-accounts .sc-body {height:min(571px,calc(100dvh - 114px))}
 }
-.social-accounts button.sc-dark {
-  background: #212426;
-  color: white;
-}
-.social-accounts button.sc-dark:hover {
-  background: #38443e;
-}
-@media (max-width: 700px) {
-  dialog.social-accounts {
-    width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-  }
-  .social-accounts .sc-frame {
-    max-height: 100dvh;
-  }
-  .social-accounts header {
-    padding: 14px 16px;
-  }
-  .social-accounts .sc-body {
-    display: block;
-  }
+@media (max-width:700px) {
+  dialog.social-accounts {width:100%; height:100dvh; max-height:100dvh; border-radius:0; border:none}
+  .social-accounts .sc-frame {height:100dvh; max-height:100dvh}
+  .social-accounts header {padding:13px 15px;gap:9px}
+  .social-accounts .sc-body {display:flex; flex-direction:column; flex:1}
   .social-accounts nav {
-    padding: 10px;
-    display: flex;
-    gap: 6px;
-    overflow: auto;
-    border-bottom: 1px solid #ddd;
+    padding:8px 12px; display:grid; grid-template-columns:repeat(6,1fr); gap:4px; flex:none;
+    border-bottom:1px solid var(--sv-line);border-right:0;
   }
-  .social-accounts nav h3,
-  .social-accounts .sc-network > svg:last-child {
-    display: none;
-  }
-  .social-accounts .sc-network {
-    flex: none;
-    width: auto;
-    white-space: nowrap;
-    padding-inline: 8px;
-  }
-  .social-accounts .sc-info {
-    padding: 18px 15px;
-  }
-  .social-accounts .sc-title {
-    flex-wrap: wrap;
-  }
-  .social-accounts h2 {
-    font-size: 20px;
+  .social-accounts nav section {display:contents}
+  .social-accounts :is(.sc-search,.sc-empty-search,nav h3,.sc-network > svg,.sc-network > b,.sc-network .sc-count,header .sc-device) {display:none}
+  .social-accounts .sc-network {padding:0;width:100%; height:42px; justify-content:center}
+  .social-accounts button.sc-network[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px var(--sv-accent)}
+  .social-accounts .sc-info {padding:17px 15px;gap:12px}
+  .social-accounts h2 {font-size:19px}
+  .social-accounts fieldset {grid-template-columns:minmax(0,1fr);padding:14px}
+  .social-accounts label :is(input,select) {font-size:16px}
+  .social-accounts .sc-blank {padding:26px 14px}
+  .social-accounts .sc-profiles {margin-top:0;padding-top:13px}
+}
+@media (max-height:520px){
+  .social-accounts .sc-body {overflow:auto;display:block;height:auto}
+  .social-accounts nav,.social-accounts .sc-info {overflow:visible}
+  .social-accounts nav {display:flex; overflow:auto; gap:5px; padding:5px 12px}
+  .social-accounts nav section {display:contents}
+  .social-accounts button.sc-network {display:flex; min-width:44px; width:auto; flex:none}
+  .social-accounts nav :is(.sc-search,.sc-empty-search,h3) {display:none}
+}
+.social-accounts .sc-title .studio-help-trigger.studio-help-trigger {
+  width:28px; min-width:28px; height:28px; min-height:28px; padding:0;
+  background:none; color:var(--sv-muted)
+}
+.social-accounts .sc-title .studio-help-trigger:hover:enabled {background:var(--sv-soft); color:var(--sv-accent)}
+.social-accounts .sc-heading .sc-method {flex:none}
+@media(max-width:400px){
+  .social-accounts .sc-heading {gap:9px; flex-wrap:wrap}
+  .social-accounts .sc-heading h2 {font-size:20px}
+  .social-accounts .sc-profiles > .sc-dark {padding-inline:10px}
+}
+@media (max-width:700px) {
+  .social-accounts .sc-network {position:relative}
+  .social-accounts .sc-network :is(.sc-restricted,.sc-linked) {
+    display:block; position:absolute; top:2px; right:3px; width:15px; height:15px;
+    padding:1px; border-radius:4px; background:var(--sv-panel)
   }
 }
-.social-accounts .sc-public {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  gap: 8px;
-  color: inherit;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media(max-width:480px){
+  .social-accounts .sc-profile {padding:12px 10px}
+  .social-accounts .sc-person {gap:8px}
+  .social-accounts .sc-person small {font-size:12px}
+  .social-accounts .sc-person .sc-avatar {width:32px;height:32px}
 }
-.social-accounts .sc-public:focus-visible {
-  outline: 2px solid #976d28;
-  outline-offset: 3px;
+@media(max-width:365px){
+  .social-accounts .sc-person .sc-avatar {display:none}
 }

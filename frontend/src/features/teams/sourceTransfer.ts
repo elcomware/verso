@@ -1,20 +1,27 @@
-import { downloadCache } from '../../pro/downloadCache'
-import type { Project } from '../../model'
-import { localNamespace, studioFetch } from '../../platform'
+import { downloadCache } from '../media/downloadCache'
+import type { Project } from '../projects/model'
+import { localNamespace, studioFetch } from '../../adapters/platform'
 import { clipKey, saveClip, localVideo } from '../video/motion'
 import { loadTrack, requireApproval, restoreTrack } from '../video/motionAudio'
-import { readMix, type StoredMix } from '../video/audioMix'
+import { maxAudioBytes, maxAudioSeconds, readMix, type Slot, type StoredMix } from '../video/audioMix'
 
-const chunk = 256 * 1024
-type Meta = { size: number; hash: string; mime: string } & StoredMix
-export type AudioKind = 'audio' | 'voice'
-const trackSlot = (kind: AudioKind) => (kind === 'voice' ? 'voice' : 'soundtrack')
+export const chunk = 256 * 1024
+export type Meta = { size: number; hash: string; mime: string; name?: string } & StoredMix
+export type AudioKind = Slot
+// Preserve the original two wire keys for older account clients.
+export const sourceSlot = (kind: Slot) => kind.replace(/^soundtrack/, 'audio')
+export const sourcePath = (project:string, slot:string) => '/api/project-sources/' + project + '/' + slot + '/'
+export function sourceName(file:File) {
+  const name = file.name.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f-\x9f]/g,'').trim()
+  if(!name||name==='.'||name==='..')return 'Verso audio'
+  return Array.from(name).slice(0,255).join('')
+}
 
 // Review a specific immutable File before a network request. Permission to
 // use a recording in an export is distinct from consent to send its original.
 export async function reviewRecording(p: Project, kind: AudioKind) {
   const scope = localNamespace()
-  const slot = trackSlot(kind)
+  const slot = kind
   const track = await loadTrack(p.id, slot)
   const fr = p.locale === 'fr'
   if (!track)
@@ -25,17 +32,18 @@ export async function reviewRecording(p: Project, kind: AudioKind) {
   return { scope, project: p.id, kind, file: track.file, mix: readMix(track, track.buffer.duration) }
 }
 export type AudioTransfer = Awaited<ReturnType<typeof reviewRecording>>
-function sameMetadata(a: Meta, b: Meta) {
+export function sameMetadata(a: Meta, b: Meta) {
   return (
     a.hash === b.hash &&
     a.size === b.size &&
     a.mime === b.mime &&
-    JSON.stringify(readMix(a, 600)) === JSON.stringify(readMix(b, 600))
+    a.name === b.name &&
+    JSON.stringify(readMix(a, maxAudioSeconds)) === JSON.stringify(readMix(b, maxAudioSeconds))
   )
 }
-type Piece = Meta & { next: number; data?: string }
-type Progress = (value: string) => void
-async function checksum(file: Blob) {
+export type Piece = Meta & { next: number; data?: string }
+export type Progress = (value: string) => void
+export async function checksum(file: Blob) {
   const parts = []
   for (let pos = 0; pos < file.size; pos += chunk) {
     const data = await file.slice(pos, pos + chunk).arrayBuffer()
@@ -49,10 +57,10 @@ export class SourceFailure extends Error {
     super(status === 413 ? 'Account storage is full.' : 'Sync access ended.')
   }
 }
-async function transfer(
+export async function transfer(
   path: string,
   index: number,
-  body?: Meta & { data: string; shareAudio?: boolean },
+  body?: Meta & { data: string; shareAudio?: boolean; replacePending?:string },
 ): Promise<Piece | undefined> {
   const result = await studioFetch(
     path + index,
@@ -70,27 +78,32 @@ async function transfer(
     )
   return result.json()
 }
-async function send(path: string, file: File, mix: StoredMix, remote: Piece | undefined, progress: Progress) {
+export async function send(path: string, file: File, mix: StoredMix, remote: Piece | undefined, progress: Progress,
+  staged?:Meta, check=()=>{}) {
   const size = file.size
-  if (!size || size > 200000000) throw Error('Check the size of the source file.')
-  const hash = await checksum(file)
-  const mime = file.type.split(';')[0].toLowerCase()
-  const meta = { size, mime, hash, ...mix }
-  if (remote && !sameMetadata(remote, meta))
-    throw Error('The account has a different original or mix. Both copies were kept.')
+  if (!size || size > (file.type.startsWith('audio/') ? maxAudioBytes : 200000000)) throw Error('Check the size of the source file.')
+  const meta = staged ?? {
+    size, mime:file.type.split(';')[0].toLowerCase(), hash:await checksum(file), ...mix,
+    ...(mix.approved && (!remote || remote.name) ? {name:sourceName(file)} : {}),
+  }
+  const replace = remote && !sameMetadata(remote,meta)
+  if (replace && !staged) throw Error('The account has a different original or mix. Both copies were kept.')
   const count = Math.ceil(size / chunk)
-  for (let i = remote?.next ?? 0; i < count; i++) {
+  for (let i = replace ? 0 : remote?.next ?? 0; i < count; i++) {
+    check()
     const data = new Uint8Array(await file.slice(i * chunk, (i + 1) * chunk).arrayBuffer())
     let text = ''
     for (let n = 0; n < data.length; n += 8192) text += String.fromCharCode(...data.subarray(n, n + 8192))
-    const saved = await transfer(path, i, { ...meta, shareAudio: mix.approved, data: btoa(text) })
+    check()
+    const saved = await transfer(path, i, { ...meta, shareAudio: mix.approved, data: btoa(text),
+      ...(i===0 && replace ? {replacePending:remote!.hash} : {}) })
     if (!saved || !sameMetadata(saved, meta) || saved.next <= i)
       throw Error('Upload interrupted. Retry to resume.')
     i = saved.next - 1
     progress(Math.round((saved.next / count) * 100) + '%')
   }
 }
-async function receive(path: string, info: Piece | undefined, progress: Progress) {
+export async function receive(path: string, info: Piece | undefined, progress: Progress, check=()=>{}) {
   if (!info || info.next !== Math.ceil(info.size / chunk))
     throw Error('No complete original yet. Finish the upload on the source device.')
   const parts: Blob[] = []
@@ -98,9 +111,11 @@ async function receive(path: string, info: Piece | undefined, progress: Progress
     info.next > 1 ? await downloadCache(JSON.stringify([path, info.hash, info.size, info.mime])) : undefined
   try {
     for (let i = 0; i < info.next; i++) {
+      check()
       const size = Math.min(chunk, info.size - i * chunk)
       let part = i + 1 < info.next ? await cache?.read(i) : undefined
       if (part?.size !== size) {
+        check()
         const piece = await transfer(path, i)
         if (!piece?.data || !sameMetadata(piece, info)) throw Error('Source changed. Retry the download.')
         const bytes = Uint8Array.from(atob(piece.data), (v) => v.charCodeAt(0))
@@ -112,7 +127,7 @@ async function receive(path: string, info: Piece | undefined, progress: Progress
       parts.push(part)
       progress(Math.round(((i + 1) / info.next) * 100) + '%')
     }
-    const file = new File(parts, 'Studio.' + info.mime.split('/')[1], { type: info.mime })
+    const file = new File(parts, info.name || 'Verso.' + info.mime.split('/')[1], { type: info.mime })
     const valid = file.size === info.size && (await checksum(file)) === info.hash
     await cache?.clear()
     if (!valid) throw Error('Incomplete download. The local copy has not changed.')
@@ -154,8 +169,8 @@ export async function transferSources(
   let changed = 0
   for (const [i, asset] of assets.entries()) {
     checkScope()
-    const slot = kind === 'video' ? 'video-' + asset : kind
-    const path = '/api/project-sources/' + p.id + '/' + slot + '/'
+    const slot = kind === 'video' ? 'video-' + asset : sourceSlot(kind)
+    const path = sourcePath(p.id, slot)
     const update = (amount: string) => progress(i + 1 + ' / ' + assets.length + ' · ' + amount)
     update('0%')
     const key = clipKey(p.id, asset)
@@ -164,17 +179,17 @@ export async function transferSources(
         ? await saveClip(key)
         : upload
           ? confirmed!.file
-          : (await loadTrack(p.id, trackSlot(kind)))?.file
+          : (await loadTrack(p.id, kind))?.file
     if (file && !upload) continue
     if (upload && !file) throw Error('Original missing here. Restore or relink it first.')
     checkScope()
     const info = await transfer(path, -1)
     if (file)
-      await send(path, file, kind === 'video' ? { gain: 0, muted: false } : confirmed!.mix, info, update)
+      await send(path, file, kind === 'video' ? { gain: 0, muted: false } : confirmed!.mix, info, update, undefined, checkScope)
     else {
-      const received = await receive(path, info, update)
+      const received = await receive(path, info, update, checkScope)
       checkScope()
-      if (kind !== 'video') await restoreTrack(p.id, received, readMix(info!, 600), trackSlot(kind))
+      if (kind !== 'video') await restoreTrack(p.id, received, readMix(info!, maxAudioSeconds), kind)
       else {
         const v = await localVideo(received)
         URL.revokeObjectURL(v.src)

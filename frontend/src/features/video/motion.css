@@ -15,20 +15,9 @@
   background: var(--ep);
 }
 .pm-root .pe-product img {
-  filter: invert(1) grayscale(1);
-}
-.pe-root.pm-root .pe-head .pe-mode {
-  background: #141518;
-}
-.pe-root.pm-root .pe-head .pe-mode button {
-  color: var(--em);
-}
-.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='false']:hover {
-  background: var(--ef);
-}
-.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='true'] {
-  color: var(--ei);
-  background: #42454c;
+  filter: none;
+  border-radius:21%;
+  outline:1px solid #9fddbf50;
 }
 .pe-root.pm-root :is(.pe-head, .pe-work, .pm-timeline) :is(button, input, select, textarea, .pm-ruler):focus-visible {
   outline: 2px solid #96c7ff;
@@ -49,9 +38,6 @@
 }
 .pe-root.pm-root .pm-options .pm-curve circle {
   fill: var(--ei);
-}
-.pe-root.pm-root .pm-sound svg:nth-child(2) path {
-  stroke: var(--pm-mint);
 }
 .pm-root .pe-work {
   flex: 1;
@@ -201,12 +187,6 @@
   background: #141518;
   display: flex;
   flex-direction: column;
-}
-.pm-root .pe-tt {
-  font: bold 18px Inter;
-  text-shadow:
-    1px 1px #fd2350,
-    -1px -1px #25f4ee;
 }
 .pm-root .pm-screen {
   flex: auto;
@@ -397,8 +377,7 @@
   align-items: stretch;
   overflow: hidden;
 }
-.pm-root.pm-root .pm-line button,
-.pm-root.pm-root .pm-sound {
+.pm-root.pm-root .pm-line button {
   justify-content: start;
   text-align: left;
   overflow: hidden;
@@ -406,7 +385,7 @@
   padding: 6px 10px;
   background: #403858;
   color: #f4f1ff;
-  border-left: 3px solid #bda9ff;
+  border-left: 0;
   font-size: 12px;
   font-weight: 700;
 }
@@ -418,14 +397,6 @@
 }
 .pm-root.pm-root .pm-line .pm-clip[aria-pressed='true'] {
   border-color: var(--pm-accent);
-}
-.pm-root.pm-root .pm-sound {
-  border: 0;
-}
-.pm-root .pm-sound svg:nth-child(2) {
-  flex: 1;
-  width: 100%;
-  height: 90%;
 }
 .pm-root .pm-head {
   position: absolute;
@@ -541,15 +512,6 @@
   }
 }
 
-.pm-root.pm-root button.pm-sound {
-  background: #1e4c44;
-  justify-content: start;
-  position: relative;
-  color: #ccfbef;
-}
-.pm-root.pm-root button.pm-sound:hover {
-  background: #25594e;
-}
 .pm-root.pm-root .pe-head .win-controls {
   color: var(--ei);
 }
@@ -719,9 +681,6 @@
     min-width: 0;
     flex: 1;
   }
-  .pm-root.pm-root .pm-rail {
-    height: 54px;
-  }
   .pm-root .pm-timeline {
     height: clamp(158px, 27dvh, 228px);
   }
@@ -752,7 +711,7 @@
   .pm-root .pm-controls .pe-row {
     gap: 1px;
   }
-  .pm-root .pm-controls .pe-row button[title='Add clip'] {
+  .pm-root .pm-controls .pe-row button.pm-new-scene {
     order: -1;
   }
 }

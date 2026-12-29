@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, ExternalLink, FileUp, Plus } from 'lucide-react'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { desktop, localNamespace, native } from '../../platform'
-import { id } from '../../model'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { desktop, openDesktopURL, localNamespace, native } from '../../adapters/platform'
+import { id } from '../projects/model'
 import type { Creation, Kind } from './generation'
 import { output, verifyImport, webId, type Provider } from './providerChoices'
 import { shapes } from './localMaterials'
@@ -10,13 +10,13 @@ import { shapes } from './localMaterials'
 function Site({ url, children, fr }: {url: string; children: ReactNode; fr: boolean}) {
   const fallback = () => window.prompt(fr ? 'Copiez cette adresse dans votre navigateur' : 'Copy this address into your browser', url)
   // The mobile bridge only supports the registered Google sign-in route.
-  // Keep users in control of their external browser instead of replacing Studio.
+  // Keep users in control of their external browser instead of replacing Verso.
   if (native && !desktop) return <button onClick={fallback}>{children}<ExternalLink/></button>
   return <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
     onClick={event => {
       if (!desktop) return
       event.preventDefault()
-      void import('@wailsio/runtime').then(({Browser}) => Browser.OpenURL(url)).catch(fallback)
+      void openDesktopURL(url).catch(fallback)
     }}>
     {children}<ExternalLink/>
   </a>
@@ -107,8 +107,8 @@ export function ProviderBrief({fr, kind, provider, busy, text, edit, source, sav
         <strong>{provider.allowance}</strong>
         <StudioHelp fr={fr} title={t('Using your own account', 'Utiliser votre compte')} tone="amber"
           footer={t('Check the price before generating.', 'Vérifiez le prix avant la génération.')}>
-          {t('Copy the text, open the provider website and sign in there. Use your own free credits or subscription. Download the result and import it below. Studio does not see your balance or make purchases.',
-            'Copiez le texte, accédez au site du fournisseur et connectez-vous. Utilisez vos crédits gratuits ou votre abonnement. Téléchargez le résultat et importez-le ici. Studio ne voit pas votre solde et ne fait aucun achat.')}
+          {t('Copy the text, open the provider website and sign in there. Use your own free credits or subscription. Download the result and import it below. Verso does not see your balance or make purchases.',
+            'Copiez le texte, accédez au site du fournisseur et connectez-vous. Utilisez vos crédits gratuits ou votre abonnement. Téléchargez le résultat et importez-le ici. Verso ne voit pas votre solde et ne fait aucun achat.')}
         </StudioHelp>
         <Site url={provider.pricing} fr={fr}>{t('Plans', 'Offres')}</Site>
       </div>
@@ -156,7 +156,7 @@ export function ProviderBrief({fr, kind, provider, busy, text, edit, source, sav
           kind === 'video' ? <video src={preview} controls playsInline/> : <audio src={preview} controls/>}
       </div>
       <label>{t('Model or credit to include', 'Modèle ou crédit à inclure')}
-        <input type="text" value={credit} maxLength={180} placeholder={t('Optional', 'Facultatif')}
+        <input data-access="action.ai.model_or_credit_to_include" type="text" value={credit} maxLength={180} placeholder={t('Optional', 'Facultatif')}
           disabled={!!busy} onChange={e => assign(e.target.value)}/>
       </label>
       <label className="gen-check">

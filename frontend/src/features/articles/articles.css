@@ -1,5 +1,4 @@
-.ss .ag-head button.ar-launch,
-.studio-articles.ss :is(.ar-top, .ar-message, .ar-tools, aside) button {
+.studio-articles.ss :is(.ar-top, .ar-message, aside) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -14,30 +13,6 @@
   min-height: 38px;
   color: #26312f;
   cursor: pointer;
-}
-.ss .ag-head button.ar-launch {
-  min-height: 40px;
-  font-size: 14px;
-}
-.ss .ar-launch b {
-  border-radius: 25px;
-  padding: 2px 6px;
-  background: #c53718;
-  color: white;
-  font-size: 12px;
-}
-@container ag (max-width:680px) {
-  .ag-head .ar-launch {
-    grid-column: 1/-1;
-  }
-  .ag-head:has(.ag-sample) .ar-launch {
-    grid-column: 1;
-  }
-  .ss .ag-head button.ar-launch {
-    min-width: 0;
-    font-size: 13px;
-    padding-inline: 6px;
-  }
 }
 dialog.ss.studio-articles {
   position: fixed;
@@ -91,10 +66,7 @@ dialog.studio-articles::backdrop {
   opacity: 0.49;
   cursor: default;
 }
-.studio-articles :is(.ar-top, .ar-tools, aside, .ar-message) button svg,
-.ar-row svg,
-.ar-top svg,
-.studio-articles aside h3 svg {
+.studio-articles :is(.ar-top, aside, .ar-message) button svg, .ar-row svg, .ar-top svg, .studio-articles aside h3 svg {
   width: auto;
   height: auto;
   flex: none;
@@ -107,8 +79,6 @@ dialog.studio-articles::backdrop {
 .ar-top,
 .ar-message,
 .ar-intro,
-.ar-tools,
-.ar-tools > div,
 .ar-dates,
 .ar-copy {
   display: flex;
@@ -214,32 +184,10 @@ dialog.studio-articles::backdrop {
 .ar-story {
   min-height: 100%;
 }
-.ar-tools {
-  justify-content: space-between;
-  margin-bottom: 23px;
-}
-.ar-tools > span,
 .ar-dates small,
 .ar-row small {
   font-size: 12px;
   color: #606b66;
-}
-.ar-tools > div {
-  background: #f1f4f1;
-  border-radius: 9px;
-  padding: 4px;
-  gap: 3px;
-}
-.studio-articles.ss .ar-tools button {
-  background: transparent;
-  min-height: 32px;
-  padding: 6px 12px;
-  border: 0;
-}
-.studio-articles.ss .ar-tools button[aria-pressed='true'] {
-  background: white;
-  color: #135c49;
-  box-shadow: 0 1px 4px #101e1820;
 }
 .studio-articles.ss .ar-story h1 {
   font:
@@ -472,21 +420,12 @@ dialog.studio-articles::backdrop {
   .ar-story {
     padding: 12px;
   }
-  .ar-tools {
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-bottom: 13px;
-  }
-  .studio-articles.ss .ar-tools button,
   .studio-articles.ss .ar-top button {
     padding: 7px 8px;
     gap: 5px;
   }
   .ar-message span {
     flex: 1 0 100%;
-  }
-  .ar-tools > span {
-    font-size: 11px;
   }
 }
 

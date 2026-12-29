@@ -1,0 +1,1695 @@
+[
+ {
+  "id": "violet-page-1",
+  "style": 12,
+  "light": true,
+  "accent": "gold",
+  "picture": "",
+  "zoom": 100,
+  "shade": 65,
+  "x": 8,
+  "y": 31,
+  "size": 98,
+  "align": "center",
+  "logo": "none",
+  "duration": 5,
+  "en": {
+   "label": "@youraccount",
+   "title": "Lorem Ipsum\nis simply\ndummy text",
+   "body": "Lorem ipsum dolor sit amet, consectetur\nadipiscing elit, sed do eiusmod tempor incididunt.",
+   "footer": "",
+   "caption": "Lorem Ipsum is simply dummy text\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+   "alt": "Violet title on a fine square grid. A right arrow points to three numbered cards."
+  },
+  "fr": {
+   "label": "@youraccount",
+   "title": "Lorem Ipsum\nn’est que du\nfaux texte",
+   "body": "Lorem ipsum dolor sit amet, consectetur\nadipiscing elit, sed do eiusmod tempor incididunt.",
+   "footer": "",
+   "caption": "Lorem Ipsum n’est que du faux texte\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+   "alt": "Titre violet sur quadrillage fin. Une flèche invite à découvrir trois fiches numérotées."
+  },
+  "fill": "#ffffff",
+  "layers": [
+   {
+    "id": "grid",
+    "kind": "box",
+    "name": "Grid paper",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "decoration": "grid",
+    "ink": "#100236"
+   },
+   {
+    "id": "footer",
+    "kind": "box",
+    "name": "Curved footer",
+    "x": 0,
+    "y": 0.7477366255,
+    "w": 1,
+    "h": 0.2522633745,
+    "decoration": "footer",
+    "ink": "#100236"
+   },
+   {
+    "id": "header",
+    "kind": "box",
+    "name": "Violet capsule",
+    "x": 0.1172839506,
+    "y": 0.0722222222,
+    "w": 0.7654320988,
+    "h": 0.0666666667,
+    "folderId": "slide-1-group-header",
+    "folderName": "Account bar",
+    "decoration": "capsule",
+    "ink": "#100236",
+    "elementPaper": "#260b70",
+    "cornerRadius": 50
+   },
+   {
+    "id": "label",
+    "kind": "text",
+    "name": "Account handle",
+    "ink": "#ffffff",
+    "size": 25.111,
+    "face": "Montserrat",
+    "tracking": -0.065,
+    "bold": false,
+    "leading": 1.06,
+    "align": "left",
+    "x": 0.1590535,
+    "y": 0.09655993,
+    "w": 0.51028807,
+    "field": "label",
+    "folderId": "slide-1-group-header",
+    "folderName": "Account bar"
+   },
+   {
+    "id": "position-1",
+    "kind": "ellipse",
+    "name": "Position 1",
+    "x": 0.729423865,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-1-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-2",
+    "kind": "ellipse",
+    "name": "Position 2",
+    "x": 0.7623456750000001,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-1-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-3",
+    "kind": "ellipse",
+    "name": "Position 3",
+    "x": 0.795267485,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-1-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-4",
+    "kind": "ellipse",
+    "name": "Position 4",
+    "x": 0.828189295,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-1-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "title",
+    "kind": "text",
+    "name": "Cover headline",
+    "ink": "#100236",
+    "size": 104.72,
+    "face": "Montserrat",
+    "tracking": -1.117,
+    "bold": true,
+    "leading": 1.2106357694592986,
+    "align": "center",
+    "x": 0.07407407,
+    "y": 0.27238619,
+    "w": 0.85185185,
+    "field": "title",
+    "folderId": "slide-1-group-content",
+    "folderName": "Cover"
+   },
+   {
+    "id": "body",
+    "kind": "text",
+    "name": "Opening copy",
+    "ink": "#171720",
+    "size": 28.383,
+    "face": "Montserrat",
+    "tracking": 0.14,
+    "bold": false,
+    "leading": 1.7694472826065701,
+    "align": "center",
+    "x": 0.09053498,
+    "y": 0.62913773,
+    "w": 0.81893004,
+    "field": "body",
+    "folderId": "slide-1-group-content",
+    "folderName": "Cover"
+   },
+   {
+    "id": "button",
+    "kind": "ellipse",
+    "name": "Button disc",
+    "x": 0.449588475,
+    "y": 0.830864195,
+    "w": 0.10082305,
+    "h": 0.10082305,
+    "ink": "#4e36db",
+    "folderId": "slide-1-group-nav",
+    "folderName": "Navigation"
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-1",
+    "name": "Upper arm",
+    "x": 0.48956764999999997,
+    "y": 0.8668724299999999,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 44.686911424979456,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-1-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-2",
+    "name": "Lower arm",
+    "x": 0.48956764999999997,
+    "y": 0.88559671,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 135.31308857502074,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-1-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-0",
+    "kind": "ellipse",
+    "name": "Upper cap",
+    "x": 0.48837449,
+    "y": 0.8575102899999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-1-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-1",
+    "kind": "ellipse",
+    "name": "Join",
+    "x": 0.50730453,
+    "y": 0.8762345699999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-1-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-2",
+    "kind": "ellipse",
+    "name": "Lower cap",
+    "x": 0.48837449,
+    "y": 0.89495885,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-1-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-1-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "violet-page-2",
+  "style": 12,
+  "light": true,
+  "accent": "gold",
+  "picture": "",
+  "zoom": 100,
+  "shade": 65,
+  "x": 8,
+  "y": 31,
+  "size": 98,
+  "align": "center",
+  "logo": "none",
+  "duration": 5,
+  "en": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Step 1 of 3 on a dark violet card. The number sits in the upper notch."
+  },
+  "fr": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Étape 1 sur 3. Une encoche accueille le numéro en haut de la fiche violette."
+  },
+  "fill": "#ffffff",
+  "layers": [
+   {
+    "id": "grid",
+    "kind": "box",
+    "name": "Grid paper",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "decoration": "grid",
+    "ink": "#100236"
+   },
+   {
+    "id": "footer",
+    "kind": "box",
+    "name": "Curved footer",
+    "x": 0,
+    "y": 0.7477366255,
+    "w": 1,
+    "h": 0.2522633745,
+    "decoration": "footer",
+    "ink": "#100236"
+   },
+   {
+    "id": "header",
+    "kind": "box",
+    "name": "Violet capsule",
+    "x": 0.1172839506,
+    "y": 0.0722222222,
+    "w": 0.7654320988,
+    "h": 0.0666666667,
+    "folderId": "slide-2-group-header",
+    "folderName": "Account bar",
+    "decoration": "capsule",
+    "ink": "#100236",
+    "elementPaper": "#260b70",
+    "cornerRadius": 50
+   },
+   {
+    "id": "label",
+    "kind": "text",
+    "name": "Account handle",
+    "ink": "#ffffff",
+    "size": 25.111,
+    "face": "Montserrat",
+    "tracking": -0.065,
+    "bold": false,
+    "leading": 1.06,
+    "align": "left",
+    "x": 0.1590535,
+    "y": 0.09655993,
+    "w": 0.51028807,
+    "field": "label",
+    "folderId": "slide-2-group-header",
+    "folderName": "Account bar"
+   },
+   {
+    "id": "position-1",
+    "kind": "ellipse",
+    "name": "Position 1",
+    "x": 0.729423865,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-2-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-2",
+    "kind": "ellipse",
+    "name": "Position 2",
+    "x": 0.7623456750000001,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-2-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-3",
+    "kind": "ellipse",
+    "name": "Position 3",
+    "x": 0.795267485,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-2-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-4",
+    "kind": "ellipse",
+    "name": "Position 4",
+    "x": 0.828189295,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-2-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "panel",
+    "kind": "box",
+    "name": "Notched panel",
+    "x": 0.1222222222,
+    "y": 0.2563786008,
+    "w": 0.7555555556,
+    "h": 0.5111111111,
+    "folderId": "slide-2-group-content",
+    "folderName": "Step 01",
+    "decoration": "panel",
+    "ink": "#100236",
+    "elementPaper": "#260b70"
+   },
+   {
+    "id": "badge",
+    "kind": "box",
+    "name": "Number plate",
+    "x": 0.4179012346,
+    "y": 0.2014403292,
+    "w": 0.1641975309,
+    "h": 0.1012345679,
+    "folderId": "slide-2-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-2-group-content",
+      "name": "Step 01"
+     }
+    ],
+    "cornerRadius": 14,
+    "ink": "#5945dc"
+   },
+   {
+    "id": "digit",
+    "kind": "text",
+    "name": "Step number",
+    "ink": "#ffffff",
+    "size": 85.8,
+    "face": "Montserrat",
+    "tracking": -2.6,
+    "bold": true,
+    "leading": 1.06,
+    "align": "center",
+    "x": 0.42592593,
+    "y": 0.21879983,
+    "w": 0.14814815,
+    "en": "01",
+    "fr": "01",
+    "folderId": "slide-2-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-2-group-content",
+      "name": "Step 01"
+     }
+    ]
+   },
+   {
+    "id": "title",
+    "kind": "text",
+    "name": "Card headline",
+    "ink": "#ffffff",
+    "size": 71.717,
+    "face": "Montserrat",
+    "tracking": -0.275,
+    "bold": true,
+    "leading": 1.1774676080210333,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.37835005,
+    "w": 0.67489712,
+    "field": "title",
+    "folderId": "slide-2-group-content",
+    "folderName": "Step 01"
+   },
+   {
+    "id": "body",
+    "kind": "text",
+    "name": "Card copy",
+    "ink": "#ffffff",
+    "size": 24.356,
+    "face": "Montserrat",
+    "tracking": -0.062,
+    "bold": false,
+    "leading": 1.7335450083027681,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.55266525,
+    "w": 0.67489712,
+    "field": "body",
+    "folderId": "slide-2-group-content",
+    "folderName": "Step 01"
+   },
+   {
+    "id": "button",
+    "kind": "ellipse",
+    "name": "Button disc",
+    "x": 0.449588475,
+    "y": 0.830864195,
+    "w": 0.10082305,
+    "h": 0.10082305,
+    "ink": "#4e36db",
+    "folderId": "slide-2-group-nav",
+    "folderName": "Navigation"
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-1",
+    "name": "Upper arm",
+    "x": 0.48956764999999997,
+    "y": 0.8668724299999999,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 44.686911424979456,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-2-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-2",
+    "name": "Lower arm",
+    "x": 0.48956764999999997,
+    "y": 0.88559671,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 135.31308857502074,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-2-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-0",
+    "kind": "ellipse",
+    "name": "Upper cap",
+    "x": 0.48837449,
+    "y": 0.8575102899999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-2-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-1",
+    "kind": "ellipse",
+    "name": "Join",
+    "x": 0.50730453,
+    "y": 0.8762345699999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-2-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-2",
+    "kind": "ellipse",
+    "name": "Lower cap",
+    "x": 0.48837449,
+    "y": 0.89495885,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-2-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-2-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "violet-page-3",
+  "style": 12,
+  "light": true,
+  "accent": "gold",
+  "picture": "",
+  "zoom": 100,
+  "shade": 65,
+  "x": 8,
+  "y": 31,
+  "size": 98,
+  "align": "center",
+  "logo": "none",
+  "duration": 5,
+  "en": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Step 2 of 3 on a dark violet card. The number sits in the upper notch."
+  },
+  "fr": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Étape 2 sur 3. Une encoche accueille le numéro en haut de la fiche violette."
+  },
+  "fill": "#ffffff",
+  "layers": [
+   {
+    "id": "grid",
+    "kind": "box",
+    "name": "Grid paper",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "decoration": "grid",
+    "ink": "#100236"
+   },
+   {
+    "id": "footer",
+    "kind": "box",
+    "name": "Curved footer",
+    "x": 0,
+    "y": 0.7477366255,
+    "w": 1,
+    "h": 0.2522633745,
+    "decoration": "footer",
+    "ink": "#100236"
+   },
+   {
+    "id": "header",
+    "kind": "box",
+    "name": "Violet capsule",
+    "x": 0.1172839506,
+    "y": 0.0722222222,
+    "w": 0.7654320988,
+    "h": 0.0666666667,
+    "folderId": "slide-3-group-header",
+    "folderName": "Account bar",
+    "decoration": "capsule",
+    "ink": "#100236",
+    "elementPaper": "#260b70",
+    "cornerRadius": 50
+   },
+   {
+    "id": "label",
+    "kind": "text",
+    "name": "Account handle",
+    "ink": "#ffffff",
+    "size": 25.111,
+    "face": "Montserrat",
+    "tracking": -0.065,
+    "bold": false,
+    "leading": 1.06,
+    "align": "left",
+    "x": 0.1590535,
+    "y": 0.09655993,
+    "w": 0.51028807,
+    "field": "label",
+    "folderId": "slide-3-group-header",
+    "folderName": "Account bar"
+   },
+   {
+    "id": "position-1",
+    "kind": "ellipse",
+    "name": "Position 1",
+    "x": 0.729423865,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-3-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-2",
+    "kind": "ellipse",
+    "name": "Position 2",
+    "x": 0.7623456750000001,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-3-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-3",
+    "kind": "ellipse",
+    "name": "Position 3",
+    "x": 0.795267485,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-3-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-4",
+    "kind": "ellipse",
+    "name": "Position 4",
+    "x": 0.828189295,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-3-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "panel",
+    "kind": "box",
+    "name": "Notched panel",
+    "x": 0.1222222222,
+    "y": 0.2563786008,
+    "w": 0.7555555556,
+    "h": 0.5111111111,
+    "folderId": "slide-3-group-content",
+    "folderName": "Step 02",
+    "decoration": "panel",
+    "ink": "#100236",
+    "elementPaper": "#260b70"
+   },
+   {
+    "id": "badge",
+    "kind": "box",
+    "name": "Number plate",
+    "x": 0.4179012346,
+    "y": 0.2014403292,
+    "w": 0.1641975309,
+    "h": 0.1012345679,
+    "folderId": "slide-3-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-3-group-content",
+      "name": "Step 02"
+     }
+    ],
+    "cornerRadius": 14,
+    "ink": "#5945dc"
+   },
+   {
+    "id": "digit",
+    "kind": "text",
+    "name": "Step number",
+    "ink": "#ffffff",
+    "size": 85.8,
+    "face": "Montserrat",
+    "tracking": -2.6,
+    "bold": true,
+    "leading": 1.06,
+    "align": "center",
+    "x": 0.42592593,
+    "y": 0.21879983,
+    "w": 0.14814815,
+    "en": "02",
+    "fr": "02",
+    "folderId": "slide-3-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-3-group-content",
+      "name": "Step 02"
+     }
+    ]
+   },
+   {
+    "id": "title",
+    "kind": "text",
+    "name": "Card headline",
+    "ink": "#ffffff",
+    "size": 71.717,
+    "face": "Montserrat",
+    "tracking": -0.275,
+    "bold": true,
+    "leading": 1.1774676080210333,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.37835005,
+    "w": 0.67489712,
+    "field": "title",
+    "folderId": "slide-3-group-content",
+    "folderName": "Step 02"
+   },
+   {
+    "id": "body",
+    "kind": "text",
+    "name": "Card copy",
+    "ink": "#ffffff",
+    "size": 24.356,
+    "face": "Montserrat",
+    "tracking": -0.062,
+    "bold": false,
+    "leading": 1.7335450083027681,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.55266525,
+    "w": 0.67489712,
+    "field": "body",
+    "folderId": "slide-3-group-content",
+    "folderName": "Step 02"
+   },
+   {
+    "id": "button",
+    "kind": "ellipse",
+    "name": "Button disc",
+    "x": 0.449588475,
+    "y": 0.830864195,
+    "w": 0.10082305,
+    "h": 0.10082305,
+    "ink": "#4e36db",
+    "folderId": "slide-3-group-nav",
+    "folderName": "Navigation"
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-1",
+    "name": "Upper arm",
+    "x": 0.48956764999999997,
+    "y": 0.8668724299999999,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 44.686911424979456,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-3-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-2",
+    "name": "Lower arm",
+    "x": 0.48956764999999997,
+    "y": 0.88559671,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 135.31308857502074,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-3-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-0",
+    "kind": "ellipse",
+    "name": "Upper cap",
+    "x": 0.48837449,
+    "y": 0.8575102899999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-3-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-1",
+    "kind": "ellipse",
+    "name": "Join",
+    "x": 0.50730453,
+    "y": 0.8762345699999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-3-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-2",
+    "kind": "ellipse",
+    "name": "Lower cap",
+    "x": 0.48837449,
+    "y": 0.89495885,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-3-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-3-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "violet-page-4",
+  "style": 12,
+  "light": true,
+  "accent": "gold",
+  "picture": "",
+  "zoom": 100,
+  "shade": 65,
+  "x": 8,
+  "y": 31,
+  "size": 98,
+  "align": "center",
+  "logo": "none",
+  "duration": 5,
+  "en": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Step 3 of 3 on a dark violet card. The number sits in the upper notch."
+  },
+  "fr": {
+   "label": "@youraccount",
+   "title": "Lorem ipsum\ndolor sit amet",
+   "body": "Lorem ipsum dolor sit amet, consectetur adipiscing\nelit, sed do eiusmod tempor incididunt ut labore et\ndolore magna aliqua. Ut enim ad minim veniam,\nquis nostrud exercitation ullamco laboris nisi ut.",
+   "footer": "",
+   "caption": "Lorem ipsum dolor sit amet\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut.",
+   "alt": "Étape 3 sur 3. Une encoche accueille le numéro en haut de la fiche violette."
+  },
+  "fill": "#ffffff",
+  "layers": [
+   {
+    "id": "grid",
+    "kind": "box",
+    "name": "Grid paper",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "decoration": "grid",
+    "ink": "#100236"
+   },
+   {
+    "id": "footer",
+    "kind": "box",
+    "name": "Curved footer",
+    "x": 0,
+    "y": 0.7477366255,
+    "w": 1,
+    "h": 0.2522633745,
+    "decoration": "footer",
+    "ink": "#100236"
+   },
+   {
+    "id": "header",
+    "kind": "box",
+    "name": "Violet capsule",
+    "x": 0.1172839506,
+    "y": 0.0722222222,
+    "w": 0.7654320988,
+    "h": 0.0666666667,
+    "folderId": "slide-4-group-header",
+    "folderName": "Account bar",
+    "decoration": "capsule",
+    "ink": "#100236",
+    "elementPaper": "#260b70",
+    "cornerRadius": 50
+   },
+   {
+    "id": "label",
+    "kind": "text",
+    "name": "Account handle",
+    "ink": "#ffffff",
+    "size": 25.111,
+    "face": "Montserrat",
+    "tracking": -0.065,
+    "bold": false,
+    "leading": 1.06,
+    "align": "left",
+    "x": 0.1590535,
+    "y": 0.09655993,
+    "w": 0.51028807,
+    "field": "label",
+    "folderId": "slide-4-group-header",
+    "folderName": "Account bar"
+   },
+   {
+    "id": "position-1",
+    "kind": "ellipse",
+    "name": "Position 1",
+    "x": 0.729423865,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-4-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-2",
+    "kind": "ellipse",
+    "name": "Position 2",
+    "x": 0.7623456750000001,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-4-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-3",
+    "kind": "ellipse",
+    "name": "Position 3",
+    "x": 0.795267485,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-4-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-4",
+    "kind": "ellipse",
+    "name": "Position 4",
+    "x": 0.828189295,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-4-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "panel",
+    "kind": "box",
+    "name": "Notched panel",
+    "x": 0.1222222222,
+    "y": 0.2563786008,
+    "w": 0.7555555556,
+    "h": 0.5111111111,
+    "folderId": "slide-4-group-content",
+    "folderName": "Step 03",
+    "decoration": "panel",
+    "ink": "#100236",
+    "elementPaper": "#260b70"
+   },
+   {
+    "id": "badge",
+    "kind": "box",
+    "name": "Number plate",
+    "x": 0.4179012346,
+    "y": 0.2014403292,
+    "w": 0.1641975309,
+    "h": 0.1012345679,
+    "folderId": "slide-4-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-4-group-content",
+      "name": "Step 03"
+     }
+    ],
+    "cornerRadius": 14,
+    "ink": "#5945dc"
+   },
+   {
+    "id": "digit",
+    "kind": "text",
+    "name": "Step number",
+    "ink": "#ffffff",
+    "size": 85.8,
+    "face": "Montserrat",
+    "tracking": -2.6,
+    "bold": true,
+    "leading": 1.06,
+    "align": "center",
+    "x": 0.42592593,
+    "y": 0.21879983,
+    "w": 0.14814815,
+    "en": "03",
+    "fr": "03",
+    "folderId": "slide-4-group-num",
+    "folderName": "Number tab",
+    "ancestors": [
+     {
+      "id": "slide-4-group-content",
+      "name": "Step 03"
+     }
+    ]
+   },
+   {
+    "id": "title",
+    "kind": "text",
+    "name": "Card headline",
+    "ink": "#ffffff",
+    "size": 71.717,
+    "face": "Montserrat",
+    "tracking": -0.275,
+    "bold": true,
+    "leading": 1.1774676080210333,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.37835005,
+    "w": 0.67489712,
+    "field": "title",
+    "folderId": "slide-4-group-content",
+    "folderName": "Step 03"
+   },
+   {
+    "id": "body",
+    "kind": "text",
+    "name": "Card copy",
+    "ink": "#ffffff",
+    "size": 24.356,
+    "face": "Montserrat",
+    "tracking": -0.062,
+    "bold": false,
+    "leading": 1.7335450083027681,
+    "align": "center",
+    "x": 0.16255144,
+    "y": 0.55266525,
+    "w": 0.67489712,
+    "field": "body",
+    "folderId": "slide-4-group-content",
+    "folderName": "Step 03"
+   },
+   {
+    "id": "button",
+    "kind": "ellipse",
+    "name": "Button disc",
+    "x": 0.449588475,
+    "y": 0.830864195,
+    "w": 0.10082305,
+    "h": 0.10082305,
+    "ink": "#4e36db",
+    "folderId": "slide-4-group-nav",
+    "folderName": "Navigation"
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-1",
+    "name": "Upper arm",
+    "x": 0.48956764999999997,
+    "y": 0.8668724299999999,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 44.686911424979456,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-4-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-2",
+    "name": "Lower arm",
+    "x": 0.48956764999999997,
+    "y": 0.88559671,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 135.31308857502074,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-4-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-0",
+    "kind": "ellipse",
+    "name": "Upper cap",
+    "x": 0.48837449,
+    "y": 0.8575102899999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-4-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-1",
+    "kind": "ellipse",
+    "name": "Join",
+    "x": 0.50730453,
+    "y": 0.8762345699999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-4-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-2",
+    "kind": "ellipse",
+    "name": "Lower cap",
+    "x": 0.48837449,
+    "y": 0.89495885,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-4-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-4-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "violet-page-5",
+  "style": 12,
+  "light": true,
+  "accent": "gold",
+  "picture": "",
+  "zoom": 100,
+  "shade": 65,
+  "x": 8,
+  "y": 31,
+  "size": 98,
+  "align": "center",
+  "logo": "none",
+  "duration": 5,
+  "en": {
+   "label": "@youraccount",
+   "title": "Thank You",
+   "body": "Lorem ipsum dolor sit amet",
+   "footer": "",
+   "caption": "Thank You\n\nLorem ipsum dolor sit amet",
+   "alt": "Thank you message below a circular portrait placeholder. A left arrow points back."
+  },
+  "fr": {
+   "label": "@youraccount",
+   "title": "Merci",
+   "body": "Lorem ipsum dolor sit amet",
+   "footer": "",
+   "caption": "Merci\n\nLorem ipsum dolor sit amet",
+   "alt": "Un remerciement sous un cercle réservé au portrait. Une flèche indique le retour."
+  },
+  "fill": "#ffffff",
+  "layers": [
+   {
+    "id": "grid",
+    "kind": "box",
+    "name": "Grid paper",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "decoration": "grid",
+    "ink": "#100236"
+   },
+   {
+    "id": "footer",
+    "kind": "box",
+    "name": "Curved footer",
+    "x": 0,
+    "y": 0.7477366255,
+    "w": 1,
+    "h": 0.2522633745,
+    "decoration": "footer",
+    "ink": "#100236"
+   },
+   {
+    "id": "header",
+    "kind": "box",
+    "name": "Violet capsule",
+    "x": 0.1172839506,
+    "y": 0.0722222222,
+    "w": 0.7654320988,
+    "h": 0.0666666667,
+    "folderId": "slide-5-group-header",
+    "folderName": "Account bar",
+    "decoration": "capsule",
+    "ink": "#100236",
+    "elementPaper": "#260b70",
+    "cornerRadius": 50
+   },
+   {
+    "id": "label",
+    "kind": "text",
+    "name": "Account handle",
+    "ink": "#ffffff",
+    "size": 25.111,
+    "face": "Montserrat",
+    "tracking": -0.065,
+    "bold": false,
+    "leading": 1.06,
+    "align": "left",
+    "x": 0.1590535,
+    "y": 0.09655993,
+    "w": 0.51028807,
+    "field": "label",
+    "folderId": "slide-5-group-header",
+    "folderName": "Account bar"
+   },
+   {
+    "id": "position-1",
+    "kind": "ellipse",
+    "name": "Position 1",
+    "x": 0.729423865,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-5-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-2",
+    "kind": "ellipse",
+    "name": "Position 2",
+    "x": 0.7623456750000001,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-5-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-3",
+    "kind": "ellipse",
+    "name": "Position 3",
+    "x": 0.795267485,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-5-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "position-4",
+    "kind": "ellipse",
+    "name": "Position 4",
+    "x": 0.828189295,
+    "y": 0.099053495,
+    "w": 0.01358025,
+    "h": 0.01358025,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-marks",
+    "folderName": "Position dots",
+    "ancestors": [
+     {
+      "id": "slide-5-group-header",
+      "name": "Account bar"
+     }
+    ]
+   },
+   {
+    "id": "portrait",
+    "kind": "image",
+    "name": "Portrait · Replace image",
+    "x": 0.35905349794238683,
+    "y": 0.24732510288065843,
+    "w": 0.28189300411522633,
+    "h": 0.28189300411522633,
+    "photo": "violet-6",
+    "photoFit": "fill",
+    "mask": "ellipse",
+    "folderId": "slide-5-group-content",
+    "folderName": "Closing"
+   },
+   {
+    "id": "title",
+    "kind": "text",
+    "name": "Closing headline",
+    "ink": "#100236",
+    "size": 94.56,
+    "face": "Montserrat",
+    "tracking": -0.494,
+    "bold": true,
+    "leading": 1.06,
+    "align": "center",
+    "x": 0.10082305,
+    "y": 0.57943994,
+    "w": 0.79835391,
+    "field": "title",
+    "folderId": "slide-5-group-content",
+    "folderName": "Closing"
+   },
+   {
+    "id": "body",
+    "kind": "text",
+    "name": "Closing copy",
+    "ink": "#171720",
+    "size": 37.422,
+    "face": "Montserrat",
+    "tracking": -0.321,
+    "bold": false,
+    "leading": 1.06,
+    "align": "center",
+    "x": 0.1090535,
+    "y": 0.68071309,
+    "w": 0.781893,
+    "field": "body",
+    "folderId": "slide-5-group-content",
+    "folderName": "Closing"
+   },
+   {
+    "id": "button",
+    "kind": "ellipse",
+    "name": "Button disc",
+    "x": 0.449588475,
+    "y": 0.830864195,
+    "w": 0.10082305,
+    "h": 0.10082305,
+    "ink": "#4e36db",
+    "folderId": "slide-5-group-nav",
+    "folderName": "Navigation"
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-1",
+    "name": "Upper arm",
+    "x": 0.48380633,
+    "y": 0.8668724299999999,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 135.31308857502054,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-5-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "kind": "line",
+    "id": "arrow-arm-2",
+    "name": "Lower arm",
+    "x": 0.48380633,
+    "y": 0.88559671,
+    "w": 0.02662602,
+    "h": 0.0100823,
+    "angle": 44.68691142497927,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-5-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-0",
+    "kind": "ellipse",
+    "name": "Upper cap",
+    "x": 0.5015432099999999,
+    "y": 0.8575102899999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-5-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-1",
+    "kind": "ellipse",
+    "name": "Join",
+    "x": 0.48261317,
+    "y": 0.8762345699999999,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-5-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   },
+   {
+    "id": "arrow-end-2",
+    "kind": "ellipse",
+    "name": "Lower cap",
+    "x": 0.5015432099999999,
+    "y": 0.89495885,
+    "w": 0.0100823,
+    "h": 0.0100823,
+    "ink": "#ffffff",
+    "folderId": "slide-5-group-arrow",
+    "folderName": "Chevron",
+    "ancestors": [
+     {
+      "id": "slide-5-group-nav",
+      "name": "Navigation"
+     }
+    ]
+   }
+  ]
+ }
+]

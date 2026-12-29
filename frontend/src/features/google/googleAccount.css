@@ -120,3 +120,46 @@
   height: 20px;
   object-fit: contain;
 }
+
+/* Sign-in and file access are distinct permissions, with separate states. */
+.ss .ws-config .ws-login {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--ws-edge)
+}
+.ws-login>span,.ga-services .ga-head>span {
+  display:inline-flex;gap:6px;align-items:center;font:550 12px/1.35 Inter,sans-serif;color:var(--sv-muted)
+}
+.ws-login>span:before {content:"";width:8px;height:8px;border-radius:50%;background:var(--sv-muted)}
+.ws-login>span[data-signed=true]:before {background:var(--sv-accent)}
+.ss .ws-config .ga-services {border:none;margin:16px 0 0;padding:0;gap:12px}
+.ga-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}
+.ga-service,.ss .ga-services :is(.google-code,.drive-sync,.drive-backups) {
+  min-width:0;display:flex;flex-direction:column;gap:10px;
+  background:var(--ws-surface);border:1px solid var(--ws-edge);border-radius:12px;
+  padding:18px var(--ws-pad);color:var(--sv-ink)
+}
+.ga-service .ga-head {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ss .ws-config .ga-services .ga-head h3 {font:700 17px/1.25 DM,sans-serif;color:var(--sv-ink);margin:0 auto 0 0}
+.ga-head>span {border:1px solid var(--ws-edge);padding:4px 8px;border-radius:7px}
+.ga-head>span[data-connected=true] {color:var(--sv-accent);background:var(--sv-soft);border-color:transparent}
+.ss .ws-config .ga-services p {font:400 13px/1.5 Inter,sans-serif;color:var(--sv-muted);margin:0}
+.ss .ws-config .ga-services p[role=alert] {color:#a12e1c}
+:root[data-theme=dark] .ss .ws-config .ga-services p[role=alert] {color:#ffab99}
+.ss .ws-config .ga-services .google-actions:empty {display:none}
+.ss .ws-config .ga-service .google-actions {margin-top:auto}
+.ss .ws-config .ga-services .google-actions button {min-height:38px;font-size:13px}
+.ss .ws-config .ga-services .google-actions .google-sign-in {
+  font-size:14px;min-height:40px;background:white;border:1px solid #747775;border-radius:20px;color:#1f1f1f;padding:8px 15px
+}
+.ss .ws-config .ga-services .google-actions .google-sign-in:hover {background:#f1f5fa}
+.ga-service form,.ga-service form label {display:grid;gap:8px}
+.ga-service form input {width:100%;min-width:0;padding:9px 10px;border:1px solid var(--sv-line);border-radius:8px;font-size:16px}
+.ss .ga-services .google-code .sb {align-self:start}
+.ss .ga-services .google-code input,.ss .ga-services .drive-backups select {color:var(--sv-ink);background:var(--sv-field);border-color:var(--sv-line)}
+.ss .ga-services .drive-backups small {color:var(--sv-muted)}
+@container settings (max-width:540px){
+  .ga-pair {gap:12px}
+  .ss .ws-config .ga-service {padding:14px}
+  .ss .ws-config .ga-services .ga-head h3 {font-size:16px}
+  .ga-service .ga-head>span {font-size:11px}
+}

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Two private clients on loopback. Only a user-initiated login contacts Google.
+set -euo pipefail
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ${2:-} != --desktop ) ]]; then
+  echo 'Usage: ./try-shared-account /private/google-web.json [--desktop]' >&2
+  exit 2
+fi
+case "$1" in
+  /*) web_file=$1 ;;
+  *) web_file="$PWD/$1" ;;
+esac
+cd "$(dirname "$0")"
+umask 077
+base=$(mktemp -d "${TMPDIR:-/tmp}/verso-demo.XXXXXXXX")
+pids=()
+finish(){
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  wait || true
+  echo "Your separate local test data remains in $base"
+}
+trap finish EXIT
+trap 'exit 0' INT TERM
+export STUDIO_ACCOUNT_URL=http://127.0.0.1:7892
+env -i PATH="$PATH" HOME="$HOME" STUDIO_FREEMIUS_SANDBOX=true ./verso-accounts -google-local-test -google-local-json "$web_file" -project-sync -data "$base/service" &
+pids+=($!)
+sleep 0.5
+kill -0 "${pids[0]}" || exit 1
+for port in 7893 7894; do
+  env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNT_URL="$STUDIO_ACCOUNT_URL" ./verso-server -data "$base/editor-$port" -port "$port" &
+  pids+=($!)
+done
+sleep 0.5
+for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
+echo
+echo 'Private test only. Google sign-in requires your consent. Paid features stay off.'
+echo 'Open http://127.0.0.1:7893 and http://127.0.0.1:7894 in your browser.'
+echo 'Use the same Google test account on each. Press Ctrl+C when finished.'
+echo "Local test data is in $base"
+echo
+if [[ ${2:-} == '--desktop' ]]; then
+  for key in ${!STUDIO_@}; do [[ "$key" == STUDIO_ACCOUNT_URL ]] || unset "$key"; done
+  STUDIO_DATA_DIR="$base/desktop" ./verso &
+  pids+=($!)
+fi
+while true; do
+  for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null || exit 0; done
+  sleep 1
+done

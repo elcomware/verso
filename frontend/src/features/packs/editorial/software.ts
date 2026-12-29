@@ -1,0 +1,118 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#0E2844","#E5F2FA","#58C4EF","#E6B95D"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["box", 0, 12, 43, 76, 41],
+      ["rule", 1, 17, 50, 65, 1],
+      ["rule", 1, 17, 62, 65, 1],
+      ["rule", 1, 17, 74, 65, 1],
+      ["box", 2, 22, 65, 8, 14],
+      ["box", 2, 34, 59, 8, 20],
+      ["box", 3, 46, 52, 8, 27],
+      ["box", 2, 58, 56, 8, 23],
+      ["box", 2, 70, 48, 8, 31],
+    ],
+  },
+  en: {
+    story: [
+      "One button, two definitions of active",
+      "A weekly report put a designer and a project lead on opposite sides of the same number.",
+      "The designer counted people who opened the editor. The project lead counted people who saved a draft. Both called their chart “active users”. When the numbers drifted apart, the team spent an afternoon checking the arithmetic.",
+      "A reader tries the product",
+      "A colleague opened the editor, looked through the templates and closed the window. The designer counted one visit. The project lead counted no saved work. The arithmetic had been sound all along.",
+      "What would a person have to do to appear on this chart?",
+      "The next report put the action in the heading. “Opened the editor” sat beside “Saved a draft”. The space between the two numbers gave the design team a more interesting question to investigate.",
+    ],
+    guide: [
+      "The weekly brief",
+      "A practical guide to product measures",
+      "Choose a measure, describe the action behind it and write a short update someone can use in a meeting. All the figures in this guide are illustrative.",
+      "Suppose a team wants to know whether its new export panel is useful. On Monday it has three numbers. Forty people opened the panel, thirty selected a format and twenty saved a file. Which number belongs at the top of the brief? Start with the decision the team needs to make.",
+      "A useful heading tells readers what was counted.",
+    ],
+    lessons: [
+      [
+        "The action",
+        "A button press can start a process that ends in cancellation. If your question is whether people leave with a file, counting button presses alone leaves an important gap.",
+        "Name the event",
+        "Write a sentence that describes one completed action. Try “A person saved a file to the device.” List what happens when someone cancels, retries or saves twice. Decide whether the chart counts people or files.",
+        "Would a second save change the number?",
+      ],
+      [
+        "The comparison",
+        "Twenty of forty people saved a file in the example. Comparing this week’s count of twenty with last week’s count of eighteen is difficult without knowing how many people opened the panel in each period.",
+        "Show the base",
+        "Suppose thirty people opened it last week and eighteen saved. Record both fractions. The count rose from eighteen to twenty while the proportion fell from sixty to fifty per cent. Label the dates and keep the definition fixed.",
+        "Which comparison answers the team’s original question?",
+      ],
+      [
+        "The next question",
+        "A gap between two steps shows where to look. It cannot tell the team why people left. Someone may have been exploring formats without intending to save.",
+        "Draft the meeting note",
+        "Start with one observation. Follow it with a question and a proposed check. For instance, invite three volunteers to export a draft and describe what they expect when the format picker opens.",
+        "Which explanation still needs evidence?",
+      ],
+    ],
+    card: [
+      "Brief review",
+      "Before circulating the next brief, ask a colleague to read the heading and explain the figures without seeing your notes.",
+      "What counts as one completed action?",
+      "Who is included in the total?",
+      "What will the team investigate?",
+      "Keep the definition beside the chart. If the event changes, mark the date so a later reader can interpret the break in the series.",
+    ],
+  },
+  fr: {
+    story: [
+      "Un bouton, deux définitions de l’activité",
+      "Dans le bilan de la semaine, deux collègues donnent un sens différent au même chiffre.",
+      "La conceptrice compte les personnes qui ouvrent l’éditeur. Le chef de projet compte celles qui enregistrent un brouillon. Leurs graphiques portent le même titre, « Utilisateurs actifs ». Quand les chiffres divergent, l’équipe consacre un après-midi à vérifier les calculs.",
+      "Un collègue fait l’essai",
+      "Il ouvre l’éditeur, parcourt les modèles et ferme la fenêtre. La conceptrice compte une visite. Le chef de projet ne compte aucun brouillon. Les calculs étaient justes depuis le début.",
+      "Que faut-il faire pour figurer dans ce graphique ?",
+      "Le bilan suivant nomme les actions dans les titres. « Ouverture de l’éditeur » côtoie « Enregistrement d’un brouillon ». L’écart entre les deux chiffres donne à l’équipe une question plus intéressante à explorer.",
+    ],
+    guide: [
+      "Le bilan du lundi",
+      "Choisir et expliquer les indicateurs d’un produit",
+      "Choisissez un indicateur, décrivez le geste associé et rédigez une note utile en réunion. Tous les chiffres du guide sont fictifs.",
+      "Une équipe veut savoir si son nouveau volet d’export est utile. Lundi, elle dispose de trois chiffres. Quarante personnes ont ouvert le volet, trente ont choisi un format et vingt ont enregistré un fichier. Quel chiffre placer en tête du bilan ? Commencez par la décision à prendre.",
+      "Un titre utile dit ce qui a été compté.",
+    ],
+    lessons: [
+      [
+        "Le geste",
+        "Un clic peut lancer une opération qui se termine par une annulation. Compter les clics suffit-il pour savoir combien de personnes repartent avec un fichier ?",
+        "Nommez l’événement",
+        "Décrivez une action terminée. Essayez « Une personne a enregistré un fichier sur son appareil. » Précisez le traitement des annulations, des nouveaux essais et des doubles enregistrements. Comptez-vous les personnes ou les fichiers ?",
+        "Un second enregistrement changerait-il le chiffre ?",
+      ],
+      [
+        "La comparaison",
+        "Dans l’exemple, vingt personnes sur quarante ont enregistré un fichier. Comparer ce résultat aux dix-huit de la semaine précédente exige de connaître aussi le nombre de personnes qui ont ouvert le volet.",
+        "Montrez le total",
+        "Supposons que la semaine dernière, dix-huit personnes sur trente aient enregistré un fichier. Notez les deux fractions. Le nombre passe de dix-huit à vingt, mais la proportion recule de 60 à 50 %. Indiquez les dates et gardez la même définition.",
+        "Quelle comparaison répond à la question initiale ?",
+      ],
+      [
+        "La question suivante",
+        "Un écart entre deux étapes indique où regarder. Il n’explique pas les départs. Une personne peut explorer les formats sans vouloir enregistrer de fichier.",
+        "Rédigez la note de réunion",
+        "Partez d’un constat. Ajoutez une question et une vérification possible. Invitez par exemple trois volontaires à exporter un brouillon en décrivant ce qu’ils attendent à l’ouverture du choix des formats.",
+        "Quelle explication demande encore des preuves ?",
+      ],
+    ],
+    card: [
+      "Relecture du bilan",
+      "Avant la diffusion, demandez à un collègue de lire le titre et d’expliquer les chiffres sans consulter vos notes.",
+      "Quel geste achevé compte pour une unité ?",
+      "Qui entre dans le total ?",
+      "Quelle piste l’équipe va-t-elle explorer ?",
+      "Gardez la définition près du graphique. Si l’événement change, datez la modification pour expliquer la rupture dans la série.",
+    ],
+  },
+} satisfies Volume

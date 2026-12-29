@@ -1,0 +1,94 @@
+package project
+
+// Stage records the portable performance, independently of any one GPU.
+// Pointers preserve a deliberately closed mouth at time zero.
+type Stage struct {
+	SpeechCurve string   `json:"speechCurve,omitempty"`
+	Setting     string   `json:"setting,omitempty"`
+	Camera      string   `json:"camera,omitempty"`
+	Move        string   `json:"move,omitempty"`
+	Palette     string   `json:"palette,omitempty"`
+	Light       string   `json:"light,omitempty"`
+	Gear        string   `json:"gear,omitempty"`
+	Speaker     string   `json:"speaker,omitempty"`
+	Pip         string   `json:"pip,omitempty"`
+	Nori        string   `json:"nori,omitempty"`
+	PipModel    string   `json:"pipModel,omitempty"`
+	NoriModel   string   `json:"noriModel,omitempty"`
+	PipMood     string   `json:"pipMood,omitempty"`
+	NoriMood    string   `json:"noriMood,omitempty"`
+	PipSkin     string   `json:"pipSkin,omitempty"`
+	NoriSkin    string   `json:"noriSkin,omitempty"`
+	PipOutfit   string   `json:"pipOutfit,omitempty"`
+	NoriOutfit  string   `json:"noriOutfit,omitempty"`
+	PipLook     Look     `json:"pipLook,omitzero"`
+	NoriLook    Look     `json:"noriLook,omitzero"`
+	Seed        *int     `json:"seed,omitempty"`
+	Wind        *float64 `json:"wind,omitempty"`
+	TalkFrom    *float64 `json:"talkFrom,omitempty"`
+	TalkUntil   *float64 `json:"talkUntil,omitempty"`
+}
+
+func (s *Stage) valid() bool {
+	if s == nil {
+		return true
+	}
+	if len(s.SpeechCurve) > 1024 || s.PipLook != (Look{}) && !s.PipLook.valid() || s.NoriLook != (Look{}) && !s.NoriLook.valid() {
+		return false
+	}
+	for _, n := range s.SpeechCurve {
+		if !(n >= '0' && n <= '9' || n >= 'a' && n <= 'f') {
+			return false
+		}
+	}
+	allowed := func(value string, options ...string) bool {
+		if value == "" {
+			return true
+		}
+		for _, v := range options {
+			if value == v {
+				return true
+			}
+		}
+		return false
+	}
+	action := func(value string) bool {
+		return allowed(value, "idle", "walk", "point", "reach", "fix", "wave", "worry", "cheer", "look", "hide")
+	}
+	character := func(model, mood, skin, outfit string) bool {
+		return allowed(model, "robot", "maya", "leo", "hidden") &&
+			allowed(mood, "auto", "happy", "calm", "concerned") &&
+			allowed(skin, "deep", "warm", "light") &&
+			allowed(outfit, "teal", "coral", "gold", "navy")
+	}
+	if s.Setting == "illustrated" {
+		visible := func(model, action string) bool {
+			return action != "hide" && (model == "maya" || model == "leo")
+		}
+		a, b := visible(s.PipModel, s.Pip), visible(s.NoriModel, s.Nori)
+		if !a && !b || s.PipModel == "robot" || s.NoriModel == "robot" ||
+			!allowed(s.Camera, "wide", "pair", "pip", "nori") ||
+			s.Camera == "pip" && !a || s.Camera == "nori" && !b {
+			return false
+		}
+	}
+	start, end := 0., 86400.
+	if s.TalkFrom != nil {
+		start = *s.TalkFrom
+	}
+	if s.TalkUntil != nil {
+		end = *s.TalkUntil
+	}
+	return start >= 0 && end <= 86400 && start <= end &&
+		(s.Seed == nil || *s.Seed >= 0 && *s.Seed <= 65535) &&
+		(s.Wind == nil || *s.Wind >= 0 && *s.Wind <= 1) &&
+		allowed(s.Setting, "workshop", "deck", "lantern", "coast", "studio", "illustrated") &&
+		character(s.PipModel, s.PipMood, s.PipSkin, s.PipOutfit) &&
+		character(s.NoriModel, s.NoriMood, s.NoriSkin, s.NoriOutfit) &&
+		allowed(s.Camera, "wide", "pair", "pip", "nori", "lantern", "gears", "aerial") &&
+		allowed(s.Move, "still", "dolly", "orbit", "track", "pull") &&
+		allowed(s.Palette, "day", "sunset", "dusk", "night") &&
+		allowed(s.Light, "off", "flicker", "ignite", "on") &&
+		allowed(s.Gear, "stuck", "turning", "fall", "lift", "fallen") &&
+		allowed(s.Speaker, "none", "pip", "nori", "both") && action(s.Pip) && action(s.Nori)
+}

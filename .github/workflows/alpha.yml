@@ -1,9 +1,9 @@
-name: Test and package Social Studio
+name: Test and package Verso
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["README.md", "docs/*.md", "docs/*.pdf", "docs/*.xlsx", "docs/backlog.json"]
+    paths-ignore: ["README.md", "docs/*.md"]
     tags: ['v*']
   workflow_dispatch:
 
@@ -29,11 +29,11 @@ jobs:
           LINUX_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[linux-alpha]') }}
         run: |
           targets='[
-            {"target":"linux","runner":"ubuntu-24.04","output":"bin/social-studio-linux-amd64.tar.gz"},
-            {"target":"windows","runner":"ubuntu-24.04","output":"bin/social-studio.exe"},
-            {"target":"macos","runner":"macos-15","output":"bin/social-studio-macos.zip"},
-            {"target":"android","runner":"ubuntu-24.04","output":"bin/social-studio.apk"},
-            {"target":"ios","runner":"macos-15","output":"bin/social-studio-ios-simulator.zip"}
+            {"target":"linux","runner":"ubuntu-24.04","output":"bin/verso-linux-amd64.tar.gz"},
+            {"target":"windows","runner":"ubuntu-24.04","output":"bin/verso.exe"},
+            {"target":"macos","runner":"macos-15","output":"bin/verso-macos.zip"},
+            {"target":"android","runner":"ubuntu-24.04","output":"bin/verso.apk"},
+            {"target":"ios","runner":"macos-15","output":"bin/verso-ios-simulator.zip"}
           ]'
           echo "targets=$(jq -c 'if env.ANDROID_ONLY == "true" then map(select(.target == "android")) elif env.LINUX_ONLY == "true" then map(select(.target == "linux")) else . end' <<< "$targets")" >> "$GITHUB_OUTPUT"
       - name: Create an unpublished test draft only for an explicit alpha checkpoint
@@ -46,7 +46,7 @@ jobs:
           id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
             -f tag_name="v1.0.0-alpha.7-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
             -f target_commitish="$GITHUB_SHA" -F draft=true -F prerelease=true \
-            -f name="Social Studio 1.0.0-alpha.7 · test build $GITHUB_RUN_NUMBER" \
+            -f name="Verso 1.0.0-alpha.7 · test build $GITHUB_RUN_NUMBER" \
             -f body="Private testing only. Unsigned or development-signed packages. Check each platform job at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. No live social delivery is verified." \
             --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
@@ -78,8 +78,10 @@ jobs:
           npm ci
           npm test
           npm run build
-      - name: Check Scrum decisions against workbook
-        run: python3 packaging/scrum.py --check
+      - name: Verify release holds and local documentation links
+        run: |
+          python3 packaging/release/launch-review.py --check
+          python3 packaging/checks/check-docs.py
       - name: Verify modules and test Go services
         run: |
           go mod verify
@@ -90,26 +92,26 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          bash packaging/build-server.sh
-          tar -C bin -czf social-studio-server-linux-amd64.tar.gz social-studio-server
+          bash packaging/build/server.sh
+          tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
       - name: Exercise phone touch, local save and PNG export with a simulated Android bridge
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[android-alpha]')
         run: |
           export STUDIO_BROWSER="$(command -v google-chrome)"
-          bash packaging/acceptance.sh android
+          bash packaging/checks/acceptance.sh android
       - name: Exercise Linux creator and publishing workflows
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[linux-alpha]')
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
           export STUDIO_BROWSER="$(command -v google-chrome)"
-          bash packaging/acceptance.sh
+          bash packaging/checks/acceptance.sh
       - name: Save server test package
         if: "!contains(github.event.head_commit.message, '[android-alpha]')"
         env:
           DRAFT_ID: ${{ needs.draft.outputs.id }}
           GH_TOKEN: ${{ github.token }}
-        run: bash packaging/upload-test-build.sh social-studio-server-linux-amd64.tar.gz
+        run: bash packaging/release/upload-test-build.sh verso-server-linux-amd64.tar.gz
 
   native:
     if: github.event_name != 'push' || (contains(github.event.head_commit.message, '[alpha]') || contains(github.event.head_commit.message, '[linux-alpha]') || contains(github.event.head_commit.message, '[android-alpha]')) || startsWith(github.ref, 'refs/tags/')
@@ -159,10 +161,10 @@ jobs:
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Package app
-        run: bash packaging/native.sh ${{ matrix.target }}
+        run: bash packaging/build/native.sh ${{ matrix.target }}
       - name: Verify Android signing, permissions, native libraries and version
         if: matrix.target == 'android'
-        run: bash packaging/verify-android.sh bin/social-studio.apk
+        run: bash packaging/mobile/verify-android.sh bin/verso.apk
       - name: Verify the Linux editor can save through Wails
         if: matrix.target == 'linux'
         run: |
@@ -174,19 +176,19 @@ jobs:
             cat > "$RUNNER_TEMP/studio-webkit" <<EOF
           abi <abi/4.0>,
           include <tunables/global>
-          profile studio-webkit "$PWD/bin/social-studio" flags=(unconfined) {
+          profile studio-webkit "$PWD/bin/verso" flags=(unconfined) {
               userns,
           }
           EOF
             sudo apparmor_parser -r "$RUNNER_TEMP/studio-webkit"
           fi
-          GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/smoke.py bin/social-studio
+          GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/checks/smoke.py bin/verso
       - name: Preserve executable mode
         if: matrix.target == 'linux'
-        run: tar -C bin -czf bin/social-studio-linux-amd64.tar.gz social-studio
+        run: tar -C bin -czf bin/verso-linux-amd64.tar.gz verso
       - name: Save native test package
         env:
           DRAFT_ID: ${{ needs.draft.outputs.id }}
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.output }}
-        run: bash packaging/upload-test-build.sh "$PACKAGE"
+        run: bash packaging/release/upload-test-build.sh "$PACKAGE"

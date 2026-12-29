@@ -1,0 +1,195 @@
+Verso    /    1.0.0-alpha.12-R7    /    Linux x86-64
+Private owner test • 28 December 2026
+
+    Open New content → Templates → Design ideas. Try "vintage education
+    carousel" or "NGO infographic", select a design and open a copy.
+    Posters → Artwork → People offers illustrated portraits. In Design,
+    use Insert → Elements → Category → People to build a new portrait.
+    Back up the R6 test folder while Verso is closed. Earlier builds may
+    not recognise new vector elements. Keep your R6 originals unchanged.
+
+    Conservez une copie de votre dossier de test R6 avant le premier
+    lancement. Extrayez toute l’archive dans un nouveau dossier et lancez
+    ./start-test depuis le dossier Verso. Consultez verso-quickstart-fr.md.
+    Dans Nouveau contenu, ouvrez les modèles par secteur. Essayez une
+    publication magazine, une illustration et un carrousel de cinq pages.
+
+1   Start on Linux
+
+    Extract the entire ZIP into a fresh directory. Open a terminal in the
+    extracted Verso directory. Use your ordinary Linux account.
+
+        sha256sum -c SHA256SUMS
+        ./start-test
+
+    If the extractor removed execute permissions, first run
+
+        chmod +x start-test verso verso-server
+
+    The desktop requires a graphical session, Bash, GNU coreutils, GTK 4 and
+    WebKitGTK 6.0. Ubuntu 24.04 package names are libgtk-4-1 and
+    libwebkitgtk-6.0-4. For silent MP4 export on desktops without a usable
+    WebCodecs encoder, Verso can use a system FFmpeg with libx264. FFmpeg is
+    optional and separate. Codec support varies with the local installation.
+    This archive is an unsigned development build. No system install is needed.
+
+2   Keep earlier work separate
+
+    Extract into a different folder from R6. Keep R6. The desktop launcher
+    reuses your existing desktop test data. Close R6 and back up your test
+    folder before trying R7. The browser and desktop have separate profiles.
+
+    An existing Sivora-alpha12-test folder is reused when no Verso test
+    folder exists. Both versions share its lock. Close the earlier app first.
+    New installations use the Verso folders below.
+
+    Start with ./start-test each time. Choose a local display name or continue
+    as a guest. Keep this test in its isolated profile
+
+        ~/Verso-alpha12-test/desktop/
+
+    The launcher separates the project files, WebKit data and settings from
+    previous installations. Running the desktop executable directly would
+    select the ordinary profile instead. Close any earlier test window first.
+    Keep your originals. To try an existing project, export an editable copy
+    from its original installation and import that copy here. Keep any linked
+    footage, font files and media accessible. Back up the test folder while
+    Verso is closed.
+
+    If GTK or WebKit is missing, use the optional local browser editor
+
+        ./start-test --web
+
+    Visit http://127.0.0.1:7813/#home in a current browser on this computer.
+    Stop the server with Ctrl+C. The browser edition uses a separate profile
+
+        ~/Verso-alpha12-test/web/
+
+    Browser storage also depends on the browser profile and the address.
+    Project changes do not automatically transfer between the two editions.
+
+3   Write, Design, Video and Publish
+
+    On Home, review scheduled releases in All dates, Agenda or Calendar.
+    Filter by channel or status. Choose Schedule post to create a reminder.
+    Select a post to preview it and use Manage to change its schedule.
+    Open My projects for saved work and folders. Use New content to start.
+
+    Try New content → Templates → Industries. Pick a collection and
+    select Magazine post, Type & illustration or Photo carousel. Switch
+    between English and French. Choose Open a copy for an available design.
+    Change the title, move an illustration behind the text, then export PNG.
+    For a photo carousel, check the steps, worked example and closing page.
+    Check the sample names, facts and caption before sharing your own work.
+    For a long book, try typing in the last paragraph and undo the edit.
+
+    Open Content wizard to try Verso Agent. Its local rules work without
+    a model, account or network connection. Try these two examples.
+
+    English   Customer support
+    Set the audience to Customers, then compare with Support staff.
+
+    Français  Passation de projet et demande de financement
+    Choose Français as the writing language. Select the subject you want
+    to develop. Add key points, choose a format and try the closing lines.
+
+    Try Why these headlines? and change the tone. Keep the words you like,
+    request another version and lock a paragraph before revising its neighbour.
+    Check suggestions before accepting them. Grammar coverage is selective.
+    Use Settings → Writing to manage each workspace's saved spellings and
+    approved points. Private sources stay in the library. The dictionaries
+    and their source notices are included in this archive.
+
+    Choose New content → Blank post. Draft a headline and a paragraph. Select
+    some words, try bold or italic, then add a page. Continuous shows
+    both pages. Source edits the underlying text of each block.
+    In Build from text, paste a list, or press Enter to add a line
+    and Shift+Enter to add a detail in a carousel.
+
+    On a large screen, drag the grip above Write to move the stages.
+    Focus the grip and press Home to dock it on the left. Short and narrow
+    windows keep the stages across the top.
+
+    Switch to Design. The outline and layers are on the left. Properties
+    are on the right. Resize the panels by dragging their dividers.
+    Turn on the rulers or grid to line up objects. On small screens use
+    the ribbon controls or Find a tool. Try Ctrl + / on the keyboard.
+    The selected stage and tools use the accent colour. Try both the
+    light and dark themes in Preferences.
+
+    Open Publish to check the caption and image description. Use the
+    export options for the current page, a full carousel, PDF or video.
+    The visual planner uses a JPEG of the current page. Test scheduling
+    with a local reminder. Expand a long caption in the LinkedIn preview.
+    The queue uses plain text. Copy formatted draft transfers styled text
+    to editors that accept it. Keep external posting disabled.
+
+4   Try a video
+
+    Choose New content → Video → Blank video. Use Samples in the ribbon
+    or the Media panel on the left. On smaller screens, use Clips → Samples.
+    Play Crossing, Orbit or Relay for a three-second preview. Choose Add clip
+    to insert the sample after the current scene. Add another clip and remove
+    any unwanted starter scene. Try Video settings → Cut to trim. Check the
+    thumbnails and timings. Try Export → MP4 motion → Save MP4 where
+    supported.
+
+    Samples are silent and bundled locally. Playback needs an H.264 decoder
+    in WebKitGTK through GStreamer or in your browser. If playback fails on
+    your desktop, try the local browser editor. Keep FFmpeg available for
+    native export on computers without an MP4 encoder in the web view.
+
+5   Try a book
+
+    Open New content → Books. Select the writing language. Pick Brand guide,
+    Icon guide, School code or Magazine. In Write, edit a chapter.
+    Press Enter to continue a paragraph in a new block, or type / to
+    insert a different element. Paste several paragraphs at once. Use
+    the page options beside each page to change its title or location.
+    Front matter uses i, ii, iii. Main text starts at 1 and contains the
+    parts and chapters. Back matter continues the Arabic numbering.
+    Use the lower Layout list to select blocks on the active page.
+    Drag the divider between the lists to change their relative heights.
+    In the inspector, adjust the paper, columns and colours.
+    Check the numbered articles and points in School code.
+    Check the two- and three-column spreads in Magazine.
+
+    In Cover, choose Back, Spine or Front and add a photo or text.
+    Try Undo and Redo in the top bar. The trash icon removes a selected
+    added element. Removing the entire cover asks for confirmation.
+    Content labels follow editorial page breaks. Long sheets can overflow
+    onto extra physical pages, so check the print preview before export.
+    Drag it into position. Double-click text to edit. Export the cover
+    PDF to check the sheet size. Check the interior in Preview. Save the
+    book, choose Export book ZIP and extract that ZIP. Open book.html in a
+    browser to use the contents and bookmarks or print the interior to PDF.
+    Open cover.html separately for the full spread. Check the actual paper
+    size and spine measurement before printing. Keep article.json for
+    editable import. Book drafts stay in Books. Try a separate shorter
+    draft under New content → Articles. In Publish, prepare the handoff.
+    Scheduled articles appear in the planner with other scheduled items.
+    A person still needs to publish in the CMS. Video makes an editable
+    adaptation of up to eight sections, leaving the document intact.
+
+6   Check the rest of the editor
+
+    Try a carousel with a photo and a list. Edit part of a headline. Switch
+    between stages and check that the selected text is still editable.
+    Save, close and reopen the same project. Compare English and French PNGs.
+    From My projects, move a saved project to Trash, then restore it. Scheduled
+    items stay in place. Use fictional details and media you may use.
+
+    See verso-quickstart.md or verso-quickstart-fr.md for more exercises.
+
+7   Private test limits
+
+    All ten editor modules are built in. Optional cloud tools require
+    configuration. A preview badge grants no paid access. No account server,
+    external service credentials, private company kit or personal data are
+    supplied. Keep live publishing, sign-in, purchases and paid providers off.
+    Retain the notices. The included sample material still requires review
+    before wider testing or redistribution. Keep this copy private.
+
+    To report an issue, include the build ID from BUILD.txt, Linux version,
+    desktop environment, language, window size, steps, expected behaviour
+    and actual result. Remove private details from screenshots and logs.

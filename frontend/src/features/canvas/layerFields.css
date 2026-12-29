@@ -1,0 +1,113 @@
+/* Bounded scrolling keeps the current selection and the section tabs in reach. */
+.pe-root.sv-workspace .pe-work .pe-inspect.vf-inspect {
+  overflow:hidden;min-height:0;container:inspector / inline-size
+}
+.pe-root .vf-inspect .ss-inspector-body {
+  flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--sv-line) transparent
+}
+.pe-root .vf-inspect .ss-inspector-body:empty {flex:0}
+.pe-root .vf-inspect .ss-settings:has(.ss-overrides) {flex:1;min-height:0}
+.pe-root .vf-inspect .ss-overrides {min-height:0;overflow:auto}
+.pe-root .vf-inspect .ss-overrides output {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pe-root .vf-inspect .ss-overrides>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(30px,33%) 29px}
+.pe-root .vf-inspect .pe-edit-foot {flex:none;margin-top:auto;border-top:1px solid var(--sv-line);padding:5px 9px;min-height:0}
+.pe-root .pe-inspect .vf-summary {display:flex;align-items:center;gap:4px;min-width:0}
+.pe-root .pe-inspect .vf-summary .pe-summary {display:flex;flex:1;justify-content:flex-start;gap:7px}
+.pe-root .pe-inspect .vf-summary .pe-summary small {
+  max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sv-muted);font:500 11px/1.35 Inter
+}
+.pe-root .pe-work .pe-inspect .vf-summary button.vf-reset {
+  min-height:0;width:auto;height:21px;padding:2px 5px;display:flex;gap:4px;align-items:center;
+  background:var(--sv-soft);color:var(--sv-accent);font:650 10px Inter;border-radius:4px
+}
+.pe-root .vf-summary .vf-reset svg {width:12px;height:12px}
+.pe-root.sv-workspace .pe-work .pe-inspect.vf-inspect .pe-section {gap:7px;padding:8px 13px 11px}
+.pe-root.sv-workspace .pe-work .vf-inspect .pe-section:has(.vf-summary:only-child) {padding-block:6px}
+.pe-root .vf-inspect :is(.pe-step,.pe-row,.pe-pair) {min-width:0}
+.pe-root .vf-inspect :is(.pe-row,.pe-pair) {gap:6px}
+.pe-root .vf-inspect .pe-pair>div:has(>small) {display:flex;flex-flow:column;align-items:stretch;gap:4px}
+.pe-root .vf-inspect .pe-row input[type=range] {flex:1;min-width:0;width:0;accent-color:var(--sv-accent)}
+.pe-root .vf-inspect :is(.pe-pair,.vf-value,.pe-row) small {font:500 11px/1.4 Inter;color:var(--sv-muted)}
+.pe-root .vf-value {display:grid;grid-template-columns:minmax(60px,31%) minmax(0,1fr);gap:8px;align-items:center}
+.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-value input,.vf-value select,.vf-padding input){
+  box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:30px;line-height:1.4;height:auto;
+  font:500 12px Inter;color:var(--sv-ink);background:var(--prop-field);border:1px solid var(--sv-line);padding:6px;border-radius:4px
+}
+.pe-root .vf-type {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pe-root .vf-options,.pe-root .vf-shadows {display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0}
+.pe-root .vf-options {background:var(--prop-field);padding:2px;border-radius:5px}
+.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-options,.vf-shadows) button,
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-adjust,.pe-root.sv-workspace .pe-work .vf-inspect .vf-swaps button {
+  display:flex;align-items:center;justify-content:center;min-width:0;flex:1;gap:5px;
+  background:transparent;border:1px solid transparent;border-radius:4px;padding:3px;min-height:26px;height:auto;
+  color:var(--sv-muted);font:550 11px/1.3 Inter
+}
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-adjust {flex:none;min-height:30px;background:var(--prop-field);color:var(--sv-ink)}
+.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-options,.vf-shadows,.vf-swaps) button:hover:enabled,
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-adjust:hover:enabled {background:var(--sv-hover);color:var(--sv-accent)}
+.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-options,.vf-shadows,.vf-swaps) button[aria-pressed=true] {
+  background:var(--sv-panel);color:var(--sv-accent);border-color:color-mix(in srgb,var(--sv-accent) 65%,transparent)
+}
+.pe-root .vf-inspect :is(.vf-options,.vf-adjust) svg {width:15px;height:15px;flex:none}
+.pe-root .vf-options button i {width:80%;max-width:30px;border-top:2px solid currentColor}
+.pe-root .vf-shadows {gap:4px}
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-shadows button {flex-direction:column;gap:12px;padding:8px 0 5px;background:var(--prop-field);overflow:hidden}
+.pe-root .vf-shadows i {border-radius:3px;background:#fff;border:1px solid #0002;width:26px;height:15px}
+.pe-root .vf-shadows i.vf-small {box-shadow:0 2px 3px #080f1a3d}
+.pe-root .vf-shadows i.vf-medium {box-shadow:0 3px 6px #080f1a66}
+.pe-root .vf-shadows i.vf-large {box-shadow:0 5px 9px #080f1a80}
+.pe-root .vf-padding {
+  display:grid;grid-template-columns:1fr 1.4fr 1fr;grid-template-rows:auto auto auto;
+  align-items:center;justify-items:center;gap:3px;background:var(--prop-field);
+  border:1px dashed var(--prop-edge);border-radius:5px;padding:5px
+}
+.pe-root .vf-padding label {display:flex;align-items:center;gap:3px;flex-direction:column;color:var(--sv-muted);font:500 10px Inter}
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-padding input {font-size:11px;max-width:58px;background:var(--sv-panel);min-height:23px;padding:3px;text-align:center}
+.pe-root .vf-padding .vf-left {grid-area:2/1}
+.pe-root .vf-padding .vf-right {grid-area:2/3}
+.pe-root .vf-padding .vf-top {grid-area:1/2}
+.pe-root .vf-padding .vf-bottom {grid-area:3/2}
+.pe-root .vf-padding span {grid-area:2/2;background:var(--sv-panel);width:100%;text-align:center;line-height:32px;font-weight:600;color:var(--sv-accent);border:1px solid var(--prop-edge)}
+.pe-root .ss-context {container:selection / inline-size}
+.pe-root .vf-extra-text {display:none;align-items:center}
+@container selection (min-width:760px) {
+  .pe-root .vf-extra-text {display:flex}
+}
+@media(max-width:1100px),(pointer:coarse) {
+  .pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-options button,.vf-adjust) {min-height:36px}
+}
+@media(max-height:540px) {
+  .pe-root.sv-workspace .pe-work .pe-inspect.vf-inspect {overflow-y:auto}
+  .pe-root .vf-inspect .ss-inspector-body {flex:0 0 auto;overflow:visible}
+}
+.pe-root.sv-workspace .pe-work .pe-inspect.vf-inspect .vf-tone {
+  background:transparent;display:grid;grid-template-columns:minmax(70px,39%) minmax(0,1fr);
+  width:100%;align-items:center;text-align:left;padding:0;font:500 11px/1.3 Inter;gap:4px;
+  color:var(--sv-muted);min-height:29px;height:auto
+}
+.pe-root .vf-tone b {
+  display:flex;align-items:center;gap:6px;padding:6px 8px;min-width:0;
+  background:var(--prop-field);border-radius:4px;color:var(--sv-ink);font-weight:550;font-variant-numeric:tabular-nums
+}
+.pe-root .vf-tone i {border-radius:3px;width:16px;height:16px;border:1px solid var(--prop-edge)}
+.pe-root .vf-tone i.vf-empty {background:linear-gradient(-45deg, transparent 45%,#ce3a38 46% 54%,transparent 55%)}
+.pe-root .vf-tone b svg {width:13px;height:13px;margin-left:auto}
+.pe-root .vf-tone[aria-expanded=true] b {outline:1px solid var(--sv-accent)}
+.pe-root .vf-tone[aria-expanded=true] svg {transform:rotate(180deg)}
+.pe-root .vf-colour .paint-field {margin-top:7px}
+.pe-root .vf-colour .paint-field>span:first-child {display:none}
+.pe-root .vf-limits label {display:grid;gap:4px;font:500 11px/1.4 Inter;color:var(--sv-muted)}
+.pe-root.sv-workspace .pe-work .vf-inspect .vf-limits input {
+  box-sizing:border-box;width:100%;min-width:0;min-height:30px;border:1px solid var(--sv-line);
+  border-radius:4px;background:var(--prop-field);color:var(--sv-ink);padding:4px 7px;font:500 12px Inter
+}
+
+/* Keep headings operable for locked layers. Only the fields are disabled. */
+.pe-root .pe-inspect .vf-fields {display:contents}
+.pe-root.sv-workspace .pe-work .pe-inspect.vf-inspect .vf-motion-sections {
+  padding-block:0; gap:0; border-bottom:0;
+}
+.pe-root .vf-motion-sections>.vf-summary {justify-content:flex-end;padding-top:6px}
+.pe-root .vf-motion-sections>fieldset>.vf-adjust {width:100%;margin-top:8px}
+.pe-root .vf-motion-sections>fieldset {display:grid;grid-template-columns:minmax(0,1fr)}

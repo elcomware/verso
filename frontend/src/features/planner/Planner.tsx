@@ -1,7 +1,7 @@
 import { queueRequest as request } from './queueRequest'
 import { queueMessage } from './queueMessages'
-import { features } from '../release'
-import { usePolicy } from '../../Policy'
+import { features } from '../../app/release'
+import { usePolicy } from '../../app/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -25,22 +25,23 @@ import {
   type SocialNetwork,
   type Target,
 } from './ConnectedAccounts'
-import { CaptionTools, issue, RepeatControls } from './ScheduleTools'
-import { StyledCaption } from '../../StyledCaption'
+import { CaptionField } from '../publishing/CaptionField'
+import { matchingStyles } from '../publishing/captionEdit'
+import { issue, RepeatControls } from './ScheduleTools'
+import { SocialPost } from '../publishing/SocialPost'
+import { StyledCaption } from '../publishing/StyledCaption'
 import {
-  formatted,
   type Piece,
-  captionText,
   expandSchedule,
   initialRule,
   wallInZone,
 } from './socialSchedule'
-import { saveBlob, organisationZone } from '../../platform'
-import { id as newId, type Locale } from '../../model'
-import { channelFor, type PostCaptions } from '../../postCopy'
-import { WritingCount } from '../../pro/PostCopy'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { ProviderMark } from '../../pro/ProviderMark'
+import { saveBlob, organisationZone } from '../../adapters/platform'
+import { id as newId, type Locale } from '../projects/model'
+import { channelFor, type PostCaptions } from '../publishing/copy'
+import { WritingCount } from '../publishing/PostCopy'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { ProviderMark } from '../../ui/ProviderMark'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'
@@ -50,6 +51,11 @@ type PlannerProps = {
   saveSource: () => Promise<ApprovalSource>
   editorialNote?: string
   channelCaptions?: PostCaptions
+  preferredNetwork?: string
+  previewProfile?: string
+  manualCopy?: Piece[]
+  previewAuthor?: string
+  previewAvatar?: string
   locale?: Locale
   allowAutomatic: boolean
   close: () => void
@@ -95,7 +101,7 @@ type Delivery = {
   auto?: boolean
 }
 type Preview = { url: string; width: number; height: number; bytes: number }
-type Variant = { copy: string; alt?: string; when: string; image?: Preview }
+type Variant = { copy: string; styles?: Piece[]; alt?: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
 
 const statuses = {
@@ -149,6 +155,11 @@ function PlannerDialog({
   saveSource,
   editorialNote,
   channelCaptions,
+  preferredNetwork,
+  previewProfile,
+  manualCopy,
+  previewAuthor,
+  previewAvatar,
   locale,
   allowAutomatic,
   close,
@@ -170,6 +181,10 @@ function PlannerDialog({
   const [queue, setQueue] = useState<Delivery[] | null>(null)
   const [queueError, setQueueError] = useState('')
   const [showQueue, setShowQueue] = useState(false)
+  // Preview choice is separate from delivery selection and consent.
+  const [viewing, view] = useState(previewProfile ?? preferredNetwork?.toLowerCase() ?? '')
+  const previewPicker = useRef<HTMLSelectElement>(null)
+  const customField = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<string[]>([])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
   const [namedReview, askApproval] = useState(false)
@@ -192,8 +207,10 @@ function PlannerDialog({
   })
   const [rule, setRule] = useState(initialRule)
   const field = useRef<HTMLTextAreaElement>(null)
-  const [rich, setRich] = useState(false)
-  const plain = captionText(copy, rich)
+  const preferred=channelFor(preferredNetwork)
+  const customCopy=preferred && channelCaptions?.[preferred.id]!==undefined
+  const [sharedStyles,setSharedStyles]=useState<Piece[]|undefined>(()=>customCopy?undefined:matchingStyles(caption,manualCopy))
+  const plain=copy
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(false)
   const series = later && rule.frequency !== 'once'
@@ -204,7 +221,8 @@ function PlannerDialog({
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState('')
-  const [variants, setVariants] = useState<Record<string, Variant>>({})
+  // A null override explicitly opts out of a saved destination caption.
+  const [variants, setVariants] = useState<Record<string, Variant | null>>({})
   const [change, setChange] = useState<{ id: string; when: string; approved: boolean }>()
   const refreshNumber = useRef(0)
 
@@ -310,10 +328,11 @@ function PlannerDialog({
     setNotice(undefined)
   }
 
-  function updateVariant(key: string, value?: Variant) {
+  function updateVariant(key: string, value?: Variant | null) {
+    view(key)
     setVariants((prev) => {
       const next = { ...prev }
-      if (value) next[key] = value
+      if (value !== undefined) next[key] = value
       else delete next[key]
       return next
     })
@@ -350,10 +369,47 @@ function PlannerDialog({
     return channel && channelCaptions?.[channel.id]
   }
 
+  function variantFor(key: string): Variant | undefined {
+    if (Object.hasOwn(variants, key)) return variants[key] ?? undefined
+    const saved = savedCaption(key)
+    const sameNetwork=preferred && (destinations.find(c=>c.id===key)?.network||key)===preferred.id
+    return saved !== undefined ? {copy:saved,when:'',styles:sameNetwork&&customCopy?matchingStyles(saved,manualCopy):undefined} : undefined
+  }
+
+  // Resolve every field the same way for the live post and its queue entry.
+  function content(channel?: Channel) {
+    const variant = channel && variantFor(channel.id)
+    const auto = !!channel && automatic.includes(channel)
+    return {
+      variant, auto,
+      caption: variant?.copy ?? plain,
+      styles: auto ? undefined : variant ? matchingStyles(variant.copy,variant.styles) : matchingStyles(copy,sharedStyles),
+      alt: variant?.alt ?? description,
+    }
+  }
+
+  const choices = selected.length ? selected : destinations
+  const shown = choices.find((c) => c.id === viewing)
+    ?? choices.find((c) => c.network === viewing)
+    ?? (viewing===previewProfile && preferredNetwork ? choices.find(c=>c.id===preferredNetwork || c.network===preferredNetwork) : undefined)
+    ?? choices[0]
+  const active = content(shown)
+  const network = shown?.network || shown?.id || preferredNetwork?.toLowerCase() || 'linkedin'
+  const profile = profiles.find((p) => p.id === shown?.profileID && p.channel === network)
+  const visual = active.variant?.image ?? preview
+  const customTargets = selected.length ? selected : shown && (viewing || active.variant) ? [shown] : []
+  function previewShared() {
+    const shared = selected.find((c) => !variantFor(c.id))
+    if (shared) view(shared.id)
+  }
+  function editCaption() {
+    const node = active.variant ? customField.current : field.current
+    node?.focus({ preventScroll: true })
+    node?.scrollIntoView({ block: 'center' })
+  }
   function toggle(channel: Channel) {
-    const saved = savedCaption(channel.id)
     if (selection.includes(channel.id)) updateVariant(channel.id)
-    else if (saved !== undefined) updateVariant(channel.id, { copy: saved, when: '' })
+    else view(channel.id)
     setNotice(undefined)
     setSelection((current) =>
       current.includes(channel.id) ? current.filter((key) => key !== channel.id) : [...current, channel.id],
@@ -365,7 +421,7 @@ function PlannerDialog({
     if (busy || !selected.length || !preview) return
     const now = new Date()
     const submissions = selected.map((channel) => {
-      const variant = variants[channel.id]
+      const { variant, caption, styles, alt, auto } = content(channel)
       const wall = series ? when : variant?.when || (later ? when : '')
       const schedule = wall
         ? expandSchedule(wall, postingZone, later ? rule : { ...initialRule, fold: rule.fold })
@@ -375,9 +431,7 @@ function PlannerDialog({
         channel,
         date,
         schedule,
-        auto: automatic.includes(channel),
-        caption: variant?.copy ?? plain,
-        alt: variant?.alt ?? description,
+        auto, caption, styles, alt,
         media: variant?.image ?? preview,
       }
     })
@@ -446,7 +500,7 @@ function PlannerDialog({
     const failures: string[] = []
     const failedIds: string[] = []
     // Keep the JPEG in only one in-flight request at a time on phones.
-    for (const { channel, date, schedule, auto, caption, alt, media } of submissions) {
+    for (const { channel, date, schedule, auto, caption, styles, alt, media } of submissions) {
       if (!date) continue
       try {
         const job = {
@@ -455,7 +509,7 @@ function PlannerDialog({
           project: name,
           channel: channel.network || channel.id,
           profileID: channel.profileID,
-          styles: !auto && rich && !variants[channel.id] ? formatted(copy) : undefined,
+          styles,
           following: series
             ? schedule!.rows
                 .slice(1)
@@ -671,7 +725,7 @@ function PlannerDialog({
             Post planner
           </h2>
           <nav aria-label="Planner views">
-            <button
+            <button data-access="action.planner.compose"
               type="button"
               disabled={busy}
               aria-pressed={!showQueue}
@@ -679,7 +733,7 @@ function PlannerDialog({
             >
               Compose
             </button>
-            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
+            <button data-access="action.planner.queue" type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
               Queue
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
@@ -709,7 +763,7 @@ function PlannerDialog({
             <Clock3 size={16} />
             {due.length === 1 ? 'One manual post is due' : due.length + ' manual posts are due'}
             {!showQueue && (
-              <button type="button" disabled={busy} onClick={() => switchView(true)}>
+              <button data-access="action.planner.view_queue" type="button" disabled={busy} onClick={() => switchView(true)}>
                 View queue
               </button>
             )}
@@ -760,7 +814,7 @@ function PlannerDialog({
                 <Inbox size={38} strokeWidth={1.4} />
                 <h3>Your queue is empty</h3>
                 <p>Choose destinations for this page to add your first post.</p>
-                <button type="button" className="ep-primary" onClick={() => switchView(false)}>
+                <button data-access="action.planner.compose_a_post" type="button" className="ep-primary" onClick={() => switchView(false)}>
                   Compose a post
                 </button>
               </div>
@@ -995,7 +1049,7 @@ function PlannerDialog({
                             </button>
                           )}
                           {!waiting && item.caption && (
-                            <button
+                            <button data-access="action.planner.caption"
                               type="button"
                               className="ep-plain"
                               disabled={busy}
@@ -1047,16 +1101,43 @@ function PlannerDialog({
             }}
           >
             <div className="ep-body">
-              <section className="ep-preview">
-                <div className="ep-poster">
-                  {preview ? (
-                    <img src={preview.url} alt={description || 'Current page'} />
-                  ) : previewError ? (
-                    <ImageIcon size={30} />
-                  ) : (
-                    <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />
-                  )}
+              <section className="ep-preview" aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
+                <div className="ep-preview-tools">
+                  <label>
+                    <span>{fr ? 'Aperçu' : 'Preview'}</span>
+                    <select data-access="action.planner.preview_destination" ref={previewPicker} aria-label={fr ? 'Destination de l’aperçu' : 'Preview destination'}
+                      value={shown?.id ?? ''} disabled={busy || !choices.length}
+                      onChange={(event) => view(event.target.value)}>
+                      {choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                  <button data-access="action.planner.edit_caption" type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
+                    {fr ? 'Modifier la légende' : 'Edit caption'}
+                  </button>
                 </div>
+                <SocialPost
+                  network={network}
+                  author={profile?.name || shown?.account || previewAuthor}
+                  avatar={profile || shown?.account ? undefined : previewAvatar}
+                  handle={profile?.handle} individual={profile?.kind==='profile'}
+                  fr={fr}
+                  title={name}
+                  compact
+                  audience={needsApproval && !automatic.length && audience === 'limited'
+                    ? (fr ? 'Restreint' : 'Limited') : 'Public'}
+                  text={active.caption}
+                  media={
+                    <div className="ep-poster">
+                      {visual ? (
+                        <img src={visual.url} alt={active.alt || (fr ? 'Page actuelle' : 'Current page')} />
+                      ) : previewError ? (
+                        <ImageIcon size={30} />
+                      ) : (
+                        <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />
+                      )}
+                    </div>
+                  }
+                />
                 <div className="ep-detail">
                   <h3>{name}</h3>
                   {editorialNote && (
@@ -1064,9 +1145,9 @@ function PlannerDialog({
                       {editorialNote}
                     </p>
                   )}
-                  {preview && (
+                  {visual && (
                     <p className="ep-note">
-                      JPEG · {preview.width} × {preview.height} px
+                      {visual.url.startsWith('data:image/png') ? 'PNG' : 'JPEG'} · {visual.width} × {visual.height} px
                     </p>
                   )}
                   {previewError && (
@@ -1075,7 +1156,7 @@ function PlannerDialog({
                     </p>
                   )}
                   <label className="ep-label">
-                    Alt text
+                    {active.variant?.alt !== undefined ? (fr ? 'Texte alternatif partagé' : 'Shared alt text') : 'Alt text'}
                     <textarea
                       value={description}
                       disabled={busy}
@@ -1096,7 +1177,7 @@ function PlannerDialog({
                     <span className="ep-note">
                       {fr ? 'Comptes de cet espace' : 'Accounts in this workspace'}
                     </span>
-                    <button className="ep-plain" type="button" onClick={() => accounts(true)}>
+                    <button data-access="publish.profiles" className="ep-plain" type="button" onClick={() => accounts(true)}>
                       {fr ? 'Comptes associés' : 'Connected accounts'}
                     </button>
                   </div>
@@ -1119,7 +1200,7 @@ function PlannerDialog({
                             key={channel.id}
                             type="button"
                             aria-pressed={checked}
-                            disabled={!rights.enabled('network.' + (channel.network || channel.id))}
+                            data-access={'network.' + (channel.network || channel.id)}
                             onClick={() => toggle(channel)}
                             title={channel.connected ? channel.account : 'Manual handoff'}
                           >
@@ -1141,7 +1222,7 @@ function PlannerDialog({
                           <button
                             key={c.id}
                             type="button"
-                            disabled={!rights.enabled('network.' + c.network)}
+                            data-access={'network.' + c.network}
                             aria-pressed={selection.includes(c.id)}
                             onClick={() => toggle(c)}
                           >
@@ -1168,132 +1249,30 @@ function PlannerDialog({
                     </p>
                   )}
                 </fieldset>
-                <label className="ep-label">
-                  <span>
-                    {locale === 'fr' ? 'Légende partagée' : 'Shared caption'}
-                    <small>
-                      {Array.from(plain).length.toLocaleString()}{' '}
-                      {locale === 'fr' ? 'caractères' : 'characters'}
-                    </small>
-                  </span>
-                  <textarea
-                    ref={field}
-                    value={copy}
-                    disabled={busy}
-                    rows={3}
-                    placeholder="Write a caption…"
-                    onChange={(event) => {
-                      setCopy(event.target.value)
-                      clearApproval()
-                    }}
-                  />
-                </label>
-                <CaptionTools
-                  value={copy}
-                  rich={rich}
-                  field={field}
-                  busy={busy}
-                  fr={fr}
-                  set={(v, r) => {
-                    setCopy(v)
-                    setRich(r)
-                    clearApproval()
-                  }}
-                />
-                {selected.some((c) => variants[c.id]) && (
+                <CaptionField field={field} fr={fr} labelClass="ep-label" rows={4} queued
+                  label={<span>
+                    {fr ? 'Légende partagée' : 'Shared caption'}
+                    <small>{Array.from(plain).length.toLocaleString()} {fr ? 'caractères' : 'characters'}</small>
+                  </span>}
+                  text={copy} styles={sharedStyles} network={network} disabled={busy}
+                  placeholder={fr ? 'Rédigez la légende…' : 'Write a caption…'}
+                  onFocus={previewShared}
+                  change={draft=>{setCopy(draft.text);setSharedStyles(draft.styles);clearApproval()}}/>
+                {customTargets.some((c) => variantFor(c.id)) && (
                   <p className="ep-note">
                     {locale === 'fr'
                       ? 'Les publications personnalisées utilisent leur propre légende ci-dessous.'
                       : 'Custom posts use their own captions below.'}
                   </p>
                 )}
-                <div className="ep-timing">
-                  <div className="sp-accounts">
-                    <b>{fr ? 'Envoi' : 'Delivery'}</b>
-                    <StudioHelp
-                      fr={fr}
-                      title={fr ? 'Programmer une publication' : 'How scheduling works'}
-                      icon={CalendarClock}
-                      footer={fr
-                        ? 'Pour une série, validez chaque date pour chaque compte.'
-                        : 'For repeat posts, approve each date for each account.'}
-                    >
-                      {fr
-                        ? 'Choisissez une date, une heure et un fuseau horaire. Pour un profil manuel, cette heure fixe le rappel. Pour publier automatiquement, il faut un compte associé autorisé, une offre compatible et votre accord.'
-                        : 'Choose a date, time and time zone. For a manual profile, this sets a reminder. Automatic posting requires an authorised account, an eligible plan and your approval.'}
-                    </StudioHelp>
-                  </div>
-                  <div className="ep-segment">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={!later}
-                      onClick={() => {
-                        setLater(false)
-                        clearApproval()
-                      }}
-                    >
-                      Now
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy || !rights.enabled('publish.schedule')}
-                      aria-pressed={later}
-                      onClick={() => {
-                        setLater(true)
-                        clearApproval()
-                      }}
-                    >
-                      Schedule
-                    </button>
-                  </div>
-                </div>
-                {later && (
-                  <label className="ep-date">
-                    <span>Local time · {postingZone}</span>
-                    <input
-                      type="datetime-local"
-                      value={when}
-                      required
-                      disabled={busy}
-                      onChange={(event) => {
-                        setWhen(event.target.value)
-                        clearApproval()
-                      }}
-                    />
-                  </label>
-                )}
-                {later && (
-                  <RepeatControls
-                    fr={fr}
-                    busy={busy}
-                    zone={postingZone}
-                    when={when}
-                    rule={rule}
-                    changeZone={(z) => {
-                      setPostingZone(z)
-                      setRule({ ...rule, fold: '' })
-                      clearApproval()
-                    }}
-                    setRule={(r) => {
-                      setRule(r)
-                      if (r.frequency !== 'once')
-                        setVariants((prev) =>
-                          Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, { ...v, when: '' }])),
-                        )
-                      clearApproval()
-                    }}
-                    destinations={selected.length}
-                  />
-                )}
-                {selected.length > 0 && (
+                {customTargets.length > 0 && (
                   <fieldset className="ep-variants" disabled={busy}>
                     <legend>Customise by destination</legend>
-                    {selected.map((channel) => {
+                    {customTargets.map((channel) => {
                       const key = channel.id
-                      const variant = variants[key]
+                      const variant = variantFor(key)
                       return (
-                        <div key={key}>
+                        <div key={key} onFocus={() => view(key)} data-preview={shown?.id === key}>
                           <label>
                             <input
                               type="checkbox"
@@ -1303,15 +1282,12 @@ function PlannerDialog({
                                   key,
                                   e.target.checked
                                     ? { copy: savedCaption(key) ?? plain, when: '' }
-                                    : undefined,
+                                    : null,
                                 )
                               }
                             />{' '}
                             Custom post for {channel.name}
                           </label>
-                          {(rich || variant || series) && (
-                            <div className="sp-copy">{variant?.copy ?? plain}</div>
-                          )}
                           <WritingCount
                             text={variant?.copy ?? plain}
                             channel={channel.network || key}
@@ -1326,14 +1302,10 @@ function PlannerDialog({
                                     : 'Project version. Changes here apply to this delivery only.'}
                                 </small>
                               )}
-                              <label>
-                                Caption for {channel.name}
-                                <textarea
-                                  rows={2}
-                                  value={variant.copy}
-                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
-                                />
-                              </label>
+                              <CaptionField field={shown?.id===key?customField:undefined} custom queued
+                                label={'Caption for '+channel.name} rows={4} disabled={busy} fr={fr}
+                                text={variant.copy} styles={variant.styles} network={channel.network||key}
+                                change={draft=>updateVariant(key,{...variant,copy:draft.text,styles:draft.styles})}/>
                               <label>
                                 Image for {channel.name}
                                 <input
@@ -1348,8 +1320,7 @@ function PlannerDialog({
                               </label>
                               {variant.image ? (
                                 <div>
-                                  <img src={variant.image.url} alt={variant.alt} />
-                                  <button
+                                  <button data-access="action.planner.use_original_image"
                                     type="button"
                                     onClick={() =>
                                       updateVariant(key, {
@@ -1395,6 +1366,85 @@ function PlannerDialog({
                     })}
                   </fieldset>
                 )}
+                <div className="ep-timing">
+                  <div className="sp-accounts">
+                    <b>{fr ? 'Envoi' : 'Delivery'}</b>
+                    <StudioHelp
+                      fr={fr}
+                      title={fr ? 'Programmer une publication' : 'How scheduling works'}
+                      icon={CalendarClock}
+                      footer={fr
+                        ? 'Pour une série, validez chaque date pour chaque compte.'
+                        : 'For repeat posts, approve each date for each account.'}
+                    >
+                      {fr
+                        ? 'Choisissez une date, une heure et un fuseau horaire. Pour un profil manuel, cette heure fixe le rappel. Pour publier automatiquement, il faut un compte associé autorisé, une offre compatible et votre accord.'
+                        : 'Choose a date, time and time zone. For a manual profile, this sets a reminder. Automatic posting requires an authorised account, an eligible plan and your approval.'}
+                    </StudioHelp>
+                  </div>
+                  <div className="ep-segment">
+                    <button data-access="action.planner.now"
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={!later}
+                      onClick={() => {
+                        setLater(false)
+                        clearApproval()
+                      }}
+                    >
+                      Now
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy} data-access="publish.schedule"
+                      aria-pressed={later}
+                      onClick={() => {
+                        setLater(true)
+                        clearApproval()
+                      }}
+                    >
+                      Schedule
+                    </button>
+                  </div>
+                </div>
+                {later && (
+                  <label className="ep-date">
+                    <span>Local time · {postingZone}</span>
+                    <input
+                      type="datetime-local"
+                      value={when}
+                      required
+                      disabled={busy}
+                      onChange={(event) => {
+                        setWhen(event.target.value)
+                        clearApproval()
+                      }}
+                    />
+                  </label>
+                )}
+                {later && (
+                  <RepeatControls
+                    fr={fr}
+                    busy={busy}
+                    zone={postingZone}
+                    when={when}
+                    rule={rule}
+                    changeZone={(z) => {
+                      setPostingZone(z)
+                      setRule({ ...rule, fold: '' })
+                      clearApproval()
+                    }}
+                    setRule={(r) => {
+                      setRule(r)
+                      if (r.frequency !== 'once')
+                        setVariants((prev) =>
+                          Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v && { ...v, when: '' }])),
+                        )
+                      clearApproval()
+                    }}
+                    destinations={selected.length}
+                  />
+                )}
                 {connected.length > 0 && !allowAutomatic && (
                   <p className="ep-note">
                     Automatic publishing requires{' '}
@@ -1408,7 +1458,7 @@ function PlannerDialog({
                   <fieldset className="ep-approval" disabled={busy}>
                     <legend>Automatic publishing</legend>
                     {connected.map((channel) => (
-                      <label key={channel.id}>
+                      <label key={channel.id} data-access={variants[channel.id]?.when||later?'publish.automatic':'publish.now'}>
                         <input
                           type="checkbox"
                           disabled={!permitsAuto(channel.id) || (needsApproval && audience === 'limited')}
@@ -1443,7 +1493,7 @@ function PlannerDialog({
                   <fieldset className="ep-approval" disabled={busy}>
                     <legend>{fr ? 'Validation locale' : 'Local review'}</legend>
                     <label>
-                      <input
+                      <input data-access="action.planner.require_named_approval_before_delivery"
                         type="checkbox"
                         disabled={series}
                         checked={needsApproval}
@@ -1460,7 +1510,7 @@ function PlannerDialog({
                       <>
                         <label>
                           {fr ? 'Public visé' : 'Audience'}
-                          <select
+                          <select data-access="action.planner.audience"
                             value={automatic.length ? 'public' : audience}
                             disabled={!!automatic.length}
                             onChange={(e) => {
@@ -1493,7 +1543,11 @@ function PlannerDialog({
               </section>
             </div>
             <footer className="ep-footer">
-              <span>{counts || 'Select at least one destination'}</span>
+              <span>{counts || (fr ? 'Choisissez une destination' : 'Select at least one destination')}</span>
+              <button data-access="tool.preview" className="ep-preview-jump" type="button" disabled={busy || !shown} onClick={() => {
+                previewPicker.current?.focus({ preventScroll: true })
+                previewPicker.current?.scrollIntoView({ block: 'center' })
+              }}>{fr ? 'Aperçu' : 'Preview'}</button>
               <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
                 {busy ? (
                   <LoaderCircle className="ep-spin" size={16} />

@@ -1,6 +1,6 @@
 # Launch review · EW-075 and EW-090
 
-**Hold public release and all live publishing.** This register records private engineering evidence as of 2026-12-27. Every row below remains on hold. The Scrum owner for both decisions is the product owner. No individual operator, authorising account owner or monthly reviewer is recorded.
+**Hold public release and all live publishing.** This register records private engineering evidence as of 2026-12-27. Every row below remains on hold. The product owner makes both decisions. No individual operator, authorising account owner or monthly reviewer is recorded.
 
 **Next rule check for every destination and platform is 2027-01-26.** This proposed deadline follows the [access checklist](publishing-readiness.md) dated 2026-12-26. Recheck earlier if permissions, identity, prices, app versions or platform policies change. A named reviewer and recurring assignment are still missing.
 
@@ -16,7 +16,7 @@
 
 ## Social destinations
 
-The planner lists 11 destinations. The 4 optional single-image adapters can post publicly if independently configured. Keep credentials and grants unset. A saved handle, Google login, Studio plan or enabled feature never authorises a post. The manual steps below stop at a local export or preview. For an uncertain previous attempt, stop and reconcile it before any manual handoff or retry.
+The planner lists 11 destinations. The 4 optional single-image adapters can post publicly if independently configured. Keep credentials and grants unset. A saved handle, Google login, Verso plan or enabled feature never authorises a post. The manual steps below stop at a local export or preview. For an uncertain previous attempt, stop and reconcile it before any manual handoff or retry.
 
 | Destination | Route on hold | Identity and access to verify | Cost to verify | Missing receipt evidence | Manual fallback |
 | --- | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ The same owner, consent, cost and pilot holds apply. Site access, hosting or API
 
 ## Release surfaces
 
-Keep private builds undistributed. Paid checkout, store sales and public deployment remain off. Each surface needs its own build ID, verification record, owner decision and rollback check. See [the engineering handover](HANDOVER.md), [native builds](native.md) and [previous alpha evidence](alpha10-verification.md).
+Keep private builds undistributed. Paid checkout, store sales and public deployment remain off. Each surface needs its own build ID, verification record, owner decision and rollback check. See [the engineering handover](HANDOVER.md), [native builds](native.md) and [open checks](open-work.md).
 
 | Surface | Decision | Existing evidence or implementation | Outstanding gates |
 | --- | --- | --- | --- |
@@ -65,11 +65,11 @@ Keep private builds undistributed. Paid checkout, store sales and public deploym
 
 ## Reproduce the engineering check
 
-Run from the repository root. The generator reads local sources only. It checks the planner, configured adapter families, design presets, article destinations, Scrum targets and outstanding decisions. It cannot inspect provider consoles, actual server configuration or evidence outside the repository.
+Run from the repository root. The generator reads local sources only. It checks the planner, configured adapter families, design presets, article destinations, checkout targets and outstanding decisions. It cannot inspect provider consoles, actual server configuration or evidence outside the repository.
 
 ```sh
-python3 packaging/launch-review.py --check
-go test -tags server ./internal/publishing/... ./internal/articles
+python3 packaging/release/launch-review.py --check
+go test -tags server ./internal/adapters/publishing/... ./internal/adapters/articles ./internal/domain/articles ./internal/application/editorial ./internal/infrastructure/database/publishing
 ```
 
-After a source or policy change, review the evidence in [the generator](../packaging/launch-review.py), update its dated decisions, regenerate with `python3 packaging/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.
+After a source or policy change, review the evidence in [the generator](../packaging/release/launch-review.py), update its dated decisions, regenerate with `python3 packaging/release/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.

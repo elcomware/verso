@@ -1,0 +1,115 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#E6EDE6","#153D46","#E6B04F","#58968F"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["box", 3, 14, 71, 15, 12],
+      ["box", 3, 33, 65, 15, 18],
+      ["box", 0, 52, 57, 15, 26],
+      ["box", 2, 71, 49, 15, 34],
+      ["ellipse", 2, 14, 44, 19, 13],
+      ["rule", 0, 15, 61, 14, 1],
+    ],
+  },
+  en: {
+    story: [
+      "A second order tells a different story",
+      "The first sale brought a small print shop applause. The next enquiry gave its founder a better idea.",
+      "A café ordered forty menus for its opening. The owner loved the paper and the neat copper lettering. A week later she called again. Three dishes had changed and she needed six new copies before Friday.",
+      "The price of a small change",
+      "The printer could have repeated the original job. Instead he asked which parts of the menu changed most often. Drinks stayed the same for months. The lunch list could change twice in a week.",
+      "What will the customer need to do again next week?",
+      "He brought back a sample with a permanent drinks card and a replaceable lunch sheet. The café tried it for a month. The printer left space in his order book to record the time each revision actually took.",
+    ],
+    guide: [
+      "The next order",
+      "A founder’s workbook for testing repeat business",
+      "A repeat request reveals work the first order may have hidden. Follow one request from a customer conversation to a small trial and a decision about what to offer again.",
+      "A founder often remembers the first big order in perfect detail. The short phone call that followed can be harder to recall. Open your most recent exchange with a returning customer and pick one request you could describe without using a name.",
+      "Look for the task that comes back.",
+    ],
+    lessons: [
+      [
+        "The second request",
+        "A bakery that buys a sign once may need a changing price card every week. The relationship between those orders is easy to miss when they sit on different invoices.",
+        "Rebuild the sequence",
+        "Write down the first job, what changed for the buyer and what they asked for next. Use their words for the last step. Ask them to check your account before designing anything.",
+        "Which part of the first job still works?",
+      ],
+      [
+        "A small trial",
+        "A repeated request can hide a different job each time. Try one version with a clear boundary. For the bakery, that could be a single card size with five lines that change every Friday.",
+        "Write the offer",
+        "List what you will supply, what the buyer must send and the point at which changes close. Agree on one trial date. Record the work involved in a late correction separately.",
+        "Could a colleague tell what falls outside the trial?",
+      ],
+      [
+        "A decision",
+        "One enthusiastic response can conceal a difficult production day. Put the buyer’s experience beside the work your team had to do to deliver the order.",
+        "Hold a short review",
+        "Ask what the buyer actually used. Compare planned and actual preparation time. Decide whether to repeat the trial, change one condition or stop. Name the person who will explain the decision.",
+        "What evidence would change your mind?",
+      ],
+    ],
+    card: [
+      "Trial record",
+      "Keep one card per experiment. Fill it in while the people who did the work are still in the room.",
+      "What changed for the buyer?",
+      "What did each side agree to provide?",
+      "What did the buyer use again?",
+      "Write the next review date beside the decision. If no second request arrives, record that outcome too.",
+    ],
+  },
+  fr: {
+    story: [
+      "Ce que révèle la deuxième commande",
+      "La première vente a valu des compliments à un petit imprimeur. La demande suivante lui a donné une idée.",
+      "Un café commande quarante menus pour son ouverture. La gérante aime le papier et les lettres cuivrées. Une semaine plus tard, elle rappelle. Trois plats ont changé et il lui faut six exemplaires avant vendredi.",
+      "Le coût d’un petit changement",
+      "L’imprimeur pourrait relancer le premier tirage. Il demande plutôt quelles parties du menu changent le plus souvent. Les boissons restent les mêmes pendant des mois. Les plats du midi peuvent changer deux fois par semaine.",
+      "Que devra refaire le client la semaine prochaine ?",
+      "Il revient avec une carte de boissons permanente et une feuille amovible pour le déjeuner. Le café les essaie pendant un mois. Dans son carnet, l’imprimeur réserve une colonne au temps que prendra chaque révision.",
+    ],
+    guide: [
+      "La commande suivante",
+      "Tester une offre qui peut se renouveler",
+      "Une nouvelle demande révèle parfois un travail invisible lors de la première vente. Suivez la demande du client, organisez un essai et décidez de la suite.",
+      "On se rappelle souvent chaque détail de sa première grosse commande. Le bref appel qui a suivi laisse moins de traces. Relisez un échange récent avec un client fidèle et choisissez une demande que vous pourriez décrire sans citer de nom.",
+      "Repérez la tâche qui revient.",
+    ],
+    lessons: [
+      [
+        "La deuxième demande",
+        "Une boulangerie achète son enseigne une fois. Elle peut avoir besoin d’une nouvelle affichette de prix chaque semaine. Difficile de voir le lien entre les deux commandes quand on lit deux factures séparées.",
+        "Retracez les étapes",
+        "Notez le premier travail, ce qui a changé pour le client et sa nouvelle demande. Reprenez ses mots pour cette dernière étape. Faites-lui vérifier le récit avant de concevoir la suite.",
+        "Quelle partie du premier travail reste utile ?",
+      ],
+      [
+        "Un essai limité",
+        "Une demande récurrente peut cacher des travaux différents. Essayez une formule bien délimitée. Pour la boulangerie, un seul format et cinq lignes modifiables le vendredi.",
+        "Rédigez l’offre",
+        "Listez ce que vous fournirez, ce que le client enverra et l’heure limite pour les changements. Fixez une date d’essai. Notez à part le travail que représente une correction tardive.",
+        "Un collègue saurait-il dire ce qui dépasse le cadre prévu ?",
+      ],
+      [
+        "Une décision",
+        "Une réaction enthousiaste peut masquer une journée de production compliquée. Rapprochez ce qu’a vécu le client et ce que l’équipe a dû faire pour livrer.",
+        "Faites le point",
+        "Qu’a utilisé le client ? Comparez le temps de préparation prévu au temps réel. Choisissez de refaire l’essai, de modifier une condition ou de vous arrêter. Désignez la personne qui annoncera la décision.",
+        "Quel constat pourrait vous faire changer d’avis ?",
+      ],
+    ],
+    card: [
+      "Fiche d’essai",
+      "Gardez une fiche par expérience. Remplissez-la en présence des personnes qui ont fait le travail.",
+      "Quel changement chez le client ?",
+      "Quels engagements de chaque côté ?",
+      "Que réutilise le client ?",
+      "Inscrivez la date du prochain bilan à côté de la décision. Si aucune autre commande ne vient, notez-le aussi.",
+    ],
+  },
+} satisfies Volume

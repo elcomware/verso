@@ -18,15 +18,15 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import type { Project, Summary } from '../../model'
-import { usePolicy } from '../../Policy'
-import { localNamespace, saveBlob, studioFetch } from '../../platform'
+import type { Project, Summary } from '../projects/model'
+import { usePolicy } from '../../app/Policy'
+import { localNamespace, saveBlob, studioFetch } from '../../adapters/platform'
 import {
-  draftLimit,
+  projectLimit,
+  projectMime,
+  packageMime,
   draftMime,
   driveDigest,
-  driveDraftCopy,
-  driveProjectBlob,
   localOriginalName,
   originalLimit,
   originalTypes,
@@ -37,6 +37,9 @@ import {
 } from './driveDraft'
 import type { DrivePhoto } from './drivePhotos'
 import { parseVersion, syncFolder } from './driveVersions'
+import { openSnapshot, snapshot, mediaProblem } from './drivePackage'
+import { collectParts, publishParts, mediaFolder } from './driveParts'
+import { restoreMedia } from './driveMedia'
 import './driveFiles.css'
 
 type Props = {
@@ -55,7 +58,7 @@ const bytes = (size: number) =>
     : size < 1048576
       ? Math.ceil(size / 1024) + ' KiB'
       : (size / 1048576).toFixed(1) + ' MiB'
-const writable = (mime: string) => mime === draftMime || Object.hasOwn(originalTypes, mime)
+const writable = (mime: string) => projectMime(mime) || Object.hasOwn(originalTypes, mime)
 const folderId = (route: DriveEntry[]) => route.at(-1)?.id || ''
 const canPick = (item: DriveEntry, route: DriveEntry[]) =>
   item.folder && !route.some((p) => p.id === item.id)
@@ -86,7 +89,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
   const action = form?.action
   const moving = action === 'move'
   const item = form?.item
-  const restoreDraft = action === 'restore' && item?.mime === draftMime
+  const restoreDraft = action === 'restore' && !!item && projectMime(item.mime)
   const current = folderId(path)
   const parent = path.at(-1)
   const chosen = drafts.find((d) => d.id === selected)
@@ -105,8 +108,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     'Le fichier ou dossier a changé. Actualisez la liste et sélectionnez-le à nouveau.',
   )
   const invalid = t(
-    'Choose a valid Studio draft without private pack content, up to 16 MiB.',
-    'Choisissez un projet Studio valide sans collection privée, limité à 16 Mio.',
+    'Choose a valid Verso draft without private pack content, up to 16 MiB.',
+    'Choisissez un projet Verso valide sans collection privée, limité à 16 Mio.',
   )
   function ensureScope() {
     if (scope.current !== localNamespace()) throw new DriveFailure(contextChanged)
@@ -161,7 +164,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     try {
       await work()
     } catch (e) {
-      fail(e instanceof DriveFailure ? e.message : generic)
+      fail(e instanceof DriveFailure ? e.message : mediaProblem(e, fr) || generic)
     } finally {
       working.current = false
       setBusy(false)
@@ -188,7 +191,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       throw new DriveFailure(changed)
     setPath([...route.slice(0, -1), f])
     show(
-      children.sort(
+      children.filter(v => route.length > 1 || !v.folder || v.name !== mediaFolder).sort(
         (a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name, fr ? 'fr' : 'en'),
       ),
     )
@@ -280,7 +283,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       throw new DriveFailure(generic)
   }
   async function restore(entry: DriveEntry) {
-    if (!writable(entry.mime) || entry.size > (entry.mime === draftMime ? draftLimit : originalLimit))
+    if (!writable(entry.mime) || entry.size > (projectMime(entry.mime) ? projectLimit(entry.mime) : originalLimit))
       throw new DriveFailure(changed)
     const response = await request('/api/drive/download' + query({ id: entry.id }))
     const data = await response.blob()
@@ -288,7 +291,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       throw new DriveFailure(changed)
     ensureScope()
     const blob = data.slice(0, data.size, entry.mime)
-    if (entry.mime !== draftMime) {
+    if (!projectMime(entry.mime)) {
       const localName = localOriginalName(entry.name, entry.mime)
       if (toLibrary) {
         if (!canImportPhoto) throw new DriveFailure(contextChanged)
@@ -315,10 +318,11 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
           : t('Download requested.', 'Téléchargement demandé.')
     }
     if (!draftWrite) throw new DriveFailure(contextChanged)
-    const copy = await driveDraftCopy(blob).catch(() => {
-      throw new DriveFailure(invalid)
+    const incoming = await openSnapshot(blob).catch((e) => {
+      throw new DriveFailure(mediaProblem(e, fr) || invalid)
     })
-    if (policy.matrix && copy.pages.length > policy.pages)
+    const { copy, media, parts, inventory } = incoming
+    if (policy.matrix && copy.pages.length > policy.projectLimit(copy))
       throw new DriveFailure(
         t(
           'This project exceeds the page limit of your plan.',
@@ -327,17 +331,22 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       )
     ensureScope()
     await save()
-    const saved: Summary = await (
-      await request('/api/projects/' + copy.id, {
-        method: 'PUT',
-        headers: { 'Content-Type': draftMime },
-        body: JSON.stringify(copy),
-      })
-    ).json()
-    if (saved.id !== copy.id || !Number.isSafeInteger(saved.revision) || saved.revision < 1)
-      throw new DriveFailure(generic)
+    const files = await collectParts(request, parts, inventory)
+    ensureScope()
+    const persist = async () => {
+      const result: Summary = await (
+        await request('/api/projects/' + copy.id, {
+          method: 'PUT',
+          headers: { 'Content-Type': draftMime },
+          body: JSON.stringify(copy),
+        })
+      ).json()
+      if (result.id !== copy.id || result.revision !== 1) throw new DriveFailure(generic)
+      return result
+    }
+    const saved = incoming.packed ? await restoreMedia(copy, media, files, persist) : await persist()
     window.dispatchEvent(new Event('studio:projectschange'))
-    return t('New copy in Projects · ', 'Nouvelle copie dans Projets · ') + saved.name
+    return t('New copy in My projects · ', 'Nouvelle copie dans Projets · ') + saved.name
   }
   const allowed = !!(
     canWrite &&
@@ -346,8 +355,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     (moving
       ? item && item.parentId !== current && !path.some((p) => item.id === p.id)
       : action === 'restore'
-        ? item && confirmed && (item.mime !== draftMime || draftWrite)
-        : validDriveName(text) &&
+        ? item && confirmed && (!projectMime(item.mime) || draftWrite)
+        : validDriveName(text) && (path.length !== 1 || text !== mediaFolder) &&
           (action === 'draft'
             ? chosen && confirmed && draftWrite
             : action === 'original'
@@ -376,13 +385,11 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
           project.name !== chosen!.name
         )
           throw new DriveFailure(changed)
-        let data: Blob
-        try {
-          data = driveProjectBlob(project)
-        } catch {
-          throw new DriveFailure(invalid)
-        }
-        await upload(data)
+        const version = await snapshot(project).catch((e) => {
+          throw new DriveFailure(mediaProblem(e, fr) || invalid)
+        })
+        await publishParts(request, version.frames)
+        await upload(version.blob)
       } else if (action === 'original') {
         const file = original!
         await upload(file.slice(0, file.size, file.type.split(';')[0]))
@@ -488,8 +495,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
         <div className="df-scroll" ref={scroller}>
           <p>
             {t(
-              'This folder holds Studio copies for this workspace. Anyone with access to the Drive folder may see them. Audio and video originals transfer separately.',
-              'Les personnes ayant accès à ce dossier Drive peuvent voir les copies de cet espace. Les originaux audio et vidéo sont transférés séparément.',
+              'Saved projects include original audio, video and animation settings. Anyone with folder access may see them.',
+              'Les projets incluent les pistes audio, les vidéos et les réglages d’animation. Les personnes ayant accès au dossier peuvent les voir.',
             )}
           </p>
           {!canWrite && <small>{t('Read-only workspace', 'Espace en lecture seule')}</small>}
@@ -586,8 +593,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                     )}
                     <p>
                       {t(
-                        'Up to 16 MiB. Private pack projects stay in Studio. This copy includes text, comments and embedded images.',
-                        '16 Mio maximum. Les projets des collections privées restent dans Studio. La copie contient les textes, commentaires et images intégrées.',
+                        'Up to 16 MiB. Private pack projects stay in Verso. This copy includes text, comments and embedded images.',
+                        '16 Mio maximum. Les projets des collections privées restent dans Verso. La copie contient les textes, commentaires et images intégrées.',
                       )}
                     </p>
                   </>
@@ -696,8 +703,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                     {action === 'restore'
                       ? restoreDraft
                         ? t(
-                            'Create a new project in this workspace. Existing projects stay intact. Reconnect original audio and videos separately.',
-                            'Créer un projet dans cet espace. Les projets existants restent intacts. Reliez les originaux audio et vidéo séparément.',
+                            'Restore a new copy with all included media. Existing projects stay intact.',
+                            'Restaurer une copie avec tous les médias inclus. Les projets existants restent intacts.',
                           )
                         : toLibrary
                           ? t('Save this image in the current workspace.', 'Enregistrer cette image dans l’espace actuel.')
@@ -711,8 +718,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                             'Je peux transférer cet original, y compris les voix et données de localisation, sur Google Drive.',
                           )
                         : t(
-                            'I have permission to save this draft and its embedded media in this Drive folder.',
-                            'Je peux enregistrer ce projet et ses médias intégrés dans ce dossier Drive.',
+                            'I can save this project, including original videos and all audio tracks, to Google Drive.',
+                            'Je peux enregistrer ce projet avec ses vidéos et toutes ses pistes audio sur Google Drive.',
                           )}
                   </label>
                 )}
@@ -744,7 +751,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                   const managed = !!syncVersion || (v.folder && path.length === 1 && v.name === syncFolder)
                   const Icon = v.folder
                     ? Folder
-                    : v.mime === draftMime
+                    : projectMime(v.mime)
                       ? FileJson
                       : v.mime.startsWith('image/')
                         ? Picture
@@ -759,7 +766,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                         <small>
                           {v.folder
                             ? t('Folder', 'Dossier')
-                            : (v.mime === draftMime ? t('Draft', 'Projet') : v.mime) +
+                            : (v.mime === packageMime ? t('Project with media', 'Projet avec médias') : v.mime === draftMime ? t('Draft', 'Projet') : v.mime) +
                               ' · ' +
                               bytes(v.size)}
                         </small>
@@ -782,12 +789,12 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                       )}
                       {canWrite && !moving && (
                         <div className="df-buttons">
-                          {!v.folder && writable(v.mime) && (v.mime !== draftMime || draftWrite) && (
+                          {!v.folder && writable(v.mime) && (!projectMime(v.mime) || draftWrite) && (
                             <button
                               type="button"
                               onClick={() => open('restore', v)}
                               aria-label={
-                                (v.mime === draftMime
+                                (projectMime(v.mime)
                                   ? t('Restore', 'Restaurer')
                                   : t('Download', 'Télécharger')) +
                                 ' ' +
@@ -795,7 +802,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                               }
                             >
                               <Download size={16} />
-                              {v.mime === draftMime
+                              {projectMime(v.mime)
                                 ? t('Restore', 'Restaurer')
                                 : t('Download', 'Télécharger')}
                             </button>

@@ -1,0 +1,49 @@
+.pe-root .ss-selection-colours {
+  flex: none; border-bottom: 1px solid var(--el); padding: 5px 10px 5px 13px;
+  min-width: 0; color: var(--ei); background: var(--ep);
+}
+.pe-root .ss-colour-row,.pe-root .ss-colour-list,.pe-root .ss-colour-row strong,
+.pe-root .ss-colour-row button,.pe-root .ss-colour-shortcut > span {
+  display: flex; align-items: center;
+}
+.pe-root .ss-colour-row {min-height: 32px; gap: 5px}
+.pe-root .ss-colour-row strong {gap: 6px; flex: none; font: 600 12px Inter, sans-serif}
+.pe-root .ss-colour-row strong svg {color: var(--sv-accent, var(--ei))}
+.pe-root .ss-colour-list {
+  gap: 3px; justify-content: flex-end; margin-inline-start: auto; flex-wrap: wrap;
+  max-height: 95px; overflow: auto; scrollbar-width: thin; padding: 2px;
+}
+.pe-root .ss-colour-list button,.pe-root .ss-colour-row .ss-paint-close {
+  min-height: 29px; justify-content: center; border: 1px solid var(--el);
+  background: var(--ep); border-radius: 6px; gap: 5px; padding: 3px 5px;
+  font: 550 11px Inter, sans-serif; color: var(--ei);
+}
+.pe-root .ss-colour-row .ss-paint-close {border-color: transparent; background: transparent}
+.pe-root .ss-colour-row button:is(:hover,:focus-visible,[aria-expanded=true]):enabled {
+  border-color: var(--sv-accent, var(--ei)); background: var(--sv-soft, var(--ef));
+}
+.pe-root .ss-colour-row button:disabled {opacity: .55}
+.pe-root .ss-colour-chip {
+  display: inline-block; width: 19px; height: 19px; flex: none;
+  border-radius: 4px; box-shadow: inset 0 0 0 1px #80808055;
+}
+.pe-root .ss-colour-chip.empty {
+  background: linear-gradient(135deg, transparent 45%, #c43a46 46% 54%, transparent 55%),white;
+}
+.pe-root .ss-paint-expanded {padding: 5px 3px 6px 1px}
+.pe-root .ss-paint-expanded small {font-size: 11px; line-height: 1.45; color: var(--em)}
+.pe-root .ss-colour-shortcut .ss-colour-chip { border-radius: 50%; box-shadow: 0 0 0 1px var(--ep),inset 0 0 0 1px #8886; }
+.pe-root .ss-colour-shortcut .ss-colour-chip + .ss-colour-chip {margin-left:-7px}
+.pe-root .ss-colour-shortcut b {font-weight:550}
+.pe-root .pe-work button.pe-btn.ss-colour-shortcut {width:auto;flex:none;padding:0 6px;gap:6px}
+@container board (max-width:475px) {
+  .pe-root .ss-colour-shortcut b {display:none}
+}
+@media (max-width:1100px) {
+  .pe-root .ss-colour-list button,.pe-root .ss-colour-row .ss-paint-close {min-height:37px}
+  .pe-root .ss-colour-row .ss-colour-list button {padding-inline:7px}
+  .pe-root .pe-text-tools.pe-image-tools .ss-colour-shortcut b {display:none}
+}
+
+/* An expanded picker and the tools below it must scroll as full sections. */
+.pe-root .pe-work .pe-inspect > * {flex-shrink: 0}

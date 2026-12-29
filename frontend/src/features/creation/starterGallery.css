@@ -1,0 +1,57 @@
+.ss .ss-creating .starter-gallery, .ss .ss-creating .sh-templates {
+  max-width: var(--desk-limit);
+  width: 100%;
+  margin-inline: auto;
+}
+.ss .ss-creating .starter-gallery .sh-cover {
+  background: var(--sv-bg);
+  border: 1px solid var(--sv-line);
+}
+.ss .starter-gallery .sh-cover canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+.ss .starter-gallery .sh-tile .sh-open b { margin-top: 9px }
+.ss .starter-gallery .sh-open:hover .sh-cover { border-color: var(--sv-accent) }
+.ss .starter-gallery .sh-details h2 { white-space: normal; overflow-wrap: anywhere }
+.ss .starter-panel, .ss .starter-expanded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.ss .starter-proof {
+  --starter-h: clamp(162px, calc(100dvh - 555px), 345px);
+  min-width: 0;
+}
+.ss .starter-expanded .starter-proof { --starter-h: min(57dvh, 620px) }
+.ss .starter-proof > :is(canvas, img, video) {
+  width: 100%;
+  height: var(--starter-h);
+  display: block;
+  object-fit: contain;
+  background: var(--sv-hover);
+  border-radius: 5px;
+}
+.ss .starter-details { color: var(--sv-muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere }
+.ss .starter-details:empty { display:none }
+.ss .starter-actions .sv-preview-start > .sb { min-height:40px }
+.ss .ss-creating .sh-pagination { flex-wrap:wrap; gap:4px; margin-top:20px }
+.ss .ss-creating .sh-pagination button { min-width:32px; min-height:34px; border-radius:5px }
+.ss .ss-creating .sh-pagination button[aria-pressed=true] { color:var(--sv-accent); background:var(--sv-soft) }
+.ss .ss-creating .sh-pagination button:disabled { opacity:.55 }
+.ss .ss-creating .sh-grid { scroll-margin-top:12px }
+@container collection (max-width:570px) {
+  .ss .ss-creating .sh-pagination { justify-content:center; gap:2px }
+  .ss .ss-creating .sh-pagination small { flex-basis:100%; text-align:center; margin-bottom:5px }
+  .ss .ss-creating .sh-pagination .spacer { display:none }
+  .ss .ss-creating .sh-pagination button { min-width:27px }
+}
+@media(max-width:1100px) {
+  .ss .starter-gallery .sh-body { grid-template-columns:minmax(0,1fr) }
+  .ss .starter-gallery .sh-details { display:none }
+  .ss .starter-gallery .sh-open b { margin-right:27px }
+  .ss .starter-gallery .sh-grid { grid-template-columns:repeat(auto-fill,minmax(min(180px,46%),1fr)) }
+}

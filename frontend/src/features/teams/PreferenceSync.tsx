@@ -1,8 +1,9 @@
-import { features } from '../release'
+import { profileKeys } from '../../adapters/profileKeys.ts'
+import { features } from '../../app/release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, RefreshCw } from 'lucide-react'
-import { localNamespace, studioFetch } from '../../platform'
-import { StudioHelp } from '../../pro/StudioHelp'
+import { localNamespace, studioFetch } from '../../adapters/platform'
+import { StudioHelp } from '../workspace/StudioHelp'
 import './preferenceSync.css'
 
 type Settings = {
@@ -65,7 +66,7 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
       mounted.current = false
     }
   }, [])
-  if (!features.teams || !workspace.startsWith('social-studio.account.') || workspace !== localNamespace()) return null
+  if (!features.teams || !workspace.startsWith(profileKeys.accountPrefix) || workspace !== localNamespace()) return null
   const names: Record<keyof Fields, string> = {
     layout: t('Layout', 'Disposition'),
     sort: t('Sort order', 'Tri'),
@@ -197,8 +198,8 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
               'Votre avatar et l’apparence de l’application restent sur cet appareil. Les sauvegardes Drive sont indépendantes.',
             )}>
             {t(
-              'Sync preferences saves your display name, layout, sort order, date language, time zone, example visibility and trash confirmation to your Studio account.',
-              'La synchronisation enregistre dans votre compte Studio le nom affiché, la disposition, le tri, la langue des dates, le fuseau horaire, l’affichage des exemples et la confirmation de mise à la corbeille.',
+              'Sync preferences saves your display name, layout, sort order, date language, time zone, example visibility and trash confirmation to your Verso account.',
+              'La synchronisation enregistre dans votre compte Verso le nom affiché, la disposition, le tri, la langue des dates, le fuseau horaire, l’affichage des exemples et la confirmation de mise à la corbeille.',
             )}
             <br /><br />
             {t(

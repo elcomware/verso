@@ -1,0 +1,144 @@
+.pe-root .vf-object-motion {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:7px;
+  font:500 12px/1.4 Inter;
+  color:var(--sv-ink);
+}
+.pe-root .vf-object-motion svg {width:15px;height:15px;flex:none}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-switch {
+  display:flex;align-items:center;gap:7px;
+  width:100%;min-width:0;min-height:33px;height:auto;
+  text-align:left;justify-content:flex-start;
+  padding:5px 8px;border-radius:5px;border:1px solid var(--sv-line);
+  font:600 12px/1.35 Inter;
+  color:var(--sv-ink);background:var(--prop-field)
+}
+.pe-root .vf-object-motion .om-switch i {
+  display:flex;align-items:center;justify-content:flex-start;
+  flex:none;width:27px;height:16px;box-sizing:border-box;border-radius:12px;
+  padding:2px;background:var(--sv-muted);margin-left:auto
+}
+.pe-root .vf-object-motion .om-switch i:after {
+  display:block;content:'';width:12px;height:12px;border-radius:50%;background:var(--sv-panel)
+}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-switch[aria-pressed=true] {
+  background:var(--sv-soft);border-color:transparent;color:var(--sv-accent)
+}
+.pe-root .vf-object-motion .om-switch[aria-pressed=true] i {justify-content:flex-end;background:var(--sv-accent)}
+.pe-root .vf-object-motion .om-switch[aria-pressed=true] i:after {background:var(--sv-on-accent)}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-switch:hover:enabled {
+  border-color:var(--sv-accent)
+}
+.pe-root .vf-object-motion .om-groups {display:grid;grid-template-columns:minmax(0,1fr)}
+.pe-root .vf-object-motion:not(.om-draw-group) {gap:0}
+.pe-root .vf-object-motion>.om-fix, .pe-root .vf-object-motion>.om-note {margin-block:6px}
+.pe-root .vf-object-motion>.sv-fold:first-child {border-top:0}
+.pe-root .vf-object-motion .om-note {
+  display:flex;align-items:flex-start;gap:6px;margin:0;
+  color:var(--sv-muted);font:500 11px/1.5 Inter
+}
+.pe-root .vf-object-motion .om-note svg {margin-top:1px}
+@media(max-width:1100px),(pointer:coarse){
+  .pe-root.sv-workspace .pe-work .vf-object-motion .om-switch {min-height:38px}
+}
+.pe-root .vf-object-motion .om-rows {max-height:152px;overflow-y:auto;scrollbar-width:thin}
+.pe-root .vf-object-motion .om-rows>div {display:flex;align-items:center;gap:4px;min-height:31px}
+.pe-root .vf-object-motion .om-rows span {margin-right:auto;font-variant-numeric:tabular-nums}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-rows button {
+  min-height:28px;min-width:28px;height:28px;width:28px;padding:0;color:var(--sv-ink);border-radius:4px
+}
+.pe-root .vf-object-motion .om-rows button[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent)}
+.pe-root .vf-object-motion .om-paths,.pe-root .vf-object-motion .om-paths label,.pe-root .vf-object-motion .om-sequence {
+  display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:6px;font:500 11px/1.35 Inter
+}
+.pe-root .vf-object-motion .om-paths textarea {min-width:0;resize:vertical;font:500 11px/1.45 monospace}
+.pe-root .vf-object-motion .om-paths textarea[aria-invalid=true] {border-color:#c93d4f}
+.pe-root .vf-object-motion .pe-pair:empty {display:none}
+.pe-root .vf-object-motion .pe-pair>div:only-child {grid-column:1/-1}
+.pe-root .vf-object-motion .vf-value small {overflow-wrap:anywhere}
+.pe-root .vf-object-motion .om-track {display:flex;align-items:center;gap:10px;padding:3px 0}
+.pe-root .vf-object-motion .om-track output {
+  color:var(--sv-muted);font:500 11px Inter;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.pe-root .vf-object-motion .om-track>div {
+  position:relative;overflow:hidden;background:var(--sv-line);height:5px;border-radius:2px;flex:1;min-width:0
+}
+.pe-root .vf-object-motion .om-track i {
+  display:block;height:100%;border-radius:2px;position:absolute;top:0;min-width:2px;background:var(--sv-accent)
+}
+.pe-root .vf-object-motion :is(.om-mask,.om-import) {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0
+}
+.pe-root .vf-object-motion .om-mask>span {
+  display:flex;align-items:center;gap:6px;font:600 11.5px Inter
+}
+.pe-root .vf-object-motion .om-board {
+  position:relative;touch-action:none;cursor:crosshair;user-select:none;
+  justify-self:center;width:100%;max-width:225px;
+  overflow:hidden;isolation:isolate;border-radius:5px;outline:1px solid var(--sv-line);
+  background-color:var(--prop-field);
+  background-image:radial-gradient(var(--prop-edge) 1px,transparent 1px);
+  background-size:10px 10px
+}
+.pe-root .vf-object-motion .om-board :is(div,img,svg) {
+  position:absolute;inset:0;pointer-events:none;display:block;width:100%;height:100%
+}
+.pe-root .vf-object-motion .om-board img {opacity:.67}
+.pe-root .vf-object-motion .om-board svg {
+  fill:none;stroke:var(--sv-accent);stroke-linecap:round;stroke-linejoin:round
+}
+.pe-root .vf-object-motion .om-board svg path:last-child {
+  stroke:var(--sv-ink);filter:drop-shadow(0 0 1px var(--sv-panel))
+}
+.pe-root .om-fix {
+  display:grid;gap:6px;padding:8px 9px;min-width:0;
+  background:color-mix(in srgb,#c68a2d 14%,var(--sv-panel));color:var(--sv-ink);
+  border:1px solid color-mix(in srgb,#c68a2d 48%,var(--sv-line));border-radius:6px;
+  font:550 12px/1.45 Inter;overflow-wrap:anywhere
+}
+.pe-root .om-fix>div {display:flex;flex-wrap:wrap;gap:5px}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-fix button {
+  min-height:30px;height:auto;white-space:normal;flex:1 1 auto;min-width:0;
+  border:1px solid var(--sv-line);border-radius:5px;background:var(--sv-panel);color:var(--sv-ink);
+  padding:4px 7px;font:600 11px/1.4 Inter
+}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-fix button:first-child {
+  color:var(--sv-on-accent);background:var(--sv-accent);border-color:var(--sv-accent)
+}
+.pe-root .om-draw-group {padding:4px 0 9px}
+.pe-root .om-draw-group>small {font-size:11.5px;color:var(--sv-muted)}
+
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(72px,100%),1fr));
+  gap:5px;
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  height:auto;
+  min-height:54px;
+  padding:6px 3px;
+  border:1px solid var(--el,var(--sv-line));
+  border-radius:6px;
+  color:var(--ei,var(--sv-ink));
+  background:var(--ef,var(--sv-field));
+  font:inherit;
+  font-weight:600;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button:is(:hover,:focus-visible,[aria-pressed=true]) {
+  border-color:var(--sv-accent);
+  background:color-mix(in srgb,var(--sv-accent) 14%,var(--ef,var(--sv-field)));
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button[aria-pressed=true] svg {
+  color:var(--sv-accent);
+}

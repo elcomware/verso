@@ -1,13 +1,16 @@
 import { agendaMessages, type AgendaKey, type AgendaText } from './agendaMessages'
 import { queueRequest as read } from './queueRequest'
+import { queueThumbnail } from './queueThumbnail'
 import { queueMessage } from './queueMessages'
-import { features } from '../release'
-import { StyledCaption } from '../../StyledCaption'
+import { features } from '../../app/release'
+import { SocialPost } from '../publishing/SocialPost'
+import { StyledCaption } from '../publishing/StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
-  CircleUserRound,
-  Bookmark,
+  Search,
+  ArrowDownUp,
+  Newspaper,
   CalendarCheck,
   CalendarDays,
   Check,
@@ -19,44 +22,45 @@ import {
   Download,
   Ellipsis,
   FilePenLine,
-  Heart,
   Image as ImageIcon,
   List,
   ListFilter,
   Maximize2,
-  MessageCircle,
-  Minus,
   Pencil,
   Plus,
   RefreshCw,
-  Send,
   Settings2,
   X,
 } from 'lucide-react'
-import { id as newId, type Summary, type Locale } from '../../model'
+import { id as newId, type Summary, type Locale } from '../projects/model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
-import { saveBlob, organisationZone } from '../../platform'
+import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { DeliveryApproval, type Approval } from './DeliveryApproval'
 import { PlannerReview } from './PlannerReview'
-import { Art, covers } from '../../pro/Art'
-import { Dialog, Network } from '../../pro/UI'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { usePolicy } from '../../Policy'
-import { ArticlesButton } from '../articles/Articles'
-import { ReviewInbox } from '../../pro/ReviewInbox'
+import { Art, covers } from '../catalog/Art'
+import { Dialog, Network } from '../../ui/UI'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { usePolicy } from '../../app/Policy'
+import { Board } from '../articles/Articles'
+import type { ArticleRow } from '../articles/articlePlan'
+import { ReviewInbox } from '../review/ReviewInbox'
 import './agenda.css'
 
 type Props = {
+  home?: boolean
+  showSamples?: boolean
   schedule?: () => void
   open?: (id: string) => void
   projects: Summary[]
+  articleRows?: () => Promise<ArticleRow[]>
   workspace: string
   lang?: Locale
   allowAutomatic: boolean
 }
 type Channel = SocialNetwork
 type Job = {
+  article?: string
   styles?:import('./socialSchedule').Piece[]
   target?: Target
   seriesId?: string
@@ -91,7 +95,7 @@ type Job = {
   example?: string
   format?: string
 }
-const names: Record<string, string> = {
+const socialNames: Record<string, string> = {
   instagram: 'Instagram',
   linkedin: 'LinkedIn',
   facebook: 'Facebook',
@@ -110,6 +114,17 @@ const statusFilters: Record<string, AgendaKey> = {
   attention: 'filterAttention',
   completed: 'filterCompleted',
   cancelled: 'filterCancelled',
+}
+// Articles share the schedule and filters with social deliveries. They always
+// keep their own review state and never use a social delivery endpoint.
+function articleJobs(rows:ArticleRow[], now:number): Job[] {
+  return rows.flatMap(a=>{
+    if(a.kind==='book' || a.status==='draft' || !Number.isFinite(Date.parse(a.scheduledAt))) return []
+    const site = a.site.split('/')[2]
+    return [{id:'article:'+a.id,article:a.id,project:a.title,channel:'article',format:'Article',
+      account:site||a.cms,scheduledAt:a.scheduledAt,caption:a.excerpt,alt:'',auto:false,
+      status:a.status==='queued' && Date.parse(a.scheduledAt)<=now?'manual':a.status}]
+  })
 }
 function phase(row: Job) {
   if (row.replacedBy || row.status === 'cancelled') return 'cancelled'
@@ -265,13 +280,13 @@ function Badge({ row, t }: { row: Job; t: AgendaText }) {
     </span>
   )
 }
-function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number }) {
+function JobImage({ row, t, page = 0, thumbnail = false }: { row: Job; t: AgendaText; page?: number; thumbnail?: boolean }) {
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (row.example || !el.current) return
+    if (row.article || row.example || !el.current) return
     if (typeof IntersectionObserver === 'undefined') {
       setReady(true)
       return
@@ -286,21 +301,23 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
     return () => observer.disconnect()
   }, [row.id, row.example])
   useEffect(() => {
-    if (!ready || row.example || row.status === 'held') return
-    let active = true
-    read<{ image: string }>(endpoint(row) + '/media')
-      .then((v) => {
-        if (!active) return
-        if (!/^data:image\/(jpeg|png);base64,/.test(v.image)) setFailed(true)
-        else setUrl(v.image)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [row.id, row.example, ready, row.status])
+    if (!ready || row.article || row.example || row.status === 'held') return
+    const controller = new AbortController()
+    const { signal } = controller
+    const path = endpoint(row) + '/media'
+    const task = thumbnail
+      ? queueThumbnail(path, signal)
+      : read<{ image: string }>(path, { signal }).then(v => v.image)
+    task.then(image => {
+      if (signal.aborted) return
+      if (!/^data:image\/(jpeg|png);base64,/.test(image)) setFailed(true)
+      else setUrl(image)
+    }).catch(() => {
+      if (!signal.aborted) setFailed(true)
+    })
+    return () => controller.abort()
+  }, [row.id, row.example, ready, row.status, thumbnail])
+  if (row.article) return <Newspaper size={20} aria-label="Article" />
   if (row.status === 'held') return <span aria-label={t('held')}><Clock3 size={16} /></span>
   if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
   return (
@@ -315,17 +332,17 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
     </div>
   )
 }
-function Post({ row, workspace, t }: { row: Job; workspace: string; t: AgendaText }) {
+function Post({ row, workspace, t, fr, compact }: { row: Job; workspace: string; t: AgendaText; fr:boolean; compact?:boolean }) {
   const [page, setPage] = useState(0)
+  if(row.article) return <article className="ar-planner-preview">
+    <small><Newspaper size={15}/> {row.account}</small>
+    <h2>{row.project}</h2>
+    <p>{row.caption}</p>
+  </article>
   const multi = row.example === 'coast'
-  const account = (row.target?.handle || row.account || workspace || names[row.channel] || row.channel).replace(/^@/, '')
-  return (
-    <div className="ag-post">
-      <div className="ag-user">
-        <span aria-hidden><CircleUserRound size={20} /></span>
-        <strong>{account}</strong>
-        <Network id={row.channel} member={!!row.target} handle={row.target?.handle} size={20} />
-      </div>
+  const author = row.target?.name || row.account || workspace || socialNames[row.channel]
+  const handle = row.target?.handle || (row.account?.startsWith('@') ? row.account : undefined)
+  const media = row.example ? (
       <div className="ag-frame">
         <JobImage t={t} row={row} page={page} />
         {multi && (
@@ -344,31 +361,15 @@ function Post({ row, workspace, t }: { row: Job; workspace: string; t: AgendaTex
           </>
         )}
       </div>
-      {row.channel === 'instagram' && (
-        <div className="ag-reactions">
-          <span aria-hidden="true">
-            <Heart size={20} />
-            <MessageCircle size={19} />
-            <Send size={19} />
-          </span>
-          {multi && (
-            <div>
-              {covers.map((c, i) => (
-                <button
-                  key={c}
-                  aria-label={t('previewPage') + ' ' + (i + 1)}
-                  aria-pressed={page === i}
-                  onClick={() => setPage(i)}
-                />
-              ))}
-            </div>
-          )}
-          <Bookmark aria-hidden="true" size={20} />
-        </div>
-      )}
-      <div className="ag-caption">
-        <strong>{account}</strong> {row.caption}
-      </div>
+  ) : <JobImage row={row} t={t}/>
+  return (
+    <div className="ag-post ag-network-preview">
+      <SocialPost network={row.channel} author={author?.replace(/^@/,'')} handle={handle}
+        title={row.project} text={row.caption} media={media} compact={compact} fr={fr} individual={row.target?.kind==='profile'}/>
+      {multi && <div className="ag-sample-pages">
+        {covers.map((id,i)=><button type="button" key={id} aria-label={t('previewPage')+' '+(i+1)}
+          aria-pressed={page===i} onClick={()=>setPage(i)}>{i+1}</button>)}
+      </div>}
     </div>
   )
 }
@@ -377,10 +378,10 @@ export function Agenda(props: Props) {
   return features.planner ? <ActiveAgenda {...props} /> : null
 }
 
-function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
+function ActiveAgenda({ home = false, showSamples = true, schedule, open, projects, articleRows, workspace, allowAutomatic, lang = 'en' }: Props) {
   const messages = useMemo(() => agendaMessages(lang), [lang])
   const { t, locale, when, longDay, dateTime } = messages
-  const { can } = usePolicy()
+  const { can, enabled } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
   const publish = can('jobs.publish')
@@ -399,19 +400,34 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
   const [selected, setSelected] = useState('')
   const [channels, setChannels] = useState<Channel[]>([])
   const [filter, setFilter] = useState('')
-  const [queue, setQueue] = useState<Job[] | null>(null)
-  const [calendar, setCalendar] = useState(false)
+  const canReadArticles = !browserDrafts && enabled('articles') && can('projects.read')
+  const [article, selectArticle] = useState('')
+  const [received, setQueue] = useState<Job[] | null>(null)
+  const queue = useMemo(()=>canReadArticles || !received ? received :
+    received.filter(row=>!row.article), [received,canReadArticles])
+  const [articleError, setArticleError] = useState(false)
+  const [view, setView] = useState<'all' | 'agenda' | 'calendar'>(home ? 'all' : 'agenda')
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(12)
+  const [order, setOrder] = useState('priority')
+  const [search, setSearch] = useState('')
+  const term=search.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+  const [error, setError] = useState('')
+  const [demo, setDemo] = useState(!home && showSamples)
+  const example = editable && queue?.length === 0 && demo && !error && !articleError
+  const empty = home && queue?.length === 0 && !example && !error && !articleError
+  const allDates = view === 'all' && !empty
+  const calendar = view === 'calendar' || (view === 'all' && empty)
+  const fr = lang === 'fr'
   const [closed, setClosed] = useState(false)
   const [identities, showIdentities] = useState(false)
   const [settings, setSettings] = useState(false)
   const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
   const [dialog, setDialog] = useState<'preview' | 'actions' | 'cancel' | 'confirm' | 'time' | ''>('')
   const [approved, setApproved] = useState(false)
   const [time, setTime] = useState('')
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
-  const [demo, setDemo] = useState(true)
   useEffect(() => {
     let active = true,
       loading = false
@@ -419,8 +435,13 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       if (loading || document.hidden) return
       loading = true
       try {
-        const data = await read<Job[]>('/api/deliveries')
+        const [posts, articles] = await Promise.all([
+          read<Job[]>('/api/deliveries'),
+          canReadArticles ? (articleRows ? articleRows() : read<ArticleRow[]>('/api/articles')).catch(()=>null) : [],
+        ])
         if (!active) return
+        setArticleError(!Array.isArray(articles))
+        const data = [...posts,...articleJobs(Array.isArray(articles)?articles:[],Date.now())]
         setQueue(data)
         if (data.length) setDemo(false)
         setNow(new Date())
@@ -446,6 +467,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     window.addEventListener('online', reconnect)
     window.addEventListener('focus', reload)
     window.addEventListener('studio:queuechange', reload)
+    window.addEventListener('studio:articleschanged', reconnect)
     document.addEventListener('visibilitychange', reload)
     return () => {
       active = false
@@ -453,11 +475,12 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       window.removeEventListener('online', reconnect)
       window.removeEventListener('focus', reload)
       window.removeEventListener('studio:queuechange', reload)
+      window.removeEventListener('studio:articleschanged', reconnect)
       document.removeEventListener('visibilitychange', reload)
     }
-  }, [refresh, lang])
+  }, [refresh, lang, canReadArticles, articleRows])
 
-  const example = editable && queue?.length === 0 && demo && !error
+  const names = useMemo(()=> canReadArticles ? {...socialNames,article:'Article'} : socialNames,[canReadArticles])
   const accounts = useMemo(() => {
     const available = new Map<string, string>()
     for (const row of queue || []) {
@@ -466,7 +489,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         available.set(row.channel + ':' + row.account, names[row.channel] + ' · ' + row.account)
     }
     return available
-  }, [queue])
+  }, [queue,names])
   const filterName = accounts.get(filter) || names[filter] || t('allChannels')
   const items = useMemo(
     () =>
@@ -474,23 +497,53 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         .filter(
           (r) =>
             (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
-            (!status || phase(r) === status),
+            (!status || phase(r) === status) &&
+            (!term || [r.project,r.caption,r.account,r.target?.handle,names[r.channel]].join(' ')
+              .toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(term)),
         )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
-    [example, key(today), zone, queue, filter, status, t],
+    [example, key(today), zone, queue, filter, status, term, names, t],
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
   const week = first(calendar ? month : start)
   const next = add(start, 1)
-  const byDay = new Map<string, Job[]>()
-  for (const row of items) {
-    const day = key(dateOf(row, zone))
-    if (!byDay.has(day)) byDay.set(day, [])
-    byDay.get(day)!.push(row)
-  }
+  // Keep the full schedule searchable without mounting its full set of images.
+  // Index once per queue or zone change, including while dialogs are edited.
+  const { byDay, ordered } = useMemo(() => {
+    const byDay = new Map<string, Job[]>()
+    for (const row of items) {
+      const day = key(dateOf(row, zone))
+      if (!byDay.has(day)) byDay.set(day, [])
+      byDay.get(day)!.push(row)
+    }
+    const pending: string[] = []
+    const history: string[] = []
+    for (const [day, jobs] of byDay) {
+      const active = jobs.some(r => !['completed','cancelled'].includes(phase(r)))
+      if (active) pending.push(day)
+      else history.push(day)
+    }
+    const dates=order==='priority'?[...pending,...history.reverse()]:[...byDay.keys()]
+    const ordered = dates.flatMap(day=>byDay.get(day)!)
+    if (order==='latest') ordered.reverse()
+    return {byDay,ordered}
+  }, [items, zone, order])
   const rows = (d: Date) => byDay.get(key(d)) || []
-  const visible = [...rows(start), ...rows(next)]
+  const near=allDates?[]:[...rows(start),...rows(next)]
+  if (order==='latest') near.reverse()
+  const results=allDates?ordered:near
+  const pageCount = Math.ceil(results.length / perPage)
+  const position = Math.min(page, Math.max(0, pageCount - 1))
+  const offset=position*perPage
+  const visible=results.slice(offset,offset+perPage)
+  const pageRows=new Map<string,Job[]>()
+  for(const row of visible){
+    const day=key(dateOf(row,zone))
+    if(!pageRows.has(day)) pageRows.set(day,[])
+    pageRows.get(day)!.push(row)
+  }
+  useEffect(()=>{if(page!==position)setPage(position)},[page,position])
   // A background refresh can reorder or remove rows. A pending confirmation
   // must never fall through to a different post, even when dates change.
   const active = dialog
@@ -499,7 +552,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
   const moveable =
     can('jobs.write') &&
     !!active &&
-    !active.example &&
+    !active.example && !active.article &&
     !active.approval &&
     !active.replacedBy &&
     ['queued', 'manual', 'failed'].includes(active.status) &&
@@ -508,7 +561,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         channels.some((c) => c.id === active.channel && identityAvailable(c,active.account))))
   const cancellable =
     can('jobs.cancel') &&
-    !!active && !active.example && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
+    !!active && !active.example && !active.article && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
   useEffect(() => {
     if (!dialog || busy) return
     if (
@@ -527,12 +580,14 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
   const previousDay = !example && days.filter((d) => d < key(start)).at(-1)
   const laterDay = !example && days.find((d) => d > key(next))
   const resetView = () => {
+    setPage(0)
     setFocus(null)
     setSelected('')
     setClosed(false)
     setNotice('')
   }
   const go = (d: Date) => {
+    setPage(0)
     setFocus(d)
     setSelected('')
     setNotice('')
@@ -554,6 +609,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     setSelected(row.id)
     setClosed(false)
     setNotice('')
+    if(row.article && view) { selectArticle(row.article); setDialog(''); return }
     setDialog(view)
   }
   const openTime = () => {
@@ -563,7 +619,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     setDialog('time')
   }
   const act = async (action: 'cancel' | 'confirm' | 'time' | 'caption' | 'image') => {
-    if (busy || !active || active.example) return
+    if (busy || !active || active.example || active.article) return
     if (
       (['image', 'caption'].includes(action) && (!publish || ['held', 'awaiting'].includes(active.status))) ||
       (action === 'cancel' && !cancellable) ||
@@ -671,28 +727,26 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       >
         <span>
           {when(d, { weekday: 'short' })}
-          {key(d) === key(today) && <i />}
         </span>
         <b>{d.getDate()}</b>
         <span className={key(d) < key(today) && !picked ? 'ag-dim' : ''}>
-          {!icons.length ? (
-            <Minus size={14} />
-          ) : (
-            icons.slice(0, 2).map((c) => <Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)
-          )}
+          {icons.slice(0, 2).map(c => c === 'article'
+            ? <Newspaper key={c} size={14} aria-label="Article" />
+            : <Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)}
           {icons.length > 2 && <small>+{icons.length - 2}</small>}
         </span>
       </button>
     )
   }
   const group = (d: Date) => {
-    const jobs = rows(d)
+    const jobs = pageRows.get(key(d)) || []
     return (
       <div className="ag-group" key={key(d)}>
         <div className="ag-section">
           <strong>{dayLabel(d)}</strong>
           <span>·</span>
           {longDay(d).replace(new RegExp('^' + dayLabel(d) + ' '), '')}
+          {allDates && d.getFullYear() !== today.getFullYear() && ' ' + d.getFullYear()}
           <code>
             {messages.posts(jobs.length)}
           </code>
@@ -713,7 +767,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   {clock(r, zone)}
                 </time>
                 <span className="ag-thumb">
-                  <JobImage t={t} row={r} />
+                  <JobImage t={t} row={r} thumbnail />
                 </span>
                 <span className="ag-name">
                   <strong>{r.project}</strong>
@@ -723,7 +777,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   className="ag-channel"
                   title={[names[r.channel], r.target?.handle || r.account].filter(Boolean).join(' · ')}
                 >
-                  <Network id={r.channel} member={!!r.target} handle={r.target?.handle} />
+                  {r.article?<Newspaper size={14}/>:<Network id={r.channel} member={!!r.target} handle={r.target?.handle} />}
                   <span>{r.target?.handle || r.account || names[r.channel] || r.channel}</span>
                 </span>
                 <Badge t={t} row={r} />
@@ -764,15 +818,19 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     </div>
   )
   return (
-    <div className="agenda" ref={agenda} lang={lang}>
+    <div className="agenda" ref={agenda} lang={lang} data-home={home} data-empty={empty}>
       <div className="ag-head" data-live={!!queue?.length}>
-        <h1>{t('planner')}</h1>
+        {home ? <h2>{fr ? 'Calendrier de publication' : 'Release schedule'}</h2> : <h1>{t('planner')}</h1>}
         {example && (
           <button
             className="ag-sample"
             title={t('hideSample')}
             onClick={() => {
               setDemo(false)
+              setSearch('')
+              setOrder('priority')
+              setStatus('')
+              setFilter('')
               go(today)
             }}
           >
@@ -780,7 +838,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           </button>
         )}
         <div className="spacer" />
-        <label className="ag-filter">
+        {!empty && <label className="ag-filter">
           <ListFilter size={16} />
           <span title={filterName}>{filterName}</span>
           <ChevronDown size={15} />
@@ -808,7 +866,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         {!!queue?.length && (
           <label className="ag-filter ag-status">
             <span>{t(statusFilters[status] || 'allStatuses')}</span>
@@ -830,11 +888,16 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             </select>
           </label>
         )}
-        {features.articles && can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
         {scheduling && <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> {t('schedule')}
         </button>}
       </div>
+      {article && canReadArticles && <Board fr={lang==='fr'} workspace={workspace} zone={zone}
+        initial={{row:article}} queueOnly close={()=>{selectArticle('');setRefresh(n=>n+1)}}/>}
+      {articleError && !error && <div className="ag-notice" role="alert">
+        {lang==='fr'?'Impossible de charger les publications du site.':'Website posts could not be loaded.'}
+        <button onClick={()=>setRefresh(n=>n+1)}>{t('retry')}</button>
+      </div>}
       {error && (
         <div className="ag-notice" role="alert">
           {error}
@@ -851,53 +914,73 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           </button>
         </div>
       )}
-      {editable && <ReviewInbox rows={queue || []} now={now} lang={lang}/>}
+      {editable && <ReviewInbox rows={(queue||[]).filter(r=>!r.article)} now={now} lang={lang}/>}
       <div className="ag-layout">
         <div className="ag-main">
           <div className="ag-tools">
-            <label className="ag-date">
-              <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
-              <ChevronDown size={16} />
-              <input
-                aria-label={t('goToDate')}
-                type="date"
-                value={key(start)}
-                onChange={(e) => {
-                  const date = new Date(e.target.value + 'T12:00')
-                  if (Number.isFinite(+date)) go(date)
-                }}
-              />
-            </label>
-            <button
-              aria-label={calendar ? t('previousMonth') : t('previousWeek')}
-              className="iconbtn"
-              onClick={() => move(-1)}
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              aria-label={calendar ? t('nextMonth') : t('nextWeek')}
-              className="iconbtn"
-              onClick={() => move(1)}
-            >
-              <ChevronRight size={15} />
-            </button>
-            <button className="sb small" onClick={() => go(today)}>
-              {t('today')}
-            </button>
+            {allDates ? <strong className="ag-total">{queue && messages.posts(items.length)}</strong> : <>
+              <label className="ag-date">
+                <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
+                <ChevronDown size={16} />
+                <input
+                  aria-label={t('goToDate')}
+                  type="date"
+                  value={key(start)}
+                  onChange={(e) => {
+                    const date = new Date(e.target.value + 'T12:00')
+                    if (Number.isFinite(+date)) go(date)
+                  }}
+                />
+              </label>
+              <button
+                aria-label={calendar ? t('previousMonth') : t('previousWeek')}
+                className="iconbtn"
+                onClick={() => move(-1)}
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <button
+                aria-label={calendar ? t('nextMonth') : t('nextWeek')}
+                className="iconbtn"
+                onClick={() => move(1)}
+              >
+                <ChevronRight size={15} />
+              </button>
+              <button className="sb small" onClick={() => go(today)}>
+                {t('today')}
+              </button>
+            </>}
             <span className="spacer" />
             <div className="ag-switch">
-              <button aria-pressed={!calendar} onClick={() => setCalendar(false)}>
+              {!empty && <button aria-pressed={allDates} onClick={() => {setView('all');resetView()}}>
+                <ListFilter size={16} />{fr?'Toutes les dates':'All dates'}
+              </button>}
+              <button aria-pressed={!allDates && !calendar} onClick={() => {setPage(0);setView('agenda')}}>
                 <List size={16} />
                 {t('agenda')}
               </button>
-              <button aria-pressed={calendar} onClick={() => setCalendar(true)}>
+              <button aria-pressed={calendar} onClick={() => {setPage(0);setView('calendar')}}>
                 <CalendarDays size={15} />
                 {t('calendar')}
               </button>
             </div>
           </div>
-          <div className={'ag-week' + (calendar ? ' monthly' : '')}>
+          {!empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
+            <label className="ag-find"><Search size={15}/>
+              <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'}
+                placeholder={fr?'Projet ou légende':'Project or caption'} value={search}
+                onChange={e=>{setSearch(e.target.value);resetView()}}/>
+            </label>
+            <label className="ag-order"><ArrowDownUp size={14}/>
+              <select data-access="action.planner.sort_releases" aria-label={fr?'Ordre des publications':'Sort releases'} value={order}
+                onChange={e=>{setOrder(e.target.value);setPage(0);setSelected('')}}>
+                <option value="priority">{fr?'À venir en premier':'Upcoming first'}</option>
+                <option value="earliest">{fr?'Date croissante':'Earliest first'}</option>
+                <option value="latest">{fr?'Date décroissante':'Latest first'}</option>
+              </select>
+            </label>
+          </div>}
+          {!allDates && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
             {calendar &&
               Array.from({ length: 7 }, (_, i) => (
                 <span className="ag-weekday" aria-hidden key={i}>
@@ -905,16 +988,41 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 </span>
               ))}
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
-          </div>
+          </div>}
+          {results.length>6&&<nav className="ag-pages" data-jump={pageCount>5} aria-label={fr?'Pages du calendrier':'Release pages'}>
+            <span aria-live="polite">{offset+1}–{offset+visible.length} {fr?'sur':'of'} {results.length}</span>
+            <label><select data-access="action.planner.releases_per_page" aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
+              onChange={e=>{setPerPage(+e.target.value);setPage(0);setSelected('')}}>
+              {[6,12,24,48].map(size=><option key={size} value={size}>{size} / page</option>)}
+            </select></label>
+            {pageCount>1&&<div className="ag-turn">
+              <button className="iconbtn" aria-label={t('earlier')} disabled={!position}
+                onClick={()=>{setPage(position-1);setSelected('')}}><ChevronLeft size={16}/></button>
+              {Array.from({length:Math.min(5,pageCount)},(_,i)=>Math.max(0,Math.min(pageCount-5,position-2))+i)
+                .map(i=><button key={i} aria-current={i===position?'page':undefined}
+                  aria-label={'Page '+(i+1)} onClick={()=>{setPage(i);setSelected('')}}>{i+1}</button>)}
+              <button className="iconbtn" aria-label={t('later')} disabled={position>=pageCount-1}
+                onClick={()=>{setPage(position+1);setSelected('')}}><ChevronRight size={16}/></button>
+            </div>}
+            {pageCount>5&&<label>Page <input type="number" min={1} max={pageCount} key={position}
+              aria-label={fr?'Aller à la page':'Go to page'} defaultValue={position+1}
+              onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
+              onBlur={e=>{
+                const n=e.target.valueAsNumber
+                if(Number.isInteger(n)&&n>=1&&n<=pageCount){setPage(n-1);setSelected('')}
+                else e.target.value=String(position+1)
+              }}/> / {pageCount}</label>}
+          </nav>}
           {queue === null ? (
             !error && <p aria-live="polite">{t('loading')}</p>
-          ) : !items.length && (status || filter) ? (
+          ) : !items.length && (status || filter || term) ? (
             <div className="ag-empty ag-no-match">
               {t('noMatches')}
               <button
                 className="sb"
                 onClick={() => {
                   setFilter('')
+                  setSearch('')
                   setStatus('')
                   resetView()
                 }}
@@ -922,10 +1030,12 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 {t('clear')}
               </button>
             </div>
+          ) : empty ? null : allDates ? (
+            [...pageRows.keys()].map(d=>group(new Date(d+'T12:00')))
           ) : (
             <>
-              {group(start)}
-              {group(next)}
+              {(order==='latest'&&rows(next).length?[next,start]:[start,next])
+                .filter(d=>!rows(d).length||pageRows.has(key(d))).map(group)}
               {(previousDay || laterDay) && (
                 <div className="ag-jump">
                   {previousDay && (
@@ -982,12 +1092,29 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
               </select>
             </label>
             <span className="spacer" />
-            {scheduling && <button onClick={() => setSettings(true)}>
+            {scheduling && !empty && <button onClick={() => setSettings(true)}>
               <Settings2 size={16} />
               {t('settings')}
             </button>}
           </div>
         </div>
+        {empty && <aside className="ag-start">
+          <div className="ag-start-date">
+            <CalendarCheck size={18}/>
+            <strong>{longDay(start)}{start.getFullYear() !== today.getFullYear() && ' ' + start.getFullYear()}</strong>
+          </div>
+          <h3>{fr ? 'Aucune publication planifiée' : 'No releases scheduled'}</h3>
+          <p>{scheduling
+            ? (fr ? 'Planifiez le projet actif ou ouvrez un autre projet et choisissez Publier.'
+              : 'Schedule the current post or open a project and choose Publish to set its release date.')
+            : (fr ? 'Les publications de cet espace apparaîtront ici.' : 'Releases for this workspace will appear here.')}</p>
+          {scheduling && <button className="sb" onClick={() => setSettings(true)}>
+            <Settings2 size={16}/>{t('settings')}
+          </button>}
+          {showSamples && editable && <button data-access="action.planner.view_sample_schedule" className="sb" onClick={() => {resetView();setView('all');setDemo(true)}}>
+            <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}
+          </button>}
+        </aside>}
         {active && !closed && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
@@ -1004,7 +1131,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 <X size={17} />
               </button>
             </div>
-            <Post t={t} key={active.id} row={active} workspace={workspace} />
+            <Post t={t} compact fr={fr} key={active.id} row={active} workspace={workspace} />
             {previewActions}
           </div>
         )}
@@ -1051,15 +1178,6 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           )}
           <div className="ag-actions">
             <button
-              className="sb"
-              onClick={() => {
-                setDemo((v) => !v)
-                setSettings(false)
-              }}
-            >
-              {t(demo ? 'hideExamples' : 'showExamples')}
-            </button>
-            <button
               className="sb dark"
               onClick={() => {
                 setSettings(false)
@@ -1071,7 +1189,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           </div>
         </Dialog>
       )}
-      {active && dialog && (
+      {active && !active.article && dialog && (
         <Dialog
           key={active.id + dialog}
           closeLabel={t('close')}
@@ -1083,7 +1201,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         >
           {dialog === 'preview' && active.status !== 'held' ? (
             <div className="ag-large">
-              <Post t={t} key={active.id} row={active} workspace={workspace} />
+              <Post t={t} fr={fr} key={active.id} row={active} workspace={workspace} />
               {previewActions}
             </div>
           ) : (

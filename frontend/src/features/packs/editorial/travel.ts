@@ -1,0 +1,118 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F3E8D4","#3E4936","#D05D38","#A5B170"],
+    font: 'serif', style: 'classic', align: 'center',
+    art: [
+      ["box", 3, 8, 41, 84, 46],
+      ["ellipse", 2, 54, 44, 26, 18],
+      ["ellipse", 0, 10, 55, 62, 27],
+      ["box", 0, 8, 68, 84, 19],
+      ["ellipse", 1, 37, 59, 55, 25],
+      ["box", 1, 37, 70, 55, 17],
+      ["ellipse", 3, 8, 68, 64, 18],
+      ["box", 3, 8, 78, 54, 9],
+      ["rule", 0, 8, 84, 35, 1],
+      ["rule", 0, 8, 81, 26, 1],
+    ],
+  },
+  en: {
+    story: [
+      "The walk we remembered by ear",
+      "A quiet minute on a familiar route gave a walking group a new way to describe the neighbourhood.",
+      "Everyone had taken a picture of the blue gate. Nobody had written down the sound that came just before it. On the return journey the guide asked the group to pause and listen.",
+      "Behind the wall",
+      "There was a soft thump, then a scrape, then another thump. A few steps later an open doorway revealed a weaver at a loom. The rhythm followed the group almost to the next corner.",
+      "What would you recognise here with the camera in your bag?",
+      "Back at the meeting point, the group drew the route from memory. The gate appeared on every map. This time there was also a short row of pencil marks beside the wall.",
+    ],
+    guide: [
+      "A walk in detail",
+      "A notebook for observing familiar places",
+      "A memorable travel story can begin just outside the door. Try a short route three times and bring back a record of sound, colour and movement.",
+      "Pick a route you already know well enough to describe to a friend. Give yourself permission to come back with one detail instead of a complete account. A notebook small enough to hold in one hand and a pencil will do.",
+      "Return to a place until it surprises you.",
+    ],
+    lessons: [
+      [
+        "The sound map",
+        "A map usually tells us where a sound might begin. It rarely tells us where it fades. The call of a vendor can travel much further than the rattle of a cart.",
+        "Draw what you hear",
+        "Pause at a familiar spot. Mark yourself with a dot. Use a short stroke for each sound nearby and a longer one for a sound in the distance. Leave the source unnamed if you cannot see it.",
+        "Which sound reached you first?",
+      ],
+      [
+        "A colour trail",
+        "The same shade can appear on a painted wall, a woven bag and the edge of a flower. Following a colour gives a scattered set of observations a thread.",
+        "Choose one colour",
+        "Write down the first three places it appears. Give each version a precise name. Try “wet brick”, “papaya skin” or “old copper”. Describe the light around each object before moving on.",
+        "Which name helps you see the place again?",
+      ],
+      [
+        "A moving scene",
+        "A picture of a busy corner can make a passing event look permanent. A few words about what happened before and after will give the scene its own time.",
+        "Write three lines",
+        "Choose a spot where you can pause. Record the scene when you arrive. Add a second sentence when something changes and a third when it settles. Keep strangers anonymous and avoid guessing their intentions.",
+        "Which verb carries the change?",
+      ],
+    ],
+    card: [
+      "A page for the return",
+      "Put the date, time and weather beside the route. Keep enough room on the facing page for a second visit.",
+      "The point where a sound faded",
+      "Three names for one colour",
+      "A verb that describes a change",
+      "Read both pages to a friend without naming the route. Ask which detail helped them locate the scene.",
+    ],
+  },
+  fr: {
+    story: [
+      "La promenade à l’oreille",
+      "Une minute de silence sur un trajet familier a donné à un groupe une autre façon de décrire le quartier.",
+      "Tout le monde avait photographié le portail bleu. Personne n’avait noté le son entendu juste avant. Au retour, le guide a proposé une pause pour écouter.",
+      "Derrière le mur",
+      "Un choc sourd, un frottement, puis un autre choc. Quelques pas plus loin, une porte ouverte laissait voir un tisserand à son métier. Le rythme a accompagné le groupe presque jusqu’au coin de la rue.",
+      "Que reconnaîtrait-on ici en laissant l’appareil photo dans le sac ?",
+      "De retour au point de départ, chacun a dessiné le parcours de mémoire. Le portail figurait sur chaque plan. Cette fois, une petite rangée de traits de crayon longeait aussi le mur.",
+    ],
+    guide: [
+      "Au fil des pas",
+      "Un carnet pour observer les lieux familiers",
+      "Un récit de voyage peut commencer devant chez soi. Parcourez trois fois un court trajet et rapportez une trace des sons, des couleurs et du mouvement.",
+      "Choisissez un chemin que vous sauriez décrire à un ami. Autorisez-vous à revenir avec un seul détail plutôt qu’un récit complet. Un crayon et un carnet assez petit pour tenir dans une main suffiront.",
+      "Revenez au même endroit jusqu’à ce qu’il vous surprenne.",
+    ],
+    lessons: [
+      [
+        "La carte sonore",
+        "Une carte indique parfois l’origine d’un bruit, rarement le lieu où il s’éteint. La voix d’une marchande peut porter bien plus loin que le roulement d’une charrette.",
+        "Dessinez les sons",
+        "Arrêtez-vous dans un lieu connu. Un point marque votre position. Tracez un trait court pour chaque bruit proche, un trait long pour un son lointain. Si la source reste invisible, ne la nommez pas.",
+        "Quel son vous est parvenu en premier ?",
+      ],
+      [
+        "Une couleur en chemin",
+        "La même teinte apparaît sur un mur peint, un sac tissé et le bord d’une fleur. Suivre une couleur donne un fil conducteur à des observations éparses.",
+        "Choisissez une couleur",
+        "Notez ses trois premières apparitions. Donnez à chaque nuance un nom précis. Essayez « brique humide », « peau de papaye » ou « vieux cuivre ». Décrivez la lumière autour de chaque objet.",
+        "Quel nom vous aide à revoir le lieu ?",
+      ],
+      [
+        "Une scène en mouvement",
+        "La photo d’un carrefour animé peut donner une impression de permanence. Quelques mots sur ce qui précède et ce qui suit redonnent à la scène sa durée.",
+        "Écrivez trois lignes",
+        "Choisissez un endroit où faire une pause. Décrivez la scène à votre arrivée. Ajoutez une phrase lorsqu’un détail change, puis une troisième quand le calme revient. Préservez l’anonymat des passants et évitez de leur prêter des intentions.",
+        "Quel verbe porte le changement ?",
+      ],
+    ],
+    card: [
+      "Une page pour le retour",
+      "Indiquez la date, l’heure et la météo à côté du parcours. Gardez la page en face pour un second passage.",
+      "Le lieu où un son s’est éteint",
+      "Trois noms pour une couleur",
+      "Un verbe qui décrit un changement",
+      "Lisez les deux pages à un ami sans nommer le parcours. Quel détail l’a aidé à situer la scène ?",
+    ],
+  },
+} satisfies Volume

@@ -1,0 +1,26 @@
+/* A small padlock fits inside icon buttons without changing their hit area. */
+:where([data-plan-locked]) {position:relative}
+[data-plan-locked] {cursor:pointer}
+:root {--plan-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='5' fill='%23f9d486'/%3E%3Cg fill='none' stroke='%23233b38' stroke-width='1.5'%3E%3Crect x='3.7' y='7' width='8.6' height='6.4' rx='1.5'/%3E%3Cpath d='M5.4 7V5a2.6 2.6 0 0 1 5.2 0v2M8 9v2.4'/%3E%3C/g%3E%3C/svg%3E")}
+html body [data-plan-locked]:not(input,textarea,select,option)::after {
+ content:'';position:absolute;inset:1px 1px auto auto;width:14px;height:14px;z-index:3;
+ border-radius:4px;pointer-events:none;background:var(--plan-lock) center/contain no-repeat;
+ box-shadow:0 0 0 1px var(--sv-panel);opacity:1;transform:none
+}
+html body :is(input,textarea,select)[data-plan-locked] {
+ background-image:var(--plan-lock)!important;background-repeat:no-repeat!important;
+ background-size:14px 14px!important;background-position:right 4px center!important
+}
+dialog.sv-plan-lock[open]{display:block;width:min(390px,94vw);max-height:94dvh;overflow:auto;
+ background:var(--sv-panel);color:var(--sv-ink);border:1px solid var(--sv-line);margin:auto;
+ border-radius:12px;padding:18px 20px;font:14px/1.5 Inter,sans-serif;box-shadow:0 14px 70px #03191940}
+.sv-plan-lock::backdrop{background:#0a202572}
+.sv-plan-lock :is(header,footer,button){display:flex;align-items:center;gap:8px}
+.sv-plan-lock header{font-weight:550;color:var(--sv-accent);font-size:12px}
+.sv-plan-lock button{border:0;border-radius:5px;background:transparent;color:inherit;padding:8px;font:600 13px Inter,sans-serif}
+.sv-plan-lock button:hover{background:var(--sv-hover)}
+.sv-plan-lock header button{margin-left:auto}
+.sv-plan-lock h2{font:650 21px/1.3 Inter,sans-serif;overflow-wrap:anywhere;margin:12px 0 5px}
+.sv-plan-lock p{margin:6px 0;color:var(--sv-muted)}
+.sv-plan-lock footer{justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.sv-plan-lock footer button:last-child{background:var(--sv-accent);color:var(--sv-on-accent);padding:10px 14px}

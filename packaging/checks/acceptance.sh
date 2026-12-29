@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run after building the editor and loopback host. Never open a real profile.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+base="$(mktemp -d)"
+pid=""
+cleanup() {
+  if [[ -n "$pid" ]]; then
+    kill "$pid" || true
+    wait "$pid" || true
+    pid=""
+  fi
+}
+trap 'cleanup; rm -rf "$base"' EXIT
+export STUDIO_PORT="${STUDIO_PORT:-7891}"
+results="${STUDIO_RESULTS:-$PWD/frontend/test-results}"
+if [[ $# == 0 ]]; then
+  set -- diagnostics project-library creative-library carousel-editions indigo-reuse template-colours poster-art design-proof gallery-parity writing-gallery gallery-filters content-art reel wizard-ranking wizard-library typing-flow writing-blocks writing-table page-search vocabulary grammar-context schedule-browser document-structure wizard wizard-fit wizard-documents wizard-lifecycle spelling spelling-rich viewport-rulers writing-flow cover-authoring caption-workflow ribbon-locales checkout-profiles workspace-guidance home-releases document-inspector stage-dock panel-dock settings-design landing-page account-menu google-settings plan-dialog plan-routes art-access doodle-access access-catalogue workflow social-post article-social planner-preview preview-delivery brief-rehearsal stage-access ribbon-actions galleries article-flow command-bar editor-fit workspace-fit book-layout drag-preview home-memory preview-reuse sample-clips editor-roundtrip trash article-bilingual local-spaces fonts pattern-proofs public unified android desktop-video responsive phone-paint geometry photo photo-proofs folders group-inspector layer-properties element-replacements layer-alpha publish-from-blank animation-engine group-drawing moon-film video-first-use h264-export mp4-preflight video-object-motion creation destinations custom-size copy-variants personal-template post-copy export-queue watermarks timing scene-clock review-comments brand-motion clip-edit timeline-edit long-video video-modes guided-video photo-movie illustrated-cast character-library stage-film documentary decoder clip-preview audio-mix audio-tracks audio-cuts timeline-resize video-editor captions film-starters artwork page-layouts glyphs brand-checks editorial collection precision pack-store sector-resources industry-library sector-carousels design-ideas elements pack-media campaigns pack-proofs legacy-marks pack-offers pack-recovery media-library media-preview sources generation provider-fr guided desk carousel portable portable-offline browser-drafts access studio editor-acceptance editor-keyboard pack-acceptance planner planner-fr social-profiles articles article-rich delivery-approval review-inbox touch-approval offline-review private-reviews review-lifecycle workspace-actions organisations preferences display-mode google-account installed-google web-google drive-files drive-complete canvas lettering kits brand-selection brand-guards phone-image window layouts accounts workflows motion-audio
+fi
+for suite in "$@"; do
+  echo "Checking $suite"
+  case "$suite" in
+    accounts|offline-review|private-reviews|review-lifecycle|workspace-actions|organisations|preferences|window|desktop-video|layouts|motion-audio|mp4-preflight|h264-export|portable-offline) ;;
+    *)
+      if curl --connect-timeout 1 --max-time 1 -s "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null; then
+        echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2
+        exit 1
+      fi
+      env -i PATH="$PATH" HOME="$base" bin/verso-server -port "$STUDIO_PORT" -data "$base/$suite" >"$base/$suite.log" 2>&1 &
+      pid=$!
+      for i in {1..100}; do
+        kill -0 "$pid" || { cat "$base/$suite.log"; exit 1; }
+        if curl -fsS "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null 2>/dev/null; then break; fi
+        sleep 0.1
+      done
+      kill -0 "$pid"
+      ;;
+  esac
+  ( cd frontend && STUDIO_RESULTS="$results/$suite" node "tests/e2e/$suite.e2e.mjs" )
+  cleanup
+done

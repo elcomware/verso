@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="Verso">
+  <rect width="100" height="100" rx="21" fill="#073d34"/>
+  <path fill="#fff3dc" d="M10.8 20H32c3 0 4.6 1.7 5.9 4.6L49.1 51v36L10 21.4q-.7-1.4.8-1.4Z"/>
+  <path fill="#9fddbf" d="M51 51 60.4 25Q62 20 65 20v17q0 7 7 7h16L51 87Z"/>
+  <path fill="#fff3dc" d="M68 20v17q0 4 4 4h18Z"/>
+</svg>

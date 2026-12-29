@@ -1,0 +1,188 @@
+/* The labels and clips occupy one scrolling surface. They stay in sync when
+   the user zooms horizontally or scrolls through a stack of recordings. */
+.pe-root.pm-root:not(.pm-full) .pm-timeline {
+  --transport:44px;--lane-h:32px;--scene-h:40px;--ruler-h:26px;--lane-gap:3px;
+  --labels:166px;min-height:0;
+  position:relative;height:var(--timeline-h,194px);
+}
+.pe-root.pm-root .pm-timeline .pm-scroll {
+  display:flex;align-items:flex-start;overflow:auto;min-width:0;padding:0 7px 4px 0;
+  scroll-padding-left:var(--labels);scroll-padding-top:calc(var(--ruler-h) + var(--scene-h) + 2 * var(--lane-gap));
+}
+.pe-root.pm-root .pm-timeline :is(.pm-names,.pm-rows) {
+  display:grid;grid-template-rows:var(--ruler-h) var(--scene-h);grid-auto-rows:var(--lane-h);
+  grid-template-columns:minmax(0,1fr);gap:var(--lane-gap);height:auto;flex:none;
+  font:550 12px/1.25 Inter,sans-serif;
+}
+.pe-root.pm-root .pm-timeline .pm-rows {
+  width:calc((100% - var(--labels)) * var(--timeline-zoom));
+  min-width:calc(var(--scene-count) * 92px);
+}
+.pe-root.pm-root .pm-timeline .pm-names {
+  position:sticky;left:0;z-index:4;width:var(--labels);box-sizing:border-box;
+  padding:0 5px;background:var(--sv-panel);border-right:1px solid var(--sv-line)
+}
+.pe-root.pm-root .pm-timeline .pm-names>b {padding-left:7px;color:var(--sv-muted)}
+.pe-root.pm-root .pm-timeline .pm-ruler,
+.pe-root.pm-root .pm-timeline .pm-names>:first-child {
+  position:sticky;top:0;z-index:2;background-color:var(--sv-panel);color:var(--sv-ink)
+}
+.pe-root.pm-root .pm-timeline .pm-line,
+.pe-root.pm-root .pm-timeline .pm-names>:nth-child(2) {
+  position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:1;
+  background-color:var(--sv-panel);box-shadow:0 -3px var(--sv-panel),0 3px var(--sv-panel)
+}
+.pe-root.pm-root .pm-head {z-index:3;height:100%;top:0;max-inline-size:2px;transform:translateX(-1px)}
+.pe-root.pm-root .pm-line .pm-clip .pm-scene-info {
+  display:grid;gap:2px;grid-template-columns:minmax(0,1fr);line-height:1.2;text-align:left
+}
+.pe-root.pm-root .pm-line button.pm-clip {padding-right:3px;gap:4px}
+.pe-root.pm-root .pm-timeline .pm-clip canvas {max-width:40%}
+.pm-root .pm-clip .pm-scene-info>* {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pm-root .pm-clip .pm-scene-info b {font:620 11px/1.25 Inter}
+.pm-root .pm-clip .pm-scene-info small {font:500 10px/1.2 Inter;font-variant-numeric:tabular-nums}
+.pm-root [data-kind=soundtrack] {--tone:#b9d9ff;--bed:#243d59}
+.pm-root [data-kind=voice] {--tone:#abf2db;--bed:#17483f}
+.pm-root [data-kind=effects] {--tone:#ffe0a9;--bed:#533d23}
+[data-theme=light] .pm-root [data-kind=soundtrack] {--tone:#234f83;--bed:#dbeafb}
+[data-theme=light] .pm-root [data-kind=voice] {--tone:#075e50;--bed:#d1efe5}
+[data-theme=light] .pm-root [data-kind=effects] {--tone:#784007;--bed:#ffebc5}
+.pe-root.pm-root .pm-timeline .pm-lane-name {gap:1px;min-width:0}
+.pe-root.pm-root .pm-timeline .pm-names button {
+  display:flex;align-items:center;justify-content:flex-start;font:600 11.5px/1.2 Inter;
+  min-height:0;min-width:0;padding:0 5px;height:100%;color:var(--sv-ink);background:transparent;
+  gap:6px;white-space:nowrap;flex:1;border:0;border-radius:4px;
+}
+.pe-root.pm-root .pm-timeline .pm-names button svg {height:15px;width:15px;flex:none}
+.pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {color:var(--tone)}
+.pe-root.pm-root .pm-timeline .pm-lane-name button span {overflow:hidden;text-overflow:ellipsis}
+.pe-root.pm-root .pm-timeline .pm-lane-name button+button {flex:0 0 29px;justify-content:center;color:var(--sv-muted)}
+.pe-root.pm-root .pm-timeline .pm-lane-name button+button[aria-pressed=true] {color:var(--pm-accent)}
+.pe-root.pm-root .pm-timeline .pm-names button.pm-add-audio {color:var(--sv-accent);background:var(--sv-panel)}
+.pe-root.pm-root .pm-timeline .pm-names button:is([aria-pressed=true],:hover:enabled) {background:var(--sv-hover)}
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound,
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-empty-audio {
+  position:relative;display:flex;height:100%;min-height:0;min-width:0;align-items:center;
+  justify-content:flex-start;padding:0 6px;gap:6px;border:none;border-radius:4px;
+  background:var(--bed,var(--sv-panel));color:var(--tone,var(--sv-muted));
+  overflow:clip;text-align:left;font:550 11px/1.3 Inter;white-space:nowrap
+}
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-empty-audio {
+  border:1px dashed var(--sv-line);white-space:normal;overflow:hidden;
+}
+.pm-root .pm-empty-audio svg {flex:none;width:15px;height:15px}
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound:is([aria-pressed=true],:hover:enabled) {
+  box-shadow:inset 0 0 0 1.5px var(--tone)
+}
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound>svg {
+  position:absolute;bottom:1px;height:55%;max-width:none;
+  color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,transparent);pointer-events:none;
+}
+.pe-root.pm-root .pm-timeline .pm-sound>span {
+  display:flex;align-items:center;gap:8px;min-width:0;max-width:min(85%,300px);border-radius:3px;
+  align-self:flex-start;padding:1px 2px;position:sticky;left:calc(var(--labels) + 5px);line-height:1.25
+}
+.pm-root .pm-sound b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pm-root .pm-sound small {font:550 10px Inter;white-space:nowrap}
+
+/* The visible grip sits in the divider. Its hit area extends above
+   the playback controls, leaving the transport buttons available. */
+.pm-root .pm-timeline-resizer {
+  position:absolute;inset:-7px 0 auto;height:12px;cursor:row-resize;
+  touch-action:none;user-select:none;z-index:5;outline:none
+}
+.pm-root .pm-timeline-resizer:before {
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:84px;height:8px;border-radius:9px;background:var(--sv-panel);border:1px solid var(--sv-line)
+}
+.pm-root .pm-timeline-resizer:after {
+  content:"";position:absolute;inset:4px auto 4px 50%;width:56px;transform:translateX(-50%);
+  background:var(--sv-accent);border-radius:4px;opacity:.72
+}
+.pm-root .pm-timeline-resizer:is(:hover,:active,:focus-visible):before {border-color:var(--sv-accent)}
+.pm-root .pm-timeline-resizer:is(:hover,:active,:focus-visible):after {opacity:1}
+.pe-root.pm-root .pm-timeline[data-density=compact] .pm-sound>span {font-size:10px;line-height:1.1}
+.pe-root.pm-root .pm-timeline[data-density=compact] button.pm-sound>svg {height:42%}
+.pe-root.pm-root .pm-timeline[data-density=large] button.pm-sound>svg {height:calc(100% - 19px)}
+.pe-root.pm-root .pm-timeline[data-density=large] .pm-sound>span {font-size:12px}
+.pm-root .pm-timeline[data-density=large] .pm-scene-info b {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pm-root .pm-timeline[data-density=large] .pm-scene-info {max-height:100%}
+
+/* With enough height, use the whole card width for the thumbnail.
+   Keep the time axis and physical width of the scene unchanged. */
+.pe-root.pm-root .pm-timeline[data-thumbnails=above] .pm-line .pm-clip {
+  flex-direction:column;justify-content:center;align-items:stretch;padding:4px;gap:4px
+}
+.pe-root.pm-root .pm-timeline[data-thumbnails=above] .pm-clip canvas {
+  width:100%;max-width:100%;height:0;flex:1;min-height:0;object-fit:contain
+}
+.pe-root.pm-root .pm-timeline[data-thumbnails=above] .pm-clip .pm-scene-info {
+  display:grid;flex:none;gap:1px;text-align:center
+}
+.pe-root.pm-root .pm-timeline[data-thumbnails=above] .pm-clip>svg {position:absolute;top:6px;left:6px}
+.pe-root.pm-root .pm-timeline[data-density=compact] .pm-clip .pm-scene-info {gap:0}
+.pe-root.pm-root .pm-timeline[data-density=compact] .pm-clip .pm-scene-info small {line-height:1}
+.pe-root.pm-root .pm-timeline .pm-names button.pm-add-audio:disabled {
+  opacity:1;color:var(--sv-muted);border-radius:0;background:var(--sv-panel)
+}
+
+/* Track selection, recording library and per-track controls */
+.pm-root .pm-project-audio {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.pm-root .pm-audio-heading {display:flex;align-items:center;justify-content:space-between;gap:4px;font:600 12px Inter}
+.pm-root .pm-audio-list {display:grid;gap:3px;max-height:200px;overflow:auto;scrollbar-width:thin}
+.pm-root .pm-track-row {display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:2px}
+.pm-root .pm-track-row span {display:grid;min-width:0;text-align:left;gap:1px;flex:1}
+.pm-root .pm-track-row :is(b,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-root .pm-track-row svg {width:16px;flex:none}
+.pm-root .pm-audio-types {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.pe-root.pm-root .pm-mixer :is(.pm-project-audio,.pm-audio-types,.pm-library-audio) button {
+  min-height:32px;height:auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
+  font:600 12px/1.35 Inter;padding:6px 8px;border-radius:5px;color:var(--sv-ink);background:var(--ef);white-space:normal
+}
+.pe-root.pm-root .pm-mixer .pm-track-row button:first-child {justify-content:flex-start}
+.pe-root.pm-root .pm-mixer .pm-track-row button:first-child>svg:first-child {color:var(--tone)}
+.pe-root.pm-root .pm-mixer :is(.pm-track-row,.pm-audio-types) button[aria-pressed=true] {
+  color:var(--tone);background:var(--bed);box-shadow:inset 0 0 0 1px currentColor
+}
+.pe-root.pm-root .pm-mixer .pm-audio-types button {flex-direction:column;gap:4px;font-size:11px;padding:6px 2px}
+.pe-root.pm-root .pm-mixer .pm-audio-types svg {width:18px;height:18px}
+.pe-root.pm-root .pm-mixer .pm-track-row button+button {background:transparent;color:var(--sv-muted)}
+.pe-root.pm-root .pm-mixer .pm-track-row button+button:hover {background:#bd442623;color:var(--pm-accent)}
+.pe-root.pm-root .pm-mixer :is(.pm-track-row,.pm-audio-types,.pm-library-audio) button:hover:enabled {box-shadow:inset 0 0 0 1px currentColor}
+.pe-root.pm-root .pm-mixer :is(.pm-audio-heading button,.pm-library-audio .pm-import-audio) {
+  color:var(--sv-on-accent);background:var(--sv-accent);padding:6px 10px
+}
+.pm-root .pm-mixer :is(.pm-library-audio,.pm-audio-heading) svg {width:15px;height:15px}
+.pm-root .pm-mixer .pm-track-name {display:grid;gap:4px;font:600 12px Inter}
+.pm-root .pm-mixer .pm-at-cursor {display:flex;align-items:center;gap:5px;font-size:12px}
+.pm-root .pm-at-cursor input {accent-color:var(--sv-accent)}
+.pm-root .pm-library-audio :is(b,small) {font-size:12px;line-height:1.4}
+.pm-root .pm-library-audio audio {min-width:0}
+.pm-root .pm-remove-audio {display:grid;gap:12px;overflow-wrap:anywhere;font:500 14px/1.45 Inter;padding:8px}
+.pm-root .pm-remove-audio>div {display:flex;justify-content:flex-end;gap:8px}
+.pm-root .pm-remove-audio button {gap:6px;min-height:36px;padding:6px 12px;border-radius:4px;background:var(--sv-hover)}
+.pm-root .pm-remove-audio button:last-child {background:#ad3525;color:white}
+@media(max-width:810px){
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {--labels:112px;--scene-h:35px;--lane-h:31px}
+  .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound {font-size:10px}
+  .pe-root.pm-root .pm-timeline .pm-names {padding:0 2px}
+  .pe-root.pm-root .pm-timeline .pm-names button {font-size:11px;gap:3px;padding:0 3px}
+  .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {display:none}
+  .pe-root.pm-root .pm-timeline .pm-sound>span {max-width:min(95%,54vw)}
+}
+@media(max-height:530px) {
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {
+    --transport:36px;--labels:110px;--scene-h:29px;--lane-h:23px;--ruler-h:21px;--lane-gap:1px;height:var(--timeline-h,143px)
+  }
+  .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {display:none}
+  .pe-root.pm-root .pm-line .pm-clip .pm-scene-info {gap:0}
+  .pm-root .pm-clip .pm-scene-info small {display:none}
+  .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound {font-size:10px}
+  .pe-root.pm-root .pm-timeline:not([data-density=large]) .pm-rows button.pm-sound>svg {height:40%}
+  .pe-root.pm-root .pm-timeline .pm-names button {font-size:10px;gap:2px}
+}
+@media(min-width:560px) and (max-width:1100px) and (max-height:530px) {
+  /* In split landscape the timeline sits beside the monitor. */
+  .pe-root.pm-root.pm-root:not(.pm-full) .pm-timeline {height:auto}
+  .pm-root .pm-timeline-resizer {display:none}
+}

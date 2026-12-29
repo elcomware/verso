@@ -1,0 +1,298 @@
+/* The navigator and inspector share the frame palette, independent of the
+   authored page theme. Inspector tabs preserve field state in independent panels. */
+.studio-articles.ss #wr-properties,
+.studio-articles.ss.sv-workspace #wr-tree {
+  background:var(--wr-ctrl);color:var(--wr-text);--el:var(--wr-edge);
+  grid-template-columns:minmax(0,1fr)
+}
+.studio-articles.ss #wr-properties {
+  scroll-padding-block:69px 16px;container:wr-inspect / inline-size
+}
+.studio-articles.ss #wr-properties .wr-inspector-head {
+  position:sticky;top:0;order:-2;z-index:3;background:var(--wr-ctrl);
+  border-bottom:1px solid var(--wr-edge)
+}
+.studio-articles.ss #wr-properties .wr-inspector-head>div,
+.studio-articles.ss #wr-properties .wr-active-line,
+.studio-articles.ss #wr-tree :is(.wr-layout-head,.wr-pages) strong {
+  display:flex;align-items:center;gap:7px;min-height:29px
+}
+.studio-articles.ss #wr-properties .wr-inspector-head>div {padding:5px 8px 3px 12px}
+.studio-articles.ss #wr-properties :is(.wr-inspector-head,.wr-active-line) strong {
+  font:650 13px/1.25 DM,Inter,sans-serif;margin-right:auto
+}
+.studio-articles.ss #wr-properties :is(.wr-inspector-head,.wr-active-line) button {
+  border:0;border-radius:3px;padding:4px;min-height:26px;min-width:26px;
+  color:var(--sv-muted);font:550 12px/1.35 Inter
+}
+.studio-articles.ss #wr-properties .wr-inspector-head nav {display:flex;padding:0 6px;gap:4px}
+.studio-articles.ss #wr-properties .wr-inspector-head nav button {
+  flex:1;padding:5px 2px 7px;border-radius:0;min-height:29px;overflow-wrap:anywhere;
+  font-size:11.5px
+}
+.studio-articles.ss #wr-properties .wr-inspector-head button[aria-selected=true] {
+  color:var(--sv-accent);box-shadow:inset 0 -2px currentColor;font-weight:650
+}
+.studio-articles.ss #wr-properties section {padding:12px 13px 14px;gap:10px}
+.studio-articles.ss #wr-properties h3 {font:650 13px/1.35 DM,Inter,sans-serif;min-height:21px}
+.studio-articles.ss #wr-properties :is(label,.bk-add-line span) {
+  color:var(--sv-muted);font:500 12px/1.35 Inter;gap:5px
+}
+.studio-articles.ss #wr-properties :is(.ar-check,.bk-toggle) {color:var(--wr-text);gap:8px}
+.studio-articles.ss #wr-properties :is(label,.bk-insert) :is(input,select,textarea) {
+  color:var(--wr-text);border-radius:4px;accent-color:var(--sv-accent)
+}
+.studio-articles.ss #wr-properties .wr-selected {
+  margin:0;border:0;padding:0;gap:11px
+}
+.studio-articles.ss #wr-properties .wr-selected .bk-block {
+  border-top:1px solid var(--wr-edge);padding-top:10px;gap:9px
+}
+.studio-articles.ss #wr-properties .bk-add-line {display:grid;gap:5px;order:1}
+.studio-articles.ss #wr-properties .bk-insert button {padding:6px 10px}
+.studio-articles.ss #wr-properties .bk-pair {gap:10px}
+.studio-articles.ss #wr-properties input[type=color] {
+  height:33px;padding:4px;cursor:pointer
+}
+.studio-articles.ss #wr-properties input[type=color]::-webkit-color-swatch-wrapper {padding:0}
+.studio-articles.ss #wr-properties input[type=color]::-webkit-color-swatch {border:0;border-radius:2px}
+.studio-articles.ss #wr-properties .wr-language {
+  display:grid;grid-template-columns:minmax(0,1fr);border:0;padding:0
+}
+.studio-articles.ss #wr-properties label span {display:flex;align-items:center;gap:5px}
+.studio-articles.ss #wr-properties :is(.wr-inspector-head>div,.wr-active-line)>svg,
+.studio-articles.ss #wr-tree :is(.wr-layout-head,.wr-pages) strong svg {color:var(--sv-accent);flex:none}
+.studio-articles.ss #wr-properties .bk-cover-card img {justify-self:center}
+.studio-articles.ss #wr-properties .ar-primary {background:var(--sv-accent);border-color:transparent;color:var(--sv-on-accent);border-radius:4px}
+.studio-articles.ss #wr-properties .ar-primary:hover:enabled {filter:brightness(.95)}
+.studio-articles.ss #wr-properties .ar-danger:not(.ar-primary) {color:#a64233}
+:root[data-theme=dark] .studio-articles.ss #wr-properties .ar-danger:not(.ar-primary) {color:#ffb3a5}
+.studio-articles.ss #wr-properties .wr-cover-panel {padding:0}
+.studio-articles.ss #wr-properties .bc-controls {gap:10px}
+.studio-articles.ss #wr-properties .bc-colour {display:flex}
+.studio-articles.ss #wr-properties .bc-colour input[type=color] {width:33px}
+.studio-articles.ss #wr-properties .bc-colour span {display:block}
+.studio-articles.ss #wr-properties .bc-field input[type=range] {
+  border:0;min-height:20px;padding:0;background:transparent
+}
+.studio-articles.ss #wr-properties .bc-switch {background:none;gap:0;padding:0}
+.studio-articles.ss #wr-properties .bc-switch button {
+  border-radius:0;padding:5px 1px;font-size:11.5px;min-height:31px;overflow-wrap:anywhere
+}
+.studio-articles.ss #wr-properties .bc-switch button:first-child {border-radius:4px 0 0 4px}
+.studio-articles.ss #wr-properties .bc-switch button:last-child {border-radius:0 4px 4px 0}
+.studio-articles.ss #wr-properties .bc-switch button+button {margin-inline-start:-1px}
+.studio-articles.ss #wr-properties .bc-switch button[aria-pressed=true] {
+  color:var(--sv-accent);background:var(--sv-soft);border-color:var(--sv-accent);z-index:1;box-shadow:none
+}
+.studio-articles.ss .ar-story .book-cover .bc-work {grid-template-columns:minmax(0,1fr)}
+.studio-articles.ss .ar-story .book-cover .bc-artboard {border:0;border-radius:0;background:transparent;padding:0}
+.studio-articles.ss .ar-story .book-cover .bc-styles button {border-radius:4px}
+.studio-articles.ss .ar-story .book-cover .bc-artboard img {width:min(100%,91dvh)}
+.studio-articles.ss .ar-story .book-cover .bc-artboard:not([data-face=spread]) img {width:min(86%,43dvh)}
+.studio-articles.ss .ar-story .book-cover small {color:var(--sv-muted)}
+.studio-articles.ss .bk-preview>img {max-height:64dvh;object-fit:contain}
+.studio-articles.ss #wr-tree {padding:0 11px 10px}
+.studio-articles.ss #wr-tree .wr-pages {padding-top:4px;margin:0}
+.studio-articles.ss #wr-tree .wr-pages>div {margin-top:5px}
+.studio-articles.ss #wr-tree .wr-pages strong small {margin-left:auto;font-weight:500}
+.studio-articles.ss #wr-tree .wr-layout-head {min-height:39px;margin-bottom:4px}
+.studio-articles.ss #wr-tree .wr-layout-head>button {color:var(--sv-accent);font-size:11.5px}
+.studio-articles.ss #wr-tree .wr-search {position:relative}
+.studio-articles.ss #wr-tree .wr-search svg {position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--sv-muted)}
+.studio-articles.ss #wr-tree .wr-search input {padding-left:29px}
+.studio-articles.ss #wr-tree nav {margin-inline:-11px}
+.studio-articles.ss #wr-tree nav button {border-radius:0;gap:7px;padding:6px 10px}
+.studio-articles.ss #wr-tree nav button:is([aria-pressed=true],:hover) {background:var(--sv-soft);color:var(--sv-accent)}
+.studio-articles.ss #wr-tree nav button svg {display:block;color:var(--sv-accent)}
+.studio-articles.ss #wr-tree .wr-part {font-weight:500;max-width:39%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.studio-articles.ss #wr-tree .wr-shift {
+  position:sticky;bottom:-10px;background:var(--wr-ctrl);padding:4px 0
+}
+.studio-articles.ss .wr-empty {display:grid;gap:8px;padding:12px 0;color:var(--sv-muted);font-size:12px}
+.studio-articles.ss .wr-empty button {width:fit-content}
+.studio-articles.ss #wr-tree :is(button,input):focus-visible,
+.studio-articles.ss #wr-properties :is(button,input,select,textarea):focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:-2px
+}
+.studio-articles.ss .ar-story .wr-sheet .ab-grid tr:nth-child(even) td {background:var(--wr-subtle);color:var(--wr-ink)}
+.studio-articles.ss .ar-story .wr-sheet .ab-grid :is(td,th) {border-color:var(--wr-rule)}
+.studio-articles.ss .ar-story .wr-sheet .ab-field:empty::before {color:var(--wr-muted)}
+.studio-articles.ss .ar-story .wr-sheet [data-kind=callout] .ab-field:empty::before {color:#4d605e}
+@container wr-inspect (max-width:238px) {
+  .studio-articles.ss #wr-properties .bk-pair {grid-template-columns:minmax(0,1fr)}
+  .studio-articles.ss #wr-properties .wr-inspector-head nav {gap:0;padding:0}
+}
+@media(max-width:1100px){
+  .studio-articles.ss #wr-properties .wr-inspector-head>div {display:none}
+  .studio-articles.ss #wr-properties {scroll-padding-top:34px}
+  .studio-articles.ss #wr-properties .wr-inspector-head nav button {min-height:34px}
+  .studio-articles.ss #wr-tree .wr-shift {position:static}
+  .studio-articles.ss .ar-story .book-cover .bc-artboard img {max-height:48dvh;object-fit:contain}
+}
+@media(max-height:500px) and (max-width:1100px) {
+  .studio-articles.ss .ar-columns[data-writing=true]>:is(#wr-properties,#wr-tree) {max-height:55dvh}
+  .studio-articles.ss #wr-properties .wr-inspector-head {position:static}
+}
+.studio-articles.ss.sv-workspace .ar-top h2 {letter-spacing:0}
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone] {
+  --wr-tone-fill:#2a4350;--wr-tone-line:#80bfe6;--wr-tone-text:#e4eeec
+}
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=success] {
+  --wr-tone-fill:#254b42;--wr-tone-line:#70c2a5
+}
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=warning] {
+  --wr-tone-fill:#4b4029;--wr-tone-line:#edb769
+}
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=note] {
+  --wr-tone-fill:#3a3553;--wr-tone-line:#b8a5e3
+}
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone] .ab-field:empty::before {
+  color:var(--wr-muted)
+}
+/* The paper retains its own inks in Design and Publish even when the
+   surrounding application uses the dark palette. Allow the original CSS
+   colours of links, captions, tables and headings to cascade within it. */
+.studio-articles.ss .ar-story[data-preview=true]:has(>.ab-preview),
+.studio-articles.ss[data-stage=design] .wr-sheet {
+  --dm-ink:initial;--dm-muted:initial;--dm-panel:initial;--dm-soft:initial;
+  --dm-raised:initial;--dm-line:initial;--dm-green:initial;--dm-green-soft:initial;
+  --dm-amber:initial;--dm-amber-soft:initial;--dm-blue:initial;--dm-blue-soft:initial;
+  --dm-red:initial;--dm-red-soft:initial;color-scheme:light
+}
+.studio-articles.ss .ar-story .ab-preview {color:var(--wr-ink)}
+.studio-articles.ss[data-stage=design] .wr-sheet .ab-block[data-active=true]>.ab-grip {color:var(--wr-ink)}
+@media(min-width:1101px) {
+  .studio-articles.ss .ar-story .book-cover .bc-artboard img {
+    max-height:max(250px,calc(100dvh - 376px));object-fit:contain;width:auto;max-width:100%
+  }
+  .studio-articles.ss .ar-story .book-cover .bc-artboard:not([data-face=spread]) img {
+    max-height:max(280px,calc(100dvh - 388px));width:auto;max-width:90%
+  }
+}
+
+/* The print SVG is the only rendered artwork. The transparent control
+   surface scales to the same trim and never enters an export. */
+.studio-articles.ss .ar-story .book-cover .bc-board {position:relative;min-width:0;container-type:inline-size}
+.studio-articles.ss .ar-story .book-cover .bc-board>img {
+  width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;user-select:none
+}
+.studio-articles.ss .book-cover .bc-face {position:absolute}
+.studio-articles.ss .book-cover .bc-board button.bc-hit,
+.studio-articles.ss .book-cover .bc-board button.bc-hit:hover:enabled {
+  display:block;position:absolute;margin:0;min-width:0;min-height:0;box-shadow:none;
+  padding:0;border-radius:0;background:none;border:0;cursor:text
+}
+.studio-articles.ss .book-cover .bc-board button.bc-hit.bc-object {
+  touch-action:none;cursor:move;z-index:1
+}
+.studio-articles.ss .book-cover .bc-board button.bc-hit.bc-paper,
+.studio-articles.ss .book-cover .bc-board .bc-hit:not([data-cover-field]):not(.bc-object){cursor:pointer}
+.studio-articles.ss .book-cover .bc-board button.bc-hit:is(:hover:enabled,:focus-visible,[aria-pressed=true]) {
+  box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #037365;
+  background:#0bada20b;outline:none
+}
+.studio-articles.ss .book-cover .bc-board button.bc-hit[aria-pressed=true]:after {
+  content:'';position:absolute;right:-4px;bottom:-4px;width:6px;height:6px;
+  border:1px solid #006557;background:white;border-radius:1px
+}
+.studio-articles.ss .book-cover .bc-board .bc-direct {
+  position:absolute;left:4%;width:92%;max-height:55%;min-height:45px;
+  z-index:4;padding:7px 8px;border-radius:3px;resize:vertical;outline:none;
+  border:1px solid var(--sv-accent);box-shadow:0 0 0 1px #fff,0 4px 12px #10233238;
+  color:var(--wr-text);background:var(--wr-ctrl);font:500 clamp(13px,2.1cqw,20px)/1.32 Inter,system-ui,sans-serif
+}
+.studio-articles.ss .book-cover .bc-face[data-panel=spine] textarea.bc-direct {
+  width:65cqw;left:50%;transform:translateX(-50%);max-width:none
+}
+.studio-articles.ss .book-cover :is(.bc-strip,.bc-insert,.bc-order,.bc-where,.bc-history){display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.studio-articles.ss .book-cover .bc-history {border-inline-start:1px solid var(--wr-edge);padding-inline-start:5px}
+.studio-articles.ss .book-cover .bc-strip {
+  padding:4px 8px;gap:5px;margin:0;background:var(--wr-ctrl);border-bottom:1px solid var(--wr-edge);
+  border-radius:0;justify-content:flex-start
+}
+.studio-articles.ss .book-cover .bc-where {border-inline-end:1px solid var(--wr-edge);padding-inline-end:6px}
+.studio-articles.ss .book-cover .bc-strip button,.studio-articles.ss .book-cover .bc-history button {
+  border:0;gap:4px;padding:4px 7px;min-height:30px;font:500 12px/1.3 Inter,system-ui,sans-serif;border-radius:3px
+}
+.studio-articles.ss .book-cover .bc-strip button[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent);font-weight:650}
+.studio-articles.ss .book-cover .bc-where+.bc-insert {margin-inline-end:auto}
+.studio-articles.ss .book-cover .bc-insert svg,.studio-articles.ss .book-cover .bc-edit svg {color:var(--sv-accent)}
+.studio-articles.ss .book-cover .bc-layers {display:grid;gap:9px;border-bottom:1px solid var(--wr-edge);padding-bottom:10px;min-width:0}
+.studio-articles.ss #wr-properties .bc-layers :is(label,input,select,textarea){min-width:0}
+.studio-articles.ss #wr-properties .bc-layers input[type=number]{width:100%}
+.studio-articles.ss .book-cover .bc-order button {flex:1;padding:4px}
+.studio-articles.ss .ar-story .book-cover .bc-styles {margin-block:8px 10px}
+.studio-articles.ss .ar-story .book-cover .bc-styles button {padding:6px 9px;font:550 12px/1.25 Inter,system-ui,sans-serif}
+.studio-articles.ss .ar-story .book-cover .bc-styles img {width:23px}
+.studio-articles.ss .ar-story .book-cover .bc-caption {padding-block:7px}
+.studio-articles.ss .ar-story .book-cover .bc-guide {font-size:11.5px}
+@container cover (max-width:700px) {
+  .studio-articles.ss .book-cover .bc-strip {gap:4px;justify-content:space-between}
+  .studio-articles.ss .book-cover .bc-strip button {min-height:32px;font-size:11px;padding-inline:5px}
+  .studio-articles.ss .book-cover .bc-where+.bc-insert {order:3;border-top:1px solid var(--wr-edge);padding-top:3px;width:100%;justify-content:space-between}
+  .studio-articles.ss .book-cover .bc-where {border:0;padding:0}
+  .studio-articles.ss .ar-story .book-cover .bc-guide {order:3;flex-basis:100%}
+}
+@container cover (max-width:430px) {
+  .studio-articles.ss .book-cover .bc-insert button {flex-direction:column;min-height:44px;font-size:10.5px;padding-inline:2px}
+  .studio-articles.ss .book-cover .bc-strip button.bc-edit {gap:0;font-size:0;width:28px}
+  .studio-articles.ss .ar-story .book-cover .bc-styles button {font-size:11px;padding-inline:2px}
+}
+@media (max-height:550px){
+  .studio-articles.ss .ar-story .book-cover .bc-styles {margin-block:3px}
+  .studio-articles.ss .ar-story .book-cover .bc-styles button {flex-direction:row;font-size:11px;padding:3px}
+  .studio-articles.ss .ar-story .book-cover .bc-styles img {width:16px}
+}
+.studio-articles.ss .ar-story .book-cover .bc-where small {padding-inline:4px;font-size:11.5px}
+@container cover (max-width:450px) {
+  .studio-articles.ss .ar-story .book-cover .bc-where small {display:none}
+}
+
+.studio-articles.ss #wr-properties .wr-inspector-panel {min-width:0}
+.studio-articles.ss #wr-properties .wr-inspector-panel[hidden] {display:none}
+
+/* Match the property rows in the post editor. */
+.studio-articles.ss #wr-properties section:has(.sv-fold) {padding-block:0;gap:0}
+.studio-articles.ss #wr-properties section>.sv-fold:first-child {border-top:0}
+.studio-articles.ss #wr-properties .sv-fold>summary>span {color:var(--sv-muted);font-size:11px}
+.studio-articles.ss #wr-properties .sv-fold-body {gap:10px}
+.studio-articles.ss #wr-properties :is(.wr-selected,.bk-design,.bc-controls,.bc-layers) {gap:0}
+.studio-articles.ss #wr-properties .wr-selected .bk-block {gap:0;border:0;padding:0}
+
+/* Selection controls share the document inspector's folds at any width. */
+.studio-articles.ss #wr-properties .wr-selected :is(input,select,textarea,button,label) {min-width:0}
+.studio-articles.ss #wr-properties .wr-selected .sv-fold-body button {
+  justify-content:center;padding:6px 7px;gap:5px;white-space:normal;line-height:1.35
+}
+.studio-articles.ss #wr-properties .wr-selected button svg {width:15px;height:15px;flex:none}
+.studio-articles.ss #wr-properties .wr-selected input[hidden] {display:none}
+.studio-articles.ss #wr-properties .wr-media-meta {display:grid;gap:9px}
+.studio-articles.ss #wr-properties .wr-table-size {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.studio-articles.ss #wr-properties .wr-photo-options,
+.studio-articles.ss #wr-properties .wr-emphasis {display:flex;gap:5px}
+.studio-articles.ss #wr-properties :is(.wr-photo-options,.wr-emphasis) button {flex:1}
+.studio-articles.ss #wr-properties .wr-emphasis button[aria-pressed=true] {
+  color:var(--sv-accent);background:var(--sv-soft);border-color:currentColor
+}
+.studio-articles.ss #wr-properties .wr-photo {
+  width:100%;object-fit:contain;max-height:130px;border-radius:4px;background:var(--sv-hover)
+}
+@container wr-inspect (max-width:248px) {
+  .studio-articles.ss #wr-properties .wr-table-size {grid-template-columns:minmax(0,1fr)}
+  .studio-articles.ss #wr-properties .wr-photo-options {flex-direction:column}
+}
+.studio-articles.ss .wr-trailer figure[aria-current=true],
+.studio-articles.ss .ar-story .ab-preview > :focus,
+.studio-articles.ss .ar-story .svp-media:focus {
+  outline:2px solid var(--sv-accent);outline-offset:3px
+}
+.studio-articles.ss .wr-trailer figure {cursor:pointer}
+@media(max-width:1100px){
+  .studio-articles.ss .ar-columns[data-writing=false]:not([data-panel=outline])>#wr-tree {display:none}
+  .studio-articles.ss .ar-columns[data-writing=false][data-panel=outline]>#wr-tree {
+    position:sticky;top:0;z-index:6;order:-1;height:clamp(235px,45dvh,390px);max-height:none;
+    border-bottom:1px solid var(--wr-edge)
+  }
+  .studio-articles.ss .wr-mobile button[data-control=properties] {margin-left:0}
+}

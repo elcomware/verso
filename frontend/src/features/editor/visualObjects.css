@@ -1,0 +1,30 @@
+.pe-root .vo-picker {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px
+}
+.pe-root .vo-picker button {
+  border:1px solid var(--el);padding:9px 5px;min-height:70px;
+  font:550 12px/1.3 Inter,sans-serif;text-wrap:balance;overflow-wrap:anywhere;
+  background:var(--sv-field);color:var(--ei);gap:7px;flex-direction:column
+}
+.pe-root .vo-picker button svg {width:23px;height:23px;color:var(--sv-accent)}
+.pe-root .vo-picker button:hover:enabled {background:var(--sv-soft);border-color:var(--sv-accent)}
+.pe-root .vo-picker small {grid-column:1/-1}
+.pe-root .vo-settings .vo-data,.pe-root .vo-settings .vo-style {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:7px
+}
+.pe-root .vo-settings .vo-data[data-compare=true] {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.pe-root .vo-settings .vo-style {grid-template-columns:repeat(2,minmax(0,1fr)) 46px}
+.pe-root .pe-group-inspector .vo-settings label {
+  display:grid;gap:4px;min-width:0;font:550 11.5px/1.3 Inter,sans-serif;color:var(--em)
+}
+.pe-root .pe-work .pe-group-inspector .vo-settings :is(input,select,textarea) {
+  box-sizing:border-box;width:100%;min-width:0;min-height:32px;padding:5px 6px;
+  font:12px/1.4 Inter,sans-serif;color:var(--ei);background:var(--sv-field);border:1px solid var(--el)
+}
+.pe-root .pe-work .pe-group-inspector .vo-settings input[type=color] {cursor:pointer;padding:2px 4px}
+.pe-root .pe-group-inspector .vo-settings textarea {resize:vertical}
+.pe-root .pe-group-inspector .vo-settings [role=alert] {color:var(--dm-red,#a52920);line-height:1.4}
+.pe-root .pe-group-inspector .vo-settings button[type=submit] {
+  min-height:33px;font:600 12px Inter,sans-serif;color:var(--sv-on-accent);background:var(--sv-accent)
+}
+.pe-root .pe-group-inspector .vo-settings button[type=submit]:hover:enabled {filter:brightness(1.1)}

@@ -1,0 +1,95 @@
+/* The compact row stays in flow on phones and short landscape windows.
+   Reopening a wide window restores the user's floating position. */
+.sv-stage.sv-stage :is(.sv-grab,.sv-turn,.sv-labels) {display:none}
+.sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn[aria-expanded=true] {
+  background:var(--sv-soft);color:var(--sv-accent);font-weight:650
+}
+@media (min-width:811px) and (min-height:520px) {
+ .sv-workspace {--sv-dock-width:64px}
+ .sv-workspace:has(.sv-stage[data-icons=true]) {--sv-dock-width:44px}
+ .studio-articles.sv-workspace .ar-window {position:relative}
+ .sv-workspace.pe-root:not(.pm-full):has(>.sv-stage[data-dock=left]),
+ .sv-workspace .ar-window:has(>.wr-chrome>.sv-stage[data-dock=left]) {
+   padding-left:var(--sv-dock-width);box-sizing:border-box
+ }
+ .sv-workspace.pe-root:not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head,
+ .sv-workspace .ar-window:has(>.wr-chrome>.sv-stage[data-dock=left])>.ar-top {
+   margin-left:calc(-1 * var(--sv-dock-width));width:calc(100% + var(--sv-dock-width))
+ }
+ .sv-workspace .sv-stage {
+   --wails-draggable:no-drag;
+   --mode-height:48px;--aid-height:44px;--label-size:11px;--label-gap:4px;
+   position:absolute;z-index:6;left:0;top:var(--dock-top,42px);bottom:0;height:auto;
+   width:var(--sv-dock-width);display:flex;flex-direction:column;align-items:stretch;
+   justify-content:flex-start;gap:4px;padding:4px;border:0;border-right:1px solid var(--el);
+   overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;user-select:none;
+ }
+ .sv-workspace .sv-stage[data-icons=true] {
+   --mode-height:36px;--aid-height:36px;--label-size:0px;--label-gap:0px
+ }
+ .sv-stage.sv-stage button:is(.sv-grab,.sv-turn,.sv-labels) {
+   display:flex;flex:none;align-items:center;justify-content:center;
+   background:transparent;border:0;border-radius:4px;box-shadow:none;
+   min-height:0;height:30px;min-width:0;width:100%;padding:0;
+   color:var(--em);cursor:pointer
+ }
+ .sv-stage.sv-stage button.sv-grab {cursor:grab;touch-action:none;height:24px}
+ .sv-stage.sv-stage button.sv-grab svg {width:18px;height:18px;stroke-width:1.6}
+ .sv-stage.sv-stage button.sv-labels {margin-top:auto}
+ .sv-stage.sv-stage button:is(.sv-grab,.sv-turn,.sv-labels):hover {background:var(--ef);color:var(--ei)}
+ .sv-workspace .sv-stage :is(.sv-modes,.sv-aids) {flex:none;display:flex;flex-direction:column;gap:3px;align-items:stretch}
+ .sv-workspace .sv-stage .sv-aids {border-top:1px solid var(--el);margin-top:3px;padding-top:7px}
+ .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage],
+ .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn {
+   flex:none;flex-direction:column;gap:var(--label-gap);font:550 var(--label-size)/1.12 Inter,sans-serif;
+   letter-spacing:-.01em;height:var(--mode-height);width:100%;padding:3px 0;box-sizing:border-box;
+   box-shadow:none;border-radius:5px;justify-content:center;align-items:center
+ }
+ .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage] svg {width:19px;height:19px;stroke-width:1.75}
+ .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] {
+   color:var(--sv-accent);background:var(--sv-soft);font-weight:700;box-shadow:none
+ }
+ .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn {height:var(--aid-height);font-size:min(var(--label-size),10.5px)}
+ .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn svg {width:17px;height:17px;stroke-width:1.75}
+ .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn[aria-pressed=true] {
+   background:var(--sv-soft);color:var(--sv-accent);font-weight:650
+ }
+ .sv-workspace .sv-stage:is([data-dock=float],[data-moving=true]) {
+   z-index:45;top:0;bottom:auto;max-height:calc(100dvh - var(--dock-top,42px) - 10px);
+   transform:translate(var(--dock-x,6px),var(--dock-y,52px));border:1px solid var(--el);
+   border-radius:8px;box-shadow:0 2px 5px #10222119,0 8px 26px #10222124
+ }
+
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] {width:max-content;max-width:calc(100vw - 12px);flex-direction:row}
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] :is(.sv-modes,.sv-aids) {flex-direction:row}
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] .sv-aids {
+   border:0;border-left:1px solid var(--el);margin:0;padding:0 0 0 4px
+ }
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] button:is(.sv-grab,.sv-turn,.sv-labels) {
+   height:auto;width:26px;margin:0
+ }
+ .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] .sv-modes button[data-stage],
+ .sv-workspace.pe-root .sv-stage[data-dock=float][data-axis=row] .sv-aids button.pe-btn {
+   width:calc(var(--sv-dock-width) - 8px);height:var(--mode-height)
+ }
+ .sv-workspace .sv-stage[data-moving=true] {will-change:transform}
+ .sv-workspace .sv-stage[data-moving=true] button.sv-grab {cursor:grabbing;background:var(--ef)}
+ .sv-workspace .sv-stage[data-snap=true] {outline:2px solid var(--sv-accent);outline-offset:1px}
+}
+/* Keep all ten actions and the floating dock's two bottom controls in view. */
+@media (min-width:811px) and (min-height:520px) and (max-height:660px) {
+ .sv-workspace .sv-stage:has(.sv-aids):where(:not([data-dock=float][data-axis=row])) {
+   --mode-height:clamp(34px,10dvh - 18px,48px);--aid-height:min(var(--mode-height),44px);
+   --label-gap:1px;gap:2px
+ }
+ .sv-workspace .sv-stage[data-icons=true]:has(.sv-aids) {--mode-height:min(36px,10dvh - 18px)}
+ .sv-workspace .sv-stage:has(.sv-aids) :is(.sv-modes,.sv-aids) {gap:2px}
+ .sv-workspace .sv-stage:has(.sv-aids) .sv-aids {margin-top:1px;padding-top:3px}
+ .sv-workspace .sv-stage:has(.sv-aids) button:is(.sv-turn,.sv-labels) {height:25px}
+ .sv-workspace .sv-stage:has(.sv-aids) button:is(.pe-btn,[data-stage]) {padding-block:1px}
+}
+@media (max-width:1100px) and (max-height:519px) {
+ .pe-root.sv-workspace .sv-aids {display:none}
+}
+/* On tablets the inspector header stays above the scrolling properties. */
+.pe-root[data-layout=split] .pe-work .pe-inspect {scroll-padding-top:50px}

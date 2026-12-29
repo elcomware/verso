@@ -1,0 +1,118 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F5EDDB","#173951","#E8683D","#9CC4BB"],
+    font: 'serif', style: 'journal', align: 'left',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["ellipse", 3, 20, 46, 54, 38],
+      ["box", 0, 34, 50, 36, 35],
+      ["box", 2, 34, 50, 3, 35],
+      ["box", 0, 52, 50, 16, 35],
+      ["ellipse", 2, 59, 45, 22, 16],
+      ["box", 3, 34, 66, 36, 19],
+      ["box", 0, 8, 77, 84, 10],
+      ["box", 1, 8, 80, 49, 1],
+      ["box", 1, 8, 84, 69, 1],
+    ],
+  },
+  en: {
+    story: [
+      "The classroom we nearly missed",
+      "A school visit can tell a family more when the tour pauses for an ordinary piece of work.",
+      "Halfway through a school tour, a father spotted a cardboard bridge leaning to one side. Beside it sat a neat row of identical bridges. Why had the class kept the crooked one?",
+      "An answer in pencil",
+      "A pupil turned over the base. Three pencil marks showed where the bridge had bent under a pile of coins. The group had moved a support, tried again and written down the difference. The model on the shelf was their second attempt.",
+      "What changed between the first attempt and the second?",
+      "That question travels well. Ask it beside a piece of writing, a wall map or a garden bed. Give the person showing you around time to find the earlier version. The answer may tell you how often a child gets to try again.",
+    ],
+    guide: [
+      "The school visit",
+      "A pocket guide for families choosing a school",
+      "A walk through a school gives you a few hours to imagine several years. Use three ordinary moments to ask how your child might learn, settle in and find help.",
+      "Two families can visit the same school and come home with entirely different questions. One child wants a quiet place to read. Another wonders how to join a game already in progress. Start your notes with something your child has actually asked.",
+      "A good question is small enough to answer with an example.",
+    ],
+    lessons: [
+      [
+        "The first morning",
+        "Imagine arriving five minutes after the bell. You have the correct uniform and a heavy bag, but no idea where to go. The route from the gate to class can tell you a great deal about how a school receives a newcomer.",
+        "Walk the route together",
+        "Ask the guide to start at the usual entrance. Let your child point to the next turn. Where would they stop if they needed directions? Write down the name of the adult or desk they could approach.",
+        "Could your child describe the route without your help?",
+      ],
+      [
+        "Work in progress",
+        "A polished display rarely shows the moment a pupil got stuck. Ask whether the teacher can share an anonymous draft or demonstrate a task the class has recently tackled.",
+        "Follow one correction",
+        "Look for a question in the margin, a revised drawing or a second calculation. Ask what happened next and when the pupil had time to respond. Record one example of feedback in the teacher’s own words.",
+        "What did the pupil do with the advice?",
+      ],
+      [
+        "After the bell",
+        "A school day extends beyond the last lesson. Collection, clubs and messages home can make the difference between a workable week and a constant scramble.",
+        "Rehearse a change of plan",
+        "Imagine a Wednesday when a club ends early. Ask how a family would hear about it, who would stay with the children and where an authorised adult should collect them. Note which arrangements still need confirmation.",
+        "Can you identify the usual channel for urgent changes?",
+      ],
+    ],
+    card: [
+      "A family debrief",
+      "Make a separate copy of this card for each school. Let your child answer first and distinguish what you saw from what you were told.",
+      "Who welcomed us at the entrance?",
+      "Which draft did we see change?",
+      "How would we hear about a change?",
+      "Circle a question you could not answer. Send that one question to the school before comparing your notes.",
+    ],
+  },
+  fr: {
+    story: [
+      "Le pont de travers",
+      "Lors d’une visite d’école, un travail ordinaire en dit parfois long sur la façon d’apprendre.",
+      "Au milieu de la visite, un père remarque un pont en carton qui penche sur le côté. À côté, une rangée de ponts identiques, bien droits. Pourquoi la classe a-t-elle gardé celui de travers ?",
+      "La réponse au crayon",
+      "Une élève retourne la maquette. Trois traits de crayon indiquent où le pont a fléchi sous une pile de pièces. Le groupe a déplacé un appui, refait l’essai et noté la différence. Sur l’étagère, on voit leur deuxième tentative.",
+      "Qu’est-ce qui a changé entre le premier essai et le deuxième ?",
+      "La question vaut aussi pour une rédaction, une carte murale ou un potager. Laissez à votre guide le temps de retrouver la première version. Sa réponse vous dira peut-être à quelle fréquence un enfant peut reprendre son travail.",
+    ],
+    guide: [
+      "Visiter une école",
+      "Un carnet de poche pour les familles",
+      "En quelques heures, il faut imaginer plusieurs années de vie scolaire. Trois moments du quotidien permettent d’explorer comment votre enfant pourra apprendre, trouver sa place et demander de l’aide.",
+      "Deux familles peuvent visiter la même école et repartir avec des questions très différentes. Un enfant cherche un coin tranquille pour lire. Un autre se demande comment rejoindre un jeu déjà commencé. Ouvrez votre carnet sur une vraie question de votre enfant.",
+      "Une question précise appelle un exemple concret.",
+    ],
+    lessons: [
+      [
+        "Le premier matin",
+        "Imaginez une arrivée cinq minutes après la sonnerie. Votre enfant porte la tenue prévue et un cartable bien lourd, mais ignore où aller. Le trajet du portail à la classe révèle déjà comment l’école accueille les nouveaux.",
+        "Faites le trajet ensemble",
+        "Partez de l’entrée habituelle. Laissez votre enfant indiquer le prochain tournant. Où s’arrêterait-il pour demander son chemin ? Notez le nom de la personne ou du service qui pourrait le renseigner.",
+        "Votre enfant saurait-il décrire le trajet sans aide ?",
+      ],
+      [
+        "Un travail en cours",
+        "Un beau panneau montre rarement le moment où un élève a buté sur une difficulté. Demandez à voir un brouillon anonyme ou à découvrir une activité récente de la classe.",
+        "Suivez une correction",
+        "Repérez une question en marge, un dessin repris ou un deuxième calcul. Demandez ce qui a suivi et quand l’élève a pu répondre. Notez un conseil dans les mots de l’enseignant.",
+        "Comment l’élève a-t-il utilisé ce conseil ?",
+      ],
+      [
+        "Après la classe",
+        "La journée scolaire se prolonge après la dernière leçon. Les horaires de sortie, les clubs et les messages aux familles pèsent sur l’organisation de la semaine.",
+        "Prévoyez un imprévu",
+        "Un mercredi, le club se termine plus tôt. Comment les familles seront-elles prévenues ? Qui restera avec les enfants ? Où la personne autorisée viendra-t-elle chercher votre enfant ? Notez les points à confirmer.",
+        "Par quel canal l’école annonce-t-elle les changements urgents ?",
+      ],
+    ],
+    card: [
+      "Le bilan en famille",
+      "Gardez une fiche par école. Laissez votre enfant répondre en premier. Distinguez les observations des informations reçues.",
+      "Qui nous a accueillis à l’entrée ?",
+      "Quel travail avons-nous vu évoluer ?",
+      "Qui nous préviendrait d’un changement ?",
+      "Entourez une question restée sans réponse. Envoyez-la à l’école avant de comparer vos notes.",
+    ],
+  },
+} satisfies Volume

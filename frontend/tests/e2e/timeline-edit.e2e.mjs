@@ -1,0 +1,142 @@
+// Exercise the visible timeline using a fresh profile and two short silent
+// videos encoded from the studio's own sample artwork.
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
+const out=process.env.STUDIO_RESULTS||'test-results/timeline-edit'
+await mkdir(out,{recursive:true})
+const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const media=[['arch',5],['hero',7],['veil',4],['petal',18]].map(([name,seconds])=>{
+  const file=out+'/'+name+'.webm'
+  execFileSync('ffmpeg',['-v','error','-loop','1','-framerate','12','-i','public/studio/'+name+'.jpg',
+    '-vf','scale=640:-2','-t',String(seconds),'-c:v','libvpx','-threads','2','-pix_fmt','yuv420p','-deadline','realtime','-y',file])
+  return file
+})
+const audio=['Sea breeze','Shore'].map((name,i)=>{
+  const file=out+'/'+name+'.wav'
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','anoisesrc=duration='+(10-i*2)+':amplitude=0.04:sample_rate=48000:seed='+String(213+i),'-y',file])
+  return file
+})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const page=await browser.newPage({viewport:{width:1500,height:934},locale:'en-GB',colorScheme:'light'})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+page.setDefaultTimeout(14000)
+const el=s=>page.locator(s)
+const button=(name,root=page)=>root.getByRole('button',{name,exact:true}).first()
+const click=(name,root)=>button(name,root).click()
+const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(380);await page.screenshot({path:out+'/'+n+'.png',animations:'disabled'})}
+const pick=async(name,files)=>{
+  const wait=page.waitForEvent('filechooser')
+  await click(name,el('.pm-controls'))
+  await (await wait).setFiles(files)
+}
+const scenes=el('.pm-clip')
+const lanes=el('.pm-sound')
+const ruler=el('.pm-ruler')
+const length=async frames=>page.waitForFunction(n=>document.querySelector('.pm-ruler')?.getAttribute('aria-valuemax')===String(n),frames)
+const drag=async(locator,pixels)=>{
+  const box=await locator.boundingBox()
+  assert.ok(box)
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+pixels,y,{steps:12})
+  await page.mouse.up()
+  await page.waitForTimeout(350)
+}
+async function cut(name) {
+  await click('Select range',el('.pm-controls'))
+  const box=await ruler.boundingBox()
+  for(const f of [.125,.25])await ruler.click({position:{x:Math.round(box.width*f),y:8}})
+  await shot(name)
+  await click('Cut out',el('.pm-controls'))
+}
+try{
+  await page.goto(base)
+  await el('.launch-copy .sb').click()
+  await el('.wel-guest').click()
+  await el('.sh-home').waitFor()
+  assert.equal(await el('.ss-side .sprofile').count(),0)
+  assert.equal(await button('Settings',el('.ss-side')).count(),0)
+  await shot('home')
+  await click('Account menu')
+  await button('Account settings').waitFor()
+  await shot('account')
+  await page.keyboard.press('Escape')
+  await click('New content')
+  await click('Video',page.getByRole('navigation',{name:'Start with'}))
+  await click('Blank video')
+  await pick('Import clip',media.slice(0,3))
+  await length(480)
+  assert.equal(await scenes.count(),3)
+  await scenes.first().dblclick()
+  await page.getByLabel('Scene text',{exact:true}).fill('A day by the sea')
+  await shot('title')
+  await scenes.first().click()
+  await drag(scenes.first().locator('[data-edge=end]'),-82)
+  assert.ok(Number(await ruler.getAttribute('aria-valuemax'))<480)
+  await click('Undo')
+  await length(480)
+  await cut('range')
+  await length(420)
+  assert.equal(await scenes.count(),4)
+  await click('Undo')
+  await length(480)
+  await pick('Upload audio',audio)
+  await lanes.nth(1).waitFor()
+  await lanes.first().click({position:{x:80,y:12}})
+  await shot('audio')
+  const handles=lanes.first().locator('[data-edge=end]')
+  const right=async()=>Math.round((await handles.boundingBox()).x)
+  const initial=await right()
+  await drag(handles,-110)
+  assert.ok(await right()<initial-90)
+  await click('Undo track edit')
+  await page.waitForTimeout(450)
+  assert.equal(await right(),initial)
+  await drag(lanes.first().locator('[data-edge=move]'),78)
+  assert.ok((await right())>initial+60)
+  await click('Undo track edit')
+  await page.waitForTimeout(400)
+  await cut('audio-range')
+  await page.waitForTimeout(650)
+  assert.ok((await right())<initial-130)
+  await click('Undo track edit')
+  await page.waitForTimeout(450)
+  assert.equal(await right(),initial)
+  await click('Project uploads',el('.pm-controls'))
+  const panel=el('.pm-uploads')
+  await panel.locator('video').nth(2).waitFor()
+  assert.equal(await panel.locator('audio').count(),2)
+  await shot('library')
+  await click('Queue',panel)
+  await click('Queue',panel)
+  await click('Join clips (2)',panel)
+  await length(840)
+  assert.equal(await scenes.count(),5)
+  await click('Undo')
+  await length(480)
+  await lanes.first().click({position:{x:65,y:13}})
+  await page.keyboard.press('Delete')
+  await click('Remove track',page.getByRole('dialog'))
+  await page.waitForFunction(()=>document.querySelectorAll('.pm-sound').length===1)
+  assert.equal(await scenes.count(),3)
+  await scenes.nth(2).click()
+  await page.keyboard.press('Delete')
+  await length(360)
+  assert.equal(await lanes.count(),1)
+  await pick('Import clip',[media[3]])
+  await length(900)
+  assert.equal(await scenes.count(),4)
+  await shot('assembled')
+  await page.setViewportSize({width:390,height:844})
+  await shot('phone')
+  assert.deepEqual(errors,[])
+  console.log('Timeline edits and undo verified')
+} catch(err) {
+  await shot('issue')
+  console.log(await ruler.getAttribute('aria-valuemax',{timeout:1200}).catch(()=>null))
+  throw err
+} finally {await browser.close()}

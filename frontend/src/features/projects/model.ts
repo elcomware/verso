@@ -1,4 +1,5 @@
 import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
+import { validCharacters, type Character } from '../video/characters/parts.ts'
 import { validContainers, type Container } from "../layers/containers.ts"
 import { validComments, type ReviewComment } from '../review/reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from '../publishing/copy.ts'
@@ -61,6 +62,7 @@ export const platforms = [
 ] as const
 export type Platform = (typeof platforms)[number]
 export type Project = Summary & {
+  characters?: Character[]
   reviewComments?: ReviewComment[]
   approvedCopy?: ApprovedTerm[]
   schema: 1 | 2
@@ -237,6 +239,7 @@ export function importProject(text: string): Project {
     (p.presetVersion !== undefined && p.presetVersion !== 1) ||
     (p.reviewComments !== undefined && (p.schema !== 2 || !validComments(p.reviewComments))) ||
     (p.approvedCopy !== undefined && (p.schema !== 2 || !validApprovedCopy(p.approvedCopy))) ||
+    (p.characters !== undefined && (p.schema !== 2 || !validCharacters(p.characters))) ||
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||

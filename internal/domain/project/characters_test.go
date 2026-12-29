@@ -1,0 +1,128 @@
+package project
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func performer(name string) Character {
+	return Character{
+		Look: Look{Name: name, Hair: "curls", HairColor: "chestnut", Eyes: "almond", Brows: "soft", Nose: "broad", Mouth: "smile", Top: "dress", Bottom: "shorts", Shoes: "flats"},
+		Skin: "deep", Outfit: "teal", Model: "maya",
+	}
+}
+
+func TestCharacterLibraryRoundTrip(t *testing.T) {
+	doc := designFixture(t)
+	doc.VideoProject = true
+	cut := &Timing{Effect: "Still", Phase: "In", Ease: "Linear", Seconds: .8, Scale: 100, Speed: 1, Keys: []ScaleKey{}, Stage: &Stage{Setting: "studio", PipModel: "maya", NoriModel: "leo"}}
+	doc.Pages[0].Timing = cut
+	raw, err := json.Marshal(doc)
+	if err != nil || bytes.Contains(raw, []byte(`"characters"`)) || bytes.Contains(raw, []byte(`"pipLook"`)) || bytes.Contains(raw, []byte(`"noriLook"`)) {
+		t.Fatal("old stages must not gain props")
+	}
+
+	a, b := performer("Adjoa"), performer("Théo ✨")
+	b.Model, b.Skin, b.Outfit = "leo", "warm", "gold"
+	b.Look.Hair, b.Look.Top, b.Look.Shoes = "shaved", "hoodie", "trainers"
+	doc.Characters = Characters{a, b}
+	cut.Stage.PipLook, cut.Stage.NoriLook = a.Look, b.Look
+	// Later edits to the saved character must not restyle an existing scene.
+	doc.Characters[0].Look.Hair = "bob"
+	for _, setting := range []string{"studio", "illustrated"} {
+		cut.Stage.Setting = setting
+		if err := doc.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		raw, err = json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var copy Project
+		if err = json.Unmarshal(raw, &copy); err != nil {
+			t.Fatal(err)
+		}
+		if copy.Validate() != nil || !reflect.DeepEqual(copy, doc) {
+			t.Fatalf("lost a character or stage in %s", setting)
+		}
+		copy.Characters = nil
+		if copy.Validate() != nil || copy.Pages[0].Timing.Stage.PipLook != a.Look {
+			t.Fatal("a saved scene must render independently of the library")
+		}
+	}
+}
+
+func TestCharacterLimits(t *testing.T) {
+	doc := designFixture(t)
+	for i := 0; i < 48; i++ {
+		doc.Characters = append(doc.Characters, performer(fmt.Sprintf("Actor %d", i)))
+	}
+	doc.Characters[0].Look.Name = strings.Repeat("🌙", 42)
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	doc.Characters = append(doc.Characters, performer("Extra"))
+	if doc.Validate() == nil {
+		t.Fatal("accepted a 49th character")
+	}
+	doc.Characters = Characters{performer("Élia"), performer("élia")}
+	if doc.Validate() == nil {
+		t.Fatal("accepted duplicate names")
+	}
+	for _, name := range []string{"", " ", " Lea", "Lea ", "Lea\u00a0", "\ufeffLea", "É\nlia", "Lee\u0080Jay", strings.Repeat("🌙", 43)} {
+		doc.Characters = Characters{performer(name)}
+		if doc.Validate() == nil {
+			t.Errorf("accepted name %q", name)
+		}
+	}
+}
+func TestRejectInvalidCharacterData(t *testing.T) {
+	for _, change := range []func(*Character){
+		func(c *Character) { c.Model = "robot" },
+		func(c *Character) { c.Skin = "gold" },
+		func(c *Character) { c.Outfit = "warm" },
+		func(c *Character) { c.Look.Hair = "" },
+		func(c *Character) { c.Look.HairColor = "teal" },
+		func(c *Character) { c.Look.Eyes = "calm" },
+		func(c *Character) { c.Look.Brows = "wide" },
+		func(c *Character) { c.Look.Nose = "soft" },
+		func(c *Character) { c.Look.Mouth = "long" },
+		func(c *Character) { c.Look.Top = "jeans" },
+		func(c *Character) { c.Look.Bottom = "shirt" },
+		func(c *Character) { c.Look.Shoes = "boots!" },
+	} {
+		c := performer("Eli")
+		change(&c)
+		if c.valid() {
+			t.Errorf("accepted malformed character: %+v", c)
+		}
+		if !c.Look.valid() {
+			for _, s := range []Stage{{PipLook: c.Look}, {NoriLook: c.Look}} {
+				if s.valid() {
+					t.Errorf("accepted malformed stage: %+v", s)
+				}
+			}
+		}
+	}
+	good, _ := json.Marshal(performer("Eli"))
+	for _, bad := range []string{
+		`{"characters":null}`, `{"characters":[null]}`, `{"characters":{}}`,
+		`{"characters":[` + strings.Replace(string(good), `"look":`, `"look":{},"other":`, 1) + `]}`,
+		`{"characters":[` + strings.Replace(string(good), `"name":`, `"Name":`, 1) + `]}`,
+	} {
+		var doc Project
+		if json.Unmarshal([]byte(bad), &doc) == nil {
+			t.Errorf("accepted invalid library %s", bad)
+		}
+	}
+	for _, bad := range []string{`{"pipLook":null}`, `{"noriLook":[]}`, `{"pipLook":{}}`, `{"noriLook":{"name":"Eli"}}`} {
+		var scene Stage
+		if json.Unmarshal([]byte(bad), &scene) == nil {
+			t.Errorf("accepted invalid look: %s", bad)
+		}
+	}
+}

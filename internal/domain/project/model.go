@@ -62,6 +62,7 @@ type Project struct {
 	ContentType    string         `json:"contentType,omitempty"`
 	ReviewComments ReviewComments `json:"reviewComments,omitempty"`
 	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
+	Characters     Characters     `json:"characters,omitzero"`
 
 	Schema        int       `json:"schema"`
 	ID            string    `json:"id"`
@@ -104,6 +105,9 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	if p.ApprovedCopy != nil && (p.Schema != 2 || !p.ApprovedCopy.valid()) {
+		return ErrInvalid
+	}
+	if p.Characters != nil && (p.Schema != 2 || !p.Characters.valid()) {
 		return ErrInvalid
 	}
 	// Older files store only the dimensions. This preference never authorises delivery.

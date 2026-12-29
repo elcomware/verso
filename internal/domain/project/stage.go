@@ -21,6 +21,8 @@ type Stage struct {
 	NoriSkin    string   `json:"noriSkin,omitempty"`
 	PipOutfit   string   `json:"pipOutfit,omitempty"`
 	NoriOutfit  string   `json:"noriOutfit,omitempty"`
+	PipLook     Look     `json:"pipLook,omitzero"`
+	NoriLook    Look     `json:"noriLook,omitzero"`
 	Seed        *int     `json:"seed,omitempty"`
 	Wind        *float64 `json:"wind,omitempty"`
 	TalkFrom    *float64 `json:"talkFrom,omitempty"`
@@ -31,7 +33,7 @@ func (s *Stage) valid() bool {
 	if s == nil {
 		return true
 	}
-	if len(s.SpeechCurve) > 1024 {
+	if len(s.SpeechCurve) > 1024 || s.PipLook != (Look{}) && !s.PipLook.valid() || s.NoriLook != (Look{}) && !s.NoriLook.valid() {
 		return false
 	}
 	for _, n := range s.SpeechCurve {

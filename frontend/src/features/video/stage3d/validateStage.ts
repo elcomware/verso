@@ -1,3 +1,5 @@
+import { validLook, type Look } from '../characters/parts.ts'
+
 const models=['robot','maya','leo','hidden'] as const
 const moods=['auto','happy','calm','concerned'] as const
 const skin=['deep','warm','light'] as const
@@ -23,14 +25,20 @@ type Options=typeof stageOptions
 export type Action=Options['action'][number]
 export type Stage={
   [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
-} & {setting?:Options['setting'][number]|'illustrated';pip?:Action;nori?:Action;seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string}
+} & {
+  setting?:Options['setting'][number]|'illustrated'
+  pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
+  seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string
+}
 
 export function validStage(input:unknown):input is Stage {
   if(!input||typeof input!=='object'||Array.isArray(input))return false
   for(const [key,value] of Object.entries(input)){
     // Illustrated scenes share performance data but are never a 3D set.
     if(key==='setting'&&value==='illustrated')continue
-    if(key==='speechCurve'){
+    if(key==='pipLook'||key==='noriLook'){
+      if(!validLook(value))return false
+    }else if(key==='speechCurve'){
       if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
     }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
       const max=key==='wind'?1:key==='seed'?65535:86400

@@ -4,30 +4,6 @@ All entries are on hold for external distribution. No brand, photo, font, codec 
 Record the source, allowed uses, reviewer, date and evidence separately before including an asset in a release.
 A collection’s plan rule controls in-app access only. It grants no distribution rights.
 
-## Landing page samples · 29 December 2026
-
-Private review only. The seven JPEGs in `frontend/src/features/workspace/showcase` come from Verso's editor and native project renderer. The three workspace views show a demo text, Indigo Wave and The Moon That Almost Missed Class. The four square designs use sample copy in Coral Noir and Violet Grid. The second Violet Grid design reuses an Indigo Wave portrait. Verify the underlying images, type, marks, hand asset and artwork before external release. The examples do not change the editable originals.
-
-## Indigo Wave · 28 December 2026
-
-Private design review only. All four original photographs were generated
-for this project with OpenAI image generation. The people, school identity
-and event details are illustrative. The supplied reference was viewed for
-composition only. No screenshot pixels are distributed. The colour fields,
-text, shapes and masks are editable. Existing bundled font terms apply.
-
-| Original under frontend/src/features/creative/assets | Source size | Used on | Distribution |
-| --- | --- | --- | --- |
-| english-listening.jpg | 619 × 619 | Cover | Hold |
-| english-goals.jpg | 619 × 619 | Page 2 | Hold |
-| english-conversation.jpg | 1254 × 1254 | Pages 3 and 4 | Hold |
-| english-progress.jpg | 619 × 619 | Page 5 | Hold |
-
-The media catalogue uses four WebP previews. The five separate slide
-previews are navigation images. The library creates editable copies from
-the JSON recipe and original JPEGs. Confirm rights and the product decision
-before commercial redistribution.
-
 ## Collections and sample
 
 The image column follows each collection’s configured image pool. An individual template may use a subset.
@@ -96,7 +72,8 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/studio/petal.jpg` | Verso sample | `01d180842d70212b36933e9504901a7cd256608a944fafb99367b18662a43b48` |
 | `public/studio/run.jpg` | Verso sample | `beb7e0f15441716a7c1f78062bd349171a5c773f5969a586b8fc6d315b2629ea` |
 | `public/studio/veil.jpg` | Verso sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
-| `public/verso.svg` | Verso interface | `8a6c5992571d263d9b029ccd686f4b62cd43456b7c7804559d3bd761a912fc93` |
+| `public/verso-inverse.svg` | Verso interface | `1eeeff1537537454fb6cef62ec2f6a53da98eaca1be26ecd4ebe127a5320d6b5` |
+| `public/verso.svg` | Verso interface | `0cf92312e38a834d706b80d6276b28acc3d6a43c52a4cc63721a8548a8716f76` |
 | `node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `64e0cfdfd2d6a58119d28f5ca308da6bef3bc42efad1f11d22db6b54a69eda2c` |
 | `node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `cd094dbd6cee4699482f29076813a29f1c804b9d71b3847ded2fa8529291afc0` |
 | `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |
@@ -132,7 +109,7 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `src/features/packs/plates/summit.jpg` | Generated editorial image · private review | `9f5d8516802a09cd0311e13899d93214f6af3768cc83f148cc22dd9650680dc9` |
 | `src/features/packs/plates/travel-world.jpg` | Generated editorial image · private review | `d2497a403b04739a45508d6501f5faaf044b23a599e7a93e495298f26d0d9db2` |
 | `src/features/packs/plates/travel.jpg` | Generated editorial image · private review | `8db406861e7c73f66de289618aea0580e1fb146a1998c381027bc64c6590a1b4` |
-| `src/features/layers/elements/catalog.ts` | Industry Library 01 · 150 vector elements | `a6ac4ad8b6345f49bdcb90a3240e8451c45715a92deeef59eb943ca3a941ee3d` |
+| `src/features/layers/elements/catalog.ts` | Industry Library 01 · 150 vector elements | `4ad31a4b98af50c50f3240c0b3de13bff7ce6af27c62bd9905bb8bc42990a64c` |
 | `src/features/layers/elements/illustrations.ts` | Original editable vector artwork · private review | `79665b44e3da618387cde471a236a520676fe29aa6ced57ba09b2be25bc4565e` |
 | `src/features/layers/elements/carouselArt.ts` | Original editable vector artwork · private review | `088db023f1d4668a163d42874c73b15f09f6c8979dcb25a8b97d57a862a94b08` |
 | `src/features/layers/elements/posterArt.ts` | Original editable vector artwork · private review | `fa4d74b075fe7b505870299e7c2af8c82917b6e10af9546c503ae37798526595` |

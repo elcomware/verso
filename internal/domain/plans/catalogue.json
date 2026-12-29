@@ -1392,6 +1392,8 @@
   {"key": "template.film.film", "en": "Resort film", "fr": "Collection été", "minimum": "Free", "parent": "tool.templates"},
   {"key": "template.film.running", "en": "Run Local", "fr": "Courir ici", "minimum": "Free", "parent": "tool.templates"},
   {"key": "template.firstline", "en": "From the First Line", "fr": "Dès la première ligne", "minimum": "Ultimate", "parent": "tool.templates"},
+  {"key": "template.characters", "en": "Character Studio", "fr": "Studio de personnages", "minimum": "Ultimate", "parent": "tool.templates"},
+  {"key": "template.wheel", "en": "One Wheel, Six Questions", "fr": "Une roue, six questions", "minimum": "Ultimate", "parent": "tool.templates"},
   {"key": "template.beam", "en": "The Last Beam", "fr": "Le dernier rayon", "minimum": "Ultimate", "parent": "tool.templates"},
   {"key": "video.roll", "en": "Rolling credits", "fr": "Générique déroulant", "minimum": "Free", "parent": "video"},
   {"key": "video.stage", "en": "3D stage", "fr": "Scène 3D", "minimum": "Ultimate", "parent": "video"},

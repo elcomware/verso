@@ -1,5 +1,6 @@
 import './characters/characters.css'
-import { BookOpen, PersonStanding } from 'lucide-react'
+import { BookOpen, PersonStanding, CircleDot } from 'lucide-react'
+import { newWheel, wheelViews, withWheelRadius, type Wheel } from './wheel/model'
 import { PhotoStory } from './guide/PhotoStory.tsx'
 import { LessonMaker } from './guide/LessonMaker'
 import { lessonGroup } from './guide/lessonPlan'
@@ -23,6 +24,8 @@ import { builtinId } from './soundLibrary'
 import { drawGroup } from '../animation/groupDrawing'
 import { AudioIcon, kinds, ProjectTracks, TrackNames, TrackLanes } from './AudioTracks'
 import { AudioLibrary } from './AudioLibrary'
+import { cueRecording } from './cueRecording'
+import { maxAudioBytes } from './audioMix'
 import { audioIssues, extendVideo } from './timelineSafety'
 import { motionIssues, fitAnimations, extendAnimations, startDrawing } from '../animation/fitMotion'
 import Elements from '../layers/elements/ElementPicker'
@@ -278,7 +281,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const m = retrieve(p.id, pg) || defaults
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
-  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage && !m.lesson &&
+  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage && !m.lesson && !m.wheel &&
     !pg.en.caption && !pg.fr.caption && !pg.en.alt && !pg.fr.alt &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
@@ -686,6 +689,81 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     else addStage({...studioStarters.presenter,setting:'illustrated'})
   }
   const lessonAction=<button type="button" data-access="video.lesson" onClick={()=>startGuide('Lesson')}><BookOpen/>{lessonLabel}</button>
+  const wheel=m.wheel
+  const wheelLabel=fr?'Roue mathématique':'Maths wheel'
+  function wheelSettings(){
+    editCut('Cut')
+    open('Video','pm-wheel')
+  }
+  function addWheel(){
+    if(!rights.requireAccess('video.lesson'))return
+    if(useEmptyScene)patch({wheel:newWheel()})
+    else {
+      if(!rights.requireAccess('video.new'))return
+      insert(blankPage(pg.brand),{...defaults,fps,wheel:newWheel()})
+    }
+    wheelSettings()
+  }
+  function editWheel(change:Partial<Wheel>){
+    if(!wheel||!rights.requireAccess('video.lesson'))return
+    play(false)
+    patch({wheel:{...wheel,...change}})
+  }
+  function applyRadius(){
+    if(!wheel||!rights.requireAccess('video.lesson'))return
+    play(false)
+    edit({pages:withWheelRadius(p.pages,wheel.radius)})
+  }
+  const hasRadius=wheel&&['ride','unroll','ratio','area','scatter','proof'].includes(wheel.view)
+  const wheelControls=<InspectorFold icon={CircleDot} className="pm-wheel" title={wheelLabel}
+    summary={hasRadius?wheel.radius+' cm':''}>
+    {wheel?<>{rights.enabled('video.lesson')&&<>
+      <label className="pm-choice">
+        {fr?'Schéma':'Diagram'}
+        <select value={wheel.view} onChange={e=>{
+          const view=e.target.value as Wheel['view']
+          editWheel(newWheel(view,wheel.radius))
+        }}>
+          {Object.entries(wheelViews).map(([id,label])=>
+            <option value={id} key={id}>{label[Number(fr)]}</option>)}
+        </select>
+      </label>
+      {hasRadius&&<Slider access="video.lesson" label={fr?'Rayon':'Radius'} n={wheel.radius} min={10} max={50}
+        unit=" cm" change={radius=>editWheel({radius})}/>}
+      {['ride','turn','gears','spin','orbit','unroll'].includes(wheel.view)&&
+        <Slider access="video.lesson" label={fr?'Tours':'Turns'} n={wheel.turns} min={0} max={6}
+          step={.125} change={turns=>editWheel({turns})}/>}
+      {wheel.view==='area'&&<label className="pm-choice">
+        {fr?'Épaisseur':'Ring thickness'}
+        <select value={wheel.turns===0?'thin':'grow'} onChange={e=>editWheel({turns:e.target.value==='thin'?0:1})}>
+          <option value="grow">{fr?'Ajouter 1 cm':'Add 1 cm'}</option>
+          <option value="thin">{fr?'Tendre vers zéro':'Approach zero'}</option>
+        </select>
+      </label>}
+      <label className="pm-choice">
+        {fr?'Couleur principale':'Accent colour'}
+        <input type="color" value={wheel.accent??'#FFBB52'} onChange={e=>editWheel({accent:e.currentTarget.value})}/>
+      </label>
+      {wheel.view==='scatter'&&
+        <button type="button" data-access="video.lesson" onClick={()=>editWheel({seed:((wheel.seed??1)+1)>>>0})}>
+          {fr?'Mélanger les mesures':'Shuffle measurements'}
+        </button>}
+      {hasRadius&&p.pages.some(g=>g.timing?.wheel&&g.timing.wheel.radius!==wheel.radius)&&
+        <button type="button" data-access="video.lesson" onClick={applyRadius}>
+          {fr?'Appliquer ce rayon à toutes les roues':'Use this radius for all wheels'}
+        </button>}
+      <small>{fr
+        ?'Dans le texte, utilisez {{r}} pour le rayon, {{d}} pour le diamètre, {{C}} pour la circonférence ou {{s}} pour la distance en cm.'
+        :'In text, use {{r}} for radius, {{d}} for diameter, {{C}} for circumference or {{s}} for distance in cm.'}</small>
+      <small>{fr?'Vérifiez la narration après toute modification.':'Check narration after changing the diagram.'}</small>
+    </>}
+      <button type="button" onClick={()=>{play(false);patch({wheel:undefined})}}>
+        {fr?'Retirer la roue':'Remove wheel'}
+      </button>
+    </>:<button type="button" data-access="video.lesson" onClick={addWheel}>
+      <Plus size={16}/>{useEmptyScene?(fr?'Ajouter une roue':'Add wheel'):(fr?'Insérer une scène avec une roue':'Insert wheel scene')}
+    </button>}
+  </InspectorFold>
   const photoAction=<button type="button" data-access="video.photo_story" onClick={()=>startGuide('Photo movie')}><Images/>{photoLabel}</button>
   const castAction=<button type="button" data-access="video.cast2d" onClick={character}><PersonStanding/>{castLabel}</button>
   function addStage(stage:Stage){
@@ -774,6 +852,42 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const [importing,loadFiles]=useState(false)
   const newAudioInput=useRef<HTMLInputElement>(null)
+  const cueInput=useRef<HTMLInputElement>(null)
+  const cueJob=useRef<AbortController|undefined>(undefined)
+  useEffect(()=>()=>cueJob.current?.abort(),[p.id,slot,track,duration])
+  const cueTarget=useRef({busy,sound,failure,rights,choose})
+  cueTarget.current={busy,sound,failure,rights,choose}
+  function canRecordCues(){
+    const dest=cueTarget.current
+    return !dest.busy&&!dest.sound&&!dest.failure&&voice&&
+      (['video.audio','video.captions','audio.import','audio.add','audio.voice'] as const)
+        .every(key=>dest.rights.requireAccess(key))
+  }
+  async function importCues(files:File[]){
+    if(!files.length||!track?.cues.length||importing||!canRecordCues())return
+    const count=track.cues.length
+    if(files.length!==count)return notify(fr?`Choisissez exactement ${count} fichiers audio.`:`Choose exactly ${count} audio files.`)
+    if(files.reduce((sum,f)=>sum+f.size,0)>maxAudioBytes)
+      return notify(fr?'Choisissez 220 Mo maximum.':'Choose up to 220 MB of audio.')
+    files.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))
+    if(new Set(files.map(f=>f.name)).size!==count)
+      return notify(fr?'Utilisez des noms de fichier distincts.':'Give each take a different filename.')
+    play(false)
+    const job=cueJob.current=new AbortController()
+    loadFiles(true)
+    let take=0
+    try{
+      const file=await cueRecording(track.cues,duration,async i=>files[take=i],job.signal)
+      if(job.signal.aborted||!canRecordCues())return
+      await cueTarget.current.choose(file,slot,0)
+    }catch{
+      if(!job.signal.aborted)notify(fr?
+        `Vérifiez le format et la durée de la prise ${take+1} pour ce sous-titre.`:
+        `Check take ${take+1}. Use a playable file that fits its caption.`)
+    }finally{
+      if(cueJob.current===job){cueJob.current=undefined;loadFiles(false)}
+    }
+  }
   function uploadAudio(){
     if(!rights.requireAccess('video.audio')||!rights.requireAccess('audio.import')||!rights.requireAccess('audio.add'))return
     play(false)
@@ -1564,9 +1678,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               </Tool>
             ))}
           </div>
-          {(m.lesson||illustrated||(!useEmptyScene&&(tab==='Video'||tab==='Animate')))&&
+          {(wheel||m.lesson||illustrated||(!useEmptyScene&&(tab==='Video'||tab==='Animate')))&&
             <div className="lm-actions">
-              {m.lesson?<button data-access={'video.lesson.'+m.lesson.topic} onClick={()=>startGuide('Edit lesson')}><BookOpen/>{editLessonLabel}</button>:lessonAction}
+              {wheel?<button type="button" data-access="video.lesson" onClick={wheelSettings}>
+                <CircleDot/>{fr?'Modifier la roue':'Edit maths wheel'}
+              </button>:m.lesson?<button data-access={'video.lesson.'+m.lesson.topic} onClick={()=>startGuide('Edit lesson')}><BookOpen/>{editLessonLabel}</button>:lessonAction}
               {illustrated||mode==='animate'?castAction:photoAction}
             </div>}
           {(tab==='Motion'||tab==='Animate') && <div className="pm-segments pm-motion-mode">
@@ -1805,6 +1921,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 </label>}
                 <AudioLibrary key={slot} slot={slot} busy={busy} sound={sound} choose={chooseAudio}
                   pick={()=>audioInput.current?.click()} stop={()=>play(false)} playing={playing} fr={fr}/>
+                {voice&&!sound&&!failure&&!!track?.cues.length&&<>
+                  <input hidden type="file" multiple accept="audio/*" data-cue-recordings="" ref={cueInput}
+                    onChange={e=>{const files=Array.from(e.target.files??[]);e.target.value='';void importCues(files)}}/>
+                  <button type="button" data-access="audio.import" disabled={busy||importing}
+                    onClick={()=>{if(canRecordCues())cueInput.current?.click()}}>
+                    {fr?'Caler les prises sur les sous-titres':'Match recordings to captions'}
+                  </button>
+                  <small>{fr?`Choisissez ${track.cues.length} fichiers numérotés. Chaque prise doit tenir dans son sous-titre.`:
+                    `Choose ${track.cues.length} numbered files. Each take must fit its caption. Timing starts at the beginning of the film.`}</small>
+                </>}
                 {sound && (builtinId(sound.file)?<small>{fr?'Enregistrement inclus dans Verso':'Recording included with Verso'}</small>:
                   <label className="pm-permission">
                     <input
@@ -1985,6 +2111,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 </>
               ) : (
                 <>
+                  {wheel&&wheelControls}
                   <InspectorFold icon={Timer} title={fr?'Durée du clip':'Clip timing'}
                     summary={pg.duration.toFixed(1)+' s'}>
                     {m.source && (
@@ -2084,6 +2211,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       </label>
                     )}
                   </InspectorFold>
+                  {!wheel&&wheelControls}
                   {m.stage && !illustrated && (rights.enabled('video.stage')?
                     <button data-access="video.stage" onClick={()=>chooseMode('3d')}>{fr?'Ouvrir le studio 3D':'Open 3D studio'}</button>:removeStage)}
                   {<label className="pm-permission">

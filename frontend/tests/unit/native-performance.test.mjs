@@ -46,7 +46,9 @@ test('the walk and stationary turn cover all views and keep a planted foot throu
             near(dot(previous[j].shoe.z,shoe.z),1)
           }
         }
-        for(const z of [-.061,.185])assert.ok(point(shoe,[0,-.083,z])[1]>=-1e-6)
+        // Use the same physical endpoints as the narrow and broad soles.
+        const depth=stage.pipModel==='maya'?.92:1
+        for(const z of [-.061,.185])assert.ok(point(shoe,[0,-.083,z*depth])[1]>=-1e-6)
       })
       previous=feet
     }

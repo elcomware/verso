@@ -238,7 +238,11 @@ export function renderer(sequential = false) {
         ctx.restore()
         overflow = scene.overflow
       }
-    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
+    } else {
+      // A scrub may supply a newer diagram than the last saved page.
+      const scene = (m.wheel || g.timing?.wheel) && m !== g.timing ? {...g, timing:m} : g
+      overflow = await paint(raw, scene, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
+    }
     if (direct) return overflow
     resetFrame(dst,raw.width,raw.height)
     const c = dst.getContext('2d')!,

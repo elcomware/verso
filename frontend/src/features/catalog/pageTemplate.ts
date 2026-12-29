@@ -7,6 +7,19 @@ export function pageTemplateKind(project:Project, motion:boolean, video:boolean)
   return project.pages.length>1?'carousel':'poster'
 }
 
+// Cast and diagram settings are scene content. Keep the receiving slot's
+// frame rate, transition and duration so downstream clips and audio stay put.
+// A recorded clip needs explicit removal before replacing its source.
+export function pageTemplateTiming(current:Page,template:Page){
+  const t=template.timing
+  if(!t?.stage&&!t?.wheel)return current.timing
+  if(current.timing?.source)return null
+  const timing={...t,fps:current.timing?.fps??t.fps}
+  if(current.timing?.dissolve!==undefined)timing.dissolve=current.timing.dissolve
+  else delete timing.dissolve
+  return timing
+}
+
 // Fit the authored composition as a whole, including centred text and
 // portrait/landscape scenes. The renderer uses 1080 logical units across.
 export function fitPageTemplate(page:Page, source:Format, format:Format, seconds:number):Page {
@@ -33,6 +46,10 @@ export function fitPageTemplate(page:Page, source:Format, format:Format, seconds
         next.size=Math.max(8,Math.min(400,l.size*sx*typeScale(source,title)/typeScale(format,title)))
       }
       if(l.tracking!==undefined)next.tracking=l.tracking*sx
+    }
+    if(l.entrance&&time!==1){
+      if(l.entranceDelay!==undefined)next.entranceDelay=Math.min(60000,Math.round(l.entranceDelay*time))
+      if(l.entranceDuration!==undefined)next.entranceDuration=Math.min(10000,Math.max(50,Math.round(l.entranceDuration*time)))
     }
     if(l.motion&&time!==1){
       const motion={...l.motion}

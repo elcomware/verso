@@ -79,10 +79,10 @@ try {
   await check('video')
   assert.equal(await dialog.getAttribute('aria-label'),'Scene templates')
   // The three editable title/credit cards from the documentary appear
-  // alongside the full 3D and Moon sequences. Source clips stay in their film.
+  // alongside the 3D, Moon, character and maths sequences. Source clips stay in their film.
   const scenes=dialog.locator('.tile').filter({hasText:/^Scene /})
-  assert.equal(await scenes.count(),43)
-  for(const [title,count] of [['From the First Line',3],['The Last Beam',28],[moon,12]]){
+  assert.equal(await scenes.count(),43+9+27)
+  for(const [title,count] of [['From the First Line',3],['The Last Beam',28],[moon,12],['Character Studio',9],['One Wheel, Six Questions',27]]){
     assert.equal(await dialog.locator('.page-layouts > section').filter({has:page.getByRole('heading',{name:title,exact:true})}).locator('.tile').count(),count)
   }
   await dialog.screenshot({path:out+'/video.png'})

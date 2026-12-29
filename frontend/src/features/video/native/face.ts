@@ -29,8 +29,10 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   const accessory=look.accessory??(look.edition==='ada'?'hoops':look.edition==='eli'?'glasses':'none')
 
   const low=world.height<450
-  const seal=bound(p.seal??0),jaw=bound(p.jaw)*(1-.88*seal)
+  const seal=bound(p.seal??0),jaw=bound(p.jaw)*(1-.36*seal)
   const smile=(look.mouth==='calm'?.1:.48)+.46*bound(p.smile??0)
+  const round=bound(p.round),spread=bound(p.wide??0)
+  const cheekLift=smile*(1-.34*jaw-.28*round)
   const asym=p.asymmetry??0
   const pitch=look.nose==='long'?21.4:look.nose==='broad'?17:15
   const breadth=look.nose==='broad'?15:softFace?11.5:13
@@ -69,7 +71,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       const j=i*stride+col*6
       const x=vertices[j]*1000,y=line[i]
       if(vertices[j+2]>.02&&abs(x)>20&&y> -77){
-        const lift=smile*bump((abs(x)-47)/21,(y+36)/20)
+        const lift=cheekLift*bump((abs(x)-47)/21,(y+36)/20)
         vertices[j+1]+=.0031*lift
         vertices[j+2]+=.0018*lift
       }
@@ -147,6 +149,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
     const wide=look.eyes==='wide'?1.15:look.eyes==='almond'?.84:1
     const open=(1-blink)*(1-.12*smile+.07*bound(p.brow/6))
     const radius=softFace?21.7:20.8
+    const gaze=-max(-5,min(6.5,p.gazeY))
     // A spherical anterior surface and a narrowing palpebral fissure.
     const depth=surface(x0,y0)
     function eyeZ(x:number,y:number){
@@ -157,14 +160,16 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
     function bounds(x:number){
       const q=(x-x0)/radius,k=max(.00001,1-q*q)**(softFace?.82:.67)
       const base=y0+q*s*(softFace?3.8:1.2)-4*k*blink
-      return [base-k*open*(8.35*wide-1.55*smile),base+k*open*(11.1*wide+1.1*q*s)]
+      // The upper lid tracks the eye more closely. The corners and the
+      // meeting line of the closed lids stay anchored to the socket.
+      return [base-k*open*(8.35*wide-1.55*smile-.24*gaze),base+k*open*(11.1*wide+1.1*q*s+.69*gaze)]
     }
     if(open>.025){
       patch(0xf6e9d9,22,6,(u,v)=>{
         const x=x0+radius*(2*u-1),[a,b]=bounds(x),y=a+(b-a)*v
         return [x,y,eyeZ(x,y)]
       },'iris')
-      const x1=x0-s*.58+max(-7,min(7,p.gazeX*1.3)),y1=y0+1.7-max(-5,min(5,p.gazeY))
+      const x1=x0-s*.58+max(-7,min(7,p.gazeX*1.3)),y1=y0+1.7+gaze
       // Clip the iris and its highlights against both curved lid edges.
       function disk(col:number,r:number,depth:number,dx=0,dy=0){
         patch(col,r<5?10:18,r<5?3:6,(u,v)=>{
@@ -186,12 +191,14 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       })
     }
     for(const upper of [true,false]){
-      const extension=upper?6:3.6
+      // Unfold the upper lid over the globe as the lash line descends.
+      // A fixed-height strip leaves a hollow above the closed eye.
+      const extension=upper?6+blink*9:3.6+blink*1.9
       // Rounded fleshy lids meet both the globe and the orbital rim.
-      patch(tone(skin,upper?.89:1,upper?.75:.92,upper?.79:.91),20,5,(u,v)=>{
+      patch(tone(skin,upper?.89+.08*blink:1,upper?.75+.13*blink:.92,upper?.79+.12*blink:.91),20,5,(u,v)=>{
         const x=x0+radius*(2*u-1),edge=bounds(x)[+upper]
-        const h=extension*(.1+.9*sin(PI*u)),d=upper?v:1-v,y=edge+(upper?1:-1)*d*h
-        const z=mix(eyeZ(x,edge)+1,surface(x,y)+.3,d)+sin(d*PI)*1.39
+        const h=extension*(.1+.9*sin(PI*u)**.69),d=upper?v:1-v,y=edge+(upper?1:-1)*d*h
+        const z=mix(eyeZ(x,y)+1,surface(x,y)+.3,d*d)+sin(d*PI)*1.39
         return [x,y,z]
       },'skin')
       patch(upper?ink:tone(skin,.64,.54,.55),22,2,(u,v)=>{
@@ -201,7 +208,7 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
       })
     }
     patch(tone(skin,.68,.52,.56),19,1,(u,v)=>{
-      const x=x0+40*(u-.5),y=bounds(x)[1]+4.2+sin(PI*u)*(2.9+v*1.05)
+      const x=x0+40*(u-.5),y=bounds(x)[1]+4.2+sin(PI*u)**.69*(2.9+v*1.05+9*blink)
       return [x,y,surface(x,y)+.76]
     })
     if(softFace)for(let i=0;i<4;i++)patch(ink,7,2,(u,v)=>{
@@ -231,17 +238,16 @@ export function head(world:World,frame:Frame,person:Character,p:Performance,skin
   }
   // One shared lip contour for all speech shapes. A bilabial seal closes
   // the lips independently of jaw position. Rounding also protrudes them.
-  const round=bound(p.round),spread=bound(p.wide??0)
   const part=bound(jaw+(look.mouth==='teeth'?.23:0))*(1-seal)
   const lip=softFace?tone(skin,.72,.58,.66):tone(skin,.87,.81,.81)
   const tooth=bound(p.teeth??(.52*part))
-  const extent=(softFace?31:35)*(1+.09*spread+.09*smile-.49*round)
+  const extent=(softFace?31:35)*(1+.09*spread+.09*cheekLift-.49*round)
   const height=.85+part*(19-6*spread)+3*round*(1-seal)
   // Heights at each sample are shared by lining, teeth and both lip meshes.
   const cols=low?22:40
   const contours=Array.from({length:cols+1},(_,i)=>{
     const q=2*i/cols-1,x=extent*q,k=max(0,1-q*q)**(.89-.29*part-.22*round)
-    const corners=(1.1+6.5*smile+2.8*spread)*(1-round)*q*q+asym*q*2.2
+    const corners=(1.1+6.5*cheekLift+2.8*spread)*(1-round)*(1-.45*part)*q*q+asym*q*(2.2+2*part)
     const cupid=softFace?5.9+3.1*exp(-sq((abs(q)-.26)/.19)):2.9+1.25*exp(-sq((abs(q)-.26)/.17))
     const top=-68.5+corners+k*(part*3.5+tooth*2.7)
     const gap=k*height,lower=top-gap

@@ -66,11 +66,12 @@ func TestPresenterStyle(t *testing.T) {
 			for _, style := range []string{"", "illustration", "body"} {
 				s := Stage{Setting: setting, CastStyle: style, PipModel: model, PipLook: c.Look,
 					NoriModel: "hidden", Camera: "wide", Move: "still", Speaker: "pip", SpeechCurve: "09a", SpeechShape: "0b7"}
-				for _, action := range []string{"walk", "turn", "idle", "point", "wave", "look", "reach", "fix"} {
+				for _, action := range []string{"walk", "turn", "idle", "point", "wave", "look", "reach", "fix", "approach", "depart", "roundTrip"} {
 					s.Pip = action
-					want := action == "idle" || action == "point" || action == "wave" ||
-						style == "body" && (action == "turn" || action == "walk") ||
-						style != "body" && (action == "look" || action == "reach")
+					depthWalk := action == "approach" || action == "depart" || action == "roundTrip"
+					want := action == "idle" || action == "point" || action == "wave" || action == "look" ||
+						style == "body" && (action == "turn" || action == "walk" || depthWalk) ||
+						style != "body" && action == "reach"
 					raw, err := json.Marshal(s)
 					var roundTrip Stage
 					if err != nil || json.Unmarshal(raw, &roundTrip) != nil || s != roundTrip || roundTrip.valid() != want {
@@ -84,7 +85,8 @@ func TestPresenterStyle(t *testing.T) {
 			}
 		}
 	}
-	for _, bad := range []Stage{{CastStyle: "body"}, {CastStyle: "illustration"}, {Pip: "turn"}, {Nori: "turn"}} {
+	for _, bad := range []Stage{{CastStyle: "body"}, {CastStyle: "illustration"}, {Pip: "turn"}, {Nori: "turn"},
+		{Pip: "approach"}, {Nori: "depart"}, {Pip: "roundTrip"}} {
 		if bad.valid() {
 			t.Fatal("presenter controls leaked into a Classic scene")
 		}

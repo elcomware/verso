@@ -14,7 +14,7 @@ import { addCredit, copyForSize } from '../features/projects/copyVariants'
 import { PostCopy } from '../features/publishing/PostCopy'
 import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks'
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
-import { pageTemplateKind } from '../features/catalog/pageTemplate'
+import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
@@ -455,8 +455,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if (!rights.enabled('tool.templates')) return plan('Template gallery · ' + rights.unlock('tool.templates'))
     const key = 'background.' + next.style
     if (next.style !== 12 && !rights.enabled(key)) return plan('Background · ' + rights.unlock(key))
+    const timing=pageTemplateTiming(pg,next)
+    if(timing===null){
+      notify(rights.fr?'Choisissez une scène sans clip vidéo pour utiliser ce modèle.':'Choose a scene without a video clip to use this template.')
+      return
+    }
     const pages = p.pages.map((page,n) => n === i ? {
-      ...next, id:pg.id, duration:pg.duration, timing:pg.timing,
+      ...next, id:pg.id, duration:pg.duration, timing,
     } : page)
     if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024) {
       notify('This template would exceed the project size limit. Choose a smaller page.')

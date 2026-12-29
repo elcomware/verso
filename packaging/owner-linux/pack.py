@@ -10,7 +10,9 @@ dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
-assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6', '-R7')
+assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6', '-R7', '-SS6', '-Maths')
+maths = revision == '-Maths'
+ss6 = revision in ('-SS6', '-Maths')
 # The six approved trees predate planAccess. Never accept a downgraded
 # manifest if the source contains the plan-aware build or the new layout.
 modules = json.loads((src / "features.json").read_text())
@@ -30,6 +32,10 @@ product, desktop = ('Sivora', 'social-studio') if early else ('Verso', 'verso')
 server = desktop + '-server'
 launcher = work/'r4-tools' if early else base
 outfile = work / f"{product}-{version}-Linux-x64{revision}.zip"
+if ss6:
+    assert plan_aware
+    launcher = base/('maths' if maths else 'ss6')
+    outfile = work/('Verso-Maths-Linux-x64.zip' if maths else 'Verso-SS6-Linux-x64.zip')
 assert not outfile.exists() and not (work / "extracted").exists()
 assert json.loads((dist / 'features.json').read_text()) == {'disabled':[]}
 def command(*args):
@@ -62,8 +68,14 @@ for path in account_paths:
 assert forbidden, "Missing organisation catalogue for private-content verification"
 files = {k:(launcher/k).read_bytes() for k in ('start-test','START-HERE.txt')}
 day = 28 if revision in ('-R6', '-R7') else 27
+if ss6:
+    day = 29
+    assert (b'$HOME/Verso-Maths-test' if maths else b'$HOME/Verso-SS6-test') in files['start-test']
+    assert b'alpha12-test' not in files['start-test']
+    assert (b'Verso-One-Wheel-Six-Questions.ewstudio' if maths else b'Verso-SS6-Character-Studio.ewstudio') in files['START-HERE.txt']
 if revision in ('-R6', '-R7'):
     files['START-HERE.txt'] = (base/f'START{revision}.txt').read_bytes()
+if ss6 or revision in ('-R6', '-R7'):
     assert all((dist/'spelling'/f).is_file() for f in ['en.bin','fr.bin','notices.txt','sources.zip'])
 executables = ['start-test']
 gosources = {}
@@ -106,17 +118,31 @@ for f in [*sorted((dist / 'fonts').glob('*.txt')), dist / 'provider-notices.txt'
 if (dist / 'spelling').is_dir():
     for name in ('notices.txt', 'sources.zip'):
         files['licenses/dictionary-' + name] = (dist / 'spelling' / name).read_bytes()
-guides = src/'docs' if early or revision == '-R7' else work/'guides'
-prefix = 'verso' if revision == '-R7' else 'studio'
+guides = src/'docs' if early or ss6 or revision == '-R7' else work/'guides'
+prefix = 'verso' if ss6 or revision == '-R7' else 'studio'
+if ss6:
+    animation = 'verso-animation-engine.md'
+    files[animation] = (guides/animation).read_bytes()
 for name in [f'{prefix}-quickstart.md',f'{prefix}-quickstart-fr.md']:
     guide = (guides/name).read_text()
-    guide = re.sub(r' See \[[^]]+\]\((?:cms-delivery|export-watermarks)\.md\)\.', '', guide)
-    guide = re.sub(r'\[([^]]+)\]\(ai-providers\.md\)', r'\1', guide)
+    if ss6:
+        guide = re.sub(r'\[([^\]]+)\]\((?:cms-delivery|export-watermarks|ai-providers)\.md\)', r'\1', guide)
+    else:
+        guide = re.sub(r' See \[[^]]+\]\((?:cms-delivery|export-watermarks)\.md\)\.', '', guide)
+        guide = re.sub(r'\[([^]]+)\]\(ai-providers\.md\)', r'\1', guide)
     note = ('Utilisez le profil local pour ce test privé. Ignorez les étapes qui demandent un compte ou un service externe.' if '-fr.' in name
         else 'Use a local profile for this private test. Skip exercises that require accounts or external services.')
     files[name] = ('> '+note+'\n\n'+guide).encode()
-    assert all(link.startswith((prefix+'-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
-files['BUILD.txt'] = f"""{product} {version}{revision}   Linux x86-64
+    if not ss6:
+        assert all(link.startswith((prefix+'-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
+if ss6:
+    assert not any(name.lower().endswith('.ewstudio') for name in files)
+    for name in ('verso-quickstart.md','verso-quickstart-fr.md', animation):
+        for link in re.findall(r'\]\(([^)]+)\)',files[name].decode()):
+            assert link in files or link.startswith(('https:', '#')), (name,link)
+edition = "Maths" if maths else "SS6"
+label = f"{product} {edition}   {version}" if ss6 else f"{product} {version}{revision}"
+files['BUILD.txt'] = f"""{label}   Linux x86-64
 Unsigned private owner test • {day} December 2026
 Source revision    {marker('commit.sha')}
 Source tree        {marker('tree.sha')}

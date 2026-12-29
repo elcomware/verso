@@ -26,7 +26,9 @@ export async function loadSet(id:Edition){
 }
 type Paint='head'|'body'|'legs'|'hands'
 const hues={teal:[.4,1,.74],coral:[2.04,.76,.60],gold:[1.94,1.27,.32],navy:[.54,.82,1.42]}
-const hair={ink:[.48,.48,.57],chestnut:[1.68,1,.78],honey:[3.9,2.74,1.43],silver:[3.36,3.45,3.61]}
+// Dye along the tonal range so highlights keep their texture instead of
+// saturating to white. Preserve the original alpha around fine strands.
+const hair={ink:[.55,.52,.63],chestnut:[1.42,.88,.68],honey:[1.29,.92,.58],silver:[.97,.97,1.02]}
 export function tint(c:Pen,actor:Character,part:Paint){
   const {width:w,height:h}=c.canvas
   const {look:l,skin,outfit}=actor,ada=l.edition==='ada'
@@ -41,12 +43,17 @@ export function tint(c:Pen,actor:Character,part:Paint){
   const data=c.getImageData(0,0,w,h),p=data.data
   for(let i=0;i<p.length;i+=4){
     if(!p[i+3])continue
-    const x=(i/4)%w,y=Math.floor(i/4/w),r=p[i],g=p[i+1],b=p[i+2],gray=.27*r+.57*g+.16*b
+    const x=(i/4)%w,y=Math.floor(i/4/w),r=p[i],g=p[i+1],b=p[i+2]
+    let gray=.27*r+.57*g+.16*b
     let dye:number[]|undefined
     const skinArea=part==='head'||part==='hands'||(part==='legs'&&ada&&y>707&&y<851)||
       (part==='body'&&w>300&&((y<(ada?364:438)&&x>343&&x<502)||(ada&&y>676&&y<801&&x>460&&x<594)))
-    if(mask&&mask[i+3]>100&&r<185){
-      if(hairChange)dye=hair[l.hairColor]
+    if(mask&&mask[i+3]>100&&r<185&&!(r-b>56&&g<r*.8)){
+      if(hairChange){
+        dye=hair[l.hairColor]
+        if(l.hairColor==='silver')gray=214*Math.sqrt(gray/182)
+        if(l.hairColor==='honey')gray=175*Math.pow(gray/182,.54)
+      }
     }else if(part==='body'&&g>r*1.08&&g>b*.95&&outfit!=='teal')dye=hues[outfit]
     else if(part==='legs'&&y<730&&l.bottom==='jeans')dye=[.76,1.27,1.88]
     else if(part==='legs'&&y>736&&l.shoes==='boots'&&r-b<64)dye=ada?[1.72,1.05,.63]:[.37,.22,.18]

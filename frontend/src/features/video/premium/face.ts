@@ -13,25 +13,44 @@ export function headMap(img:HTMLImageElement,actor:Character){
   const map=cutout(img,actor,ada?adaOutline:eliOutline,'head',640,720,880,72,2)
   if(actor.look.hair==='curls'){
     const c=map.getContext('2d')!
-    // Interleaved tapered locks, following the crown then the fringe.
+    // Nested curls along the crown, with a shorter second row at the temples.
+    // The same lock geometry and shading is used when scrubbing or replaying.
     const [base,mid,glow]={
-      ink:['#130f15','#2d252a','#6f5b50'],chestnut:['#2b130d','#643525','#c18a67'],
-      honey:['#622d13','#ae6732','#f4c272'],silver:['#362e33','#847d7a','#efe3cb'],
+      ink:['#100d11','#272328','#60524c'],chestnut:['#26120d','#542e22','#976345'],
+      honey:['#50311e','#956540','#d8a36d'],silver:['#403e42','#88858a','#ccc9c7'],
     }[actor.look.hairColor]
-    for(let i=0;i<43;i++){
-      const a=-.14+(i%23)*.152,r=i>22?.71:1
-      const x=284-201*r*Math.cos(a),y=278-175*r*Math.sin(a)
-      const size=.64+.24*Math.cos(5*i)
-      c.save();c.translate(x,y);c.rotate(a*.65+Math.cos(i*4)*.9)
-      c.scale(size,size)
-      const lock='M-73 29 C-105 -108 92 -110 90 -14 Q100 71 -12 78 Q48 61 33 14 Q4 -41 -73 29'
-      path(c,lock,gradient(c,-21,-74,25,143,base,mid,glow,mid,base,base),base,1.8)
-      c.clip(new Path2D(lock))
-      for(let n=0;n<14;n++){
-        c.strokeStyle=n%2?glow+'77':base+'80';c.lineWidth=n%3?.9:2
-        c.stroke(new Path2D('M-61 46 C-72 '+(-142+n*9)+' '+(176-n*10)+' -80 8 72'))
+    const {sin,cos}=Math
+    function curl(x:number,y:number,r:number,i:number){
+      c.save();c.translate(x,y);c.rotate(.95*sin(i*3.7)-.4)
+      c.scale(r,r*(.86+.11*sin(i)))
+      c.lineCap='round'
+      const body=c.createRadialGradient(-.26,-.4,.12,0,0,1.22)
+      body.addColorStop(0,mid);body.addColorStop(.64,mid);body.addColorStop(1,base)
+      oval(c,0,0,1.01,1.03,body)
+      if(ada){c.lineWidth=.025;c.strokeStyle=base;c.stroke()}
+      for(let j=0;j<3;j++){
+        c.rotate(1.92+.17*cos(i+j))
+        const d='M-.87 .35 C-1.27 -.8 -.36 -1.37 .39 -.88 Q1.08 -.59 .75 .25 C.68 -.26 .13 -.61 -.33 -.31 Q-.75 -.08 -.87 .35'
+        path(c,d,gradient(c,-.85,-.27,1.77,.24,base,mid,glow,mid,base))
+        c.save();c.clip(new Path2D(d))
+        for(let n=0;n<16;n++){
+          c.strokeStyle=n%4===0?glow+'57':base+'49'
+          c.lineWidth=ada?.022:.013
+          const v=n/17
+          c.stroke(new Path2D('M-.87 .3 C'+(-1.38+.74*v)+' '+(-.96+.82*v)+' .44 '+(-1.89+1.03*v)+' .81 .2'))
+        }
+        c.restore()
       }
       c.restore()
+    }
+    for(let i=0;i<65;i++){
+      const row=Math.floor(i/22)
+      const a=(i%22)/21*Math.PI+.026*sin(i*17)
+      const x=286-(194-39*row)*cos(a)+9*sin(i*12)
+      const y=226-(141-34*row)*sin(a)+10*cos(i*8)+
+        (ada?24*sin(a*2):9*sin(a*3))-(row===2?8:0)
+      const r=(ada?52:46)+10*cos(i*7.9)+5*sin(i*3.3)
+      curl(x,y,r,i)
     }
   }
   return map

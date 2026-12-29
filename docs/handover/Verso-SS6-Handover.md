@@ -18,7 +18,15 @@ git rev-list --left-right --count origin/main...HEAD
 
 For an existing checkout, inspect uncommitted changes and remote branches first. If the integration agent already merged or deleted this branch, verify the merged tree, including both regression tests, before starting from the integrated branch. A squash may change the commit IDs. Preserve collaborators' work. Never force-push. If only GitHub file tools are available, work from the exact current remote tree and preserve all untouched paths. SS5 used a partial working snapshot. Always rebuild from the complete remote tree.
 
-An independent agent owns integration into `main`. At review, main was `b8f63306efa3599ce5b5e8f9153cb83c5c3c9e32`, 13 commits beyond common base `bfc4141b8ba4cb2cf8fa13fc53c7cb11a4b76639`. Main changed 73 paths, including gallery removal. None intersected the 52 character paths. Recompare and run integration tests before merging. SS5 did not merge, deploy, or change billing. Commit in small tested increments and verify each push on GitHub.
+An independent agent owns integration into `main`. At the final SS5 review, [PR #4](https://github.com/elcomware/verso/pull/4) had moved main to `0e5c177c6c05558efd46d8a3ac6afbf277a43422`. It integrated the **earlier** presenter work through `4f062ecfcfd17ee20355b64fd6cdadf87cdecbec`. The next three source commits still belonged to the character branch at that check.
+
+| Commit after the shared base | What to preserve on integration |
+| --- | --- |
+| `42fcc726` | Shared full-body rig for custom actors in both finishes, gait, face, hands and tailoring |
+| `951551ed` | Timeline continuity, independent facial and body choices, geometry caching |
+| `4d3f87a9` | Longer replacement speech after a cut and saved names after switching style, including regression tests |
+
+The comparison from that shared base showed 73 changed paths on main and 35 on the SS5 side, including both handover files, with no common paths. Recheck before integration. Run the tests on the combined tree even if Git finds no textual conflict. SS5 did not merge, deploy or change billing. Commit in small tested increments and verify each push on GitHub.
 
 ## What the owner expects next
 

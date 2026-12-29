@@ -1,11 +1,22 @@
+const models=['robot','maya','leo','hidden'] as const
+const moods=['auto','happy','calm','concerned'] as const
+const skin=['deep','warm','light'] as const
+const outfits=['teal','coral','gold','navy'] as const
+
 export const stageOptions={
-  setting:['workshop','deck','lantern','coast'],
+  setting:['workshop','deck','lantern','coast','studio'],
   camera:['wide','pair','pip','nori','lantern','gears','aerial'],
   move:['still','dolly','orbit','track','pull'],
   palette:['day','sunset','dusk','night'],
   light:['off','flicker','ignite','on'],
   gear:['stuck','turning','fall','lift','fallen'],
   speaker:['none','pip','nori','both'],
+  // Cast slots keep the original IDs so cameras, gestures and recorded
+  // speech still follow the same performer when their appearance changes.
+  pipModel:models,noriModel:models,
+  pipMood:moods,noriMood:moods,
+  pipSkin:skin,noriSkin:skin,
+  pipOutfit:outfits,noriOutfit:outfits,
   action:['idle','walk','point','reach','fix','wave','worry','cheer','look','hide'],
 } as const
 type Options=typeof stageOptions

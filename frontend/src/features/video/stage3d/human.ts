@@ -1,5 +1,6 @@
-import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,Y,Z,
+import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
+import {garment,palmSkin} from './skin.ts'
 import type {Stage} from './validateStage.ts'
 
 import {cast as actorModel,skinTones,outfits,type Slot} from './characterDirection.ts'
@@ -53,7 +54,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     return at(origin,[x,0,z],yaw)
   }
   const base=track(advance)
-  const gesture=smooth(t/Math.min(.66,duration*.33))*smooth((duration-t)/Math.min(.54,duration*.3))
+  const gesture=smooth(t/Math.min(.78,duration*.4))*smooth((duration-t)/Math.min(.70,duration*.36))
   const fix=act==='fix'?gesture:0,worry=act==='worry'?gesture:0,joy=act==='cheer'?gesture:0
   const look=act==='look'&&(!studio||solo)?gesture:0,reach=act==='reach'?gesture:0
   const listen=act==='look'&&studio&&!solo?gesture:0
@@ -85,24 +86,45 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
   const height=(maya?.677:.723)+.011*breath
   const arms=sides.map(side=>{
     const active=side===g,up=act==='cheer'||act==='wave'&&!active
-    const shoulder:V=[side*(maya?.226:.246),height-.113+.02*worry,0]
+    const pointing=act==='point'&&active
+    const lift=up?gesture:pointing?.42*gesture:0
+    const shoulder:V=[side*((maya?.224:.244)-.019*lift),height-.113+.02*worry+.022*lift,.024*reach+.019*fix]
     const upper=maya?.36:.384,lower=maya?.313:.333
     // The arm swings opposite the advancing foot, with a slight elbow
     // bend on the forward swing and a relaxed backswing.
     const swing=stride*side*motion
-    let wrist:V=[side*(maya?.303:.32),-.055+.019*sin(beat*1.2+side)+.051*Math.max(0,swing),.082+.287*swing]
-    const extend=(goal:V,factor=gesture)=>{wrist=mix(wrist,goal,factor)}
+    let wrist:V=[side*(maya?.303:.32),-.055+.019*sin(beat*1.2+side)+.0255*(swing+Math.sqrt(swing*swing+.01)),.082+.287*swing]
+    // Sweep the wrist outside the body. A straight chord from the hip
+    // to a raised hand would almost double the elbow back on itself.
+    const extend=(goal:V,factor=gesture)=>{
+      const arc=4*factor*(1-factor)
+      wrist=add(mix(wrist,goal,factor),[side*(up?.133:.043)*arc,0,(up?.211:.069)*arc])
+    }
     if(act==='cheer')extend([side*.515,height+.424+.068*sin(beat*3.6+side),.139])
     else if(act==='wave'&&!active)extend([side*(.56+.071*sin(beat*4)),height+.234,.244])
     else if(act==='reach')extend([side*.232,height-.228,.626])
     else if(act==='fix')extend([side*.152,height-.267+.068*sin(beat*3.4+side),.497])
-    else if(act==='worry')extend([side*.114,height-.192,.359])
-    else if(act==='point'&&active)extend([side*.738,height+.058,.383])
+    else if(act==='worry')extend([side*.114,height-.192,.408])
+    else if(pointing)extend([side*.738,height+.058,.383])
     else if(phrasing&&active)extend([side*.41,height-.24+.084*sin(beat*2.23),.393],phrasing*(1-motion)*(.73+.26*cos(beat*1.22)))
-    const delta=sub(wrist,shoulder)
-    if(len(delta)>upper+lower-.012)wrist=add(shoulder,mul(norm(delta),upper+lower-.012))
+    // Ease into maximum reach. Both the distance and its derivative
+    // meet the free-motion and fully extended regions continuously.
+    const delta=sub(wrist,shoulder),distance=len(delta),limit=upper+lower-.012,soft=.026
+    if(distance>limit-soft){
+      const f=bound((limit+soft-distance)/(2*soft))
+      wrist=add(shoulder,mul(delta,(limit-soft*f*f)/distance))
+    }
     const elbow=hinge(shoulder,wrist,[side*.61,-.75,-1],upper,lower)
-    return {shoulder,elbow,wrist,side,up,active}
+    // Unroll the palm gradually from the thigh towards the audience.
+    // Keep this in the pose so a scrub and a live frame agree exactly.
+    const fore=norm(sub(wrist,elbow))
+    const goal:V=pointing?[side*.89,.25,.24]:up?[side*.35*sin(beat*4.19),1,0]:fore
+    const vector=norm(mix(fore,goal,.91*gesture))
+    const roll=PI*(.084+(up?.416:pointing?.36:0)*gesture)
+    const axis=norm(cross(vector,[-side*cos(roll),0,sin(roll)]))
+    const rotate=(v:V)=>sub(point(torso,v),torso.p)
+    const palm:Frame={p:point(torso,wrist),x:rotate(axis),y:rotate(vector),z:rotate(cross(axis,vector))}
+    return {shoulder,elbow,wrist,side,up,active,pointing,palm}
   })
   const mood=s[`${id}Mood`]??'auto'
   const smile=mood==='happy'?1:mood==='calm'?.11:mood==='concerned'?-.52:.31+.59*joy-.78*worry-.23*fix
@@ -117,39 +139,34 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
 
 type Pose=ReturnType<typeof humanPose>
 
-// Local +Y runs along a bone. The garment profile can follow any pose
-// without introducing twist into a shoulder, cuff or ankle.
-function along(f:Frame,a:V,b:V):Frame{
-  const root=point(f,a),tip=point(f,b),y=norm(sub(tip,root))
-  const x=norm(cross(y,abs(y[2])>.96?Y:Z))
-  return {p:mix(root,tip,.5),x,y,z:cross(x,y)}
-}
-function limb(w:World,f:Frame,root:V,tip:V,width:number,c:number){
-  const frame=along(f,tip,root)
-  w.shape('sleeve',frame,O,[width,len(sub(tip,root))+width*.46,width],c,.087)
-}
 function stitch(w:World,f:Frame,path:V[],r:number,c:number){
   for(let i=1;i<path.length;i++)w.rod(f,path[i-1],path[i],r,c,.25)
 }
-function hand(w:World,f:Frame,c:number,side:number,pointing:boolean,open:boolean){
-  w.ball(f,[0,.058,0],[.098,.145,.06],c,.126)
+function hand(w:World,f:Frame,c:number,side:number,pointing:number,open:number){
+  // Keep each short phalanx in the hand's frame. Slight overlap avoids
+  // a hairline background seam when a pointing finger curls.
+  const finger=(a:V,b:V,r:number)=>{
+    const d=sub(b,a),y=norm(d),x=norm(cross(y,[1,0,0]))
+    const rotate=(v:V)=>sub(point(f,v),f.p)
+    const frame={p:point(f,mix(a,b,.5)),x:rotate(x),y:rotate(y),z:rotate(cross(x,y))}
+    w.cyl(frame,O,r,len(d)+.005,c,.104,'bolt')
+  }
   for(let i=0;i<4;i++){
-    const index=i===0,bend=pointing&&!index
-    const x=(i-1.5)*side*.022
-    const y=[.166,.177,.17,.152][i]+(index&&pointing?.023:0)
-    const root:V=[x,.086,0],middle:V=[x*(open?1.27:1.07),bend?.116:(.086+y)/2,.005]
-    const tip:V=[x*(open?1.55:1.07),bend?.104:y,bend?.041:open?.005:.025]
-    w.rod(f,root,middle,.0116,c)
-    w.rod(f,middle,tip,.0106,c)
+    const bend=i===0?0:pointing,x=(i-1.5)*side*.022
+    const y=[.166,.177,.17,.152][i]+(i===0?.023*pointing:0)
+    const root:V=[x,.086,0],middle:V=[x*(1.07+.20*open),(.086+y)/2-.012*bend,.005]
+    const tip:V=[x*(1.07+.48*open),y+(.104-y)*bend,.025+.016*bend-.02*open]
+    finger(root,middle,.0117)
+    finger(middle,tip,.0106)
     w.joint(f,tip,.0106,c,.15)
   }
-  const thumb:V=[-side*.077,.09,.023]
-  w.rod(f,[-side*.027,.04,0],thumb,.019,c)
-  w.joint(f,thumb,.0188,c)
+  const thumb:V=[-side*(.064+.013*open),.092,.022+.013*pointing]
+  finger([-side*.027,.038,0],thumb,.016)
+  w.joint(f,thumb,.016,c,.115)
 }
 
-function dress(w:World,s:Stage,id:Slot,pose:Pose,c:number,dye:number){
-  const {maya,base,pelvis,torso,height,legs,arms,gesture,beat}=pose
+function dress(w:World,pose:Pose,c:number,dye:number){
+  const {maya,base,pelvis,torso,height,legs,arms,gesture}=pose
   const trousers=maya?0x263244:0x344150,shadow=tone(dye,.72)
   const trim=maya?gold:cream
   w.shadow(base,[.097,.006,-.079],.59,.41,.23)
@@ -157,10 +174,7 @@ function dress(w:World,s:Stage,id:Slot,pose:Pose,c:number,dye:number){
   for(const {hip,knee,shoe,lift} of legs){
     const ankle=shoe.p
     w.shadow(origin,[ankle[0],.009,ankle[2]+.046],.182,.226,.48-lift*.36)
-    limb(w,origin,hip,knee,.259,trousers)
-    w.joint(origin,knee,.094,trousers,.091)
-    limb(w,origin,knee,ankle,.192,trousers)
-    const cuff=along(origin,ankle,knee)
+    const cuff=garment(w,origin,hip,knee,ankle,'leg',trousers)
     w.cyl(cuff,[0,-len(sub(knee,ankle))*.35,0],.078,.052,tone(trousers,1.24),.085)
     w.shape('sole',shoe,[0,-.064,.057],[.199,.061,.349],cream,.17)
     w.ball(shoe,[0,-.032,.057],[.192,.143,.34],shadow,.062)
@@ -194,32 +208,19 @@ function dress(w:World,s:Stage,id:Slot,pose:Pose,c:number,dye:number){
     for(const side of sides)
       stitch(w,torso,[[.143*side,.117,.134],[side*.089,.209,.161],[0,.214,.175]],.006,tone(dye,.77))
   }
-  for(const {shoulder,elbow,wrist,side,up,active} of arms){
-    const wristCuff=along(torso,wrist,elbow),forearm=len(sub(elbow,wrist))
-    w.joint(torso,shoulder,.097,dye,.119)
-    limb(w,torso,shoulder,elbow,.216,dye)
-    w.joint(torso,elbow,.084,dye,.109)
+  for(const {shoulder,elbow,wrist,side,up,pointing,palm} of arms){
+    const wristCuff=garment(w,torso,shoulder,elbow,wrist,maya?'rolled':'long',dye)
+    const forearm=len(sub(elbow,wrist))
     if(maya){
-      limb(w,torso,elbow,wrist,.143,c)
-      w.cyl(wristCuff,[0,forearm*.29,0],.077,.136,dye,.123)
-      w.cyl(wristCuff,[0,forearm*.154,0],.08,.053,shadow,.11)
+      w.shape('sleeve',wristCuff,[0,-forearm*.155,0],[.131,forearm*.485,.131],c,.087)
+      w.cyl(wristCuff,[0,-forearm*.049,0],.082,.05,shadow,.11)
       w.cyl(wristCuff,[0,-forearm*.391,0],.056,.024,gold,.17)
     }else{
-      limb(w,torso,elbow,wrist,.177,dye)
       w.cyl(wristCuff,[0,-forearm*.42,0],.069,.07,tone(dye,.87),.109)
       w.cyl(wristCuff,[0,-forearm*.365,0],.0698,.009,trim,.13)
     }
-    const pointing=s[id]==='point'&&active
-    const fore=norm(sub(wrist,elbow))
-    const goal:V=pointing?[side*.89,.25,.24]:up?[side*.4*sin(beat*4.19),1,0]:fore
-    const vector=norm(mix(fore,goal,gesture))
-    // A raised hand faces the audience. A relaxed hand faces the thigh.
-    const normal=norm(mix([-side,0,.18],Z,up?gesture:pointing?.82:.11))
-    const axis=norm(cross(vector,abs(dot(vector,normal))>.968?Y:normal))
-    const palm:Frame={p:point(torso,wrist),x:sub(point(torso,axis),torso.p),
-      y:sub(point(torso,vector),torso.p),z:sub(point(torso,cross(axis,vector)),torso.p)}
-    w.joint(torso,wrist,.046,c,.094)
-    hand(w,palm,c,side,pointing,up)
+    palmSkin(w,palm,mul(wristCuff.y,-1),c)
+    hand(w,palm,c,side,pointing?gesture:0,up?gesture:0)
   }
 }
 
@@ -319,7 +320,7 @@ export function humanActor(w:World,s:Stage,id:Slot,t:number,duration:number){
   const skin=skinTones[s[`${id}Skin`]??(pose.maya?'deep':'warm')]
   const dye=outfits[s[`${id}Outfit`]??(pose.maya?'teal':'gold')]
   w.matte=true
-  dress(w,s,id,pose,skin,dye)
+  dress(w,pose,skin,dye)
   face(w,pose,skin,dye)
   w.matte=false
 }

@@ -79,17 +79,21 @@ function pipeline(){
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D lighting program unavailable')
   gl.useProgram(program)
-  const buffers=new Map<string,{vao:WebGLVertexArrayObject;stream:WebGLBuffer;count:number}>()
+  const buffers=new Map<string,ReturnType<typeof geometry>>()
+  // One reusable VAO per sleeve topology. Only positions and normals
+  // change as a character moves, never the grid or the shader.
+  const skins=new Map<Uint16Array,ReturnType<typeof geometry>>()
   // bufferData copies its input. Reuse one growing upload array across
   // all instance batches instead of allocating a typed array for each draw.
   let instances=new Float32Array(0)
   const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist'].map(k=>[k,gl.getUniformLocation(program,k)]))
-  function geometry({vertices,indices}:Mesh){
+  function geometry({vertices,indices}:Mesh,dynamic=false){
     const vao=gl!.createVertexArray()!
     gl!.bindVertexArray(vao)
     const stream=gl!.createBuffer()!
-    gl!.bindBuffer(gl!.ARRAY_BUFFER,gl!.createBuffer())
-    gl!.bufferData(gl!.ARRAY_BUFFER,vertices,gl!.STATIC_DRAW)
+    const surface=gl!.createBuffer()!
+    gl!.bindBuffer(gl!.ARRAY_BUFFER,surface)
+    if(!dynamic)gl!.bufferData(gl!.ARRAY_BUFFER,vertices,gl!.STATIC_DRAW)
     for(let i=0;i<2;i++){
       gl!.enableVertexAttribArray(i)
       gl!.vertexAttribPointer(i,3,gl!.FLOAT,false,24,12*i)
@@ -102,7 +106,7 @@ function pipeline(){
       gl!.vertexAttribPointer(i+2,4,gl!.FLOAT,false,64,16*i)
       gl!.vertexAttribDivisor(i+2,1)
     }
-    return {vao,stream,count:indices.length}
+    return {vao,stream,surface,count:indices.length}
   }
   return (ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1)=>{
     if(gl.isContextLost())return false
@@ -117,16 +121,24 @@ function pipeline(){
     const uniforms={eye:c.eye,right:mul(c.right,2*c.zoom*h/w),up:mul(c.up,2*c.zoom),front:c.front,sun,sky,lamp,mist}
     for(const [key,value] of Object.entries(uniforms))gl.uniform3fv(locations[key],value)
     gl.uniform1f(locations.power,power)
-    for(const [kind,batch] of scene.batches){
+    for(const [kind,batch] of scene.draws()){
       if(!batch.length)continue
       if(kind==='shadow'){
         gl.enable(gl.BLEND)
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
         gl.depthMask(false)
       }
-      const low=height<=320,key=kind+(low?'-preview':'')
-      let buffer=buffers.get(key)
-      if(!buffer){buffer=geometry(mesh(kind,low));buffers.set(key,buffer)}
+      let buffer
+      if(typeof kind==='string'){
+        const low=height<=320,key=kind+(low?'-preview':'')
+        buffer=buffers.get(key)
+        if(!buffer){buffer=geometry(mesh(kind,low));buffers.set(key,buffer)}
+      }else{
+        buffer=skins.get(kind.indices)
+        if(!buffer){buffer=geometry(kind,true);skins.set(kind.indices,buffer)}
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer.surface)
+        gl.bufferData(gl.ARRAY_BUFFER,kind.vertices,gl.STREAM_DRAW)
+      }
       gl.bindVertexArray(buffer.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer.stream)
       if (instances.length<batch.length) instances=new Float32Array(2**Math.ceil(Math.log2(batch.length)))
@@ -143,6 +155,7 @@ function pipeline(){
 // Rasterise the same meshes into a CPU z-buffer if hardware acceleration is
 // unavailable, including headless export and devices losing their GL context.
 const shapes=new Map<string,Mesh & {scratch:Float32Array}>()
+let skinScratch=new Float32Array(0)
 let software:HTMLCanvasElement|undefined
 let cachedDepth=new Float32Array(0),cachedImage:ImageData|undefined
 function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1){
@@ -158,13 +171,19 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
   const depth=cachedDepth,image=cachedImage,pixels=image.data
   depth.fill(0);pixels.fill(0)
   const key=norm([-.7,.86,.58])
-  for(const [kind,batch] of scene.batches){
+  for(const [kind,batch] of scene.draws()){
     if(!batch.length)continue
-    let data=shapes.get(kind)
-    if(!data){
-      const shape=mesh(kind,true)
-      data={...shape,scratch:new Float32Array(shape.vertices.length)}
-      shapes.set(kind,data)
+    let data
+    if(typeof kind==='string'){
+      data=shapes.get(kind)
+      if(!data){
+        const shape=mesh(kind,true)
+        data={...shape,scratch:new Float32Array(shape.vertices.length)}
+        shapes.set(kind,data)
+      }
+    }else{
+      if(skinScratch.length<kind.vertices.length)skinScratch=new Float32Array(kind.vertices.length)
+      data={...kind,scratch:skinScratch}
     }
     const {indices,vertices,scratch:verts}=data
     for(let base=0;base<batch.length;base+=16){

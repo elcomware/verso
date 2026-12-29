@@ -58,7 +58,7 @@ const profiles={
   sweater:[
     [-.5,.371,.359,0],[-.474,.454,.434,0],[-.405,.48,.461,0],
     [-.16,.409,.404,.006],[.073,.45,.456,.009],[.217,.493,.48,.009],
-    [.343,.5,.42,0],[.387,.46,.393,0],[.443,.32,.307,0],[.5,.12,.179,0],
+    [.343,.5,.42,0],[.387,.471,.393,0],[.443,.383,.307,0],[.5,.12,.179,0],
   ],
   sleeve:[
     [-.545,.01,.01,0],[-.513,.216,.214,0],[-.447,.342,.339,0],
@@ -144,7 +144,7 @@ export function mesh(kind:Shape,low=false):Mesh{
 export class World {
   private readonly view:Camera
   private readonly aspect:number
-  private readonly height:number
+  readonly height:number
   constructor(view:Camera,aspect:number,height:number) {
     this.view=view
     this.aspect=aspect
@@ -154,6 +154,15 @@ export class World {
   // Negative values are shadow opacity, 0..4 are lit and emissive finishes.
   matte=false
   readonly batches=new Map(kinds.map(k=>[k,[] as number[]]))
+  private readonly skins:[Mesh,number[]][]=[]
+  // A bent sleeve has its own vertex positions but shares the rigid
+  // primitives' transform, material and lighting. Draw before shadows.
+  skin(surface:Mesh,f:Frame,color:number){
+    const {x,y,z,p}=f
+    this.skins.push([surface,[x[0],y[0],z[0],p[0],x[1],y[1],z[1],p[1],
+      x[2],y[2],z[2],p[2],...rgb(color),4.10]])
+  }
+  *draws(){yield* this.skins;yield* this.batches}
   readonly flares:{p:V;r:number;color:string;alpha:number}[]=[]
   shape(kind:Shape,f:Frame,p:V,d:V,color:number,shine=0){
     const {x,y,z}=f,q=point(f,p)

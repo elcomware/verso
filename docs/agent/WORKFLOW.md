@@ -1,6 +1,8 @@
 # Local-first workflow (all agents)
 
 ## Start/resume
+For the owner's existing clone, inspect git status -sb and git remote -v. If the remote is still the former elcomware/social-studio URL, update only that confirmed origin to https://github.com/elcomware/verso.git. Fetch origin --prune. Until configuration PR #12 merges, create ss8/p1-assets from origin/chore/local-agent-workflow (once); after merge use verified origin/main. If the branch exists, inspect and resume it instead of recreating it. A separate worktree is safest if old local work must be retained: git worktree add -b ss8/p1-assets ../verso-ss8 origin/chore/local-agent-workflow. Never reset, force-switch, or discard existing local work. Before integrating SS8, reconcile latest main and PR #12 without losing the setup commit or concurrent work.
+
 Use authorised GitHub clone, open repo root in Codex/VS Code. Go 1.26.x, Node 22.18+ or 24, npm, Python 3, Git, Chromium, FFmpeg/ffprobe; native prerequisites in [native guide](../native.md). Once per fresh worktree:
 ```sh
 go mod download

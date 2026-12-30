@@ -19,3 +19,12 @@ func TestIllustratedStageNeedsVisiblePerformer(t *testing.T) {
 		}
 	}
 }
+
+func TestStageFraming(t *testing.T) {
+	for _, frame := range []string{"", "left", "right", "center"} {
+		s := Stage{Setting: "studio", Frame: frame}
+		if s.valid() != (frame != "center") {
+			t.Errorf("invalid framing result: %q", frame)
+		}
+	}
+}

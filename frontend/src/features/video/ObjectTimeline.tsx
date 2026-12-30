@@ -1,3 +1,4 @@
+import {MotionAssets} from '../animation/MotionAssets'
 import {PoseTrack} from './PoseTrack'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { InspectorFold } from '../editor/InspectorFold'
@@ -64,6 +65,7 @@ export function ObjectTimeline({ workspaceKey,page, project, selected, choose, c
   const previewLabel = playing ? (fr?'Mettre en pause':'Pause animation') : (fr?'Lire à partir du calque':'Play from layer')
   const start = target ? Math.max(clips.get(target.id)?.start ?? 0, (target.window?.start ?? 0) * duration) : 0
   return <section className="pe-section pm-object-timing vf-inspect">
+    {workspaceKey&&mode&&<MotionAssets key={workspaceKey} workspace={workspaceKey} page={page} project={project} drawing={mode==="doodle"} change={change} choose={choose}/> }
     {!editable.length && <p>
       {placeholders && (fr ? 'Les champs de texte vides apparaissent ici dès que vous écrivez.' :
         'Empty text layers appear here once you add words.')}

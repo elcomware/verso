@@ -95,6 +95,7 @@ export function effectAt(m: Motion, time: number, d: number) {
 // The same frame operation is used for scrubbing, playback and MP4 encoding.
 export function renderer(sequential = false) {
   let models: ReturnType<typeof import('./models/render').modelPlayer> | undefined
+  let panel: HTMLCanvasElement | undefined
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
   const originals = new WeakMap<HTMLVideoElement, File>()
@@ -221,16 +222,27 @@ export function renderer(sequential = false) {
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
+        const frame=m.stage.frame
+        const surface=frame?(panel??=document.createElement('canvas')):target
+        if(frame)resetFrame(surface,target.width/2,target.height)
         if (m.stage.castStyle==='body'||m.stage.pipLook?.edition) {
           const {renderPremium}=await import('./premium/render')
-          await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,
+          await renderPremium(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration,
             false,Math.min(1,stageScale/factor),cpuPreview)
         } else if (m.stage.setting==='illustrated') {
           const {drawCast}=await import('./guide/drawCast')
-          drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+          drawCast(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration)
         } else {
           const {renderStage}=await import('./stage3d')
-          renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+          renderStage(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+        }
+        if(frame){
+          const ctx=target.getContext('2d')!
+          ctx.save()
+          ctx.fillStyle=g.fill??'#ffffff'
+          ctx.fillRect(0,0,target.width,target.height)
+          ctx.drawImage(surface,frame==='left'?0:target.width-surface.width,0)
+          ctx.restore()
         }
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if(modelFrame){

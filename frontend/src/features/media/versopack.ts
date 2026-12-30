@@ -564,12 +564,13 @@ export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<t
       (!assets.length || m.packKind !== 'starter-projects') &&
       [...starters.keys()].every((id) => manifest.starters!.some((s) => s.starterId === id)),
   )
+  const primary = new Set(blobs.keys())
   for (const r of rows.values()) {
     check(r.type !== projectMime || claimed.has(r.path))
     if (r.type === 'image/svg+xml') safeVector(files[r.path])
     if (r.type.startsWith('model/') && !blobs.has(r.sha256))
       inspect(new Uint8Array(files[r.path]).buffer)
-    if (!blobs.has(r.sha256)) {
+    if (!primary.has(r.sha256)) {
       manifest.resources!.push({ file: r.path, mime: r.type, sha256: r.sha256 })
       blobs.set(r.sha256, new Blob([new Uint8Array(files[r.path])], { type: r.type }))
     }

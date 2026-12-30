@@ -1,5 +1,6 @@
 // Optional owner-only QA. No fixture bytes are served by the application.
-import { globSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync, globSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -7,9 +8,25 @@ const files = globSync('../.local/assets/*.versopack')
 assert.equal(files.length, 7)
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
-const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+const browser = await chromium.launch({
+  executablePath: process.env.STUDIO_BROWSER || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+})
 try {
   const page = await browser.newPage()
+  const out = process.env.STUDIO_RESULTS || 'test-results/owner'
+  mkdirSync(out, { recursive: true })
+  await page.exposeFunction('saveMotionProof', (key, data, seconds) => {
+    assert.match(key, /^[a-z]+[0-9]+$/)
+    const path = out + '/' + key + '.mp4'
+    writeFileSync(path, Buffer.from(data, 'base64'))
+    const [stream] = JSON.parse(
+      execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_streams', '-of', 'json', path]),
+    ).streams
+    assert.equal(stream.codec_name, 'h264')
+    assert.ok(Math.abs(+stream.duration - seconds) < 0.05)
+    console.log(key, stream.width, stream.height, stream.duration)
+  })
   // Only the acceptance runner creates a disposable database for this suite.
   if (process.env.STUDIO_RESULTS && process.env.STUDIO_PORT)
     await page.exposeFunction('persistQA', async (kind, doc) => {
@@ -23,12 +40,14 @@ try {
       assert.equal(saved.id, doc.id)
       if (kind === 'projects') {
         assert.equal(saved.pages.length, doc.pages.length)
+        for (const [i, g] of doc.pages.entries()) {
+          assert.equal(saved.pages[i].timing?.stage?.frame, g.timing?.stage?.frame)
+          assert.equal(saved.pages[i].timing?.model?.asset, g.timing?.model?.asset)
+        }
         assert.deepEqual(saved.narrationScript, doc.narrationScript)
       } else assert.equal(saved.blocks.length, doc.blocks.length)
     })
-  await page.route('**/proof.html', (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<input type=file>' }),
-  )
+  await page.route('**/proof.html', (r) => r.fulfill({ contentType: 'text/html', body: '<input type=file>' }))
   await page.goto(server.resolvedUrls.local[0] + 'proof.html')
   await page.evaluate(async () => {
     window.qa = Object.assign(
@@ -45,21 +64,21 @@ try {
     )
   })
   await page.locator('input').setInputFiles('../.local/assets/Elcomware-Better-Website-Stronger-Brand.verso')
-  const poster=await page.evaluate(async()=>{
-    const file=document.querySelector('input').files[0]
-    const {project}=await qa.openBackup(file,'open')
-    const {project:copy}=await qa.openBackup(file,'copy')
-    if(copy.id===project.id||copy.pages[0].id===project.pages[0].id)throw Error('shared poster')
-    const canvas=document.createElement('canvas')
-    for(const lang of ['en','fr']){
-      await qa.paint(canvas,project.pages[0],project.format,lang)
-      if((await new Promise(resolve=>canvas.toBlob(resolve))).size<1000)throw Error('empty poster')
+  const poster = await page.evaluate(async () => {
+    const file = document.querySelector('input').files[0]
+    const { project } = await qa.openBackup(file, 'open')
+    const { project: copy } = await qa.openBackup(file, 'copy')
+    if (copy.id === project.id || copy.pages[0].id === project.pages[0].id) throw Error('shared poster')
+    const canvas = document.createElement('canvas')
+    for (const lang of ['en', 'fr']) {
+      await qa.paint(canvas, project.pages[0], project.format, lang)
+      if ((await new Promise((resolve) => canvas.toBlob(resolve))).size < 1000) throw Error('empty poster')
     }
-    copy.pages[0].edition='account-brand'
-    await window.persistQA?.('projects',copy)
-    return [project.pages[0].layers.length,canvas.width,canvas.height]
+    copy.pages[0].edition = 'account-brand'
+    await window.persistQA?.('projects', copy)
+    return [project.pages[0].layers.length, canvas.width, canvas.height]
   })
-  assert.deepEqual(poster,[13,1080,1350])
+  assert.deepEqual(poster, [13, 1080, 1350])
   console.log('Standalone private poster: 13 editable layers, EN/FR PNG 1080 × 1350')
   let assets = 0,
     projects = 0
@@ -93,11 +112,16 @@ try {
         await library.install([pack])
         const [installed] = await library.list()
         const { manifest, blobs } = await library.open(installed)
+        if (file.name.includes('Premium-Asset'))
+          await (await import('/tests/helpers/motionProof.mjs')).collection({ ...installed, blobs })
+        let index = 0
         for (const s of manifest.starters ?? []) {
           const blob = blobs.get(s.sha256)
           const a = await qa.readProject(blob, 'starter'),
             b = await qa.readProject(blob, 'starter')
           if (a.kind === 'visual') {
+            if (file.name.includes('Motion-Animation'))
+              await (await import('/tests/helpers/motionProof.mjs')).prove(b.project, 'starter' + ++index)
             if (
               a.project.id === b.project.id ||
               a.project.pages[0].id === b.project.pages[0].id ||
@@ -141,6 +165,7 @@ try {
       projects += result[1]
     } catch (e) {
       console.error(file, e.message.slice(0, 600))
+      throw e
     }
   }
   assert.deepEqual([assets, projects], [38, 17])

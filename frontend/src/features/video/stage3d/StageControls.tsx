@@ -171,6 +171,14 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     </label>
   }
   return <div className="stage3d-controls">
+    <Choice label={t('Stage framing','Cadrage de scène')} items={['full','left','right'] as const} value={stage.frame??'full'}
+      names={fr?['Plein cadre','Moitié gauche','Moitié droite']:['Full frame','Left half','Right half']}
+      choose={value=>{
+        const next={...stage}
+        if(value==='full')delete next.frame
+        else next.frame=value
+        change(next)
+      }}/>
     {!edition&&<div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>}
     {body&&<Choice label={t('Backdrop','Arrière-plan')} items={backdrops} value={stage.backdrop??'plain'}
       names={fr?['Studio','Atelier ensoleillé','Bureau en ville']:['Studio','Sunlit loft','City office']}

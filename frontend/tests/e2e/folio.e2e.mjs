@@ -8,23 +8,29 @@ const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 try {
-  for (const [width, height] of [
+  for (const [width, height, lang = 'en'] of [
     [1480, 960],
     [1366, 768],
     [390, 844],
-    [320, 680],
+    [1480, 960, 'fr'],
+    [360, 800],
+    [320, 680, 'fr'],
   ]) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({
         viewport: { width, height },
+        deviceScaleFactor: width === 390 ? 3 : width > 1000 ? 2 : 1,
+        locale: lang === 'fr' ? 'fr-FR' : 'en-GB',
         colorScheme,
         serviceWorkers: 'block',
       })
+      const suffix = colorScheme + width + (lang === 'fr' ? '-fr' : '')
+      await page.clock.setFixedTime(new Date('2026-12-30T10:00:00Z'))
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.addInitScript(
         (lang) => localStorage.setItem('social-studio.account-language', lang),
-        width === 320 ? 'fr' : 'en',
+        lang,
       )
       await page.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()))
       for (const [route, selector] of [
@@ -44,11 +50,11 @@ try {
         })
         assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme)
         assert.ok(await page.locator(selector).evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
-        await page.screenshot({ path: out + '/' + route + '-' + colorScheme + width + '.png' })
+        await page.screenshot({ path: out + '/' + route + '-' + suffix + '.png' })
         if (route === 'welcome') {
           await page.locator('.wel-local-start').click()
           await page.locator('.wel-local input').waitFor()
-          await page.screenshot({ path: out + '/profile-' + colorScheme + width + '.png' })
+          await page.screenshot({ path: out + '/profile-' + suffix + '.png' })
         }
       }
       assert.deepEqual(errors, [])
@@ -56,6 +62,7 @@ try {
     }
   }
   const page = await browser.newPage({ serviceWorkers: 'block' })
+  await page.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()))
   await page.goto(url + '#home')
   const saved = page.waitForResponse(
     (r) => r.request().method() === 'PUT' && r.url().includes('/api/projects/'),
@@ -69,6 +76,14 @@ try {
   await page.locator('.home-record').first().waitFor()
   await page.locator('.home-record .home-tile').first().click()
   await page.locator('.pe-board canvas').first().waitFor()
+  const layers = page.locator('.hit')
+  await layers.first().waitFor({ state: 'attached' })
+  const count = await layers.count()
+  await page.locator('.hit:not(.frozen)').last().click()
+  await page.keyboard.press('Delete')
+  await page.waitForFunction((n) => document.querySelectorAll('.hit').length === n - 1, count)
+  await page.getByTitle('Undo', { exact: true }).first().click()
+  await page.waitForFunction((n) => document.querySelectorAll('.hit').length === n, count)
   console.log('Login, local profile, Home, poster copy and reopen passed')
 } finally {
   await browser.close()

@@ -27,6 +27,8 @@
   color: var(--f-ink);
 }
 .ss.folio .wel-top .win-controls {
+  height: 36px;
+  padding-inline: 4px;
   position: fixed;
   top: 8px;
   right: 12px;
@@ -242,4 +244,7 @@
   .welcome-options label + label:before {
     left: -12px;
   }
+}
+.ss.folio .wel-top .win-controls::before {
+  display: none;
 }

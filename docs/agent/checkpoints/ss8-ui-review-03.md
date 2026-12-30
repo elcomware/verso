@@ -19,3 +19,16 @@ account capabilities, queue contents or projects with the sample workspace.
 - Pending: owner visual review, complete state matrix and offline editing/export
   coverage, then B/C contextual controls, movable panels and adjustable toolbar.
   Reference-only interactions are not delivered features.
+
+## First owner build verification
+
+The clean archive build of 98b5906 passed the folio checks in EN/FR,
+light/dark, at 1480, 1366, 390, 360 and 320 px, including a real poster copy,
+reopen, delete and undo. Home releases and official suites passed; a separate
+loopback export of Coastal Forms was 1080 × 1350. The 20-start Home readiness
+p95 was 1,381 ms before, 3,066 ms under concurrent load, 1,314 ms on an isolated
+rerun (not a paint-only metric). Entry JS fell from 4,775,553 to about 4,498,030
+bytes. See local evidence tests/final, comparison and startup03.txt. Native
+WebKit exposed a full-height Login control strip, corrected in this follow-up.
+Keep the existing owner launcher and issue-13 profile separate. No integration
+gate, live Google account, real posting or full studio parity claimed.

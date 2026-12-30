@@ -1,3 +1,9 @@
+import { ExcerptPlayer, LocalExcerpt } from './LocalExcerpt'
+import { createPortal } from 'react-dom'
+import { MediaPicker } from '../media/Media'
+import { decodeFile } from '../media/recordingLibrary'
+import { localNamespace } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
 import { useRef, useState, type CSSProperties } from 'react'
 import { AudioLines, FileImage, Film, ImagePlus, Plus, ImageIcon, Minus, Link2 } from 'lucide-react'
 import { richCSS } from '../typography/richStyle.ts'
@@ -38,6 +44,7 @@ export function MediaPreview({b,fr}:{b:Block;fr:boolean}) {
   const Icon=b.kind==='video'?Film:b.kind==='audio'?AudioLines:FileImage
   return <figure data-layout={b.placement || 'wide'}>
     {b.kind==='image' && b.src ? <img src={b.src} alt={b.alt || ''}/> :
+      b.src && (b.kind==='video'||b.kind==='audio') ? <ExcerptPlayer b={b}/> :
       <div className="ab-external"><Icon size={24}/><b>{b.alt || labels[b.kind][fr?1:0]}</b>
         <small>{fr?'Média distant masqué pour votre confidentialité':'Remote media hidden for privacy'}</small>
         {articleURL(b.url) && <small>{b.url}</small>}</div>}
@@ -153,14 +160,21 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
   const file=useRef<HTMLInputElement>(null)
   const [failure,fail]=useState(false)
   const [reading,read]=useState(false)
+  const [library, browse] = useState(false)
+  const policy = usePolicy()
+  const workspace = localNamespace()
   const lastPatch=useRef(patch)
   lastPatch.current=patch
-  async function addPhoto(f?:File) {
+  async function addPhoto(f?:File, credit?:string) {
     if (!f) return
     fail(false);read(true)
     try {
       const src=await localPhoto(f)
-      if (file.current) lastPatch.current({src, url:undefined})
+      if (file.current && workspace === localNamespace()) {
+        const caption = [b.caption, credit].filter(Boolean).join(' · ')
+        if (caption.length > 1000) throw Error()
+        lastPatch.current({src, url:undefined, caption})
+      }
     } catch {fail(true)} finally { read(false) }
   }
   const photo=b.kind==='image', button=b.kind==='button', title=labels[b.kind][fr?1:0]
@@ -181,6 +195,17 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
       <button type="button" disabled={reading} onClick={()=>file.current?.click()}><ImagePlus/>
         {reading?'…':inspector?(b.src?t('Replace image','Remplacer l’image'):t('Choose image','Choisir une image')):
           b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
+      <button type="button" data-access="tool.media" disabled={reading}
+        onClick={()=>{if(policy.requireAccess('tool.media')) browse(true)}}>
+        <ImageIcon/>{t('Media library','Médiathèque')}
+      </button>
+      {library && createPortal(<MediaPicker workspace={workspace} close={()=>browse(false)}
+        choose={(url,credit)=>{
+          try {
+            if (!url.startsWith('data:image/jpeg;base64,')) throw Error()
+            void addPhoto(decodeFile(url.slice(23),'image/jpeg','image'),credit)
+          } catch { fail(true) }
+        }}/>,document.body)}
       {!inspector&&<>
         <button data-access="action.articles.featured_image" type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
         {layouts}
@@ -196,6 +221,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
     {failure&&<small role="alert">{t('Choose a JPEG, PNG or WebP up to 16 MiB.','Choisissez un JPEG, PNG ou WebP de 16 Mio maximum.')}</small>}
   </>
   const details=<div className={inspector?'wr-media-meta':'ab-meta'}>
+    {!photo && !button && <LocalExcerpt key={b.id} b={b} fr={fr} patch={patch}/>}
     <label>{button?t('Button text','Texte du bouton'):photo?t('Alternative text','Texte alternatif'):t('Media title','Titre du média')}
       <input maxLength={button?16000:1000} aria-label={inspector?undefined:title+' '+n+' · '+(button?'Label':photo?'Alt':'Title')} value={button?b.text:b.alt||''}
         onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>

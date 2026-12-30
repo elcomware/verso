@@ -1,4 +1,5 @@
 // Exercise the actual editor, SQLite and offline handoff. No remote media or CMS.
+import { execFileSync } from 'node:child_process'
 import { openDocumentGroups } from '../helpers/document-folds.mjs'
 import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
@@ -94,6 +95,13 @@ try {
   await field('Block font size').selectOption('20')
   await field('Line spacing').selectOption('150')
   await click('Insert Image')
+  await button('Media library').first().click()
+  const library = page.getByRole('dialog',{name:'Choose an image'})
+  await library.getByRole('button',{name:'Preview Light & shadow'}).click()
+  await library.getByRole('button',{name:'Choose image',exact:true}).click()
+  await button('Replace photo').waitFor()
+  const libraryPhoto = await dialog.locator('.ab-media img').first().getAttribute('src')
+  assert.match(libraryPhoto, /^data:image\/jpeg;base64,/)
   // Record the JPEG conversion surface, then check that the draft keeps
   // only the encoded data once the photo has been added.
   await page.evaluate(()=>{
@@ -112,6 +120,7 @@ try {
   })
   await field('Local photo 2').setInputFiles(photo)
   await button('Replace photo').waitFor()
+  await page.waitForFunction(old => document.querySelector('.ab-media img')?.src !== old, libraryPhoto)
   assert.deepEqual(await page.evaluate(()=>window.releaseProbe()),[0,0])
   await field('Image 2 · Alt').fill(alt)
   await field('Caption 2').fill('A vessel takes shape in the morning light.')
@@ -148,6 +157,15 @@ try {
   await click('Insert Equation')
   await field('Equation 11').fill(equation)
   await dialog.locator('.ab-formula math mfrac').waitFor()
+  for (const [kind,ext,filter] of [['audio','wav','sine=frequency=420:duration=0.5'],['video','mp4','testsrc2=size=320x180:duration=0.6']]) {
+    const path = out+'/excerpt.'+ext
+    execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i',filter,path])
+    await add(kind)
+    const block = dialog.locator('.ab-block').last()
+    await block.locator('input[type=file]').setInputFiles(path)
+    await block.locator(kind).waitFor()
+    await block.locator('input[aria-label$="· Title"]').fill('Local '+kind)
+  }
   await click('Save draft')
   await dialog.getByText(/Draft saved/).waitFor()
 
@@ -169,6 +187,10 @@ try {
   assert.equal(await preview.locator('th').count(), 3)
   assert.equal(await preview.locator('math mfrac').count(), 1)
   assert.equal(await preview.locator('[data-kind=callout]').count(), 1)
+  for (const kind of ['audio','video']) await preview.locator(kind).evaluate(async el => {
+    await el.play(); el.pause()
+    if (!el.duration) throw Error('missing playback')
+  })
   await top()
   await fit()
   await page.setViewportSize({ ...desktop, height: 972 })
@@ -218,6 +240,11 @@ try {
   assert.match(body, /<mfrac>/)
   assert.match(html, /break-after:page/)
   assert.ok(html.includes(image.src))
+  for (const [kind,ext] of [['video','mp4'],['audio','wav']]) {
+    const row=draft.blocks.find(b=>b.kind===kind)
+    assert.ok(html.includes(row.src))
+    assert.deepEqual(Buffer.from(zip[kind+'-'+row.id+'.'+ext]), await readFile(out+'/excerpt.'+ext))
+  }
 
   await page.close()
   const reader = await context.newPage()
@@ -225,6 +252,9 @@ try {
   reader.on('request', req => requests.push(req.url()))
   await reader.setViewportSize({ width: 960, height: 1320 })
   await reader.setContent(html)
+  for (const kind of ['audio','video']) await reader.locator(kind).evaluate(async el => {
+    await el.play(); el.pause()
+  })
   await shot('book', reader)
   assert.ok(await reader.locator('article img').evaluate(img => img.naturalWidth > 0))
   const photoBottom = await reader.locator('figcaption').evaluate(el => el.getBoundingClientRect().bottom)

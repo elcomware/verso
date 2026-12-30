@@ -87,3 +87,16 @@ test('Books retain chapter order, language and page breaks without acquiring a w
   assert.match(articleBook(old, true), /<html lang="fr">/)
   assert.doesNotMatch(articleBook(old, true), /<nav/)
 })
+
+test('local WAV stays playable offline, byte-exact in the bundle and out of site HTML', () => {
+  const src = 'data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
+  const clip = {id:'cue',kind:'audio',alt:'Cue',text:'',src}
+  const a = {...chapter,blocks:[clip]}
+  const files = articleBundle(a,false)
+  assert.equal(Buffer.from(files['audio-cue.wav']).toString('base64'),src.split(',')[1])
+  assert.ok(articleBook(a,false).includes(src))
+  assert.ok(!htmlBody(a.blocks).includes(src))
+  assert.equal(readArticleFile(strFromU8(files['article.json'])).blocks[0].src,src)
+  for (const change of [{kind:'video'},{kind:'button'},{src:src.slice(0,-4)}])
+    assert.throws(()=>articleBook({...a,blocks:[{...clip,...change}]},false))
+})

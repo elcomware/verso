@@ -12,6 +12,7 @@ import { BrandChoice } from '../brand/TemplateColours'
 import { Board } from '../articles/Articles'
 import { categoryNames, useDocuments, type LibraryItem, type LibraryCategory } from './projectLibrary'
 import type { ArticleKind } from '../articles/articlePlan'
+import {isProfileSpace} from '../accounts/deviceProfiles'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { workspaceLabel } from './workspaceLabels'
 import { WorkspaceHelp } from './WorkspaceHelp'
@@ -225,7 +226,7 @@ export function Workspace(x: WorkProps) {
   // A local profile names the person using this installation. Only this
   // display name and portrait follow them across their own client stores.
   // Signed-in, linked Google and guest identities stay separate.
-  const identity = x.accountStatus.localOrganisation
+  const identity = x.accountStatus.localOrganisation && !isProfileSpace(workspace)
     ? workspace.replace(/\.organisation\.[0-9a-f]{32}$/, '')
     : workspace
   const { trash, change: moveToTrash, available: trashAvailable } = useTrash(workspace, notify)
@@ -601,7 +602,10 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
-      <AccountMenu fr={rights.fr} profile={profile} picture={picture} status={x.accountStatus}
+      <AccountMenu fr={rights.fr} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
+        localStorage.setItem(identity+'.profile',JSON.stringify(name))
+        U(name)
+      }:undefined} profile={profile} picture={picture} status={x.accountStatus}
         save={x.save} manage={x.accountStatus.googleOnly ? x.account : undefined} settings={() => visit('settings', 'Account')} />
       {windows}
     </div>

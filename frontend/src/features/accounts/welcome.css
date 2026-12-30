@@ -51,6 +51,7 @@
 }
 .ss.folio .wel-form {
   background: transparent;
+  gap: 0;
   border: 0;
   padding: 0;
   box-shadow: none;
@@ -148,10 +149,10 @@
   color: var(--f-muted);
   font: 500 14px var(--f-font);
 }
-.welcome-options label {
+.welcome-choice {
   position: relative;
 }
-.welcome-options label + label:before {
+.welcome-choice + .welcome-choice:before {
   content: '';
   position: absolute;
   left: -17px;
@@ -159,19 +160,7 @@
   height: 20px;
   width: 1px;
 }
-.welcome-options select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.welcome-options label:focus-within {
-  outline: 2px solid var(--f-green);
-  outline-offset: 2px;
-}
-.ss.folio .welcome-options button {
+.ss.folio .welcome-options > button {
   margin-left: auto;
 }
 .ss.folio .wel-guest:hover,
@@ -241,10 +230,349 @@
     gap: 24px;
     flex-wrap: wrap;
   }
-  .welcome-options label + label:before {
+  .welcome-choice + .welcome-choice:before {
     left: -12px;
   }
 }
 .ss.folio .wel-top .win-controls::before {
   display: none;
+}
+.ss.folio .wel-form {
+  display: block;
+}
+.ss.folio .wel-form .google-welcome {
+  padding: 0;
+  gap: 12px;
+}
+.ss.folio .wel-form .google-welcome button.sb.google-sign-in {
+  background: var(--f-primary);
+  color: var(--f-on);
+  min-height: 52px;
+  border: 0;
+  border-radius: 8px;
+  font: 570 15.5px var(--f-font);
+}
+.ss.folio .wel-form .google-welcome button.google-sign-in img {
+  background: #fff;
+  padding: 4px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 50%;
+}
+.ss.folio .wel-local {
+  gap: 0;
+}
+.ss.folio .wel-local label {
+  font: 600 14px var(--f-font);
+  gap: 8px;
+}
+.ss.folio .wel-local input {
+  height: 52px;
+  font: 450 16px var(--f-font);
+}
+.ss.folio .wel-local input:focus {
+  outline: 1px solid var(--f-green);
+  border-color: var(--f-green);
+  box-shadow: 0 0 0 3px var(--f-active);
+}
+.ss.folio .wel-form .wel-local .dark {
+  margin: 30px 0 8px;
+}
+.ss.folio .wel-form button.sb.wel-quiet {
+  background: none;
+  border-color: transparent;
+  margin-top: 8px;
+}
+.ss.folio .wel-card .profile-icon {
+  display: block;
+  margin: 0 0 18px;
+}
+.ss.folio .wel-card [role='alert'] {
+  background: #fbe9e2;
+  color: #952d1b;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.ss.folio .wel-card #local-name-error {
+  background: none;
+  padding: 8px 0 0;
+  color: #b83d25;
+}
+[data-theme='dark'] .ss.folio .wel-card #local-name-error {
+  color: #ffad91;
+}
+.ss.folio .wel-card[data-welcome-state='return'] .wel-quiet {
+  color: var(--f-green);
+}
+.ss.folio .wel-form button.sb.wel-person {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+  text-align: left;
+  padding: 16px;
+  min-height: 78px;
+}
+.wel-person span:first-child {
+  background: var(--f-active);
+  border-radius: 50%;
+  padding: 10px 13px;
+}
+.wel-person span:nth-child(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.wel-person small {
+  display: block;
+  font-weight: 400;
+  color: var(--f-muted);
+  margin-top: 4px;
+}
+.ss.folio .wel-form .google-code .google-actions {
+  flex-direction: column;
+}
+.ss.folio .wel-form .google-code .google-actions button:first-child:not(:last-child) {
+  background: var(--f-primary);
+  color: var(--f-on);
+}
+.ss.folio .wel-form .google-code input {
+  letter-spacing: 0.7em;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  font-size: 22px;
+}
+.ss.folio .wel-form .google-code label {
+  font-weight: 600;
+}
+.ss.folio .wel-card progress {
+  width: 100%;
+  accent-color: var(--f-green);
+}
+.ss.folio .welcome-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: -10px;
+  z-index: 5;
+  min-width: 200px;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  border: 1px solid var(--f-line);
+  box-shadow: 0 10px 36px #12282224;
+  border-radius: 13px;
+  padding: 8px;
+}
+.welcome-menu strong {
+  display: block;
+  font: 650 11px var(--f-font);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  color: var(--f-muted);
+}
+.ss.folio .welcome-menu button {
+  width: 100%;
+  padding: 0 10px;
+  min-height: 41px;
+  border-radius: 7px;
+  text-align: left;
+}
+.ss.folio .welcome-menu button[aria-checked='true'],
+.ss.folio .welcome-menu button:hover {
+  background: var(--f-active);
+  color: var(--f-green);
+  text-decoration: none;
+}
+.welcome-menu button[aria-checked='true'] svg:last-child {
+  margin-inline-start: auto;
+}
+.welcome-choice + .welcome-choice:before {
+  top: 6px;
+}
+.wel-help {
+  display: grid;
+  gap: 12px;
+}
+.wel-help section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--f-line);
+}
+.wel-help section > svg {
+  flex: none;
+  color: var(--f-green);
+  background: var(--f-active);
+  border-radius: 10px;
+  padding: 10px;
+  box-sizing: content-box;
+}
+.wel-help p {
+  font-size: 14px;
+  margin: 3px 0;
+  color: var(--f-text);
+}
+.wel-help button {
+  justify-self: end;
+}
+.ss.folio dialog:has(.wel-help) {
+  background: var(--f-paper);
+  color: var(--f-ink);
+  border-radius: 16px;
+}
+.ss.folio dialog:has(.wel-help)::backdrop {
+  backdrop-filter: blur(4px);
+}
+@media (max-width: 760px) {
+  .welcome-choice:nth-child(2) .welcome-menu {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .ss.folio .welcome-options {
+    gap: 16px;
+    font-size: 12px;
+  }
+  .ss.folio .welcome-options button {
+    gap: 5px;
+  }
+  .welcome-choice + .welcome-choice:before {
+    left: -8px;
+  }
+}
+
+.ss.folio
+  .wel-card:is(
+    [data-welcome-state='expired'],
+    [data-welcome-state='limit'],
+    [data-welcome-state='denied']
+  )
+  .google-welcome
+  [role='alert'] {
+  background: none;
+  color: var(--f-text);
+  padding: 0;
+  margin: 0 0 14px;
+  font: 420 16.5px/1.5 var(--f-font);
+}
+.ss.folio .wel-card .google-welcome {
+  display: grid;
+}
+.ss.folio .wel-card .google-welcome .google-actions button.sb:last-child:not(:first-child) {
+  background: transparent;
+  border-color: transparent;
+}
+.ss.folio .wel-profiles {
+  display: grid;
+  gap: 6px;
+}
+.ss.folio .wel-profiles .wel-person > span:last-of-type {
+  min-width: 0;
+}
+.ss.folio .wel-card .google-code button.sb {
+  order: 2;
+}
+.ss.folio .wel-card .google-code label {
+  order: 1;
+}
+.ss.folio .wel-card .google-code .google-actions {
+  order: 3;
+}
+.ss.folio .welcome-menu button {
+  justify-content: flex-start;
+}
+@media (min-width: 1001px) {
+  .ss.folio
+    .wel-card:is(
+      [data-welcome-state='waiting'],
+      [data-welcome-state='limit'],
+      [data-welcome-state='web'],
+      [data-welcome-state='signinbusy']
+    )
+    h1,
+  .ss.folio[lang='fr'] .wel-card[data-welcome-state='login'] h1 {
+    font-size: 36px;
+    line-height: 1.14;
+  }
+}
+
+.ss.folio .wel-form .wel-choice {
+  margin: 0 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ss.folio .wel-form .wel-choice img {
+  border-radius: 6px;
+}
+.ss.folio .wel-form .wel-choice small {
+  display: block;
+  color: var(--f-muted);
+  margin-top: 4px;
+}
+.ss.folio .wel-card[data-welcome-state='guest'] .wel-or {
+  display: none;
+}
+.ss.folio .wel-card[data-welcome-state='guest'] .wel-guest {
+  width: 100%;
+  justify-content: center;
+  min-height: 52px;
+  background: var(--f-primary);
+  color: var(--f-on);
+  border-radius: 8px;
+  margin-top: 12px;
+}
+/* Keep a single accessible OTP input so paste, selection and autofill work
+   normally. The visible cells track the actual width, including on phones. */
+.ss.folio .wel-digits {
+  display: block;
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+}
+.ss.folio .wel-digits > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  pointer-events: none;
+}
+.ss.folio .wel-digits > span > span {
+  margin-inline: 0.7cqi;
+  border: 1px solid var(--f-border);
+  background: var(--f-paper);
+  border-radius: 7px;
+}
+.ss.folio .wel-card .google-code .wel-digits input {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: 600 21px/1.35 monospace;
+  letter-spacing: calc(12.5cqi - 1ch);
+  padding-inline: calc(6.25cqi - 0.5ch) 0;
+  text-align: left;
+}
+.ss.folio .wel-digits:focus-within > span > span {
+  border-color: var(--f-primary);
+}
+.ss.folio .wel-card .google-code .google-actions {
+  order: 2;
+}
+.ss.folio .wel-card .google-code > button {
+  order: 3;
+}
+.ss.folio .wel-card .google-code .google-actions button:first-child {
+  order: 1;
+}
+.ss.folio .wel-card .google-code .google-actions button:last-child {
+  order: 2;
+}
+@media (max-width: 760px) {
+  .ss.folio
+    .wel-card:is([data-welcome-state='profile'], [data-welcome-state='localname'])
+    .profile-icon {
+    display: none;
+  }
 }

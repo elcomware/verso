@@ -135,7 +135,7 @@ async function check(mobile) {
     await button('Cancel').waitFor()
     assert.equal(await google.locator('input').count(), 0)
     assert.equal(await button('Open Google').count(), mobile ? 0 : 1)
-    assert.equal(await button('Continue on this device as a guest').isDisabled(), true)
+    await button('Continue on this device as a guest').waitFor({state:'hidden'})
     await snap('consent')
     await button('Cancel').click()
     await button('Sign in with Google').waitFor()

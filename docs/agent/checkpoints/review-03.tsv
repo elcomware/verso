@@ -1,25 +1,25 @@
 ref	state	status	feature	scenario	evidence or remaining checks
-01.01	login	implemented	accounts	folio	tests/final/welcome-{theme}1480.png; entry/layout tested; transitions and parity pending
-01.02	profile	implemented	accounts	folio	tests/final/profile-{theme}1480.png; entry/layout tested; transitions and parity pending
-01.03	return	blocked	accounts	-	real transition and both themes not yet verified
-01.04	waiting	blocked	accounts	-	Controlled authentication fixture required; no live account changes
-01.05	expired	blocked	accounts	-	Controlled authentication fixture required; no live account changes
-01.06	failed	blocked	accounts	-	Controlled authentication fixture required; no live account changes
-01.07	offline	blocked	accounts	-	real transition and both themes not yet verified
-01.08	limit	blocked	accounts	-	real transition and both themes not yet verified
-01.09	server	blocked	accounts	-	real transition and both themes not yet verified
-01.10	servererror	blocked	accounts	-	real transition and both themes not yet verified
-01.11	web	blocked	accounts	-	real transition and both themes not yet verified
-01.12	code	blocked	accounts	-	real transition and both themes not yet verified
-01.13	guest	implemented	accounts	-	Login controls present; full exit and recovery assertions pending
-01.14	language	implemented	accounts	folio	Draft survives preference changes; capture open menu in each theme
-01.15	theme	implemented	accounts	folio	Draft survives preference changes; capture open menu in each theme
-01.16	helpin	implemented	accounts	folio	tests/folio/helpin-{theme}.png; partial journey, reference parity pending
-01.17	switchuser	blocked	accounts	-	real transition and both themes not yet verified
-01.18	guestto	blocked	accounts	-	real transition and both themes not yet verified
-01.19	signinbusy	blocked	accounts	-	Controlled authentication fixture required; no live account changes
-01.20	denied	blocked	accounts	-	Controlled authentication fixture required; no live account changes
-01.21	localname	implemented	accounts	folio	tests/folio/localname-{theme}.png; partial journey, reference parity pending
+01.01	login	verified	accounts	welcome-states	tests/welcome-states/login-{theme}.png
+01.02	profile	verified	accounts	welcome-states	tests/welcome-states/profile-{theme}.png
+01.03	return	verified	accounts	welcome-states	tests/welcome-states/return-{theme}.png
+01.04	waiting	implemented	accounts	welcome-states	tests/welcome-states/waiting-{theme}.png; Check successful native handoff to loader
+01.05	expired	implemented	accounts	welcome-states	tests/welcome-states/expired-{theme}.png; Back without retry and host timeout mapping
+01.06	failed	implemented	accounts	welcome-states	tests/welcome-states/failed-{theme}.png; Alert and secondary actions need closer visual alignment; verify local and guest fallback
+01.07	offline	implemented	accounts	welcome-states	tests/welcome-states/offline-{theme}.png; Verify actual local resume and offline guest entry
+01.08	limit	implemented	accounts	welcome-states	tests/welcome-states/limit-{theme}.png; Show service-supplied quota when available; verify guest and Back
+01.09	server	implemented	accounts	welcome-states	tests/welcome-states/server-{theme}.png; Positive save and recovery with authorized editable server
+01.10	servererror	implemented	accounts	welcome-states	tests/welcome-states/servererror-{theme}.png; Check failed save leaves prior address intact
+01.11	web	implemented	accounts	welcome-web	tests/welcome-web/web-{theme}.png; Exercise guest template continuation and Back with selection
+01.12	code	implemented	accounts	welcome-web	tests/welcome-web/code-{theme}.png; Verify formatted paste, retry and visual cells
+01.13	guest	implemented	accounts	welcome-web	tests/welcome-web/guest-{theme}.png; Check editable-server host and guest entry
+01.14	language	verified	accounts	welcome-states	tests/welcome-states/language-{theme}.png
+01.15	theme	verified	accounts	welcome-states	tests/welcome-states/theme-{theme}.png
+01.16	helpin	verified	accounts	welcome-states	tests/welcome-states/helpin-{theme}.png
+01.17	switchuser	verified	accounts	welcome-states	tests/welcome-states/switchuser-{theme}.png
+01.18	guestto	implemented	accounts	welcome-states	tests/welcome-states/guestto-{theme}.png; Verify full project round trip after naming or leaving
+01.19	signinbusy	implemented	accounts	welcome-web	tests/welcome-web/signinbusy-{theme}.png; Check failed bootstrap and retry
+01.20	denied	implemented	accounts	welcome-states	tests/welcome-states/denied-{theme}.png; Check Back and local path; refusal copy
+01.21	localname	verified	accounts	welcome-states	tests/welcome-states/localname-{theme}.png
 02.01	home	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
 02.02	empty	implemented	workspace	folio	tests/final/home-{theme}1480.png; entry/layout tested; transitions and parity pending
 02.03	limited	blocked	workspace	-	real transition and both themes not yet verified
@@ -28,7 +28,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.06	newclient	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
 02.07	search	blocked	workspace	-	real transition and both themes not yet verified
 02.08	account	blocked	workspace	-	real transition and both themes not yet verified
-02.09	guestaccount	blocked	workspace	-	real transition and both themes not yet verified
+02.09	guestaccount	implemented	workspace	welcome-states	tests/welcome-states/guestaccount-{theme}.png; Check sign-in and help routes
 02.10	plans	blocked	workspace	-	real transition and both themes not yet verified
 02.11	file	blocked	workspace	-	real transition and both themes not yet verified
 02.12	duplicate	blocked	workspace	-	real transition and both themes not yet verified
@@ -205,8 +205,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.24	checkupdate	blocked	workspace	-	real transition and both themes not yet verified
 09.25	mediausage	blocked	workspace	-	real transition and both themes not yet verified
 09.26	installpack	blocked	workspace	-	real transition and both themes not yet verified
-10.01	login-mobile	implemented	accounts	folio	tests/final/welcome-{theme}390.png; entry/layout tested; transitions and parity pending
-10.02	profile-mobile	implemented	accounts	folio	tests/final/profile-{theme}390.png; entry/layout tested; transitions and parity pending
+10.01	login-mobile	verified	accounts	welcome-states	tests/welcome-states/login-mobile-{theme}.png
+10.02	profile-mobile	verified	accounts	welcome-states	tests/welcome-states/profile-mobile-{theme}.png
 10.03	home-mobile	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
 10.04	drawer-mobile	blocked	workspace	-	real transition and both themes not yet verified
 10.05	post-mobile	blocked	planner	-	real transition and both themes not yet verified
@@ -221,9 +221,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.14	planner-mobile	blocked	planner	-	real transition and both themes not yet verified
 10.15	packs-mobile	blocked	packs	-	real transition and both themes not yet verified
 10.16	settings-mobile	blocked	workspace	-	real transition and both themes not yet verified
-11.01	login-laptop	implemented	accounts	folio	tests/final/welcome-{theme}1366.png; entry/layout tested; transitions and parity pending
+11.01	login-laptop	verified	accounts	welcome-states	tests/welcome-states/login-laptop-{theme}.png
 11.02	home-laptop	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
 11.03	editor-laptop	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
-12.01	login-fr	implemented	accounts	folio	tests/final/welcome-{theme}1480-fr.png; entry/layout tested; transitions and parity pending
-12.02	profile-fr	implemented	accounts	folio	tests/final/profile-{theme}1480-fr.png; entry/layout tested; transitions and parity pending
+12.01	login-fr	verified	accounts	welcome-states	tests/welcome-states/login-fr-{theme}.png
+12.02	profile-fr	verified	accounts	welcome-states	tests/welcome-states/profile-fr-{theme}.png
 12.03	home-fr	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending

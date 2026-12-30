@@ -17,12 +17,15 @@ import './googleAccount.css'
 
 type Connection = { enabled: boolean; linked: boolean; drive: boolean; local?: boolean }
 type Mode = 'login' | 'link' | 'drive'
+export type WelcomeFlow = 'login'|'waiting'|'code'|'expired'|'limit'|'denied'|'failed'|'server'|'servererror'
 type Props = {
   status: Status
   fr: boolean
   save: () => Promise<void>
   welcome?: boolean
-  onFlow?: (active: boolean) => void
+  onFlow?: (state: WelcomeFlow) => void
+  onBusy?: (busy:boolean)=>void
+  onLocal?: () => void
   workspace?: string
 }
 
@@ -45,11 +48,11 @@ function changeProfile(destination: '' | '#home' | '#settings') {
   const next = destination==='#home' ? afterWelcome() : {
     state: destination==='#settings' ? {versoSettings:'Account'} : null, hash:destination,
   }
-  history.replaceState(next.state, '', location.pathname + (query.size ? '?' + query : '') + next.hash)
+  history.replaceState(destination==='#home'?{...next.state,versoOpening:true}:next.state, '', location.pathname + (query.size ? '?' + query : '') + next.hash)
   location.reload()
 }
 
-function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props) {
+function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,onLocal }: Props) {
   const rights=usePolicy()
   const tr=(en:string,french:string)=>fr?french:en
   const local = status.localGoogle === true
@@ -72,9 +75,13 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
   const owner = local ? signed : status.workspace?.role === 'owner'
   const mounted = useRef(true)
   const pending = useRef(false)
-  useEffect(() => {
-    onFlow?.(!!challenge || busy)
-  }, [challenge, onFlow, busy])
+  const flow:WelcomeFlow = setup?(serverError?'servererror':'server'):challenge?(local?'waiting':'code'):
+    error==='expired'?'expired':error==='noSlots'?'limit':error==='rejected'?'denied':error?'failed':'login'
+  useEffect(()=>onFlow?.(flow),[flow,onFlow])
+  useEffect(()=>{onBusy?.(busy);return ()=>onBusy?.(false)},[busy,onBusy])
+  function enterWorkspace(){
+    changeProfile(!welcome || (!googleOnly && location.hash==='#settings') ? '#settings' : '#home')
+  }
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -101,7 +108,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         .then((v) => {
           if (live) {
             set(v)
-            warn((prior) => prior === 'connectionFailed' ? '' : prior)
+            if(!welcome)warn((prior) => prior === 'connectionFailed' ? '' : prior)
             if (!v.drive) show(false)
           }
         })
@@ -139,16 +146,15 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           const result: Status = await res.json()
           if (!result.localGoogle || !result.localProfile?.id || result.signedIn || result.accountEnabled) throw Error()
           pending.current = false
-          changeProfile(welcome?'#home':'#settings')
+          enterWorkspace()
           return
         }
         if (!live || !pending.current) return
         pending.current = false
         prompt(undefined)
         if (!res.ok) {
-          warn(res.status === 403 && mode === 'drive'
-            ? 'driveConsent'
-            : 'expired')
+          warn(mode==='drive' ? (res.status===403?'driveConsent':'expired') :
+            res.status===423?'noSlots':res.status===403?'rejected':res.status>=500?'connectionFailed':'expired')
           return
         }
         warn('')
@@ -203,7 +209,10 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         // A slot refusal or identity mismatch consumes this browser confirmation.
         // Retrying must start a fresh consent step, keeping the guest profile intact.
         if (action === 'finish') enter('')
-        if (res.status === 423 || res.status === 409 || (res.status === 403 && mode === 'drive')) {
+        if(welcome && (res.status===410 || res.status===403)) {
+          prompt(undefined)
+          warn(res.status===410?'expired':'rejected')
+        } else if (res.status === 423 || res.status === 409 || (res.status === 403 && mode === 'drive')) {
           prompt(undefined)
           if (res.status === 423) warn('noSlots')
           else if (res.status === 403) warn('reconnectDrive')
@@ -234,7 +243,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       }
       if (action === 'finish' && mode === 'login') {
         if (!body.signedIn) throw Error()
-        changeProfile(!welcome || (!googleOnly && location.hash==='#settings') ? '#settings' : '#home')
+        enterWorkspace()
         return
       }
       prompt(undefined)
@@ -297,12 +306,24 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           </button>
           <label>
             {t('confirmationCode')}
+            <span className={welcome ? 'wel-digits' : undefined}>
+            {welcome && <span aria-hidden="true">{Array.from({length:8}, (_,i)=><span key={i}/>)}</span>}
             <input
               value={code}
               autoComplete="one-time-code"
               inputMode="numeric"
               maxLength={8}
-              onChange={(e) => enter(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              onChange={(e) => {
+                enter(e.target.value.replace(/\D/g, '').slice(0, 8))
+                if (error === 'rejected') warn('')
+              }}
+              onPaste={(e) => {
+                const digits = e.clipboardData.getData('text').replace(/\D/g, '')
+                if (digits.length !== 8) return
+                e.preventDefault()
+                enter(digits)
+                warn('')
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
@@ -310,6 +331,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
                 }
               }}
             />
+            </span>
           </label>
           <div className="google-actions">
             <button
@@ -338,24 +360,48 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         </div>
       ) : null
   const problem=error&&<p role="alert">{t(error)}</p>
-  const login=<button type="button" className={action==='login'?'sb google-sign-in':'sb'}
+  const login=<button type="button" aria-label={welcome?t('signInGoogle'):undefined} className={action==='login'?'sb google-sign-in':'sb'}
     disabled={busy} onClick={()=>void call('start',action)}>
-    <img src={google} width={20} height={20} alt="" />{action==='login'?t('signInGoogle'):t('linkGoogle')}
+    <img src={google} width={20} height={20} alt="" />{welcome?tr('Continue with Google','Continuer avec Google'):action==='login'?t('signInGoogle'):t('linkGoogle')}
   </button>
-  if(welcome)return <div className="google-control google-welcome">
-    {consent || (info?.enabled ? <div className="google-actions">{login}</div> : !error&&info&&<p>{t(disabled)}</p>)}
-    {problem}
-  </div>
+  if(welcome){
+    const retry=()=>{warn('');if(info?.enabled)void call('start','login');else again(v=>v+1)}
+    const back=<button type="button" className="sb wel-quiet" disabled={busy} onClick={()=>{
+      if(serverError){invalid(false);return}
+      editServer(false);warn('');enter('')
+    }}><span aria-hidden="true">←</span>{tr('Back','Retour')}</button>
+    return <div className="google-control google-welcome">
+      {setup?<form className="wel-local" onSubmit={e=>{e.preventDefault();void configure()}}>
+         <p>{tr('Use the secure address supplied by your organisation.','Utilisez l’adresse sécurisée fournie par votre organisation.')}</p>
+         <label>{tr('Server address','Adresse du serveur')}<input autoFocus type="url" required autoComplete="off" spellCheck={false}
+           value={address} onChange={e=>{editAddress(e.target.value);invalid(false)}}/></label>
+         {serverError&&<p role="alert">{tr('Couldn’t connect. Check the address and your internet connection, then try again.','Connexion impossible. Vérifiez l’adresse et votre connexion Internet.')}</p>}
+         <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?tr('Try again','Réessayer'):tr('Use this server','Utiliser ce serveur')}</button>
+         {back}
+       </form>:consent?<>{consent}{problem}</>:error?<>
+         {problem}
+         <button type="button" className="sb dark" disabled={busy} onClick={retry}>{tr('Try again','Réessayer')}</button>
+         {onLocal&&flow!=='limit'&&flow!=='expired'&&<button type="button" className="sb" onClick={onLocal}>{tr('Create a local profile','Créer un profil local')}</button>}
+         {back}
+       </>:info?.enabled?<div className="google-actions">{login}</div>:
+        !configured&&status.editableServer?<button type="button" className="sb" onClick={()=>editServer(true)}><Server size={16}/>{tr('Account server','Serveur de comptes')}</button>:
+        info?<p>{t(disabled)}</p>:null}
+    </div>
+  }
 
   async function configure(){
     if(!status.editableServer||busy||!address.trim())return
+    if(welcome)try {
+      const u=new URL(address.trim())
+      if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error()
+    }catch{invalid(true);return}
     invalid(false)
     block(true)
     try{
       await save()
       const r=await post('/api/account/server',{origin:address.trim()})
       if(!r.ok||!(await r.json()).saved)throw Error()
-      changeProfile('#settings')
+      if(welcome)location.reload();else changeProfile('#settings')
     }catch{invalid(true)}finally{block(false)}
   }
   const googleState=linked?tr('Linked','Associé'):!signed?tr('Signed out','Déconnecté'):tr('Not linked','Non associé')

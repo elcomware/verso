@@ -3,9 +3,19 @@ import { ArrowLeft, LogOut, Settings, UserRound } from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
 import type { Status } from '../plans/Billing'
 import { returnToStart } from './returnToStart'
+import { GuestExit } from './GuestExit'
 import './accountMenu.css'
 
-export function AccountMenu({ fr, profile, picture, status, save, manage, settings }: {
+export function AccountMenu({
+  fr,
+  profile,
+  picture,
+  status,
+  save,
+  manage,
+  settings,
+  keep,
+}: {
   fr: boolean
   profile: string
   picture: ReactNode
@@ -13,20 +23,35 @@ export function AccountMenu({ fr, profile, picture, status, save, manage, settin
   save: () => Promise<void>
   manage?: () => void
   settings: () => void
+  keep?: (name: string) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [retaining, retain] = useState(false)
   const signed = !!(status.signedIn || status.localProfile)
   const email = status.localProfile?.email || status.email
   const label = fr ? 'Menu du compte' : 'Account menu'
-  const identity = !signed ? (fr ? 'Invité' : 'Guest')
+  const identity = !signed
+    ? fr
+      ? 'Invité'
+      : 'Guest'
     : status.localProfile || status.googleOnly
-      ? (fr ? 'Connexion avec Google' : 'Signed in with Google')
-      : (fr ? 'Compte Verso' : 'Signed in to Verso')
-  const action = signed ? (fr ? 'Se déconnecter' : 'Sign out') : (fr ? 'Retour à l’accueil' : 'Back to start')
+      ? fr
+        ? 'Connexion avec Google'
+        : 'Signed in with Google'
+      : fr
+        ? 'Compte Verso'
+        : 'Signed in to Verso'
+  const action = signed
+    ? fr
+      ? 'Se déconnecter'
+      : 'Sign out'
+    : fr
+      ? 'Retour à l’accueil'
+      : 'Back to start'
 
   useEffect(() => {
     if (!open || busy) return
@@ -48,20 +73,31 @@ export function AccountMenu({ fr, profile, picture, status, save, manage, settin
     try {
       await save()
     } catch {
-      setError(fr ? 'Enregistrement impossible. Réessayez avant de quitter.' : 'Could not save your work. Try again before leaving.')
+      setError(
+        fr
+          ? 'Enregistrement impossible. Réessayez avant de quitter.'
+          : 'Could not save your work. Try again before leaving.',
+      )
       setBusy(false)
       return
     }
     if (signed) {
       try {
         const response = await studioFetch('/api/account/logout', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
         })
         const result = await response.json()
-        if (!response.ok || result?.signedIn !== false || result.localProfile || result.accountId) throw Error()
+        if (!response.ok || result?.signedIn !== false || result.localProfile || result.accountId)
+          throw Error()
         if (result.error) window.alert(result.error)
       } catch {
-        setError(fr ? 'Impossible de confirmer la déconnexion. Réessayez.' : 'Could not confirm sign-out. Please try again.')
+        setError(
+          fr
+            ? 'Impossible de confirmer la déconnexion. Réessayez.'
+            : 'Could not confirm sign-out. Please try again.',
+        )
         setBusy(false)
         return
       }
@@ -70,34 +106,115 @@ export function AccountMenu({ fr, profile, picture, status, save, manage, settin
   }
 
   return (
-    <div ref={root} className="ws-account-menu" onKeyDown={e => {
-      if (open && e.key === 'Escape') {
-        e.stopPropagation()
-        if (!busy) { setOpen(false); trigger.current?.focus() }
-      }
-    }}>
-      <button ref={trigger} type="button" className="ws-account-toggle" aria-label={label} title={label}
-        aria-expanded={open} aria-controls={open ? 'ws-account-options' : undefined} disabled={busy}
-        onClick={() => { setError(''); setOpen(!open) }}>
-        <span className="ws-account-picture">{picture}</span>
-      </button>
-      {open && <div id="ws-account-options" role="group" aria-label={label}>
-        <div className="ws-account-id">
+    <>
+      {retaining && keep && (
+        <GuestExit
+          fr={fr}
+          save={save}
+          keep={keep}
+          leave={() => {
+            retain(false)
+            setOpen(true)
+            void leave()
+          }}
+          close={() => {
+            retain(false)
+            trigger.current?.focus()
+          }}
+        />
+      )}
+      <div
+        ref={root}
+        className="ws-account-menu"
+        onKeyDown={(e) => {
+          if (open && e.key === 'Escape') {
+            e.stopPropagation()
+            if (!busy) {
+              setOpen(false)
+              trigger.current?.focus()
+            }
+          }
+        }}
+      >
+        <button
+          ref={trigger}
+          type="button"
+          className="ws-account-toggle"
+          aria-label={label}
+          title={label}
+          aria-expanded={open}
+          aria-controls={open ? 'ws-account-options' : undefined}
+          disabled={busy}
+          onClick={() => {
+            setError('')
+            setOpen(!open)
+          }}
+        >
           <span className="ws-account-picture">{picture}</span>
-          <div><small>{identity}</small><strong>{signed && email ? email : profile}</strong></div>
-        </div>
-        <button type="button" disabled={busy} onClick={() => { setOpen(false); settings() }}>
-          <Settings size={16} />{fr ? 'Paramètres du compte' : 'Account settings'}
         </button>
-        {manage&&<button type="button" disabled={busy} onClick={()=>{setOpen(false);manage()}}>
-          <UserRound size={16}/>{fr?'Ouvrir le compte':'Open account'}
-        </button>}
-        <button type="button" disabled={busy} onClick={leave}>
-          {signed ? <LogOut size={16} /> : <ArrowLeft size={16} />}
-          {busy ? (fr ? 'Veuillez patienter…' : 'Please wait…') : action}
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </div>}
-    </div>
+        {open && (
+          <div id="ws-account-options" role="group" aria-label={label}>
+            <div className="ws-account-id">
+              <span className="ws-account-picture">{picture}</span>
+              <div>
+                <small>{identity}</small>
+                <strong>{signed && email ? email : profile}</strong>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false)
+                settings()
+              }}
+            >
+              <Settings size={16} />
+              {fr ? 'Paramètres du compte' : 'Account settings'}
+            </button>
+            {keep && !signed && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false)
+                  retain(true)
+                }}
+              >
+                <UserRound size={16} />
+                {fr ? 'Enregistrer dans un profil' : 'Save to a profile'}
+              </button>
+            )}
+            {manage && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false)
+                  manage()
+                }}
+              >
+                <UserRound size={16} />
+                {fr ? 'Ouvrir le compte' : 'Open account'}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (keep && !signed) {
+                  setOpen(false)
+                  retain(true)
+                } else void leave()
+              }}
+            >
+              {signed ? <LogOut size={16} /> : <ArrowLeft size={16} />}
+              {busy ? (fr ? 'Veuillez patienter…' : 'Please wait…') : action}
+            </button>
+            {error && <p role="alert">{error}</p>}
+          </div>
+        )}
+      </div>
+    </>
   )
 }

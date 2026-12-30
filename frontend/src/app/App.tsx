@@ -65,7 +65,7 @@ import { Landing } from '../features/workspace/Landing'
 import { Workspace } from '../features/workspace/Workspace'
 import { LimitedWorkspace } from '../features/accounts/LimitedWorkspace'
 import { afterWelcome } from '../features/accounts/welcomeRoute'
-import { AccountWelcome } from '../features/accounts/AccountWelcome'
+import { AccountWelcome, OpeningWorkspace } from '../features/accounts/AccountWelcome'
 import { workspaceAccess } from '../features/accounts/workspaceAccess'
 import { MediaPicker } from '../features/media/Media'
 import { Stock } from '../features/media/Stock'
@@ -138,6 +138,16 @@ export function Verso() {
     window.addEventListener('hashchange', route)
     return () => window.removeEventListener('hashchange', route)
   }, [])
+  const opening=!!history.state?.versoOpening
+  useEffect(()=>{
+    if(opening&&access.loaded&&(access.status.signedIn||access.status.localProfile)){
+      const {versoOpening,...rest}=history.state
+      history.replaceState(rest,'')
+    }
+  },[opening,access.loaded,access.status.signedIn,access.status.localProfile])
+  if(opening&&(!access.loaded||(!access.status.signedIn&&!access.status.localProfile))){
+    return <OpeningWorkspace language={access.language} error={access.loaded?access.status.error||'Could not open the signed-in workspace.':undefined}/>
+  }
   if (!access.loaded) return <div className="boot">Opening Verso…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
   const web = !native && !browserDrafts && !localGoogle

@@ -78,3 +78,10 @@
   /* Small phones do not need a reserved window-drag area. */
   .ss.s-shell.ws-compact .ss-header > .spacer.ws-drag { min-width: 0 }
 }
+
+.ss dialog.guest-retain-dialog[open] {
+  position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
+  width:100vw;height:100dvh;max-width:none;max-height:none;
+}
+.guest-retain-dialog .guest-retain, .guest-retain-dialog .guest-retain label {display:grid;gap:12px;min-width:0}
+.guest-retain-dialog .guest-retain input {padding:11px;border-radius:7px;border:1px solid var(--f-border);background:var(--f-paper);color:inherit}

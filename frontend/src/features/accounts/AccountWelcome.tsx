@@ -1,17 +1,33 @@
 import coral from '../workspace/showcase/coral-1.jpg'
 import violet from '../workspace/showcase/violet-1.jpg'
-import { useDisplayMode } from '../workspace/DisplayMode'
+import { WelcomeOptions } from './WelcomeOptions'
+import { deviceProfileName, isProfileSpace } from './deviceProfiles'
+import { LocalProfiles, createProfile } from './LocalProfiles'
 import { Dialog } from '../../ui/UI'
 import '../../ui/folio/folio.css'
 import './welcome.css'
-import { Monitor, ArrowRight, CircleHelp, ChevronDown, Globe, ArrowLeft } from 'lucide-react'
+import {
+  Monitor,
+  ArrowRight,
+  Clock,
+  ExternalLink,
+  Files,
+  Globe,
+  Laptop,
+  Loader,
+  Server,
+  ShieldCheck,
+  Users,
+  WifiOff,
+  ArrowLeft,
+} from 'lucide-react'
 import { welcomeTemplate } from './welcomeRoute'
 import { carousels, slideCover } from '../creative/collections'
 import { profileKeys } from '../../adapters/profileKeys.ts'
-import { useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { accountText } from './accountMessages'
 import { features } from '../../app/release'
-import { GoogleAccount } from '../google/GoogleAccount'
+import { GoogleAccount, type WelcomeFlow } from '../google/GoogleAccount'
 import type { useAccess } from '../plans/Billing'
 import { desktop, desktopWindow, localNamespace } from '../../adapters/platform'
 import WindowControls from '../../app/WindowControls'
@@ -30,61 +46,131 @@ export function AccountWelcome({
 }) {
   const { language, status } = access
   const template = web && welcomeTemplate()
-  const [signingIn, setSigningIn] = useState(false)
+  const [flow, setFlow] = useState<WelcomeFlow>('login')
   const [error, warn] = useState('')
   const local =
-    status.localWorkspaces &&
+    !!status.localWorkspaces &&
     !status.localProfile &&
     !status.signedIn &&
-    localNamespace() === profileKeys.device
+    (localNamespace() === profileKeys.device || isProfileSpace(localNamespace()))
   const [naming, setNaming] = useState(false)
+  const [switching, switchUser] = useState(false)
+  const [saving, save] = useState(false)
   const [missing, setMissing] = useState(false)
-  const back = () => {
-    setNaming(false)
-    setMissing(false)
-    warn('')
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.wel-local-start')?.focus())
-  }
   const profileKey = localNamespace() + '.profile'
-  const [savedName] = useState(() => {
-    if (local) {
-      try {
-        const value = JSON.parse(localStorage.getItem(profileKey) ?? 'null')
-        if (typeof value === 'string') return value.trim()
-      } catch {}
-    }
-    return ''
-  })
+  const [savedName] = useState(() => (local ? deviceProfileName(localNamespace()) : ''))
   const [name, setName] = useState('')
   const fr = language === 'fr' || (language === 'auto' && navigator.language.startsWith('fr'))
-  const mode = useDisplayMode(fr)
-  const [help, showHelp] = useState(false)
-  const [, , appearance] = mode.options.find(([value]) => value === mode.selected)!
-  const ModeIcon = mode.options.find(([value]) => value === mode.selected)![1]
+  const tr = (en: string, french: string) => (fr ? french : en)
   const t = accountText(fr)
-  const temporary = !status.localGoogle && status.googleOnly
+  const [help, showHelp] = useState(false)
   const google = features.google && (status.accountEnabled || status.localGoogle)
-  const description = !google
-    ? t('guestWelcome')
-    : status.localGoogle
-      ? t('localWelcome')
-      : t(temporary ? 'temporaryWelcome' : 'hostedWelcome')
-  const busy = access.pending || signingIn
-  const heading = naming
-    ? fr
-      ? 'Profil local'
-      : 'Local profile'
-    : signingIn
-      ? t('signInGoogle')
-      : !web
-        ? t('welcome')
-        : google
-          ? fr
-            ? 'Connexion ou inscription'
-            : 'Sign in or sign up'
-          : fr
-            ? 'Commencer gratuitement'
-            : 'Start for free'
+  const server = features.google && !google && status.editableServer
+  const [offline, disconnect] = useState(!navigator.onLine && !!google)
+  useEffect(() => {
+    const lost = () => {
+      if (google) disconnect(true)
+    }
+    window.addEventListener('offline', lost)
+    return () => window.removeEventListener('offline', lost)
+  }, [google])
+  const [authorizing, block] = useState(false)
+  const busy = access.pending || authorizing || saving
+  const back = () => {
+    if (naming) setNaming(false)
+    else switchUser(false)
+    setMissing(false)
+    warn('')
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>(naming && switching ? '.wel-another' : '.wel-local-start')
+        ?.focus(),
+    )
+  }
+  const start = () => {
+    setFlow('login')
+    setNaming(true)
+  }
+  const view = naming
+    ? missing
+      ? 'localname'
+      : 'profile'
+    : switching
+      ? 'switchuser'
+      : offline
+        ? 'offline'
+        : flow !== 'login'
+          ? flow
+          : savedName
+            ? 'return'
+            : template
+              ? 'web'
+              : web && !google
+                ? 'guest'
+                : 'login'
+  const titles = {
+    profile: tr('Local profile', 'Profil local'),
+    localname: tr('Local profile', 'Profil local'),
+    return: tr('Welcome back', 'Bon retour'),
+    switchuser: tr('Choose a profile', 'Choisir un profil'),
+    waiting: tr('Continue in your browser', 'Continuez dans le navigateur'),
+    code: tr('Confirm sign-in', 'Confirmer la connexion'),
+    limit: tr('Device limit reached', 'Limite d’appareils atteinte'),
+    server: tr('Connect a server', 'Connecter un serveur'),
+    servererror: tr('Connect a server', 'Connecter un serveur'),
+    expired: tr('Sign in again', 'Reconnectez-vous'),
+    denied: tr('Sign-in cancelled', 'Connexion annulée'),
+    offline: tr('You’re offline', 'Vous êtes hors ligne'),
+    web: tr('Start with this template', 'Commencer avec ce modèle'),
+  }
+  const Icon = (
+    {
+      profile: Monitor,
+      localname: Monitor,
+      waiting: ExternalLink,
+      expired: Clock,
+      limit: Laptop,
+      offline: WifiOff,
+      server: Server,
+      servererror: Server,
+      denied: ShieldCheck,
+      web: Files,
+      guest: Laptop,
+    } as Partial<Record<typeof view, typeof Monitor>>
+  )[view]
+  const guestAllowed =
+    !naming &&
+    !switching &&
+    (!savedName || offline) &&
+    ['login', 'guest', 'web', 'limit', 'failed', 'offline'].includes(view)
+  const form = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (busy) return
+    const label = name.trim()
+    if (!label || /[\u0000-\u001f\u007f]/.test(label)) {
+      setMissing(true)
+      e.currentTarget.querySelector('input')?.focus()
+      return
+    }
+    warn('')
+    save(true)
+    try {
+      if (switching) await createProfile(label, fr)
+      else {
+        localStorage.setItem(profileKey, JSON.stringify(label))
+        guest()
+      }
+    } catch {
+      warn(
+        tr(
+          'Could not save this profile. Check the name and device storage, then try again.',
+          'Impossible d’enregistrer ce profil. Vérifiez le nom et le stockage de l’appareil.',
+        ),
+      )
+    } finally {
+      save(false)
+    }
+  }
   return (
     <div className="ss ss-welcome folio" lang={fr ? 'fr' : 'en'}>
       <div className="welcome-sheet">
@@ -107,134 +193,202 @@ export function AccountWelcome({
             <WindowControls fr={fr} host={desktopWindow} save={noDraft} busy={busy} warn={warn} />
           )}
         </header>
-        <main className="wel-card">
-          <section className="wel-form">
-            {template && (
-              <div className="wel-choice">
-                <img
-                  src={
-                    template === 'coral'
-                      ? coral
-                      : template === 'violet'
-                        ? violet
-                        : slideCover(template, 0)
-                  }
-                  alt=""
-                  width="50"
-                  height="50"
-                />
-                <span>
-                  {carousels[template].name}
-                  <small>{fr ? 'Modèle sélectionné' : 'Selected template'}</small>
-                </span>
-              </div>
-            )}
-            {naming && <Monitor className="profile-icon" />}
+        <main className="wel-card" data-welcome-state={view}>
+          <section
+            className="wel-form"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !busy && (naming || switching)) {
+                e.preventDefault()
+                back()
+              }
+            }}
+          >
+            {Icon && <Icon className="profile-icon" size={24} />}
             <h1>
-              {!signingIn && !naming && !template ? (
+              {view in titles ? (
+                titles[view as keyof typeof titles]
+              ) : (
                 <>
                   {fr ? 'Bienvenue sur ' : 'Welcome to '}
                   <em>Verso</em>
                 </>
-              ) : (
-                heading
               )}
             </h1>
-            {!signingIn && !naming && (
-              <p>
-                {web && !google
-                  ? fr
-                    ? 'La connexion est indisponible sur ce serveur. Vous pouvez continuer en tant qu’invité.'
-                    : 'Sign-in is unavailable on this server. You can still get started as a guest.'
-                  : google && local
-                    ? fr
-                      ? 'Connectez-vous à votre espace ou créez un profil pour travailler hors ligne sur cet appareil.'
-                      : 'Sign in to your workspace or create a profile to work offline on this device.'
-                    : description}
-                {features.drive &&
-                  google &&
-                  !local &&
-                  ' ' + t(temporary ? 'driveOptional' : 'driveLater')}
-              </p>
-            )}
-            {google && !naming && (
-              <GoogleAccount status={status} welcome onFlow={setSigningIn} fr={fr} save={noDraft} />
-            )}
-            {local &&
-              !signingIn &&
-              (naming ? (
-                <form
-                  className="wel-local"
-                  noValidate
-                  onKeyDown={e=>{if(e.key==='Escape'&&!busy){e.preventDefault();back()}}}
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    if (busy) return
-                    if (!name.trim()) {
-                      setMissing(true)
-                      event.currentTarget.querySelector('input')?.focus()
-                      return
-                    }
-                    try {
-                      localStorage.setItem(profileKey, JSON.stringify(name.trim()))
-                      guest()
-                    } catch {
-                      warn(
-                        fr
-                          ? 'Impossible d’enregistrer le profil sur cet appareil.'
-                          : 'Could not save this profile on your device.',
+            {naming ? (
+              <form className="wel-local" noValidate onSubmit={form}>
+                <p>
+                  {missing
+                    ? tr(
+                        'Choose a name for your profile on this device.',
+                        'Choisissez un nom de profil pour cet appareil.',
                       )
-                    }
-                  }}
-                >
+                    : tr(
+                        'Your projects stay on this device. You can work offline without a Google account.',
+                        'Vos projets restent sur cet appareil. Vous pouvez travailler hors ligne sans compte Google.',
+                      )}
+                </p>
+                <label>
+                  {tr('Display name', 'Nom affiché')}
+                  <input
+                    autoFocus
+                    required
+                    maxLength={28}
+                    value={name}
+                    aria-invalid={missing}
+                    aria-describedby={missing ? 'local-name-error' : undefined}
+                    onChange={(e) => {
+                      setName(e.target.value)
+                      setMissing(false)
+                      warn('')
+                    }}
+                  />
+                </label>
+                {missing && (
+                  <small id="local-name-error" role="alert">
+                    {tr('Enter a display name to continue.', 'Saisissez un nom pour continuer.')}
+                  </small>
+                )}
+                <button className="sb dark" disabled={busy}>
+                  {tr('Save and continue', 'Enregistrer et continuer')} <ArrowRight size={17} />
+                </button>
+                <button className="sb wel-quiet" type="button" disabled={busy} onClick={back}>
+                  <ArrowLeft size={16} />
+                  {tr('Back', 'Retour')}
+                </button>
+              </form>
+            ) : switching ? (
+              <LocalProfiles
+                fr={fr}
+                current={status.localOrganisation?.id ?? 'personal'}
+                resume={guest}
+                create={start}
+                back={back}
+              />
+            ) : (
+              <>
+                {view === 'return' && (
                   <p>
-                    {fr
-                      ? 'Nommez votre profil invité pour vos espaces locaux. Vous gardez vos projets sur cet appareil, sans connexion Google ni synchronisation.'
-                      : 'Name your guest profile for your local workspaces. Your projects stay on this device without Google sign-in or sync.'}
+                    {tr(
+                      'Choose how you’d like to open your workspace.',
+                      'Choisissez comment ouvrir votre espace.',
+                    )}
                   </p>
-                  <label>
-                    {fr ? 'Nom affiché' : 'Display name'}
-                    <input
-                      autoFocus
-                      required
-                      maxLength={28}
-                      value={name}
-                      aria-invalid={missing}
-                      aria-describedby={missing?'local-name-error':undefined}
-                      onChange={event=>{setName(event.target.value);setMissing(false)}}
+                )}
+                {view === 'offline' && (
+                  <p>
+                    {tr(
+                      'You can keep working on this device. Reconnect to sign in with Google.',
+                      'Continuez sur cet appareil. Reconnectez-vous pour utiliser Google.',
+                    )}
+                  </p>
+                )}
+                {view === 'web' && template && (
+                  <div className="wel-choice">
+                    <img
+                      src={
+                        template === 'coral'
+                          ? coral
+                          : template === 'violet'
+                            ? violet
+                            : slideCover(template, 0)
+                      }
+                      alt=""
+                      width="50"
+                      height="50"
                     />
-                  </label>
-                  {missing && <small id="local-name-error" role="alert">{fr?'Saisissez un nom.':'Enter a display name.'}</small>}
-                  <button className="sb dark" disabled={busy}>
-                    {fr ? 'Enregistrer et continuer' : 'Save and continue'}
-                  </button>
+                    <span>
+                      {carousels[template].name}
+                      <small>{tr('Selected template', 'Modèle sélectionné')}</small>
+                    </span>
+                  </div>
+                )}
+                {view === 'guest' && (
+                  <p>
+                    {tr(
+                      'Google sign-in is unavailable on this server. You can work as a guest in this browser.',
+                      'La connexion Google est indisponible sur ce serveur. Vous pouvez continuer en tant qu’invité.',
+                    )}
+                  </p>
+                )}
+                {view === 'login' && (
+                  <p>
+                    {google && local
+                      ? tr(
+                          'Sign in to your workspace or create a profile to work offline on this device.',
+                          'Connectez-vous à votre espace ou créez un profil pour travailler hors ligne sur cet appareil.',
+                        )
+                      : t(
+                          !google
+                            ? 'guestWelcome'
+                            : status.localGoogle
+                              ? 'localWelcome'
+                              : status.googleOnly
+                                ? 'temporaryWelcome'
+                                : 'hostedWelcome',
+                        )}
+                  </p>
+                )}
+
+                {(google || server) && !offline && (
+                  <GoogleAccount
+                    status={status}
+                    welcome
+                    onFlow={setFlow}
+                    onBusy={block}
+                    fr={fr}
+                    save={noDraft}
+                    onLocal={local && !savedName ? start : undefined}
+                  />
+                )}
+                {local && (flow === 'login' || offline) && (
                   <button
                     type="button"
-                    className="sb"
-                    onClick={back}
-                  >
-                    {fr ? 'Retour' : 'Back'}
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  className={'sb wel-local-start' + (!google ? ' dark' : '')}
-                  disabled={busy}
-                  onClick={() => (savedName ? guest() : setNaming(true))}
-                >
-                  <Monitor size={18} />
-                  {savedName
-                    ? (fr ? 'Continuer avec le profil local de ' : 'Continue with local profile · ') +
+                    className={'sb wel-local-start' + (!google || offline ? ' dark' : '')}
+                    disabled={busy}
+                    aria-label={
                       savedName
-                    : fr
-                      ? 'Créer un profil local'
-                      : 'Create local profile'}
-                </button>
-              ))}
+                        ? tr('Continue with local profile · ', 'Continuer avec le profil local de ') +
+                          savedName
+                        : tr('Create local profile', 'Créer un profil local')
+                    }
+                    onClick={() => (savedName ? guest() : start())}
+                  >
+                    <Monitor size={18} />
+                    {savedName
+                      ? tr('Continue locally as ', 'Continuer avec ') + savedName
+                      : tr('Create a local profile', 'Créer un profil local')}
+                  </button>
+                )}
+                {savedName && view === 'return' && (
+                  <button className="sb wel-quiet" onClick={() => switchUser(true)}>
+                    {tr('Switch profile', 'Changer de profil')} <ArrowRight size={15} />
+                  </button>
+                )}
+                {offline && (
+                  <button
+                    className="sb"
+                    onClick={() => {
+                      if (navigator.onLine) {
+                        setFlow('login')
+                        disconnect(false)
+                        warn('')
+                      } else
+                        warn(
+                          tr(
+                            'Still offline. Check the connection and try again.',
+                            'Toujours hors ligne. Vérifiez votre connexion.',
+                          ),
+                        )
+                    }}
+                  >
+                    {tr('Check connection', 'Vérifier la connexion')}
+                  </button>
+                )}
+              </>
+            )}
             {error && <p role="alert">{error}</p>}
           </section>
-          {(!local || !savedName) && !naming && (
+          {guestAllowed && (
             <>
               <div className="wel-or">{fr ? 'ou' : 'or'}</div>
               <button
@@ -244,71 +398,123 @@ export function AccountWelcome({
                 disabled={busy}
                 onClick={guest}
               >
-                {fr ? 'Continuer en tant qu’invité' : 'Continue as guest'} <ArrowRight size={17} />
+                {tr('Continue as guest', 'Continuer en tant qu’invité')} <ArrowRight size={17} />
               </button>
             </>
           )}
         </main>
-        <footer className="welcome-options">
-          <label>
-            <Globe size={17} />
-            {fr ? 'Français' : 'English'}
-            <ChevronDown size={14} />
-            <select
-              aria-label={fr ? 'Langue' : 'Language'}
-              value={language}
-              onChange={(e) => access.changeLanguage(e.target.value)}
-            >
-              <option value="auto">{fr ? 'Système' : 'System'}</option>
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-            </select>
-          </label>
-          <label>
-            <ModeIcon size={17} />
-            {appearance}
-            <ChevronDown size={14} />
-            <select
-              aria-label={mode.title}
-              value={mode.selected}
-              onChange={(e) => mode.choose(e.target.value as typeof mode.selected)}
-            >
-              {mode.options.map(([value, , label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => showHelp(true)}>
-            <CircleHelp size={17} />
-            {fr ? 'Aide' : 'Help'}
-          </button>
-        </footer>
-        {mode.warning && <small role="status">{mode.warning}</small>}
+        <WelcomeOptions
+          fr={fr}
+          language={language}
+          change={access.changeLanguage}
+          help={() => showHelp(true)}
+        />
       </div>
       <div className="welcome-art" aria-hidden="true" />
       {help && (
         <Dialog
-          title={fr ? 'Aide à la connexion' : 'Sign-in help'}
+          title={tr('Ways to use Verso', 'Utiliser Verso')}
           close={() => showHelp(false)}
-          width={430}
+          closeLabel={tr('Close', 'Fermer')}
+          width={540}
         >
-          <p>
-            {fr
-              ? 'Le mode invité et les profils locaux conservent vos projets sur cet appareil. Exportez une copie .verso avant de changer d’appareil.'
-              : 'Guest and local profiles keep projects on this device. Export a .verso copy before changing devices.'}
-          </p>
-          <p>
-            {google
-              ? description
-              : fr
-                ? 'Google n’est pas configuré sur cet appareil.'
-                : 'Google sign-in is not configured on this device.'}
-          </p>
-          <button className="sb dark" type="button" onClick={()=>showHelp(false)}>{fr?'Compris':'Got it'}</button>
+          <div className="wel-help">
+            <section>
+              <Globe />
+              <div>
+                <strong>{tr('Google sign-in', 'Connexion Google')}</strong>
+                <p>
+                  {google
+                    ? tr(
+                        'Use your Google account. Drive backup is optional.',
+                        'Utilisez votre compte Google. La sauvegarde Drive est facultative.',
+                      )
+                    : tr(
+                        'Not configured here. Ask your administrator for the account server address.',
+                        'Non configurée. Demandez l’adresse du serveur à votre administrateur.',
+                      )}
+                </p>
+              </div>
+            </section>
+            <section>
+              <Monitor />
+              <div>
+                <strong>{tr('Local profile', 'Profil local')}</strong>
+                <p>
+                  {tr(
+                    'Work offline on this device. Export a .verso copy before switching devices.',
+                    'Travaillez hors ligne. Exportez une copie .verso avant de changer d’appareil.',
+                  )}
+                </p>
+              </div>
+            </section>
+            <section>
+              <Users />
+              <div>
+                <strong>{tr('Guest access', 'Accès invité')}</strong>
+                <p>
+                  {tr(
+                    'Start without signing in. Guest work stays separate from your account projects.',
+                    'Commencez sans connexion. Les projets invités restent séparés de votre compte.',
+                  )}
+                </p>
+              </div>
+            </section>
+            <button className="sb dark" type="button" onClick={() => showHelp(false)}>
+              {tr('Got it', 'Compris')}
+            </button>
+          </div>
         </Dialog>
       )}
+    </div>
+  )
+}
+
+// This state only represents bootstrap in progress. Membership and access
+// still come exclusively from the account bridge after the reload.
+export function OpeningWorkspace({ language, error }: { language: string; error?: string }) {
+  const fr = language === 'fr' || (language === 'auto' && navigator.language.startsWith('fr'))
+  return (
+    <div className="ss ss-welcome folio" lang={fr ? 'fr' : 'en'}>
+      <div className="welcome-sheet">
+        <header className="wel-top">
+          <Mark size={38} />
+        </header>
+        <main className="wel-card" data-welcome-state="signinbusy">
+          <section className="wel-form">
+            <Loader className="profile-icon" />
+            <h1>{fr ? 'Ouverture de votre espace' : 'Opening your workspace'}</h1>
+            {error ? (
+              <>
+                <p role="alert">{error}</p>
+                <button type="button" className="sb dark" onClick={() => location.reload()}>
+                  {fr ? 'Réessayer' : 'Try again'}
+                </button>
+                <button
+                  type="button"
+                  className="sb wel-quiet"
+                  onClick={() => {
+                    history.replaceState(null, '', '#welcome')
+                    location.reload()
+                  }}
+                >
+                  {fr ? 'Retour' : 'Back'}
+                </button>
+              </>
+            ) : (
+              <>
+                <p role="status">
+                  {fr
+                    ? 'Restauration des projets récents et des bibliothèques connectées.'
+                    : 'Restoring your recent projects and connected libraries.'}
+                </p>
+                <progress aria-label={fr ? 'Ouverture' : 'Opening'} />
+              </>
+            )}
+          </section>
+        </main>
+      </div>
+      <div className="welcome-art" aria-hidden="true" />
     </div>
   )
 }

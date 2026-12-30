@@ -91,3 +91,16 @@ and the creative library also dismiss Draw. Quick passed again (608 + domain),
 as did the production TypeScript/Vite build and isolated contextual suite.
 Local visual pairs: comparison/draw-{theme}-pair.png and
 comparison/create-quicknew-{theme}-pair.png. No full reference signoff.
+
+## Entry and recovery
+
+The two welcome suites now exercise all 21 account views and five responsive
+or French variants with controlled host responses and local screenshots in both
+themes. Compared the pairs against the supplied frames. 13 states signed off;
+the ledger records remaining recovery routes, service limitations and visual
+differences. Extra profiles use isolated local spaces; naming a guest keeps the
+same project store. No provider requests or deletion of unnamed guest data.
+Quick: 608 JS tests and Go domain passed. Production frontend and server built.
+Welcome-states, welcome-web (including corrected OTP paste), Google account,
+Google settings, installed/web Google, window, folio, local-spaces passed.
+Next: account navigation and sign-out guard, then remaining Home flows.

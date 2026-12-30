@@ -125,7 +125,7 @@ async function check(phone) {
     if (phone) {
       await signIn(welcome).click()
       await welcome.getByLabel('Google confirmation code').waitFor()
-      assert.ok(await guest.isDisabled())
+      await guest.waitFor({state:'hidden'})
       await button(welcome, 'Cancel').click()
       await signIn(welcome).click()
       await confirm(welcome, 'login')

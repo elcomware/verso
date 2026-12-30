@@ -29,7 +29,7 @@ export function PackActions({
       creativeLibrary(workspace)
         .list()
         .then((items) => {
-          if (live) set(items.filter((p) => shareable(p.manifest)))
+          if (live) set(items.filter((p) => shareable(p.manifest) || (!p.manifest.privateWorkspace && p.manifest.license === "local-use-only")))
         })
         .catch(() => {
           if (live) warn(true)

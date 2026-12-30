@@ -145,3 +145,15 @@ test('textured GLB stays binary and a static object is not advertised as animate
  assert.deepEqual(copy.assets[0].capabilities,['place','orbit'])
  assert.deepEqual(new Uint8Array(await copy.blobs.get(model.sha256).arrayBuffer()),data)
 })
+
+test('workshop sample installs native framing, transition and draw action without redistribution', async () => {
+  const {readFileSync} = await import('node:fs')
+  const read = file => readFileSync('../assets/schemas/motion/' + file)
+  const catalog = JSON.parse(read('manifest.json'))
+  const payload = Object.fromEntries(catalog.assets.map(({file}) => [file,read(file)]))
+  const pack = await readPack(new Blob([versopack(catalog,payload)]))
+  assert.equal(pack.assets[0].component.parts[0].stage.frame, 'left')
+  assert.equal(pack.assets[0].component.parts[1].dissolve, 0.35)
+  assert.equal(pack.assets[1].component.parts[0].motion.drawDuration, 850)
+  await assert.rejects(writePack(pack))
+})

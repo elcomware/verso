@@ -8,10 +8,11 @@ import {
   jsonBytes,
   fileType,
   projectMime,
+  projectExtension,
   type Payload,
   type InventoryRow,
 } from '../../ports/nativeFiles.ts'
-import { readProject } from '../projects/verso.ts'
+import { readProject, privateDesign } from '../projects/verso.ts'
 export { hash }
 import { prepareImage } from './mediaFiles.ts'
 import { builtInFace } from '../typography/faces.ts'
@@ -321,6 +322,7 @@ async function decodeCatalog(
       assets.push({
         meta,
         preview: sample ?? thumb,
+        model: { rig: info.rig },
         capabilities: info.clips.length ? ['place', 'orbit', 'animate'] : ['place', 'orbit'],
       })
     } else if (meta.type === 'component') {
@@ -492,7 +494,7 @@ export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<t
     id: m.packId,
     version: m.revision ?? 1,
     source: m.name,
-    license: 'pending-distribution-review',
+    license: candidate ? 'pending-distribution-review' : 'local-use-only',
     plan: 'free',
     assets: [],
     resources: [],
@@ -536,6 +538,7 @@ export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<t
         (p.creativeMode ?? p.projectType) === (info.creativeMode ?? info.projectType),
     )
     if (doc.kind === 'visual') {
+      check(restricted || !privateDesign(doc.project))
       const portable = await import('../projects/portable')
       await portable.prepareRestore(doc)
       await portable.checkPictures(doc.project)
@@ -640,4 +643,23 @@ export function styleFor(pack: Installed, id: string): Recipe {
   }
   add(id)
   return style
+}
+
+
+// Wrap the exact validated archive, including grouped layers, performances,
+// fonts inventory and portable media. Never grant a distribution licence.
+export async function starterPack(file: Blob) {
+  const { info } = await readProject(file, 'open')
+  const path = 'projects/starter' + projectExtension
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const id = 'local.' + (await hash(bytes))
+  const pack = await seal('pack', {
+    packId: id, name: info.name, packKind: 'starter-projects',
+    releaseStatus: 'local', visibility: 'local', catalogs: [],
+    projects: [{ path, starterId: id, projectType: info.projectType,
+      locales: info.locales, creativeMode: info.creativeMode }],
+  }, { [path]: bytes })
+  // Same dependency, private-edition and aggregate budget checks as installation.
+  await readPack(pack)
+  return pack
 }

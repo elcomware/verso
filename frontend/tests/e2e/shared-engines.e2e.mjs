@@ -22,14 +22,34 @@ try {
   })
   const screen = await capture.newPage()
   await screen.setContent(`<style>
- body{background:#103b41;color:white;font:20px sans-serif;padding:108px 70px}
- small{letter-spacing:4px;color:#91ddd0}input{display:block;margin:20px 0;font-size:30px;padding:16px;width:100%;border-radius:12px;border:0}
- progress{width:100%;accent-color:#e8ae52;height:18px}
- </style><small>DEMO WORKSPACE &nbsp; / &nbsp; PROJECT BRIEF</small>
- <input aria-label="Project" oninput="document.querySelector('progress').value=this.value.length">
- <progress max="30" value="0"></progress>`)
-  await screen.getByLabel('Project').pressSequentially('Design an accessible workspace', { delay: 95 })
-  await screen.waitForTimeout(400)
+ *{box-sizing:border-box}
+ body{margin:0;background:#103b41;color:#faf6eb;font:20px sans-serif;padding:119px 50px}
+ small{letter-spacing:3px;color:#91ddd0;font-size:13px}
+ main{display:flex;align-items:center;gap:38px}
+ h1{font:normal 36px Georgia;margin:9px 0 21px}
+ button{display:block;background:none;border:0;color:inherit;font:18px sans-serif;padding:6px 0;cursor:pointer}
+ button:before{content:'○';display:inline-block;width:34px;color:#91ddd0}
+ button[aria-pressed=true]:before{content:'✓';color:#fff}
+ output{display:grid;place-items:center;width:142px;height:142px;border-radius:50%;
+ background:conic-gradient(#91ddd0 var(--done,0%),#265259 0)}
+ b{display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:#103b41;font:38px Georgia}
+ </style><main><output><b>0 / 3</b></output><section>
+ <small>DEMO &nbsp; / &nbsp; SIMULATION</small><h1>Design review · Revue design</h1>
+ <button>Contrast · Contraste</button><button>Keyboard · Clavier</button><button>Zoom · Agrandissement</button>
+ </section></main><script>
+ let count = 0
+ for(const button of document.querySelectorAll('button')) button.onclick=()=>{
+   button.setAttribute('aria-pressed','true')
+   document.querySelector('b').textContent=++count+' / 3'
+   document.querySelector('output').style.setProperty('--done',count*100/3+'%')
+ }
+ </script>`)
+  await screen.waitForTimeout(750)
+  for (const button of await screen.getByRole('button').all()) {
+    await button.click()
+    await screen.waitForTimeout(600)
+  }
+  await screen.waitForTimeout(900)
   const recording = screen.video()
   await capture.close()
   ff(
@@ -176,7 +196,7 @@ try {
           Object.assign(g.timing, { source: { asset: 'footage', seconds: 3 }, start: 0.5 })
           await E.importTrack(p.id, new File([bytes(3)], 'pulse.wav', { type: 'audio/wav' }), 'voice')
           await E.saveMix(p.id, { approved: true, start: 0.75, gain: 0.8, muted: false }, 'voice')
-          p.captions = { burn: true, cues: [{ start: 750, end: 1750, text: 'Prototype ready.' }] }
+          p.captions = { burn: true, cues: [{ start: 750, end: 1750, text: 'Check each item · Vérifiez chaque point' }] }
           g.layers.push({ ...shape, x: 0, y: 0, w: 1, h: 0.2, cornerRadius: 0, ink: '#ffffff' })
           const asset = await E.hash(bytes(0))
           await E.saveClip(
@@ -187,7 +207,30 @@ try {
         }
         g.layers.push(title)
         title.en = title.en.replace('IDEA', 'BRIEF')
+        if (name === 'video') {
+          p.name = 'Accessible prototypes · Prototypes accessibles'
+          Object.assign(title, { size: 48, en: '01    /    Check accessibility', fr: '01    /    Vérifier l’accessibilité' })
+        }
         const backup = await E.makeBackup(p)
+        if (name === 'video') {
+          const pack = await E.starterPack(backup)
+          const {manifest,blobs} = await E.readPack(pack)
+          const child = blobs.get(manifest.starters[0].sha256)
+          if (manifest.license !== 'local-use-only' || !child || child.size !== backup.size)
+            throw Error('hybrid pack inventory')
+          const copy = await E.openBackup(child,'starter')
+          await copy.restore(async()=>copy.project.id)
+          for (const [key,index] of [['footage',2],[g.timing.model.asset,0]]) {
+            const source = await E.saveClip(E.clipKey(copy.project.id,key))
+            if (await E.hash(new Uint8Array(await source.arrayBuffer())) !== await E.hash(bytes(index)))
+              throw Error('changed hybrid dependency')
+          }
+          window.hybrid = await new Promise(resolve=>{
+            const reader=new FileReader()
+            reader.onload=()=>resolve(reader.result.split(',')[1])
+            reader.readAsDataURL(pack)
+          })
+        }
         const { project, restore } = await E.openBackup(backup)
         await restore(async () => project.id)
         const reopened = await E.openBackup(backup, 'open')
@@ -207,6 +250,7 @@ try {
       },
       { name, data },
     )
+    if (name === 'video') writeFileSync(out+'/workflow.versopack',Buffer.from(await page.evaluate(()=>window.hybrid),'base64'))
     const frames = await page.evaluate(async () => {
       const E = window.engine,
         p = window.reopened,

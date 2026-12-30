@@ -34,7 +34,7 @@ const pack = await seal(
 )
 // The sample uses only recipes. Images require the browser decoder on install.
 if (
-  manifest.assets.every((a) => ['typography', 'palette'].includes(a.type) && !a.preview && !a.thumbnail)
+  manifest.assets.every((a) => ['typography', 'palette', 'component'].includes(a.type) && !a.preview && !a.thumbnail)
 )
   await readPack(pack)
 await writeFile(target, new Uint8Array(await pack.arrayBuffer()), { flag: 'wx' })

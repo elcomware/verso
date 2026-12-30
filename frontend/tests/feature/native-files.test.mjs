@@ -40,6 +40,9 @@ test('writing .verso preserves article and book identity but not approvals or co
     doc.status = 'confirmed'
     for (const b of doc.blocks) b.text = 'Bilingue'
     const file = await writingFile(doc)
+    const { info, files } = await unpack(file, 'project')
+    assert.equal(info.rights.redistribution, 'verify')
+    await assert.rejects(readProject(await seal('project', {...info, rights:{...info.rights, redistribution:'allowed'}},files), 'open'))
     const { article } = await readProject(file, 'open')
     assert.equal(article.id, doc.id)
     assert.equal(article.kind, kind)
@@ -120,4 +123,18 @@ test('only declared .verso children with matching edition metadata may be nested
       }),
     ),
   )
+})
+
+test('author a local collection without rewriting the writing source or granting redistribution', async () => {
+  const { starterPack } = await import('../../src/features/media/versopack.ts')
+  const a = newArticle('UTC', 'en', 'book')
+  a.title = 'Field notes'
+  for (const block of a.blocks) block.text = 'First chapter'
+  const original = await writingFile(a)
+  const [pack] = await restore(await starterPack(original))
+  assert.equal(pack.manifest.license, 'local-use-only')
+  const [s] = pack.manifest.starters
+  assert.equal(s.projectType, 'book')
+  assert.deepEqual(await pack.blobs.get(s.sha256).arrayBuffer(), await original.arrayBuffer())
+  await assert.rejects(starterPack(new Blob(['damaged'])))
 })

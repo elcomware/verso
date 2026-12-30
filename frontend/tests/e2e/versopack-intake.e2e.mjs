@@ -16,6 +16,11 @@ try {
   const page = await browser.newPage()
   const out = process.env.STUDIO_RESULTS || 'test-results/owner'
   mkdirSync(out, { recursive: true })
+  let still = 0
+  await page.exposeFunction('saveStill', (locale, data) => {
+    assert.ok(['en','fr'].includes(locale))
+    writeFileSync(out + '/page-' + ++still + '-' + locale + '.png', Buffer.from(data.split(',')[1], 'base64'))
+  })
   await page.exposeFunction('saveMotionProof', (key, data, seconds) => {
     assert.match(key, /^[a-z]+[0-9]+$/)
     const path = out + '/' + key + '.mp4'
@@ -120,6 +125,19 @@ try {
           const a = await qa.readProject(blob, 'starter'),
             b = await qa.readProject(blob, 'starter')
           if (a.kind === 'visual') {
+            if (file.name.includes('Visual-Design') && !index++) {
+              const grouped = b.project.pages[0]
+              grouped.containers = [{id:'pair',name:'Header'}]
+              for (const layer of grouped.layers.slice(0,2)) {
+                layer.folderId = 'pair'
+                layer.folderName = 'Header'
+              }
+              const wrapped = await qa.readPack(await qa.starterPack(await qa.makeBackup(b.project)))
+              const restored = await qa.readProject(wrapped.blobs.get(wrapped.manifest.starters[0].sha256),'starter')
+              const copy = restored.project.pages[0]
+              if (copy.containers[0].id === 'pair' || !copy.layers.slice(0,2).every(l=>l.folderId===copy.containers[0].id))
+                throw Error('group lost')
+            }
             if (file.name.includes('Motion-Animation'))
               await (await import('/tests/helpers/motionProof.mjs')).prove(b.project, 'starter' + ++index)
             if (
@@ -128,6 +146,12 @@ try {
               a.project.pages[0].layers[0].id === b.project.pages[0].layers[0].id
             )
               throw Error('shared identity')
+            if (manifest.privateWorkspace) {
+              for (const page of a.project.pages) page.edition = 'account-brand'
+              if (await qa.makeBackup(a.project).then(()=>true,()=>false)) throw Error('private export')
+              await window.persistQA?.('projects', a.project)
+              continue
+            }
             const { project } = await qa.openBackup(await qa.makeBackup(a.project), 'open')
             if (
               project.id !== a.project.id ||
@@ -135,12 +159,12 @@ try {
               JSON.stringify(project.narrationScript) !== JSON.stringify(a.project.narrationScript)
             )
               throw Error('visual mismatch')
-            if (manifest.privateWorkspace) for (const p of project.pages) p.edition = 'account-brand'
             await window.persistQA?.('projects', project)
             const canvas = document.createElement('canvas')
             for (const p of project.pages)
               for (const locale of s.locales) {
                 await qa.paint(canvas, p, project.format, locale, 0.25)
+                if (file.name.includes('Visual-Design')) await window.saveStill(locale, canvas.toDataURL())
                 if ((await new Promise((resolve) => canvas.toBlob(resolve))).size < 1000)
                   throw Error('empty render')
               }

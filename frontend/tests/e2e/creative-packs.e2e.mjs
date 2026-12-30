@@ -1,3 +1,6 @@
+import { newArticle } from '../../src/features/articles/articlePlan.ts'
+import { writingFile } from '../../src/features/projects/verso.ts'
+import { readPack } from '../../src/features/media/versopack.ts'
 import {versopack} from '../helpers/native.mjs'
 // Disposable profile only. Set SS8_EDITORIAL to the local handoff for intake QA.
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -88,7 +91,12 @@ try {
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
   await page.getByText('p1.original · v2').waitFor()
+  await page.getByText('Inspect assets (2)').click()
+  const filter = page.getByLabel('Name, format or capability')
+  await filter.fill('disque static')
+  await page.getByText('Static image',{exact:true}).waitFor()
   await page.screenshot({ path: out + '/desktop.png' })
+  await page.getByText('Inspect assets (2)').click()
   const download = page.waitForEvent('download')
   await button('Back up packs').click()
   const archive = await (await download).path()
@@ -225,6 +233,28 @@ try {
     ]
   }, fixture().buffer.toString('base64'))
   assert.deepEqual(result, [true, 1, 2, 'untouched', 2, 0])
+  await page.goto('about:blank')
+  await page.goto(url + '/#media')
+  await manage()
+  const book = newArticle('UTC','fr','book')
+  book.title = 'Guide de formation'
+  for(const b of book.blocks) b.text = 'Première étape'
+  const bookFile = await writingFile(book)
+  await page.getByText('Create a local starter pack').click()
+  const written = page.waitForEvent('download')
+  await page.locator('.ml-portable input[accept=".verso"]').setInputFiles({
+    name:'guide.verso',mimeType:bookFile.type,buffer:Buffer.from(await bookFile.arrayBuffer()),
+  })
+  const pack = await written
+  assert.match(pack.suggestedFilename(),/\.versopack$/)
+  const data = await readFile(await pack.path())
+  const wrapped = await readPack(new Blob([data]))
+  assert.deepEqual(await wrapped.blobs.get(wrapped.manifest.starters[0].sha256).arrayBuffer(),await bookFile.arrayBuffer())
+  await input.setInputFiles({name:pack.suggestedFilename(),mimeType:'application/vnd.verso.pack+zip',buffer:data})
+  await page.getByRole('button',{name:/Use starter.*Guide de formation/}).click()
+  const headline = page.getByPlaceholder('Book title', { exact: true })
+  await headline.waitFor()
+  assert.equal(await headline.inputValue(), 'Guide de formation')
   console.log(
     'Pack install, safe SVG, upgrade, backup, restore, reopen, relocation, atomic conflict, dedup and profile isolation passed.',
   )

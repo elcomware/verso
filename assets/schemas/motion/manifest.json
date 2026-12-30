@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "workshop-motion",
+  "version": 1,
+  "plan": "free",
+  "source": "Verso · Workshop",
+  "license": "local-use-only",
+  "assets": [
+    {
+      "id": "presenter",
+      "category": "Training",
+      "type": "component",
+      "file": "presenter.json",
+      "mime": "application/json",
+      "sha256": "da040318f598e41972ae1b7573ad06389e55524cc93b602b604b7ac35d5e996e",
+      "dependencies": [],
+      "names": {
+        "en": "Workshop host",
+        "fr": "Accueil de l’atelier"
+      },
+      "keywords": {
+        "en": [
+          "workshop",
+          "training"
+        ],
+        "fr": [
+          "atelier",
+          "formation"
+        ]
+      }
+    },
+    {
+      "id": "check",
+      "category": "Training",
+      "type": "component",
+      "file": "check.json",
+      "mime": "application/json",
+      "sha256": "a8becdd8a88c26cf6ebe14e95b217656176198e56d8b0c9f9adc9c67a8991876",
+      "dependencies": [],
+      "names": {
+        "en": "Trace a check",
+        "fr": "Tracer une coche"
+      },
+      "keywords": {
+        "en": [
+          "workshop",
+          "training"
+        ],
+        "fr": [
+          "atelier",
+          "formation"
+        ]
+      }
+    }
+  ]
+}

@@ -290,11 +290,14 @@ export function Workspace(x: WorkProps) {
         return
       }
       if(!name.endsWith(projectExtension))return x.importFile(input)
-      const result=await (await import('../projects/verso')).readProject(input,action)
+      const {readProject, privateDesign}=await import('../projects/verso')
+      const result=await readProject(input,action)
       if(result.kind==='writing'){
         if(!visible(result.article.kind==='book'?'books':'articles')||!rights.can('articles.write')&&!rights.can('jobs.write'))throw Error('Writing unavailable / Écriture indisponible')
         setDraft(result.article)
       }else{
+        privateCopy ||= privateDesign(result.project)
+        if(privateCopy && !privateWorkspace) throw Error(rights.fr?'Ouvrez ce projet dans son espace privé.':'Open this project in its private workspace.')
         if(action==='open'&&list.some(p=>p.id===result.project.id))throw Error(rights.fr?'Projet déjà présent. Importez une copie.':'Project already exists. Import a copy instead.')
         await x.importFile(input,result,privateCopy)
       }

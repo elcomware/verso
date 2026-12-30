@@ -13,11 +13,27 @@ function check(ok: unknown): asserts ok {
       'Invalid Verso project or missing dependency / Projet Verso invalide ou dépendance absente',
     )
 }
+// Attribution remains in the editable bilingual captions. The inventory
+// supplies hashes; neither an export nor a valid checksum grants a licence.
+export function transferRights(kind: 'writing' | 'visual') {
+  return {
+    schema: 1, commercialUse: 'verify', redistribution: 'verify',
+    appliesTo: 'files',
+    credits: kind === 'writing' ? ['article.json#/blocks/*/caption'] :
+      ['project.json#/pages/*/en/caption', 'project.json#/pages/*/fr/caption'],
+  }
+}
+export function privateDesign(project: Project) {
+  // Earlier standalone studio deliveries have a reserved brand title but no edition.
+  return /^elcomware\s+[—–-]\s+/i.test(project.name) ||
+    project.pages.some(page => page.edition === 'account-brand')
+}
 export function writingFile(a: Article) {
   return seal(
     'project',
     {
       documentKind: 'writing',
+      rights: transferRights('writing'),
       documentPath: 'article.json',
       projectType: a.kind || 'article',
       projectId: a.id,
@@ -73,6 +89,11 @@ export async function readProject(file: Blob, intent: Intent, budget?: Budget) {
       m.fonts.every(validFace) &&
       m.fonts.every(fontAvailable),
   )
+  if (m.rights !== undefined) {
+    const expected = transferRights(m.documentKind)
+    check(m.rights && Object.keys(m.rights).length === Object.keys(expected).length &&
+      Object.entries(expected).every(([key,value]) => JSON.stringify(m.rights[key]) === JSON.stringify(value)))
+  }
   const source = new TextDecoder('utf-8', { fatal: true }).decode(files[m.documentPath])
   if (m.documentKind === 'writing') {
     check(
@@ -128,6 +149,17 @@ export async function readProject(file: Blob, intent: Intent, budget?: Budget) {
   if (m.creativeMode !== undefined) {
     check(m.projectType === 'video' && ['video', 'whiteboard', '2d', '3d'].includes(m.creativeMode))
     project.creativeMode = m.creativeMode
+    // A solo presenter and a column of right-hand copy share the stage.
+    // Respect explicit framing and never change ordinary imports or originals.
+    if (intent === 'starter' && ['2d', '3d'].includes(m.creativeMode)) {
+      for (const page of project.pages) {
+        const stage = page.timing?.stage
+        const layers = page.layers ?? []
+        if (stage && !stage.frame && stage.noriModel === 'hidden' && stage.pipModel !== 'hidden' &&
+            layers.length && layers.every(l => l.kind === 'text' && (l.x ?? 0) >= 0.5))
+          stage.frame = 'left'
+      }
+    }
   }
   if (m.attachments !== undefined) {
     check(m.projectType === 'video' && Array.isArray(m.attachments) && m.attachments.length === 1)

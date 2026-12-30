@@ -4,14 +4,8 @@ import { makeBackup, openBackup } from '../../src/features/projects/portable.ts'
 
 export async function prove(p, key) {
   p.name += ' · QA'
-  // The supplied presenter occupies the centre, behind the right-hand text.
-  // Reframe the editable test copy only, never the installed starter.
-  for (const page of p.pages) {
-    if (page.timing?.stage) {
-      page.timing.stage.frame = 'left'
-      page.fill = '#faf6ed'
-    }
-  }
+  if (key.startsWith('starter') && p.pages.some(g => g.timing?.stage && g.timing.stage.frame !== 'left'))
+    throw Error('presenter overlaps the copy column')
   const { project, restore } = await openBackup(await makeBackup(p), 'copy')
   await restore(async () => {})
   if (

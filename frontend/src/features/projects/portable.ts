@@ -1,6 +1,6 @@
 import { stack } from '../layers/layers'
 import { hash as digest, projectExtension, seal, type Budget } from '../../ports/nativeFiles.ts'
-import { readProject, type Intent } from './verso'
+import { readProject, transferRights, type Intent } from './verso'
 import { projectCategory } from './category'
 import { validFace } from '../typography/faces.ts'
 import { strToU8 } from 'fflate'
@@ -136,6 +136,7 @@ export async function makeBackup(p: Project) {
     'project',
     {
       documentKind: 'visual',
+      rights: transferRights('visual'),
       documentPath: 'project.json',
       projectType,
       projectId: doc.id,

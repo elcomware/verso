@@ -65,6 +65,7 @@ export type PackManifest = {
   assets: CreativeAsset[]
 }
 export type Entry = {
+  model?: { rig: boolean }
   meta: CreativeAsset
   capabilities: Capability[]
   component?: Component

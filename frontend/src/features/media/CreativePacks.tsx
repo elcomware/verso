@@ -1,10 +1,11 @@
+import { PackContents } from './PackContents'
 import { StarterButtons } from './InstalledStarters'
-import { packExtension } from '../../ports/nativeFiles'
+import { packExtension, projectExtension } from '../../ports/nativeFiles'
 import { useEffect, useRef, useState } from 'react'
 import { creativeLibrary } from '../../adapters/creativeLibrary'
 import { saveBlob } from '../../adapters/platform'
 import type { Installed, Recipe } from '../../ports/creative'
-import { backup, restore, shareable, styleFor, writePack } from './versopack'
+import { backup, restore, starterPack, shareable, styleFor, writePack } from './versopack'
 
 type Props = {
   workspace: string
@@ -28,6 +29,7 @@ export function CreativePacks({
 }: Props) {
   const library = creativeLibrary(workspace)
   const t = (en: string, frText: string) => (fr ? frText : en)
+  const project = useRef<HTMLInputElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -83,6 +85,20 @@ export function CreativePacks({
           if (file) void run(async () => library.install(await restore(file, privateWorkspace)))
         }}
       />
+      <details>
+        <summary>{t('Create a local starter pack', 'Créer un pack de démarrage local')}</summary>
+        <p>{t('Choose your own .verso export. Layers, groups and recordings are included. Only copy material you have permission to reuse. No redistribution rights are granted.',
+          'Choisissez votre export .verso. Calques, groupes et enregistrements sont inclus. Vérifiez les autorisations de réutilisation. Aucun droit de redistribution accordé.')}</p>
+        <input type="file" hidden ref={project} accept={projectExtension}
+          onChange={e => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void run(async () => saveBlob(await starterPack(file), 'Starter' + packExtension))
+          }} />
+        <button type="button" className="sb" onClick={() => project.current?.click()}>
+          {t('Pack my project', 'Créer le pack de mon projet')}
+        </button>
+      </details>
       <div>
         <button className="sb" onClick={() => input.current?.click()}>
           {t('Install or restore', 'Installer ou restaurer')}
@@ -140,7 +156,7 @@ export function CreativePacks({
         </details>
       )}
       {message && <p role="status">{message}</p>}
-      {packs.map((pack) => {
+      {packs.filter(p => !p.manifest.privateWorkspace || p.manifest.privateWorkspace === privateWorkspace).map((pack) => {
         const m = pack.manifest
         return (
           <section key={m.id}>
@@ -150,6 +166,7 @@ export function CreativePacks({
             <p>
               {m.source} · {m.license} {m.provenance}
             </p>
+            <PackContents pack={pack} fr={fr} />
             <StarterButtons {...{ pack, workspace, privateWorkspace, useStarter, fr }} />
             {pack.assets.map(
               ({ meta, recipe }) =>

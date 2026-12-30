@@ -7,6 +7,8 @@
 - Parallel work: OCI runner branch claude/project-thread-y8o1yd; coordinate before editing CI. Old ss7/creative-library may be stale; compare before reuse. Preserve owner-retained backups.
 - Owner fixtures: verso-creative-assets.zip, Japanese_Sign_06.glb and Verso-SS8-Editorial-Starter-Pack.zip (five tagged photo/background candidates) and Verso-SS8-Premium-Asset-Collection-02.zip (five packs, 25 reusable asset candidates including whiteboard, 2D and animated GLB) (obtain from owner/ChatGPT Library; store in ignored .local/assets/). Not required for automated tests; rights must be verified before redistribution.
 
+- **New intake 03:** `Verso-SS8-Asset-Pack-03-Business-Editorial.zip` (8 reusable assets), `Verso-SS8-Starter-Pack-01-Visual-Design.zip` (6), `Verso-SS8-Starter-Pack-02-Motion-Animation.zip` (4), `Verso-SS8-Starter-Pack-03-Writing.zip` (2), `Verso-SS8-Starter-Pack-04-Elcomware-Private.zip` (3 private adaptations, never public defaults). Store under ignored `.local/assets/`; intake and validate in P1/P2/P3 as assigned, not shipped yet. 13 visual/motion/private source documents passed actual main importProject validator; 4 writing language files passed actual native writing importer. Actual editor/playback/export and rights review pending. See supplemental intake 03 at end of SS8 spec; preserve local progress, don't restart P1.
+
 | Task | Read as needed |
 | --- | --- |
 | Local commands, agent coordination | [WORKFLOW](WORKFLOW.md) |

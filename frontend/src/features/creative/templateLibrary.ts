@@ -7,7 +7,7 @@ import type { CollectionName } from './access'
 import { carousels, carouselKeys, type CarouselKey } from './collections'
 import { flow, approach, type Step } from './flow'
 import { doodleStarter, moonFilm } from './explainers'
-import enCaptions from '../video/moon/en.srt?raw'
+import enCaptions from '../../../../assets/builtin/videos/moon/en.srt?raw'
 
 // Both the new-project gallery and the in-editor picker use the same
 // authored scenes. A page replacement never imports whole-project audio.

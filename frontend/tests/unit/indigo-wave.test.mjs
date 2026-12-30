@@ -10,7 +10,7 @@ import {timeline,sample} from '../../src/features/animation/engine.ts'
 import {drawGroup,orderedGroup} from '../../src/features/animation/groupDrawing.ts'
 
 function project(){
-  const pages=JSON.parse(readFileSync(new URL('../../src/features/creative/assets/indigo.json',import.meta.url)))
+  const pages=JSON.parse(readFileSync(new URL('../../../assets/builtin/templates/indigo.json',import.meta.url)))
   for (const p of pages)for(const l of p.layers){
     l.libraryPack='Violet Grid'
     l.id+='__0123456789abcdef'

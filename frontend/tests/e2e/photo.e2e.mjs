@@ -74,7 +74,7 @@ try {
   await tool('Media').click()
   const background = await pixels()
   await page.locator('.object-panel input[type=file]').setInputFiles(
-    fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)))
+    fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg', import.meta.url)))
   await page.locator('.hit.picked[aria-label="Image"]').waitFor()
   const before = await frame()
   const source = await pixels()

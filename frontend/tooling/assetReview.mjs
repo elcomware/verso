@@ -36,22 +36,25 @@ const publicFiles = readdirSync(publicDir, { recursive: true, withFileTypes: tru
   .filter(entry => entry.isFile())
   .map(entry => relative(publicDir, join(entry.parentPath, entry.name)).split(sep).join('/'))
   .sort()
-for (const file of publicFiles) {
+const sources = new Map(JSON.parse(read('../assets/builtin/manifest.json')).resources.filter(r=>r.url).map(r=>[r.url,'../assets/'+r.file]))
+for (const file of [...publicFiles,...sources.keys()].sort()) {
   let purpose = 'Verso interface'
   if (file.startsWith('fonts/') && !file.endsWith('.txt')) {
     const family = fonts[basename(file, '.ttf').split('_')[0]]
     assert.ok(family, 'Map a notice to ' + file)
     const notice = 'fonts/' + family + '-OFL.txt'
-    assert.match(read('public/' + notice).toString(), /SIL OPEN FONT LICENSE/i)
-    purpose = '[' + basename(notice) + '](../frontend/public/' + notice + ')'
+    assert.match(read(sources.get(notice)).toString(), /SIL OPEN FONT LICENSE/i)
+    purpose = '[' + basename(notice) + '](../assets/licenses/' + basename(notice) + ')'
   } else if (file.endsWith('.txt')) purpose = 'Notice'
   else if (file.startsWith('studio/')) purpose = 'Verso sample'
-  record('public/' + file, purpose)
+  const path = sources.get(file) ?? 'public/' + file
+  assert.ok(read(path).equals(read('dist/'+file)), file)
+  record(path, purpose)
 }
 // The locked WOFF2 subsets are emitted by Vite with a content hash. Verify
 // the actual bytes and the upstream copyright notice for every supplied font.
 const variableNotice = 'studio-variable-OFL.txt'
-const licence = read('public/fonts/' + variableNotice).toString()
+const licence = read('../assets/licenses/' + variableNotice).toString()
 const assets = readdirSync(join(root, 'dist/assets')).filter(file => file.endsWith('.woff2')).sort()
 const families = Object.keys(JSON.parse(read('package.json')).dependencies)
   .filter(name => name.startsWith('@fontsource-variable/')).sort()
@@ -62,11 +65,11 @@ for (const pkg of families) {
   const [copyright, ...terms] = read(dir + 'LICENSE').toString().split('\n')
   assert.ok(licence.includes(copyright) && licence.includes(terms.join('\n')), 'Check the licence for ' + pkg)
   assert.ok(assets.some(asset => read('dist/assets/' + asset).equals(read(file))), 'Missing font ' + pkg)
-  record(file, '[' + variableNotice + '](../frontend/public/fonts/' + variableNotice + ')')
+  record(file, '[' + variableNotice + '](../assets/licenses/' + variableNotice + ')')
 }
-for (const jpg of readdirSync(join(root,'src/features/packs/plates')).sort()) {
+for (const jpg of readdirSync(join(root,'../assets/builtin/images/plates')).sort()) {
   assert.match(jpg, /^[a-z]+(-world)?[.]jpg$/)
-  record('src/features/packs/plates/' + jpg, 'Generated editorial image · private review')
+  record('../assets/builtin/images/plates/' + jpg, 'Generated editorial image · private review')
 }
 record('src/features/layers/elements/catalog.ts', 'Industry Library 01 · 150 vector elements')
 for (const file of ['illustrations', 'carouselArt', 'posterArt', 'infographicArt']) {
@@ -97,8 +100,8 @@ for (const file of readdirSync(join(root, 'src/ui/marks')).sort()) {
   record('src/ui/marks/' + file, 'Interface mark')
 }
 const files = new Map()
-for (const file of readdirSync(join(root, 'src/features/media/photographs')).sort()) {
-  const path = 'src/features/media/photographs/' + file
+for (const file of readdirSync(join(root, '../assets/builtin/images/photographs')).sort()) {
+  const path = '../assets/builtin/images/photographs/' + file
   record(path, 'Catalogue photograph')
   const hash = digest(read(path))
   assert.ok(!files.has(hash), 'Duplicate photograph ' + file)

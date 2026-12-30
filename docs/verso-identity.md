@@ -16,5 +16,5 @@ Use DM Sans Bold for the wordmark, Inter for controls and a standalone V on comp
 
 - Keep the Verso identity separate from customer content. Watermarks follow the existing plan settings. Customer artwork is only imported by the owner into the intended workspace.
 
-- The eight JPEGs in [photographs](../frontend/src/features/media/photographs) were generated specifically for this starter collection using OpenAI image generation. They depict illustrative subjects and settings. No external stock site or production customer data is involved. Replace illustrative people, venues and merchandise with approved photographs before making factual claims or endorsements.
+- The eight JPEGs in [photographs](../assets/builtin/images/photographs) were generated specifically for this starter collection using OpenAI image generation. They depict illustrative subjects and settings. No external stock site or production customer data is involved. Replace illustrative people, venues and merchandise with approved photographs before making factual claims or endorsements.
 

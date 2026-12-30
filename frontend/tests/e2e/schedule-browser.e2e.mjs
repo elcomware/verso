@@ -37,7 +37,7 @@ try {
   assert.equal(await home.locator('.ag-sample').count(), 0)
   assert.deepEqual(await queue(), [])
 
-  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('public/studio/' + file + '.jpg')).toString('base64')
+  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('../assets/builtin/images/studio/' + file + '.jpg')).toString('base64')
   const images = await Promise.all(['hero','audio','veil'].map(photo))
   const titles = ['Coastal Forms', 'Sound in focus', 'Summer collection']
   const year = new Date().getUTCFullYear() + 2

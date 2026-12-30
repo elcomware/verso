@@ -21,7 +21,7 @@ const clips=page.locator('.pm-clip')
 const ruler=page.getByRole('slider',{name:'Timeline playhead'})
 const caption=story.getByRole('textbox',{name:'Caption'})
 const fit=story.getByRole('checkbox',{name:'Keep the whole photo in view'})
-const sample=name=>fileURLToPath(new URL('../../public/studio/'+name+'.jpg',import.meta.url))
+const sample=name=>fileURLToPath(new URL('../../../assets/builtin/images/studio/'+name+'.jpg',import.meta.url))
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready)
   await page.waitForTimeout(450)

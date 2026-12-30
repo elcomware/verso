@@ -33,7 +33,7 @@ const add = async kind => {
   await field('New block type').selectOption(kind)
   await click('Add block')
 }
-const photo = fileURLToPath(new URL('../../src/features/media/photographs/clay.jpg', import.meta.url))
+const photo = fileURLToPath(new URL('../../../assets/builtin/images/photographs/clay.jpg', import.meta.url))
 const imageURL = 'https://example.org/media/lome.jpg'
 const link = 'https://example.org/atelier?a=1&b=2'
 const editions = [

@@ -251,7 +251,7 @@ try {
     await tool(name==='text'?'Text':name==='image'?'Media':'Shapes').click()
     if (name === 'image') {
       await $('.object-panel input[type=file]').setInputFiles(
-        fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)),
+        fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg', import.meta.url)),
       )
     } else if(name!=='text') await tool('Add ' + name).click()
     await $(

@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true})
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
 const media=[['arch',5],['hero',7],['veil',4],['petal',18]].map(([name,seconds])=>{
   const file=out+'/'+name+'.webm'
-  execFileSync('ffmpeg',['-v','error','-loop','1','-framerate','12','-i','public/studio/'+name+'.jpg',
+  execFileSync('ffmpeg',['-v','error','-loop','1','-framerate','12','-i','../assets/builtin/images/studio/'+name+'.jpg',
     '-vf','scale=640:-2','-t',String(seconds),'-c:v','libvpx','-threads','2','-pix_fmt','yuv420p','-deadline','realtime','-y',file])
   return file
 })

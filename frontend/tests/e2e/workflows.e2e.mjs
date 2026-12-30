@@ -126,7 +126,7 @@ try {
       await button('Photo backgrounds').tap()
     }
     await photos()
-    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('src/features/media/photographs/facade.jpg')
+    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('../assets/builtin/images/photographs/facade.jpg')
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()
     await tool('Undo').tap()
@@ -165,7 +165,7 @@ try {
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).tap()
   await designFolds(page,'Content')
   await button('Replace image').tap()
-  await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
+  await label('Upload images').setInputFiles('../assets/builtin/images/photographs/facade.jpg')
   await button('Preview facade').tap()
   await button('Choose image').tap()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })

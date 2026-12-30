@@ -9,8 +9,8 @@ export type Presenter = {tip:InkTip; frame:Sample; settings:ObjectMotion; erase?
 
 // Preview, the hand picker and export all use the same two local photos.
 const sheets={
-  marker:()=>new URL('./marker.webp',import.meta.url).href,
-  point:()=>new URL('./point.webp',import.meta.url).href,
+  marker:()=>new URL('../../../../assets/builtin/animations/whiteboard/marker.webp',import.meta.url).href,
+  point:()=>new URL('../../../../assets/builtin/animations/whiteboard/point.webp',import.meta.url).href,
 }
 type Sheet=keyof typeof sheets
 type Variant=WritingTool|'point'

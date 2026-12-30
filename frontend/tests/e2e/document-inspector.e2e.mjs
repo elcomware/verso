@@ -141,7 +141,7 @@ try {
   assert.equal(await panel.locator('.wr-selected[data-kind=image] .sv-fold[open]').count(),0)
   assert.equal(await panel.locator('summary[aria-label=Typography]').count(),0)
   await openDocumentGroups(page,'Photo and layout','Image details')
-  await panel.getByLabel('Image file',{exact:true}).setInputFiles(fileURLToPath(new URL('../../src/features/media/photographs/clay.jpg',import.meta.url)))
+  await panel.getByLabel('Image file',{exact:true}).setInputFiles(fileURLToPath(new URL('../../../assets/builtin/images/photographs/clay.jpg',import.meta.url)))
   await btn('Replace image',panel).waitFor()
   await setting('Alternative text').fill('A clay pot for seedlings')
   await dropdown('Image layout').selectOption('left')

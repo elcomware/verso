@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 
 // Regenerate only when replacing footage. The editable copy can then open
 // without decoding and seeking through fifteen minutes of full-HD originals.
-const dir=fileURLToPath(new URL('../src/features/video/films/firstline/',import.meta.url))
+const dir=fileURLToPath(new URL('../../assets/builtin/videos/firstline/',import.meta.url))
 const shots=[]
 for(let i=0;i<15;i++){
   const file=dir+String(i+1).padStart(2,'0')+'.mp4'

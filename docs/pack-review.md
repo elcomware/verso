@@ -16,7 +16,7 @@ and event details are illustrative. The supplied reference was viewed for
 composition only. No screenshot pixels are distributed. The colour fields,
 text, shapes and masks are editable. Existing bundled font terms apply.
 
-| Original under frontend/src/features/creative/assets | Source size | Used on | Distribution |
+| Original under assets/builtin/images/creative | Source size | Used on | Distribution |
 | --- | --- | --- | --- |
 | english-listening.jpg | 619 × 619 | Cover | Hold |
 | english-goals.jpg | 619 × 619 | Page 2 | Hold |
@@ -60,4 +60,4 @@ Run `bash packaging/checks/acceptance.sh elements sector-carousels` with a dispo
 
 ## Release checks
 
-Verify the eight JPEGs under `frontend/src/features/media/photographs` for provenance, redistribution, commercial use and any necessary subject releases. Treat them as internal examples pending approval. Replace repeated hero photos with cleared, subject-specific material before sale. Review native exports, physical-device legibility, commercial terms and update commitments independently.
+Verify the eight JPEGs under `assets/builtin/images/photographs` for provenance, redistribution, commercial use and any necessary subject releases. Treat them as internal examples pending approval. Replace repeated hero photos with cleared, subject-specific material before sale. Review native exports, physical-device legibility, commercial terms and update commitments independently.

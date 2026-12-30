@@ -16,7 +16,7 @@ const sources = [
   { id: 'pixabay', name: 'Pixabay', enabled: false, licenses: ['stock'] },
 ]
 async function image(id, source, sourceUrl) {
-  const bytes = await readFile(new URL('../../src/features/media/photographs/' + id + '.jpg', import.meta.url))
+  const bytes = await readFile(new URL('../../../assets/builtin/images/photographs/' + id + '.jpg', import.meta.url))
   return {
     id,
     source,

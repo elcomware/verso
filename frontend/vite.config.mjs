@@ -1,3 +1,4 @@
+import { stagePublic, bundled } from './tooling/builtin.mjs'
 import { dictionaryAssets } from './tooling/dictionaries.mjs'
 import { audioAssets } from './tooling/audioAssets.mjs'
 import { planned } from '../packaging/build/release.mjs'
@@ -5,7 +6,7 @@ import { featureModules } from './tooling/featureModules.mjs'
 import { defineConfig, loadEnv } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // Limit gallery decoding without changing any originals used by the editor,
@@ -37,6 +38,7 @@ export default defineConfig(({ command, mode }) => {
   // always uses the tracked decisions, even in a shell left over from a trial.
   const trial = command === 'serve' ? loadEnv(mode, process.cwd(), 'STUDIO_').STUDIO_DISABLED_FEATURES : ''
   const { disabled, planAccess } = planned(trial)
+  const resources = bundled()
   const cards = command === 'build' ? cardPreviews() : []
   return {
     define: {
@@ -44,6 +46,8 @@ export default defineConfig(({ command, mode }) => {
       __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')),
       __STUDIO_CARDS__: JSON.stringify(Object.fromEntries(cards.map(card => [card.id, card.meta]))),
     },
+    publicDir: stagePublic(resources),
+    server: { fs: { allow: [resolve('.'), resolve('../assets/builtin')] } },
     plugins: [
       featureModules(disabled),
       audioAssets(),
@@ -60,10 +64,7 @@ export default defineConfig(({ command, mode }) => {
           if (!html || html.type !== 'asset') throw Error('Missing Verso entry point.')
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
           const publicFiles = ['icon.png', 'verso.svg', 'verso-inverse.svg']
-          for (const directory of ['fonts', 'studio']) {
-            for (const name of readdirSync(resolve('public', directory)))
-              if (/^[\w.-]+\.(?:ttf|jpg)$/.test(name)) publicFiles.push(directory + '/' + name)
-          }
+          for (const name of resources.keys()) if (!name.endsWith('.txt')) publicFiles.push(name)
           const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2|webp)$/.test(path))
           const dictionaries = Object.keys(bundle).filter(path => path.startsWith('spelling/')).sort()
           const assets = [
@@ -73,7 +74,7 @@ export default defineConfig(({ command, mode }) => {
             ...[...new Set([...files, ...publicFiles])].sort().map((path) => '/' + path),
           ]
           const version = createHash('sha256').update(shell).update(JSON.stringify(assets))
-          for (const path of publicFiles) version.update(readFileSync(resolve('public', path)))
+          for (const path of publicFiles) version.update(resources.get(path) ?? readFileSync(resolve('public', path)))
           for (const path of dictionaries) version.update(bundle[path].source)
           const worker = readFileSync(resolve('src/adapters/offline/worker.js'), 'utf8')
             .replace('__STUDIO_ASSETS__', JSON.stringify(assets))

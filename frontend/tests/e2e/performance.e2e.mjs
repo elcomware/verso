@@ -7,7 +7,7 @@ import { blankPage, createProject } from '../../src/features/projects/model.ts'
 import { measure, p95, phone, rounded, url, waitFrames, write } from '../helpers/bench-profile.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 
-const photo = 'data:image/jpeg;base64,' + await readFile('src/features/media/photographs/clay.jpg', 'base64')
+const photo = 'data:image/jpeg;base64,' + await readFile('../assets/builtin/images/photographs/clay.jpg', 'base64')
 const campaign = createProject()
 campaign.pages = Array.from({ length: 10 }, (_, i) => {
   const p = blankPage()

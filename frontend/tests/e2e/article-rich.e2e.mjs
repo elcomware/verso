@@ -30,7 +30,7 @@ const click = name => button(name).click()
 const field = name => dialog.getByLabel(name, { exact: true })
 const title = 'The shape of a clay pot'
 const alt = 'A potter holds a red clay vessel beside the studio window.'
-const photo = fileURLToPath(new URL('../../src/features/media/photographs/clay.jpg', import.meta.url))
+const photo = fileURLToPath(new URL('../../../assets/builtin/images/photographs/clay.jpg', import.meta.url))
 const bookURL = 'https://example.org/notebook'
 const equation = 'V = \\frac{πd^{2}h}{4}'
 const rows = [['Vessel', 'Diameter', 'Height'], ['Tea bowl', '10 cm', '6 cm'], ['Water jug', '14 cm', '19 cm']]

@@ -1,3 +1,4 @@
+import { bindOwnerScope, revokeOwnerScope } from './ownerScope.ts'
 import { profileKeys } from './profileKeys.ts'
 import { openLocalFonts } from '../features/typography/localFonts.ts'
 import type { Organisation } from '../features/accounts/workspaceAccess'
@@ -143,6 +144,7 @@ async function openWorkspace() {
     scope += '.organisation.' + local.localOrganisation.id
     activeZone = local.localOrganisation.zone
   }
+  await bindOwnerScope(localNamespace())
   await openLocalFonts(localNamespace())
   return first
 }
@@ -193,6 +195,7 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
     if (conflict?.workspaceChanged && !stale) {
       // Never replay a mutation into another profile. The editor's
       // beforeunload guard protects unsaved edits if a reload is cancelled.
+      revokeOwnerScope()
       stale = true
       location.reload()
     }

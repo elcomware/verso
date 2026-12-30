@@ -1,3 +1,4 @@
+import { ownerScope } from '../../adapters/ownerScope.ts'
 import { styleFor } from './versopack'
 import { CreativePacks } from './CreativePacks'
 import { creativeLibrary } from '../../adapters/creativeLibrary'
@@ -1222,7 +1223,7 @@ function Browser({
             )}
             {rights.enabled('packs') && modal === 'packs' && x && (
               <>
-              <CreativePacks workspace={workspace} useStarter={x.useStarter} privateWorkspace={(x.accountStatus.localOrganisation?.name??x.accountStatus.workspace?.organisation?.name)?.trim().toLowerCase()==='elcomware'?workspace:undefined} fr={fr} packs={portable} refresh={refreshPacks}
+              <CreativePacks workspace={workspace} useStarter={x.useStarter} privateWorkspace={ownerScope(workspace)} fr={fr} packs={portable} refresh={refreshPacks}
                 browse={key=>{reset('On device');search(key)}}
                 apply={(recipe,name)=>{
                   if(!currentRights.current.requireAccess('packs'))return

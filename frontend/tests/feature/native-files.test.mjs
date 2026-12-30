@@ -138,3 +138,14 @@ test('author a local collection without rewriting the writing source or granting
   assert.deepEqual(await pack.blobs.get(s.sha256).arrayBuffer(), await original.arrayBuffer())
   await assert.rejects(starterPack(new Blob(['damaged'])))
 })
+
+test('renaming a workspace or passing its key cannot grant private access', async () => {
+  const file = projectInput({...source,name:'Elcomware — Private'})
+  for (const intent of ['open','starter','copy'])
+    await assert.rejects(readProject(blob(file.buffer),intent))
+  const pack=await seal('pack',{packId:'elcomware.test',packKind:'starter-projects',name:'Private',
+    visibility:'private-elcomware-only',releaseStatus:'candidate-review-required',catalogs:[],
+    projects:[{starterId:'elcomware.test',path:'first.verso',projectType:manifest.projectType,locales:manifest.locales}]},
+    {'first.verso':file.buffer})
+  for (const key of ['Elcomware','owner-test',undefined]) await assert.rejects(restore(pack,key))
+})

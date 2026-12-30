@@ -6,7 +6,9 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 const files = globSync('../.local/assets/*.versopack')
 assert.equal(files.length, 7)
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const server = await createServer({ plugins:[{name:'isolated-owner-fixture', enforce:'pre', transform(_,id){
+  if(id.endsWith('/adapters/ownerScope.ts'))return "export const ownerScope=(key='owner-test')=>key==='owner-test'?key:undefined;export function bindOwnerScope(){};export function revokeOwnerScope(){}"
+}}], server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
 const browser = await chromium.launch({
   executablePath: process.env.STUDIO_BROWSER || undefined,
@@ -80,7 +82,8 @@ try {
       if ((await new Promise((resolve) => canvas.toBlob(resolve))).size < 1000) throw Error('empty poster')
     }
     copy.pages[0].edition = 'account-brand'
-    await window.persistQA?.('projects', copy)
+    // A generic loopback host must not persist owner-only projects.
+    copy.ownerRestricted=true
     return [project.pages[0].layers.length, canvas.width, canvas.height]
   })
   assert.deepEqual(poster, [13, 1080, 1350])
@@ -149,7 +152,7 @@ try {
             if (manifest.privateWorkspace) {
               for (const page of a.project.pages) page.edition = 'account-brand'
               if (await qa.makeBackup(a.project).then(()=>true,()=>false)) throw Error('private export')
-              await window.persistQA?.('projects', a.project)
+              if (!qa.privateDesign(a.project)) throw Error('private classification')
               continue
             }
             const { project } = await qa.openBackup(await qa.makeBackup(a.project), 'open')

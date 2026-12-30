@@ -193,3 +193,7 @@ func Run(services hosting.Services) error {
 	}
 	return nil
 }
+
+// OwnerWorkspace is empty in ordinary builds. No environment variable,
+// imported file or user-editable organisation label can grant this capability.
+func (b *Bridge) OwnerWorkspace() string { return ownerWorkspaceID }

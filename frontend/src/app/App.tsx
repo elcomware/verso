@@ -878,7 +878,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       if(result){
         const backup=await (await import('../features/projects/portable')).prepareRestore(result)
         const copy=backup.project
-        if(privateCopy)for(const page of copy.pages)page.edition='account-brand'
+        if(privateCopy){copy.ownerRestricted=true;for(const page of copy.pages)page.edition='account-brand'}
         const key=blockedLayerKey(copy.pages.flatMap(pg=>pg.layers??[]),rights)??copy.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
         if(key&&!rights.requireAccess(key))return
         if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))

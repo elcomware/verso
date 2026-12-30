@@ -77,6 +77,7 @@ function mediaName(name: string) {
 }
 
 export async function captureMedia(saved: Project) {
+  if(saved.ownerRestricted || saved.pages.some(p=>p.edition==='account-brand')) throw Error('Private project / Projet privé')
   if(saved.pages.some(p=>p.timing?.model))throw Error('Use a portable backup for glTF originals. / Utilisez une sauvegarde portable pour les originaux glTF.')
   const scope = localNamespace()
   // Older device drafts kept scene settings separately. Freeze those settings

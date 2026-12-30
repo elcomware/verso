@@ -1,3 +1,4 @@
+import { ownerScope } from './ownerScope.ts'
 import type { Bundle, Installed, LibraryPort } from '../ports/creative'
 import { hash } from '../ports/nativeFiles'
 
@@ -77,6 +78,10 @@ export function creativeLibrary(workspace: string): LibraryPort & {
   external(): Promise<boolean>
   relocate(dir?: FileSystemDirectoryHandle): Promise<void>
 } {
+  function allowed(m: Installed['manifest']) {
+    if (m.privateWorkspace) return m.privateWorkspace === workspace && ownerScope(workspace) === workspace
+    return !/^elcomware\./i.test(m.id) && !m.starters?.some(s=>/^elcomware\./i.test(s.starterId))
+  }
   const read = <T>(run: (tx: IDBTransaction) => Promise<T>) => transaction(workspace, 'readonly', run)
   // Filesystem writes cannot join an IndexedDB transaction. Publish only
   // verified, immutable content, then compare the workspace revision at commit.
@@ -88,14 +93,20 @@ export function creativeLibrary(workspace: string): LibraryPort & {
     })
   }
   return {
-    list: () => read((tx) => request<Installed[]>(tx.objectStore('packs').getAll())),
+    list: async () => (await read((tx) => request<Installed[]>(tx.objectStore('packs').getAll()))).filter(p=>allowed(p.manifest)),
     external: async () => !!(await read(location)).dir,
     async relocate(parent) {
       const snapshot = await read(location)
       const dir =
         parent && (await parent.getDirectoryHandle('Verso-' + crypto.randomUUID(), { create: true }))
       if (dir) {
-        const keys = await read((tx) => request(tx.objectStore('blobs').getAllKeys()))
+        // Never mirror unreferenced or private originals, even after revocation.
+        const keys = new Set<string>()
+        for (const pack of await this.list()) for (const item of [pack,pack.previous]) {
+          if(!item || item.manifest.privateWorkspace) continue
+          const m=item.manifest
+          for(const row of [...m.assets.flatMap(a=>[a,a.thumbnail,a.preview]),...(m.resources??[]),...(m.starters??[])]) if(row)keys.add(row.sha256)
+        }
         for (const key of keys) {
           const blob = await read((tx) => request(tx.objectStore('blobs').get(key)))
           await copy(dir, new Map([[String(key), blob]]))
@@ -108,17 +119,18 @@ export function creativeLibrary(workspace: string): LibraryPort & {
     async install(packs) {
       const snapshot = await read(location)
       for (const { manifest } of packs)
-        if (manifest.privateWorkspace && manifest.privateWorkspace !== workspace)
+        if (!allowed(manifest))
           throw Error('Private workspace only')
-      for (const pack of packs) if (snapshot.dir) await copy(snapshot.dir, pack.blobs)
+      for (const pack of packs) if (snapshot.dir && !pack.manifest.privateWorkspace) await copy(snapshot.dir, pack.blobs)
       await commit(snapshot, async (tx) => {
         const catalog = tx.objectStore('packs'),
           store = tx.objectStore('blobs')
         for (const { manifest, assets, blobs } of packs) {
+          if(!allowed(manifest)) throw Error('Private workspace only')
           const previous: Installed = await request(catalog.get(manifest.id))
           if (
             previous &&
-            (previous.manifest.version > manifest.version ||
+            (!allowed(previous.manifest) || previous.manifest.version > manifest.version ||
               (previous.manifest.version === manifest.version &&
                 JSON.stringify(previous.manifest) !== JSON.stringify(manifest)))
           )
@@ -148,11 +160,16 @@ export function creativeLibrary(workspace: string): LibraryPort & {
       await commit(await read(location), async (tx) => {
         const catalog = tx.objectStore('packs')
         const current = await request(catalog.get(id))
-        if (current?.manifest.version !== version) throw Error('Stale revision')
+        if (current?.manifest.version !== version || !allowed(current.manifest)) throw Error('Stale revision')
         catalog.delete(id) // Never collect originals on uninstall or upgrade.
       })
     },
     async open(pack) {
+      if(!allowed(pack.manifest)) throw Error('Private workspace only')
+      const current:Installed = await read(tx=>request(tx.objectStore('packs').get(pack.manifest.id)))
+      if(!current || !allowed(current.manifest) ||
+        ![current,current.previous].some(item=>item && JSON.stringify(item.manifest)===JSON.stringify(pack.manifest)))
+        throw Error('Unknown or changed pack')
       const { dir } = await read(location)
       const blobs = new Map<string, Blob>()
       for (const r of [
@@ -161,12 +178,13 @@ export function creativeLibrary(workspace: string): LibraryPort & {
         ...(pack.manifest.starters ?? []),
       ]) {
         if (!r || blobs.has(r.sha256)) continue
-        const blob = dir
+        const blob = dir && !pack.manifest.privateWorkspace
           ? await (await dir.getFileHandle(r.sha256)).getFile()
           : await read((tx) => request(tx.objectStore('blobs').get(r.sha256)))
         await verify(blob, r.sha256)
         blobs.set(r.sha256, new Blob([blob], { type: r.mime }))
       }
+      if(!allowed(pack.manifest)) throw Error('Private workspace only')
       return { ...pack, blobs }
     },
   }

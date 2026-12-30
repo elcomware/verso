@@ -1,7 +1,7 @@
-import { flatProof } from './proof'
+import { flatProof } from './proof.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { inspect } from './source'
+import { inspect } from './source.ts'
 import type { Model3D } from './model'
 
 export async function loadModel(data: ArrayBuffer) {

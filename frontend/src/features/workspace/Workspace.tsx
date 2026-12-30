@@ -1,3 +1,4 @@
+import { ownerScope } from '../../adapters/ownerScope.ts'
 import {InstalledStarters} from '../media/InstalledStarters'
 import {incomingFile} from '../../adapters/files'
 import {projectExtension,packExtension,unpack} from '../../ports/nativeFiles'
@@ -267,7 +268,7 @@ export function Workspace(x: WorkProps) {
   const [draft,setDraft]=useState<Article>()
   const [panelFile,panel]=useState<{view:'brand'|'media';file:File}>()
   useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
-  const privateWorkspace=org?.name?.trim().toLowerCase()==='elcomware'?workspace:undefined
+  const privateWorkspace=ownerScope(workspace)
   async function receive(input:File,action:Intent,privateCopy=false){
     try{
       const name=input.name.toLowerCase()

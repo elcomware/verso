@@ -1,6 +1,6 @@
 import { stack } from '../layers/layers'
 import { hash as digest, projectExtension, seal, type Budget } from '../../ports/nativeFiles.ts'
-import { readProject, transferRights, type Intent } from './verso'
+import { privateDesign, readProject, transferRights, type Intent } from './verso'
 import { projectCategory } from './category'
 import { validFace } from '../typography/faces.ts'
 import { strToU8 } from 'fflate'
@@ -67,7 +67,7 @@ function fontList(doc: Project) {
   return [...fonts].sort()
 }
 function studioOnly(doc: Project) {
-  if (doc.pages.some((page) => page.edition === 'account-brand'))
+  if (privateDesign(doc))
     throw Error(
       'Keep private pack projects in the authorised workspace. Private resources cannot be transferred in a backup.',
     )
@@ -188,7 +188,7 @@ export async function prepareRestore(
       ))
   )
     throw invalid()
-  studioOnly(project)
+  if(project.ownerRestricted || project.pages.some(p=>p.edition==='account-brand'))studioOnly(project)
   const clips = assetIDs(project)
   const audioCount = (info.mix ? 1 : 0) + (info.voice ? 1 : 0) + Object.keys(info.tracks ?? {}).length
   if (

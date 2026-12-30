@@ -90,3 +90,25 @@ test('stage panels are optional and only reserve the requested side', () => {
     assert.equal(validTiming({ ...defaults, stage: { setting: 'studio', frame } }, 4), frame !== 'center')
   }
 })
+
+test('triangle index values, stream semantics, transforms and animation references are validated', () => {
+  function triangle(change=()=>{}) {
+    const bytes=Buffer.alloc(42)
+    bytes.writeFloatLE(1,12);bytes.writeFloatLE(1,28);bytes.writeUInt16LE(1,38);bytes.writeUInt16LE(2,40)
+    const d={asset:{version:'2.0'},scenes:[{nodes:[0]}],nodes:[{mesh:0}],
+      meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],
+      bufferViews:[{buffer:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:6}],
+      accessors:[{bufferView:0,type:'VEC3',componentType:5126,count:3},{bufferView:1,type:'SCALAR',componentType:5123,count:3}]}
+    change(d,bytes)
+    d.buffers=[{byteLength:42,uri:'data:application/octet-stream;base64,'+bytes.toString('base64')}]
+    return inspect(new TextEncoder().encode(JSON.stringify(d)).buffer)
+  }
+  assert.equal(triangle().triangles,1)
+  for (const change of [
+    (_,b)=>b.writeUInt16LE(999,40),
+    d=>d.animations=[{name:'Broken',samplers:[],channels:[{sampler:99,target:{node:999,path:'rotation'}}]}],
+    (_,b)=>b.writeFloatLE(NaN,0),d=>d.nodes[0].skin=4,d=>d.nodes[0].scale=[1,2],
+    d=>d.accessors[1].componentType=5122,d=>d.bufferViews[1].byteOffset=35,
+    d=>d.meshes[0].primitives[0].attributes.NORMAL=1,
+  ]) assert.throws(()=>triangle(change))
+})

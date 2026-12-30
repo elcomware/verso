@@ -59,10 +59,11 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
-	ContentType    string         `json:"contentType,omitempty"`
-	ReviewComments ReviewComments `json:"reviewComments,omitempty"`
-	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
-	Characters     Characters     `json:"characters,omitzero"`
+	OwnerRestricted bool           `json:"ownerRestricted,omitempty"`
+	ContentType     string         `json:"contentType,omitempty"`
+	ReviewComments  ReviewComments `json:"reviewComments,omitempty"`
+	ApprovedCopy    ApprovedCopy   `json:"approvedCopy,omitempty"`
+	Characters      Characters     `json:"characters,omitzero"`
 
 	Schema          int                 `json:"schema"`
 	ID              string              `json:"id"`
@@ -92,7 +93,10 @@ type Summary struct {
 func ValidID(id string) bool { return validID.MatchString(id) }
 
 // IsVideo checks explicit project metadata, independent of display labels.
-func (p Project) IsVideo() bool { return p.VideoProject || p.ContentType == "video" }
+var ownerTitle = regexp.MustCompile(`(?i)^elcomware\s+[—–-]\s+`)
+
+func (p Project) PrivateOwner() bool { return p.OwnerRestricted || ownerTitle.MatchString(p.Name) }
+func (p Project) IsVideo() bool      { return p.VideoProject || p.ContentType == "video" }
 
 func (p Project) Validate() error {
 	if len(p.Pages) == 0 {

@@ -1,3 +1,4 @@
+import { ownerScope } from '../../adapters/ownerScope.ts'
 import { validComponent } from './component.ts'
 import { inspect } from '../video/models/source.ts'
 import { strFromU8 } from 'fflate'
@@ -318,6 +319,11 @@ async function decodeCatalog(
     } else if (meta.type === 'model') {
       const data = await content(meta)
       const info = inspect(data.buffer)
+      if (typeof document !== 'undefined') {
+        const {loadModel}=await import('../video/models/render')
+        const model=await loadModel(data.buffer)
+        model.dispose()
+      }
       check(meta.mime === (info.binary ? 'model/gltf-binary' : 'model/gltf+json'))
       assets.push({
         meta,
@@ -399,7 +405,7 @@ export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<t
       identifier.test(m.packId) &&
       label(m.name) &&
       (candidate
-        ? m.visibility === 'public-candidate' || (restricted && !!privateWorkspace)
+        ? m.visibility === 'public-candidate' || (restricted && !!privateWorkspace && ownerScope(privateWorkspace) === privateWorkspace)
         : m.releaseStatus === 'local' && m.visibility === 'local') &&
       (restricted || !/^elcomware\./i.test(m.packId)) &&
       ['assets', 'components', 'templates', 'mixed', 'starter-projects'].includes(m.packKind) &&

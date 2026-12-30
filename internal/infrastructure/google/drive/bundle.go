@@ -70,6 +70,9 @@ func validateProject(b []byte) (*project.Project, error) {
 	if !decode(b, &p) {
 		return nil, ErrInvalid
 	}
+	if p.PrivateOwner() {
+		return nil, ErrDenied
+	}
 	for _, page := range p.Pages {
 		if page.Edition == "account-brand" {
 			return nil, ErrDenied

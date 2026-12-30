@@ -37,7 +37,10 @@ export function inspect(data: ArrayBuffer) {
     )
     bytes = bytes.subarray(20, end)
     if (end < data.byteLength) {
-      check(v.getUint32(end + 4, true) === 0x004e4942 && end + 8 + v.getUint32(end, true) === data.byteLength)
+      check(
+        v.getUint32(end + 4, true) === 0x004e4942 &&
+          end + 8 + v.getUint32(end, true) === data.byteLength,
+      )
       bin = new Uint8Array(data, end + 8)
     }
   }
@@ -67,12 +70,15 @@ export function inspect(data: ArrayBuffer) {
     check(
       b.buffer === 0 &&
         uint(start, raw.length) &&
-        uint(b.byteLength, raw.length - start) &&
+        uint(b.byteLength, buffer.byteLength - start) &&
+        b.byteLength > 0 &&
+        (b.byteStride === undefined || (b.byteStride >= 4 && b.byteStride % 4 === 0)) &&
         uint(b.byteStride ?? 0, 252),
     )
     check((allocated += b.byteLength) <= 64 * 1024 * 1024)
     return raw.subarray(start, start + b.byteLength)
   })
+  const stats: { max: number; ordered: boolean }[] = []
   let count = 0
   for (const a of doc.accessors) {
     const dimensions = new Map([
@@ -104,6 +110,161 @@ export function inspect(data: ArrayBuffer) {
         (a.byteOffset ?? 0) + (a.count - 1) * stride + width * components <= views[a.bufferView].length,
     )
     check(!a.sparse && views[a.bufferView] && uint(a.count, 1000000) && (count += a.count) <= 3000000)
+    const view = doc.bufferViews[a.bufferView],
+      offset = a.byteOffset ?? 0
+    check(
+      offset % width === 0 && ((view.byteOffset ?? 0) + offset) % width === 0 && stride % width === 0,
+    )
+    check(!a.normalized || [5120, 5121, 5122, 5123].includes(a.componentType))
+    const data = views[a.bufferView],
+      dv = new DataView(data.buffer, data.byteOffset, data.length)
+    let max = -Infinity,
+      ordered = true
+    for (let i = 0; i < a.count; i++)
+      for (let k = 0; k < components; k++) {
+        const at = offset + i * stride + k * width
+        const value =
+          a.componentType === 5126
+            ? dv.getFloat32(at, true)
+            : width === 1
+              ? dv.getUint8(at)
+              : width === 2
+                ? dv.getUint16(at, true)
+                : dv.getUint32(at, true)
+        check(Number.isFinite(value))
+        if (value < 0 || value <= max) ordered = false
+        max = Math.max(max, value)
+      }
+    stats.push({ max, ordered })
+  }
+  const ref = (items: any[], index: number) => {
+    check(Array.isArray(items) && uint(index, items.length - 1))
+    return items[index]
+  }
+  const access = (index: number, type: string, types = [5126]) => {
+    const a = ref(doc.accessors, index)
+    check(a.type === type && types.includes(a.componentType))
+    return a
+  }
+  const finite = (values: number[], length: number) =>
+    check(Array.isArray(values) && values.length === length && values.every(Number.isFinite))
+  for (const skin of doc.skins ?? []) {
+    check(
+      Array.isArray(skin.joints) &&
+        skin.joints.length > 0 &&
+        skin.joints.length <= 1024 &&
+        new Set(skin.joints).size === skin.joints.length,
+    )
+    for (const joint of skin.joints) ref(doc.nodes, joint)
+    if (skin.skeleton !== undefined) ref(doc.nodes, skin.skeleton)
+    if (skin.inverseBindMatrices !== undefined)
+      check(access(skin.inverseBindMatrices, 'MAT4').count >= skin.joints.length)
+  }
+  for (const mesh of doc.meshes) {
+    check(Array.isArray(mesh.primitives) && mesh.primitives.length > 0 && mesh.primitives.length <= 256)
+    const morphs = mesh.primitives[0].targets?.length ?? 0
+    if (mesh.weights !== undefined) finite(mesh.weights, morphs)
+    for (const p of mesh.primitives) {
+      const pos = access(p.attributes.POSITION, 'VEC3')
+      check((p.mode ?? 4) === 4 && (p.targets?.length ?? 0) === morphs && morphs <= 32)
+      if (p.material !== undefined) ref(doc.materials, p.material)
+      if (p.indices !== undefined) {
+        const a = access(p.indices, 'SCALAR', [5121, 5123, 5125])
+        check(
+          !a.normalized &&
+            !doc.bufferViews[a.bufferView].byteStride &&
+            a.count % 3 === 0 &&
+            stats[p.indices].max < pos.count,
+        )
+      } else check(pos.count % 3 === 0)
+      for (const [key, i] of Object.entries(p.attributes) as [string, number][]) {
+        const a = ref(doc.accessors, i)
+        check(a.count === pos.count)
+        if (key === 'NORMAL') access(i, 'VEC3')
+        if (key === 'TANGENT') access(i, 'VEC4')
+        if (key.startsWith('JOINTS_')) check(!access(i, 'VEC4', [5121, 5123]).normalized)
+        if (/^(WEIGHTS|COLOR|TEXCOORD)_/.test(key)) {
+          access(
+            i,
+            key.startsWith('TEXCOORD')
+              ? 'VEC2'
+              : key.startsWith('COLOR') && a.type === 'VEC3'
+                ? 'VEC3'
+                : 'VEC4',
+            [5121, 5123, 5126],
+          )
+          check(a.componentType === 5126 || a.normalized)
+        }
+      }
+      for (const target of p.targets ?? []) {
+        check(Object.keys(target).length > 0)
+        for (const [key, i] of Object.entries(target) as [string, number][])
+          check(
+            ['POSITION', 'NORMAL', 'TANGENT'].includes(key) &&
+              p.attributes[key] !== undefined &&
+              access(i, 'VEC3').count === pos.count,
+          )
+      }
+    }
+  }
+  for (const node of doc.nodes) {
+    if (node.matrix !== undefined) check(!node.translation && !node.scale && !node.rotation)
+    for (const [key, size] of Object.entries({ translation: 3, scale: 3, rotation: 4, matrix: 16 }))
+      if (node[key] !== undefined) finite(node[key], size)
+    if (node.rotation) check(Math.abs(Math.hypot(...node.rotation) - 1) < 0.002)
+    if (node.mesh !== undefined) ref(doc.meshes, node.mesh)
+    if (node.weights !== undefined)
+      finite(node.weights, ref(doc.meshes, node.mesh).primitives[0].targets?.length ?? 0)
+    if (node.skin !== undefined) {
+      const skin = ref(doc.skins, node.skin)
+      for (const p of ref(doc.meshes, node.mesh).primitives) {
+        check(p.attributes.WEIGHTS_0 !== undefined && p.attributes.JOINTS_0 !== undefined)
+        for (const key of Object.keys(p.attributes).filter((k) => k.startsWith('JOINTS_')))
+          check(stats[p.attributes[key]].max < skin.joints.length)
+      }
+    }
+  }
+  check((doc.animations?.length ?? 0) <= 64)
+  for (const clip of doc.animations ?? []) {
+    check(
+      Array.isArray(clip.samplers) &&
+        clip.samplers.length > 0 &&
+        clip.samplers.length <= 4096 &&
+        Array.isArray(clip.channels) &&
+        clip.channels.length > 0 &&
+        clip.channels.length <= 4096,
+    )
+    for (const s of clip.samplers) {
+      access(s.input, 'SCALAR')
+      check(
+        stats[s.input].ordered &&
+          ['STEP', 'LINEAR', 'CUBICSPLINE'].includes(s.interpolation ?? 'LINEAR'),
+      )
+      ref(doc.accessors, s.output)
+    }
+    const targets = new Set()
+    for (const c of clip.channels) {
+      const s = ref(clip.samplers, c.sampler),
+        node = ref(doc.nodes, c.target.node),
+        path = c.target.path
+      const key = c.target.node + ':' + path
+      check(
+        !node.matrix &&
+          !targets.has(key) &&
+          ['translation', 'scale', 'rotation', 'weights'].includes(path),
+      )
+      targets.add(key)
+      const width = path === 'weights' ? ref(doc.meshes, node.mesh).primitives[0].targets?.length : 1
+      const output = access(
+        s.output,
+        path === 'rotation' ? 'VEC4' : path === 'weights' ? 'SCALAR' : 'VEC3',
+      )
+      check(
+        width &&
+          output.count ===
+            doc.accessors[s.input].count * width * (s.interpolation === 'CUBICSPLINE' ? 3 : 1),
+      )
+    }
   }
   let triangles = 0
   for (const node of doc.nodes) {
@@ -113,7 +274,9 @@ export function inspect(data: ArrayBuffer) {
     for (const primitive of mesh.primitives) {
       const positions = doc.accessors[primitive.attributes.POSITION]
       const stream = primitive.indices === undefined ? positions : doc.accessors[primitive.indices]
-      check(positions?.type === 'VEC3' && stream && (primitive.mode ?? 4) === 4 && stream.count % 3 === 0)
+      check(
+        positions?.type === 'VEC3' && stream && (primitive.mode ?? 4) === 4 && stream.count % 3 === 0,
+      )
       check((triangles += stream.count / 3) <= 500000 && (primitive.targets?.length ?? 0) <= 32)
     }
   }
@@ -134,8 +297,12 @@ export function inspect(data: ArrayBuffer) {
     seen.add(n)
     for (const child of doc.nodes[n].children ?? []) visit(child, depth + 1)
   }
-  check(doc.scenes?.length === 1)
+  check(doc.scenes?.length === 1 && (doc.scene ?? 0) === 0)
   for (const n of doc.scenes[0].nodes) visit(n, 0)
+  // Validate disconnected nodes too, without treating a child as a second root.
+  const children = new Set<number>(doc.nodes.flatMap((n: any) => n.children ?? []))
+  for (let i = 0; i < doc.nodes.length; i++) if (!seen.has(i) && !children.has(i)) visit(i, 0)
+  check(seen.size === doc.nodes.length)
   const supported = [
     'KHR_materials_unlit',
     'KHR_materials_specular',

@@ -1,3 +1,4 @@
+import { ownerScope } from '../../adapters/ownerScope.ts'
 import { unpack, seal, parseJSON, type Budget } from '../../ports/nativeFiles.ts'
 import { articleFile, readArticleFile, type Article } from '../articles/articlePlan.ts'
 import { id, importProject, type Project } from './model.ts'
@@ -25,7 +26,7 @@ export function transferRights(kind: 'writing' | 'visual') {
 }
 export function privateDesign(project: Project) {
   // Earlier standalone studio deliveries have a reserved brand title but no edition.
-  return /^elcomware\s+[—–-]\s+/i.test(project.name) ||
+  return project.ownerRestricted === true || /^elcomware\s+[—–-]\s+/i.test(project.name) ||
     project.pages.some(page => page.edition === 'account-brand')
 }
 export function writingFile(a: Article) {
@@ -132,6 +133,7 @@ export async function readProject(file: Blob, intent: Intent, budget?: Budget) {
   const original: Project = JSON.parse(source)
   check(original.narrationScript === undefined && original.creativeMode === undefined)
   const project = importProject(source)
+  if (privateDesign(project) && !ownerScope()) throw Error('Private workspace required / Espace privé requis')
   check(
     original.schema === 2 &&
       original.id === m.projectId &&

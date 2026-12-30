@@ -16,12 +16,16 @@ export function Dialog({
   children,
   width,
   closeLabel = 'Close',
+  headerActions,
+  onEscape,
 }: {
   title: string
   close: () => void
   children: ReactNode
   width?: number
   closeLabel?: string
+  headerActions?: ReactNode
+  onEscape?: () => void
 }) {
   const ref = useModalFocus()
   return (
@@ -40,11 +44,15 @@ export function Dialog({
         }}
         onCancel={(event) => {
           event.stopPropagation()
-          close()
+          if (onEscape) {
+            event.preventDefault()
+            onEscape()
+          } else close()
         }}
       >
         <div className="sdhead">
           <h2>{title}</h2>
+          {headerActions}
           <button className="iconbtn" aria-label={closeLabel} onClick={close}>
             <X size={20} />
           </button>

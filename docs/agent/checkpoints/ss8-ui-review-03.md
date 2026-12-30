@@ -70,3 +70,16 @@ chrome, photo dialog and brush controls still differ from reference panels.
 Optional all-modules-disabled archive build stops at the existing PlanLocks
 feature-boundary error (also imported and excluded at 06f3cbd). Reduced suite
 not passed; audit common policy dependencies before enabling reduced builds.
+
+### Draw and format chooser follow-up
+04.19: opening Draw preserves selection. Four brush presets, palette/custom
+colour, size, opacity, smoothing and optional average stylus pressure feed
+the existing editable line, not a baked image. Pressure adjusts one width
+per stroke, not variable-width outlines. Stroke inspector opens on selection.
+03.24/10.07: shared appearance preference and themed illustrated chooser;
+Escape from Video returns to formats even with focus on the header controls.
+Quick passed (608 frontend tests and Go domain). Production build, chooser
+and contextual scenarios passed in both themes; inspect tests/contextual/
+draw, draw-selected and draw-phone captures in local evidence. Actual stylus
+hardware untested. The phone sheet covers the bottom of the stage; add a
+compact mode. Unrelated stage tabs, Mockup, and full visual parity remain open.

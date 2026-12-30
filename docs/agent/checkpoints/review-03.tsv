@@ -83,7 +83,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.16	edbrand	blocked	canvas	-	real transition and both themes not yet verified
 04.17	edtext	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
 04.18	background	implemented	canvas	contextual	tests/contextual/background-{theme}.png; partial journey, reference parity pending
-04.19	draw	implemented	canvas	contextual	tests/contextual/draw-{theme}.png; partial journey, reference parity pending; captured after release, brush panel pending
+04.19	draw	implemented	canvas	contextual	tests/contextual/draw-{theme}.png; partial journey, reference parity pending; brush, settings, selected width, Escape, phone and history tested; shell parity pending
 04.20	grid	blocked	canvas	-	real transition and both themes not yet verified
 04.21	layermenu	blocked	canvas	-	real transition and both themes not yet verified
 04.22	resize	blocked	canvas	-	real transition and both themes not yet verified

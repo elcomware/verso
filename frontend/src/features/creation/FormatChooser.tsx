@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
+import { useDisplayMode } from '../workspace/DisplayMode'
 import { Dialog } from '../../ui/UI'
 import { entries } from '../creative/starterSources'
 import { routeKey } from '../plans/catalogue'
@@ -30,30 +31,40 @@ type Props = {
 }
 export function FormatChooser({ modes, close, choose }: Props) {
   const { fr, requireAccess } = usePolicy()
+  const appearance = useDisplayMode(fr)
   const [video, step] = useState(false)
   const t = (en: string, french: string) => (fr ? french : en)
   const cards = video ? motion : choices.filter(([route]) => modes.some(([id]) => id === route))
   return (
     <Dialog
-      width={960}
+      width={936}
+      headerActions={
+        <div className="format-theme" role="group" aria-label={appearance.title}>
+          {appearance.options.map(([mode, Icon, label]) => (
+            <button
+              key={mode}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={appearance.selected === mode}
+              onClick={() => appearance.choose(mode)}
+            >
+              <Icon size={16} />
+            </button>
+          ))}
+        </div>
+      }
       close={close}
+      onEscape={video ? () => step(false) : undefined}
       title={video ? t('Video', 'Vidéo') : t('New content', 'Nouveau contenu')}
       closeLabel={t('Close', 'Fermer')}
     >
-      <section
-        className="format-chooser"
-        onKeyDown={(event) => {
-          if (video && event.key === 'Escape') {
-            event.stopPropagation()
-            event.preventDefault()
-            step(false)
-          }
-        }}
-      >
+      <section className="format-chooser">
+        {appearance.warning && <p role="status">{appearance.warning}</p>}
         <p>
           {video
             ? t('Choose how you want to work with motion.', 'Choisissez votre mode de création vidéo.')
-            : t('Choose a format to get started.', 'Choisissez un format pour commencer.')}
+            : t('Choose a format to open its editor.', 'Choisissez un format pour ouvrir son éditeur.')}
         </p>
         <div className="format-cards">
           {cards.map(([key, en, french, proof]) => {
@@ -75,7 +86,19 @@ export function FormatChooser({ modes, close, choose }: Props) {
                   choose(route, format)
                 }}
               >
-                <img src={art?.proof(fr ? 'fr' : 'en')} alt="" />
+                <span className="format-preview" aria-hidden="true">
+                  {key === 'diagrams' ? (
+                    <svg viewBox="0 0 156 110" fill="white" stroke="#344b59" strokeWidth="2">
+                      <path d="M40 31h69v48H49V50" fill="none" />
+                      <rect x="12" y="18" width="35" height="25" rx="4" />
+                      <path d="M69 14l17 17-17 17-17-17z" />
+                      <rect x="98" y="18" width="45" height="25" rx="4" />
+                      <rect x="27" y="66" width="43" height="26" rx="4" />
+                    </svg>
+                  ) : (
+                    <img src={art?.proof(fr ? 'fr' : 'en')} alt="" />
+                  )}
+                </span>
                 <strong>
                   {t(en, french)}
                   {key === 'videos' && <ChevronRight size={16} />}

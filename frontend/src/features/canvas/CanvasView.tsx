@@ -18,6 +18,7 @@ import { Grid3x3, Ruler, Clapperboard, Palette } from 'lucide-react'
 import { BoardRulers } from '../editor/Workflow'
 import { Workflow, Ribbon, Group as RibbonGroup } from '../editor/Workflow'
 import {PlacementContext,type Placement} from '../editor/placement'
+import {initialPen,type Pen} from './brush'
 import {Freehand,Brushes} from './Freehand'
 import {ToolGallery,galleries,type Gallery} from '../editor/ToolGallery'
 import { useModalFocus } from '../../ui/useModalFocus'
@@ -520,6 +521,7 @@ function ElementBrowser({a}: {a:Engine}) {
 }
 
 function Section({
+  initiallyOpen = false,
   title,
   caption,
   toggleLabel,
@@ -529,10 +531,11 @@ function Section({
   title: string
   caption?: string
   toggleLabel?: string
+  initiallyOpen?: boolean
   summary?: string
   children: ReactNode
 }) {
-  const [manual, toggle] = useState(false)
+  const [manual, toggle] = useState(initiallyOpen)
   const {fr,locked,visible,expand,count,restore,jump,query}=useSection(title)
   const el=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
@@ -982,7 +985,7 @@ export function Inspector({
         {l.kind==='text'&&<Section title="Spacing" caption={t('Padding','Marges internes')}>
           <SpacingFields a={a} width={width}/>
         </Section>}
-        {supports(l,'stroke')&&<Section title="Shape" caption={l.pen?t('Stroke','Tracé'):l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
+        {supports(l,'stroke')&&<Section title="Shape" initiallyOpen={!!l.pen} caption={l.pen?t('Stroke','Tracé'):l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
           <ShapeControls {...shapeProps}/>
         </Section>}
         {l.kind === 'image' ? <>
@@ -1120,7 +1123,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const pendingDrop=useRef<Placement|undefined>(undefined)
   useLayoutEffect(()=>{pendingDrop.current=undefined},[p.id,pg.id,rights.plan,x.workspaceKey])
   const [drawing,draw]=useState(false)
-  const [pen,setPen]=useState({ink:'#14624f',size:9,opacity:1})
+  const [pen,setPen]=useState<Pen>(initialPen)
   useEffect(()=>draw(false),[p.id,i,docked,x.sheetOpen])
   useEffect(()=>{if(!rights.can('projects.write')||!rights.enabled('shape.line'))draw(false)},[rights])
   const [gallery,showGallery]=useState<Gallery>()
@@ -1266,7 +1269,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     showGallery(undefined)
     draw(false)
     if (x.browser) x.closeBrowser?.()
-    setPanel(panel === which && !gallery && !x.browser ? '' : which)
+    setPanel(panel === which && !drawing && !gallery && !x.browser ? '' : which)
     if (innerWidth <= 1100) setInspect(false)
   }
   const [jump,jumpTo]=useState<PropertyJump>()
@@ -1319,7 +1322,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       if(!drawing&&(!rights.can('projects.write')||!rights.requireAccess('shape.line')))return
       if(x.browser)x.closeBrowser?.()
       showGallery(undefined)
-      a.reset()
       setPanel(docked?'':'Layers')
       if(docked)setInspect(false)
       draw(!drawing)

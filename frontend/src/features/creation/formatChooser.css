@@ -37,15 +37,87 @@
   gap: 7px;
   font-weight: 600;
 }
-.format-chooser img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1.46;
-  object-fit: cover;
-  object-position: center 64%;
-  border-radius: 12px;
+.format-theme {
+  display: flex;
+  margin-inline-start: auto;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--f-fill);
 }
-.format-chooser button:hover img {
+.format-theme button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  background: none;
+  color: var(--f-muted);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.format-theme button[aria-pressed='true'],
+.format-theme button:hover {
+  background: var(--f-bg);
+  color: var(--f-green);
+}
+.ss dialog.verso-dialog:has(.format-chooser) > .sdhead {
+  border: 0;
+  gap: 8px;
+  margin-bottom: 0;
+  padding-bottom: 5px;
+}
+.format-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.56;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f1e8db;
+}
+.format-preview :is(img, svg) {
+  position: absolute;
+  height: 86%;
+  max-width: 88%;
+  object-fit: contain;
+  border-radius: 3px;
+  box-shadow: 0 3px 9px #1113;
+}
+.ss .format-chooser .format-cards .format-preview svg {
+  width: 78%;
+  height: 78%;
+  background: white;
+}
+[data-format='quick'] .format-preview {
+  background: #e3e9eb;
+}
+[data-format='quick'] .format-preview img {
+  transform: rotate(-6deg);
+  box-shadow:
+    25px 3px 0 #f8f6f0,
+    -25px -3px 0 #d2b99c,
+    0 4px 9px #1114;
+}
+[data-format='info'] .format-preview {
+  background: #dae7dc;
+}
+[data-format='diagrams'] .format-preview {
+  background: #e8e6ed;
+}
+[data-format='articles'] .format-preview {
+  background: #f5eee2;
+}
+[data-format='books'] .format-preview {
+  background: #efede4;
+}
+:is([data-format='videos'], [data-format='video']) .format-preview img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.format-chooser button:hover .format-preview {
   outline: 2px solid var(--f-green);
   outline-offset: 2px;
 }
@@ -77,4 +149,7 @@
   .format-chooser {
     font-size: 14px;
   }
+}
+.ss dialog.verso-dialog:has(.format-chooser)::backdrop {
+  backdrop-filter: blur(3px);
 }

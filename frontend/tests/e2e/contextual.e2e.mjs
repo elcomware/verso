@@ -1,5 +1,6 @@
 // Real project, editor and persistence. No gallery reference markup or live providers.
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createProject } from '../../src/features/projects/model.ts'
@@ -129,9 +130,61 @@ try {
       .first()
       .waitFor()
     assert.deepEqual((await read()).pages, drawn.pages)
+    // A replacement must be an edit, not a second insertion. Cancelled crop
+    // must not consume the undo step belonging to the replacement.
+    await byTitle('Media').click()
+    const photoFile = (name) =>
+      fileURLToPath(
+        new URL('../../../assets/builtin/images/photographs/' + name + '.jpg', import.meta.url),
+      )
+    await page.locator('.object-panel input[type=file]').setInputFiles(photoFile('chair'))
+    await page.locator('.hit.picked[aria-label="Image"]').waitFor()
+    await saveLocal(page)
+    const original = await read()
+    const target = original.pages[0].layers.at(-1)
+    assert.equal(target.kind, 'image')
+    await byTitle('Image source').click()
+    await byTitle('Replace image').click()
+    await page.getByLabel('Upload images').setInputFiles(photoFile('facade'))
+    await button('Preview facade').click()
+    await shot('edmedia')
+    await button('Choose image').click()
+    await page.locator('.photo-source img').waitFor()
+    await saveLocal(page)
+    const replaced = await read()
+    const updated = replaced.pages[0].layers.at(-1)
+    assert.notEqual(updated.photo, target.photo)
+    const expected = structuredClone(original.pages)
+    expected[0].layers.at(-1).photo = updated.photo
+    assert.deepEqual(replaced.pages, expected)
+    await byTitle('Photo shape and fit').click()
+    await byTitle('Live crop').click()
+    const edge = await byTitle('Crop left').boundingBox()
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(edge.x + 45, edge.y + edge.height / 2, { steps: 10 })
+    await page.mouse.up()
+    await shot('cropping')
+    await byTitle('Cancel crop').click()
+    await saveLocal(page)
+    assert.deepEqual((await read()).pages, replaced.pages)
+    await byTitle('Undo').click()
+    await saveLocal(page)
+    assert.deepEqual((await read()).pages, original.pages)
+    await byTitle('Redo').click()
+    await saveLocal(page)
+    await page.reload()
+    await page
+      .locator('[data-layer="' + target.id + '"]')
+      .first()
+      .waitFor()
+    assert.deepEqual((await read()).pages, replaced.pages)
     assert.deepEqual(errors, [])
     await page.close()
-    console.log(theme, 'page-only background, undo/redo, elements, docks, save/reopen passed')
+    console.log(
+      theme,
+      'page-only background, undo/redo, elements, docks, drawing, image replacement, crop cancel, save/reopen passed',
+    )
   }
 } finally {
   await browser.close()

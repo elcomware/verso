@@ -57,3 +57,16 @@ dock parity, remaining formats, account failure fixtures and screenshot
 comparisons. Mockup needs a real safe project/export implementation; no
 pretend route. Non-frame checks (dock, history, brush and multiple selection)
 are separate from the 228 IDs. No live accounts, posting or integration.
+
+### Native editor review — 6ba56ede5a98
+Clean archive built, isolated native Login/Home inspected (native-editor-login.png,
+native-editor-home.png) and owner launcher bin/verso-ui03-editor-preview started.
+Contextual now proves chair → facade changes only the target image source,
+cancelled crop preserves the complete pages and previous undo step, redo/reopen
+retain the replacement in both themes. Timeline edit/undo, accounts with local
+fixtures and vocabulary passed. Compare chooser against create.html, not the
+superseded quicknew frame: thumbnail crops and toolbar still differ. Canvas
+chrome, photo dialog and brush controls still differ from reference panels.
+Optional all-modules-disabled archive build stops at the existing PlanLocks
+feature-boundary error (also imported and excluded at 06f3cbd). Reduced suite
+not passed; audit common policy dependencies before enabling reduced builds.

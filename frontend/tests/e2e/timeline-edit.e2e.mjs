@@ -59,7 +59,7 @@ try{
   await el('.wel-guest').click()
   await el('.sh-home').waitFor()
   assert.equal(await el('.ss-side .sprofile').count(),0)
-  assert.equal(await button('Settings',el('.ss-side')).count(),0)
+  await button('Settings',el('.ss-side')).waitFor()
   await shot('home')
   await click('Account menu')
   await button('Account settings').waitFor()

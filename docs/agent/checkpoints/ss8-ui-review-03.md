@@ -32,3 +32,28 @@ bytes. See local evidence tests/final, comparison and startup03.txt. Native
 WebKit exposed a full-height Login control strip, corrected in this follow-up.
 Keep the existing owner launcher and issue-13 profile separate. No integration
 gate, live Google account, real posting or full studio parity claimed.
+
+### Interaction contract — staged editor checkpoint
+Base 7318883. Local branch only. Keep ui03 as the Login/Home preview;
+build the independent editor profile with
+`bash packaging/build/review-linux.sh ui03-editor`. Run
+`python3 scripts/review03-coverage.py` against the supplied ignored contract
+and references. [State ledger](review-03.tsv): existing = related engine,
+implemented = partial path, blocked = no complete scenario yet (not necessarily
+absent), verified = every required transition and visual check, both themes.
+No full-state signoff yet. Local captures in .local/design/evidence/tests.
+
+Quick (606 frontend, Go domain), production frontend/server build, window,
+public, access, video-first-use, format-chooser, folio, contextual, photo,
+canvas, stage-dock, panel-dock, unified, local-spaces and trash passed during
+this increment. Two-theme journeys exercise chooser → posters or four Video
+filters; two pages → background → Elements drop → panel/toolbar moves → reload
+→ cancel/draw → undo/redo → reopen. Each drawing is one editable line with
+bounded pen points. Layout preferences are workspace-local, outside history.
+
+Next: prove same-ID photo replacement and cancelled crop in both themes;
+finish brush presets and inspector transitions, shared commands, responsive
+dock parity, remaining formats, account failure fixtures and screenshot
+comparisons. Mockup needs a real safe project/export implementation; no
+pretend route. Non-frame checks (dock, history, brush and multiple selection)
+are separate from the 228 IDs. No live accounts, posting or integration.

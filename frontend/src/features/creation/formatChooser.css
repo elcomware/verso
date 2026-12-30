@@ -1,0 +1,80 @@
+.format-chooser {
+  font: 450 15px/1.4 var(--f-font);
+  color: var(--f-ink);
+}
+.format-chooser p {
+  margin: 0 0 20px;
+  color: var(--f-muted);
+}
+.format-chooser .format-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 18px;
+}
+.format-chooser .format-cards button,
+.format-chooser footer button {
+  display: flex;
+  background: none;
+  color: inherit;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.format-chooser .format-cards button {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: start;
+}
+.format-chooser strong,
+.format-chooser footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  font-weight: 600;
+}
+.format-chooser img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.46;
+  object-fit: cover;
+  object-position: center 64%;
+  border-radius: 12px;
+}
+.format-chooser button:hover img {
+  outline: 2px solid var(--f-green);
+  outline-offset: 2px;
+}
+.format-chooser .format-missing {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  background: var(--f-fill);
+  border-radius: 12px;
+  color: var(--f-muted);
+}
+.format-chooser footer {
+  border-top: 1px solid var(--f-line);
+  margin-top: 24px;
+  padding-top: 16px;
+  color: var(--f-green);
+}
+@media (max-width: 720px) {
+  .format-chooser .format-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .format-chooser footer {
+    flex-wrap: wrap;
+  }
+  .format-chooser {
+    font-size: 14px;
+  }
+}

@@ -18,6 +18,8 @@ import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { WritingGallery } from '../articles/WritingGallery'
+import { FormatChooser } from '../creation/FormatChooser'
+import type {Starter} from '../creative/official'
 import { creationModes, ModeLinks, GalleryBar } from '../creation/CreationModes'
 import { blankContent, blankFormats, type BlankFormat } from '../creation/blankContent'
 import type { Procedure } from '../catalog/guidedProjects'
@@ -421,6 +423,9 @@ export function Workspace(x: WorkProps) {
   const writingMode = section === 'articles' || section === 'books'
   const composing = builder?.mode === section
   const galleryOpen = creating && !composing
+  const [chooser,showChooser] = useState(false)
+  const [preset,setPreset] = useState<Starter['format']>()
+  useEffect(()=>{showChooser(false)},[workspace,view])
   const [sourceMode,setSourceMode] = useState('')
   const [brief,describe] = useState('')
   const generatorKind = section==='quick'?'carousel':section==='posters'?'poster':section==='info'?'infographic':section==='diagrams'?'diagram':
@@ -442,6 +447,13 @@ export function Workspace(x: WorkProps) {
   const navLabel = (label:string) => workspaceLabel(label,rights.fr)
   const title = navLabel(navs.find(([v]) => v === activeView)?.[1] || '')
   const visit = (v: View, tab = 'Workspace') => {
+    setPreset(undefined)
+    if(view==='home'&&v==='create'){
+      D(false)
+      S('')
+      showChooser(true)
+      return
+    }
     D(false)
     S('')
     // The gallery and its builder share a route, so a search result can
@@ -557,13 +569,16 @@ export function Workspace(x: WorkProps) {
         {(overlay ? drawer : !collapsed) ? <ChevronsLeft size={17} /> : <ChevronsRight size={17} />}
       </button>
       {portable ? (
-        <Mark size={24} />
+        canSwitch && view==='home' ? <button type="button" className="ws-current-client mobile-client" onClick={manage}
+          title={rights.fr?'Changer d’espace':'Switch workspace'}>
+          <strong>{teamName}</strong><ChevronDown size={14}/>
+        </button> : <Mark size={24} />
       ) : (
         <>
           <i />
-          <button onClick={canSwitch ? manage : () => visit('home')} className="ws-crumb"
+          <button onClick={canSwitch ? manage : () => visit('home')} className="ws-crumb ws-current-client"
             title={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : teamName}>
-            {teamName}
+            <strong>{teamName}</strong>
           </button>
           <ChevronRight size={14} />
           <b>{selectedMode ? selectedMode[rights.fr?3:1] : title}</b>
@@ -646,6 +661,15 @@ export function Workspace(x: WorkProps) {
       style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
+      {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
+        showChooser(false)
+        if(route==='create'){go('create');return}
+        visit(route)
+        if(format){
+          setPreset(format)
+          setSourceMode('official:'+route)
+        }
+      }}/>}
       {wizard&&rights.enabled('wizard')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
         <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
       </Suspense>}
@@ -665,7 +689,7 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {view === 'home' && <Home {...common} key={workspace} zone={org?.zone||prefs.zone}
+          {view === 'home' && <Home {...common} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{scheduleView(true)}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
@@ -689,7 +713,7 @@ export function Workspace(x: WorkProps) {
           {galleryOpen && official && <Suspense fallback={<progress/>}>
             {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
               fr={rights.fr} kind={generatorKind} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
-            <OfficialGallery key={workspace+section} kind={generatorKind} writing={visible('articles')}
+            <OfficialGallery initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
           </Suspense>}

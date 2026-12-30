@@ -74,7 +74,7 @@ try {
       })
       return [rect.height, el.scrollWidth <= el.clientWidth + 1, drag.offsetWidth >= 32, ...controls]
     })
-    assert.deepEqual(stats, [42, true, true, true, true, true], 'Title bar and window controls at ' + page.viewportSize().width)
+    assert.deepEqual(stats, [selector === '.ss-header' && page.viewportSize().width >= 1050 ? 64 : 42, true, true, true, true, true], 'Title bar and window controls at ' + page.viewportSize().width)
   }
   await checkTitlebar('.pe-head')
   await page.screenshot({ path: work + '/window.png' })
@@ -122,7 +122,7 @@ try {
   for (const [width, height] of [[820,530], [1280,720], [1920,1080], [2560,1440], [1380,900]]) {
     await page.setViewportSize({width, height})
     await checkTitlebar('.ss-header')
-    if (width > 950) assert.equal((await page.locator('.slogo').boundingBox()).height, 42)
+    if (width > 950) assert.equal((await page.locator('.slogo').boundingBox()).height, 64)
   }
   assert.equal(new URL(page.url()).hash, '#home')
   assert.equal(await page.locator('.launch').count(), 0)
@@ -134,6 +134,7 @@ try {
   await page.waitForFunction(() => location.hash === '#home')
   assert.equal(await page.locator('.launch').count(), 0)
   await page.getByRole('button', { name: 'New content', exact: true }).first().click()
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await page.locator('.cg-library').waitFor()
   await page.goBack()
   await page.locator('.sh-home').waitFor()
@@ -174,7 +175,9 @@ try {
   await click('Créer un profil local')
   const displayName = page.getByLabel('Nom affiché')
   await displayName.fill('   ')
-  assert.ok(await page.getByRole('button', { name: 'Enregistrer et continuer' }).isDisabled())
+  await click('Enregistrer et continuer')
+  await page.locator('#local-name-error').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('social-studio.device.profile')), null)
   await displayName.fill('Élodie')
   await click('Enregistrer et continuer')
   await page.locator('.sh-home').waitFor()

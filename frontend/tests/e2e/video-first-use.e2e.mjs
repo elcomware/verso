@@ -23,6 +23,7 @@ try{
   await page.locator('.launch-copy .sb').click()
   await page.locator('.wel-guest').click()
   await click('New content')
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Video',page.getByRole('navigation',{name:'Start with'}))
   await click('Blank video')
   await button('Draw an illustration').waitFor()

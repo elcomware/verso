@@ -1,3 +1,4 @@
+import {placed,usePlacement} from './placement'
 import { lazy, Suspense } from 'react'
 import { ImagePlus, Type } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
@@ -86,10 +87,11 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
   if (!rights.enabled('tool.graphics') || !['shapes','text','layouts','elements'].includes(view)) return null
   const room = 64 - stack(page).length
   const locked = !!group?.locked
-  function place(kind:InsertKind, label:string) {
+  const drag=usePlacement()
+  function place(kind:InsertKind, label:string, point?:{x:number;y:number}) {
     const libraryItem=(view==='text'?'preset.text.':'preset.layout.')+kind
     if(!rights.requireAccess(libraryItem))return
-    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...l,libraryItem})),label)
+    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...(view==='text'?placed(l,point):l),libraryItem})),label)
     if(kind==='aside'||kind==='feature'||kind==='briefing') media(add)
     else add()
   }
@@ -112,7 +114,7 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
     </Suspense>
   </div>
   if (view==='text') return <div className="ss-blocks ss-block-grid ss-block-type">
-    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} data-access={'preset.text.'+kind} disabled={locked || room<1}
+    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} {...drag(point=>place(kind,t(en,french),point))} data-access={'preset.text.'+kind} disabled={locked || room<1}
       onClick={()=>place(kind,t(en,french))}>{t(en,french)}</button>)}
   </div>
   const sizes: Record<Layout, number> = {

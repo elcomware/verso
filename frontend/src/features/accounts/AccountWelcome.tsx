@@ -38,6 +38,13 @@ export function AccountWelcome({
     !status.signedIn &&
     localNamespace() === profileKeys.device
   const [naming, setNaming] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const back = () => {
+    setNaming(false)
+    setMissing(false)
+    warn('')
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.wel-local-start')?.focus())
+  }
   const profileKey = localNamespace() + '.profile'
   const [savedName] = useState(() => {
     if (local) {
@@ -158,9 +165,16 @@ export function AccountWelcome({
               (naming ? (
                 <form
                   className="wel-local"
+                  noValidate
+                  onKeyDown={e=>{if(e.key==='Escape'&&!busy){e.preventDefault();back()}}}
                   onSubmit={(event) => {
                     event.preventDefault()
-                    if (busy || !name.trim()) return
+                    if (busy) return
+                    if (!name.trim()) {
+                      setMissing(true)
+                      event.currentTarget.querySelector('input')?.focus()
+                      return
+                    }
                     try {
                       localStorage.setItem(profileKey, JSON.stringify(name.trim()))
                       guest()
@@ -185,19 +199,19 @@ export function AccountWelcome({
                       required
                       maxLength={28}
                       value={name}
-                      onChange={(event) => setName(event.target.value)}
+                      aria-invalid={missing}
+                      aria-describedby={missing?'local-name-error':undefined}
+                      onChange={event=>{setName(event.target.value);setMissing(false)}}
                     />
                   </label>
-                  <button className="sb dark" disabled={busy || !name.trim()}>
+                  {missing && <small id="local-name-error" role="alert">{fr?'Saisissez un nom.':'Enter a display name.'}</small>}
+                  <button className="sb dark" disabled={busy}>
                     {fr ? 'Enregistrer et continuer' : 'Save and continue'}
                   </button>
                   <button
                     type="button"
                     className="sb"
-                    onClick={() => {
-                      setNaming(false)
-                      warn('')
-                    }}
+                    onClick={back}
                   >
                     {fr ? 'Retour' : 'Back'}
                   </button>
@@ -292,6 +306,7 @@ export function AccountWelcome({
                 ? 'Google n’est pas configuré sur cet appareil.'
                 : 'Google sign-in is not configured on this device.'}
           </p>
+          <button className="sb dark" type="button" onClick={()=>showHelp(false)}>{fr?'Compris':'Got it'}</button>
         </Dialog>
       )}
     </div>

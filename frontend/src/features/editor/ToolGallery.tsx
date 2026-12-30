@@ -47,7 +47,9 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
     const anchor=trigger?.offsetWidth?trigger:rail.querySelector<HTMLElement>('button[title="More"]')??rail
     // A gallery can also be opened from the floating or docked shortcuts.
     const opener=root.querySelector<HTMLButtonElement>('.sv-stage [data-gallery="'+kind+'"]:focus')??anchor
+    const embedded=!!box.closest('.pe-layers')
     function place(){
+      if(embedded)return
       const header=rail.getBoundingClientRect()
       const left=root.querySelector('.pe-layers')?.getBoundingClientRect().right??0
       const right=root.querySelector('.pe-inspect')?.getBoundingClientRect().left??innerWidth
@@ -59,7 +61,7 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
     }
     function away(e:PointerEvent){
       const el=e.target as HTMLElement
-      if(box.contains(el)||el.closest('.pe-layers,[data-gallery],dialog[open]'))return
+      if(embedded||box.contains(el)||el.closest('.pe-layers,[data-gallery],dialog[open]'))return
       dismiss.current()
     }
     function key(e:KeyboardEvent){

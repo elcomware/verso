@@ -95,7 +95,8 @@ try {
 
   // A different local client can save and see the same document ID.
   await go('home')
-  await button('Add client').click()
+  await page.locator('.ws-current-client').click()
+  await button('Create organisation').click()
   await page.getByLabel('Organisation name').fill('Atelier')
   await button('Create and open').click()
   await page.locator('.ws-current-client').getByText('Atelier', { exact: true }).waitFor()

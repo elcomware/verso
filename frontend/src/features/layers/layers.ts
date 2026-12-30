@@ -33,6 +33,7 @@ export type Layer = Emphasis & LayerProperties & {
   libraryPack?: typeof libraryPacks[number]
   // Shape properties scale with the object, even when the whole group is resized.
   cornerRadius?: number
+  pen?: {points:number[];width:number}
   strokeWidth?: number
   strokeInk?: string
   outlineOnly?: boolean
@@ -183,6 +184,12 @@ export function validLayers(p: Page) {
       (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false
+    if (l.pen !== undefined) {
+      const pen = l.pen
+      if (!pen || l.kind !== 'line' || !Number.isFinite(pen.width) || pen.width <= 0 || pen.width > 1 ||
+          !Array.isArray(pen.points) || pen.points.length < 4 || pen.points.length > 4096 ||
+          pen.points.length % 2 || !pen.points.every(v => Number.isFinite(v) && v >= 0 && v <= 1)) return false
+    }
     ids.add(l.id)
     if (l.libraryItem !== undefined && (typeof l.libraryItem !== 'string' ||
       !/^(component|photo|pattern|graphic|preset|portrait|shape|template)\.[a-zA-Z0-9 ._-]{1,92}$/.test(l.libraryItem))) return false

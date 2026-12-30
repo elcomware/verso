@@ -86,6 +86,20 @@ export function strokePattern(c: Context, l: Layer, thickness: number, span: num
 }
 
 export function drawLine(c: Context, l: Layer, w: number, h: number, ink: string) {
+  if (l.pen) {
+    const {points,width}=l.pen
+    c.save()
+    c.strokeStyle=ink
+    c.lineWidth=width*Math.min(w,h)
+    c.lineCap='round'
+    c.lineJoin='round'
+    c.beginPath()
+    c.moveTo(points[0]*w,points[1]*h)
+    for(let i=2;i<points.length;i+=2)c.lineTo(points[i]*w,points[i+1]*h)
+    c.stroke()
+    c.restore()
+    return
+  }
   const start = l.lineStart ?? 'flat', end = l.lineEnd ?? 'flat'
   const solid = !l.strokeStyle || l.strokeStyle === 'solid'
   if (solid && start === 'flat' && end === 'flat') return c.fillRect(0, 0, w, h)

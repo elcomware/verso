@@ -101,3 +101,14 @@ test('group swatches recolour matching effects and image frames without tinting 
   const edits=replaceGroupPaint([box,image],members,target(box.gradientInk),'#551188')
   assert.deepEqual(edits,[{...box,gradientInk:'#551188'},{...image,frameInk:'#551188'}])
 })
+
+test('Freehand lines preserve bounded editable points and reject malformed or unrelated geometry',()=>{
+  const pen={width:.05,points:[0,0,.5,1,1,0]}
+  assert.ok(valid({...line,pen}))
+  assert.ok(!valid({...box,pen}))
+  for(const points of [[0,0,1],[0,-1,1,1],[0,0,1,2],Array(4098).fill(.5)])assert.ok(!valid({...line,pen:{...pen,points}}))
+  assert.ok(!valid({...line,pen:{...pen,width:0}}))
+  const doc=createProject()
+  doc.pages[0].layers=[{...line,pen}]
+  assert.deepEqual(importProject(JSON.stringify(doc)).pages[0].layers[0].pen,pen)
+})

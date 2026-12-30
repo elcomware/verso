@@ -17,6 +17,8 @@ import { CanvasViewMenu } from './CanvasViewMenu'
 import { Grid3x3, Ruler, Clapperboard, Palette } from 'lucide-react'
 import { BoardRulers } from '../editor/Workflow'
 import { Workflow, Ribbon, Group as RibbonGroup } from '../editor/Workflow'
+import {PlacementContext,type Placement} from '../editor/placement'
+import {Freehand,Brushes} from './Freehand'
 import {ToolGallery,galleries,type Gallery} from '../editor/ToolGallery'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { features } from '../../app/release'
@@ -212,12 +214,12 @@ export function Popup({
     </dialog>
   )
 }
-const railIds:Record<string,string>={'Find free images':'assets.online','New page':'page.add','Copy this page':'page.copy','Used in this design':'tool.reuse','My elements':'tool.reuse',Templates:'tool.templates',Text:'tool.text','Text styles':'tool.styles',Shapes:'tool.shapes',Elements:'tool.graphics',Layouts:'tool.layouts',Graphics:'tool.charts','Creative library':'tool.library',Reuse:'tool.reuse',Media:'tool.media',Backgrounds:'control.background',Brand:'tool.brand','Free images':'assets.online',Clips:'video.clips',Audio:'video.audio',Effects:'motion.enabled',Split:'video.split'}
+const railIds:Record<string,string>={Draw:'shape.line','Find free images':'assets.online','New page':'page.add','Copy this page':'page.copy','Used in this design':'tool.reuse','My elements':'tool.reuse',Templates:'tool.templates',Text:'tool.text','Text styles':'tool.styles',Shapes:'tool.shapes',Elements:'tool.graphics',Layouts:'tool.layouts',Graphics:'tool.charts','Creative library':'tool.library',Reuse:'tool.reuse',Media:'tool.media',Backgrounds:'control.background',Brand:'tool.brand','Free images':'assets.online',Clips:'video.clips',Audio:'video.audio',Effects:'motion.enabled',Split:'video.split'}
 const railKey=(name:string)=>railIds[name]
 export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string, access?:string]
 const commandFrench: Record<string,string> = {
   'Creative library':'Bibliothèque', Templates:'Modèles', Shapes:'Formes',Layouts:'Disposition',Elements:'Éléments',Graphics:'Graphiques',Reuse:'Réutiliser','Text styles':'Styles de texte', Text:'Texte', 'Free images':'Images libres',
-  Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
+  Draw:'Dessiner', Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
   Inspector:'Propriétés', Effects:'Effets', Split:'Scinder', Clips:'Clips', Audio:'Audio',
   'Help & shortcuts':'Aide et raccourcis', 'Import video':'Importer une vidéo', Resize:'Redimensionner',
   'New page':'Nouvelle page','Copy this page':'Dupliquer cette page','See all pages':'Afficher toutes les pages',
@@ -291,7 +293,7 @@ export function Rail({
     [fr?'Projet':'Project',['Brand','More']],
   ] as const : [
     [fr?'Mise en page':'Layout',['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics']],
-    [fr?'Illustrations':'Artwork',['Creative library','Reuse','Media','Backgrounds']],
+    [fr?'Illustrations':'Artwork',['Creative library','Reuse','Media','Backgrounds','Draw']],
     [fr?'Espace de travail':'Workspace',['Brand','Layers','Inspector','More']],
   ] as const
   return <>
@@ -799,7 +801,7 @@ export function Inspector({
         <Section title="Background">
           <button data-access="action.canvas.colour_and_pattern" className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
             <PanelsTopLeft />
-            Colour and pattern
+            {a.fr?'Choisir un arrière-plan':'Choose background'}
           </button>
           <button data-access="tool.media"
             className="pe-btn outline"
@@ -980,7 +982,7 @@ export function Inspector({
         {l.kind==='text'&&<Section title="Spacing" caption={t('Padding','Marges internes')}>
           <SpacingFields a={a} width={width}/>
         </Section>}
-        {supports(l,'stroke')&&<Section title="Shape" caption={l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
+        {supports(l,'stroke')&&<Section title="Shape" caption={l.pen?t('Stroke','Tracé'):l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
           <ShapeControls {...shapeProps}/>
         </Section>}
         {l.kind === 'image' ? <>
@@ -1103,7 +1105,7 @@ export function Inspector({
     </div>
   )
 }
-export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean }) {
+export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean; browser?: ReactNode; closeBrowser?: () => void }) {
   const rights=usePolicy()
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
@@ -1115,6 +1117,12 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const [library, browseLibrary] = useState(false)
   const [panel, setPanel] = useState(innerWidth > 1100 ? 'Layers' : ''),
     [inspect, setInspect] = useState(innerWidth > 1100)
+  const pendingDrop=useRef<Placement|undefined>(undefined)
+  useLayoutEffect(()=>{pendingDrop.current=undefined},[p.id,pg.id,rights.plan,x.workspaceKey])
+  const [drawing,draw]=useState(false)
+  const [pen,setPen]=useState({ink:'#14624f',size:9,opacity:1})
+  useEffect(()=>draw(false),[p.id,i,docked,x.sheetOpen])
+  useEffect(()=>{if(!rights.can('projects.write')||!rights.enabled('shape.line'))draw(false)},[rights])
   const [gallery,showGallery]=useState<Gallery>()
   const [saved,showSaved]=useState(false)
   useEffect(() => {
@@ -1248,12 +1256,17 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   function openGallery(name:Gallery,mine=false) {
     const key=railKey(name)
     if(name!==gallery&&key&&!rights.requireAccess(key))return
+    draw(false)
+    if (x.browser) x.closeBrowser?.()
+    if (!docked) setPanel('Layers')
     showSaved(mine)
     showGallery(old=>old===name?undefined:name)
   }
   const menu = (which: string) => {
     showGallery(undefined)
-    setPanel(panel === which ? '' : which)
+    draw(false)
+    if (x.browser) x.closeBrowser?.()
+    setPanel(panel === which && !gallery && !x.browser ? '' : which)
     if (innerWidth <= 1100) setInspect(false)
   }
   const [jump,jumpTo]=useState<PropertyJump>()
@@ -1275,7 +1288,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     details()
     jumpTo({layer:id,tab:'Content',section:'Content'})
   }
-  const active = gallery??panel
+  const active = drawing?'Draw':x.browser?'Backgrounds':gallery??panel
   useEffect(()=>{
     if(narrow==='full' && modal==='More tools') show('')
   },[narrow,modal])
@@ -1302,6 +1315,15 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     ...(reusable?[drop('Reuse',Copy)]:[]),
     drop('Media',Images),
     ['Backgrounds', PanelsTopLeft, () => openTool('Backgrounds')],
+    ['Draw',Pencil,()=>{
+      if(!drawing&&(!rights.can('projects.write')||!rights.requireAccess('shape.line')))return
+      if(x.browser)x.closeBrowser?.()
+      showGallery(undefined)
+      a.reset()
+      setPanel(docked?'':'Layers')
+      if(docked)setInspect(false)
+      draw(!drawing)
+    }],
     ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
     ...(docked ? [['Inspector', Settings2, details, 'Open inspector'] as RailAction] : []),
@@ -1449,6 +1471,29 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   </div>
   const [gridLines, showGrid] = useState(false)
   const [rulers, showRulers] = useState(false)
+  const browsingBackground = !!x.browser
+  useLayoutEffect(()=>{
+    if (!browsingBackground) return
+    draw(false)
+    setPanel('Layers')
+    showGallery(undefined)
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open],[role=listbox]'))return
+      event.preventDefault()
+      event.stopPropagation()
+      x.closeBrowser?.()
+      document.querySelector<HTMLButtonElement>('.pe-inspect [data-access="action.canvas.colour_and_pattern"]')?.focus()
+    }
+    window.addEventListener('keydown',onKey,true)
+    return ()=>window.removeEventListener('keydown',onKey,true)
+  },[browsingBackground])
+  const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
+  const browser = x.browser || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
+        basic={gallery==='Shapes'?a.shapes:gallery==='Media'?a.upload:null}
+        close={()=>showGallery(undefined)} media={fn=>x.media(fn,'Layer')} free={pickFree} browse={pickMedia}
+        insert={insertLayers} reuse={reuseLayers}
+        target={a.group?.layer.folderName??pg.containers?.find(c=>c.id===a.activeFolder)?.name}
+        clearTarget={a.reset} create={flow=>{if(a.layerTools.newGroup(a.activeFolder,flow))finishInsert()}}/></PlacementContext.Provider>)
   const thumbnails = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (docked)
@@ -1491,6 +1536,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       <div className="pe-work">
         {panel && (
           <div className="pe-layers">
+            {!docked && browser ? browser : <>
                 <ProjectOutline a={a} x={x} page={pg} select={select} move={movePage} sections={sections}
                   change={change} search={search} query={query} done={()=>{if(docked)setPanel('')}}
                   end={<button type="button" title={closeTitle} aria-label={closeTitle}
@@ -1546,6 +1592,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 </select>
               </label>
             </div>
+            </>}
           </div>
         )}
         {panel && <Grip side="outline" fr={a.fr}/>}
@@ -1569,8 +1616,24 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             {docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
           <div className="pe-stage" ref={stage}>
-            <div className="pe-board" style={{ width, height: width / ratio }}>
-              {gridLines&&<div className="sv-grid" aria-hidden/>}
+            <div className="pe-board" style={{ width, height: width / ratio }}
+              onDragOver={e=>{if(pendingDrop.current){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
+              onDrop={e=>{
+                const insert=pendingDrop.current
+                pendingDrop.current=undefined
+                if(!insert||e.dataTransfer.getData('application/x-verso-placement')!=='1')return
+                e.preventDefault()
+                e.stopPropagation()
+                if(!rights.can('projects.write')||!gallery)return
+                const r=e.currentTarget.getBoundingClientRect()
+                insert({x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height})
+              }}>
+              {drawing&&<Freehand key={pg.id} pen={pen} w={pw} h={ph} fr={a.fr} exit={()=>draw(false)}
+                commit={layer=>{
+                  if(!rights.requireAccess('shape.line')||!rights.can('projects.write'))return
+                  if(insertLayers([layer],layer.name!))draw(false)
+                }}/>}
+              {gridLines&&<div className="sv-grid"  aria-hidden/>}
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
                 {!x.sizing && a.overlay}
@@ -1616,12 +1679,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {inspect && <Grip side="inspector" fr={a.fr}/>}
         {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)} />}
       </div>
-      {gallery&&<ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
-        basic={gallery==='Shapes'?a.shapes:gallery==='Media'?a.upload:null}
-        close={()=>showGallery(undefined)} media={fn=>x.media(fn,'Layer')} free={pickFree} browse={pickMedia}
-        insert={insertLayers} reuse={reuseLayers}
-        target={a.group?.layer.folderName??pg.containers?.find(c=>c.id===a.activeFolder)?.name}
-        clearTarget={a.reset} create={flow=>{if(a.layerTools.newGroup(a.activeFolder,flow))finishInsert()}}/>}
+      {docked && browser}
       {modal && (
         <Popup title={modal} close={close} onKeyDown={modal === 'Preview' ? navigatePreview : undefined}>
           {modal.startsWith('Delete page ') && (

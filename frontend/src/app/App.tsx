@@ -71,6 +71,7 @@ import { MediaPicker } from '../features/media/Media'
 import { Stock } from '../features/media/Stock'
 import { presetVersion } from '../features/publishing/placement'
 import { PlatformSettings, targetOf, type Target } from '../features/publishing/PlatformPicker'
+import { LayoutScope } from '../features/editor/workspaceLayout'
 import { ToolDrawer } from '../features/editor/ToolDrawer'
 import { CanvasView } from '../features/canvas/CanvasView'
 import { MotionView } from '../features/video/MotionView'
@@ -219,6 +220,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
+  const [wideEditor, setWideEditor] = useState(() => innerWidth > 1100)
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 1101px)')
+    const sync = () => setWideEditor(wide.matches)
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
   const [preferredNetwork, preferNetwork] = useState('')
   const [previewProfile, setPreviewProfile] = useState<string>()
   const [manualCopy, setManualCopy] = useState<import('../features/planner/socialSchedule').Piece[]>()
@@ -1003,18 +1011,36 @@ function EditorStudio({ access, can, beforeLeaving }: {
     motion: () => go('motion'),
     canvas: () => go('canvas'),
   }
+  const inlineTool = view === 'canvas' && wideEditor && drawer && !pick &&
+    (tool === 'Backgrounds' || tool === 'Photo' || tool === 'Packs')
   if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
       <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
-      <TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
+      <LayoutScope.Provider value={workspace}><TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
       <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
       {view === 'write' ? (
         <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
       ) : view === 'publish' ? (
         <Publication key={p.id} x={common} />
       ) : view === 'canvas' ? (
-        <CanvasView {...common} sheetOpen={drawer && !pick} sizing={drawer && tool === 'Resize'} />
+        <CanvasView {...common} sheetOpen={drawer && !pick && !inlineTool} sizing={drawer && tool === 'Resize'}
+          closeBrowser={() => open(false)}
+          browser={inlineTool && <section className="tool-sheet canvas-browser" aria-label={rights.fr?'Arrière-plans':'Backgrounds'}>
+            <header>
+              <button type="button" title={rights.fr?'Retour aux calques':'Back to layers'} onClick={()=>open(false)}>←</button>
+              <h2>{rights.fr?'Arrière-plans':'Backgrounds'}</h2>
+              <button type="button" aria-label={rights.fr?'Fermer':'Close tools'} onClick={()=>open(false)}>×</button>
+            </header>
+            <nav aria-label={rights.fr?'Source':'Source'}>
+              {(['Backgrounds','Photo','Packs'] as const).map((id,n)=>
+                (id!=='Packs'||rights.enabled('packs'))&&<button type="button" key={id} aria-pressed={tool===id} onClick={()=>selectTool(id)}>
+                  {(rights.fr?['Couleur et motifs','Photos','Packs']:['Colour & patterns','Photos','Packs'])[n]}
+                </button>)}
+            </nav>
+            <div className="tool-body">{panel()}</div>
+            {note&&<div role="status" className="tool-feedback">{note}</div>}
+          </section>} />
       ) : view === 'motion' ? (
         <MotionView {...common} sheetOpen={drawer && !pick} />
       ) : (
@@ -1039,7 +1065,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           stockSearch={(query, source) => setPick({ online: true, query, source })}
         />
       )}
-      {drawer && !pick && (
+      {drawer && !pick && !inlineTool && (
         <ToolDrawer
           tool={tool}
           scene={templateKind==='video'}
@@ -1191,7 +1217,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           {note}
         </div>
       )}
-      </TemplateColourProvider>
+      </TemplateColourProvider></LayoutScope.Provider>
     </PolicyContext.Provider>
   )
 }

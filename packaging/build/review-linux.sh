@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
 profile=${1:-issue13}
-case "$profile" in issue13|ui03) ;; *) exit 2;; esac
+case "$profile" in issue13|ui03|ui03-editor) ;; *) exit 2;; esac
 commit=$(git rev-parse HEAD)
 id=${commit:0:12}
 mkdir -p bin .local

@@ -367,3 +367,6 @@
     flex: none;
   }
 }
+.ss.s-shell.folio .ss-header .ws-current-client strong{font:500 14px var(--f-font)}
+.ss.s-shell.folio .ss-header .mobile-client{display:flex;align-items:center;gap:3px;min-width:0;max-width:32vw;color:var(--f-ink);background:none}
+.ss.s-shell.folio .ss-header .mobile-client svg{flex:none}

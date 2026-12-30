@@ -66,6 +66,7 @@ try{
   await shot('account')
   await page.keyboard.press('Escape')
   await click('New content')
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Video',page.getByRole('navigation',{name:'Start with'}))
   await click('Blank video')
   await pick('Import clip',media.slice(0,3))

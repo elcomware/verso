@@ -37,6 +37,7 @@ try {
   await page.locator('.launch-copy .sb').click()
   await page.locator('.wel-guest').click()
   await page.getByRole('button', {name:'New content',exact:true}).first().click()
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Blank post')
   await page.locator('.sv-modes [data-stage=design]').click()
   await click('Save project')

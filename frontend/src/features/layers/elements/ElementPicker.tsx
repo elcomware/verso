@@ -1,4 +1,5 @@
 import { usePolicy } from '../../../app/Policy'
+import {placed,usePlacement} from '../../editor/placement'
 import { useId, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { id, type Format, type Page } from '../../projects/model'
@@ -57,11 +58,12 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
   const wantsPortrait=/^(?:person(?:nes?|nages?|s)?|portraits?|people|avatars?)(?: [1-8])?$/i.test(query.trim())
   const portraits=(people&&!query.trim())||((people||!group)&&wantsPortrait)
   const outside=group&&!matches.length&&!portraits&&query.trim()&&filterElements(elements,'',query).length>0
-  function place(item: ElementAsset) {
+  const drag=usePlacement()
+  function place(item: ElementAsset,point?:{x:number;y:number}) {
     if(!rights.requireAccess('object.'+item.id))return
     const name = t(item.en, item.fr)
-    insert([{ id: id(), kind: 'element', name, elementId: item.id, ink:inkFor(item),
-      ...elementFrame(item, format) }], name)
+    insert([placed({ id: id(), kind: 'element', name, elementId: item.id, ink:inkFor(item),
+      ...elementFrame(item, format) },point)], name)
   }
   return <div className="ve-elements">
     <div className="ve-search">
@@ -93,7 +95,7 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
     {people&&matches.length>0&&<strong>{t('One-layer illustrations','Illustrations en un calque')}</strong>}
     <div className="ve-grid">
       {matches.slice(offset, offset + size).map(item =>
-        <button type="button" key={item.id} data-access={'object.'+item.id} disabled={disabled} onClick={() => place(item)}>
+        <button type="button" key={item.id} data-access={'object.'+item.id} disabled={disabled} {...drag(point=>place(item,point))} onClick={() => place(item)}>
           <Preview item={item} ink={inkFor(item)} paper={paper}/>
           {t(item.en, item.fr)}
         </button>)}

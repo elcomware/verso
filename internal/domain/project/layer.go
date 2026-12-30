@@ -101,7 +101,14 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 
 type Palette map[string]string
 
+// PenStroke stores normalised x/y pairs, not SVG or executable path data.
+type PenStroke struct {
+	Points []float64 `json:"points"`
+	Width  float64   `json:"width"`
+}
+
 type Layer struct {
+	Pen *PenStroke `json:"pen,omitempty"`
 	LayerProperties
 	Decoration     *string       `json:"decoration,omitempty"`
 	Ancestors      []LayerFolder `json:"ancestors,omitempty"`
@@ -196,6 +203,16 @@ func (p Page) validLayers() bool {
 	for _, l := range p.Layers {
 		if !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
 			return false
+		}
+		if pen := l.Pen; pen != nil {
+			if l.Kind != "line" || !(pen.Width > 0 && pen.Width <= 1) || len(pen.Points) < 4 || len(pen.Points) > 4096 || len(pen.Points)%2 != 0 {
+				return false
+			}
+			for _, v := range pen.Points {
+				if !fraction(v) {
+					return false
+				}
+			}
 		}
 		seen[l.ID] = true
 		if l.LibraryPack != nil && !plans.KnownPack(*l.LibraryPack) || l.LibraryItem != nil && !libraryItem.MatchString(*l.LibraryItem) {

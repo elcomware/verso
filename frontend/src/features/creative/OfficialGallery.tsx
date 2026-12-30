@@ -52,11 +52,11 @@ export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   </>
 }
 
-type Props={kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
-export default function OfficialGallery({kind,writing,workspace,zone,open,video}:Props){
+type Props={initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
+export default function OfficialGallery({kind,writing,workspace,zone,open,video,initialFormat}:Props){
   const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
   const [locale,language]=useState<Locale>(fr?'fr':'en')
-  const [filters,filter]=useState<Record<string,string>>({})
+  const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
   const [term,search]=useState(''),[draft,edit]=useState<Article>()
   const [busy,wait]=useState(false),[error,warn]=useState(false)
   const active=useRef(true),current=useRef(rights)

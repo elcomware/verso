@@ -1,5 +1,6 @@
 import { stageLabel } from '../video/stage3d/characterDirection'
 import { usePolicy } from '../../app/Policy'
+import { useLayoutKey,useLayoutReset } from './workspaceLayout'
 import { PanelDock, usePosition } from './PanelDock'
 import { OutlineBar, type useOutlineSections } from './OutlineBar'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -155,7 +156,7 @@ export function OutlineSplitter({sections,fr,kind}:{
 }) {
   const {pages,layers}=sections
   const book=kind==='document'
-  const key=book?'verso.document.split':'ss-panel-pages'
+  const key=useLayoutKey(book?'document.split':'pages')
   const grip=useRef<HTMLDivElement>(null)
   const [preference,prefer]=useState(()=>{
     try {
@@ -196,6 +197,7 @@ export function OutlineSplitter({sections,fr,kind}:{
       else localStorage.removeItem(key)
     }catch{ /* optional sizing preference */ }
   }
+  useLayoutReset(()=>save(book?46:0))
   function restore(){
     if(!pages.expanded)pages.onExpand(true)
     if(!layers.expanded)layers.onExpand(true)
@@ -239,7 +241,7 @@ export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
   const inspector=side==='inspector'
   const min=inspector?282:232
   const standard=inspector?310:270
-  const key='ss-panel-'+side
+  const key=useLayoutKey('width-'+side)
   const [value,set]=useState(()=>{
     try { return Math.max(min, Math.min(600, Number(localStorage.getItem(key)) || standard)) }
     catch { return standard }
@@ -257,8 +259,8 @@ export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
   const size=Math.min(value,max)
   useLayoutEffect(()=>{
     const work=grip.current!.closest<HTMLElement>('.pe-work')!
-    work.style.setProperty('--'+key,size+'px')
-    return ()=>{ work.style.removeProperty('--'+key) }
+    work.style.setProperty('--ss-panel-'+side,size+'px')
+    return ()=>{ work.style.removeProperty('--ss-panel-'+side) }
   },[key,size])
   function change(n:number){
     n=Math.round(Math.max(min,Math.min(max,n)))
@@ -267,10 +269,11 @@ export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
   }
   const label=inspector?(fr?'Redimensionner l’inspecteur':'Resize the inspector'):
     (fr?'Redimensionner le plan des pages':'Resize the page outline')
+  useLayoutReset(()=>change(standard))
   const dock=usePosition(side)
   const divider=useDivider({vertical:true,reverse:dock==='right',size,min,max,change,reset:()=>change(standard)})
   return <><div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
-    <PanelDock role={side} fr={fr} grip={grip} size={size}/></>
+    <PanelDock role={side} fr={fr} grip={grip} size={size} change={change}/></>
 }
 
 // A divider can resize its preceding (outline) or following (inspector,
@@ -301,6 +304,10 @@ export function useDivider({vertical=false,reverse=false,size,min,max,change,res
       const d=drag.current
       if(d?.pointer===e.pointerId)change(d.size+((vertical?e.clientX:e.clientY)-d.start)*sign)
     },
-    onLostPointerCapture(){drag.current=null}
+    onPointerUp(){drag.current=null},
+    onLostPointerCapture(){
+      if(drag.current)change(drag.current.size)
+      drag.current=null
+    }
   } as const
 }

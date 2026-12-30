@@ -38,6 +38,7 @@ try {
   await page.locator('.sh-home').waitFor()
   await shot('02-Home')
   await page.getByRole('button', {name:'New content',exact:true}).first().click()
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Design ideas')
   await page.locator('.sh-templates').waitFor()
   await page.locator('.vi-options button').nth(3).waitFor()

@@ -4,7 +4,20 @@ import { stock } from '../catalog/Art'
 import type { Pack } from '../brand/brand'
 
 import type { CreativeAsset, PackManifest } from '../../ports/creative'
+export type ProviderRights = {
+  source: string
+  sourceUrl: string
+  author: string
+  license: string
+  licenseUrl: string
+  commercialUse: 'verify'
+  redistribution: 'verify'
+}
 export type Asset = {
+  provider?: ProviderRights
+  // Inert, never rendered. Only sanitized SVG geometry is used for display.
+  vectorSource?: Blob
+  generatedFrom?: string
   packRef?: {pack:PackManifest;asset:CreativeAsset}
   id: string
   name: string
@@ -165,7 +178,7 @@ type Update =
   | { kind: 'add'; items: Asset[] }
   | { kind: 'remove'; id: string }
   | { kind: 'details'; id: string; values: Details }
-  | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original'> }
+  | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original' | 'vectorSource'> }
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
@@ -221,7 +234,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
         if (update.kind === 'add') {
           for (const item of update.items) {
             if (rows.some((a) => sameImage(item, a))) continue
-            if (!fits(item.original)) return
+            if (!fits(item.original) || !fits(item.vectorSource)) return
             store.add(item)
             rows.unshift(item)
           }
@@ -244,7 +257,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
           tx.abort()
           return
         }
-        if (update.kind === 'relink' && !fits(update.values.original)) return
+        if (update.kind === 'relink' && (!fits(update.values.original) || !fits(update.values.vectorSource))) return
         rows[i] = { ...previous, ...update.values }
         store.put(rows[i])
       }

@@ -17,7 +17,9 @@ import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { PreviewActions } from '../plans/PreviewActions'
 import { stock } from '../catalog/Art'
-import { included, photoAccess } from './mediaStore'
+import { prepareImage } from './mediaFiles'
+import { decodeFile } from './recordingLibrary'
+import { included, photoAccess, type ProviderRights } from './mediaStore'
 import { jpegSource } from '../catalog/catalog'
 import './stock.css'
 
@@ -56,8 +58,9 @@ class MediaError extends Error {
     super(message)
   }
 }
+export type Download = { rights: ProviderRights; original: boolean; image: Awaited<ReturnType<typeof prepareImage>> }
 type Props = {
-  onPick: (url: string, attribution: string, title?: string, provider?: Pick<Item,'source'|'sourceUrl'|'license'>) => void | Promise<void>
+  onPick: (url: string, attribution: string, title?: string, provider?: Download) => void | Promise<void>
   close: () => void
   initialQuery?: string
   initialSource?: string
@@ -378,17 +381,31 @@ function ImageSearch({
     setError('')
     setBusy('import')
     try {
-      const data = await request<Item & { dataUrl: string }>('import', {
+      const data = await request<Item & { dataUrl: string; originalData?: string }>('import', {
         method: 'POST',
         signal: abort.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: selected.id }),
       })
       if (abort.signal.aborted) return
-      if (data.id !== selected.id || !data.dataUrl.startsWith('data:image/jpeg;base64,'))
-        throw Error('This photo could not be imported.')
-      if(!current.current.requireAccess('assets.online'))return
-      await accept(data.dataUrl, data.attribution, data.title || selected.title, selected)
+      const {source, sourceUrl, author, license, licenseUrl} = selected
+      if (data.id !== selected.id || data.source !== source || data.sourceUrl !== sourceUrl ||
+          data.author !== author || data.license !== license || data.licenseUrl !== licenseUrl ||
+          data.attribution !== selected.attribution || !data.dataUrl.startsWith('data:image/jpeg;base64,'))
+        throw Error(t('Photo or terms changed. Search again.', 'Photo ou conditions modifiées. Relancez la recherche.'))
+      // The host decodes the bounded original and strips metadata for the project.
+      // Older hosts only return the rendition; do not identify it as an original.
+      const display = await prepareImage(decodeFile(data.dataUrl.slice(23), 'image/jpeg', 'image'))
+      if (display.format !== 'JPEG' || Math.max(display.width,display.height) > 1920)
+        throw Error(t('Unsupported preview', 'Aperçu non pris en charge'))
+      const image = data.originalData
+        ? await prepareImage(decodeFile(data.originalData, 'image/jpeg', 'image')) : display
+      if (!['PNG','JPEG'].includes(image.format) || image.width * image.height > 16_000_000)
+        throw Error(t('Unsupported image', 'Image non prise en charge'))
+      if (abort.signal.aborted || !current.current.requireAccess('assets.online')) return
+      await accept(data.dataUrl, data.attribution, data.title || selected.title, {
+        original: !!data.originalData, image, rights: {source, sourceUrl, author, license, licenseUrl, commercialUse:'verify', redistribution:'verify'},
+      })
       if (!inline && !abort.signal.aborted) close()
     } catch (e) {
       if (!abort.signal.aborted) setError((e as Error).message)

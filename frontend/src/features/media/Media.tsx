@@ -38,7 +38,7 @@ import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { PreviewActions } from '../plans/PreviewActions'
-import { OnlineMediaNotice, Stock } from './Stock'
+import { OnlineMediaNotice, Stock, type Download } from './Stock'
 import type { WorkProps } from '../workspace/Workspace'
 import { jpegSource } from '../catalog/catalog'
 import { validLayerPhoto } from './raster'
@@ -204,7 +204,7 @@ function Browser({
     return ()=>{live=false}
   },[workspace,packsEnabled])
   const reusable:Asset[]=packsEnabled?portable.flatMap(({manifest:m,assets})=>assets.flatMap(({meta:a,preview,recipe})=>
-    !preview||recipe||!['image','background'].includes(a.type)?[]:[{
+    m.privateWorkspace||!preview||recipe||!['image','background'].includes(a.type)?[]:[{
       id:'verso:'+m.id+':'+a.id,name:a.names[fr?'fr':'en'],src:preview,source:'Installed pack' as const,
       category:a.category,collection:m.id,kind:a.type==='background'?'Background' as const:'Photo' as const,
       tags:[a.names.en,a.names.fr,...a.keywords.en,...a.keywords.fr,a.subject,a.role,a.orientation,a.faceVisibility,a.copySpace,m.provenance].join(' '),
@@ -215,6 +215,8 @@ function Browser({
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
   const [facets,setFacets]=useState<Record<string,string>>({})
   const fields=[
+    {key:'license',label:t('Usage rights','Droits d’utilisation'),values:(a:Asset)=>[a.rights]},
+    {key:'format',label:t('Source format','Format source'),values:(a:Asset)=>[a.format ?? a.packRef?.asset.mime.split('/')[1]?.toUpperCase()]},
     {key:'role',label:t('Role','Rôle'),values:(a:Asset)=>a.packRef?.asset.role?.split(' ')??[]},
     {key:'orientation',label:t('Orientation','Orientation'),values:(a:Asset)=>[a.packRef?.asset.orientation]},
     {key:'faces',label:t('Face visibility','Visibilité des visages'),values:(a:Asset)=>[a.packRef?.asset.faceVisibility]},
@@ -407,7 +409,7 @@ function Browser({
     url: string,
     credit: string,
     title?: string,
-    provider?: { source: string; sourceUrl: string; license: string },
+    provider?: Download,
   ) {
     const item = asAsset(
       url,
@@ -417,8 +419,13 @@ function Browser({
     item.source = 'Online stock'
     item.tags = ''
     if (provider) {
-      item.rights = provider.license
-      item.origin = provider.source + ' · ' + provider.sourceUrl
+      item.provider = provider.rights
+      item.rights = provider.rights.license
+      item.origin = provider.rights.source + ' · ' + provider.rights.sourceUrl
+      if (provider.original) {
+        const {original, format, digest} = provider.image
+        Object.assign(item, {original, format, digest})
+      }
     }
     working(true)
     try {
@@ -435,7 +442,7 @@ function Browser({
   async function generatedImage(item: Creation) {
     const info=await prepareImage(item.file)
     const name=labelFor(item,fr)
-    const asset: Asset={...asAsset(info.src,name,item.credit),...info,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
+    const asset: Asset={...asAsset(info.src,name,item.credit),...info,generatedFrom:item.parent ?? item.id,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
     return asset
   }
   async function insertResult(item:Creation,layer:boolean){
@@ -714,6 +721,11 @@ function Browser({
             {choice.format ? ' · ' + choice.format : ''}
           </b>
         </div>
+        <small>{t('Static image · placement and crop, not editable parts', 'Image fixe · placement et recadrage, sans éléments modifiables')}</small>
+        {choice.provider && <div className="ml-detail-line">
+          <b>{choice.provider.author} · {choice.provider.licenseUrl}</b>
+          <small>{t('Check commercial use and redistribution at source.', 'Vérifiez l’usage commercial et la redistribution à la source.')}</small>
+        </div>}
         {localSource(choice) && (
           <>
             <div className="ml-detail-line">

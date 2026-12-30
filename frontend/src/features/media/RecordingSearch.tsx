@@ -73,6 +73,8 @@ export function RecordingSearch({kind,fr,initial,generate,insert}:Props){
       }
       open({item,seconds,file:{
         id:id(),created:Date.now(),file,prompt:item.title,credit:item.attribution,
+        providerRights:{source:'Wikimedia Commons',sourceUrl:item.sourceUrl,author:item.author,
+          license:item.license,licenseUrl:item.licenseUrl,commercialUse:'verify',redistribution:'verify'},
         engine:{kind,id:'commons.'+kind,provider:'Wikimedia Commons',model:'Wikimedia Commons',licence:item.license,format:data.type},
       }})
       requestAnimationFrame(()=>viewer.current?.scrollIntoView({block:'nearest'}))

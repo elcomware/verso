@@ -10,6 +10,7 @@ export type Engine = {
 }
 export type Pacing = { comma:number; sentence:number; line:number; speed:number; say:{word:string;as:string}[] }
 export type Creation = {
+  providerRights?: import('./mediaStore').ProviderRights
   id:string
   engine:Engine
   prompt:string

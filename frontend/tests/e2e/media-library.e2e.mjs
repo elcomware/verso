@@ -122,8 +122,9 @@ try {
       tx.onabort = () => reject(tx.error)
     })
     db.close()
-    return { vector: await row.original.text(), digest: row.digest }
+    return { source: await row.vectorSource.text(), vector: await row.original.text(), digest: row.digest }
   })
+  assert.equal(stored.source, svg.buffer.toString())
   assert.equal(stored.digest.length, 64)
   assert.ok(stored.vector.includes('rect') && !stored.vector.includes('Remove me'))
   await page.setViewportSize({ width: 768, height: 1024 })

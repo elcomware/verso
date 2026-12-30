@@ -53,7 +53,7 @@ await page.route('**/api/media/**', async (route) => {
     imports.push(body)
     const item = items.find((i) => i.id === body.id)
     if (!item) return route.fulfill({ status: 404, json: { error: 'Missing test image' } })
-    return route.fulfill({ json: { ...item, dataUrl: item.thumbnail } })
+    return route.fulfill({ json: { ...item, dataUrl: item.thumbnail, originalData:item.thumbnail.split(',')[1] } })
   }
   if (pathname !== '/api/media/search') return route.abort()
   const params = Object.fromEntries(searchParams)
@@ -253,6 +253,19 @@ try {
   await page.reload()
   await click('My uploads')
   await click('Preview chair')
+  const stored = await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).find(d=>d.name.startsWith('studio-media-')).name
+    const read = req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+    const db = await read(indexedDB.open(name))
+    const [entry] = await read(db.transaction('media').objectStore('media').getAll())
+    db.close()
+    return [entry.provider,entry.original.size,entry.digest]
+  })
+  assert.equal(stored[0].licenseUrl,items[2].licenseUrl)
+  assert.equal(stored[0].author,items[2].author)
+  assert.equal(stored[0].redistribution,'verify')
+  assert.equal(stored[1],Buffer.from(items[2].thumbnail.split(',')[1],'base64').length)
+  assert.equal(stored[2].length,64)
   await page.locator('.ml-credit').filter({ hasText: items[2].attribution }).first().waitFor()
   await click('Use as background')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()

@@ -125,3 +125,12 @@ test('invalid nested metadata and disguised file types cannot be re-exported', a
   ])
     await assert.rejects(readPack(fixture([{ ...item, ...delta }])))
 })
+
+test('documented authoring example installs with exact recipe hashes', async()=>{
+  const {readFileSync}=await import('node:fs')
+  const files=['manifest.json','palette.json','typography.json']
+  const bytes=zipSync(Object.fromEntries(files.map(name=>[name,readFileSync('../assets/schemas/example/'+name)])))
+  const pack=await readPack(new Blob([bytes]))
+  assert.equal(pack.assets[0].recipe.accent,'#fe6739')
+  assert.equal(pack.assets[1].recipe.heading,'Fraunces')
+})

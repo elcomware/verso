@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePolicy } from '../../app/Policy'
+import { features } from '../../app/release'
+import { GalleryFilter } from '../creation/CreationModes'
+import { StarterGallery } from '../creation/StarterGallery'
+import { Board } from '../articles/Articles'
+import { ReadingCopy, Thumbnail } from '../articles/WritingGallery'
+import type { Article } from '../articles/articlePlan'
+import { formatInfo, type Locale, type Project } from '../projects/model'
+import { Preview } from '../rendering/Preview'
+import { getSceneAccess } from '../animation/motionAccess'
+import { canReuseLayers, layerAccessKeys } from './access'
+import { Film } from './CreativeGallery'
+import { formats, readStarter, type Starter } from './official'
+import { resources } from '../../../../assets/builtin/manifest.json'
+import './official.css'
+
+const sources=import.meta.glob<string>('../../../../assets/builtin/starters/*/*/*.json',{query:'?raw',import:'default',eager:true})
+const entries=Object.entries(sources).filter(([key])=>key.endsWith('/manifest.json')).map(([key,json])=>{
+  const m:Starter=JSON.parse(json)
+  return {m,source:(lang:Locale)=>sources[key.slice(0,-13)+m.documents[lang]]}
+}).sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
+
+const labels:Record<string,[string,string]>={
+  posters:['Poster','Affiche'],carousels:['Carousel','Carrousel'],infographics:['Infographic','Infographie'],
+  diagrams:['Diagram','Diagramme'],articles:['Article','Article'],books:['Book','Livre'],video:['Video','Vidéo'],
+  whiteboard:['Whiteboard','Tableau blanc'],'animation-2d':['2D animation','Animation 2D'],'animation-3d':['3D animation','Animation 3D'],
+  education:['Education','Éducation'],community:['Community','Vie locale'],environment:['Environment','Environnement'],
+  culture:['Culture','Culture'],graphic:['Graphic','Graphique'],illustrated:['Illustrated','Illustré'],
+  editorial:['Editorial','Éditorial'],technical:['Technical','Technique'],writing:['Write','Écrire'],design:['Design','Création'],
+  short:['≤ 60 s','≤ 60 s'],long:['> 60 s','> 60 s'],print:['Print','Imprimé'],web:['Web','Web'],
+}
+function requirements(m:Starter,doc:Project|Article){
+  const keys=['tool.templates',m.gate]
+  if('pages' in doc){
+    keys.push('tool.graphics',doc.videoProject?'video':'create.'+doc.contentType,
+      ...doc.pages.flatMap(p=>getSceneAccess(p.timing)),...layerAccessKeys(doc.pages.flatMap(p=>p.layers??[])))
+    if(m.id==='moon')keys.push('video.audio')
+  }else keys.push(m.format)
+  return [...new Set(keys)]
+}
+function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
+  const [index,set]=useState(start)
+  const page=doc.pages[index]
+  return <>
+    {doc.videoProject?<Film project={doc} scene={index}/>:<Preview p={page} format={doc.format} lang={doc.locale} scale={.6}/>}
+    {doc.pages.length>1&&<label className="cg-shot">{doc.videoProject?(fr?'Scène':'Scene'):'Page'}
+      <select value={index} onChange={e=>set(Number(e.target.value))}>
+        {doc.pages.map((p,n)=><option key={p.id} value={n}>{n+1} · {p[doc.locale].title||p[doc.locale].alt}</option>)}
+      </select></label>}
+    <details><summary>{fr?'Structure modifiable':'Editable structure'}</summary>
+      {page.timing?.stage&&<p>{fr?'Personnages et caméra':'Cast and camera'}</p>}
+      {page.timing?.wheel&&<p>{fr?'Roue et mesures':'Wheel and measurements'}</p>}
+      <ol>{page.layers?.map(l=><li key={l.id}>{l[doc.locale]||l.name||l.kind}</li>)}</ol>
+    </details>
+  </>
+}
+
+type Props={kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
+export default function OfficialGallery({kind,writing,workspace,zone,open,video}:Props){
+  const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
+  const [locale,language]=useState<Locale>(fr?'fr':'en')
+  const [filters,filter]=useState<Record<string,string>>({})
+  const [term,search]=useState(''),[draft,edit]=useState<Article>()
+  const [busy,wait]=useState(false),[error,warn]=useState(false)
+  const active=useRef(true),current=useRef(rights)
+  current.current=rights
+  useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
+  const label=(key:string)=>labels[key]?.[Number(fr)]??key
+  const rows=useMemo(()=>entries.filter(({m})=>(!kind||formats[m.format]===kind)&&
+    (m.capability!=='writing'||writing)&&(m.capability!=='video'||features.video)&&
+    (features.packs||!['template.diagram','template.video'].includes(m.gate))).map(({m,source})=>{
+      const raw=source(locale)
+      const copy=()=>readStarter(m,raw,locale,resources)
+      let doc
+      try{doc=copy()}catch{return {m,doc:undefined,copy,size:'',bytes:0,seconds:0}}
+      const seconds='pages' in doc&&doc.videoProject?doc.pages.reduce((sum,p)=>sum+p.duration,0):0
+      const size=seconds?seconds>60?'long':'short':'pages' in doc?formatInfo(doc.format).slice(0,2).join(' × '):doc.layout?.paper??'web'
+      return {m,doc,copy,size,seconds,bytes:new Blob([raw]).size}
+    }),[kind,writing,locale])
+  type Row=typeof rows[number]
+  const value=(row:Row,k:string)=>k==='size'?row.size:row.m[k as 'format'|'industry'|'style'|'capability']
+  const visible=rows.filter(row=>Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
+    Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
+  const reset=()=>{filter({});search('')}
+  const unavailable=t('Missing or incompatible source or asset.','Source ou ressource absente ou incompatible.')
+  function allowed(m:Starter,doc:Project|Article){
+    const r=current.current
+    return active.current&&requirements(m,doc).every(key=>r.enabled(key))&&('pages' in doc?
+      r.can('assets.read')&&doc.pages.length<=r.projectLimit(doc)&&canReuseLayers(doc.pages.flatMap(p=>p.layers??[]),r):
+      r.can('articles.write')||r.can('jobs.write'))
+  }
+  async function launch({m,copy}:Row,close:()=>void){
+    if(busy)return
+    wait(true);warn(false)
+    let rollback:(()=>Promise<unknown>)|undefined
+    try{
+      const doc=copy()
+      if(!allowed(m,doc))throw Error()
+      if(!('pages' in doc)){close();edit(doc);return}
+      if(m.id==='moon'){
+        const {attachMoonAudio}=await import('../video/motionAudio')
+        rollback=await attachMoonAudio(doc.id)
+      }
+      if(!allowed(m,doc))throw Error()
+      await open(doc,()=>allowed(m,doc))
+    }catch{
+      await rollback?.()
+      if(active.current)warn(true)
+    }finally{if(active.current)wait(false)}
+  }
+  return <>
+    <div className="sh-find official-filters">
+      <GalleryFilter label={t('Language','Langue')} value={locale} set={language} options={[[ 'en','English'],['fr','Français']]}/>
+      {Object.entries({format:'Format',industry:t('Industry','Secteur'),style:'Style',capability:t('Editor','Éditeur'),size:t('Size or duration','Taille ou durée')}).map(([key,title])=>{
+        const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
+        return values.length>1&&<GalleryFilter key={key} label={title} value={filters[key]??''}
+          set={v=>filter({...filters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
+      })}
+    </div>
+    <StarterGallery key={locale} className="official" title={t('Official projects','Projets officiels')}
+      search={{label:t('Find a project','Chercher un projet'),term,set:search}} clear={reset}
+      items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
+      summary={r=>label(r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
+      access={r=>r.doc?requirements(r.m,r.doc):[]}
+      thumbnail={({m,doc})=>!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
+        <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale}/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>}
+      preview={({doc,m})=>!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr}/>:<>
+        <ReadingCopy draft={doc} fr={fr}/>
+        <details><summary>{t('Editable structure','Structure modifiable')}</summary>
+          <ol>{doc.blocks.map(b=><li key={b.id}>{b.text.slice(0,60)||t('Page break','Saut de page')}</li>)}</ol>
+        </details></>}
+      details={({doc,m,bytes})=>doc&&<>
+        {t('Installed','Installé')} · {Math.ceil(bytes/1024)} {t('KB document','Ko de document')} · {label(m.industry)} · {label(m.style)}
+        <div>{'pages' in doc?doc.pages.length+(doc.videoProject?t(' scene',' scène'):' page')+(doc.pages.length>1?'s':''):doc.blocks.length+t(' editable blocks',' blocs modifiables')}</div>
+        {m.id==='moon'&&<div>{t('English voice and score on separate tracks','Voix anglaise et musique sur pistes séparées')}</div>}
+        <small>{t(m.license,'Verso · Copie modifiable dans l’application. Redistribution des médias seuls interdite.')}</small>
+      </>}
+      actions={(row,close)=>row.doc&&<>
+        <button type="button" className="sb dark" disabled={busy||!allowed(row.m,row.doc)&&requirements(row.m,row.doc).every(k=>rights.enabled(k))}
+          onClick={()=>void launch(row,close)}>{busy?t('Opening…','Ouverture…'):t('Use starter','Utiliser le projet')}</button>
+        {!allowed(row.m,row.doc)&&<small>{t('Check plan, permissions and page limit.','Vérifiez l’offre, les droits et la limite de pages.')}</small>}
+        {error&&<small role="alert">{t('Could not open a copy.','Impossible d’ouvrir une copie.')}</small>}
+      </>}/>
+    {draft&&<Board fr={fr} workspace={workspace} zone={zone} kind={draft.kind} locale={draft.locale}
+      onMotion={rights.enabled('video')?video:undefined} initial={{official:draft}} close={()=>edit(undefined)}/>}
+  </>
+}

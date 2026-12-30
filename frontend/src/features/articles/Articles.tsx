@@ -80,7 +80,7 @@ const zones = (zone: string) =>
   )
 
 export type Kind = 'article'|'book'
-export type Pick = {row?:string; template?:number; wizard?:WizardDocument; pack?:Article}
+export type Pick = {official?:Article;row?:string; template?:number; wizard?:WizardDocument; pack?:Article}
 export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='article', initial, locale }: Props & {
   close: () => void; queueOnly?:boolean; kind?:Kind; initial?:Pick; locale?:'en'|'fr'
 }) {
@@ -300,7 +300,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     const available=data.filter(r=>(r.kind||'article')===kind)
     setRows(available)
     loaded(true)
-    if (first && initial?.pack) {
+    if (first && initial?.official) {
+      const doc=initial.official
+      if(!write || queueOnly || doc.kind!==kind || doc.revision || doc.status!=='draft')throw Error(fail)
+      select(await persist({...doc,zone:localZone(zone)}))
+    } else if (first && initial?.pack) {
       if (!write || queueOnly || initial.pack.kind !== kind) throw Error(fail)
       select({ ...initial.pack, zone: localZone(zone) })
       dirty(true)

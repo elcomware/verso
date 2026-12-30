@@ -93,12 +93,14 @@ import './workspace.css'
 import './settings.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
+const OfficialGallery = lazy(() => import('../creative/OfficialGallery'))
 const CreativeGallery = lazy(() => import('../creative/CreativeGallery'))
 const GeneratedOptions=features.packs ? lazy(()=>import('../composition/Ideas')) : null
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
 const WritingSettings=lazy(()=>import('../spelling/WritingSettings'))
 const ContentWizard=lazy(()=>import('../wizard/Wizard'))
 export type WorkProps = {
+  createStarter: (p:Project,available:()=>boolean)=>Promise<void>
   openDraft?: (p:Project)=>Promise<void>
   write: (p: Project) => void
   newVideo: (p: Project) => void
@@ -341,6 +343,7 @@ export function Workspace(x: WorkProps) {
     section==='videos'?'video':section==='books'?'book':section==='articles'?'article':undefined
   const showSources = galleryOpen && GeneratedOptions && rights.enabled('packs')
     && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
+  const official = sourceMode==='official:'+section
   const generating = !!showSources && sourceMode===section
   const switchSource = (source:string) => {
     setSourceMode(source==='ideas'?section:'')
@@ -538,6 +541,10 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       <ModeLinks modes={modes} go={visit} section={section} fr={rights.fr}/>
+      <div className="sv-library-switch" role="group" aria-label={rights.fr?'Bibliothèque':'Library'}>
+        <button type="button" aria-pressed={!official} onClick={()=>switchSource('visual')}>{rights.fr?'Modèles':'Templates'}</button>
+        <button type="button" aria-pressed={official} onClick={()=>setSourceMode('official:'+section)}>{rights.fr?'Projets officiels':'Official projects'}</button>
+      </div>
     </header>
   )
   const blankKind = section === 'posters' || section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
@@ -571,10 +578,10 @@ export function Workspace(x: WorkProps) {
             }}
           />
           {view === 'home' && <Home {...common}>{scheduleView(true)}</Home>}
-          <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources,switchSource}}>
+          <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
-            hideGallery header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
+            hideGallery={official||generating} header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
           {generating&&GeneratedOptions&&<section className="sh-templates">
             <GalleryBar title={rights.fr?'Idées de création':'Design ideas'} search={{
@@ -589,7 +596,12 @@ export function Workspace(x: WorkProps) {
             </Suspense>
             </div>
           </section>}
-          {galleryOpen && !generating &&
+          {galleryOpen && official && <Suspense fallback={<progress/>}>
+            <OfficialGallery key={workspace+section} kind={generatorKind} writing={visible('articles')}
+              workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
+              open={x.createStarter}/>
+          </Suspense>}
+          {galleryOpen && !generating && !official && !writingMode &&
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
               <CreativeGallery blank={writingMode?undefined:blankVisual.open} key={section} kind={generatorKind ?? 'all'} open={x.open}
                 openDraft={x.openDraft} video={x.newVideo} plan={x.account} builder={openBuilder}/>

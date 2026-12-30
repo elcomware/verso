@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "wheel",
+  "format": "animation-3d",
+  "revision": 1,
+  "names": {
+    "en": "One Wheel, Six Questions",
+    "fr": "Une roue, six questions"
+  },
+  "industry": "education",
+  "style": "technical",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.wheel",
+  "capability": "video",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

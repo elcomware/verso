@@ -56,6 +56,8 @@ try {
     ['Night Current','carousel',5,undefined],
     ['Fieldwork Atlas','carousel',5,undefined],
     ['Dusk Sessions','carousel',5,undefined],
+    ['Night market','poster',1,undefined],
+    ['Open studio','poster',1,undefined],
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
@@ -168,7 +170,7 @@ try {
   await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Nineteen templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
+  console.log('Creative library passed. Twenty-one templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

@@ -1,0 +1,413 @@
+{
+  "schema": 2,
+  "id": "1b8891e3c2126f929c38923f34da588f",
+  "name": "Save seeds",
+  "revision": 0,
+  "updated": "2026-12-30T15:17:04.634Z",
+  "locale": "en",
+  "format": "square",
+  "pages": [
+    {
+      "id": "5f409633c05cfe31cca1487377944f9f",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Save seeds",
+        "body": "",
+        "footer": "",
+        "caption": "GARDEN    /    01\nSave seeds\nChoose a ripe tomato.",
+        "alt": "GARDEN    /    01 Save seeds Choose a ripe tomato."
+      },
+      "fr": {
+        "label": "",
+        "title": "Garder les graines",
+        "body": "",
+        "footer": "",
+        "caption": "JARDIN    /    01\nGarder les graines\nChoisissez une tomate mûre.",
+        "alt": "JARDIN    /    01 Garder les graines Choisissez une tomate mûre."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "fill": "#fff4d9",
+      "layers": [
+        {
+          "id": "9fee4ac74352114c472e201cbc4f043b",
+          "kind": "text",
+          "en": "GARDEN    /    01",
+          "fr": "JARDIN    /    01",
+          "x": 0.07,
+          "y": 0.069,
+          "w": 0.87,
+          "size": 31,
+          "ink": "#122b2b",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "2c4f3ccb24cf08736ea1553e48516b0b",
+          "kind": "text",
+          "en": "Save seeds",
+          "fr": "Garder les graines",
+          "x": 0.06,
+          "y": 0.175,
+          "w": 0.89,
+          "size": 91,
+          "ink": "#122b2b",
+          "face": "Fraunces",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "c0080b47052b08f2c58958190e41b755",
+          "kind": "ellipse",
+          "x": 0.315,
+          "y": 0.36,
+          "w": 0.37,
+          "h": 0.37,
+          "ink": "#fe6739"
+        },
+        {
+          "id": "eba6d04cc4f6005a6718437c2d2e8231",
+          "kind": "box",
+          "x": 0.42,
+          "y": 0.32,
+          "w": 0.16,
+          "h": 0.16,
+          "ink": "#122b2b",
+          "cornerRadius": 0,
+          "decoration": "spark"
+        },
+        {
+          "id": "3d26b4db0db71d6031130d49bf67cb54",
+          "kind": "box",
+          "x": 0.07,
+          "y": 0.805,
+          "w": 0.86,
+          "h": 0.004,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "bc9b36058ad3aea29d072a2644f16576",
+          "kind": "text",
+          "en": "Choose a ripe tomato.",
+          "fr": "Choisissez une tomate mûre.",
+          "x": 0.07,
+          "y": 0.85,
+          "w": 0.86,
+          "size": 39,
+          "ink": "#122b2b",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    },
+    {
+      "id": "69d9b14bbd2e05ba64fddbf067443071",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Rinse",
+        "body": "",
+        "footer": "",
+        "caption": "GARDEN    /    02\nRinse\nWash the seeds in a sieve.",
+        "alt": "GARDEN    /    02 Rinse Wash the seeds in a sieve."
+      },
+      "fr": {
+        "label": "",
+        "title": "Rincer",
+        "body": "",
+        "footer": "",
+        "caption": "JARDIN    /    02\nRincer\nRincez les graines au tamis.",
+        "alt": "JARDIN    /    02 Rincer Rincez les graines au tamis."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "fill": "#122b2b",
+      "layers": [
+        {
+          "id": "bb0c99256910d5b0a8cd56f4c8c8d03c",
+          "kind": "text",
+          "en": "GARDEN    /    02",
+          "fr": "JARDIN    /    02",
+          "x": 0.07,
+          "y": 0.069,
+          "w": 0.87,
+          "size": 31,
+          "ink": "#fff4d9",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "9555b4ea441aabddd6acda743009695e",
+          "kind": "text",
+          "en": "Rinse",
+          "fr": "Rincer",
+          "x": 0.06,
+          "y": 0.175,
+          "w": 0.89,
+          "size": 91,
+          "ink": "#fff4d9",
+          "face": "Fraunces",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "b72f441c9d8c4cd527c9df0cb455c0af",
+          "kind": "ellipse",
+          "x": 0.105,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "b17b440eb39dff7e03aafa3a451b98bc",
+          "kind": "ellipse",
+          "x": 0.274,
+          "y": 0.5118367684143114,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "a7cd1970eab54428829f6e0832f1f0d3",
+          "kind": "ellipse",
+          "x": 0.443,
+          "y": 0.36188777542228645,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "2418ce78231455bb0bd9ab720ed5e66c",
+          "kind": "ellipse",
+          "x": 0.612,
+          "y": 0.40485260516209665,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "9db06b61ae2cbaf1a9f7dfeb57031ae2",
+          "kind": "ellipse",
+          "x": 0.781,
+          "y": 0.5190422421961044,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "e24e3418b3ef6dea2ff679d1b418a60f",
+          "kind": "box",
+          "x": 0.07,
+          "y": 0.805,
+          "w": 0.86,
+          "h": 0.004,
+          "ink": "#fff4d9",
+          "cornerRadius": 0
+        },
+        {
+          "id": "6e78e762ad49bc1aa114db2340dc2b60",
+          "kind": "text",
+          "en": "Wash the seeds in a sieve.",
+          "fr": "Rincez les graines au tamis.",
+          "x": 0.07,
+          "y": 0.85,
+          "w": 0.86,
+          "size": 39,
+          "ink": "#fff4d9",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    },
+    {
+      "id": "8831adfec723ba3d8e1e61e04f0e0010",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Dry",
+        "body": "",
+        "footer": "",
+        "caption": "GARDEN    /    03\nDry\nSpread on a plate for a week.",
+        "alt": "GARDEN    /    03 Dry Spread on a plate for a week."
+      },
+      "fr": {
+        "label": "",
+        "title": "Sécher",
+        "body": "",
+        "footer": "",
+        "caption": "JARDIN    /    03\nSécher\nLaissez sécher sept jours sur une assiette.",
+        "alt": "JARDIN    /    03 Sécher Laissez sécher sept jours sur une assiette."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "fill": "#fe6739",
+      "layers": [
+        {
+          "id": "0bf9403ce45afaa4873ea64f4ecf6b3a",
+          "kind": "text",
+          "en": "GARDEN    /    03",
+          "fr": "JARDIN    /    03",
+          "x": 0.07,
+          "y": 0.069,
+          "w": 0.87,
+          "size": 31,
+          "ink": "#122b2b",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "efd2f74712444d4dfca82375bb13f700",
+          "kind": "text",
+          "en": "Dry",
+          "fr": "Sécher",
+          "x": 0.06,
+          "y": 0.175,
+          "w": 0.89,
+          "size": 91,
+          "ink": "#122b2b",
+          "face": "Fraunces",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "f969523ec800f2023b948e3bf3f4e956",
+          "kind": "ellipse",
+          "x": 0.105,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#fff4d9"
+        },
+        {
+          "id": "f1a9a736aabbd4c6383e114f119b0b35",
+          "kind": "ellipse",
+          "x": 0.274,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#fff4d9"
+        },
+        {
+          "id": "4f30404c91bf6ad3206d3434e8239869",
+          "kind": "ellipse",
+          "x": 0.443,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#fff4d9"
+        },
+        {
+          "id": "29574925dac7ddec2dab9fb1327b35e0",
+          "kind": "ellipse",
+          "x": 0.612,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#fff4d9"
+        },
+        {
+          "id": "1f1f0bb015349d852089d780c65d5b6d",
+          "kind": "ellipse",
+          "x": 0.781,
+          "y": 0.43,
+          "w": 0.106,
+          "h": 0.18,
+          "ink": "#fff4d9"
+        },
+        {
+          "id": "7d2dacd847b3122ce80718d3ef06cf91",
+          "kind": "box",
+          "x": 0.07,
+          "y": 0.805,
+          "w": 0.86,
+          "h": 0.004,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "4a1cd3648df7a6150c2b70cbab32ef1c",
+          "kind": "text",
+          "en": "Spread on a plate for a week.",
+          "fr": "Laissez sécher sept jours sur une assiette.",
+          "x": 0.07,
+          "y": 0.85,
+          "w": 0.86,
+          "size": 39,
+          "ink": "#122b2b",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    }
+  ],
+  "contentType": "carousel"
+}

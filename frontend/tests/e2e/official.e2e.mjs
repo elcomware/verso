@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import {mkdir,readFile} from 'node:fs/promises'
+import {chromium} from 'playwright'
+import {editAudio} from '../helpers/audio-tracks.mjs'
+import {openVideoGroups} from '../helpers/video-folds.mjs'
+import {saveLocal} from '../helpers/save-local.mjs'
+
+const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/official'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const page=await browser.newPage({viewport:{width:1440,height:980},serviceWorkers:'block'})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.setDefaultTimeout(15000)
+const button=name=>page.getByRole('button',{name,exact:true}).first()
+const shot=name=>page.screenshot({path:out+'/'+name+'.png'})
+const select=async (format,lang='en')=>{
+  await page.goto('about:blank')
+  await page.goto(url+'/#create')
+  await button('Official projects').click()
+  await page.getByLabel('Language',{exact:true}).first().selectOption(lang)
+  await page.getByLabel('Format',{exact:true}).first().selectOption(format)
+  await page.locator('.official .sh-tile:only-child').waitFor()
+}
+async function launch(){
+  const [response]=await Promise.all([page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/projects/')),button('Use starter').click()])
+  assert.ok(response.ok(),await response.text())
+  const {id}=await response.json()
+  return (await page.request.get(url+'/api/projects/'+id)).json()
+}
+async function exportPNG(name,w,h){
+  await page.getByTitle('Export',{exact:true}).first().click()
+  await page.locator('.types').getByRole('button',{name:/^PNG Current page/}).click()
+  const [file]=await Promise.all([page.waitForEvent('download'),button('Save PNG').click()])
+  const path=out+'/'+name+'.png'
+  await file.saveAs(path)
+  const data=await readFile(path)
+  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[w,h])
+}
+try{
+  await page.addInitScript(()=>window===window.top&&location.protocol==='http:'&&localStorage.setItem('social-studio.account-language','en'))
+  await page.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort())
+  await page.goto(url+'/#create')
+  await button('Official projects').click()
+  await page.locator('.official .starter-proof canvas').waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  await shot('gallery')
+  await select('posters')
+  await page.route('**/api/projects/*',route=>route.fulfill({status:409,json:{error:'Test failure'}}),{times:1})
+  await button('Use starter').click()
+  await page.locator('.official [role=alert]').waitFor()
+  assert.equal((await (await page.request.get(url+'/api/projects')).json()).length,0)
+  for(const [format,lang,w,h] of [['posters','fr',1080,1350],['carousels','en',1080,1080],['infographics','fr',1080,1350],['diagrams','en',1920,1080]]){
+    await select(format,lang)
+    const copy=await launch()
+    assert.equal(copy.locale,lang)
+    await page.locator('.pe-board canvas').first().waitFor()
+    await exportPNG(format,w,h)
+    console.log(format,lang,'saved and exported')
+  }
+  await select('posters','fr')
+  const a=await launch()
+  await page.getByTitle('Templates',{exact:true}).first().click()
+  await page.locator('.page-layouts').getByRole('button',{name:'Night market',exact:true}).click()
+  await saveLocal(page,false)
+  const edited=await (await page.request.get(url+'/api/projects/'+a.id)).json()
+  assert.notDeepEqual(edited.pages,a.pages)
+  await select('posters','fr')
+  const b=await launch()
+  assert.notEqual(a.id,b.id)
+  assert.deepEqual(a.pages,b.pages)
+  await page.locator('.pe-board canvas').first().waitFor()
+  await page.getByTitle('Export',{exact:true}).first().click()
+  await page.getByRole('button',{name:/^Sauvegarde portable/}).click()
+  const [archive]=await Promise.all([page.waitForEvent('download'),button('Enregistrer la sauvegarde').click()])
+  const path=out+'/cycle.ewstudio'
+  await archive.saveAs(path)
+  await page.goto('about:blank')
+  await page.goto(url+'/#projects')
+  await page.locator('.ss-projects input[accept*=".ewstudio"]').setInputFiles(path)
+  await page.locator('.pe-board canvas').first().waitFor()
+  await exportPNG('restored',1080,1350)
+  assert.deepEqual(await readFile(out+'/restored.png'),await readFile(out+'/posters.png'))
+  for(const format of ['articles','books']){
+    await select(format,'fr')
+    await page.locator('.starter-proof iframe').first().waitFor()
+    await shot(format)
+    const [r]=await Promise.all([page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/articles')),button('Use starter').click()])
+    assert.ok(r.ok(),await r.text())
+    await button('Save draft').waitFor()
+  }
+  for(const format of ['whiteboard','animation-2d','animation-3d','video']){
+    await select(format)
+    const copy=await launch()
+    assert.ok(copy.videoProject&&copy.pages.every(p=>p.timing))
+    await page.locator('.pm-root').waitFor()
+    console.log(format,copy.pages.length,'editable scenes')
+    if(format==='whiteboard'){
+      const gain=page.locator('.pm-mixer').getByLabel('Volume',{exact:true})
+      for(const attempt of [1,2]){
+        await button('Audio settings').click()
+        await editAudio(page,'Voiceover')
+        await page.locator('.pm-sound[data-slot="voice"]').filter({hasText:'Moon · English narration.mp3'}).waitFor()
+        await openVideoGroups(page,'Volume & playback')
+        assert.equal(Number(await gain.inputValue()),100)
+        if(attempt===1){
+          await gain.fill('48')
+          await saveLocal(page)
+          await select('whiteboard')
+          const other=await launch()
+          assert.notEqual(other.id,copy.id)
+          assert.deepEqual(other.pages,copy.pages)
+          await page.locator('.pm-root').waitFor()
+        }
+      }
+    }
+  }
+  await page.setViewportSize({width:360,height:800})
+  await page.emulateMedia({colorScheme:'dark'})
+  await select('posters','fr')
+  await page.locator('.official .sh-open').click()
+  await page.locator('.starter-expanded canvas').waitFor()
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
+  await shot('narrow')
+  assert.deepEqual(errors,[])
+} catch(e){
+  console.error(errors,await page.locator('body').innerText().then(s=>s.slice(-650)))
+  await shot('failure')
+  throw e
+} finally {await browser.close()}

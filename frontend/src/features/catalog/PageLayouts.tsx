@@ -38,9 +38,9 @@ const posterNames=['Annonce','Le mot du fondateur','Liste de contrôle web','Imp
 function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean):Group[] {
   const groups:Group[]=[]
   if(kind==='poster'){
-    return [{title:'',choices:templates.map(({name},i)=>({
+    groups.push({title:'',choices:templates.map(({name},i)=>({
       rule:'template.poster.'+i,label:fr?posterNames[i]:name,keywords:name+' '+posterNames[i],page:makePage(i),format,
-    }))}]
+    }))})
   }
   for(const template of libraryTemplates){
     const {key,name,pack}=template

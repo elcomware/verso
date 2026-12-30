@@ -1,0 +1,192 @@
+{
+  "schema": 2,
+  "id": "1c35dc28761ae2c7cfb3a2b05f85544d",
+  "name": "Cycle together",
+  "revision": 0,
+  "updated": "2026-12-30T15:17:04.632Z",
+  "locale": "en",
+  "format": "portrait",
+  "pages": [
+    {
+      "id": "ba8069ff8101e8ea4fb5a42fbf2b77cd",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Cycle\ntogether",
+        "body": "",
+        "footer": "",
+        "caption": "OPEN AIR     /     06\nCycle\ntogether\nSUN    08:30\nNorth gate",
+        "alt": "OPEN AIR     /     06 Cycle\ntogether SUN    08:30 North gate"
+      },
+      "fr": {
+        "label": "",
+        "title": "À vélo\nensemble",
+        "body": "",
+        "footer": "",
+        "caption": "PLEIN AIR     /     06\nÀ vélo\nensemble\nDIM    8 H 30\nPorte nord",
+        "alt": "PLEIN AIR     /     06 À vélo\nensemble DIM    8 H 30 Porte nord"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "fill": "#d5f46d",
+      "layers": [
+        {
+          "id": "546c94d7c6a8c6d07267d23f94c5cfaf",
+          "kind": "text",
+          "en": "OPEN AIR     /     06",
+          "fr": "PLEIN AIR     /     06",
+          "x": 0.065,
+          "y": 0.055,
+          "w": 0.88,
+          "size": 27,
+          "ink": "#122b2b",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "9b7f73bfa4b6ec5d588fcc1c2ccf0d41",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.104,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "f189b770569ba401afe478b9e9e44844",
+          "kind": "text",
+          "en": "Cycle\ntogether",
+          "fr": "À vélo\nensemble",
+          "x": 0.055,
+          "y": 0.142,
+          "w": 0.89,
+          "size": 158,
+          "ink": "#122b2b",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "2df5c4a8d01b68a48d3921f671307e78",
+          "kind": "ellipse",
+          "x": 0.066,
+          "y": 0.51,
+          "w": 0.411,
+          "h": 0.329,
+          "ink": "#122b2b"
+        },
+        {
+          "id": "15e9003b94a113086918e45d2d4d2652",
+          "kind": "ellipse",
+          "x": 0.10600000000000001,
+          "y": 0.542,
+          "w": 0.331,
+          "h": 0.265,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "aef23c7ffa9c778bb9391667495a2b29",
+          "kind": "box",
+          "x": 0.192,
+          "y": 0.61,
+          "w": 0.16,
+          "h": 0.128,
+          "ink": "#122b2b",
+          "cornerRadius": 0,
+          "decoration": "spark"
+        },
+        {
+          "id": "1d02e4beb05e8bf18a989ffe2263de03",
+          "kind": "ellipse",
+          "x": 0.519,
+          "y": 0.51,
+          "w": 0.411,
+          "h": 0.329,
+          "ink": "#122b2b"
+        },
+        {
+          "id": "23903f55aa33304c67d288f95bfcd607",
+          "kind": "ellipse",
+          "x": 0.559,
+          "y": 0.542,
+          "w": 0.331,
+          "h": 0.265,
+          "ink": "#d5f46d"
+        },
+        {
+          "id": "e431e55dc1b08c78e7dbcbbb27698684",
+          "kind": "box",
+          "x": 0.645,
+          "y": 0.61,
+          "w": 0.16,
+          "h": 0.128,
+          "ink": "#122b2b",
+          "cornerRadius": 0,
+          "decoration": "spark"
+        },
+        {
+          "id": "9f58f42531c4683fd393af06fa400aec",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.87,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "9adf9f67068a07a2c41feb5f60b23b23",
+          "kind": "text",
+          "en": "SUN    08:30",
+          "fr": "DIM    8 H 30",
+          "x": 0.065,
+          "y": 0.91,
+          "w": 0.55,
+          "size": 33,
+          "ink": "#122b2b",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "d09e43f8268763a082bb45a8d4400450",
+          "kind": "text",
+          "en": "North gate",
+          "fr": "Porte nord",
+          "x": 0.56,
+          "y": 0.91,
+          "w": 0.375,
+          "size": 33,
+          "ink": "#122b2b",
+          "face": "Manrope",
+          "align": "right",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    }
+  ],
+  "contentType": "poster"
+}

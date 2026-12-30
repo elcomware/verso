@@ -391,7 +391,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
     choose(t)
     open(true)
   }
-  async function switchTo(doc: Project, next?: View, wizard=false) {
+  const persistCopy = (doc:Project) => request<Summary>('/'+doc.id,{
+    method:'PUT',body:JSON.stringify(doc),headers:{'Content-Type':'application/json'},
+  })
+  async function switchTo(doc: Project, next?: View, wizard=false, create?:()=>boolean) {
     if(!doc.revision){
       const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
       if(key&&!rights.requireAccess(key))return
@@ -401,6 +404,12 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if(!doc.revision && doc.pages.length>projectLimit && rights.matrix) return plan('Page limit · '+projectLimit)
     try {
       await save()
+      if(create){
+        if(!create() || workspace!==localNamespace() || doc.revision)throw Error('Starter no longer available')
+        const meta=await persistCopy(doc)
+        if(workspace!==localNamespace())return
+        doc={...doc,...meta}
+      }
       // The same project can be reopened from Home without a document reload.
       // Restore its last page before the initial selection can replace it.
       opened.current = ''
@@ -897,11 +906,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           }
         }
         await save()
-        const persist = () => request<Summary>('/' + copy.id, {
-          method: 'PUT',
-          body: JSON.stringify(copy),
-          headers: { 'Content-Type': 'application/json' },
-        })
+        const persist = () => persistCopy(copy)
         const meta = backup ? await backup.restore(persist) : await persist()
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file, 'layer'))
@@ -1029,6 +1034,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           go={go}
           importFile={importFile}
           open={openPro}
+          createStarter={(doc,available)=>switchTo(doc,doc.videoProject?'motion':'canvas',true,available)}
           openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}

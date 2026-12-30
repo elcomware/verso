@@ -98,6 +98,8 @@ import FindTool from '../editor/FindTool'
 import { Media } from '../media/Media'
 import type { View, Nav, EditorProps } from '../../app/types'
 import './workspace.css'
+import '../../ui/folio/folio.css'
+import './folioHome.css'
 import './settings.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
@@ -339,7 +341,7 @@ export function Workspace(x: WorkProps) {
     return ()=>{active=false;off?.();window.removeEventListener('verso-incoming',resume);document.removeEventListener('visibilitychange',resume)}
   },[workspace])
   const projects = list.filter((e) => !trash.includes(e.id))
-  const documents=useDocuments(workspace,view==='projects'||dialog==='Search Verso',stars)
+  const documents=useDocuments(workspace,view==='home'||view==='projects'||dialog==='Search Verso',stars)
   const [reading,readDocument]=useState<{id:string;kind:ArticleKind}>()
   const readingAllowed=reading?.kind==='book'?documents.books:documents.articles
   useEffect(()=>{
@@ -517,9 +519,10 @@ export function Workspace(x: WorkProps) {
           </span>
           {canSwitch && <ChevronsUpDown size={16} />}
         </button>
-        {navs.slice(0, 3).map(navItem)}
-        {navs.slice(3, 4).map(navItem)}
-        <div className="slabel">{navLabel("Resources")}</div>
+        {navs.slice(0,2).map(navItem)}
+        {navItem(navs[3])}
+        {navItem(navs[2])}
+        <div className="slabel">{view==='home'?(rights.fr?'Bibliothèque':'Library'):navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
         {canPlan && <button data-access="publish.profiles" className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
@@ -536,7 +539,7 @@ export function Workspace(x: WorkProps) {
           </>
         )}
         <span className="spacer" />
-        <div className="studio-utilities">{navs.slice(7).filter(([id])=>id!=='settings').map(navItem)}</div>
+        <div className="studio-utilities">{navs.slice(7).filter(([id])=>view==='home'||id!=='settings').map(navItem)}</div>
       </div>
     </aside>
   )
@@ -640,7 +643,7 @@ export function Workspace(x: WorkProps) {
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {wizard&&rights.enabled('wizard')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
@@ -662,7 +665,9 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {view === 'home' && <Home {...common}>{scheduleView(true)}</Home>}
+          {view === 'home' && <Home {...common} key={workspace} zone={org?.zone||prefs.zone}
+            recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
+            show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{scheduleView(true)}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}

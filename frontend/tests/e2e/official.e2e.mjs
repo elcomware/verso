@@ -22,7 +22,14 @@ const select=async (format,lang='en')=>{
   await button('Official projects').click()
   await page.getByLabel('Language',{exact:true}).first().selectOption(lang)
   await page.getByLabel('Format',{exact:true}).first().selectOption(format)
-  await page.locator('.official .sh-tile:only-child').waitFor()
+  const tile=page.locator(format==='posters'?'.official [data-starter="official:cycle"]':'.official .sh-tile').first()
+  await tile.waitFor()
+  if(format==='posters'){
+    await tile.locator('.sh-open').click()
+    assert.equal(await page.locator('.official [data-starter*="elcomware"]').count(),0)
+    assert.ok(await page.locator('.official [data-starter*="showcase-"]').count()>0)
+  }
+  await button('Use starter').waitFor()
 }
 async function launch(){
   const [response]=await Promise.all([page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/projects/')),button('Use starter').click()])
@@ -120,7 +127,6 @@ try{
   await page.setViewportSize({width:360,height:800})
   await page.emulateMedia({colorScheme:'dark'})
   await select('posters','fr')
-  await page.locator('.official .sh-open').click()
   await page.locator('.starter-expanded canvas').waitFor()
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
   await shot('narrow')

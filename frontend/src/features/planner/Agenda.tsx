@@ -415,6 +415,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [error, setError] = useState('')
   const [demo, setDemo] = useState(!home && showSamples)
   const example = editable && queue?.length === 0 && demo && !error && !articleError
+  const [expanded, expand] = useState(false)
   const empty = home && queue?.length === 0 && !example && !error && !articleError
   const allDates = view === 'all' && !empty
   const calendar = view === 'calendar' || (view === 'all' && empty)
@@ -818,9 +819,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     </div>
   )
   return (
-    <div className="agenda" ref={agenda} lang={lang} data-home={home} data-empty={empty}>
+    <div className="agenda" ref={agenda} lang={lang} data-home={home} data-empty={empty} data-expanded={expanded}>
       <div className="ag-head" data-live={!!queue?.length}>
-        {home ? <h2>{fr ? 'Calendrier de publication' : 'Release schedule'}</h2> : <h1>{t('planner')}</h1>}
+        {home ? <h2>{fr ? 'Calendrier de publication' : 'Publishing schedule'}</h2> : <h1>{t('planner')}</h1>}
         {example && (
           <button
             className="ag-sample"
@@ -888,6 +889,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             </select>
           </label>
         )}
+        {empty && <button className="sb" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{fr?"Calendrier":"Calendar"}</button>}
         {scheduling && <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> {t('schedule')}
         </button>}
@@ -1108,8 +1110,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             ? (fr ? 'Planifiez le projet actif ou ouvrez un autre projet et choisissez Publier.'
               : 'Schedule the current post or open a project and choose Publish to set its release date.')
             : (fr ? 'Les publications de cet espace apparaîtront ici.' : 'Releases for this workspace will appear here.')}</p>
-          {scheduling && <button className="sb" onClick={() => setSettings(true)}>
-            <Settings2 size={16}/>{t('settings')}
+          {scheduling && <button className="sb" onClick={schedule}>
+            <Plus size={16}/>{t('schedule')}
           </button>}
           {showSamples && editable && <button data-access="action.planner.view_sample_schedule" className="sb" onClick={() => {resetView();setView('all');setDemo(true)}}>
             <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}

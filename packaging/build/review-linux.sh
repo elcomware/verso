@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
+profile=${1:-issue13}
+case "$profile" in issue13|ui03) ;; *) exit 2;; esac
 commit=$(git rev-parse HEAD)
 id=${commit:0:12}
 mkdir -p bin .local
@@ -14,7 +16,11 @@ cd "$stage"
 unset STUDIO_ACCOUNT_URL STUDIO_GOOGLE_DESKTOP_CLIENT_ID STUDIO_COMMERCIAL
 VERSO_BUILD_ID="$id" npm --prefix frontend run build
 bash packaging/build/native.sh linux
+if [[ "$profile" == ui03 ]]; then
+  bash packaging/build/server.sh
+  install -m755 bin/verso-server "$root/bin/verso-ui03-server"
+fi
 install -m755 bin/verso "$root/bin/verso-ss8-review-$id"
-sed "s/@BUILD@/$id/g" packaging/linux/review.sh >bin/preview
-install -m755 bin/preview "$root/bin/verso-issue13-preview"
+sed -e "s/preview-issue13/preview-$profile/g" -e "s/@BUILD@/$id/g" packaging/linux/review.sh >bin/preview
+install -m755 bin/preview "$root/bin/verso-$profile-preview"
 sha256sum "$root/bin/verso-ss8-review-$id"

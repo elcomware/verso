@@ -15,12 +15,8 @@ import { formats, readStarter, type Starter } from './official'
 import { resources } from '../../../../assets/builtin/manifest.json'
 import './official.css'
 
-const sources=import.meta.glob<string>('../../../../assets/builtin/starters/*/*/*.json',{query:'?raw',import:'default',eager:true})
-const entries=Object.entries(sources).filter(([key])=>key.endsWith('/manifest.json')).map(([key,json])=>{
-  const m:Starter=JSON.parse(json)
-  return {m,source:(lang:Locale)=>sources[key.slice(0,-13)+m.documents[lang]]}
-}).sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
-
+import {entries as catalog} from './starterSources'
+const entries=[...catalog].sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
 const labels:Record<string,[string,string]>={
   posters:['Poster','Affiche'],carousels:['Carousel','Carrousel'],infographics:['Infographic','Infographie'],
   diagrams:['Diagram','Diagramme'],articles:['Article','Article'],books:['Book','Livre'],video:['Video','Vidéo'],
@@ -67,21 +63,39 @@ export default function OfficialGallery({kind,writing,workspace,zone,open,video}
   current.current=rights
   useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
   const label=(key:string)=>labels[key]?.[Number(fr)]??key
+  const [chosen,select]=useState('')
+  const [loaded,setLoaded]=useState<Record<string,string>>({})
   const rows=useMemo(()=>entries.filter(({m})=>(!kind||formats[m.format]===kind)&&
     (m.capability!=='writing'||writing)&&(m.capability!=='video'||features.video)&&
-    (features.packs||!['template.diagram','template.video'].includes(m.gate))).map(({m,source})=>{
-      const raw=source(locale)
+    (features.packs||!['template.diagram','template.video'].includes(m.gate))).map(({m,proof})=>{
+      const raw=loaded[m.id+':'+locale]
+      const thumb=proof(locale)
+      if(raw===undefined)return {m,thumb,doc:undefined,copy:():never=>{throw Error()},size:thumb?'1080 × 1350':'',bytes:0,seconds:0}
       const copy=()=>readStarter(m,raw,locale,resources)
       let doc
-      try{doc=copy()}catch{return {m,doc:undefined,copy,size:'',bytes:0,seconds:0}}
+      try{doc=copy()}catch{return {m,thumb,doc:undefined,copy,size:'',bytes:0,seconds:0}}
       const seconds='pages' in doc&&doc.videoProject?doc.pages.reduce((sum,p)=>sum+p.duration,0):0
       const size=seconds?seconds>60?'long':'short':'pages' in doc?formatInfo(doc.format).slice(0,2).join(' × '):doc.layout?.paper??'web'
-      return {m,doc,copy,size,seconds,bytes:new Blob([raw]).size}
-    }),[kind,writing,locale])
+      return {m,thumb,doc,copy,size,seconds,bytes:new Blob([raw]).size}
+    }),[kind,writing,locale,loaded])
   type Row=typeof rows[number]
   const value=(row:Row,k:string)=>k==='size'?row.size:row.m[k as 'format'|'industry'|'style'|'capability']
   const visible=rows.filter(row=>Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
     Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
+  const focused=visible.find(r=>r.m.id===chosen)??visible[0]
+  // Keep project JSON out of the entry chunk. Poster tiles use small rendered proofs;
+  // load a full editable master only for the active preview.
+  useEffect(()=>{
+    let live=true
+    for(const row of rows){
+      if(row.thumb&&row.m.id!==focused?.m.id)continue
+      const key=row.m.id+':'+locale
+      if(loaded[key]!==undefined)continue
+      const entry=entries.find(e=>e.m.id===row.m.id)!
+      void entry.source(locale).catch(()=>'').then(raw=>{if(live)setLoaded(old=>({...old,[key]:raw}))})
+    }
+    return ()=>{live=false}
+  },[locale,kind,writing,focused?.m.id])
   const reset=()=>{filter({});search('')}
   const unavailable=t('Missing or incompatible source or asset.','Source ou ressource absente ou incompatible.')
   function allowed(m:Starter,doc:Project|Article){
@@ -118,14 +132,14 @@ export default function OfficialGallery({kind,writing,workspace,zone,open,video}
           set={v=>filter({...filters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
       })}
     </div>
-    <StarterGallery key={locale} className="official" title={t('Official projects','Projets officiels')}
+    <StarterGallery key={locale} className="official" onCurrent={row=>select(row.m.id)} title={t('Official projects','Projets officiels')}
       search={{label:t('Find a project','Chercher un projet'),term,set:search}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}
-      thumbnail={({m,doc})=>!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
+      thumbnail={({m,doc,thumb})=>thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'contain'}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
         <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale}/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>}
-      preview={({doc,m})=>!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr}/>:<>
+      preview={({doc,m})=>loaded[m.id+':'+locale]===undefined?<progress/>:!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr}/>:<>
         <ReadingCopy draft={doc} fr={fr}/>
         <details><summary>{t('Editable structure','Structure modifiable')}</summary>
           <ol>{doc.blocks.map(b=><li key={b.id}>{b.text.slice(0,60)||t('Page break','Saut de page')}</li>)}</ol>

@@ -1,5 +1,5 @@
 import { PreviewActions } from '../plans/PreviewActions'
-import { useContext, useState, type ReactNode } from 'react'
+import { useEffect, useContext, useState, type ReactNode } from 'react'
 import { Bookmark, Maximize2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
@@ -24,6 +24,7 @@ type Props<T> = {
   preview: (item:T, expanded:boolean)=>ReactNode
   details: (item:T)=>ReactNode
   actions: (item:T, close:()=>void)=>ReactNode
+  onCurrent?: (item:T)=>void
   onExpand?: (item:T)=>void
 }
 
@@ -42,6 +43,8 @@ export function StarterGallery<T>(props:Props<T>) {
   const index=resultKey===position.key ? position.page : 0
   const shown=visible.slice(index*pageSize,(index+1)*pageSize)
   const current=(position.key===resultKey&&shown.find(s=>identify(s)===position.id))||shown[0]
+  const activeID=current?identify(current):''
+  useEffect(()=>{if(current)props.onCurrent?.(current)},[activeID])
   const [expanded,expand]=useState(false)
   const close=()=>expand(false)
   const open=(item:T)=>props.onExpand?props.onExpand(item):expand(true)

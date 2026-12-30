@@ -1,0 +1,75 @@
+@font-face {
+  font-family: VersoSans;
+  src: url('./dm-sans-latin-wght-normal.woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: VersoSerif;
+  src: url('./BodoniModa_400Regular_Italic.ttf');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+.ss.folio {
+  --f-ink: #212a28;
+  --f-text: #45534f;
+  --f-muted: #616d69;
+  --f-line: #e0e4df;
+  --f-border: #cdd4ce;
+  --f-bg: #fafaf7;
+  --f-paper: #fff;
+  --f-side: #eff1ec;
+  --f-fill: #f3f5f1;
+  --f-hover: #e9ede8;
+  --f-active: #d8e9e0;
+  --f-green: #14624f;
+  --f-primary: #115742;
+  --f-on: #fff;
+  --f-login: #fbfaf6;
+  --f-font: VersoSans, DM, sans-serif;
+  font: 450 15px/1.35 var(--f-font);
+  color: var(--f-ink);
+  background: var(--f-bg);
+}
+[data-theme='dark'] .ss.folio {
+  --f-ink: #e4e7e4;
+  --f-text: #c0c8c4;
+  --f-muted: #a1aca6;
+  --f-line: #353b3a;
+  --f-border: #454e4b;
+  --f-bg: #191d1d;
+  --f-paper: #232727;
+  --f-side: #1f2323;
+  --f-fill: #2b302f;
+  --f-hover: #303634;
+  --f-active: #29423a;
+  --f-green: #9ad6b9;
+  --f-primary: #96cfb3;
+  --f-on: #132f25;
+  --f-login: #1c201f;
+}
+.ss.folio h1 em {
+  font:
+    italic 400 1.15em/0.93 VersoSerif,
+    serif;
+  letter-spacing: -0.075em;
+  color: var(--f-green);
+  padding-right: 0.09em;
+}
+.ss.folio :is(button, input, select):focus-visible {
+  outline: 3px solid var(--f-green);
+  outline-offset: 2px;
+}
+:root .ss.folio {
+  --sv-bg: var(--f-side);
+  --sv-panel: var(--f-bg);
+  --sv-ink: var(--f-ink);
+  --sv-muted: var(--f-muted);
+  --sv-accent: var(--f-primary);
+  --sv-on-accent: var(--f-on);
+  --sv-soft: var(--f-active);
+  --sv-hover: var(--f-hover);
+  --sv-line: var(--f-line);
+  --sv-field: var(--f-paper);
+}

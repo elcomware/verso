@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-digital-studio",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Digital studio",
+    "fr": "Studio numérique"
+  },
+  "industry": "community",
+  "style": "technical",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

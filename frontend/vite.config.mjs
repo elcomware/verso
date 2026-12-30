@@ -66,7 +66,7 @@ export default defineConfig(({ command, mode }) => {
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
           const publicFiles = ['icon.png', 'verso.svg', 'verso-inverse.svg']
           for (const name of resources.keys()) if (!name.endsWith('.txt')) publicFiles.push(name)
-          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2|webp)$/.test(path))
+          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2|ttf|webp)$/.test(path))
           const dictionaries = Object.keys(bundle).filter(path => path.startsWith('spelling/')).sort()
           const assets = [
             ...dictionaries.map(path => '/' + path),

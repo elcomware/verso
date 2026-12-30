@@ -1,3 +1,4 @@
+import {sharedPosters} from '../creative/starterSources'
 import { Proof } from '../creative/OfficialGallery'
 import { ReadingCopy } from '../articles/WritingGallery'
 import { readProject } from '../projects/verso'
@@ -154,7 +155,7 @@ export function InstalledStarters(props: Props) {
     creativeLibrary(props.workspace)
       .list()
       .then((rows) => {
-        if (active) set(rows)
+        if (active) set(rows.map(p=>p.manifest.id==='verso.starters.showcase.03'?{...p,manifest:{...p.manifest,starters:p.manifest.starters?.filter(s=>!sharedPosters.has(s.starterId))}}:p))
       })
       .catch(() => {})
     return () => {

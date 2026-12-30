@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-made-together",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Made together.",
+    "fr": "Créer ensemble."
+  },
+  "industry": "culture",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

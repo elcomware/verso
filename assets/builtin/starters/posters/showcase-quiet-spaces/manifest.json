@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-quiet-spaces",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Quiet spaces",
+    "fr": "Au calme"
+  },
+  "industry": "community",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

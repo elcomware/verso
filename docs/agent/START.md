@@ -1,0 +1,18 @@
+# Start here — Verso
+30 December 2026. Integration-owned index; not a transcript.
+
+- Next: **SS8/P1 universal asset foundation**. Read overview, P1 and common gates in [SS8 spec](../specs/SS8-Universal-Creative-Core.md). No SS8 implementation claimed.
+- Baseline: main includes SS6 character/teaching work (PR #9, 57fa6dab) and downloadable EN/FR voices and optional ElevenLabs (PRs #10–11, f7b26a4 at checkpoint). Verify latest main before branching. Voice quality/real devices still need evidence.
+- Parallel work: OCI runner branch claude/project-thread-y8o1yd; coordinate before editing CI. Old ss7/creative-library may be stale; compare before reuse. Preserve owner-retained backups.
+- Owner fixtures: verso-creative-assets.zip and Japanese_Sign_06.glb (obtain from owner/ChatGPT Library; store in ignored .local/assets/). Not required for automated tests; rights must be verified before redistribution.
+
+| Task | Read as needed |
+| --- | --- |
+| Local commands, agent coordination | [WORKFLOW](WORKFLOW.md) |
+| Architecture and testing | [architecture](../architecture.md), [packaging](../../packaging/README.md) |
+| Product and pending acceptance | [README](../../README.md), [open work](../open-work.md), [release holds](../launch-review.md) |
+| Assets/templates | [pack review](../pack-review.md), [rights](../asset-review.md); frontend/src/features/creative and catalog |
+| Character/video/math recovery | [SS7 historical handover](../handover/Verso-SS7-Handover.md) (older refs may be superseded) |
+| Voice | Current voices acceptance suite and PRs #10–11; do not duplicate engine |
+
+On integration update this index when next milestone changes. Resume a branch using its checkpoint in docs/agent/checkpoints/ if present; don't read all checkpoints.

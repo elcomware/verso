@@ -223,6 +223,17 @@ try {
     await shot('draw-phone')
     assert.ok(await brushes.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
     await brushes.getByRole('button', { name: 'Fine pen' }).click()
+    const collapse = brushes.getByRole('button', { name: 'Brush settings', exact: true })
+    await collapse.click()
+    assert.equal(await collapse.getAttribute('aria-expanded'), 'false')
+    await shot('draw-phone-compact')
+    const phoneBoard = await surface.boundingBox()
+    assert.ok(phoneBoard.y + phoneBoard.height <= (await brushes.boundingBox()).y + 1)
+    await collapse.click()
+    assert.equal(
+      await brushes.getByRole('button', { name: 'Fine pen' }).getAttribute('aria-pressed'),
+      'true',
+    )
     await brushes.getByRole('button', { name: 'Back to layers' }).click()
     await surface.waitFor({ state: 'detached' })
     assert.deepEqual((await read()).pages, replaced.pages)

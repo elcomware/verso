@@ -137,3 +137,26 @@
     padding: 6px 14px;
   }
 }
+.sv-workspace .canvas-brushes button.brush-fold {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .sv-workspace > .canvas-brushes button.brush-fold {
+    display: flex;
+    margin-inline-start: auto;
+    min-height: 36px;
+  }
+  .brush-fold span {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: var(--divider);
+  }
+  .sv-workspace > .canvas-brushes[data-compact='true'] {
+    height: auto;
+    & .brush-options,
+    & .brush-back {
+      display: none;
+    }
+  }
+}

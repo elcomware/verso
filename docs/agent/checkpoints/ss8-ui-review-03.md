@@ -83,3 +83,11 @@ and contextual scenarios passed in both themes; inspect tests/contextual/
 draw, draw-selected and draw-phone captures in local evidence. Actual stylus
 hardware untested. The phone sheet covers the bottom of the stage; add a
 compact mode. Unrelated stage tabs, Mockup, and full visual parity remain open.
+
+Phone follow-up: the Draw sheet now collapses without leaving drawing mode.
+The two-theme 390 × 844 scenario checks full page clearance, preset retention
+after expanding, and unchanged stored pages. Selection changes, Inspector
+and the creative library also dismiss Draw. Quick passed again (608 + domain),
+as did the production TypeScript/Vite build and isolated contextual suite.
+Local visual pairs: comparison/draw-{theme}-pair.png and
+comparison/create-quicknew-{theme}-pair.png. No full reference signoff.

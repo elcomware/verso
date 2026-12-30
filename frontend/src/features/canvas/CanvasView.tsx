@@ -1177,6 +1177,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     inactive: false,
   })
   const { item, scene } = a
+  useEffect(()=>draw(false),[a.selection])
   function insertLayers(added:Layer[], label:string, target?:Layer) {
     if (!a.insertLayers(added,label,target)) return false
     finishInsert()
@@ -1280,6 +1281,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     jumpTo({layer:a.activeFolder??a.selection,tab,section,query})
   }
   const details = () => {
+    draw(false)
     showGallery(undefined)
     F(false)
     setInspect(true)
@@ -1314,7 +1316,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     drop('Text styles',ChevronDown),
     drop('Shapes',Shapes),
     drop('Elements',Boxes),drop('Layouts',Columns2),drop('Graphics',ChartNoAxesCombined),
-    ...(rights.can('assets.read') ? [['Creative library', LibraryBig, () => {showGallery(undefined);browseLibrary(true)}] as RailAction] : []),
+    ...(rights.can('assets.read') ? [['Creative library', LibraryBig, () => {draw(false);showGallery(undefined);browseLibrary(true)}] as RailAction] : []),
     ...(reusable?[drop('Reuse',Copy)]:[]),
     drop('Media',Images),
     ['Backgrounds', PanelsTopLeft, () => openTool('Backgrounds')],

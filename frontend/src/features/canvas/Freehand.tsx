@@ -3,7 +3,7 @@ import { simplify, type MaskPoint } from '../animation/maskStroke'
 import { id } from '../projects/model'
 import type { Layer } from '../layers/layers'
 
-import { Layers3, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Layers3, X } from 'lucide-react'
 import { presets, pressureWidth, smoothStroke, type Pen } from './brush'
 import './brush.css'
 
@@ -34,15 +34,27 @@ export function Brushes({
   close: () => void
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
+  const [compact, fold] = useState(false)
   const sliders = [
     ['size', t('Size', 'Épaisseur'), pen.size, 1, 60, 'px'],
     ['opacity', t('Opacity', 'Opacité'), Math.round(pen.opacity * 100), 1, 100, '%'],
     ['smoothing', t('Smoothing', 'Lissage'), pen.smoothing, 0, 100, '%'],
   ] as const
   return (
-    <section className="canvas-brushes" aria-label={t('Draw', 'Dessiner')}>
+    <section className="canvas-brushes" data-compact={compact} aria-label={t('Draw', 'Dessiner')}>
       <header>
         <strong>{t('Draw', 'Dessiner')}</strong>
+        <button
+          type="button"
+          className="brush-fold"
+          aria-label={t('Brush settings', 'Réglages du pinceau')}
+          aria-expanded={!compact}
+          onClick={() => fold(!compact)}
+        >
+          <span style={{ background: pen.ink }} />
+          {pen.size}px
+          {compact ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
         <button type="button" aria-label={t('Select', 'Sélectionner')} onClick={close}>
           <X size={16} />
         </button>

@@ -4,13 +4,13 @@ Verso (formerly Social Studio) is Elcomware's private, bilingual, desktop-first 
 
 ## Starting a task
 - Read the current request and [START](docs/agent/START.md) for the active milestone. For unrelated assignments, read only the relevant documents. Historical handovers are references, not required reading.
-- Check git status, current branch and relevant changes. Fetch once at new milestones; branch from verified current main or resume the assigned branch. Use separate worktrees for parallel agents and coordinate ownership. Never overwrite another agent's changes.
+- Check git status, current branch and relevant changes. Fetch once at new milestones; branch from verified current main (or the documented pending setup base) or resume the assigned branch. Use separate worktrees for parallel agents and coordinate ownership. Never overwrite another agent's changes.
 - Use targeted git ls-files, git grep or rg; read relevant ranges, not all source. Avoid generated output, dependencies, private fixtures, large media and full logs.
 
 ## Engineering contract
 - Follow [architecture](docs/architecture.md): domain independent of transport/SDKs/storage; application through ports; adapters/bootstrap assemble hosts. Shared frontend UI in frontend/src/ui, feature modules in frontend/src/features, host contracts in ports/adapters. Extend existing systems rather than duplicate them.
 - Preserve project IDs, schemas, imports, migrations, installed identity, offline operation, EN/FR, plan gates and user data. Match Go/TS validators and round-trip tests when shared contracts change.
-- All creative formats share the asset catalog, editable composition model and engines. Separate asset data from rendering code; retain procedural character and video engines.
+- All creative formats share the asset catalog, editable composition model and engines. Separate asset data from rendering code; retain procedural character, whiteboard/doodle, 2D, 3D and video engines; use shared asset and timeline contracts rather than duplicated mode-specific stores.
 - Mature accessible responsive UI, keyboard/touch, light/dark/system; reuse shell, tokens and controls. Verify desktop and narrow layouts. Keep customer defaults neutral and private Elcomware assets separate.
 - Never commit secrets, personal data, unlicensed assets, profiles, logs or generated packages. No real publication, paid purchase, production deployment or account changes without approval. Validate downloads and rights.
 

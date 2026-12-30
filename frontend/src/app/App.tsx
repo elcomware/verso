@@ -1,3 +1,5 @@
+import type {ImageSource} from '../ports/imageSource'
+import {useOperation} from '../ui/useOperation'
 import { blockedEditKey } from '../features/layers/access'
 import { getMotionAccess, getSceneAccess } from '../features/animation/motionAccess'
 import { PlanLocks } from '../features/plans/PlanLocks'
@@ -850,12 +852,16 @@ function EditorStudio({ access, can, beforeLeaving }: {
   ) : null
   const media = (choose?: (url: string) => void, target?: 'Saved' | 'Layer') =>
     setPick({ choose, tab: target === 'Saved' ? target : undefined, layer: target === 'Layer' })
-  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
-  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string) => {
+  const pickedPhoto = useRef<{ sourceImage?:ImageSource;url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
+  const beginPhoto=useOperation(workspace,p.id,p.pages[selected]?.id,route,rights.plan,rights.can('assets.read'),rights.can('projects.write'))
+  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string,sourceImage?:ImageSource) => {
     try {
+      const guard=beginPhoto()
       const url = (pick?.layer || !pick?.choose) && validLayerPhoto(source) ? source : await jpegSource(source)
+      if(sourceImage&&url!==source)sourceImage={...sourceImage,working:await (await import('../features/projects/dependencies')).workingHash(url)}
+      guard()
       if (pick?.choose) {
-        pickedPhoto.current = credit || libraryPack || libraryItem ? { url, credit, libraryPack, libraryItem } : null
+        pickedPhoto.current = credit || libraryPack || libraryItem || sourceImage ? { sourceImage,url, credit, libraryPack, libraryItem } : null
         pick.choose(url)
       } else {
         const page = blankPage(kits.data.brand ?? neutral)
@@ -866,27 +872,33 @@ function EditorStudio({ access, can, beforeLeaving }: {
         openPro({
           ...createProject(),
           locale: access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale ?? 'en',
-          pages: [page], name: 'Photo post',
+          pages: [page], name: 'Photo post',...(sourceImage?{imageSources:[sourceImage]}:{}),
         })
       }
     } catch (e) {
       notify(errMsg(e))
     }
   }
-  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false) => {
+  const beginImport=useOperation(workspace,p.id,route,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
+  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false, parentGuard=()=>{}) => {
+    const active=beginImport()
+    const guard=()=>{active();parentGuard();if(workspace!==localNamespace())throw Error("Workspace changed")}
     try {
       if(result){
         const backup=await (await import('../features/projects/portable')).prepareRestore(result)
+        guard()
         const copy=backup.project
         if(privateCopy){copy.ownerRestricted=true;for(const page of copy.pages)page.edition='account-brand'}
         const key=blockedLayerKey(copy.pages.flatMap(pg=>pg.layers??[]),rights)??copy.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
         if(key&&!rights.requireAccess(key))return
         if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))
         await (await import('../features/projects/portable')).checkPictures(copy)
+        guard()
         await save()
         const persist = () => persistCopy(copy)
         if(workspace!==localNamespace())throw Error('Workspace changed')
-        const meta = await backup.restore(persist)
+        const meta = await backup.restore(persist,guard)
+        guard()
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file, 'layer'))
     } catch (e) {
@@ -921,6 +933,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
           return addCredit(page, add)
         }),
       }
+    }
+    if(selected?.sourceImage&&!pickedPhoto.current){
+      const entry=selected.sourceImage
+      patch={...patch,imageSources:[...(p.imageSources??[]).filter(s=>s.working!==entry.working),entry].slice(-128)}
     }
     edit(patch, remember, group)
   }

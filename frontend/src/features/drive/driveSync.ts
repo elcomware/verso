@@ -154,6 +154,7 @@ async function emptyDevice(scope: string, id: string) {
   const mix = await accountMixState(id)
   if (mix.generation || mix.dirty || mix.version) return
   const assets = new Set(project.pages.flatMap(p => p.timing?.source ? [p.timing.source.asset] : []))
+  for(const p of project.pages)if(p.timing?.model)assets.add(p.timing.model.asset)
   for (const asset of assets) {
     check(scope, id)
     if (await saveClip(clipKey(id, asset))) return

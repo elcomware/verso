@@ -9,6 +9,7 @@ type Envelope = { project: Project; media: DriveMedia; parts: Parts; previous?: 
 export class SourceMediaError extends Error {}
 export function mediaProblem(error: unknown, fr: boolean) {
   if (error instanceof SourceMediaError) {
+    if (/^Use \.verso/.test(error.message))return error.message
     if (/^(Confirm permission in Audio|Confirmez vos droits dans Audio)/.test(error.message)) return error.message
     return fr
       ? 'Vérifiez les vidéos et les pistes audio sur l’appareil d’origine, puis réessayez.'

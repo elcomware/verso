@@ -39,7 +39,7 @@ function requirements(m:Starter,doc:Project|Article){
   }else keys.push(m.format)
   return [...new Set(keys)]
 }
-function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
+export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   const [index,set]=useState(start)
   const page=doc.pages[index]
   return <>

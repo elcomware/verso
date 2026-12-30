@@ -9,7 +9,7 @@ export const conflict = 'This copy changed in another tab. Keep both drafts or d
 const full = 'Browser storage is full. Free space and retry, or download a backup.'
 
 export function browserDraftAllowed(doc: Project) {
-  return doc.pages.every((page) => page.edition !== 'account-brand')
+  return !doc.ownerRestricted && doc.pages.every((page) => page.edition !== 'account-brand')
 }
 
 function validate(doc: Project) {

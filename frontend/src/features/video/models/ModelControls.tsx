@@ -1,3 +1,4 @@
+import {useOperation} from '../../../ui/useOperation'
 import { saveBlob } from '../../../adapters/platform'
 import { usePolicy } from '../../../app/Policy'
 import { useEffect, useRef, useState } from 'react'
@@ -36,6 +37,7 @@ export function ModelControls({
   fr: boolean
 }) {
   const policy = usePolicy()
+  const begin=useOperation(workspace,project,model?.asset,policy.plan,policy.can('assets.read'),policy.can('projects.write'),policy.enabled('video.stage'),policy.enabled('packs'))
   const t = (en: string, french: string) => (fr ? french : en)
   const [info, set] = useState<ReturnType<typeof inspect>>(),
     [error, warn] = useState(''),
@@ -74,6 +76,8 @@ export function ModelControls({
     }
   }, [project, model?.asset])
   async function add(read: () => Promise<Blob>) {
+    if(!policy.requireAccess('video.stage'))return
+    const guard=begin()
     wait(true)
     warn('')
     const scope = clipKey(project, '')
@@ -88,12 +92,16 @@ export function ModelControls({
       const asset = await hash(new Uint8Array(data))
       const key = scope + asset
       if (scope !== clipKey(project, '')) return
-      await saveClip(
+      guard()
+      const existing=await saveClip(key)
+      guard()
+      if(!existing)await saveClip(
         key,
         new File([data], binary ? 'model.glb' : 'model.gltf', {
           type: binary ? 'model/gltf-binary' : 'model/gltf+json',
-        }),
+        }),true,guard
       )
+      guard()
       if (scope === clipKey(project, '')) {
         set(loaded.info)
         change({ ...newModel(asset), ...model, asset, clip: clips.length ? 0 : -1 })
@@ -149,11 +157,11 @@ export function ModelControls({
       </button>
       <small>
         {t(
-          'Placement and clip playback only · embedded files up to 32 MiB. Without WebGL: flat colours, up to 30k triangles.',
-          'Placement et lecture uniquement · fichiers intégrés de 32 Mio max. Sans WebGL : aplats, 30 k triangles maximum.',
+          'Placement and clip playback only · embedded files up to 32 MiB. Flat CPU proof up to 30k triangles. Full render requires WebGL 2.',
+          'Placement et lecture uniquement · fichiers intégrés de 32 Mio max. Aperçu CPU en aplats : 30 k triangles max. Rendu complet avec WebGL 2.',
         )}
       </small>
-      {workspace &&
+      {workspace && policy.enabled('packs') && policy.can('assets.read') &&
         packs
           .filter((p) => !p.manifest.privateWorkspace)
           .flatMap((pack) =>

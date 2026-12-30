@@ -1,3 +1,8 @@
+import {imageOriginal} from '../../adapters/creativeLibrary'
+import type {ImageSource} from '../../ports/imageSource'
+import {workingHash} from '../projects/dependencies'
+import {hash as digestBytes} from '../../ports/nativeFiles'
+import {useOperation} from '../../ui/useOperation'
 import { ownerScope } from '../../adapters/ownerScope.ts'
 import { styleFor } from './versopack'
 import { CreativePacks } from './CreativePacks'
@@ -62,7 +67,7 @@ const PhotoLibrary = lazy(() => import('../creative/PhotoLibrary'))
 type PickerProps = {
   tab?: 'Saved'
   layer?: boolean
-  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) => void
+  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack'], libraryItem?:string,sourceImage?:ImageSource) => void
   close: () => void
   workspace: string
 }
@@ -108,6 +113,8 @@ function Browser({
   picker?: Omit<PickerProps, 'workspace'>
 }) {
   const rights=usePolicy()
+  const [includeOriginal,approveOriginal]=useState('')
+  const beginImage=useOperation(workspace,x?.p.id,rights.plan,rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
   const currentRights=useRef(rights)
   currentRights.current=rights
   const ruleFor=(a:Asset)=>a.source!=='Included on device'?undefined:
@@ -193,12 +200,16 @@ function Browser({
     }
   }, [workspace])
   const [portable,setPortable]=useState<Installed[]>([])
+  const beginRefresh=useOperation(workspace,rights.enabled("packs"))
   async function refreshPacks(){
-    setPortable(await creativeLibrary(workspace).list())
+    const guard=beginRefresh()
+    const rows=await creativeLibrary(workspace).list()
+    guard();setPortable(rows)
   }
   const packsEnabled=rights.enabled('packs')
   useEffect(()=>{
     let live=true
+    setPortable([])
     if(workspace && packsEnabled)creativeLibrary(workspace).list().then(rows=>{
       if(live)setPortable(rows)
     }).catch(()=>{if(live)report(message(new DOMException('','NotReadableError')))})
@@ -466,6 +477,7 @@ function Browser({
     }, true, undefined, libraryPack, libraryItem)
   }
   async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a)) {
+    const guard=beginImage()
     const access = localAccess(a,libraryItem)
     const allowed = () => access.every(key=>currentRights.current.requireAccess(key))
     if (busy || !allowed()) return
@@ -483,13 +495,25 @@ function Browser({
         original=(await creativeLibrary(workspace).open(pack)).blobs.get(a.packRef.asset.sha256)
       }
       const asLayer = picker ? picker.layer : layer
-      const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
-        ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
+      const raster=original && ['image/png','image/webp','image/jpeg'].includes(original.type)&&original.size<=20*1024*1024?original:undefined
+      const url = raster ? await photo(raster, asLayer?'layer':false, 1920) : await jpegSource(a.src)
+      let sourceImage:ImageSource|undefined
+      if(raster){
+        const digest=await digestBytes(new Uint8Array(await raster.arrayBuffer()))
+        const authorized=a.source==='My uploads' && includeOriginal===a.id && !a.vectorSource
+        sourceImage={working:await workingHash(url),digest,size:raster.size,mime:raster.type,
+          revision:a.packRef?.pack.version??1,source:a.provider?.sourceUrl??a.packRef?.pack.source??a.source,
+          author:a.provider?.author??'',license:a.provider?.license??a.rights??'verify',
+          attribution:a.credit??'',clearance:authorized?'confirmed':'relink'}
+        guard()
+        if(authorized)await imageOriginal(workspace,digest,raster)
+      }
+      guard()
       if (!validLayerPhoto(url)) throw Error('Choose a valid image.')
       if(!allowed())return
       if (picker) {
         recordChoice(workspace, url, a.credit)
-        picker.choose(url, a.credit, libraryPack,libraryItem)
+        picker.choose(url, a.credit, libraryPack,libraryItem,sourceImage)
         picker.close()
         return
       }
@@ -521,7 +545,7 @@ function Browser({
         page.background = { name: name.slice(0, 80), src: url }
         page.shade = 0
       }
-      x.open({ ...createProject(), name, ...(format?{format}:{}), pages: [page] })
+      x.open({ ...createProject(), ...(sourceImage?{imageSources:[sourceImage]}:{}),name, ...(format?{format}:{}), pages: [page] })
     } catch (e) {
       report(a.packRef?t('Original unavailable. Reconnect the drive, use the device copy or reinstall the pack.',
         'Original indisponible. Reconnectez le disque, utilisez la copie locale ou réinstallez le pack.'):message(e))
@@ -723,6 +747,10 @@ function Browser({
           </b>
         </div>
         <small>{t('Static image · placement and crop, not editable parts', 'Image fixe · placement et recadrage, sans éléments modifiables')}</small>
+        {choice.original && (choice.source==='My uploads'&&!choice.vectorSource?
+          <label><input type="checkbox" checked={includeOriginal===choice.id} onChange={e=>approveOriginal(e.target.checked?choice.id:'')}/>
+            {t('I can share the original, including metadata. Include it in editable backups.','Je peux partager l’original et ses métadonnées. Inclure dans les sauvegardes.')}</label>:
+          <small>{t('Working image only. Keep the source and licence to relink.','Image de travail uniquement. Gardez la source et sa licence.')}</small>)}
         {choice.provider && <div className="ml-detail-line">
           <b>{choice.provider.author} · {choice.provider.licenseUrl}</b>
           <small>{t('Check commercial use and redistribution at source.', 'Vérifiez l’usage commercial et la redistribution à la source.')}</small>
@@ -802,7 +830,7 @@ function Browser({
     zoom: choice?displayName(choice):t('Preview','Aperçu'),
     collection: t('Add to collections','Ajouter aux collections'),
     delete: t('Remove uploaded image?','Retirer l’image importée ?'),
-    packs: t('Background packs','Packs d’arrière-plans'),
+    packs: t('Assets / Packs','Ressources / Packs'),
   }
   return (
     <section
@@ -813,6 +841,7 @@ function Browser({
       onDrop={(e) => {
         if (e.dataTransfer.files.length) {
           e.preventDefault()
+          if(Array.from(e.dataTransfer.files).some(f=>/\.(verso|versopack)$/i.test(f.name)))return
           void upload(Array.from(e.dataTransfer.files))
         }
       }}
@@ -852,6 +881,7 @@ function Browser({
           {fr ? 'Prendre une photo' : 'Take photo'}
         </button>
         {uploadButton}
+        {rights.enabled('packs') && <button data-access="action.media.manage_packs" className="sb small" onClick={()=>launch('packs')}><Layers3/>{titles.packs}</button>}
       </div>
       <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
         <button
@@ -980,16 +1010,6 @@ function Browser({
                 {gap}
                 <button data-access="action.media.browse_media" className="ml-link" onClick={() => reset('On device')}>
                   {t('Browse media','Parcourir les médias')} <ArrowRight />
-                </button>
-              </div>
-            )}
-            {rights.enabled('packs') && tab === 'Backgrounds' && x && (
-              <div className="sx ml-groups">
-                <h3>{t('Backgrounds',tabLabels.Backgrounds)}</h3>
-                {gap}
-                <button data-access="action.media.manage_packs" className="sb small" onClick={() => launch('packs')}>
-                  <Layers3 />
-                  {t('Manage packs','Gérer les packs')}
                 </button>
               </div>
             )}
@@ -1221,16 +1241,16 @@ function Browser({
                 </div>
               </>
             )}
-            {rights.enabled('packs') && modal === 'packs' && x && (
+            {rights.enabled('packs') && modal === 'packs' && (
               <>
-              <CreativePacks workspace={workspace} useStarter={x.useStarter} privateWorkspace={ownerScope(workspace)} fr={fr} packs={portable} refresh={refreshPacks}
+              <CreativePacks workspace={workspace} useStarter={x?.useStarter} privateWorkspace={ownerScope(workspace)} fr={fr} packs={portable} refresh={refreshPacks}
                 browse={key=>{reset('On device');search(key)}}
-                apply={(recipe,name)=>{
+                apply={!x?undefined:(recipe,name)=>{
                   if(!currentRights.current.requireAccess('packs'))return
                   show(null)
                   x.open({...createProject({...neutral,...recipe}),locale:fr?'fr':'en',name:name.slice(0,80)})
                 }}/>
-              <PackPanel incoming={x.incomingPack}
+              {x && <PackPanel incoming={x.incomingPack}
                 kits={x.kits}
                 notify={x.notify}
                 apply={(bg) => {
@@ -1246,7 +1266,7 @@ function Browser({
                     tags: '',
                   })
                 }}
-              />
+              />}
               </>
             )}
             {error && <small role="alert">{error}</small>}

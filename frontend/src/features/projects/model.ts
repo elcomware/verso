@@ -1,3 +1,4 @@
+import { validImageSources,type ImageSource } from '../../ports/imageSource.ts'
 import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import { validCharacters, type Character } from '../video/characters/parts.ts'
 import { validContainers, type Container } from "../layers/containers.ts"
@@ -72,6 +73,7 @@ export type Project = Summary & {
   platform?: Platform
   presetVersion?: 1
   creativeMode?: 'video'|'whiteboard'|'2d'|'3d'
+  imageSources?:ImageSource[]
   ownerRestricted?: boolean
   narrationScript?: Partial<Record<Locale,string[]>>
   videoProject?: boolean
@@ -246,6 +248,7 @@ export function importProject(text: string): Project {
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||
     (p.creativeMode!==undefined&&!['video','2d','3d','whiteboard'].includes(p.creativeMode)) ||
+    (p.imageSources!==undefined&&!validImageSources(p.imageSources)) ||
     (p.ownerRestricted!==undefined && p.ownerRestricted!==true) ||
     (p.narrationScript!==undefined&&(!p.narrationScript||typeof p.narrationScript!=='object'||Array.isArray(p.narrationScript)||
       Object.entries(p.narrationScript).some(([locale,lines])=>!['en','fr'].includes(locale)||!Array.isArray(lines)||lines.length>maxVideoScenes||lines.some(l=>typeof l!=='string'||new TextEncoder().encode(l).length>10000)))) ||

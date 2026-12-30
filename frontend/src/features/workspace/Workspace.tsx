@@ -1,3 +1,5 @@
+import {FileLocationHelp} from '../../ui/FileLocationHelp'
+import {useOperation} from '../../ui/useOperation'
 import { ownerScope } from '../../adapters/ownerScope.ts'
 import {InstalledStarters} from '../media/InstalledStarters'
 import {incomingFile} from '../../adapters/files'
@@ -125,7 +127,7 @@ export type WorkProps = {
   notify: (s: string) => void
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
-  importFile: (file: File,result?:Extract<Awaited<ReturnType<typeof readProject>>,{kind:'visual'}>,privateCopy?:boolean) => void
+  importFile: (file: File,result?:Extract<Awaited<ReturnType<typeof readProject>>,{kind:'visual'}>,privateCopy?:boolean,guard?:()=>void) => void
   incomingPack?:File
   useStarter?:(file:File,privateCopy:boolean)=>void
   accountStatus: Status
@@ -269,12 +271,17 @@ export function Workspace(x: WorkProps) {
   const [panelFile,panel]=useState<{view:'brand'|'media';file:File}>()
   useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
   const privateWorkspace=ownerScope(workspace)
-  async function receive(input:File,action:Intent,privateCopy=false){
+  const beginFile=useOperation(workspace,x.p.id,view,rights.plan,rights.can('projects.write'),rights.can('assets.read'),rights.enabled('packs'),rights.can('articles.write'),rights.can('jobs.write'),privateWorkspace)
+  const pickerCheck=useRef<()=>void>(()=>{})
+  async function receive(input:File,action:Intent,privateCopy=false,guard=beginFile()){
+
     try{
+      guard()
       const name=input.name.toLowerCase()
       if(name.endsWith(packExtension)){
         if(!rights.requireAccess('packs'))return
         const contents=await unpack(input,'pack')
+        guard()
         const catalogs=contents.info.catalogs
         if(Array.isArray(catalogs)&&catalogs.length===1&&['brand.json','backgrounds.json'].includes(catalogs[0])){
           const destination=catalogs[0]==='brand.json'?'brand':'media'
@@ -285,7 +292,8 @@ export function Workspace(x: WorkProps) {
         }
         const {restoreContents}=await import('../media/versopack')
         const {creativeLibrary}=await import('../../adapters/creativeLibrary')
-        await creativeLibrary(workspace).install(await restoreContents(contents,privateWorkspace))
+        await creativeLibrary(workspace,guard).install(await restoreContents(contents,privateWorkspace))
+        guard()
         notify(rights.fr?'Pack installé':'Pack installed')
         go('media')
         return
@@ -293,6 +301,7 @@ export function Workspace(x: WorkProps) {
       if(!name.endsWith(projectExtension))return x.importFile(input)
       const {readProject, privateDesign}=await import('../projects/verso')
       const result=await readProject(input,action)
+      guard()
       if(result.kind==='writing'){
         if(!visible(result.article.kind==='book'?'books':'articles')||!rights.can('articles.write')&&!rights.can('jobs.write'))throw Error('Writing unavailable / Écriture indisponible')
         setDraft(result.article)
@@ -300,7 +309,7 @@ export function Workspace(x: WorkProps) {
         privateCopy ||= privateDesign(result.project)
         if(privateCopy && !privateWorkspace) throw Error(rights.fr?'Ouvrez ce projet dans son espace privé.':'Open this project in its private workspace.')
         if(action==='open'&&list.some(p=>p.id===result.project.id))throw Error(rights.fr?'Projet déjà présent. Importez une copie.':'Project already exists. Import a copy instead.')
-        await x.importFile(input,result,privateCopy)
+        await x.importFile(input,result,privateCopy,guard)
       }
     }catch(e){notify((e as Error).message)}
   }
@@ -308,8 +317,10 @@ export function Workspace(x: WorkProps) {
   receiveLatest.current=receive
   async function incoming(pick:boolean){
     try{
+      const guard=beginFile()
       const f=await incomingFile(pick)
-      if(f)await receiveLatest.current(f,'open')
+      guard()
+      if(f)await receiveLatest.current(f,'open',false,guard)
     }catch(e){notify((e as Error).message)}
   }
   useEffect(()=>{
@@ -585,8 +596,8 @@ export function Workspace(x: WorkProps) {
     addWorkspace: canCreate ? () => choose('create') : undefined,
     newBlank,
     username: username.trim(),
-    importFile: () => {intent.current='copy';file.current?.click()},
-    openFile:()=>{if(desktop)return void incoming(true);intent.current='open';file.current?.click()},
+    importFile: () => {pickerCheck.current=beginFile();intent.current='copy';file.current?.click()},
+    openFile:()=>{if(desktop)return void incoming(true);pickerCheck.current=beginFile();intent.current='open';file.current?.click()},
   }
   const scheduleView = (home: boolean) => canPlan && (
     <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={false}
@@ -645,7 +656,7 @@ export function Workspace(x: WorkProps) {
             ref={file}
             accept={[projectExtension,packExtension,'.jpg','.jpeg','.png','.webp'].join(',')}
             onChange={(e) => {
-              if (e.target.files?.[0]) void receive(e.target.files[0],intent.current)
+              if (e.target.files?.[0]) void receive(e.target.files[0],intent.current,false,pickerCheck.current)
               e.target.value = ''
             }}
           />
@@ -1005,6 +1016,7 @@ function Projects({
           {fr?'Nouveau contenu':'New content'}
         </button>
       </div>
+      <FileLocationHelp fr={fr}/>
       <Tabs
         tabs={['All projects', 'My content', 'My templates', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
         value={tab}

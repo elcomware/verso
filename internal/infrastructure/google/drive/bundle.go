@@ -32,7 +32,11 @@ type bundle struct {
 	Project json.RawMessage `json:"project"`
 	Media   struct {
 		Version int `json:"version"`
-		Clips   []struct {
+		Models  []struct {
+			original
+			Asset string `json:"asset"`
+		} `json:"models,omitempty"`
+		Clips []struct {
 			original
 			Asset string `json:"asset"`
 		} `json:"clips"`
@@ -86,7 +90,7 @@ func validateProject(b []byte) (*project.Project, error) {
 
 func validateBundle(b []byte) error {
 	var v bundle
-	if !decode(b, &v) || v.Media.Version != 1 || v.Media.Clips == nil || v.Media.Tracks == nil || v.Parts == nil {
+	if !decode(b, &v) || !(v.Media.Version == 1 && v.Media.Models == nil || v.Media.Version == 2 && v.Media.Models != nil) || v.Media.Clips == nil || v.Media.Tracks == nil || v.Parts == nil {
 		return ErrInvalid
 	}
 	var previous string
@@ -100,7 +104,11 @@ func validateBundle(b []byte) error {
 	// One original can back multiple cuts or a number of independently mixed
 	// tracks. A manifest must describe exactly those originals, no extras.
 	clips := map[string]bool{}
+	models := map[string]bool{}
 	for _, page := range p.Pages {
+		if page.Timing != nil && page.Timing.Model != nil {
+			models[page.Timing.Model.Asset] = true
+		}
 		if page.Timing != nil && page.Timing.Source != nil {
 			clips[page.Timing.Source.Asset] = true
 		}
@@ -116,6 +124,15 @@ func validateBundle(b []byte) error {
 		inventory[f.Digest] = f
 		return f.Name != "" && strings.TrimSpace(f.Name) == f.Name && utf8.RuneCountInString(f.Name) <= 255 &&
 			f.Name != "." && f.Name != ".." && !strings.ContainsAny(f.Name, "/\\") && strings.IndexFunc(f.Name, unicode.IsControl) < 0
+	}
+	for _, m := range v.Media.Models {
+		if !models[m.Asset] || clips[m.Asset] || m.Digest != m.Asset || !digestID.MatchString(m.Asset) || (m.Type != "model/gltf-binary" && m.Type != "model/gltf+json") || m.Size <= 0 || m.Size > 32<<20 || !record(m.original) {
+			return ErrInvalid
+		}
+		delete(models, m.Asset)
+	}
+	if len(models) > 0 {
+		return ErrInvalid
 	}
 	for _, c := range v.Media.Clips {
 		m := projectsync.Metadata{MIME: c.Type, Size: c.Size, Hash: c.Digest}

@@ -74,7 +74,8 @@ async function copy(dir: FileSystemDirectoryHandle, blobs: Map<string, Blob>) {
     await verify(await handle.getFile(), key)
   }
 }
-export function creativeLibrary(workspace: string): LibraryPort & {
+export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): LibraryPort & {
+  usage():Promise<{bytes:number;retained:number}>
   external(): Promise<boolean>
   relocate(dir?: FileSystemDirectoryHandle): Promise<void>
 } {
@@ -88,12 +89,30 @@ export function creativeLibrary(workspace: string): LibraryPort & {
   async function commit(snapshot: Root, run: (tx: IDBTransaction) => Promise<void>, dir = snapshot.dir) {
     await transaction(workspace, 'readwrite', async (tx) => {
       if ((await location(tx)).revision !== snapshot.revision) throw Error('Library changed')
+      guard()
       await run(tx)
+      guard()
       tx.objectStore('location').put({ dir, revision: snapshot.revision + 1 }, 'root')
     })
   }
   return {
     list: async () => (await read((tx) => request<Installed[]>(tx.objectStore('packs').getAll()))).filter(p=>allowed(p.manifest)),
+    usage:()=>read(async tx=>{
+      const referenced=new Set<string>()
+      const packs:Installed[]=await request(tx.objectStore('packs').getAll())
+      for(const p of packs) for(const revision of [p,p.previous]){
+        const m=revision?.manifest
+        if(m)for(const row of [...m.assets.flatMap(a=>[a,a.thumbnail,a.preview]),...(m.resources??[]),...(m.starters??[])])if(row)referenced.add(row.sha256)
+      }
+      const store=tx.objectStore('blobs')
+      let bytes=0,retained=0
+      for(const key of await request(store.getAllKeys())){
+        const blob:Blob=await request(store.get(key))
+        bytes+=blob.size
+        if(!referenced.has(String(key)))retained+=blob.size
+      }
+      return {bytes,retained}
+    }),
     external: async () => !!(await read(location)).dir,
     async relocate(parent) {
       const snapshot = await read(location)
@@ -121,7 +140,7 @@ export function creativeLibrary(workspace: string): LibraryPort & {
       for (const { manifest } of packs)
         if (!allowed(manifest))
           throw Error('Private workspace only')
-      for (const pack of packs) if (snapshot.dir && !pack.manifest.privateWorkspace) await copy(snapshot.dir, pack.blobs)
+      for (const pack of packs) {guard();if (snapshot.dir && !pack.manifest.privateWorkspace) await copy(snapshot.dir, pack.blobs)}
       await commit(snapshot, async (tx) => {
         const catalog = tx.objectStore('packs'),
           store = tx.objectStore('blobs')
@@ -188,4 +207,18 @@ export function creativeLibrary(workspace: string): LibraryPort & {
       return { ...pack, blobs }
     },
   }
+}
+
+// Distinct keyspace: a project cannot turn a pack or provider digest into
+// permission to retrieve its original. No filesystem path comes from a file.
+export async function imageOriginal(workspace:string,digest:string,original?:Blob):Promise<Blob>{
+  const key='project-image:'+digest
+  if(original)await verify(original,digest)
+  const blob=await transaction(workspace,original?'readwrite':'readonly',async tx=>{
+    const store=tx.objectStore('location')
+    if(original)await request(store.put(original,key))
+    return original??await request<Blob>(store.get(key))
+  })
+  await verify(blob,digest)
+  return blob
 }

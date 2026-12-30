@@ -1,3 +1,4 @@
+import {useOperation} from '../../ui/useOperation'
 import { useEffect, useRef, useState } from 'react'
 import { creativeLibrary } from '../../adapters/creativeLibrary'
 import { usePolicy } from '../../app/Policy'
@@ -23,6 +24,7 @@ export function MotionAssets({
   choose: (id: string) => void
 }) {
   const policy = usePolicy()
+  const begin=useOperation(workspace,project.id,page.id,policy.plan,policy.can('assets.read'),policy.can('projects.write'),policy.enabled('packs'),policy.enabled('tool.graphics'),policy.enabled(drawing?'video.draw':'video.animation'))
   const [packs, list] = useState<Installed[]>([]),
     [busy, setBusy] = useState(false),
     [error, warn] = useState(false)
@@ -53,7 +55,7 @@ export function MotionAssets({
       .filter((entry) => (entry.action === undefined) === drawing)
       .map((entry) => ({ pack, entry })),
   )
-  if (!policy.can('assets.read') || !policy.can('projects.write') || (!items.length && !error)) return null
+  if (!policy.enabled('packs') || !policy.can('assets.read') || !policy.can('projects.write') || (!items.length && !error)) return null
   return (
     <details className="stage3d-extra">
       <summary>
@@ -76,11 +78,13 @@ export function MotionAssets({
               !policy.requireAccess(drawing ? 'video.draw' : 'video.animation')
             )
               return
+            const guard=begin()
             setBusy(true)
             warn(false)
             try {
               const bundle = await creativeLibrary(workspace).open(pack)
               const added = await materialize(bundle, entry, project.format, page.duration)
+              guard()
               const layers = [...stack(page), ...added]
               if (current.current !== page || !validLayers({ ...page, layers })) throw Error()
               if (!added.flatMap(getMotionAccess).every((k) => policy.requireAccess(k))) return

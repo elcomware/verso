@@ -59,6 +59,7 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
+	ImageSources    []ImageSource  `json:"imageSources,omitempty"`
 	OwnerRestricted bool           `json:"ownerRestricted,omitempty"`
 	ContentType     string         `json:"contentType,omitempty"`
 	ReviewComments  ReviewComments `json:"reviewComments,omitempty"`
@@ -99,7 +100,7 @@ func (p Project) PrivateOwner() bool { return p.OwnerRestricted || ownerTitle.Ma
 func (p Project) IsVideo() bool      { return p.VideoProject || p.ContentType == "video" }
 
 func (p Project) Validate() error {
-	if len(p.Pages) == 0 {
+	if !validImages(p.ImageSources) || len(p.Pages) == 0 {
 		return ErrInvalid
 	}
 	if p.CreativeMode != "" && (p.Category() != "video" || p.CreativeMode != "video" && p.CreativeMode != "whiteboard" && p.CreativeMode != "2d" && p.CreativeMode != "3d") {

@@ -149,3 +149,41 @@ test('renaming a workspace or passing its key cannot grant private access', asyn
     {'first.verso':file.buffer})
   for (const key of ['Elcomware','owner-test',undefined]) await assert.rejects(restore(pack,key))
 })
+
+import {operations,undoStaged} from '../../src/ports/operation.ts'
+test('deferred work cannot commit on unmount, switch, revocation or supersession',async()=>{
+  for(const reason of ['scene','project','workspace','permission','unmount','newer']){
+    const gate=operations(),check=gate.begin()
+    const read=Promise.withResolvers()
+    let committed=false
+    const pending=read.promise.then(()=>{check();committed=true})
+    if(reason==='newer')gate.begin();else gate.invalidate()
+    read.resolve()
+    await assert.rejects(pending,{name:'AbortError'})
+    assert.equal(committed,false)
+  }
+})
+test('rollback attempts every staged item and distinguishes incomplete recovery',async()=>{
+  const cause=new Error('quota')
+  let restored=false
+  await assert.rejects(undoStaged([async()=>{restored=true},async()=>{throw Error('unplugged')}],cause),/Recovery incomplete/)
+  assert.ok(restored)
+  await assert.rejects(undoStaged([],cause),e=>e===cause)
+})
+
+test('image rights survive captions; unsafe references and unknown permissions fail', async()=>{
+  const {validImageSources}=await import('../../src/ports/imageSource.ts')
+  const row={working:'b'.repeat(64),digest:'a'.repeat(64),mime:'image/png',size:256,revision:1,source:'Owner',author:'Photographer',license:'Personal',attribution:'Credit',clearance:'relink'}
+  assert.ok(validImageSources([row]))
+  for(const change of [{digest:'../file'},{revision:0},{size:21<<20},{mime:'image/svg+xml'},{clearance:'public'},{author:'é'.repeat(1025)}])
+    assert.equal(validImageSources([{...row,...change}]),false)
+})
+
+test('cross-pack discovery uses bilingual tags and license without changing installed rows',async()=>{
+ const {catalog}=await import('../../src/features/media/catalog.ts')
+ const meta={type:'model',category:'props',names:{en:'Chair',fr:'Chaise'},keywords:{en:['wood'],fr:['bois']}}
+ const pack={manifest:{source:'Studio',license:'CC0'},assets:[{meta}]}
+ assert.equal(catalog(pack,'10','chaise wood CC0').length,1)
+ assert.equal(catalog(pack,'1','chair').length,0)
+ assert.equal(pack.assets.length,1)
+})

@@ -68,8 +68,7 @@ function fixture(version = 1, bytes = svg) {
   }
 }
 async function manage() {
-  await button('Backgrounds').click()
-  await button('Manage packs').click()
+  await button('Assets / Packs').click()
 }
 try {
   await page.goto(url + '/#media')
@@ -82,15 +81,15 @@ try {
     fixture(2, strToU8('<svg width="8" height="8"><script>alert(1)</script></svg>')),
   )
   await page.getByText(/Could not complete the operation/).waitFor()
-  await page.getByText('p1.original · v1').waitFor()
+  await page.getByText('Verso test · v1').waitFor()
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
-  await page.getByText('p1.original · v2').waitFor()
+  await page.getByText('Verso test · v2').waitFor()
   await button('Restore v1').click()
-  await page.getByText('p1.original · v1').waitFor()
+  await page.getByText('Verso test · v1').waitFor()
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
-  await page.getByText('p1.original · v2').waitFor()
+  await page.getByText('Verso test · v2').waitFor()
   await page.getByText('Inspect assets (2)').click()
   const filter = page.getByLabel('Name, format or capability')
   await filter.fill('disque static')
@@ -136,7 +135,7 @@ try {
   await page.goto(url + '/#media')
   await manage()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByText('p1.original · v2').waitFor()
+  await page.getByText('Verso test · v2').waitFor()
   await page.screenshot({ path: out + '/phone.png' })
   assert.ok(await page.getByRole('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
   await button('Uninstall').click()
@@ -251,6 +250,7 @@ try {
   const wrapped = await readPack(new Blob([data]))
   assert.deepEqual(await wrapped.blobs.get(wrapped.manifest.starters[0].sha256).arrayBuffer(),await bookFile.arrayBuffer())
   await input.setInputFiles({name:pack.suggestedFilename(),mimeType:'application/vnd.verso.pack+zip',buffer:data})
+  await page.locator('summary').filter({hasText:'Guide de formation'}).first().click()
   await page.getByRole('button',{name:/Use starter.*Guide de formation/}).click()
   const headline = page.getByPlaceholder('Book title', { exact: true })
   await headline.waitFor()

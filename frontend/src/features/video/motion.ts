@@ -46,7 +46,7 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
   } catch {}
   return frameSettings
 }
-export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
+export function saveClip(id: string, file?: File | null, onlyIfMissing = false, guard:()=>void=()=>{}): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(profileKeys.clips, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
@@ -56,9 +56,10 @@ export function saveClip(id: string, file?: File | null, onlyIfMissing = false):
         tx = db.transaction('clips', file === undefined ? 'readonly' : 'readwrite'),
         s = tx.objectStore('clips')
       let result: File | undefined
+      try{guard()}catch(e){tx.abort();db.close();reject(e);return}
       if (file === null) s.delete(id)
       else if (file) {
-        if (onlyIfMissing) s.add(file, id)
+        if (onlyIfMissing) s.add(file, id).onsuccess=()=>{try{guard()}catch{tx.abort()}}
         else s.put(file, id)
       } else {
         const get = s.get(id)

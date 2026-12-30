@@ -1,3 +1,4 @@
+import {undoStaged} from '../../ports/operation.ts'
 import { stack } from '../layers/layers'
 import { hash as digest, projectExtension, seal, type Budget } from '../../ports/nativeFiles.ts'
 import { privateDesign, readProject, transferRights, type Intent } from './verso'
@@ -38,8 +39,8 @@ const encode = (v: unknown) => new Uint8Array(strToU8(JSON.stringify(v)))
 const assetIDs = (p: Project) => [
   ...new Set(p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : []))),
 ]
-const models = (p: Project) =>
-  new Set(p.pages.flatMap((g) => (g.timing?.model ? [g.timing.model.asset] : [])))
+import {imageOriginal} from '../../adapters/creativeLibrary'
+import {modelIDs as models,verifyModel,usedImages} from './dependencies'
 const modelPath = (id: string) => 'media/model-' + id
 const clipPath = (id: string) => 'media/video-' + id
 // Original paths and fields remain compatible with two-track archives.
@@ -93,6 +94,17 @@ export async function makeBackup(p: Project) {
     const data = new Uint8Array(await file.arrayBuffer())
     files[path] = data
     meta.files.push({ path, type: file.type, size: data.byteLength, sha256: await digest(data), name })
+  }
+  if(doc.imageSources){
+    doc.imageSources=await usedImages(doc)
+    const seen=new Set<string>()
+    for(const r of doc.imageSources){
+      if(r.clearance!=='confirmed'||seen.has(r.digest))continue
+      seen.add(r.digest)
+      const blob=await imageOriginal(scope,r.digest)
+      if(blob.size!==r.size||blob.type!==r.mime)throw invalid()
+      await add('media/image-'+r.digest,blob)
+    }
   }
   const { narrationScript, creativeMode, ...body } = doc
   if (narrationScript)
@@ -189,11 +201,24 @@ export async function prepareRestore(
   )
     throw invalid()
   if(project.ownerRestricted || project.pages.some(p=>p.edition==='account-brand'))studioOnly(project)
+  const images=new Map<string,Blob>()
+  const used=await usedImages(project)
+  if(used.length!==(project.imageSources?.length??0))throw invalid()
+  for(const source of used){
+    if(source.clearance!=='confirmed')continue
+    const path='media/image-'+source.digest
+    const row=info.files.find(r=>r.path===path)
+    if(!row||row.sha256!==source.digest||row.type!==source.mime||row.size!==source.size)throw invalid()
+    const blob=new Blob([new Uint8Array(files[path])],{type:row.type})
+    const bitmap=await createImageBitmap(blob)
+    bitmap.close()
+    images.set(source.digest,blob)
+  }
   const clips = assetIDs(project)
   const audioCount = (info.mix ? 1 : 0) + (info.voice ? 1 : 0) + Object.keys(info.tracks ?? {}).length
   if (
     info.files.length !==
-    clips.length + models(project).size + 1 + audioCount + (project.narrationScript ? 1 : 0)
+    images.size + clips.length + models(project).size + 1 + audioCount + (project.narrationScript ? 1 : 0)
   )
     throw invalid()
   const media = (path: string, kind: 'video' | 'audio') => {
@@ -219,22 +244,8 @@ export async function prepareRestore(
       row = info.files.find((r) => r.path === path)
     if (!row || row.sha256 !== id || clips.includes(id)) throw invalid()
     const data = new Uint8Array(files[path])
-    const { loadModel } = await import('../video/models/render')
-    const model = await loadModel(data.buffer)
-    model.dispose()
-    if (row.type !== (model.info.binary ? 'model/gltf-binary' : 'model/gltf+json')) throw invalid()
-    if (
-      project.pages.some(
-        (g) => g.timing?.model?.asset === id && g.timing.model.clip >= model.info.clips.length,
-      )
-    )
-      throw invalid()
-    sources.set(
-      id,
-      new File([data], model.info.binary ? 'model.glb' : 'model.gltf', {
-        type: model.info.binary ? 'model/gltf-binary' : 'model/gltf+json',
-      }),
-    )
+    const name=await verifyModel(project,id,data.buffer,row.type)
+    sources.set(id,new File([data],name,{type:row.type}))
   }
   for (const id of clips) {
     const source = media(clipPath(id), 'video')
@@ -266,25 +277,37 @@ export async function prepareRestore(
   const checkScope = () => {
     if (scope !== localNamespace()) throw Error('Workspace changed. Open the backup again.')
   }
-  async function restore<T>(persist: () => Promise<T>) {
+  async function restore<T>(persist: () => Promise<T>, guard:()=>void=()=>{}) {
     const undo: Array<() => Promise<unknown>> = []
+    const journal=scope+'.restore.'+project.id
+    const staging=!!(images.size||sources.size||tracks.length)
+    guard();checkScope()
+    if(staging){
+      if(localStorage.getItem(journal))throw Error('Interrupted import: import a copy. / Import interrompu : importez une copie.')
+      localStorage.setItem(journal,'pending')
+    }
     try {
+      for(const [digest,blob] of images){guard();checkScope();await imageOriginal(scope,digest,blob)}
       for (const [id, clip] of sources) {
-        checkScope()
+        guard(); checkScope()
         const key = clipKey(project.id, id)
         await saveClip(key, clip, true)
         undo.push(() => saveClip(key, null))
       }
       for (const { slot, audio, controls } of tracks) {
-        checkScope()
+        guard(); checkScope()
         const remove = await restoreTrack(project.id, audio, controls, slot)
         undo.push(remove)
       }
-      checkScope()
-      return await persist()
+      guard(); checkScope()
+      const saved=await persist()
+      if(staging)try{localStorage.removeItem(journal)}catch{/* Never undo committed dependencies. */}
+      return saved
     } catch (e) {
-      await Promise.allSettled(undo.map((fn) => fn()))
-      throw e
+      return undoStaged(undo,e).catch(error=>{
+        if(staging&&error===e)localStorage.removeItem(journal)
+        throw error
+      })
     }
   }
   return { project, restore }
@@ -320,8 +343,7 @@ export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string)
     check()
     return await commit(copyID)
   } catch (error) {
-    await Promise.allSettled(undo.map((remove) => remove()))
-    throw error
+    return undoStaged(undo,error)
   }
 }
 

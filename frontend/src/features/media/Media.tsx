@@ -1,3 +1,8 @@
+import { styleFor } from './versopack'
+import { CreativePacks } from './CreativePacks'
+import { creativeLibrary } from '../../adapters/creativeLibrary'
+import type { Installed } from '../../ports/creative'
+import { neutral } from '../brand/brand'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -186,8 +191,36 @@ function Browser({
       live = false
     }
   }, [workspace])
-  const all = [...included, ...local, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
+  const [portable,setPortable]=useState<Installed[]>([])
+  async function refreshPacks(){
+    setPortable(await creativeLibrary(workspace).list())
+  }
+  const packsEnabled=rights.enabled('packs')
+  useEffect(()=>{
+    let live=true
+    if(workspace && packsEnabled)creativeLibrary(workspace).list().then(rows=>{
+      if(live)setPortable(rows)
+    }).catch(()=>{if(live)report(message(new DOMException('','NotReadableError')))})
+    return ()=>{live=false}
+  },[workspace,packsEnabled])
+  const reusable:Asset[]=packsEnabled?portable.flatMap(({manifest:m,assets})=>assets.flatMap(({meta:a,preview,recipe})=>
+    !preview||recipe?[]:[{
+      id:'verso:'+m.id+':'+a.id,name:a.names[fr?'fr':'en'],src:preview,source:'Installed pack' as const,
+      category:a.category,collection:m.id,kind:a.type==='background'?'Background' as const:'Photo' as const,
+      tags:[a.names.en,a.names.fr,...a.keywords.en,...a.keywords.fr,a.subject,a.role,a.orientation,a.faceVisibility,a.copySpace,m.provenance].join(' '),
+      origin:m.source,rights:m.license,credit:m.source+' · '+m.license,
+      packRef:{pack:m,asset:a},
+    }])):[]
+  const all = [...included, ...local, ...reusable, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
+  const [facets,setFacets]=useState<Record<string,string>>({})
+  const fields=[
+    {key:'role',label:t('Role','Rôle'),values:(a:Asset)=>a.packRef?.asset.role?.split(' ')??[]},
+    {key:'orientation',label:t('Orientation','Orientation'),values:(a:Asset)=>[a.packRef?.asset.orientation]},
+    {key:'faces',label:t('Face visibility','Visibilité des visages'),values:(a:Asset)=>[a.packRef?.asset.faceVisibility]},
+    {key:'source',label:t('Source','Source'),values:(a:Asset)=>[a.packRef?.pack.source??a.source]},
+    {key:'subject',label:t('Keyword','Mot-clé'),values:(a:Asset)=>a.packRef?.asset.keywords[fr?'fr':'en']??[]},
+  ]
   const matches = all.filter(
     (a) =>
       (tab === 'On device' ||
@@ -196,10 +229,11 @@ function Browser({
         (tab === 'Backgrounds' && a.kind === 'Background') ||
         (tab === 'Collections' && current?.items.includes(a.id))) &&
       (kind === 'All media' || a.kind === kind) &&
+      fields.every(f=>!facets[f.key]||f.values(a).includes(facets[f.key])) &&
       (sector === 'All subjects' || a.category === sector) &&
       (matchesSearch(a,query) || (fr && matchesSearch({...a,name:displayName(a)},query))),
   )
-  const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
+  const split = !Object.values(facets).some(Boolean) && tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
   const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
   const count = split ? 8 : 12,
     pages = Math.ceil(results.length / count),
@@ -226,6 +260,7 @@ function Browser({
     showMedium('image')
     visit(t)
     change(0)
+    setFacets({})
     filter('All subjects')
     type('All media')
     search('')
@@ -430,7 +465,14 @@ function Browser({
     try {
       // Only image layers support transparency. Recover it from the private
       // original, including uploads made before transparent layers existed.
-      const original = a.original
+      let original = a.original
+      let brand=x?.kits.data.brand??neutral
+      if(a.packRef){
+        const pack=portable.find(p=>p.manifest.id===a.packRef!.pack.id)
+        if(!pack)throw Error()
+        brand={...brand,...styleFor(pack,a.packRef.asset.id)}
+        original=(await creativeLibrary(workspace).open(pack)).blobs.get(a.packRef.asset.sha256)
+      }
       const asLayer = picker ? picker.layer : layer
       const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
         ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
@@ -443,12 +485,12 @@ function Browser({
         return
       }
       if (!x) return
-      const page: Page = blankPage(x.kits.data.brand ?? undefined)
+      const page: Page = blankPage(brand)
       const detail = a.credit || ''
       // Camera filenames can include a location, date or person's name.
       // Keep the source label in the private library, out of shared designs.
       const personal = a.source === 'My uploads' && a.format !== 'SVG'
-      const name = personal ? 'Photo' : a.name
+      const name = personal ? 'Photo' : a.name.slice(0,80)
       page.en = { ...page.en, caption: detail, alt: personal ? '' : name }
       page.fr = { ...page.fr, caption: detail, alt: personal ? '' : name }
       if (layer)
@@ -472,7 +514,8 @@ function Browser({
       }
       x.open({ ...createProject(), name, ...(format?{format}:{}), pages: [page] })
     } catch (e) {
-      report(message(e))
+      report(a.packRef?t('Original unavailable. Reconnect the drive, use the device copy or reinstall the pack.',
+        'Original indisponible. Reconnectez le disque, utilisez la copie locale ou réinstallez le pack.'):message(e))
     } finally {
       working(false)
     }
@@ -896,7 +939,7 @@ function Browser({
               )}
               <button data-access="action.media.filters"
                 className="sb"
-                aria-pressed={sector !== 'All subjects'}
+                aria-pressed={sector !== 'All subjects'||Object.values(facets).some(Boolean)}
                 onClick={() => launch('filter')}
               >
                 <SlidersHorizontal />
@@ -1102,6 +1145,15 @@ function Browser({
                     ))}
                   </select>
                 </label>
+                {fields.map(f=>{
+                  const options=[...new Set(all.flatMap(f.values).filter(Boolean))].sort()
+                  return options.length>0&&<label key={f.key}>{f.label}
+                    <select value={facets[f.key]??''} onChange={e=>{setFacets({...facets,[f.key]:e.target.value});change(0)}}>
+                      <option value="">{t('All','Tout')}</option>
+                      {options.map(value=><option key={value}>{value}</option>)}
+                    </select>
+                  </label>
+                })}
                 <div className="sx">
                   <button className="sb" onClick={() => reset(tab)}>
                     {t('Clear filters','Effacer les filtres')}
@@ -1156,6 +1208,14 @@ function Browser({
               </>
             )}
             {rights.enabled('packs') && modal === 'packs' && x && (
+              <>
+              <CreativePacks workspace={workspace} fr={fr} packs={portable} refresh={refreshPacks}
+                browse={key=>{reset('On device');search(key)}}
+                apply={(recipe,name)=>{
+                  if(!currentRights.current.requireAccess('packs'))return
+                  show(null)
+                  x.open({...createProject({...neutral,...recipe}),locale:fr?'fr':'en',name:name.slice(0,80)})
+                }}/>
               <PackPanel
                 kits={x.kits}
                 notify={x.notify}
@@ -1173,6 +1233,7 @@ function Browser({
                   })
                 }}
               />
+              </>
             )}
             {error && <small role="alert">{error}</small>}
           </div>

@@ -1,0 +1,167 @@
+import type { Bundle, Installed, LibraryPort } from '../ports/creative'
+import { hash } from '../features/media/versopack'
+
+export function mediaDatabase(workspace: string) {
+  if (!workspace) throw Error('Workspace required')
+  const request = indexedDB.open('studio-media-' + workspace, 2)
+  request.onupgradeneeded = () => {
+    const db = request.result
+    // Version one rows may have no original or digest. Keep them untouched.
+    if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' })
+    db.createObjectStore('packs', { keyPath: 'manifest.id' })
+    db.createObjectStore('blobs')
+    db.createObjectStore('location')
+  }
+  return request
+}
+function request<T>(op: IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    op.onsuccess = () => resolve(op.result)
+    op.onerror = () => reject(op.error)
+  })
+}
+async function transaction<T>(
+  workspace: string,
+  mode: IDBTransactionMode,
+  run: (tx: IDBTransaction) => Promise<T>,
+) {
+  const db = await request(mediaDatabase(workspace))
+  try {
+    const tx = db.transaction(['packs', 'blobs', 'location'], mode)
+    const completed = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    try {
+      const result = await run(tx)
+      await completed
+      return result
+    } catch (error) {
+      try {
+        tx.abort()
+      } catch {}
+      await completed.catch(() => {})
+      throw error
+    }
+  } finally {
+    db.close()
+  }
+}
+type Root = { dir?: FileSystemDirectoryHandle; revision: number }
+async function location(tx: IDBTransaction): Promise<Root> {
+  return (await request(tx.objectStore('location').get('root'))) ?? { revision: 0 }
+}
+async function verify(blob: Blob, key: string) {
+  if (!blob || (await hash(new Uint8Array(await blob.arrayBuffer()))) !== key)
+    throw Error('Missing or corrupt original')
+}
+async function copy(dir: FileSystemDirectoryHandle, blobs: Map<string, Blob>) {
+  for (const [key, blob] of blobs) {
+    await verify(blob, key)
+    const handle = await dir.getFileHandle(key, { create: true })
+    const existing = await handle.getFile()
+    if (!existing.size) {
+      const writer = await handle.createWritable()
+      try {
+        await writer.write(blob)
+        await writer.close()
+      } catch (e) {
+        await writer.abort().catch(() => {})
+        throw e
+      }
+    }
+    await verify(await handle.getFile(), key)
+  }
+}
+export function creativeLibrary(workspace: string): LibraryPort & {
+  external(): Promise<boolean>
+  relocate(dir?: FileSystemDirectoryHandle): Promise<void>
+} {
+  const read = <T>(run: (tx: IDBTransaction) => Promise<T>) => transaction(workspace, 'readonly', run)
+  // Filesystem writes cannot join an IndexedDB transaction. Publish only
+  // verified, immutable content, then compare the workspace revision at commit.
+  async function commit(snapshot: Root, run: (tx: IDBTransaction) => Promise<void>, dir = snapshot.dir) {
+    await transaction(workspace, 'readwrite', async (tx) => {
+      if ((await location(tx)).revision !== snapshot.revision) throw Error('Library changed')
+      await run(tx)
+      tx.objectStore('location').put({ dir, revision: snapshot.revision + 1 }, 'root')
+    })
+  }
+  return {
+    list: () => read((tx) => request<Installed[]>(tx.objectStore('packs').getAll())),
+    external: async () => !!(await read(location)).dir,
+    async relocate(parent) {
+      const snapshot = await read(location)
+      const dir =
+        parent && (await parent.getDirectoryHandle('Verso-' + crypto.randomUUID(), { create: true }))
+      if (dir) {
+        const keys = await read((tx) => request(tx.objectStore('blobs').getAllKeys()))
+        for (const key of keys) {
+          const blob = await read((tx) => request(tx.objectStore('blobs').get(key)))
+          await copy(dir, new Map([[String(key), blob]]))
+        }
+      }
+      // Explicit recovery can switch back to the retained device copy even
+      // if the drive is gone. Never switch roots in response to an I/O error.
+      await commit({ ...snapshot, dir }, async () => {})
+    },
+    async install(packs) {
+      const snapshot = await read(location)
+      for (const pack of packs) if (snapshot.dir) await copy(snapshot.dir, pack.blobs)
+      await commit(snapshot, async (tx) => {
+        const catalog = tx.objectStore('packs'),
+          store = tx.objectStore('blobs')
+        for (const { manifest, assets, blobs } of packs) {
+          const previous: Installed = await request(catalog.get(manifest.id))
+          if (
+            previous &&
+            (previous.manifest.version > manifest.version ||
+              (previous.manifest.version === manifest.version &&
+                JSON.stringify(previous.manifest) !== JSON.stringify(manifest)))
+          )
+            throw Error('Conflicting pack revision')
+          for (const [key, blob] of blobs) store.put(blob, key)
+          const prior =
+            previous && previous.manifest.version < manifest.version
+              ? { manifest: previous.manifest, assets: previous.assets }
+              : previous?.previous
+          catalog.put({ manifest, assets, previous: prior })
+        }
+      })
+    },
+    async rollback(pack) {
+      if (!pack.previous) throw Error('No previous revision')
+      const snapshot = await read(location)
+      await this.open(pack.previous)
+      await commit(snapshot, async (tx) => {
+        const catalog = tx.objectStore('packs')
+        const current: Installed = await request(catalog.get(pack.manifest.id))
+        if (current?.manifest.version !== pack.manifest.version || !current.previous)
+          throw Error('Stale revision')
+        catalog.put(current.previous)
+      })
+    },
+    async remove(id, version) {
+      await commit(await read(location), async (tx) => {
+        const catalog = tx.objectStore('packs')
+        const current = await request(catalog.get(id))
+        if (current?.manifest.version !== version) throw Error('Stale revision')
+        catalog.delete(id) // Never collect originals on uninstall or upgrade.
+      })
+    },
+    async open(pack) {
+      const { dir } = await read(location)
+      const blobs = new Map<string, Blob>()
+      for (const a of pack.manifest.assets)
+        for (const r of [a, a.thumbnail, a.preview]) {
+          if (!r || blobs.has(r.sha256)) continue
+          const blob = dir
+            ? await (await dir.getFileHandle(r.sha256)).getFile()
+            : await read((tx) => request(tx.objectStore('blobs').get(r.sha256)))
+          await verify(blob, r.sha256)
+          blobs.set(r.sha256, new Blob([blob], { type: r.mime }))
+        }
+      return { ...pack, blobs }
+    },
+  }
+}

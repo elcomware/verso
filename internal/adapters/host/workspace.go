@@ -173,6 +173,9 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, nil, err
 	}
+	if err := prepareLibrary(dataDir); err != nil {
+		return nil, nil, err
+	}
 	repo, err := b.OpenWorkspace(filepath.Join(dataDir, "studio.db"))
 	if err != nil {
 		return nil, nil, err

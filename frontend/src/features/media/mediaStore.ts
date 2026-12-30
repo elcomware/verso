@@ -1,8 +1,11 @@
+import { mediaDatabase } from '../../adapters/creativeLibrary'
 import { ImageProblem, sameImage } from './mediaFiles'
 import { stock } from '../catalog/Art'
 import type { Pack } from '../brand/brand'
 
+import type { CreativeAsset, PackManifest } from '../../ports/creative'
 export type Asset = {
+  packRef?: {pack:PackManifest;asset:CreativeAsset}
   id: string
   name: string
   source: 'Included on device' | 'My uploads' | 'Online stock' | 'Installed pack' | 'Generated'
@@ -180,8 +183,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
   }
   return new Promise((resolve, reject) => {
     if (!workspace) return reject(new ImageProblem('workspace'))
-    const req = indexedDB.open('studio-media-' + workspace, 1)
-    req.onupgradeneeded = () => req.result.createObjectStore('media', { keyPath: 'id' })
+    const req = mediaDatabase(workspace)
     req.onerror = () => reject(req.error ?? new ImageProblem('open'))
     req.onsuccess = () => {
       const db = req.result

@@ -225,7 +225,7 @@ export async function prepareImage(file: File) {
     const src = canvas.toDataURL('image/jpeg', 0.89)
     canvas.width = canvas.height = 0
     if (!src.startsWith('data:image/jpeg;base64,')) throw new ImageProblem('unreadable')
-    return { src, digest, format, original }
+    return { src, digest, format, original, width: image.naturalWidth, height: image.naturalHeight }
   } finally {
     URL.revokeObjectURL(url)
   }

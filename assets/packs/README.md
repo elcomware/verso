@@ -1,0 +1,1 @@
+Only reviewed, redistributable sources belong here. For the tiny original fixtures see [pack tests](../../frontend/tests/feature/versopack.test.mjs) and [browser tests](../../frontend/tests/e2e/creative-packs.e2e.mjs). Do not commit generated ZIPs or intake files.

@@ -79,7 +79,8 @@ export function modelPlayer() {
   let gpu: T.WebGLRenderer | undefined,
     loaded: Loaded | undefined,
     address = '',
-    disposed = false
+    disposed = false,
+    generation = 0
   return {
     async frame(
       id: string,
@@ -89,11 +90,13 @@ export function modelPlayer() {
       detail: number,
       cpu: boolean,
     ) {
+      if (disposed) throw Error('Closed')
+      const request = ++generation
       if (!loaded || address !== id) {
         const original = await file()
         if (!original) throw Error('Missing glTF / Fichier glTF absent')
         const next = await loadModel(await original.arrayBuffer())
-        if (disposed) {
+        if (disposed || generation !== request) {
           next.dispose()
           throw Error('Closed')
         }
@@ -108,6 +111,11 @@ export function modelPlayer() {
         if (context) gpu = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
       }
       return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+        if (disposed || loaded !== model) throw Error('Model changed / Modèle modifié')
+        if ((!cpu || model.info.triangles > 30000) && (!gpu || gpu.getContext().isContextLost()))
+          throw Error(
+            'WebGL 2 unavailable. Reopen before export. / WebGL 2 indisponible. Rouvrez avant l’export.',
+          )
         model.pose(m, time)
         const size = (Math.min(w, h) * m.size) / 100
         ctx.save()
@@ -115,17 +123,25 @@ export function modelPlayer() {
           ctx.translate((w * m.x) / 100, (h * m.y) / 100)
           const res = Math.max(32, Math.min(2048, Math.round(size * detail)))
           if ((!cpu || model.info.triangles > 30000) && gpu && !gpu.getContext().isContextLost()) {
-            if (gpu.domElement.width !== res || gpu.domElement.height !== res) gpu.setSize(res, res, false)
+            if (gpu.domElement.width !== res || gpu.domElement.height !== res)
+              gpu.setSize(res, res, false)
             gpu.render(model.world, model.camera)
             ctx.drawImage(gpu.domElement, -size / 2, -size / 2, size, size)
-          } else
-            ctx.drawImage(proof(model.meshes, model.camera, m.light, res), -size / 2, -size / 2, size, size)
+          } else if (cpu && model.info.triangles <= 30000)
+            ctx.drawImage(
+              proof(model.meshes, model.camera, m.light, res),
+              -size / 2,
+              -size / 2,
+              size,
+              size,
+            )
         } finally {
           ctx.restore()
         }
       }
     },
     dispose() {
+      if (disposed) return
       disposed = true
       loaded?.dispose()
       gpu?.dispose()

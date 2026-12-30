@@ -161,8 +161,24 @@ func Run(services hosting.Services) error {
 		if len(os.Args) == 2 {
 			bridge.input.enqueue(os.Args[1])
 		}
+		folder := os.Getenv("VERSO_OPEN_DIR")
+		if stat, err := os.Stat(folder); !filepath.IsAbs(folder) || err != nil || !stat.IsDir() {
+			folder, _ = os.UserHomeDir()
+		}
+		var folderMu sync.Mutex
 		bridge.input.choose = func() (string, error) {
-			return app.Dialog.OpenFile().CanChooseFiles(true).AddFilter("Verso", "*"+native.ProjectExtension+";*"+native.PackExtension).AttachToWindow(window).PromptForSingleSelection()
+			folderMu.Lock()
+			start := folder
+			folderMu.Unlock()
+			path, err := app.Dialog.OpenFile().SetTitle("Open Verso · Ouvrir Verso").SetDirectory(start).ShowHiddenFiles(true).CanChooseFiles(true).
+				AddFilter("Verso · .verso / .versopack", "*"+native.ProjectExtension+";*"+native.PackExtension+";*.VERSO;*.VERSOPACK").
+				AddFilter("All files / Tous les fichiers", "*").AttachToWindow(window).PromptForSingleSelection()
+			if err == nil && path != "" {
+				folderMu.Lock()
+				folder = filepath.Dir(path)
+				folderMu.Unlock()
+			}
+			return path, err
 		}
 		window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 			if bridge.guard.Load() {

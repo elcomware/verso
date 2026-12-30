@@ -69,7 +69,21 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
         <dl>{keys.map(([name,chord])=><div key={name}><dt>{name}</dt><dd>
           {chord.split(' ').map(key=><kbd key={key}>{key==='Ctrl'&&navigator.platform.startsWith('Mac')?'⌘':key}</kbd>)}
         </dd></div>)}</dl>
+      <h2>{t('About Verso','À propos de Verso')}</h2>
+      <p>Verso · {typeof __VERSO_BUILD__==='string'?__VERSO_BUILD__:'development'}</p>
+      <details><summary>{t('Media compatibility','Compatibilité des médias')}</summary>
+      <p>{t('Media library → Assets / Packs. Standard files use their own editor controls.','Médiathèque → Ressources / Packs. Utilisez les commandes de chaque éditeur pour les fichiers standard.')}</p>
+      <table><thead><tr><th>Import</th><th>{t('Preview / edit / export','Aperçu / édition / export')}</th></tr></thead>
+      <tbody>{[
+        ['PNG · JPEG · WebP',t('Place, crop, render. Original only with permission.','Placer, recadrer, rendre. Original sur autorisation.')],
+        ['.versopack',t('Validated images, styles, WAV and compatible components. Fonts must be available.','Images, styles, WAV et composants validés. Polices requises.')],
+        ['2D',t('Sampled parts, not live rig editing. Whiteboard: timed paths.','Éléments échantillonnés, sans modification du squelette. Tableau : tracés minutés.')],
+        ['GLB · glTF',t('One embedded model per scene. Placement and clip playback. CPU proof only; WebGL 2 for full render.','Un modèle autonome par scène. Placement et lecture de clips. Épreuve CPU ; rendu complet avec WebGL 2.')],
+        ['MP4 · WebM',t('Decoding depends on device. Timeline cuts and MP4 export on supported devices.','Décodage selon appareil. Montage et export MP4 sur appareils compatibles.')],
+      ].map(([k,v])=><tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table></details>
       </aside>
     </div>
   </div>
 }
+
+declare const __VERSO_BUILD__: string

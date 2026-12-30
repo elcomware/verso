@@ -42,6 +42,7 @@ export default defineConfig(({ command, mode }) => {
   const cards = command === 'build' ? cardPreviews() : []
   return {
     define: {
+      __VERSO_BUILD__: JSON.stringify(process.env.VERSO_BUILD_ID || 'development'),
       __VERSO_PLAN_ACCESS__: JSON.stringify(planAccess),
       __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')),
       __STUDIO_CARDS__: JSON.stringify(Object.fromEntries(cards.map(card => [card.id, card.meta]))),

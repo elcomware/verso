@@ -152,3 +152,9 @@ The rehearsal covers bilingual content in the desktop portrait editor. Some surr
 Use **Open .verso / install .versopack** in My projects for native files. Import project creates a separate copy. Open does not overwrite a matching local project. In Writing, use Save .verso; the book/CMS ZIP is for delivery and contains a separate editable draft. Rendered media, calendar exports and Drive synchronization remain separate.
 
 The Debian launcher and Apple bundles advertise the two Verso file types. The portable Windows build includes an optional [Open With registration script](../packaging/build/register-verso.ps1) beside the executable. Run it only if you want per-user registration; it does not change your default applications. Mobile pickers and share targets use the native filenames and MIME labels. See the [container and storage guide](../assets/schemas/versopack.md).
+
+### Linux owner review (#13)
+
+On the review branch run `bash packaging/build/review-linux.sh` with dependencies installed, then `./bin/verso-issue13-preview`. This builds committed HEAD, not local edits; the identifier appears in Help → About Verso. The launcher uses a separate review profile, not the installed workspace. It adds a **Verso – Packs** shortcut when the ignored local assets folder exists. It never installs a collection automatically. This is a neutral build: restricted files require a separately provisioned owner workspace.
+
+**My projects → Open .verso / install .versopack** starts at that folder or your home directory and remembers a successful selection for this session. Use Ctrl+L to paste a path or Ctrl+H to toggle hidden folders in GTK. Choose All files to inspect other filenames; the native importer still checks file types. Portal and browser pickers may use different locations and shortcuts.

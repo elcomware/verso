@@ -112,3 +112,20 @@ test('triangle index values, stream semantics, transforms and animation referenc
     d=>d.meshes[0].primitives[0].attributes.NORMAL=1,
   ]) assert.throws(()=>triangle(change))
 })
+
+test('out-of-order models and disposed frames cannot render; final GPU loss is explicit',async t=>{
+  const {modelPlayer}=await import('../../src/features/video/models/render.ts')
+  const previous=globalThis.document
+  globalThis.document={createElement:()=>({getContext:()=>null})}
+  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document})
+  const file=new File([readFileSync(new URL('../fixtures/greeter.glb',import.meta.url))],'greeter.glb')
+  const p=modelPlayer(),wait=Promise.withResolvers()
+  const late=p.frame('old',()=>wait.promise,model,0,1,true)
+  const current=await p.frame('current',async()=>file,model,0,1,false)
+  wait.resolve(file)
+  await assert.rejects(late,/Closed/)
+  assert.throws(()=>current({},32,32),/WebGL 2/)
+  p.dispose()
+  assert.throws(()=>current({},32,32),/Model changed/)
+  await assert.rejects(p.frame('current',async()=>file,model,0,1,true),/Closed/)
+})

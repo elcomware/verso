@@ -282,6 +282,8 @@ export function Workspace(x: WorkProps) {
         if(!rights.requireAccess('packs'))return
         const contents=await unpack(input,'pack')
         guard()
+        if(contents.info.visibility==='private-elcomware-only'&&!privateWorkspace)
+          throw Error(rights.fr?'Espace privé requis':'Private workspace required')
         const catalogs=contents.info.catalogs
         if(Array.isArray(catalogs)&&catalogs.length===1&&['brand.json','backgrounds.json'].includes(catalogs[0])){
           const destination=catalogs[0]==='brand.json'?'brand':'media'

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { creativeLibrary } from '../../adapters/creativeLibrary'
 import { saveBlob } from '../../adapters/platform'
 import type { Installed, Recipe } from '../../ports/creative'
-import { backup, restoreContents, starterPack, shareable, styleFor, writePack } from './versopack'
+import { PrivatePackError, backup, restoreContents, starterPack, shareable, styleFor, writePack } from './versopack'
 
 type Props = {
   workspace: string
@@ -105,7 +105,9 @@ export function CreativePacks({
       confirm('')
       setMessage(t('Library updated.', 'Bibliothèque mise à jour.'))
     } catch (e) {
-      if ((e as Error).name !== 'AbortError')
+      if (e instanceof PrivatePackError)
+        setMessage(t('Open this pack in the authorised private workspace.', 'Ouvrez ce pack dans l’espace privé autorisé.'))
+      else if ((e as Error).name !== 'AbortError')
         setMessage(
           t(
             'Could not complete the operation. Check the pack, version, storage and drive access.',

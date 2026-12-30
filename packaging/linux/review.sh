@@ -8,7 +8,7 @@ old_config="${XDG_CONFIG_HOME:-$HOME/.config}"
 export STUDIO_DATA_DIR="$profile/workspace" XDG_CONFIG_HOME="$profile/config" XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state"
 mkdir -p "$STUDIO_DATA_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 if [[ ! -e "$XDG_CONFIG_HOME/user-dirs.dirs" && -f "$old_config/user-dirs.dirs" ]]; then
-  cp -n "$old_config/user-dirs.dirs" "$XDG_CONFIG_HOME/"
+  cp "$old_config/user-dirs.dirs" "$XDG_CONFIG_HOME/"
 fi
 export GSETTINGS_BACKEND=keyfile
 for schema in org.gtk.gtk4.Settings.FileChooser org.gtk.Settings.FileChooser; do

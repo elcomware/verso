@@ -17,19 +17,19 @@ campaign.pages = Array.from({ length: 10 }, (_, i) => {
   p.layers = [
     { id: 'clay', kind: 'image', photo, x: .05, y: .05, w: .9, h: .34 },
     ...['label', 'title', 'body'].map((field, j) => ({
-      id: field, kind: 'text', field, x: .09, y: .43 + j * .1, w: .8, size: j === 1 ? 80 : 38,
+      id: field, name: 'Benchmark ' + field, kind: 'text', field, x: .09, y: .43 + j * .1, w: .8, size: j === 1 ? 80 : 38,
     })),
     ...Array.from({ length: 25 }, (_, j) => ({
       id: 'stripe-' + j, kind: 'box', x: .09 + .032 * j, y: .75, w: .022, h: .032,
       ink: j % 2 ? '#995827' : '#6d524a',
     })),
-    { id: 'drag', kind: 'ellipse', x: .15, y: .83, w: .12, h: .096, ink: '#9c4d2d' },
+    { id: 'drag', name: 'Benchmark drag', kind: 'ellipse', x: .15, y: .83, w: .12, h: .096, ink: '#9c4d2d' },
   ]
   return p
 })
 
 async function edits(page) {
-  await page.locator('[data-layer="title"]').focus()
+  await page.getByRole('group', { name: 'Benchmark title', exact: true }).focus()
   await page.keyboard.press('Enter')
   const editor = page.locator('.direct-copy')
   await editor.waitFor()
@@ -68,7 +68,7 @@ async function edits(page) {
 
 // Count distinct animation frames with updates to the rendered canvas, not input events.
 async function drag(page, direction) {
-  const layer = page.locator('[data-layer="drag"]')
+  const layer = page.getByRole('group', { name: 'Benchmark drag', exact: true })
   const before = await layer.boundingBox()
   const x = before.x + before.width / 2, y = before.y + before.height / 2
   const dx = direction * before.width * 4

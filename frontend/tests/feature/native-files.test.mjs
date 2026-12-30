@@ -147,7 +147,7 @@ test('renaming a workspace or passing its key cannot grant private access', asyn
     visibility:'private-elcomware-only',releaseStatus:'candidate-review-required',catalogs:[],
     projects:[{starterId:'elcomware.test',path:'first.verso',projectType:manifest.projectType,locales:manifest.locales}]},
     {'first.verso':file.buffer})
-  for (const key of ['Elcomware','owner-test',undefined]) await assert.rejects(restore(pack,key))
+  for (const key of ['Elcomware','owner-test',undefined]) await assert.rejects(restore(pack,key),/Private workspace required/)
 })
 
 import {operations,undoStaged} from '../../src/ports/operation.ts'

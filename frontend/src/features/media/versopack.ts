@@ -397,15 +397,20 @@ export const shareable = (m: PackManifest) =>
 export async function restore(file: Blob, privateWorkspace?: string) {
   return restoreContents(await unpack(file, 'pack'),privateWorkspace)
 }
+export class PrivatePackError extends Error {
+  constructor() { super('Private workspace required / Espace privé requis') }
+}
 export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<typeof unpack>>,privateWorkspace?:string){
   const candidate = m.releaseStatus === 'candidate-review-required'
   const restricted = m.visibility === 'private-elcomware-only'
+  if (restricted && (!privateWorkspace || ownerScope(privateWorkspace) !== privateWorkspace))
+    throw new PrivatePackError()
   check(
     label(m.packId) &&
       identifier.test(m.packId) &&
       label(m.name) &&
       (candidate
-        ? m.visibility === 'public-candidate' || (restricted && !!privateWorkspace && ownerScope(privateWorkspace) === privateWorkspace)
+        ? m.visibility === 'public-candidate' || restricted
         : m.releaseStatus === 'local' && m.visibility === 'local') &&
       (restricted || !/^elcomware\./i.test(m.packId)) &&
       ['assets', 'components', 'templates', 'mixed', 'starter-projects'].includes(m.packKind) &&

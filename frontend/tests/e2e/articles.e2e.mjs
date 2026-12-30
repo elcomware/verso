@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // Real local SQLite workspace. No live site, sign-in, or publishing channel.
 import { documentProjects, importDocument } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
@@ -159,7 +160,7 @@ try {
   assert.equal((await list())[0].status, 'queued')
   await dialog.locator('.ar-scroll').evaluate((el) => (el.scrollTop = 0))
   await shot('wordpress')
-  assert.equal(JSON.parse(strFromU8(exported['article.json'])).title, title)
+  assert.equal(JSON.parse(strFromU8(unzipSync(exported['draft.verso'])['article.json'])).title, title)
   for (const width of [320, 360, 768, 1024]) {
     await page.setViewportSize({ width, height: 820 })
     await expectFit()
@@ -250,11 +251,7 @@ try {
   assert.equal((await list()).length, 2)
   await dialog
     .locator('input[type="file"]')
-    .setInputFiles({
-      buffer: Buffer.from(exported['article.json']),
-      mimeType: 'application/json',
-      name: 'article.json',
-    })
+    .setInputFiles({name:'draft.verso',mimeType:'application/vnd.verso.project+zip',buffer:Buffer.from(exported['draft.verso'])})
   await dialog.getByText(/New unsaved copy/).waitFor()
   assert.equal(await dialog.getByRole('textbox', { name: 'Headline', exact: true }).inputValue(), title)
   assert.equal((await list()).length, 2)
@@ -274,11 +271,7 @@ try {
   await page.goto(base + '/#projects')
   const french = createProject()
   french.locale = 'fr'
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'campagne.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(french)),
-  })
+  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(french))
   await page.locator('.pe-board canvas').first().waitFor()
   await open()
   await click('Nouvel article')

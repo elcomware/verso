@@ -1,3 +1,4 @@
+import {brandCatalog} from '../helpers/native.mjs'
 // Run after the frontend build. This launches two isolated Studio installations
 // and one real account service. The Google exchange stays on loopback.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
@@ -192,7 +193,7 @@ async function testKitTransfer(desktop, other) {
   const next = desktop.waitForEvent('download')
   await button(desktop, 'Export kit').click()
   const buffer = await readFile(await (await next).path())
-  const brand = JSON.parse(buffer).brand
+  const brand = brandCatalog(buffer).brand
   assert.ok(brand.logo)
   await desktop.reload()
   await desktop.locator('.pe-board').waitFor()
@@ -204,7 +205,7 @@ async function testKitTransfer(desktop, other) {
   await newBrandedDesign(other)
   await other
     .getByLabel('Import brand kit')
-    .setInputFiles({ name: 'kit.json', mimeType: 'application/json', buffer })
+    .setInputFiles({ name: 'kit.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer })
   await other
     .locator('.tool-sheet')
     .getByText(/Preview loaded/)

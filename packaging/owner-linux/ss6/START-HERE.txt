@@ -28,9 +28,9 @@ ENGLISH    Français ci-dessous
 
 2. Open the character project
 
-   Download the editable project separately. Keep its .ewstudio extension.
+   Download the editable project separately. Keep its .verso extension.
 
-       Verso-SS6-Character-Studio.ewstudio
+       Verso-SS6-Character-Studio.verso
 
    Continue as a guest if prompted. Choose My projects → Import project,
    then select that file. Verso opens a copy. The project carries its voices.
@@ -48,7 +48,7 @@ ENGLISH    Français ci-dessous
        Browser    ~/Verso-SS6-test/web/
 
    Keep using the same browser profile and address for browser media.
-   Transfer work between editions using a complete .ewstudio backup.
+   Transfer work between editions using a complete .verso backup.
    Keep the original project, and back up your test data with Verso closed.
 
    MP4 export depends on local codec support. The desktop fallback uses
@@ -90,9 +90,9 @@ FRANÇAIS   29 décembre 2026
 
 2. Ouvrir le projet de personnages
 
-   Téléchargez le projet modifiable séparément. Gardez l’extension .ewstudio.
+   Téléchargez le projet modifiable séparément. Gardez l’extension .verso.
 
-       Verso-SS6-Character-Studio.ewstudio
+       Verso-SS6-Character-Studio.verso
 
    Si Verso vous le propose, continuez en mode invité. Choisissez
    Mes projets → Importer un projet, puis sélectionnez ce fichier.
@@ -114,7 +114,7 @@ FRANÇAIS   29 décembre 2026
 
    Pour retrouver vos médias dans le navigateur, utilisez toujours le même
    profil et la même adresse. Pour passer d’une version à l’autre, exportez
-   une sauvegarde complète au format .ewstudio et importez-la dans l’autre
+   une sauvegarde complète au format .verso et importez-la dans l’autre
    version. Gardez le projet d’origine. Fermez Verso avant de sauvegarder
    vos dossiers de test.
 

@@ -74,6 +74,7 @@ def rehearse(work, native, editors, campaigns):
             files = {str(p.relative_to(tree)) for p in tree.rglob("*") if not p.is_dir()}
             require(files == {"DEBIAN/control", "DEBIAN/md5sums", str(binary),
                               "usr/share/applications/com.elcomware.socialstudio.desktop",
+                              "usr/share/mime/packages/com.elcomware.socialstudio.xml",
                               "usr/share/icons/hicolor/256x256/apps/com.elcomware.socialstudio.png"},
                     "unexpected package data or installer hook")
             require(digest(tree / binary) == reference, "packaged executable differs")

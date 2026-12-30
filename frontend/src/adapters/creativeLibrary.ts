@@ -1,5 +1,5 @@
 import type { Bundle, Installed, LibraryPort } from '../ports/creative'
-import { hash } from '../features/media/versopack'
+import { hash } from '../ports/nativeFiles'
 
 export function mediaDatabase(workspace: string) {
   if (!workspace) throw Error('Workspace required')
@@ -107,6 +107,9 @@ export function creativeLibrary(workspace: string): LibraryPort & {
     },
     async install(packs) {
       const snapshot = await read(location)
+      for (const { manifest } of packs)
+        if (manifest.privateWorkspace && manifest.privateWorkspace !== workspace)
+          throw Error('Private workspace only')
       for (const pack of packs) if (snapshot.dir) await copy(snapshot.dir, pack.blobs)
       await commit(snapshot, async (tx) => {
         const catalog = tx.objectStore('packs'),
@@ -152,15 +155,18 @@ export function creativeLibrary(workspace: string): LibraryPort & {
     async open(pack) {
       const { dir } = await read(location)
       const blobs = new Map<string, Blob>()
-      for (const a of pack.manifest.assets)
-        for (const r of [a, a.thumbnail, a.preview]) {
-          if (!r || blobs.has(r.sha256)) continue
-          const blob = dir
-            ? await (await dir.getFileHandle(r.sha256)).getFile()
-            : await read((tx) => request(tx.objectStore('blobs').get(r.sha256)))
-          await verify(blob, r.sha256)
-          blobs.set(r.sha256, new Blob([blob], { type: r.mime }))
-        }
+      for (const r of [
+        ...pack.manifest.assets.flatMap((a) => [a, a.thumbnail, a.preview]),
+        ...(pack.manifest.resources ?? []),
+        ...(pack.manifest.starters ?? []),
+      ]) {
+        if (!r || blobs.has(r.sha256)) continue
+        const blob = dir
+          ? await (await dir.getFileHandle(r.sha256)).getFile()
+          : await read((tx) => request(tx.objectStore('blobs').get(r.sha256)))
+        await verify(blob, r.sha256)
+        blobs.set(r.sha256, new Blob([blob], { type: r.mime }))
+      }
       return { ...pack, blobs }
     },
   }

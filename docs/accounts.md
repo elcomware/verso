@@ -76,7 +76,7 @@ If an upload stops, reconnect and choose **Upload** again. A storage warning mea
 
 Local verification uses `STUDIO_TEST_SOURCES=1` with the accounts browser suite and ffmpeg. Add `STUDIO_TEST_AUDIO_SYNC_ONLY=1` to focus on sending a 12-track mix between two isolated clients. It transfers generated test footage and noise between isolated browser profiles. The Go integration fixture uses the native request adapter, simulates Android, Linux and web, loses an acknowledgement, replays a piece and verifies deletion. Physical devices and a reachable external service remain untested.
 
-Guest projects stay on the device. Without a shared server, export an editable JSON project, transfer the file privately and import it from Home on the other installation. This also lets you copy a guest design into a signed-in profile.
+Guest projects stay on the device. Without a shared server, export an editable .verso project, transfer the file privately and import it from Home on the other installation. This also lets you copy a guest design into a signed-in profile.
 
 ## Private pilot topology under consideration
 

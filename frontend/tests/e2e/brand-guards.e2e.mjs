@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-081. Personal template, approved colours and simulated phone input.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -44,9 +45,7 @@ try {
   first.layers=stack(first).map(l=>l.kind==='brand'?{...l,locked:true}:l)
   master.pages.push(makePage(1))
   assert.equal(withBrand(first,neutral),first)
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name:'master.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(master))
-  })
+  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(master))
   const original=await getNew()
   await openPersonalTemplate(page,base,original.name)
   await chooseSize(page,'story')

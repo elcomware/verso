@@ -1697,7 +1697,18 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
             {tab==='Stage'&&rights.enabled('video.stage')&&<ModelControls time={offset} duration={pg.duration} key={pg.id} workspace={packWorkspace} fr={fr} project={p.id} model={m.model}
               change={model=>{if(latest.current===p&&rights.requireAccess('video.stage')){play(false);patch({model})}}}/>}
-            <PackActions workspace={packWorkspace} fr={fr} stage={addStage} transition={dissolve=>patch({dissolve})}/>
+            {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
+          {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>
+            <label key={lang+n}>{lang.toUpperCase()} · {n+1}
+              <textarea value={line} onChange={e=>{
+                const lines=[...p.narrationScript![lang]!]
+                if(new TextEncoder().encode(e.target.value).length>10000)return
+                lines[n]=e.target.value
+                edit({narrationScript:{...p.narrationScript,[lang]:lines}})
+              }}/>
+            </label>))}
+        </details>}
+        <PackActions workspace={packWorkspace} fr={fr} stage={addStage} transition={dissolve=>patch({dissolve})}/>
             {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={illustrated?castLabel:fr?'Scène 3D':'3D stage'}
                 summary={illustrated?'':m.stage.setting}>
               {rights.enabled(stageKey)&&m.stage.setting!=='coast'&&
@@ -2444,6 +2455,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
       </Popup>}
       {dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
+        {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
+          {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>
+            <label key={lang+n}>{lang.toUpperCase()} · {n+1}
+              <textarea value={line} onChange={e=>{
+                const lines=[...p.narrationScript![lang]!]
+                if(new TextEncoder().encode(e.target.value).length>10000)return
+                lines[n]=e.target.value
+                edit({narrationScript:{...p.narrationScript,[lang]:lines}})
+              }}/>
+            </label>))}
+        </details>}
         <PackActions workspace={packWorkspace} fr={fr} sound={file=>void importFiles([{file}])}/>
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}

@@ -1,3 +1,4 @@
+import {readVisual} from '../helpers/native.mjs'
 import { designFolds } from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -291,7 +292,7 @@ try {
     const data = await download(name, ext)
     assert.ok(Buffer.from(preview, 'base64').equals(data), ext + ' export must match the edited canvas')
   }
-  const portable = JSON.parse(await download(/^Editable project/, 'JSON'))
+  const portable = readVisual(await download(/^Portable backup/, 'backup'))
   const saved = portable.pages[0].layers.find((l) => l.id === image.id)
   assert.deepEqual(saved.trim, image.trim)
   assert.deepEqual(saved.feather, image.feather)
@@ -304,7 +305,7 @@ try {
   await tool('Undo').click()
   assert.deepEqual(await pixels(), finished)
   assert.deepEqual(errors, [])
-  console.log('Fit/fill, flips, mask, focal point, low-resolution warning, original reset, live side crop, feather direction and strength, touch, cancel, history, reload, portable JSON and PNG/JPEG/WebP parity passed.')
+  console.log('Fit/fill, flips, mask, focal point, low-resolution warning, original reset, live side crop, feather direction and strength, touch, cancel, history, reload, portable .verso and PNG/JPEG/WebP parity passed.')
 } catch (error) {
   await shot('failure')
   console.error(errors)

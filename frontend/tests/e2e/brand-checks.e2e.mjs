@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-015. Run against an isolated loopback profile with a synthetic transparent PNG.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -67,12 +68,8 @@ try {
   ]
   doc.pages = [design]
   await page
-    .locator('.ss-projects input[accept*=".json"]')
-    .setInputFiles({
-      name: 'brand-check.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(doc)),
-    })
+    .locator('.ss-projects input[accept*=".verso"]')
+    .setInputFiles(projectInput(doc))
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await button('Preview').tap()
   await checks.getByText(/120 px · 140 px minimum/).waitFor()

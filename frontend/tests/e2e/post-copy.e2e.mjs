@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-026. Run against a fresh loopback server, with no provider accounts.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -49,11 +50,7 @@ try {
   p.copyOverrides = { portrait: { en: { caption: { value: 'Portrait caption' } } } }
   p.channelCaptions = { fr: { linkedin: 'Rendez-vous à Lomé' } }
   await page.goto(url + '/#projects')
-  await at('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'example.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await at('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
   await at('.pe-board canvas').first().waitFor()
   await open()
   assert.equal(await caption.inputValue(), 'Portrait caption')

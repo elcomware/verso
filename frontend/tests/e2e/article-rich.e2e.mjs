@@ -198,7 +198,7 @@ try {
   const html = (await download('Download offline book')).toString()
   const zip = unzipSync(await download('Export article ZIP'))
   assert.equal(strFromU8(zip['book.html']), html)
-  const draft = JSON.parse(strFromU8(zip['article.json']))
+  const draft = JSON.parse(strFromU8(unzipSync(zip['draft.verso'])['article.json']))
   assert.equal(draft.site, '')
   const [lead, image] = draft.blocks
   assert.equal(lead.font, 'serif')

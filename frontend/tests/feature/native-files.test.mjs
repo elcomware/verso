@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { unzipSync, zipSync } from 'fflate'
+import { createProject } from '../../src/features/projects/model.ts'
+import { readProject, writingFile } from '../../src/features/projects/verso.ts'
+import { newArticle } from '../../src/features/articles/articlePlan.ts'
+import { seal, unpack, parseJSON } from '../../src/ports/nativeFiles.ts'
+import { restore } from '../../src/features/media/versopack.ts'
+import { projectInput, envelope } from '../helpers/native.mjs'
+
+const source = createProject()
+source.pages[0].layers = [
+  { id: 'a', kind: 'text', en: 'Yes', fr: 'Oui', folderId: 'folder', folderName: 'Pair' },
+]
+source.pages[0].containers = [{ id: 'folder', name: 'Pair' }]
+const input = projectInput(source)
+const files = unzipSync(input.buffer)
+const manifest = parseJSON(files['manifest.json'])
+const payload = { 'project.json': files['project.json'] }
+const blob = (b) => new Blob([b])
+test('open keeps identity, starter and import allocate independent children and preserve folder links', async () => {
+  const { project } = await readProject(blob(input.buffer), 'open')
+  assert.equal(project.id, source.id)
+  assert.deepEqual(project.pages, source.pages)
+  for (const intent of ['copy', 'starter']) {
+    const { project: copy } = await readProject(blob(input.buffer), intent)
+    assert.notEqual(copy.id, source.id)
+    assert.notEqual(copy.pages[0].id, source.pages[0].id)
+    const [layer] = copy.pages[0].layers
+    assert.notEqual(layer.id, 'a')
+    assert.notEqual(layer.folderId, 'folder')
+    assert.equal(layer.folderId, copy.pages[0].containers[0].id)
+  }
+})
+test('writing .verso preserves article and book identity but not approvals or copy destinations', async () => {
+  for (const kind of ['article', 'book']) {
+    const doc = newArticle('UTC', 'fr', kind)
+    doc.title = 'Aperçu'
+    if (kind === 'article') doc.site = 'https://example.org'
+    doc.status = 'confirmed'
+    for (const b of doc.blocks) b.text = 'Bilingue'
+    const file = await writingFile(doc)
+    const { article } = await readProject(file, 'open')
+    assert.equal(article.id, doc.id)
+    assert.equal(article.kind, kind)
+    assert.equal(article.status, 'draft')
+    const { article: copy } = await readProject(file, 'copy')
+    assert.notEqual(copy.id, article.id)
+    assert.notEqual(copy.blocks[0].id, article.blocks[0].id)
+    assert.equal(copy.site, '')
+    await assert.rejects(restore(file))
+  }
+})
+test('reject extension, kind, version, identity, font, missing and tampered inventory', async () => {
+  await assert.rejects(readProject(new File([input.buffer], 'wrong.versopack'), 'open'))
+  for (const fields of [
+    { version: 2 },
+    { format: 'verso.pack' },
+    { documentKind: 'writing' },
+    { projectType: 'video' },
+    { projectId: 'other' },
+    { fonts: ['Missing Face'] },
+    { files: [] },
+    { files: [...manifest.files, ...manifest.files] },
+    { files: [{ ...manifest.files[0], type: 'image/png' }] },
+  ])
+    await assert.rejects(readProject(blob(envelope({ ...manifest, ...fields }, payload)), 'open'))
+  for (const data of [
+    input.buffer.slice(0, -1),
+    zipSync({ ...files, 'manifest.sha256': new Uint8Array(64) }),
+    zipSync({ ...files, 'project.json': new Uint8Array(20) }),
+    zipSync({ ...files, 'extra.json': files['project.json'] }),
+  ])
+    await assert.rejects(unpack(blob(data), 'project'))
+})
+test('preflight rejects traversal, symlinks, duplicate names and over-compression', async () => {
+  for (const name of ['../a.json', '/a.json', 'a/../b.json', 'C:/a.json', 'a\\b.json'])
+    await assert.rejects(unpack(blob(zipSync({ ...files, [name]: files['project.json'] })), 'project'))
+  const duplicate = Buffer.from(zipSync({ ...files, 'another.json': files['project.json'] }))
+  for (let i = duplicate.indexOf('another.json'); i >= 0; i = duplicate.indexOf('another.json'))
+    duplicate.write('project.json', i)
+  const link = Buffer.from(input.buffer)
+  link.writeUInt32LE(0xa1ff0000, link.indexOf(Buffer.from([80, 75, 1, 2])) + 38)
+  for (const data of [
+    duplicate,
+    link,
+    envelope({ format: 'verso.project' }, { 'project.json': new Uint8Array(500000) }),
+  ])
+    await assert.rejects(unpack(blob(data), 'project'))
+})
+test('only declared .verso children with matching edition metadata may be nested', async () => {
+  const p = {
+    starterId: 'fixture',
+    path: 'first.verso',
+    projectType: manifest.projectType,
+    locales: manifest.locales,
+  }
+  const m = {
+    packId: 'fixture',
+    packKind: 'starter-projects',
+    name: 'Fixture',
+    visibility: 'local',
+    releaseStatus: 'local',
+    catalogs: [],
+    projects: [p],
+  }
+  for (const delta of [
+    { projects: [] },
+    { projects: [{ ...p, locales: ['fr'] }] },
+    { projects: [{ ...p, projectType: 'article' }] },
+    { visibility: 'private-elcomware-only' },
+    { packKind: 'assets' },
+  ]) {
+    await assert.rejects(restore(await seal('pack', { ...m, ...delta }, { 'first.verso': input.buffer })))
+  }
+  await assert.rejects(
+    restore(
+      await seal('pack', m, {
+        'first.verso': new Uint8Array(await (await seal('pack', m, {})).arrayBuffer()),
+      }),
+    ),
+  )
+})

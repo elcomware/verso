@@ -1,3 +1,8 @@
+import {InstalledStarters} from '../media/InstalledStarters'
+import {incomingFile} from '../../adapters/files'
+import {projectExtension,packExtension,unpack} from '../../ports/nativeFiles'
+import type {Intent,readProject} from '../projects/verso'
+import type {Article} from '../articles/articlePlan'
 import { AccountMenu } from '../accounts/AccountMenu'
 import { routeKey } from '../plans/catalogue'
 import { BrandChoice } from '../brand/TemplateColours'
@@ -119,7 +124,9 @@ export type WorkProps = {
   notify: (s: string) => void
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
-  importFile: (file: File) => void
+  importFile: (file: File,result?:Extract<Awaited<ReturnType<typeof readProject>>,{kind:'visual'}>,privateCopy?:boolean) => void
+  incomingPack?:File
+  useStarter?:(file:File,privateCopy:boolean)=>void
   accountStatus: Status
   save: () => Promise<void>
   stockSearch: (query?: string, source?: string) => void
@@ -256,6 +263,64 @@ export function Workspace(x: WorkProps) {
     initials || <UserRound size={18} />
   )
   const file = useRef<HTMLInputElement>(null)
+  const intent=useRef<Intent>('copy')
+  const [draft,setDraft]=useState<Article>()
+  const [panelFile,panel]=useState<{view:'brand'|'media';file:File}>()
+  useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
+  const privateWorkspace=org?.name?.trim().toLowerCase()==='elcomware'?workspace:undefined
+  async function receive(input:File,action:Intent,privateCopy=false){
+    try{
+      const name=input.name.toLowerCase()
+      if(name.endsWith(packExtension)){
+        if(!rights.requireAccess('packs'))return
+        const contents=await unpack(input,'pack')
+        const catalogs=contents.info.catalogs
+        if(Array.isArray(catalogs)&&catalogs.length===1&&['brand.json','backgrounds.json'].includes(catalogs[0])){
+          const destination=catalogs[0]==='brand.json'?'brand':'media'
+          if(!visible(destination))throw Error('Unavailable / Indisponible')
+          panel({view:destination,file:input})
+          go(destination)
+          return
+        }
+        const {restoreContents}=await import('../media/versopack')
+        const {creativeLibrary}=await import('../../adapters/creativeLibrary')
+        await creativeLibrary(workspace).install(await restoreContents(contents,privateWorkspace))
+        notify(rights.fr?'Pack installé':'Pack installed')
+        go('media')
+        return
+      }
+      if(!name.endsWith(projectExtension))return x.importFile(input)
+      const result=await (await import('../projects/verso')).readProject(input,action)
+      if(result.kind==='writing'){
+        if(!visible(result.article.kind==='book'?'books':'articles')||!rights.can('articles.write')&&!rights.can('jobs.write'))throw Error('Writing unavailable / Écriture indisponible')
+        setDraft(result.article)
+      }else{
+        if(action==='open'&&list.some(p=>p.id===result.project.id))throw Error(rights.fr?'Projet déjà présent. Importez une copie.':'Project already exists. Import a copy instead.')
+        await x.importFile(input,result,privateCopy)
+      }
+    }catch(e){notify((e as Error).message)}
+  }
+  const receiveLatest=useRef(receive)
+  receiveLatest.current=receive
+  async function incoming(pick:boolean){
+    try{
+      const f=await incomingFile(pick)
+      if(f)await receiveLatest.current(f,'open')
+    }catch(e){notify((e as Error).message)}
+  }
+  useEffect(()=>{
+    if(!native)return
+    let active=true,off:(()=>void)|undefined
+    void import('@wailsio/runtime').then(({Events})=>{
+      if(!active)return
+      off=Events.On('verso:incoming',()=>void incoming(false))
+      void incoming(false)
+    })
+    const resume=()=>{if(!document.hidden)void incoming(false)}
+    window.addEventListener('verso-incoming',resume)
+    if(!desktop)document.addEventListener('visibilitychange',resume)
+    return ()=>{active=false;off?.();window.removeEventListener('verso-incoming',resume);document.removeEventListener('visibilitychange',resume)}
+  },[workspace])
   const projects = list.filter((e) => !trash.includes(e.id))
   const documents=useDocuments(workspace,view==='projects'||dialog==='Search Verso',stars)
   const [reading,readDocument]=useState<{id:string;kind:ArticleKind}>()
@@ -516,7 +581,8 @@ export function Workspace(x: WorkProps) {
     addWorkspace: canCreate ? () => choose('create') : undefined,
     newBlank,
     username: username.trim(),
-    importFile: () => file.current?.click(),
+    importFile: () => {intent.current='copy';file.current?.click()},
+    openFile:()=>{if(desktop)return void incoming(true);intent.current='open';file.current?.click()},
   }
   const scheduleView = (home: boolean) => canPlan && (
     <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={false}
@@ -555,7 +621,9 @@ export function Workspace(x: WorkProps) {
     open: () => startBlank(blankKind),
   }
   return (
-    <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+    <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
+      onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {wizard&&rights.enabled('wizard')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
@@ -571,9 +639,9 @@ export function Workspace(x: WorkProps) {
             type="file"
             hidden
             ref={file}
-            accept=".json,.ewstudio,.jpg,.jpeg,.png,.webp"
+            accept={[projectExtension,packExtension,'.jpg','.jpeg','.png','.webp'].join(',')}
             onChange={(e) => {
-              if (e.target.files?.[0]) x.importFile(e.target.files[0])
+              if (e.target.files?.[0]) void receive(e.target.files[0],intent.current)
               e.target.value = ''
             }}
           />
@@ -597,6 +665,8 @@ export function Workspace(x: WorkProps) {
             </div>
           </section>}
           {galleryOpen && official && <Suspense fallback={<progress/>}>
+            {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
+              fr={rights.fr} kind={generatorKind} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
             <OfficialGallery key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
@@ -608,8 +678,8 @@ export function Workspace(x: WorkProps) {
             </Suspense>}
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
-          {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
-          {view === 'media' && <Media {...x} />}
+          {view === 'brand' && <BrandView {...x} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
+          {view === 'media' && <Media {...x} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {(composing || view==='packs') && (
             <Guided
               newBlank={newBlank}
@@ -687,6 +757,8 @@ export function Workspace(x: WorkProps) {
           ))}
         </nav>
       )}
+      {draft&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone} kind={draft.kind}
+        initial={{pack:draft}} close={()=>setDraft(undefined)}/>}
       {reading&&readingAllowed&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone}
         kind={reading.kind} onMotion={rights.enabled('video')?x.newVideo:undefined}
         initial={{row:reading.id}} close={()=>readDocument(undefined)}/>}
@@ -700,7 +772,7 @@ export function Workspace(x: WorkProps) {
           build={() => startBuilder('quick')}
           account={() => visit('settings', 'Account')}
           image={online}
-          loadFile={() => file.current?.click()}
+          loadFile={common.importFile}
           diagram={newBlank}
           show={show}
           projects={[...projects,...documents.items]}
@@ -750,7 +822,7 @@ function Projects({
   workspace,
   go,
   open,
-  importFile,
+  importFile, openFile,
   stars,
   toggle,
   prefs,
@@ -762,6 +834,7 @@ function Projects({
   projects: Summary[]
   documents: ReturnType<typeof useDocuments>
   importFile: () => void
+  openFile: () => void
   stars: string[]
   toggle: (id: string) => void
   prefs: Preferences
@@ -908,7 +981,8 @@ function Projects({
       <div className="sx">
         <h1>{fr ? 'Mes projets' : 'My projects'}</h1>
         <span className="spacer" />
-        <button className="sb" title={t('Open a Verso backup or project JSON file','Ouvrir une sauvegarde ou un fichier de projet JSON')} onClick={importFile}>
+        <button className="sb" onClick={openFile}>{t('Open .verso / install .versopack','Ouvrir .verso / installer .versopack')}</button>
+        <button className="sb" title={t('Import a .verso copy','Importer une copie .verso')} onClick={importFile}>
           <Upload size={17} />{t('Import project','Importer un projet')}
         </button>
         {(documents.articles||documents.books)&&(can('articles.write')||can('jobs.write'))&&
@@ -938,8 +1012,8 @@ function Projects({
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
-          <p>{t('Use Import project to open a Verso backup (.ewstudio) or a JSON file as a new copy.',
-            'Utilisez Importer un projet pour ouvrir une copie d’une sauvegarde Verso (.ewstudio) ou d’un fichier JSON.')}</p>
+          <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
+            'Utilisez Importer un projet pour ouvrir une copie d’un projet Verso (.verso).')}</p>
         </div>
       ) : (
         <>

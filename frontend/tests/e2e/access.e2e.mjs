@@ -1,3 +1,4 @@
+import {readVisual} from '../helpers/native.mjs'
 // Local UI contract. No credential or network call reaches a payment provider.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -82,10 +83,10 @@ try {
   await page.getByText(/Mini or higher exports longer carousels/).waitFor()
   await closePlan()
   await click('Export')
-  await format('Editable project')
+  await format('Portable backup')
   const download = page.waitForEvent('download')
-  await click('Save JSON')
-  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  await click('Save backup')
+  const backup = readVisual(await readFile(await (await download).path()))
   assert.equal(backup.pages.length, 20)
   assert.ok(!JSON.stringify(backup).includes('fixture'))
   assert.deepEqual(errors, [])

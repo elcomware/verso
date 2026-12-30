@@ -27,6 +27,7 @@ import (
 type Bridge struct {
 	api    http.Handler
 	output native.Exporter
+	input  incoming
 	guard  atomic.Bool
 	logs   hosting.Journal
 }
@@ -138,7 +139,7 @@ func Run(services hosting.Services) error {
 		return err
 	}
 	bridge := &Bridge{api: handler, logs: logs}
-	shutdown := sync.OnceFunc(func() { bridge.Abort(); closeStore() })
+	shutdown := sync.OnceFunc(func() { bridge.Abort(); bridge.input.Lock(); bridge.input.close(); bridge.input.Unlock(); closeStore() })
 	defer shutdown()
 	app := application.New(application.Options{
 		Name:         "Verso",
@@ -157,6 +158,12 @@ func Run(services hosting.Services) error {
 	})
 	window := app.Window.NewWithOptions(windowOptions(phone))
 	if !phone {
+		if len(os.Args) == 2 {
+			bridge.input.enqueue(os.Args[1])
+		}
+		bridge.input.choose = func() (string, error) {
+			return app.Dialog.OpenFile().CanChooseFiles(true).AddFilter("Verso", "*"+native.ProjectExtension+";*"+native.PackExtension).AttachToWindow(window).PromptForSingleSelection()
+		}
 		window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 			if bridge.guard.Load() {
 				e.Cancel()
@@ -164,7 +171,12 @@ func Run(services hosting.Services) error {
 			}
 		})
 	}
+	app.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(e *application.ApplicationEvent) {
+		bridge.input.enqueue(e.Context().Filename())
+		window.EmitEvent("verso:incoming")
+	})
 	if phone {
+		bridge.input.inbox = dir
 		bridge.output.Choose = native.ShareFolder(dir)
 		bridge.output.Share = shareFile
 	} else {

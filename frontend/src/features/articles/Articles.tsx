@@ -1,3 +1,6 @@
+import {projectExtension} from '../../ports/nativeFiles'
+import {writingFile,readProject} from '../projects/verso'
+import {saveBlob} from '../../adapters/files'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { EditorTheme } from '../workspace/EditorTheme'
 import { wizardDocument } from './wizardDocument.ts'
@@ -46,7 +49,6 @@ import { Grip } from '../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
-  readArticleFile,
   originalTime,
   resolveTime,
   cmsNames,
@@ -557,8 +559,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     if (!file || !write) return
     void run(async () => {
       try {
-        if (!file.size || file.size > 4194304) throw Error()
-        const copy = readArticleFile(await file.text())
+        const result=await readProject(file,'copy')
+        if(result.kind!=='writing')throw Error()
+        const copy=result.article
         if((copy.kind||'article')!==kind)throw Error()
         select(copy)
         dirty(true)
@@ -569,15 +572,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           ),
         )
       } catch {
-        throw Error(
-          book ? t(
-            'Choose article.json from a Verso book ZIP, up to 4 MiB.',
-            'Choisissez article.json dans une archive de livre Verso, 4 Mio maximum.',
-          ) : t(
-            'Choose article.json from a Verso article ZIP, up to 4 MiB.',
-            'Choisissez le fichier article.json d’une archive Verso, 4 Mio maximum.',
-          ),
-        )
+        throw Error(t('Choose a valid .verso for this document type.','Choisissez un .verso valide pour ce type de document.'))
       }
     })
   }
@@ -707,6 +702,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             </button>
           )}
           <EditorTheme fr={fr}/>
+          {a&&<button disabled={busy} onClick={()=>void run(async()=>{
+            await saveBlob(await writingFile(a),(a.slug||a.kind||'article').replace(/[^a-z0-9_-]+/gi,'-').slice(0,80)+projectExtension)
+          })}>{t('Save .verso','Enregistrer .verso')}</button>}
           {a && draft && write && (
             <button className="ar-save" disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>
               <Save size={16} />
@@ -851,7 +849,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     hidden
                     type="file"
                     aria-label={book ? t('Book file', 'Fichier du livre') : t('Article file', 'Fichier de l’article')}
-                    accept=".json,application/json"
+                    accept={projectExtension}
                     onChange={(e) => {
                       importDraft(e.target.files?.[0])
                       e.target.value = ''
@@ -861,13 +859,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     {t('Import a draft', 'Importer un brouillon')}
                   </button>
                   <span>
-                    {book ? t(
-                      'Choose article.json from a Verso book ZIP to edit a separate copy.',
-                      'Choisissez article.json dans une archive de livre Verso pour modifier une copie.',
-                    ) : t(
-                      'Choose article.json from a Verso ZIP. Imported copies need fresh approval.',
-                      'Choisissez article.json dans une archive Verso. Nouvelle validation requise.',
-                    )}
+                    {t('Import a .verso copy for fresh approval.','Importer une copie .verso à valider à nouveau.')}
                   </span>
                 </div>
               )}

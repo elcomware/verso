@@ -94,7 +94,7 @@ try {
   await click('Export book ZIP')
   const files=unzipSync(await readFile(await (await pending).path()))
   const text=name=>strFromU8(files[name])
-  const a=readArticleFile(text('article.json'))
+  const a=readArticleFile(strFromU8(unzipSync(files['draft.verso'])['article.json']))
   assert.equal(a.layout.cover.spineMM,13)
   assert.equal(a.layout.cover.blurb,'Bring a book. Read together.')
   assert.equal(a.layout.cover.title,'The reading room')

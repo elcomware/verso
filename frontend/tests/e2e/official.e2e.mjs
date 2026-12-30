@@ -1,3 +1,4 @@
+const content=pages=>pages.map(({id,layers,...p})=>({...p,layers:layers?.map(({id,...l})=>l)}))
 import assert from 'node:assert/strict'
 import {mkdir,readFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
@@ -69,16 +70,16 @@ try{
   await select('posters','fr')
   const b=await launch()
   assert.notEqual(a.id,b.id)
-  assert.deepEqual(a.pages,b.pages)
+  assert.notEqual(a.pages[0].id,b.pages[0].id);assert.deepEqual(content(a.pages),content(b.pages))
   await page.locator('.pe-board canvas').first().waitFor()
   await page.getByTitle('Export',{exact:true}).first().click()
   await page.getByRole('button',{name:/^Sauvegarde portable/}).click()
   const [archive]=await Promise.all([page.waitForEvent('download'),button('Enregistrer la sauvegarde').click()])
-  const path=out+'/cycle.ewstudio'
+  const path=out+'/cycle.verso'
   await archive.saveAs(path)
   await page.goto('about:blank')
   await page.goto(url+'/#projects')
-  await page.locator('.ss-projects input[accept*=".ewstudio"]').setInputFiles(path)
+  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(path)
   await page.locator('.pe-board canvas').first().waitFor()
   await exportPNG('restored',1080,1350)
   assert.deepEqual(await readFile(out+'/restored.png'),await readFile(out+'/posters.png'))
@@ -110,7 +111,7 @@ try{
           await select('whiteboard')
           const other=await launch()
           assert.notEqual(other.id,copy.id)
-          assert.deepEqual(other.pages,copy.pages)
+          assert.notEqual(other.pages[0].id,copy.pages[0].id);assert.deepEqual(content(other.pages),content(copy.pages))
           await page.locator('.pm-root').waitFor()
         }
       }

@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // Keyboard writing, one-operation paste and large document navigation.
 // Uses a disposable local database and no external services.
 import { importDocument } from '../helpers/writing-gallery.mjs'
@@ -96,7 +97,7 @@ try {
       {...makeBlock('h3'),text:'Walk '+i},
       {...makeBlock('paragraph'),text:'On foot, a traveller notices every turn in the road.'})
   }
-  await field('Book file').setInputFiles({name:'guide.json',mimeType:'application/json',buffer:Buffer.from(articleFile(draft))})
+  await field('Book file').setInputFiles(projectInput(JSON.parse(articleFile(draft))))
   const pages=dialog.locator('.wr-page-list')
   await pages.waitFor()
   assert.equal(await pages.locator('.wr-page-link').count(),200)

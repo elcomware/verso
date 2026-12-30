@@ -88,6 +88,7 @@ case "$target" in
       -info build/windows/info.json -out verso_windows_amd64.syso
     trap 'rm -f verso_windows_amd64.syso' EXIT
     CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -tags "production$release_tag" -trimpath -ldflags="$link_flags -H windowsgui" -o bin/verso.exe .
+    cp packaging/build/register-verso.ps1 bin/register-verso.ps1
     ;;
   macos|macos-cross)
     dest=bin

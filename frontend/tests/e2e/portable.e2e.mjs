@@ -54,12 +54,12 @@ async function backup(page) {
   const event = page.waitForEvent('download', { timeout: 15000 })
   await click(page, 'Save backup')
   const download = await event
-  assert.match(download.suggestedFilename(), /\.ewstudio$/)
+  assert.match(download.suggestedFilename(), /\.verso$/)
   return new Uint8Array(await readFile(await download.path()))
 }
 const upload = (page, bytes) =>
-  page.locator('.ss-projects input[accept*=".ewstudio"]').setInputFiles({
-    name: 'campaign.ewstudio',
+  page.locator('.ss-projects input[accept*=".verso"]').setInputFiles({
+    name: 'campaign.verso',
     mimeType: 'application/zip',
     buffer: Buffer.from(bytes),
   })
@@ -106,7 +106,7 @@ try {
   bad[clip][10] ^= 1
   await upload(page, zipSync(bad, { level: 0 }))
   await page
-    .getByText(/damaged Verso backup/)
+    .getByText(/damaged Verso/)
     .first()
     .waitFor()
   assert.deepEqual(
@@ -117,7 +117,7 @@ try {
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await upload(page, attempt)
   await page
-    .getByText(/damaged Verso backup/)
+    .getByText(/damaged Verso/)
     .first()
     .waitFor()
   assert.deepEqual(
@@ -129,7 +129,9 @@ try {
   await page.locator('.pm-screen canvas,.pe-board canvas').first().waitFor({timeout:20000})
   const next = (await api(page)).find((r) => r.id !== row.id)
   const saved = await api(page, next.id)
-  assert.deepEqual(saved.pages, original.pages)
+  assert.notEqual(saved.pages[0].id,original.pages[0].id)
+  const content=pages=>pages.map(({id,layers,...page})=>({...page,layers:layers?.map(({id,...layer})=>layer)}))
+  assert.deepEqual(content(saved.pages),content(original.pages))
   assert.deepEqual((await api(page, row.id)).pages, original.pages)
   const restored = unzipSync(await backup(page))
   assert.deepEqual(restored[clip], files[clip])

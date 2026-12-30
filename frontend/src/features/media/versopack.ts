@@ -1,6 +1,18 @@
-import {validComponent} from './component.ts'
-import {inspect} from '../video/models/source.ts'
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
+import { validComponent } from './component.ts'
+import { inspect } from '../video/models/source.ts'
+import { strFromU8 } from 'fflate'
+import {
+  hash,
+  unpack,
+  seal,
+  jsonBytes,
+  fileType,
+  projectMime,
+  type Payload,
+  type InventoryRow,
+} from '../../ports/nativeFiles.ts'
+import { readProject } from '../projects/verso.ts'
+export { hash }
 import { prepareImage } from './mediaFiles.ts'
 import { builtInFace } from '../typography/faces.ts'
 import type {
@@ -25,11 +37,6 @@ const list = (v: unknown) => Array.isArray(v) && v.length <= 100 && v.every(labe
 const keys = (obj: object, allowed: string) =>
   Object.keys(obj).every((k) => allowed.split(' ').includes(k))
 const decode = (data: Uint8Array) => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data))
-export async function hash(data: Uint8Array<ArrayBuffer>) {
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (n) =>
-    n.toString(16).padStart(2, '0'),
-  ).join('')
-}
 function representation(r: Representation) {
   check(
     r &&
@@ -159,6 +166,7 @@ async function intake(
   const assets: CreativeAsset[] = []
   for (const row of raw.assets) {
     const file =
+      row.path ??
       row.file ??
       row.files?.original ??
       row.files?.source ??
@@ -172,8 +180,7 @@ async function intake(
       check(
         row.size_bytes === data.length &&
           row.sha256 &&
-          row.mime_type === 'image/png' &&
-          row.provenance === 'ai-generated' &&
+          label(row.provenance) &&
           row.rights_status === raw.rights_status,
       )
     function infer(name: string) {
@@ -185,29 +192,38 @@ async function intake(
         ['webp', 'image/webp'],
         ['svg', 'image/svg+xml'],
         ['json', 'application/json'],
+        ['glb', 'model/gltf-binary'],
       ]).get(extension ?? '')
     }
     const mime = row.mime_type ?? row.mime ?? infer(file)
     const type =
-      mime === 'application/json'
-        ? (row.type ?? row.asset_type)
-        : row.category === 'background'
-          ? 'background'
-          : 'image'
+      mime === 'model/gltf-binary'
+        ? 'model'
+        : mime === 'application/json'
+          ? (row.type ?? row.asset_type)
+          : row.category === 'background'
+            ? 'background'
+            : 'image'
+    for (const ref of [row.master, row.draw_recipe, row.rig, row.motion_preview]) {
+      if (ref !== undefined) check(typeof ref === 'string' && names.has(ref))
+    }
     const asset: CreativeAsset = {
       id: row.id ?? row.asset_id,
       file,
       type,
       mime,
-      category: row.category,
+      category: row.category ?? row.kind,
       names: { en: row.name_en ?? row.name?.en, fr: row.name_fr ?? row.name?.fr },
-      keywords: { en: row.tags_en ?? row.keywords?.en ?? [], fr: row.tags_fr ?? row.keywords?.fr ?? [] },
-      dependencies: row.dependencies ?? [],
+      keywords: {
+        en: row.tags_en ?? row.tags ?? row.keywords?.en ?? [],
+        fr: row.tags_fr ?? row.tags ?? row.keywords?.fr ?? [],
+      },
+      dependencies: row.dependencies?.filter((key: string) => !names.has(key)) ?? [],
       sha256: row.sha256 ?? (await hash(new Uint8Array(data))),
-      width: row.dimensions?.width,
-      height: row.dimensions?.height,
+      width: row.dimensions?.width ?? row.width,
+      height: row.dimensions?.height ?? row.height,
       orientation: row.orientation,
-      faceVisibility: row.face_visibility,
+      faceVisibility: row.face_visibility ?? row.faces,
       subject: row.subject,
       role: row.roles?.join(' '),
       palette: row.colors,
@@ -233,43 +249,19 @@ async function intake(
     version: 1,
     license: 'pending-distribution-review',
     source: raw.provenance?.provider ?? raw.name_en ?? raw.pack_id,
-    provenance: editorial
-      ? [raw.provenance.method, raw.provenance.created, raw.provenance.notes].join(' · ')
-      : 'Local intake',
+    provenance:
+      editorial && raw.provenance
+        ? [raw.provenance.method, raw.provenance.created, raw.provenance.notes].join(' · ')
+        : 'Local intake',
     assets,
   }
 }
-export async function readPack(file: Blob): Promise<Bundle> {
-  check(file.size > 0 && file.size <= limit)
-  const names = new Set<string>()
-  let total = 0
-  const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-    filter: (e) => {
-      total += e.originalSize
-      check(
-        path.test(e.name) &&
-          !names.has(e.name) &&
-          names.size < 302 &&
-          total <= limit &&
-          e.originalSize > 0 &&
-          e.originalSize <= 20 * 1024 * 1024 &&
-          ((e.compression === 0 && e.originalSize === e.size) || e.compression === 8) &&
-          ((e.attrs >>> 16) & 0xf000) !== 0xa000 &&
-          e.originalSize <= Math.max(65536, e.size * 100) &&
-          !Object.hasOwn(Object.prototype, e.name),
-      )
-      names.add(e.name)
-      return true
-    },
-  })
-  check(names.delete('manifest.json') && files['manifest.json'].length <= 256 * 1024)
-  if (names.delete('manifest.sha256'))
-    check(
-      new TextDecoder().decode(files['manifest.sha256']) ===
-        (await hash(new Uint8Array(files['manifest.json']))),
-    )
-  const raw = decode(files['manifest.json'])
-  const manifest: PackManifest = raw.pack_id ? await intake(raw, files, names) : raw
+async function decodeCatalog(
+  manifest: PackManifest,
+  files: Payload,
+  names: Set<string>,
+  candidate: boolean,
+): Promise<Bundle> {
   validate(manifest)
   const blobs = new Map<string, Blob>(),
     assets: Entry[] = []
@@ -296,40 +288,54 @@ export async function readPack(file: Blob): Promise<Bundle> {
       const xml = new TextDecoder('utf-8', { fatal: true }).decode(data)
       check(
         !/<(?:[\w-]+:)?(?:script|foreignObject|style|image|use)\b|\s(?:on\w+|(?:xlink:)?href|style)\s*=|url\s*\(/i.test(
-          xml,
+          xml.replace(/url\(#[\w-]+\)/g, ''),
         ),
       )
     }
     const prepared = await prepareImage(new File([data], r.file, { type: r.mime }))
     check(
       prepared.original.type === r.mime &&
-        (r.width === undefined || r.width === prepared.width) &&
-        (r.height === undefined || r.height === prepared.height),
+        (r.mime === 'image/svg+xml' || r.width === undefined || r.width === prepared.width) &&
+        (r.mime === 'image/svg+xml' || r.height === undefined || r.height === prepared.height),
     )
     return prepared.src
   }
   for (const meta of manifest.assets) {
     const thumb = meta.thumbnail && (await image(meta.thumbnail))
     const sample = meta.preview && (await image(meta.preview))
-    if(meta.type==='sound'){
-      const data=await content(meta)
-      check(meta.mime==='audio/wav'&&data.length>=44&&strFromU8(data.slice(0,4))==='RIFF'&&strFromU8(data.slice(8,12))==='WAVE')
-      const {decodeTrack}=await import('../video/motionAudio')
-      await decodeTrack(new File([data],meta.file,{type:meta.mime}))
-      assets.push({meta,capabilities:['play']})
-    }else if(meta.type==='model'){
-      const data=await content(meta)
-      const info=inspect(data.buffer)
-      check(meta.mime===(info.binary?'model/gltf-binary':'model/gltf+json'))
-      assets.push({meta,preview:sample??thumb,capabilities:info.clips.length?['place','orbit','animate']:['place','orbit']})
-    }else if(meta.type==='component'){
-      const data=await content(meta)
-      check(meta.mime==='application/json'&&data.length<=256*1024)
-      const component=decode(data)
-      check(validComponent(component,meta.dependencies))
-      assets.push({meta,component,preview:sample??thumb,capabilities:['animate']})
-    }else if (meta.type === 'image' || meta.type === 'background') {
-      const preview = await image(meta)
+    if (meta.type === 'sound') {
+      const data = await content(meta)
+      check(
+        meta.mime === 'audio/wav' &&
+          data.length >= 44 &&
+          strFromU8(data.slice(0, 4)) === 'RIFF' &&
+          strFromU8(data.slice(8, 12)) === 'WAVE',
+      )
+      const { decodeTrack } = await import('../video/motionAudio')
+      await decodeTrack(new File([data], meta.file, { type: meta.mime }))
+      assets.push({ meta, capabilities: ['play'] })
+    } else if (meta.type === 'model') {
+      const data = await content(meta)
+      const info = inspect(data.buffer)
+      check(meta.mime === (info.binary ? 'model/gltf-binary' : 'model/gltf+json'))
+      assets.push({
+        meta,
+        preview: sample ?? thumb,
+        capabilities: info.clips.length ? ['place', 'orbit', 'animate'] : ['place', 'orbit'],
+      })
+    } else if (meta.type === 'component') {
+      const data = await content(meta)
+      check(meta.mime === 'application/json' && data.length <= 256 * 1024)
+      const component = decode(data)
+      check(validComponent(component, meta.dependencies))
+      assets.push({ meta, component, preview: sample ?? thumb, capabilities: ['animate'] })
+    } else if (meta.type === 'image' || meta.type === 'background') {
+      let preview: string
+      if (candidate && meta.mime === 'image/svg+xml' && sample) {
+        const data = await content(meta)
+        safeVector(data)
+        preview = sample
+      } else preview = await image(meta)
       assets.push({ meta, preview, capabilities: ['place'] })
     } else {
       assets.push({
@@ -340,107 +346,282 @@ export async function readPack(file: Blob): Promise<Bundle> {
       })
     }
   }
-  check(used.size === names.size)
+  if (!candidate) check(used.size === names.size)
   return { manifest, assets, blobs }
 }
-export const shareable = (m: PackManifest) => ['CC0-1.0', 'CC-BY-4.0'].includes(m.license)
-export async function writePack({ manifest, blobs }: Bundle) {
-  validate(manifest)
-  check(shareable(manifest))
-  const files: Record<string, Uint8Array> = Object.create(null)
-  files['manifest.json'] = strToU8(JSON.stringify(manifest))
-  files['manifest.sha256'] = strToU8(await hash(new Uint8Array(files['manifest.json'])))
-  for (const a of manifest.assets)
-    for (const r of [a, a.thumbnail, a.preview]) {
-      if (!r) continue
-      const blob = blobs.get(r.sha256)
-      check(blob)
-      const data = new Uint8Array(await blob.arrayBuffer())
-      check((await hash(data)) === r.sha256)
-      files[r.file] = data
-    }
-  const zip = new Uint8Array(zipSync(files, { level: 0 }))
-  check(zip.length <= limit)
-  return new Blob([zip], { type: 'application/zip' })
-}
-
-// A library archive contains only independently verifiable portable packs.
-// No profile, account, absolute path, database or directory handle is serialized.
-export async function backup(packs: Bundle[]) {
-  const files: Record<string, Uint8Array> = {}
-  const items: { name: string; sha256: string }[] = []
-  let size = 0
-  for (const pack of packs) {
-    const data = new Uint8Array(await (await writePack(pack)).arrayBuffer())
-    size += data.length
-    check(size <= limit && items.length < 100)
-    const name = items.length + '.versopack'
-    files[name] = data
-    items.push({ name, sha256: await hash(data) })
-  }
-  check(items.length)
-  files['library.json'] = strToU8(JSON.stringify({ schema: 1, items }))
-  const zip = new Uint8Array(zipSync(files, { level: 0 }))
-  check(zip.length <= limit)
-  return new Blob([zip], { type: 'application/zip' })
-}
-export async function restore(file: Blob) {
-  // Both formats are ZIPs. Identify by their index rather than an extension.
-  check(file.size > 0 && file.size <= limit)
-  const input = new Uint8Array(await file.arrayBuffer())
-  let single = false,
-    count = 0
-  unzipSync(input, {
-    filter: (e) => {
-      check(++count <= 302)
-      if (e.name === 'manifest.json') single = true
-      return false
-    },
-  })
-  if (single) return [await readPack(file)]
-  const seen = new Set<string>()
-  let size = 0
-  const files = unzipSync(input, {
-    filter: (e) => {
-      size += e.size
-      check(
-        size <= limit &&
-          e.compression === 0 &&
-          e.originalSize === e.size &&
-          /^(library\.json|\d{1,2}\.versopack)$/.test(e.name) &&
-          !seen.has(e.name),
-      )
-      seen.add(e.name)
-      return true
-    },
-  })
-  check(files['library.json']?.length <= 16384)
-  const index = decode(files['library.json'])
+function safeVector(data: Uint8Array) {
+  const xml = new TextDecoder('utf-8', { fatal: true }).decode(data)
   check(
-    index.schema === 1 &&
-      Array.isArray(index.items) &&
-      index.items.length &&
-      index.items.length + 1 === seen.size,
+    !/<!|<\?|\s(?:on\w+|(?:xlink:)?href|style)\s*=|url\s*\(/i.test(xml.replace(/url\(#[\w-]+\)/g, '')),
   )
-  const packs: Bundle[] = []
-  let expanded = 0
-  for (const { name, sha256 } of index.items) {
-    check(name === packs.length + '.versopack' && seen.has(name))
-    const data = new Uint8Array(files[name])
-    check((await hash(data)) === sha256)
-    unzipSync(data, {
-      filter: (e) => {
-        expanded += e.originalSize
-        check(expanded <= limit)
-        return false
-      },
-    })
-    const pack = await readPack(new Blob([data]))
-    check(!packs.some((p) => p.manifest.id === pack.manifest.id))
-    packs.push(pack)
+  const root = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement
+  for (const node of [root, ...root.querySelectorAll('*')]) {
+    check(!node.namespaceURI || node.namespaceURI === 'http://www.w3.org/2000/svg')
+    for (const attr of node.attributes)
+      check(
+        !/^(?:on|style$|href$)/i.test(attr.localName) &&
+          !(/url\s*\(/i.test(attr.value) && !/^url\(#[\w-]+\)$/.test(attr.value)),
+      )
   }
-  return packs
+  check(
+    root.localName === 'svg' &&
+      [...root.querySelectorAll('*')].every((e) =>
+        [
+          'g',
+          'path',
+          'ellipse',
+          'circle',
+          'rect',
+          'defs',
+          'linearGradient',
+          'stop',
+          'line',
+          'polygon',
+          'polyline',
+          'title',
+          'desc',
+        ].includes(e.localName),
+      ),
+  )
 }
+export const shareable = (m: PackManifest) =>
+  !m.privateWorkspace && !m.starters && !m.resources && ['CC0-1.0', 'CC-BY-4.0'].includes(m.license)
+export async function restore(file: Blob, privateWorkspace?: string) {
+  return restoreContents(await unpack(file, 'pack'),privateWorkspace)
+}
+export async function restoreContents({info:m,files,budget}:Awaited<ReturnType<typeof unpack>>,privateWorkspace?:string){
+  const candidate = m.releaseStatus === 'candidate-review-required'
+  const restricted = m.visibility === 'private-elcomware-only'
+  check(
+    label(m.packId) &&
+      identifier.test(m.packId) &&
+      label(m.name) &&
+      (candidate
+        ? m.visibility === 'public-candidate' || (restricted && !!privateWorkspace)
+        : m.releaseStatus === 'local' && m.visibility === 'local') &&
+      (restricted || !/^elcomware\./i.test(m.packId)) &&
+      ['assets', 'components', 'templates', 'mixed', 'starter-projects'].includes(m.packKind) &&
+      Array.isArray(m.projects) &&
+      Array.isArray(m.catalogs) &&
+      m.catalogs.length <= 100 &&
+      m.projects.length <= 100 &&
+      new Set(m.catalogs).size === m.catalogs.length &&
+      (m.projects.length
+        ? ['starter-projects', 'mixed'].includes(m.packKind)
+        : m.packKind !== 'starter-projects'),
+  )
+  const rows = new Map<string, InventoryRow>(m.files.map((r: InventoryRow) => [r.path, r]))
+  const catalogs: Bundle[] = []
+  const starters = new Map<string, Record<string, any>>()
+  const claimed = new Set<string>(m.catalogs)
+  for (const path of m.catalogs) {
+    check(rows.get(path)?.type === 'application/json')
+    const raw = decode(files[path])
+    if (raw.starters) {
+      check(
+        candidate &&
+          raw.packId === m.packId &&
+          raw.schemaVersion === 1 &&
+          Array.isArray(raw.starters) &&
+          (!raw.visibility || raw.visibility === m.visibility),
+      )
+      for (const row of raw.starters) {
+        check(
+          identifier.test(row.id) &&
+            !starters.has(row.id) &&
+            restricted === (row.visibility === 'private-elcomware-only'),
+        )
+        starters.set(row.id, row)
+      }
+      continue
+    }
+    const prefix = path.slice(0, path.lastIndexOf('/') + 1)
+    const local: Payload = Object.create(null)
+    for (const [name, data] of Object.entries(files))
+      if (name.startsWith(prefix) && !m.catalogs.includes(name) && rows.get(name)?.type !== projectMime)
+        local[name.slice(prefix.length)] = data
+    const names = new Set(Object.keys(local))
+    if (candidate && raw.assets)
+      for (const asset of raw.assets) {
+        for (const name of asset.dependencies ?? []) if (name.includes('/')) check(names.has(name))
+      }
+    if (raw.schemaVersion === 1 && raw.packId) {
+      check(
+        candidate &&
+          raw.packId === m.packId &&
+          raw.visibility === m.visibility &&
+          raw.assets.every((a: any) => a.licenseStatus === 'review-required'),
+      )
+      raw.pack_id = raw.packId
+    }
+    if (raw.files)
+      for (const [key, row] of Object.entries(raw.files) as [string, any][]) {
+        check(
+          names.has(key) &&
+            row.sha256 === rows.get(prefix + key)?.sha256 &&
+            row.size_bytes === local[key].length,
+        )
+      }
+    if (raw.pack_id)
+      check(
+        candidate &&
+          (!raw.plan || raw.plan === 'free') &&
+          (m.catalogs.length > 1 || raw.pack_id === m.packId),
+      )
+    const manifest: PackManifest = raw.pack_id && candidate ? await intake(raw, local, names) : raw
+    const bundle = await decodeCatalog(manifest, local, names, candidate)
+    for (const a of manifest.assets)
+      for (const r of [a, a.thumbnail, a.preview])
+        if (r) {
+          check(rows.get(prefix + r.file)?.type === r.mime)
+          claimed.add(prefix + r.file)
+        }
+    check(!catalogs.some((b) => b.manifest.id === manifest.id))
+    catalogs.push(bundle)
+  }
+  if (!candidate && !m.projects.length) {
+    check(
+      catalogs.length &&
+        claimed.size === rows.size &&
+        (catalogs.length === 1 ? m.packId === catalogs[0].manifest.id : m.packKind === 'mixed'),
+    )
+    return catalogs
+  }
+  const manifest: PackManifest = {
+    schema: 1,
+    id: m.packId,
+    version: m.revision ?? 1,
+    source: m.name,
+    license: 'pending-distribution-review',
+    plan: 'free',
+    assets: [],
+    resources: [],
+    starters: [],
+  }
+  check(Number.isSafeInteger(manifest.version) && manifest.version > 0)
+  if (restricted) manifest.privateWorkspace = privateWorkspace
+  const assets: Entry[] = [],
+    blobs = new Map<string, Blob>()
+  for (const b of catalogs) {
+    for (const a of b.assets) {
+      check(!assets.some((x) => x.meta.id === a.meta.id))
+      assets.push(a)
+      manifest.assets.push(a.meta)
+    }
+    for (const [key, value] of b.blobs) blobs.set(key, value)
+  }
+  const ids = new Set<string>(),
+    editions = new Set<string>()
+  for (const p of m.projects) {
+    const row = rows.get(p.path),
+      source = starters.get(p.starterId)
+    check(restricted || !/^elcomware\./i.test(p.starterId))
+    check(
+      row?.type === projectMime &&
+        !claimed.has(p.path) &&
+        label(p.starterId) &&
+        identifier.test(p.starterId) &&
+        (!starters.size ||
+          (source &&
+            (!source.archive || source.archive === p.path) &&
+            source.kind === (p.creativeMode ?? p.projectType))),
+    )
+    const blob = new Blob([new Uint8Array(files[p.path])], { type: projectMime })
+    const doc = await readProject(blob, 'starter', budget)
+    const info = doc.info
+    check(
+      !ids.has(info.projectId) &&
+        p.projectType === info.projectType &&
+        JSON.stringify(p.locales) === JSON.stringify(info.locales) &&
+        (p.creativeMode ?? p.projectType) === (info.creativeMode ?? info.projectType),
+    )
+    if (doc.kind === 'visual') {
+      const portable = await import('../projects/portable')
+      await portable.prepareRestore(doc)
+      await portable.checkPictures(doc.project)
+    } else check(!restricted)
+    for (const locale of p.locales) {
+      const key = p.starterId + ':' + locale
+      check(!editions.has(key))
+      editions.add(key)
+    }
+    claimed.add(p.path)
+    ids.add(info.projectId)
+    blobs.set(row.sha256, blob)
+    manifest.starters!.push({
+      file: p.path,
+      mime: projectMime,
+      sha256: row.sha256,
+      name: info.name,
+      starterId: p.starterId,
+      projectType: p.projectType,
+      creativeMode: p.creativeMode,
+      locales: p.locales,
+    })
+  }
+  check(
+    (assets.length || ids.size) &&
+      (!assets.length || m.packKind !== 'starter-projects') &&
+      [...starters.keys()].every((id) => manifest.starters!.some((s) => s.starterId === id)),
+  )
+  for (const r of rows.values()) {
+    check(r.type !== projectMime || claimed.has(r.path))
+    if (r.type === 'image/svg+xml') safeVector(files[r.path])
+    if (r.type.startsWith('model/') && !blobs.has(r.sha256))
+      inspect(new Uint8Array(files[r.path]).buffer)
+    if (!blobs.has(r.sha256)) {
+      manifest.resources!.push({ file: r.path, mime: r.type, sha256: r.sha256 })
+      blobs.set(r.sha256, new Blob([new Uint8Array(files[r.path])], { type: r.type }))
+    }
+  }
+  return [{ manifest, assets, blobs }]
+}
+export async function readPack(file: Blob, privateWorkspace?: string) {
+  const packs = await restore(file, privateWorkspace)
+  check(packs.length === 1)
+  return packs[0]
+}
+export async function backup(packs: Bundle[]) {
+  check(packs.length && packs.length <= 100)
+  const payload: Payload = Object.create(null),
+    catalogs: string[] = []
+  let total = 0
+  for (const { manifest, blobs } of packs) {
+    validate(manifest)
+    check(shareable(manifest))
+    const prefix = catalogs.length + '/'
+    catalogs.push(prefix + 'catalog.json')
+    payload[prefix + 'catalog.json'] = jsonBytes(manifest)
+    for (const a of manifest.assets)
+      for (const r of [a, a.thumbnail, a.preview]) {
+        if (!r) continue
+        const blob = blobs.get(r.sha256)
+        check(blob && fileType(r.file) === r.mime && r.file !== 'catalog.json')
+        const key = prefix + r.file
+        if (!payload[key]) {
+          total += blob.size
+          check(total <= limit)
+          payload[key] = new Uint8Array(await blob.arrayBuffer())
+        }
+        check((await hash(payload[key])) === r.sha256)
+      }
+  }
+  const single = packs.length === 1 ? packs[0].manifest : undefined
+  return seal(
+    'pack',
+    {
+      packId: single?.id ?? 'verso.library',
+      name: single?.source ?? 'Verso library',
+      visibility: 'local',
+      releaseStatus: 'local',
+      packKind: single ? 'assets' : 'mixed',
+      catalogs,
+      projects: [],
+    },
+    payload,
+  )
+}
+export const writePack = (pack: Bundle) => backup([pack])
 
 // Resolve dependencies in the installed revision, never by a filesystem path.
 // Apply parent properties last so an editable recipe can refine its defaults.

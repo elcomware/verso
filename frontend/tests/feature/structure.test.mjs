@@ -38,6 +38,7 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
   const defaults = runner.match(/^[ \t]*set\s+--\s+(.+)$/m)
   assert.ok(defaults, 'The acceptance runner needs a default suite list')
   const optional = [
+    'versopack-intake', // Requires the seven ignored owner collections.
     'engine-rehearsal', // A second browser engine is required.
     'feature-gates', // Uses a separate all-disabled build.
     'social-proofs', // Produces review sheets on demand.

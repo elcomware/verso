@@ -72,7 +72,7 @@ if ss6:
     day = 29
     assert (b'$HOME/Verso-Maths-test' if maths else b'$HOME/Verso-SS6-test') in files['start-test']
     assert b'alpha12-test' not in files['start-test']
-    assert (b'Verso-One-Wheel-Six-Questions.ewstudio' if maths else b'Verso-SS6-Character-Studio.ewstudio') in files['START-HERE.txt']
+    assert (b'Verso-One-Wheel-Six-Questions.verso' if maths else b'Verso-SS6-Character-Studio.verso') in files['START-HERE.txt']
 if revision in ('-R6', '-R7'):
     files['START-HERE.txt'] = (base/f'START{revision}.txt').read_bytes()
 if ss6 or revision in ('-R6', '-R7'):
@@ -136,7 +136,7 @@ for name in [f'{prefix}-quickstart.md',f'{prefix}-quickstart-fr.md']:
     if not ss6:
         assert all(link.startswith((prefix+'-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
 if ss6:
-    assert not any(name.lower().endswith('.ewstudio') for name in files)
+    assert not any(name.lower().endswith('.verso') for name in files)
     for name in ('verso-quickstart.md','verso-quickstart-fr.md', animation):
         for link in re.findall(r'\]\(([^)]+)\)',files[name].decode()):
             assert link in files or link.startswith(('https:', '#')), (name,link)

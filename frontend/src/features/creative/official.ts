@@ -1,3 +1,4 @@
+import {rekey} from '../projects/verso.ts'
 import { readArticleFile } from '../articles/articlePlan.ts'
 import { importProject, type Locale } from '../projects/model.ts'
 
@@ -29,5 +30,5 @@ export function readStarter(m:Starter, raw:string, locale:Locale, resources:read
   const p=importProject(raw)
   if(p.contentType!==kind||!!p.videoProject!==(kind==='video')||m.capability!==(p.videoProject?'video':'design')||
     !p.pages[m.preview]||p.pages.some(page=>page.timing?.source))throw Error('Invalid design starter')
-  return {...p,locale,name:m.names[locale]}
+  return rekey({...p,locale,name:m.names[locale]})
 }

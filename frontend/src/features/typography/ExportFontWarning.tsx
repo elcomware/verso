@@ -11,7 +11,7 @@ import { ReattachFont, useLocalFaces } from './FontPicker'
 // Do not measure every glyph or render video frames when switching formats.
 function unavailable(project: Project, page: number, mode: string) {
   const faces = new Set<Face>()
-  if (mode === 'json' || mode === 'ewstudio') return []
+  if (mode === 'verso') return []
   const { locale, format } = project
   const pages = ['pdf', 'zip', 'mp4'].includes(mode) ? project.pages : [project.pages[page]]
   for (const source of pages) {

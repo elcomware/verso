@@ -186,7 +186,7 @@ try {
   await click('Play')
   await click('Pause')
   await chooseFormat(/Portable backup/)
-  const archive = out + '/pair.ewstudio'
+  const archive = out + '/pair.verso'
   await download('Save backup', archive)
   const files = unzipSync(new Uint8Array(await readFile(archive)))
   const info = JSON.parse(Buffer.from(files['manifest.json']))

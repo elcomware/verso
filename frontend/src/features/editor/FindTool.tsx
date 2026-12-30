@@ -135,7 +135,7 @@ export default function FindTool({
     'images uploads offline built-in backgrounds saved photos collections',
     'On device',
   )
-  tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
+  tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp verso versopack')
   tool('New content', Plus, 'create', 'create new design templates starters post graphic ' + Object.keys(componentPacks).join(' '))
   if(features.agent) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')

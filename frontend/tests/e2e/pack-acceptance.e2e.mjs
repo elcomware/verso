@@ -1,3 +1,4 @@
+import { projectInput, packInput, readVisual, backgroundCatalog } from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against an empty loopback workspace. No internet or real account needed.
 import assert from 'node:assert/strict'
@@ -50,11 +51,18 @@ try {
     assert.equal(data.readUInt32BE(20), 1350)
     return data
   }
-  const file = (name, buffer) => ({ name, buffer, mimeType: 'application/json' })
-  const upload = async (data) =>
-    label('Import background pack').setInputFiles(
-      file('pack.json', Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data))),
-    )
+  const file = (name, buffer) => ({
+    name,
+    buffer,
+    mimeType: name.endsWith('.verso')
+      ? 'application/vnd.verso.project+zip'
+      : 'application/vnd.verso.pack+zip',
+  })
+  const upload = async (data) => {
+    const input = page.locator('input[aria-label="Import background pack"]:enabled')
+    await input.waitFor({ state: 'attached' })
+    await input.setInputFiles(Buffer.isBuffer(data) ? file('pack.versopack', data) : packInput(data))
+  }
   const openPacks = async () => {
     await click('Backgrounds')
     await click('My background packs')
@@ -62,12 +70,12 @@ try {
   }
   const exportPack = async () => {
     page.once('dialog', (d) => d.accept())
-    return JSON.parse(await download(() => tool('Export Riviera').click()))
+    return backgroundCatalog(await download(() => tool('Export Riviera').click()))
   }
   const getPacks = async () => (await api('kits')).packs
   assert.deepEqual(await api('projects'), [])
   await page.goto(url + '/?start=post#canvas')
-  await board.waitFor({timeout:30000})
+  await board.waitFor({ timeout: 30000 })
   await save()
   const original = (await api('projects'))[0].id
   const master = () => api('projects/' + original)
@@ -116,7 +124,11 @@ try {
   const identity = $('.steam')
   // The identity button now switches clients. Personal display settings
   // remain on the Workspace tab and must not alter the current namespace.
-  const openSettings = async () => { await click('Account menu'); await click('Account settings'); await click('Workspace') }
+  const openSettings = async () => {
+    await click('Account menu')
+    await click('Account settings')
+    await click('Workspace')
+  }
   const renameWorkspace = async (name) => {
     await openSettings()
     await click('Rename workspace')
@@ -147,7 +159,7 @@ try {
   await identity.locator('img.ws-mark').waitFor()
   assert.equal(await identity.locator('strong').textContent(), 'Riviera')
   // Settings lives in the account menu. Verify menu selection on a sidebar destination.
-  await page.locator(".studio-menu").getByRole("button", { name:"Home", exact:true }).click()
+  await page.locator('.studio-menu').getByRole('button', { name: 'Home', exact: true }).click()
   const activeColours = await $('.studio-menu .snav.on').evaluate(async (el) => {
     // Read the settled colour, not a frame of the selection transition.
     await Promise.all(el.getAnimations().map((a) => a.finished))
@@ -155,9 +167,15 @@ try {
     return [style.color, style.backgroundColor]
   })
   assert.deepEqual(activeColours, ['rgb(0, 0, 0)', 'rgb(241, 203, 115)'])
-  assert.equal(await identity.locator('b').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(51, 34, 17)')
+  assert.equal(
+    await identity.locator('b').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(51, 34, 17)',
+  )
   await reopen()
-  assert.ok(art.equals(await png()), 'Workspace logo, wordmark or menu colours changed the exported pixels')
+  assert.ok(
+    art.equals(await png()),
+    'Workspace logo, wordmark or menu colours changed the exported pixels',
+  )
   await click('Return to workspace')
   await openSettings()
   await click('Appearance')
@@ -309,17 +327,17 @@ try {
   )
   // EW-126. Verify independent revision state and portable, editable artwork.
   await click('Export')
-  await page.getByRole('button', { name: /^Editable project/ }).click()
-  const exported = await download(() => click('Save JSON'))
-  assert.deepEqual(JSON.parse(exported), before)
+  await page.getByRole('button', { name: /^Portable backup/ }).click()
+  const exported = await download(() => click('Save backup'))
+  assert.deepEqual(readVisual(exported), before)
   await click('My projects')
   await click('Options for Studio Riviera')
   await click('Save as template')
-  await page.getByText('My templates',{exact:true}).first().click()
+  await page.getByText('My templates', { exact: true }).first().click()
   await $('.ws-open[title="Preview template"]').filter({ hasText: 'Studio Riviera' }).click()
-  const personal=page.getByRole('dialog',{name:'Studio Riviera'})
+  const personal = page.getByRole('dialog', { name: 'Studio Riviera' })
   await personal.locator('canvas').waitFor()
-  await personal.getByRole('button',{name:'Open a copy'}).click()
+  await personal.getByRole('button', { name: 'Open a copy' }).click()
   await save()
   const copy = (await api('projects')).find((p) => p.id !== original)
   assert.equal(copy.revision, 1)
@@ -338,7 +356,7 @@ try {
   assert.equal(await $('.pe-title b').textContent(), 'Studio Riviera')
   assert.deepEqual(await master(), before)
   assert.ok(pinnedPng.equals(await png()))
-  await importDesign(file('master.json', exported))
+  await importDesign(file('master.verso', exported))
   assert.equal((await api('projects')).length, 3)
   assert.ok(pinnedPng.equals(await png()))
   console.log(
@@ -347,8 +365,8 @@ try {
   // EW-120. Reopen an older bilingual file with an embedded logo, explicit
   // headline styling and custom footer. Neither changing defaults nor
   // applying a new kit to another page may disturb this content.
-  const older = JSON.parse(exported)
-  older.schema = 1
+  const older = readVisual(exported)
+  older.schema = 2
   older.name = 'Older project'
   const pageOne = older.pages[0]
   pageOne.brand = {
@@ -364,10 +382,19 @@ try {
   const headline = (pg) => pg.layers.find((l) => l.field === 'title')
   Object.assign(headline(pageOne), { ink: '#194c46', face: 'LiberationSerif' })
   older.pages.push({ ...pageOne, id: 'anotherpage' })
-  await importDesign(file('legacy.json', Buffer.from(JSON.stringify(older))))
+  await importDesign(projectInput(older))
   const oldId = (await api('projects')).find((p) => p.name.startsWith('Older project')).id
   const pages = async () => (await api('projects/' + oldId)).pages
-  assert.deepEqual(await pages(), older.pages)
+  const imported = await pages()
+  assert.notEqual(imported[0].id, pageOne.id)
+  for (const [i, p] of imported.entries()) {
+    older.pages[i] = {
+      ...older.pages[i],
+      id: p.id,
+      layers: older.pages[i].layers.map((l, j) => ({ ...l, id: p.layers[j].id })),
+    }
+  }
+  assert.deepEqual(imported, older.pages)
   await tool('Brand').click()
   await label('Brand name').fill('New content')
   await label('ink hex').fill('#404040')
@@ -395,7 +422,7 @@ try {
   assert.equal(changed.brand.name, 'New content')
   assert.notEqual(changed.brand.logo, pageOne.brand.logo)
   assert.equal(changed.brand.heading, 'Inter')
-  assert.deepEqual(headline(changed), headline(pageOne))
+  assert.deepEqual(headline(changed), headline(older.pages[0]))
   assert.deepEqual(changed.en, pageOne.en)
   assert.deepEqual(changed.fr, pageOne.fr)
   await tool('Undo').click()
@@ -406,9 +433,9 @@ try {
   await label('Apply to every page').check()
   await click('Apply theme')
   await save()
-  for (const updated of await pages()) {
+  for (const [index, updated] of (await pages()).entries()) {
     assert.deepEqual(updated.brand, changed.brand)
-    assert.deepEqual(headline(updated), headline(pageOne))
+    assert.deepEqual(headline(updated), headline(older.pages[index]))
     assert.deepEqual(updated.en, pageOne.en)
     assert.deepEqual(updated.fr, pageOne.fr)
   }

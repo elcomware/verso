@@ -41,17 +41,16 @@ export async function deliver(
   plan: Plan = 'Free',
   signal?: AbortSignal,
 ) {
-  if (!['zip', 'pdf', 'mp4', 'json'].includes(kind)) {
+  if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)
     return saveBlob(file.blob, file.filename)
   }
-  const mark = kind === 'json' ? () => {} : await prepareWatermark(plan, p.id)
-  if (kind !== 'json') p = await prepareMarks(p)
+  const mark = await prepareWatermark(plan, p.id)
+  p = await prepareMarks(p)
   const stem = fileStem(p)
   let blob: Blob
   const filename = stem + '.' + kind
-  if (kind === 'json') blob = new Blob([JSON.stringify(p)], { type: 'application/json' })
-  else if (kind === 'zip') {
+  if (kind === 'zip') {
     const { zipSync, strToU8 } = await import('fflate')
     const files: Record<string, Uint8Array> = {}
     const pages = []

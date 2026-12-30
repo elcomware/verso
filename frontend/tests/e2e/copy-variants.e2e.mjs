@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
@@ -84,11 +85,7 @@ try {
   p.fr.title = 'Portes ouvertes'
   p.fr.caption = 'Légende partagée'
   p.fr.alt = 'Texte partagé'
-  await at('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'campaign.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await at('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
   await board.waitFor()
   await headline('Portes ouvertes', 'Les ateliers')
   await format('story')

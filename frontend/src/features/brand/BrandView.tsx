@@ -1,3 +1,5 @@
+import {kitFile,kitCatalog} from './portableKit'
+import {packExtension} from '../../ports/nativeFiles'
 import { useTemplateColours } from './TemplateColours'
 import { pageColours } from './templatePalette'
 import { brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
@@ -40,6 +42,7 @@ import { maison } from '../catalog/catalog'
 import './brandview.css'
 
 type Props = {
+  incoming?:File
   kits: KitData
   open: (p: Project) => void
   p: Project
@@ -353,7 +356,7 @@ function PagePicker({
 export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
 }
-function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
+function BrandWorkspace({ incoming,kits, p, open, workspace, notify, openTool }: Props) {
   const rights = usePolicy()
   const defaults=useTemplateColours()
   const {fr} = rights
@@ -383,6 +386,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       markSample(!kits.data.brand)
     }
   }, [kits.data.brand, key])
+  useEffect(()=>{if(incoming)void importFile(incoming)},[incoming])
   const campaign = useMemo(() => brandProof(kit,fr),[kit,fr])
   const preview = useMemo(() => apply(kit, campaign, false), [campaign,kit])
   const canUseProof = rights.can('projects.write') && rights.can('assets.read') &&
@@ -449,8 +453,8 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       : { format: brandFormat, brand: b }
     try {
       const status = await saveBlob(
-        new Blob([JSON.stringify(data)], { type: 'application/json' }),
-        full ? 'verso-kit.json' : 'verso-brand.json',
+        await kitFile(data),
+        (full?'verso-kit':'verso-brand')+packExtension,
       )
       close()
       if (full) includeNotes(false)
@@ -464,7 +468,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     wait(true)
     try {
       if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
-      const data = JSON.parse(await file.text())
+      const data = await kitCatalog(file,'brand')
       if (!isBrandFormat(data?.format) || !validBrand(data.brand))
         throw Error('Select a valid Verso brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
@@ -996,11 +1000,11 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             )}
             {modal === 'import' && (
               <>
-                <p>Import a Verso brand JSON file. Review changes before saving your default.</p>
+                <p>Import a Verso brand pack (.versopack). Review changes before saving your default.</p>
                 <input data-access="action.brand.import_kit"
                   aria-label="Import kit"
                   type="file"
-                  accept=".json,application/json"
+                  accept={packExtension}
                   disabled={busy}
                   onChange={(e) => importFile(e.target.files?.[0])}
                 />

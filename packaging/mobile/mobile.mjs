@@ -1,3 +1,4 @@
+import { documents } from './documents.mjs'
 // Adapt the pinned upstream shell. Fail explicitly if its contract changes.
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { prepareGoogle } from './mobile-google.mjs'
@@ -167,3 +168,4 @@ for (const os of ['android', 'ios']) {
 
 // Apply optional direct Google clients after the base build settings.
 prepareGoogle(change)
+documents(change)

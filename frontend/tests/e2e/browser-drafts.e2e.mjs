@@ -136,7 +136,7 @@ try {
   await click('Download portable backup')
   const file = await event
   const bytes = await readFile(await file.path())
-  assert.match(file.suggestedFilename(), /\.ewstudio$/)
+  assert.match(file.suggestedFilename(), /\.verso$/)
   const backup = JSON.parse(strFromU8(unzipSync(bytes)['project.json']))
   assert.equal(backup.pages[0].en.title, 'Work during outage')
   await page.evaluate(() => (window.quotaFull = false))
@@ -200,8 +200,8 @@ try {
   await click('Offline drafts')
   await click('Return to connected projects')
   await page
-    .locator('.ss-projects input[accept*=".json"]')
-    .setInputFiles({ name: 'rescue.ewstudio', mimeType: 'application/zip', buffer: bytes })
+    .locator('.ss-projects input[accept*=".verso"]')
+    .setInputFiles({ name: 'rescue.verso', mimeType: 'application/zip', buffer: bytes })
   await board()
   await title('Work during outage')
   const all = await api()

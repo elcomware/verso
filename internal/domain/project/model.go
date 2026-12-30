@@ -64,19 +64,21 @@ type Project struct {
 	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
 	Characters     Characters     `json:"characters,omitzero"`
 
-	Schema        int       `json:"schema"`
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	Revision      int64     `json:"revision"`
-	Updated       time.Time `json:"updated"`
-	Locale        string    `json:"locale"`
-	Format        string    `json:"format"`
-	Platform      string    `json:"platform,omitempty"`
-	PresetVersion *int      `json:"presetVersion,omitempty"`
-	Captions      *Captions `json:"captions,omitempty"`
-	CaptionsFr    *Captions `json:"captionsFr,omitempty"`
-	VideoProject  bool      `json:"videoProject,omitempty"`
-	Pages         []Page    `json:"pages"`
+	Schema          int                 `json:"schema"`
+	ID              string              `json:"id"`
+	Name            string              `json:"name"`
+	Revision        int64               `json:"revision"`
+	Updated         time.Time           `json:"updated"`
+	Locale          string              `json:"locale"`
+	Format          string              `json:"format"`
+	Platform        string              `json:"platform,omitempty"`
+	PresetVersion   *int                `json:"presetVersion,omitempty"`
+	Captions        *Captions           `json:"captions,omitempty"`
+	CaptionsFr      *Captions           `json:"captionsFr,omitempty"`
+	CreativeMode    string              `json:"creativeMode,omitempty"`
+	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
+	VideoProject    bool                `json:"videoProject,omitempty"`
+	Pages           []Page              `json:"pages"`
 }
 type Summary struct {
 	ContentType string    `json:"contentType,omitempty"`
@@ -93,6 +95,22 @@ func ValidID(id string) bool { return validID.MatchString(id) }
 func (p Project) IsVideo() bool { return p.VideoProject || p.ContentType == "video" }
 
 func (p Project) Validate() error {
+	if len(p.Pages) == 0 {
+		return ErrInvalid
+	}
+	if p.CreativeMode != "" && (p.Category() != "video" || p.CreativeMode != "video" && p.CreativeMode != "whiteboard" && p.CreativeMode != "2d" && p.CreativeMode != "3d") {
+		return ErrInvalid
+	}
+	for locale, lines := range p.NarrationScript {
+		if p.Category() != "video" || locale != "en" && locale != "fr" || len(lines) > video.MaxScenes {
+			return ErrInvalid
+		}
+		for _, line := range lines {
+			if len(line) > 10000 {
+				return ErrInvalid
+			}
+		}
+	}
 	maxPages := 20
 	if p.IsVideo() {
 		maxPages = video.MaxScenes

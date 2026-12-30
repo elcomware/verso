@@ -1,18 +1,31 @@
+import { StarterButtons } from './InstalledStarters'
+import { packExtension } from '../../ports/nativeFiles'
 import { useEffect, useRef, useState } from 'react'
 import { creativeLibrary } from '../../adapters/creativeLibrary'
 import { saveBlob } from '../../adapters/platform'
 import type { Installed, Recipe } from '../../ports/creative'
-import { backup, readPack, restore, shareable, styleFor, writePack } from './versopack'
+import { backup, restore, shareable, styleFor, writePack } from './versopack'
 
 type Props = {
   workspace: string
+  privateWorkspace?: string
+  useStarter?: (file: File, restricted: boolean) => void
   fr: boolean
   packs: Installed[]
   refresh: () => Promise<void>
   apply: (recipe: Recipe, name: string) => void
   browse: (id: string) => void
 }
-export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: Props) {
+export function CreativePacks({
+  workspace,
+  privateWorkspace,
+  useStarter,
+  fr,
+  packs,
+  refresh,
+  apply,
+  browse,
+}: Props) {
   const library = creativeLibrary(workspace)
   const t = (en: string, frText: string) => (fr ? frText : en)
   const input = useRef<HTMLInputElement>(null)
@@ -62,15 +75,12 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
         type="file"
         ref={input}
         hidden
-        accept=".versopack,.zip"
+        accept={packExtension}
         aria-label={t('Verso pack or backup', 'Pack ou sauvegarde Verso')}
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (file)
-            void run(async () =>
-              library.install(/\.zip$/i.test(file.name) ? await restore(file) : [await readPack(file)]),
-            )
+          if (file) void run(async () => library.install(await restore(file, privateWorkspace)))
         }}
       />
       <div>
@@ -83,7 +93,7 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
           onClick={() =>
             run(async () => {
               const data = await Promise.all(portable.map((p) => library.open(p)))
-              return saveBlob(await backup(data), 'Verso-library.zip')
+              return saveBlob(await backup(data), 'Verso-library' + packExtension)
             })
           }
         >
@@ -140,6 +150,7 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
             <p>
               {m.source} · {m.license} {m.provenance}
             </p>
+            <StarterButtons {...{ pack, workspace, privateWorkspace, useStarter, fr }} />
             {pack.assets.map(
               ({ meta, recipe }) =>
                 recipe && (
@@ -156,7 +167,7 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
                 ),
             )}
             <div>
-              {pack.assets.some((a) => ['image','background'].includes(a.meta.type)) && (
+              {pack.assets.some((a) => ['image', 'background'].includes(a.meta.type)) && (
                 <button className="sb" onClick={() => browse(m.id)}>
                   {t('Browse images', 'Voir les images')}
                 </button>
@@ -166,7 +177,7 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
                   className="sb"
                   onClick={() =>
                     run(async () =>
-                      saveBlob(await writePack(await library.open(pack)), m.id + '.versopack'),
+                      saveBlob(await writePack(await library.open(pack)), m.id + packExtension),
                     )
                   }
                 >

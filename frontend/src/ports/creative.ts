@@ -50,7 +50,11 @@ export type CreativeAsset = Representation & {
   preview?: Representation
   editable?: string[]
 }
+export type PackStarter = Representation & {starterId:string;projectType:string;locales:string[];name:string;creativeMode?:string}
 export type PackManifest = {
+  starters?: PackStarter[]
+  resources?: Representation[]
+  privateWorkspace?:string
   schema: 1
   id: string
   version: number

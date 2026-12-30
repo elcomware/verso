@@ -1,3 +1,4 @@
+import {versopack} from '../helpers/native.mjs'
 // Disposable profile only. Set SS8_EDITORIAL to the local handoff for intake QA.
 import { saveLocal } from '../helpers/save-local.mjs'
 import assert from 'node:assert/strict'
@@ -54,10 +55,9 @@ function fixture(version = 1, bytes = svg) {
   }
   return {
     name: 'original.versopack',
-    mimeType: 'application/zip',
+    mimeType: 'application/vnd.verso.pack+zip',
     buffer: Buffer.from(
-      zipSync({
-        'manifest.json': strToU8(JSON.stringify(m)),
+      versopack(m,{
         'disc.svg': bytes,
         'colors.json': palette,
       }),
@@ -97,8 +97,8 @@ try {
   await button('Uninstall').waitFor({ state: 'detached' })
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles({
-    name: 'restore.zip',
-    mimeType: 'application/zip',
+    name: 'restore.versopack',
+    mimeType: 'application/vnd.verso.pack+zip',
     buffer: await readFile(archive),
   })
   await button('Browse images').click()
@@ -161,6 +161,7 @@ try {
     write: false,
     format: 'iife',
     globalName: 'qa',
+    define: { 'import.meta.url': JSON.stringify(url+'/p1-qa.js') },
   })
   await page.route('**/p1-qa.js', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: bundle.outputFiles[0].text }),

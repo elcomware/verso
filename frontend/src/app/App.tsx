@@ -25,7 +25,7 @@ import { PaintField } from '../ui/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from '../features/brand/brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from '../features/plans/Billing'
-import { stack, type Layer } from '../features/layers/layers'
+import { type Layer } from '../features/layers/layers'
 import WindowControls from './WindowControls'
 import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
 import React, { useEffect, useRef, useState } from 'react'
@@ -44,7 +44,6 @@ import {
 import {
   blankPage,
   createProject,
-  importProject,
   formatInfo,
   accents,
   type Project,
@@ -96,16 +95,14 @@ const types = [
   ['pdf', 'PDF document', 'All pages'],
   ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
   ...(features.video ? [['mp4', 'MP4 motion', 'All pages · optional audio']] : []),
-  ['json', 'Editable project', 'JSON · all pages'],
-  ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
+  ['verso', 'Portable backup', 'Design + original clips and audio'],
 ]
 const movieTypes = [...types].sort(([a], [b]) => Number(b === 'mp4') - Number(a === 'mp4'))
 const videoDetails: Record<string, [string, string]> = {
   mp4: ['All scenes · optional audio', 'Toutes les scènes · audio facultatif'],
   pdf: ['All scenes', 'Toutes les scènes'],
   zip: ['ZIP · stills and copy', 'ZIP · images et textes'],
-  json: ['JSON · all scenes', 'JSON · toutes les scènes'],
-  ewstudio: ['Project, clips and audio', 'Projet, vidéos et audio'],
+  verso: ['Project, clips and audio', 'Projet, vidéos et audio'],
 }
 function runtime(project: Project) {
   const ms = Math.round(project.pages.reduce((sum, scene) => sum + scene.duration, 0) * 1000)
@@ -280,7 +277,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const view = allowedView(route)
   const templateKind=pageTemplateKind(p,view==='motion',rights.enabled('video'))
   const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
-  const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
+  const restricted = (format:string)=>!rights.exportable(format === 'verso' ? 'json' : format,p.pages.length)
   const workspace = localNamespace()
   const videoDialog = view === 'motion' || mode === 'mp4'
   const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
@@ -522,7 +519,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     const controller = mode === 'mp4' ? new AbortController() : null
     videoExport.current = controller
     try {
-      const out = mode === 'ewstudio'
+      const out = mode === 'verso'
         ? await (await import('../features/projects/portable')).downloadBackup(p)
         : await deliver(p, i, mode, loading, rights.plan, controller?.signal)
       if (out !== 'cancelled') {
@@ -876,38 +873,20 @@ function EditorStudio({ access, can, beforeLeaving }: {
       notify(errMsg(e))
     }
   }
-  const importFile = async (file: File) => {
+  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false) => {
     try {
-      const archive = file.name.toLowerCase().endsWith('.ewstudio')
-      if (archive || file.name.toLowerCase().endsWith('.json')) {
-        if (!archive && file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
-        const backup = archive ? await (await import('../features/projects/portable')).openBackup(file) : undefined
-        const copy = backup?.project ?? importProject(await file.text())
+      if(result){
+        const backup=await (await import('../features/projects/portable')).prepareRestore(result)
+        const copy=backup.project
+        if(privateCopy)for(const page of copy.pages)page.edition='account-brand'
+        const key=blockedLayerKey(copy.pages.flatMap(pg=>pg.layers??[]),rights)??copy.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
         if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))
-        // Decode each distinct embedded image before saving or leaving the current design.
-        const sources = new Set(
-          copy.pages.flatMap((page) => [
-            page.picture,
-            page.brand?.logo,
-            page.background?.src,
-            ...stack(page).map((layer) => layer.photo),
-          ]),
-        )
-        for (const src of sources) {
-          if (!src) continue
-          if (typeof src !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(src))
-            throw Error('This project contains unsupported media.')
-          const image = new Image()
-          image.src = src
-          try {
-            await image.decode()
-          } catch {
-            throw Error('The project contains a damaged image.')
-          }
-        }
+        await (await import('../features/projects/portable')).checkPictures(copy)
         await save()
         const persist = () => persistCopy(copy)
-        const meta = backup ? await backup.restore(persist) : await persist()
+        if(workspace!==localNamespace())throw Error('Workspace changed')
+        const meta = await backup.restore(persist)
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file, 'layer'))
     } catch (e) {
@@ -1136,7 +1115,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
               <button
                 disabled={!!busy}
-                key={t} data-access={t==='ewstudio'||t==='json'?undefined:'export.'+t}
+                key={t} data-access={t==='verso'?undefined:'export.'+t}
                 aria-pressed={t === mode}
                 className={t === mode ? 'chosen' : ''}
                 onClick={() => {
@@ -1150,12 +1129,12 @@ function EditorStudio({ access, can, beforeLeaving }: {
                   warn('')
                 }}
               >
-                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable'
+                {t === 'verso' && lang === 'fr' ? 'Sauvegarde portable'
                   : view === 'motion' && t === 'zip' ? 'PNG + JPEG' : title}
                 <small>
                   {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
                   {videoDialog ? (videoDetails[t] ?? ['Current scene', 'Scène actuelle'])[lang === 'fr' ? 1 : 0]
-                    : t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
+                    : t === 'verso' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
                 </small>
               </button>
             ))}
@@ -1167,17 +1146,17 @@ function EditorStudio({ access, can, beforeLeaving }: {
               go('motion')
             }} />
           )}
-          {mode !== 'json' && mode !== 'ewstudio' && (
+          {mode !== 'verso' && (
             <Watermarks project={p} page={i} current disabled={!!busy} />
           )}
           {mode === 'webp' && <WebHint project={p} />}
           {native && !desktop && mode === 'mp4' && !restricted('mp4') &&
             <RenderedVideo key={p.id} fr={lang === 'fr'} busy={!!busy} loading={loading}
               done={message => {show('');notify(message)}} />}
-          {mode === 'ewstudio' && <small className="eq-hint">
+          {mode === 'verso' && <small className="eq-hint">
             {lang === 'fr'
-              ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
-              : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
+              ? 'Fichier .verso privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
+              : 'Private .verso file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
           </small>}
           {error && <p role="alert">{error}</p>}
           {busy && videoExport.current && (
@@ -1187,7 +1166,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           )}
           <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && !mp4.ready)} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
-            {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
+            {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>
         </dialog>
       )}

@@ -78,3 +78,19 @@ export async function encodeDesktopVideo(
     if (!finished) await invoke<void>('AbortVideo').catch(() => undefined)
   }
 }
+
+export async function incomingFile(pick:boolean){
+  const name=await invoke<string>('IncomingFile',pick)
+  if(!name)return
+  const parts:BlobPart[]=[]
+  let total=0
+  while(true){
+    const data=await invoke<string>('IncomingChunk')
+    if(!data)break
+    const part=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+    total+=part.length
+    if(total>256<<20)throw Error('Verso file exceeds 256 MiB')
+    parts.push(part)
+  }
+  return new File(parts,name)
+}

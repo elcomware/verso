@@ -1,3 +1,5 @@
+import {writingFile} from '../projects/verso'
+import {projectExtension} from '../../ports/nativeFiles'
 import { InspectorFold } from '../editor/InspectorFold'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
@@ -94,6 +96,10 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         // The native picker supports ZIP. Keep its existing file allowlist.
         const { zipSync, strToU8 } = await import('fflate')
         const entries:Record<string,Uint8Array> = kind === 'book' ? { 'book.html': strToU8(articleBook(a, fr)) } : articleBundle(a, fr)
+        if(kind==='zip'){
+          delete entries['article.json']
+          entries['draft'+projectExtension]=new Uint8Array(await (await writingFile(a)).arrayBuffer())
+        }
         if (kind==='book'&&a.layout?.cover)
           entries['cover.html']=strToU8(bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper))
         blob = new Blob([new Uint8Array(zipSync(entries))], { type: 'application/zip' })
@@ -111,7 +117,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         say(native
           ? t('Extract book.html and open it in a browser to read or print.', 'Extrayez book.html et ouvrez-le dans un navigateur pour lire ou imprimer.')
           : t('Open the HTML file in a browser to read or print.', 'Ouvrez le fichier HTML dans un navigateur pour lire ou imprimer.'))
-      else if (book && !a.layout?.cover) say(t('Extract book.html to read and print. Use article.json to edit a copy.', 'Extraire book.html pour lire et imprimer. Utilisez article.json pour modifier une copie.'))
+      else if (book && !a.layout?.cover) say(t('Extract book.html to read and print. Use Save .verso to edit a copy.', 'Extraire book.html pour lire et imprimer. Utilisez Enregistrer .verso pour modifier une copie.'))
       else if (book) say(t(
         'Open book.html to print the pages. A designed cover prints separately from cover.html.',
         'Imprimez les pages depuis book.html. La couverture personnalisée se trouve dans cover.html.',

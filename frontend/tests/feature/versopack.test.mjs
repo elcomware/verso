@@ -1,3 +1,4 @@
+import {versopack} from '../helpers/native.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { zipSync, strToU8 } from 'fflate'
@@ -26,12 +27,7 @@ const pack = {
   assets: [item],
 }
 function fixture(assets = [item], data = bytes, fields = {}) {
-  return new Blob([
-    zipSync({
-      'manifest.json': strToU8(JSON.stringify({ ...pack, assets, ...fields })),
-      'colors.json': data,
-    }),
-  ])
+  return new Blob([versopack({...pack,assets,...fields},{'colors.json':data})])
 }
 test('portable pack preserves exact bytes, bilingual names and editable recipes', async () => {
   const a = await readPack(fixture())
@@ -85,12 +81,7 @@ test('snake-case handoff remains local even when its metadata claims commercial 
       },
     ],
   }
-  const file = new Blob([
-    zipSync({
-      'manifest.json': strToU8(JSON.stringify(m)),
-      'pair.json': strToU8('{"font":"Inter","heading":"DM"}'),
-    }),
-  ])
+  const file=new Blob([versopack(m,{'pair.json':strToU8('{"font":"Inter","heading":"DM"}')})])
   const pack = await readPack(file)
   assert.equal(pack.assets[0].recipe.heading, 'DM')
   await assert.rejects(writePack(pack))
@@ -128,8 +119,8 @@ test('invalid nested metadata and disguised file types cannot be re-exported', a
 
 test('documented authoring example installs with exact recipe hashes', async()=>{
   const {readFileSync}=await import('node:fs')
-  const files=['manifest.json','palette.json','typography.json']
-  const bytes=zipSync(Object.fromEntries(files.map(name=>[name,readFileSync('../assets/schemas/example/'+name)])))
+  const files=['palette.json','typography.json']
+  const bytes=versopack(JSON.parse(readFileSync('../assets/schemas/example/manifest.json')),Object.fromEntries(files.map(name=>[name,readFileSync('../assets/schemas/example/'+name)])))
   const pack=await readPack(new Blob([bytes]))
   assert.equal(pack.assets[0].recipe.accent,'#fe6739')
   assert.equal(pack.assets[1].recipe.heading,'Fraunces')
@@ -149,7 +140,7 @@ test('textured GLB stays binary and a static object is not advertised as animate
  const {readFileSync}=await import('node:fs')
  const data=new Uint8Array(readFileSync('tests/fixtures/growth.glb'))
  const model={...item,file:'meter.glb',mime:'model/gltf-binary',type:'model',sha256:await hash(data)}
- const file=new Blob([zipSync({'manifest.json':strToU8(JSON.stringify({...pack,assets:[model]})),'meter.glb':data})])
+ const file=new Blob([versopack({...pack,assets:[model]},{'meter.glb':data})])
  const copy=await readPack(await writePack(await readPack(file)))
  assert.deepEqual(copy.assets[0].capabilities,['place','orbit'])
  assert.deepEqual(new Uint8Array(await copy.blobs.get(model.sha256).arrayBuffer()),data)

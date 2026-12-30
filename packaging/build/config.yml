@@ -13,3 +13,14 @@ ios:
   version: "1.0.0"
   company: "Elcomware"
   minIOSVersion: "15.0"
+fileAssociations:
+  - ext: verso
+    name: Verso Project
+    description: Editable Verso project
+    role: Editor
+    mimeType: application/vnd.verso.project+zip
+  - ext: versopack
+    name: Verso Pack
+    description: Verso creative collection
+    role: Viewer
+    mimeType: application/vnd.verso.pack+zip

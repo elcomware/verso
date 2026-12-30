@@ -172,7 +172,7 @@ try {
   await button('Pages').click()
   await openDocumentGroups(page, 'Editable archive')
   const zip=unzipSync(await download('Export book ZIP'))
-  const a=readArticleFile(strFromU8(zip['article.json']))
+  const a=readArticleFile(strFromU8(unzipSync(zip['draft.verso'])['article.json']))
   assert.equal(a.layout.cover.title,'Field guide')
   assert.equal(a.layout.cover.spineTitle,'Studies')
   assert.equal(a.layout.cover.isbn,'9780306406157')

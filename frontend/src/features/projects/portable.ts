@@ -1,13 +1,23 @@
-import { maxVideoScenes } from '../plans/plans.ts'
+import { stack } from '../layers/layers'
+import { hash as digest, projectExtension, seal, type Budget } from '../../ports/nativeFiles.ts'
+import { readProject, type Intent } from './verso'
+import { projectCategory } from './category'
 import { validFace } from '../typography/faces.ts'
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
+import { strToU8 } from 'fflate'
 import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from '../../adapters/platform'
 import { clipKey, localVideo, retrieve, saveClip } from '../video/motion'
-import { loadTrack, requireApproval, restoreTrack, storedSlots } from '../video/motionAudio'
-import { maxAudioBytes, maxAudioSeconds, readMix, slots, type PrimarySlot, type Slot, type StoredMix } from '../video/audioMix'
+import { decodeTrack, loadTrack, requireApproval, restoreTrack, storedSlots } from '../video/motionAudio'
+import {
+  maxAudioBytes,
+  maxAudioSeconds,
+  readMix,
+  slots,
+  type PrimarySlot,
+  type Slot,
+  type StoredMix,
+} from '../video/audioMix'
 
-// The existing .ewstudio native file association accepts a stored ZIP.
 // Only known, relative file names are read. No path is extracted to disk.
 const projectLimit = 16 << 20
 const limit = 256 << 20
@@ -28,13 +38,12 @@ const encode = (v: unknown) => new Uint8Array(strToU8(JSON.stringify(v)))
 const assetIDs = (p: Project) => [
   ...new Set(p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : []))),
 ]
-const models = (p:Project) => new Set(p.pages.flatMap(g=>g.timing?.model?[g.timing.model.asset]:[]))
-const modelPath=(id:string)=>'media/model-'+id
+const models = (p: Project) =>
+  new Set(p.pages.flatMap((g) => (g.timing?.model ? [g.timing.model.asset] : [])))
+const modelPath = (id: string) => 'media/model-' + id
 const clipPath = (id: string) => 'media/video-' + id
 // Original paths and fields remain compatible with two-track archives.
 const trackPath = (slot: Slot) => 'media/' + (slot === 'soundtrack' ? 'audio' : slot)
-const trackPaths = new Set(slots.map(trackPath))
-const maxEntries = 3 + 2 * maxVideoScenes + slots.length // manifest + checksum + project, scene clips, audio
 function fontList(doc: Project) {
   const fonts = new Set<string>(['Inter'])
   for (const p of doc.pages) {
@@ -63,16 +72,11 @@ function studioOnly(doc: Project) {
       'Keep private pack projects in the authorised workspace. Private resources cannot be transferred in a backup.',
     )
 }
-async function digest(bytes: Bytes) {
-  if (!crypto.subtle) throw Error('Use a secure local workspace to check backup integrity.')
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (n) =>
-    n.toString(16).padStart(2, '0'),
-  ).join('')
-}
 export async function makeBackup(p: Project) {
   const scope = localNamespace()
   const doc: Project = {
     ...p,
+    schema: 2,
     pages: p.pages.map((g) => {
       const timing = retrieve(p.id, g)
       return timing ? { ...g, timing } : g
@@ -85,20 +89,27 @@ export async function makeBackup(p: Project) {
   async function add(path: string, file: Blob, name?: string) {
     total += file.size
     if (total > limit - 65536)
-      throw Error('The complete backup exceeds 256 MiB. Keep the originals and save editable JSON.')
+      throw Error('The complete backup exceeds 256 MiB. Keep the originals and reduce media size.')
     const data = new Uint8Array(await file.arrayBuffer())
     files[path] = data
     meta.files.push({ path, type: file.type, size: data.byteLength, sha256: await digest(data), name })
   }
-  const json = JSON.stringify(doc)
+  const { narrationScript, creativeMode, ...body } = doc
+  if (narrationScript)
+    await add(
+      'attachments/voiceover-script.json',
+      new Blob([encode(narrationScript)], { type: 'application/json' }),
+    )
+  const json = JSON.stringify(body)
   if (new Blob([json]).size > projectLimit) throw Error('The editable project exceeds 16 MiB.')
-  importProject(json)
+  importProject(JSON.stringify(doc))
   await add('project.json', new Blob([json], { type: 'application/json' }))
-  for(const id of models(doc)){
-    if(localNamespace()!==scope||assetIDs(doc).includes(id))throw invalid()
-    const file=await saveClip(clipKey(doc.id,id))
-    if(!file||await digest(new Uint8Array(await file.arrayBuffer()))!==id)throw Error('Missing or damaged glTF / glTF absent ou endommagé')
-    await add(modelPath(id),file)
+  for (const id of models(doc)) {
+    if (localNamespace() !== scope || assetIDs(doc).includes(id)) throw invalid()
+    const file = await saveClip(clipKey(doc.id, id))
+    if (!file || (await digest(new Uint8Array(await file.arrayBuffer()))) !== id)
+      throw Error('Missing or damaged glTF / glTF absent ou endommagé')
+    await add(modelPath(id), file)
   }
   for (const id of assetIDs(doc)) {
     if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
@@ -119,10 +130,29 @@ export async function makeBackup(p: Project) {
     else (meta.tracks ??= {})[slot] = mix
     await add(trackPath(slot), track.file, track.file.name.slice(0, 255))
   }
-  files['manifest.json'] = encode(meta)
-  files['manifest.sha256'] = new Uint8Array(strToU8(await digest(files['manifest.json'])))
-  if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
-  return new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
+  if (localNamespace() !== scope) throw invalid()
+  const projectType = projectCategory(doc)
+  return seal(
+    'project',
+    {
+      documentKind: 'visual',
+      documentPath: 'project.json',
+      projectType,
+      projectId: doc.id,
+      name: doc.name,
+      locales: ['en', 'fr'],
+      fonts: meta.fonts,
+      creativeMode: projectType === 'video' ? (creativeMode ?? 'video') : undefined,
+      attachments: narrationScript
+        ? [{ path: 'attachments/voiceover-script.json', role: 'narration-script' }]
+        : undefined,
+      mix: meta.mix,
+      voice: meta.voice,
+      tracks: meta.tracks,
+    },
+    files,
+    meta.files,
+  )
 }
 export async function downloadBackup(doc: Project) {
   const name =
@@ -130,85 +160,41 @@ export async function downloadBackup(doc: Project) {
       .trim()
       .replace(/[^a-z0-9-]+/gi, '-')
       .slice(0, 64) || 'verso'
-  return saveBlob(await makeBackup(doc), name + '.ewstudio')
+  return saveBlob(await makeBackup(doc), name + projectExtension)
 }
-async function inventory(file: Blob) {
-  if (!file.size || file.size > limit) throw invalid()
-  const paths = new Set<string>()
-  let bytes = 0
-  const input = new Uint8Array(await file.arrayBuffer())
-  const files = unzipSync(input, {
-    filter: (entry) => {
-      const path = entry.name
-      bytes += entry.size
-      if (
-        entry.compression !== 0 ||
-        entry.originalSize !== entry.size ||
-        bytes > input.byteLength ||
-        paths.size >= maxEntries ||
-        (!trackPaths.has(path) && !/^(?:manifest\.sha256|manifest\.json|project\.json|media\/model-[a-f0-9]{64}|media\/video-[a-zA-Z0-9_-]{1,64})$/.test(path)) ||
-        paths.has(path)
-      )
-        throw invalid()
-      paths.add(path)
-      return true
-    },
+export async function openBackup(file: Blob, intent: Intent = 'copy', budget?: Budget) {
+  const result = await readProject(file, intent, budget).catch(() => {
+    throw invalid()
   })
-  const manifest = files['manifest.json']
+  if (result.kind !== 'visual') throw invalid()
+  return prepareRestore(result)
+}
+export async function prepareRestore(
+  result: Extract<Awaited<ReturnType<typeof readProject>>, { kind: 'visual' }>,
+) {
+  const scope = localNamespace()
+  const { files, project, original } = result
+  const info: Inventory = result.info
+  const fonts = fontList(original)
+  if (!fonts.every((f) => info.fonts.includes(f))) throw invalid()
   if (
-    !manifest ||
-    manifest.length > 32768 ||
-    files['manifest.sha256']?.length !== 64 ||
-    strFromU8(files['manifest.sha256']) !== (await digest(new Uint8Array(manifest)))
+    info.tracks !== undefined &&
+    (!info.tracks ||
+      typeof info.tracks !== 'object' ||
+      Array.isArray(info.tracks) ||
+      Object.keys(info.tracks).some(
+        (key) => !slots.includes(key as Slot) || key === 'soundtrack' || key === 'voice',
+      ))
   )
     throw invalid()
-  const info: Inventory = JSON.parse(strFromU8(manifest))
-  if (info?.version !== 1 || !Array.isArray(info.files) || !Array.isArray(info.fonts)) throw invalid()
-  if (info.tracks !== undefined && (
-    !info.tracks || typeof info.tracks !== 'object' || Array.isArray(info.tracks) ||
-    Object.keys(info.tracks).some(key => !slots.includes(key as Slot) || key === 'soundtrack' || key === 'voice')
-  )) throw invalid()
-  paths.delete('manifest.json')
-  paths.delete('manifest.sha256')
-  for (const row of info.files) {
-    if (
-      !paths.delete(row.path) ||
-      typeof row.type !== 'string' ||
-      row.type.length > 128 ||
-      (row.name !== undefined && (typeof row.name !== 'string' || row.name.length > 255)) ||
-      files[row.path].length !== row.size ||
-      row.sha256 !== (await digest(new Uint8Array(files[row.path])))
-    )
-      throw invalid()
-  }
-  if (paths.size || !files['project.json'] || files['project.json'].length > projectLimit)
-    throw invalid()
-  return { info, files }
-}
-
-// Return a restore action so the normal image checks run before any writes.
-// Every media key uses the newly allocated project ID, never the ID in the archive.
-export async function openBackup(file: Blob) {
-  const scope = localNamespace()
-  const { info, files } = await inventory(file).catch(() => {
-    throw invalid()
-  })
-  let project: Project
-  try {
-    const json = strFromU8(files['project.json'])
-    const original = JSON.parse(json)
-    if (!Array.isArray(original?.pages)) throw invalid()
-    const fonts = fontList(original)
-    if (JSON.stringify(fonts) !== JSON.stringify(info.fonts)) throw invalid()
-    project = importProject(json)
-  } catch (e) {
-    if (e instanceof Error && e.message.startsWith('Unbundled font')) throw e
-    throw invalid()
-  }
   studioOnly(project)
   const clips = assetIDs(project)
   const audioCount = (info.mix ? 1 : 0) + (info.voice ? 1 : 0) + Object.keys(info.tracks ?? {}).length
-  if (info.files.length !== clips.length + models(project).size + 1 + audioCount) throw invalid()
+  if (
+    info.files.length !==
+    clips.length + models(project).size + 1 + audioCount + (project.narrationScript ? 1 : 0)
+  )
+    throw invalid()
   const media = (path: string, kind: 'video' | 'audio') => {
     const row = info.files.find((r) => r.path === path)
     if (
@@ -218,20 +204,36 @@ export async function openBackup(file: Blob) {
       row.size > (kind === 'audio' ? maxAudioBytes : 200e6)
     )
       throw invalid()
-    return new File([new Uint8Array(files[path])], kind === 'video' ? 'Verso clip' : row.name || 'Verso audio', {
-      type: row.type,
-    })
+    return new File(
+      [new Uint8Array(files[path])],
+      kind === 'video' ? 'Verso clip' : row.name || 'Verso audio',
+      {
+        type: row.type,
+      },
+    )
   }
   const sources = new Map<string, File>()
-  for(const id of models(project)){
-    const path=modelPath(id),row=info.files.find(r=>r.path===path)
-    if(!row||row.sha256!==id||clips.includes(id))throw invalid()
-    const data=new Uint8Array(files[path])
-    const {loadModel}=await import('../video/models/render')
-    const model=await loadModel(data.buffer)
+  for (const id of models(project)) {
+    const path = modelPath(id),
+      row = info.files.find((r) => r.path === path)
+    if (!row || row.sha256 !== id || clips.includes(id)) throw invalid()
+    const data = new Uint8Array(files[path])
+    const { loadModel } = await import('../video/models/render')
+    const model = await loadModel(data.buffer)
     model.dispose()
-    if(project.pages.some(g=>g.timing?.model?.asset===id&&g.timing.model.clip>=model.info.clips.length))throw invalid()
-    sources.set(id,new File([data],model.info.binary?'model.glb':'model.gltf',{type:model.info.binary?'model/gltf-binary':'model/gltf+json'}))
+    if (row.type !== (model.info.binary ? 'model/gltf-binary' : 'model/gltf+json')) throw invalid()
+    if (
+      project.pages.some(
+        (g) => g.timing?.model?.asset === id && g.timing.model.clip >= model.info.clips.length,
+      )
+    )
+      throw invalid()
+    sources.set(
+      id,
+      new File([data], model.info.binary ? 'model.glb' : 'model.gltf', {
+        type: model.info.binary ? 'model/gltf-binary' : 'model/gltf+json',
+      }),
+    )
   }
   for (const id of clips) {
     const source = media(clipPath(id), 'video')
@@ -259,6 +261,7 @@ export async function openBackup(file: Blob) {
       throw invalid()
     }
   })
+  for (const track of tracks) await decodeTrack(track.audio)
   const checkScope = () => {
     if (scope !== localNamespace()) throw Error('Workspace changed. Open the backup again.')
   }
@@ -296,7 +299,7 @@ export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string)
     if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the project.')
   }
   try {
-    for (const asset of [...assetIDs(p),...models(p)]) {
+    for (const asset of [...assetIDs(p), ...models(p)]) {
       check()
       const clip = await saveClip(clipKey(p.id, asset))
       if (!clip) throw Error('Restore or relink the missing original before keeping both drafts.')
@@ -316,7 +319,31 @@ export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string)
     check()
     return await commit(copyID)
   } catch (error) {
-    await Promise.allSettled(undo.map(remove => remove()))
+    await Promise.allSettled(undo.map((remove) => remove()))
     throw error
+  }
+}
+
+export async function checkPictures(doc: Project) {
+  // Decode each distinct embedded image before saving or leaving the current design.
+  const sources = new Set(
+    doc.pages.flatMap((page) => [
+      page.picture,
+      page.brand?.logo,
+      page.background?.src,
+      ...stack(page).map((layer) => layer.photo),
+    ]),
+  )
+  for (const src of sources) {
+    if (!src) continue
+    if (typeof src !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(src))
+      throw Error('This project contains unsupported media.')
+    const image = new Image()
+    image.src = src
+    try {
+      await image.decode()
+    } catch {
+      throw Error('The project contains a damaged image.')
+    }
   }
 }

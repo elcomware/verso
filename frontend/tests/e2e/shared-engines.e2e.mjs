@@ -79,7 +79,8 @@ try{
    const backup=await E.makeBackup(p)
    const {project,restore}=await E.openBackup(backup)
    await restore(async()=>project.id)
-   if(project.id===p.id||JSON.stringify(project.pages)!==JSON.stringify(p.pages))throw Error('Round trip')
+   const reopened=await E.openBackup(backup,'open')
+   if(project.id===p.id||project.pages[0].id===p.pages[0].id||JSON.stringify(reopened.project.pages)!==JSON.stringify(p.pages))throw Error('Round trip')
    if(name==='stage'){
     const original=await E.saveClip(E.clipKey(project.id,project.pages[0].timing.model.asset))
     if(await E.hash(new Uint8Array(await original.arrayBuffer()))!==g.timing.model.asset)throw Error('Lost original')

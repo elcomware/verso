@@ -500,7 +500,7 @@ export function Publication({x}:{x:EditorProps}) {
         <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>
         <Command label="PDF" icon={FileText} access="export.pdf" onClick={()=>x.exportAs?.('pdf')}/>
         {video&&<Command label="MP4" icon={Film} access="export.mp4" onClick={()=>x.exportAs?.('mp4')}/>}
-        <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('ewstudio')}/>
+        <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('verso')}/>
       </Group>
       <Group label={t('Delivery','Diffusion')}>
         {rights.enabled('control.size')&&<Command access="control.size" label={t('Platform & size','Plateforme et taille')} icon={Settings2} onClick={()=>x.openTool('Resize')}/>}

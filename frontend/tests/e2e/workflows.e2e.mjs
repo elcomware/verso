@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -47,9 +48,7 @@ try {
     project.name = name
     project.pages = [editions.find(e => e.name === name)?.page ??
       makePage(templates.findIndex(t => t.name === name))]
-    await $('.ss-projects input[accept*=".json"]').setInputFiles({
-      name: name + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
-    })
+    await $('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(project))
     await save()
   }
   async function copyField(id, value) {

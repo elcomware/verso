@@ -28,8 +28,8 @@ try{
         const pages=doc.pages.map(p=>fitPageTemplate(p,doc.format,format,p.duration))
         const project={...doc,locale,format,pages}
         const backup=await makeBackup(project)
-        const {project:copy}=await openBackup(backup)
-        if(JSON.stringify(copy.pages)!==JSON.stringify(pages)||copy.id===doc.id)throw Error('Backup mismatch')
+        const {project:copy}=await openBackup(backup,'open')
+        if(JSON.stringify(copy.pages)!==JSON.stringify(pages)||copy.id!==doc.id)throw Error('Backup mismatch')
         for(const p of copy.pages){
           const scene=compose(p,format,locale)
           if(scene.overflow)issues.push([locale,format,scene.overflowLayer])

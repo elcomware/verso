@@ -1,11 +1,11 @@
 # Start here — Verso
 30 December 2026. Integration-owned index; not a transcript.
 
-- Next: **SS8/P1 universal asset foundation**. Read overview, P1 (including storage/portability) and common gates in [SS8 spec](../specs/SS8-Universal-Creative-Core.md). No SS8 implementation claimed. P2 covers editable static/editorial templates; P3 explicitly covers whiteboard/doodle, 2D, 3D and video/audio; P4 integrates all formats.
+- Next: **SS8/P1 universal asset foundation**. Read overview, P1 (including storage/portability) and common gates in [SS8 spec](../specs/SS8-Universal-Creative-Core.md). No SS8 implementation claimed. P2 covers editable static/editorial templates and separate immutable official starter projects (create independent user copies); P3 explicitly covers whiteboard/doodle, 2D, 3D and video/audio; P4 integrates all formats.
 - Baseline: main includes SS6 character/teaching work (PR #9, 57fa6dab) and downloadable EN/FR voices and optional ElevenLabs (PRs #10–11, f7b26a4 at checkpoint). Verify latest main before branching. Voice quality/real devices still need evidence.
 - Local start: use verified current main once PR #12 merges; until then use latest origin/chore/local-agent-workflow as the SS8 base and keep its integration dependency visible. See [WORKFLOW](WORKFLOW.md) for existing-clone commands.
 - Parallel work: OCI runner branch claude/project-thread-y8o1yd; coordinate before editing CI. Old ss7/creative-library may be stale; compare before reuse. Preserve owner-retained backups.
-- Owner fixtures: verso-creative-assets.zip, Japanese_Sign_06.glb and Verso-SS8-Editorial-Starter-Pack.zip (five tagged original photo/background candidates) (obtain from owner/ChatGPT Library; store in ignored .local/assets/). Not required for automated tests; rights must be verified before redistribution.
+- Owner fixtures: verso-creative-assets.zip, Japanese_Sign_06.glb and Verso-SS8-Editorial-Starter-Pack.zip (five tagged photo/background candidates) and Verso-SS8-Premium-Asset-Collection-02.zip (five packs, 25 reusable asset candidates including whiteboard, 2D and animated GLB) (obtain from owner/ChatGPT Library; store in ignored .local/assets/). Not required for automated tests; rights must be verified before redistribution.
 
 | Task | Read as needed |
 | --- | --- |

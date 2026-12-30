@@ -1,0 +1,101 @@
+import {saveBlob} from '../../../adapters/platform'
+import {usePolicy} from '../../../app/Policy'
+import {useEffect,useRef,useState} from 'react'
+import {creativeLibrary} from '../../../adapters/creativeLibrary'
+import {hash,shareable} from '../../media/versopack'
+import type {Installed} from '../../../ports/creative'
+import {clipKey,saveClip} from '../motion'
+import {newModel,type Model3D} from './model'
+import {inspect,modelLimit} from './source'
+import '../stage3d/stageControls.css'
+
+const controls=[
+ ['x','X (%)','X (%)',0,100],['y','Y (%)','Y (%)',0,100],
+ ['size','Size (%)','Taille (%)',1,300],['yaw','Orbit (°)','Orbite (°)',-360,360],
+ ['pitch','Elevation (°)','Élévation (°)',-90,90],['orbit','Turn (°/s)','Rotation (°/s)',-180,180],
+ ['light','Key light','Éclairage',0,4]
+] as const
+export function ModelControls({model,change,project,workspace,fr,time,duration}:{
+ time:number;duration:number;model?:Model3D; change:(next?:Model3D)=>void;project:string;workspace?:string;fr:boolean
+}){
+ const policy=usePolicy()
+ const t=(en:string,french:string)=>fr?french:en
+ const [info,set]=useState<ReturnType<typeof inspect>>(),[error,warn]=useState(''),[busy,wait]=useState(false)
+ const [packs,list]=useState<Installed[]>([])
+ const picker=useRef<HTMLInputElement>(null)
+ useEffect(()=>{
+  let live=true
+  list([])
+  if(workspace)creativeLibrary(workspace).list().then(rows=>{if(live)list(rows)}).catch(()=>{})
+  return ()=>{live=false}
+ },[workspace])
+ useEffect(()=>{
+  let live=true
+  set(undefined)
+  if(model)saveClip(clipKey(project,model.asset)).then(async file=>{
+   if(!file)throw Error()
+   const result=inspect(await file.arrayBuffer())
+   if(live)set(result)
+  }).catch(()=>{if(live)warn(t('Relink the original model.','Reliez le modèle original.'))})
+  return ()=>{live=false}
+ },[project,model?.asset])
+ async function add(read:()=>Promise<Blob>){
+  wait(true);warn('')
+  const scope=clipKey(project,'')
+  try{
+   const file=await read()
+   if(file.size>modelLimit)throw Error('32 MiB maximum')
+   const data=await file.arrayBuffer()
+   const {loadModel}=await import('./render')
+   const loaded=await loadModel(data)
+   const {binary,clips}=loaded.info
+   loaded.dispose()
+   const asset=await hash(new Uint8Array(data))
+   const key=scope+asset
+   if(scope!==clipKey(project,''))return
+   await saveClip(key,new File([data],binary?'model.glb':'model.gltf',{type:binary?'model/gltf-binary':'model/gltf+json'}))
+   if(scope===clipKey(project,'')){
+    set(loaded.info)
+    change({...newModel(asset),...model,asset,clip:clips.length?0:-1})
+   }
+  }catch(e){warn(e instanceof Error&&/Unsupported|maximum/.test(e.message)?e.message:t('Use a self-contained glTF 2 file with supported geometry and textures.','Utilisez un fichier glTF 2 autonome avec géométrie et textures compatibles.'))}
+  finally{wait(false)}
+ }
+ async function exportImage(kind:'still'|'outline'|'strip'){
+  if(!model||!policy.requireAccess('export.png'))return
+  wait(true);warn('')
+  try{
+   const file=await saveClip(clipKey(project,model.asset))
+   if(!file)throw Error()
+   const {derive}=await import('./derive')
+   await saveBlob(await derive(file,model,time,duration,kind),'Verso-'+kind+'.png')
+  }catch{warn(t('Could not create the image.','Impossible de créer cette image.'))}
+  finally{wait(false)}
+ }
+ return <div className="model-controls">
+  <input hidden ref={picker} type="file" accept=".glb,.gltf" onChange={e=>{
+   const file=e.target.files?.[0];e.target.value=''
+   if(file)void add(async()=>file)
+  }}/>
+  <button type="button" className="pe-btn outline" disabled={busy} onClick={()=>picker.current?.click()}>
+   {model?t('Replace','Remplacer'):t('Import','Importer')} GLB / glTF</button>
+  <small>{t('Embedded files only · 32 MiB. Without WebGL: flat colours, up to 30k triangles.','Fichiers intégrés · 32 Mio. Sans WebGL : aplats, 30 k triangles maximum.')}</small>
+  {workspace&&packs.filter(p=>shareable(p.manifest)).flatMap(pack=>pack.assets.filter(a=>a.meta.type==='model').map(({meta})=>
+    <button type="button" disabled={busy} key={pack.manifest.id+':'+meta.id} onClick={()=>add(async()=>(await creativeLibrary(workspace).open(pack)).blobs.get(meta.sha256)!)}>{meta.names[fr?'fr':'en']} · {pack.manifest.source} · {pack.manifest.license}</button>))}
+  {error&&<small role="alert">{error}</small>}
+  {model&&<>
+   {info&&<><small>{info.rig?t('Skinned mesh','Maillage articulé'):t('Object · no skin','Objet · sans squelette')} · {info.clips.length} {info.clips.length===1?'clip':'clips'} · {info.triangles} triangles
+   {info.unsupported.length>0&&<> · {t('Ignored','Ignoré')} : {info.unsupported.join(', ')}</>}</small>
+   {!!info.clips.length&&<label>Animation<select aria-label="Animation" value={model.clip} onChange={e=>change({...model,clip:+e.target.value})}>
+    <option value={-1}>{t('Rest pose','Pose de repos')}</option>
+    {info.clips.map((name,i)=><option key={i} value={i}>{name}</option>)}
+   </select></label>}</>}
+   <div className="stage3d-pair">{controls.map(([key,en,french,min,max])=>
+    <label key={key}>{t(en,french)} · {model[key]}<input aria-label={t(en,french)} type="range" min={min} max={max} step={key==='light'?.1:1} value={model[key]} onChange={e=>change({...model,[key]:+e.target.value})}/></label>)}</div>
+   <details><summary>{t('Create PNG copy','Créer une copie PNG')}</summary>
+   <div className="stage3d-pair">{([['still','Still','Image'],['outline','Silhouette outline','Contour'],['strip','8-frame strip','Bande de 8 images']] as const).map(([kind,en,label])=>
+    <button type="button" disabled={busy} data-access="export.png" key={kind} onClick={()=>void exportImage(kind)}>{t(en,label)}</button>)}</div></details>
+   <button type="button" className="vm-remove"  onClick={()=>change()}>{t('Remove model','Retirer le modèle')}</button>
+  </>}
+ </div>
+}

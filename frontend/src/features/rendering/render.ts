@@ -324,6 +324,7 @@ export async function paint(
   split?: { index: number; foreground: HTMLCanvasElement },
   rollOffset = 0,
   lessonTime?: number,
+  modelFrame?: (ctx:CanvasRenderingContext2D,w:number,h:number)=>void,
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -370,6 +371,7 @@ export async function paint(
     drawWheel(c, w, h, p.timing.wheel, lessonTime ?? p.duration*.82, p.duration, locale)
     c.restore()
   } else if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
+  modelFrame?.(c,w,h)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (rollOffset) c.translate(0, h * rollOffset)
   const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete

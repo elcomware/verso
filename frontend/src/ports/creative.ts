@@ -11,6 +11,9 @@ export type Representation = {
   durationMs?: number
 }
 export type Primitive =
+  | { kind: 'action'; motion: import('../features/animation/objectMotion').ObjectMotion }
+  | { kind: 'stage'; stage: import('../features/video/stage3d/validateStage').Stage }
+  | { kind: 'transition'; dissolve: number }
   | { kind: 'stroke'; path: string; order: number; width: number; color: string }
   | { kind: 'bitmap' | 'vector'; asset: string; opacity: number }
   | { kind: 'sprite'; frames: string[]; fps: number }
@@ -34,7 +37,7 @@ export type CreativeAsset = Representation & {
   names: Languages<string>
   keywords: Languages<string[]>
   category: string
-  type: 'image' | 'background' | 'typography' | 'palette'
+  type: 'image' | 'background' | 'typography' | 'palette' | 'model' | 'component' | 'sound'
   dependencies: string[]
   role?: string
   subject?: string
@@ -60,6 +63,7 @@ export type PackManifest = {
 export type Entry = {
   meta: CreativeAsset
   capabilities: Capability[]
+  component?: Component
   recipe?: Recipe
   preview?: string
 }

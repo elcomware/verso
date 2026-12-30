@@ -11,7 +11,16 @@ import (
 
 // ObjectMotion is optional on every layer. Times are in milliseconds and
 // explicit false or zero values must survive a portable project round trip.
+type PoseKey struct {
+	MS      float64 `json:"ms"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+	Angle   float64 `json:"angle"`
+	Scale   float64 `json:"scale"`
+	Opacity float64 `json:"opacity"`
+}
 type ObjectMotion struct {
+	Poses                    []PoseKey `json:"poses,omitempty"`
 	StartTime                *float64  `json:"startTime,omitempty"`
 	ClipOffset               *float64  `json:"clipOffset,omitempty"`
 	AfterPrevious            *bool     `json:"afterPrevious,omitempty"`
@@ -109,6 +118,14 @@ func validPathIndices(indices []int, count int) bool {
 }
 
 func (m *ObjectMotion) valid(kind string) bool {
+	if m.Poses != nil && (len(m.Poses) == 0 || len(m.Poses) > 128) {
+		return false
+	}
+	for i, k := range m.Poses {
+		if k.MS < 0 || k.MS > 300000 || (i > 0 && m.Poses[i-1].MS >= k.MS) || math.Abs(k.X) > 200 || math.Abs(k.Y) > 200 || math.Abs(k.Angle) > 720 || k.Scale < .05 || k.Scale > 8 || k.Opacity < 0 || k.Opacity > 1 {
+			return false
+		}
+	}
 	oneOf := func(p *string, options ...string) bool { return p == nil || slices.Contains(options, *p) }
 	direction := func(v *string) bool { return oneOf(v, "bottom_right", "bottom_left", "top", "right", "left", "bottom") }
 	scale := func(v *float64) bool { return v == nil || (math.Abs(*v) >= .01 && math.Abs(*v) <= 8) }

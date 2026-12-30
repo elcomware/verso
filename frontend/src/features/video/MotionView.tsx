@@ -5,6 +5,8 @@ import { PhotoStory } from './guide/PhotoStory.tsx'
 import { LessonMaker } from './guide/LessonMaker'
 import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
+import {PackActions} from './PackActions'
+import {ModelControls} from './models/ModelControls'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { useVideoDevice } from './performance/VideoDevice'
@@ -191,12 +193,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const rights=usePolicy()
   const [generation,setGeneration]=useState<Mode>('generate')
   const { p, notify, select } = x
+  const packWorkspace=rights.enabled('packs')?x.workspaceKey:undefined
   const edit:EditorProps['edit']=(change,remember,group)=>{
     if(change.pages&&change.pages.reduce((sum,v)=>sum+v.duration,0)>maxVideoSeconds+.0001){
       notify(p.locale==='fr'?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
       return
     }
-    x.edit(change.pages&&change.pages.length>20?{...change,videoProject:true}:change,remember,group)
+    x.edit(change.pages&&(change.pages.length>20||change.pages.some(g=>g.timing?.model))?{...change,videoProject:true}:change,remember,group)
   }
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formatInfo(p.format),
@@ -281,7 +284,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const m = retrieve(p.id, pg) || defaults
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
-  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage && !m.lesson && !m.wheel &&
+  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.model && !m.source && !m.stage && !m.lesson && !m.wheel &&
     !pg.en.caption && !pg.fr.caption && !pg.en.alt && !pg.fr.alt &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
@@ -501,7 +504,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   // following title or diagram. The audio clock and exporter never use these.
   const flatBudget = useMemo(()=>stagePlaybackBudget(3), [p.id, p.format, mode])
   const previousStage = m.dissolve && offset<m.dissolve ? p.pages[i-1]?.timing?.stage : undefined
-  const stageVisible = [m.stage,previousStage].some(s=>s&&(s.castStyle==='body'||s.setting!=='illustrated'))
+  const stageVisible = !!m.model || [m.stage,previousStage].some(s=>s&&(s.castStyle==='body'||s.setting!=='illustrated'))
   const stagePlaying = stageVisible && playing
   const frameSize = Math.max(h,w*9/16)
   const monitorScale = stageVisible
@@ -1661,7 +1664,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {illustrated?'2D':m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
+                {illustrated?'2D':m.model||m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
@@ -1692,6 +1695,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
+            {tab==='Stage'&&rights.enabled('video.stage')&&<ModelControls time={offset} duration={pg.duration} key={pg.id} workspace={packWorkspace} fr={fr} project={p.id} model={m.model}
+              change={model=>{if(latest.current===p&&rights.requireAccess('video.stage')){play(false);patch({model})}}}/>}
+            <PackActions workspace={packWorkspace} fr={fr} stage={addStage} transition={dissolve=>patch({dissolve})}/>
             {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={illustrated?castLabel:fr?'Scène 3D':'3D stage'}
                 summary={illustrated?'':m.stage.setting}>
               {rights.enabled(stageKey)&&m.stage.setting!=='coast'&&
@@ -1705,7 +1711,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               {removeStage}
             </InspectorFold>:device.blocked?<p className="vm-notice">{unavailable}</p>:
               <StageStart fr={fr} blank={useEmptyScene} insert={addStage}/>}
-          </div> : tab==='Animate' ? <ObjectTimeline key={pg.id} page={scenePage} project={p} selected={windowID}
+          </div> : tab==='Animate' ? <ObjectTimeline workspaceKey={packWorkspace} key={pg.id} page={scenePage} project={p} selected={windowID}
             mode={mode==='doodle'||mode==='animate'?mode:undefined} addElement={addElement}
             draw={mode==='animate'?undefined:draw} folderId={artwork.group?.layer.folderId}
             choose={chooseTarget} change={changeArtwork} time={offset*1000}
@@ -2438,6 +2444,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
       </Popup>}
       {dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
+        <PackActions workspace={packWorkspace} fr={fr} sound={file=>void importFiles([{file}])}/>
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
           select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>

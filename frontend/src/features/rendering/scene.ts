@@ -1,3 +1,4 @@
+import {poseDelta,type TranslatedLayer} from '../animation/poses'
 import { wheelLabel } from '../video/wheel/labels'
 import {objectFrame, type FrameLayer} from '../animation/engine'
 import {handTransitMs} from '../animation/handMotion'
@@ -254,6 +255,12 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
           hasFooter &&
           it.y + it.h > h * 0.893 - 7)),
   )
+  // Translate after responsive text flow. A moving caption must not rewrap
+  // or change other slots as it crosses the frame edge.
+  for(const item of items){
+    const delta=(item.l as TranslatedLayer)[poseDelta]
+    if(delta){item.x+=delta.x*w;item.y+=delta.y*h}
+  }
   return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 

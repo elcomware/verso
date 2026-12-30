@@ -1,0 +1,55 @@
+import {poseDelta} from '../../src/features/animation/poses.ts'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {defaults, splitTiming, validTiming} from '../../src/features/animation/timing.ts'
+import {getSceneAccess} from '../../src/features/animation/motionAccess.ts'
+import {initialMode} from '../../src/features/video/modePolicy.ts'
+const model={asset:'a'.repeat(64),version:1,x:50,y:50,size:80,yaw:20,pitch:5,orbit:30,light:1,clip:0,offset:0}
+test('model is a gated timed overlay; cuts continue orbit and performance',()=>{
+ const t={...defaults,model,source:{asset:'film',seconds:6}}
+ assert.ok(validTiming(t,6))
+ assert.equal(initialMode({timing:t}),'3d')
+ assert.ok(getSceneAccess(t).includes('video.stage'))
+ const right=splitTiming(t,2,6)[1].timing
+ assert.deepEqual(right.model,{...model,offset:2})
+ assert.ok(validTiming(right,4))
+ for(const bad of [{version:2},{asset:'../bad'},{clip:1.5},{pitch:91},{offset:-1},{size:0},{url:'https://example.com'}])
+ assert.equal(validTiming({...t,model:{...model,...bad}},6),false)
+})
+import {cutLayers,layersAt} from '../../src/features/animation/timing.ts'
+import {validObjectMotion} from '../../src/features/animation/objectMotion.ts'
+test('pose path samples without mutating artwork and survives a cut',()=>{
+ const poses=[{ms:0,x:0,y:0,angle:0,scale:1,opacity:1},{ms:2000,x:50,y:20,angle:90,scale:2,opacity:0}]
+ const motion={poses,interactionType:'show',easingCurve:'easeInOutQuad'}
+ const layers=[{kind:'box',id:'test',x:.1,y:.2,motion}]
+ assert.ok(validObjectMotion(motion,'box'))
+ assert.ok(!validObjectMotion({...motion,poses:poses.toReversed()},'box'))
+ const frame=layersAt({layers,duration:4},1).layers[0]
+ assert.equal(frame[poseDelta].x,.25);assert.equal(frame.angle,45);assert.equal(frame.opacity,.5)
+ assert.equal(frame.motion.scaleX,1.5)
+ assert.equal(layersAt({layers:cutLayers(layers,.25,1,1000),duration:3},0).layers[0][poseDelta].x,frame[poseDelta].x)
+ assert.equal(layers[0].x,.1)
+})
+import {readFileSync} from 'node:fs'
+import {inspect} from '../../src/features/video/models/source.ts'
+test('static object and animated skin are different; external resources and invalid bounds fail closed',()=>{
+ const data=name=>new Uint8Array(readFileSync(new URL('../fixtures/'+name+'.glb',import.meta.url))).buffer
+ assert.equal(inspect(data('growth')).rig,false)
+ const bytes=data('greeter')
+ assert.deepEqual(inspect(bytes).clips,['Greeting'])
+ assert.equal(inspect(bytes).rig,true)
+ assert.throws(()=>inspect(bytes.slice(0,-1)))
+ const v=new DataView(bytes),end=20+v.getUint32(12,true)
+ const doc=JSON.parse(new TextDecoder().decode(bytes.slice(20,end)))
+ doc.buffers[0].uri='data:application/octet-stream;base64,'+Buffer.from(bytes.slice(end+8)).toString('base64')
+ const json=()=>new TextEncoder().encode(JSON.stringify(doc)).buffer
+ assert.equal(inspect(json()).binary,false)
+ doc.extensionsRequired=['KHR_draco_mesh_compression']
+ assert.throws(()=>inspect(json()),/KHR_draco/)
+ delete doc.extensionsRequired
+ doc.nodes[0].children=[0]
+ assert.throws(()=>inspect(json()))
+ delete doc.nodes[0].children
+ doc.buffers[0].uri='https://example.org/remote.bin'
+ assert.throws(()=>inspect(json()))
+})

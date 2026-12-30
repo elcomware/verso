@@ -28,11 +28,13 @@ const encode = (v: unknown) => new Uint8Array(strToU8(JSON.stringify(v)))
 const assetIDs = (p: Project) => [
   ...new Set(p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : []))),
 ]
+const models = (p:Project) => new Set(p.pages.flatMap(g=>g.timing?.model?[g.timing.model.asset]:[]))
+const modelPath=(id:string)=>'media/model-'+id
 const clipPath = (id: string) => 'media/video-' + id
 // Original paths and fields remain compatible with two-track archives.
 const trackPath = (slot: Slot) => 'media/' + (slot === 'soundtrack' ? 'audio' : slot)
 const trackPaths = new Set(slots.map(trackPath))
-const maxEntries = 3 + maxVideoScenes + slots.length // manifest + checksum + project, scene clips, audio
+const maxEntries = 3 + 2 * maxVideoScenes + slots.length // manifest + checksum + project, scene clips, audio
 function fontList(doc: Project) {
   const fonts = new Set<string>(['Inter'])
   for (const p of doc.pages) {
@@ -92,6 +94,12 @@ export async function makeBackup(p: Project) {
   if (new Blob([json]).size > projectLimit) throw Error('The editable project exceeds 16 MiB.')
   importProject(json)
   await add('project.json', new Blob([json], { type: 'application/json' }))
+  for(const id of models(doc)){
+    if(localNamespace()!==scope||assetIDs(doc).includes(id))throw invalid()
+    const file=await saveClip(clipKey(doc.id,id))
+    if(!file||await digest(new Uint8Array(await file.arrayBuffer()))!==id)throw Error('Missing or damaged glTF / glTF absent ou endommagé')
+    await add(modelPath(id),file)
+  }
   for (const id of assetIDs(doc)) {
     if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
     const file = await saveClip(clipKey(doc.id, id))
@@ -138,7 +146,7 @@ async function inventory(file: Blob) {
         entry.originalSize !== entry.size ||
         bytes > input.byteLength ||
         paths.size >= maxEntries ||
-        (!trackPaths.has(path) && !/^(?:manifest\.sha256|manifest\.json|project\.json|media\/video-[a-zA-Z0-9_-]{1,64})$/.test(path)) ||
+        (!trackPaths.has(path) && !/^(?:manifest\.sha256|manifest\.json|project\.json|media\/model-[a-f0-9]{64}|media\/video-[a-zA-Z0-9_-]{1,64})$/.test(path)) ||
         paths.has(path)
       )
         throw invalid()
@@ -200,7 +208,7 @@ export async function openBackup(file: Blob) {
   studioOnly(project)
   const clips = assetIDs(project)
   const audioCount = (info.mix ? 1 : 0) + (info.voice ? 1 : 0) + Object.keys(info.tracks ?? {}).length
-  if (info.files.length !== clips.length + 1 + audioCount) throw invalid()
+  if (info.files.length !== clips.length + models(project).size + 1 + audioCount) throw invalid()
   const media = (path: string, kind: 'video' | 'audio') => {
     const row = info.files.find((r) => r.path === path)
     if (
@@ -215,6 +223,16 @@ export async function openBackup(file: Blob) {
     })
   }
   const sources = new Map<string, File>()
+  for(const id of models(project)){
+    const path=modelPath(id),row=info.files.find(r=>r.path===path)
+    if(!row||row.sha256!==id||clips.includes(id))throw invalid()
+    const data=new Uint8Array(files[path])
+    const {loadModel}=await import('../video/models/render')
+    const model=await loadModel(data.buffer)
+    model.dispose()
+    if(project.pages.some(g=>g.timing?.model?.asset===id&&g.timing.model.clip>=model.info.clips.length))throw invalid()
+    sources.set(id,new File([data],model.info.binary?'model.glb':'model.gltf',{type:model.info.binary?'model/gltf-binary':'model/gltf+json'}))
+  }
   for (const id of clips) {
     const source = media(clipPath(id), 'video')
     const v = await localVideo(source)
@@ -278,7 +296,7 @@ export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string)
     if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the project.')
   }
   try {
-    for (const asset of assetIDs(p)) {
+    for (const asset of [...assetIDs(p),...models(p)]) {
       check()
       const clip = await saveClip(clipKey(p.id, asset))
       if (!clip) throw Error('Restore or relink the missing original before keeping both drafts.')

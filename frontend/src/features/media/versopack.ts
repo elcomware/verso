@@ -1,4 +1,6 @@
-import { strToU8, unzipSync, zipSync } from 'fflate'
+import {validComponent} from './component.ts'
+import {inspect} from '../video/models/source.ts'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { prepareImage } from './mediaFiles.ts'
 import { builtInFace } from '../typography/faces.ts'
 import type {
@@ -41,6 +43,9 @@ function representation(r: Representation) {
     'image/png': /\.png$/i,
     'image/webp': /\.webp$/i,
     'image/svg+xml': /\.svg$/i,
+    'audio/wav': /\.wav$/i,
+    'model/gltf-binary': /\.glb$/i,
+    'model/gltf+json': /\.gltf$/i,
     'application/json': /\.json$/i,
   }
   check(typeof r.mime === 'string' && Object.hasOwn(formats, r.mime) && formats[r.mime].test(r.file))
@@ -306,7 +311,24 @@ export async function readPack(file: Blob): Promise<Bundle> {
   for (const meta of manifest.assets) {
     const thumb = meta.thumbnail && (await image(meta.thumbnail))
     const sample = meta.preview && (await image(meta.preview))
-    if (meta.type === 'image' || meta.type === 'background') {
+    if(meta.type==='sound'){
+      const data=await content(meta)
+      check(meta.mime==='audio/wav'&&data.length>=44&&strFromU8(data.slice(0,4))==='RIFF'&&strFromU8(data.slice(8,12))==='WAVE')
+      const {decodeTrack}=await import('../video/motionAudio')
+      await decodeTrack(new File([data],meta.file,{type:meta.mime}))
+      assets.push({meta,capabilities:['play']})
+    }else if(meta.type==='model'){
+      const data=await content(meta)
+      const info=inspect(data.buffer)
+      check(meta.mime===(info.binary?'model/gltf-binary':'model/gltf+json'))
+      assets.push({meta,preview:sample??thumb,capabilities:info.clips.length?['place','orbit','animate']:['place','orbit']})
+    }else if(meta.type==='component'){
+      const data=await content(meta)
+      check(meta.mime==='application/json'&&data.length<=256*1024)
+      const component=decode(data)
+      check(validComponent(component,meta.dependencies))
+      assets.push({meta,component,preview:sample??thumb,capabilities:['animate']})
+    }else if (meta.type === 'image' || meta.type === 'background') {
       const preview = await image(meta)
       assets.push({ meta, preview, capabilities: ['place'] })
     } else {

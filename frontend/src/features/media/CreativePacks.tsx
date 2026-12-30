@@ -156,7 +156,7 @@ export function CreativePacks({ workspace, fr, packs, refresh, apply, browse }: 
                 ),
             )}
             <div>
-              {pack.assets.some((a) => !a.recipe) && (
+              {pack.assets.some((a) => ['image','background'].includes(a.meta.type)) && (
                 <button className="sb" onClick={() => browse(m.id)}>
                   {t('Browse images', 'Voir les images')}
                 </button>

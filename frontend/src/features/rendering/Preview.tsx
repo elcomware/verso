@@ -80,7 +80,7 @@ export function Preview({
     function refresh() {
       delete canvas.dataset.rendered
       const tmp = document.createElement('canvas')
-      const frame=video && p.timing?.stage
+      const frame=video && (p.timing?.stage||p.timing?.model)
         ? import('../video/stage3d/thumbnail').then(({stageThumbnail})=>live ? stageThumbnail(tmp,video,p,factor,faces) : undefined)
         : paintSize(tmp, p, format, lang, factor, fitFrom)
       frame

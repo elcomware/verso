@@ -1,3 +1,4 @@
+import {PoseTrack} from './PoseTrack'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { InspectorFold } from '../editor/InspectorFold'
 import { Play, Pause, PenLine, ListVideo, Shapes } from 'lucide-react'
@@ -11,6 +12,7 @@ import type { Page, Project } from '../projects/model'
 import './objectTimeline.css'
 
 type Props = {
+  workspaceKey?:string
   page: Page
   project: Project
   selected: string
@@ -28,7 +30,7 @@ type Props = {
   seek: (ms: number) => void
 }
 
-export function ObjectTimeline({ page, project, selected, choose, change, time, seek, editHeading, design, draw, mode, addElement, folderId, playing, preview }: Props) {
+export function ObjectTimeline({ workspaceKey,page, project, selected, choose, change, time, seek, editHeading, design, draw, mode, addElement, folderId, playing, preview }: Props) {
   const fr = project.locale === 'fr'
   const visible = stack(page).filter(l => !l.hidden && !(l.kind === 'brand' && page.logo === 'none'))
   const empty = (l:Layer)=>l.kind==='text' && !content(page,l,project.locale).trim()
@@ -89,6 +91,7 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
       <button type="button" onClick={editHeading}>{fr?'Modifier le texte':'Edit scene text'}</button>
       <button data-access="action.video.add_artwork_in_design" type="button" onClick={design}>{fr?'Ajouter un dessin':'Add artwork in Design'}</button>
     </>}
+    {target&&!whole&&(mode==='animate'||target.motion?.poses)&&<PoseTrack layer={target} time={time} duration={duration} fr={fr} seek={seek} change={motion=>change(update(page,target,{motion}))}/>}
     {group && groupSize>0 && <InspectorFold key={group} icon={PenLine} summary={groupSize}
       title={fr?'Dessin du groupe':'Group drawing'}>
       <GroupDrawing compact={!whole} folderId={group} page={page} project={project} fr={fr} change={change}/>
@@ -144,7 +147,7 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
         <span className="exit">{fr ? 'Sortie' : 'Out'}</span>
       </div>
     </InspectorFold>}
-    {!whole && target && <MotionPanel key={target.id} workspace={mode} l={target} page={page} project={project} fr={fr} changePage={change}
+    {!whole && target && <MotionPanel workspaceKey={workspaceKey} key={target.id} workspace={mode} l={target} page={page} project={project} fr={fr} changePage={change}
       patch={patch => change(update(page, target, patch))}/>}
   </section>
 }

@@ -94,6 +94,7 @@ export function effectAt(m: Motion, time: number, d: number) {
 
 // The same frame operation is used for scrubbing, playback and MP4 encoding.
 export function renderer(sequential = false) {
+  let models: ReturnType<typeof import('./models/render').modelPlayer> | undefined
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
   const originals = new WeakMap<HTMLVideoElement, File>()
@@ -202,6 +203,12 @@ export function renderer(sequential = false) {
     const title = isPreset(m.effect) && m.effect !== 'Still'
       ? { timing: m, time, duration: g.duration }
       : undefined
+    let modelFrame
+    if(m.model){
+      models??=(await import('./models/render')).modelPlayer()
+      const address=clipKey(p.id,m.model.asset)
+      modelFrame=await models.frame(address,()=>saveClip(address),m.model,time,stageScale,cpuPreview)
+    }
     g = layersAt(g, time, p)
     const e = effectAt(m, time, g.duration)
     // An opaque 3D export without a whole-frame transform can be composed in
@@ -226,6 +233,12 @@ export function renderer(sequential = false) {
           renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
         }
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
+      if(modelFrame){
+        const ctx=target.getContext('2d')!,w=1080,h=w*target.height/target.width
+        ctx.save();ctx.scale(target.width/w,target.width/w)
+        modelFrame(ctx,w,h)
+        ctx.restore()
+      }
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = target.getContext('2d')!
@@ -241,7 +254,7 @@ export function renderer(sequential = false) {
     } else {
       // A scrub may supply a newer diagram than the last saved page.
       const scene = (m.wheel || g.timing?.wheel) && m !== g.timing ? {...g, timing:m} : g
-      overflow = await paint(raw, scene, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
+      overflow = await paint(raw, scene, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time, modelFrame)
     }
     if (direct) return overflow
     resetFrame(dst,raw.width,raw.height)
@@ -328,6 +341,7 @@ export function renderer(sequential = false) {
       active?.decoder?.close()
       active = undefined
       videos.forEach((v) => void v.then(releaseVideo, () => {}))
+      models?.dispose()
       videos.clear()
       images.clear()
       cached = undefined

@@ -1,3 +1,4 @@
+import {PackActions} from '../video/PackActions'
 import { usePolicy } from '../../app/Policy'
 import { getMotionAccess, optionKey } from './motionAccess'
 import { InspectorFold as Fold } from '../editor/InspectorFold'
@@ -20,6 +21,7 @@ import './motionPanel.css'
 
 type Props = {
   l: Layer
+  workspaceKey?:string
   workspace?: 'animate' | 'doodle'
   fr: boolean
   patch: (value: Partial<Layer>) => void
@@ -124,7 +126,7 @@ function StrokeSequence({ l, fr, edit }: { l: Layer; fr: boolean; edit: Edit }) 
   </div>
 }
 
-export function MotionPanel({ l, fr, page, project, patch, changePage, workspace }: Props) {
+export function MotionPanel({ l, fr, page, project, patch, changePage, workspace, workspaceKey }: Props) {
   const t = (en: string, french: string) => fr ? french : en
   const rights=usePolicy()
   const d = l.motion
@@ -224,7 +226,9 @@ export function MotionPanel({ l, fr, page, project, patch, changePage, workspace
   }
 
   return <div className="vf-object-motion">
-    {workspace && <div className="om-presets" role="group" aria-label={t('Quick effects','Effets rapides')}>
+    {workspaceKey&&<PackActions workspace={workspaceKey} fr={fr} action={applyMotion}/>}
+    {photo&&!custom&&scribble&&<small>{t('Reveal mask only · no editable strokes in this image.','Masque uniquement · cette image ne contient pas de traits modifiables.')}</small>}
+    {workspace && <div className="om-presets"  role="group" aria-label={t('Quick effects','Effets rapides')}>
       {quickEffects[workspace].map(([effect, Icon]) => {
         const label=styles[effect]
         if(!label)return null

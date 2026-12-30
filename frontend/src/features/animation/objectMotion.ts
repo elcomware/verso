@@ -1,3 +1,4 @@
+import {validPoses,type Pose} from './poses.ts'
 import type { LayerKind } from '../layers/properties.ts'
 import { validMotionPath } from './motionPath.ts'
 
@@ -5,6 +6,7 @@ import { validMotionPath } from './motionPath.ts'
 // local box. The paths describe the reveal, never replacement artwork.
 export type MotionDirection = 'bottom_right'|'bottom_left'|'top'|'right'|'left'|'bottom'
 export type ObjectMotion = {
+  poses?:Pose[]
   startTime?:number
   clipOffset?:number
   afterPrevious?:boolean
@@ -65,6 +67,7 @@ const indices=(values:number[])=>Array.isArray(values)&&values.length<=maxPaths&
   new Set(values).size===values.length&&Array.from(values).every(n=>Number.isInteger(n)&&n>=0&&n<maxPaths)
 type Rules={ [K in keyof ObjectMotion]-?:(value:NonNullable<ObjectMotion[K]>)=>boolean }
 const rules:Rules={
+  poses:validPoses,
   startTime:range(0,300000),clipOffset:range(0,300000),afterPrevious:flag,drawDuration:range(50,60000),pauseAfter:range(0,60000),
   voiceoverAnchorId:n=>Number.isInteger(n)&&n>=1&&n<=500,easingCurve:oneOf('linear','easeInOutQuad'),
   exitEffect:oneOf('none','hand_erase','fade_out','slide_out','wipe_left'),

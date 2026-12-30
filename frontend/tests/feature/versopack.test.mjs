@@ -134,3 +134,23 @@ test('documented authoring example installs with exact recipe hashes', async()=>
   assert.equal(pack.assets[0].recipe.accent,'#fe6739')
   assert.equal(pack.assets[1].recipe.heading,'Fraunces')
 })
+test('motion components retain actions and reject unknown executable fields',async()=>{
+ const parts=[{kind:'action',motion:{interactionType:'draw_trace',paths:['M0 0L99 99'],drawDuration:800}},{kind:'stage',stage:{setting:'studio',pip:'wave',pipMood:'happy',move:'orbit'}}]
+ async function read(parts){
+  const data=strToU8(JSON.stringify({schema:1,parts}))
+  return readPack(fixture([{...item,type:'component',sha256:await hash(data)}],data))
+ }
+ const copy=await readPack(await writePack(await read(parts)))
+ assert.deepEqual(copy.assets[0].component.parts,parts)
+ await assert.rejects(read([{...parts[0],script:'run'}]))
+ await assert.rejects(read([{kind:'action',motion:{poses:[]}}]))
+})
+test('textured GLB stays binary and a static object is not advertised as animated', async()=>{
+ const {readFileSync}=await import('node:fs')
+ const data=new Uint8Array(readFileSync('tests/fixtures/growth.glb'))
+ const model={...item,file:'meter.glb',mime:'model/gltf-binary',type:'model',sha256:await hash(data)}
+ const file=new Blob([zipSync({'manifest.json':strToU8(JSON.stringify({...pack,assets:[model]})),'meter.glb':data})])
+ const copy=await readPack(await writePack(await readPack(file)))
+ assert.deepEqual(copy.assets[0].capabilities,['place','orbit'])
+ assert.deepEqual(new Uint8Array(await copy.blobs.get(model.sha256).arrayBuffer()),data)
+})

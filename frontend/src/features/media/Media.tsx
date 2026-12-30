@@ -204,7 +204,7 @@ function Browser({
     return ()=>{live=false}
   },[workspace,packsEnabled])
   const reusable:Asset[]=packsEnabled?portable.flatMap(({manifest:m,assets})=>assets.flatMap(({meta:a,preview,recipe})=>
-    !preview||recipe?[]:[{
+    !preview||recipe||!['image','background'].includes(a.type)?[]:[{
       id:'verso:'+m.id+':'+a.id,name:a.names[fr?'fr':'en'],src:preview,source:'Installed pack' as const,
       category:a.category,collection:m.id,kind:a.type==='background'?'Background' as const:'Photo' as const,
       tags:[a.names.en,a.names.fr,...a.keywords.en,...a.keywords.fr,a.subject,a.role,a.orientation,a.faceVisibility,a.copySpace,m.provenance].join(' '),

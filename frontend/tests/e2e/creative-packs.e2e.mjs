@@ -74,7 +74,11 @@ try {
   await page.goto(url + '/#media')
   await manage()
   await page.locator('.ml-portable:not([disabled])').waitFor()
-  const allow = () => page.locator('dialog.file-review,dialog:has(.file-review)').getByRole('button',{name:/^Install (pack|starters)$/}).click({timeout:90000})
+  const allow = async () => {
+    const review = page.locator('dialog > .file-review')
+    await review.getByRole('button',{name:/^Install (pack|starters)$/}).click({timeout:90000})
+    await review.waitFor({ state: 'hidden', timeout: 90000 })
+  }
   await input.setInputFiles(fixture())
   await button('Cancel').click()
   assert.equal(await button('Uninstall').count(),0)

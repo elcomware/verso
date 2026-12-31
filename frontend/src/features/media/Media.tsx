@@ -1,3 +1,5 @@
+import {MediaReview,type MediaStep} from './MediaReview'
+import './mediaReview.css'
 import {imageOriginal} from '../../adapters/creativeLibrary'
 import type {ImageSource} from '../../ports/imageSource'
 import {workingHash} from '../projects/dependencies'
@@ -35,7 +37,7 @@ import {
 import { library, PackPanel } from '../brand/Kits'
 import { blankPage, createProject, id, type Page } from '../projects/model'
 import { stack, type Layer } from '../layers/layers'
-import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
+import { ImageProblem, acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from '../../ui/UI'
 import { RecordingSearch } from './RecordingSearch'
 import { Generate, type Mode } from '../ai/Generate'
@@ -157,6 +159,11 @@ function Browser({
     [modal, show] = useState<Panel>(null),
     [error, report] = useState(''),
     [busy, working] = useState(false)
+  const [review,stageMedia]=useState<MediaStep>()
+  const [progress,showProgress]=useState('')
+  const canWrite=rights.can('assets.write')
+  const beginIntake=useOperation(workspace,rights.plan,canWrite,rights.can('assets.read'))
+  useEffect(()=>{stageMedia(undefined);working(false);showProgress('')},[workspace,rights.plan,canWrite,rights.can('assets.read')])
   const [dimensions, measure] = useState<{ id: string; text: string }>()
   const inspector = useRef<HTMLElement>(null)
   const warning = useRef<HTMLParagraphElement>(null)
@@ -312,9 +319,10 @@ function Browser({
         ),
       })
   }
-  async function addAssets(items: Asset[]) {
+  async function addAssets(items: Asset[],guard?:()=>void) {
     if (!items.length) return
-    const stored = await storage(workspace, { kind: 'add', items })
+    const stored = await storage(workspace, { kind: 'add', items },guard)
+    guard?.()
     save(stored)
     reset('My uploads')
     const first = stored.findIndex((a) => sameImage(a, items[0]))
@@ -341,28 +349,74 @@ function Browser({
       report(message(e))
     }
   }
-  async function upload(list: File[]) {
-    if (!list.length || busy) return
-    if (list.length > 20) return report('Choose up to 20 images at once.')
-    report('')
+  async function intake(task:(guard:()=>void)=>Promise<void>){
+    if(busy||!canWrite)return
+    const guard=beginIntake()
     working(true)
-    try {
-      const items: Asset[] = []
-      for (const file of list) {
-        const info = await prepareImage(file)
-        items.push({
-          ...asAsset(info.src, photoName(file.name)),
-          ...info,
-          origin: file.name.slice(0, 200),
-        })
+    report('')
+    announce('')
+    try{
+      await task(guard)
+    }catch(e){
+      if((e as Error)?.name!=='AbortError'){
+        stageMedia(undefined)
+        report(message(e))
       }
-      await addAssets(items)
-      if (list.length === 1) focusSelection()
-    } catch (e) {
-      report(message(e))
-    } finally {
+    }finally{
       working(false)
+      showProgress('')
     }
+  }
+  async function upload(list: File[],capture=false) {
+    if (!list.length || busy) return
+    const previous=review?.kind==='import'?review.items:[]
+    if (list.length+previous.length>20) {
+      stageMedia(undefined)
+      return report(t('Choose up to 20 images at once.','Choisissez au maximum 20 images.'))
+    }
+    await intake(async guard=>{
+      const items:Asset[]=[...previous]
+      for(const file of list){
+        showProgress(t('Checking images','Vérification des images')+' · '+(items.length+1)+' / '+(previous.length+list.length))
+        const info=await prepareImage(file)
+        guard()
+        items.push({...asAsset(info.src,photoName(file.name)),...info,origin:file.name.slice(0,200)})
+      }
+      if(items.every(item=>local.some(a=>sameImage(a,item)))){
+        const found=local.find(a=>sameImage(a,items[0]))!
+        reset('My uploads')
+        pick(found.id)
+        change(Math.floor(local.indexOf(found)/12))
+        announce(t('Duplicate images were skipped.','Les doublons ont été ignorés.'))
+      }else if(capture||picker){
+        await addAssets(items,guard)
+        if(items.length===1)focusSelection()
+      }else stageMedia({kind:'import',items})
+    })
+  }
+  function addPattern(file:File,name:string){
+    void intake(async guard=>{
+      const info=await prepareImage(file)
+      guard()
+      await addAssets([{...asAsset(info.src,name),...info,source:'Generated',kind:'Background',category:'Pattern',origin:'Verso',tags:'motif pattern svg'}],guard)
+      stageMedia(undefined)
+      focusSelection()
+    })
+  }
+  function confirmMedia(step:Exclude<MediaStep,{kind:'pattern'}>){
+    void intake(async guard=>{
+      if(step.kind==='import'){
+        await addAssets(step.items,guard)
+        focusSelection()
+      }else{
+        const stored=await storage(workspace,{kind:'relink',id:step.key,values:step.values},guard)
+        guard()
+        save(stored)
+        failImage(old=>old.filter(id=>id!==step.key))
+        announce(t('Original relinked.','Original réassocié.'))
+      }
+      stageMedia(undefined)
+    })
   }
   async function saveDetails() {
     if (!choice || busy || !localSource(choice)) return
@@ -384,19 +438,13 @@ function Browser({
   }
   async function relink(file?: File) {
     if (!file || !choice || busy || !missing(choice) || choice.source !== 'My uploads') return
-    const key = choice.id
-    working(true)
-    report('')
-    try {
-      const values = await prepareImage(file)
-      save(await storage(workspace, { kind: 'relink', id: key, values }))
-      failImage((old) => old.filter((id) => id !== key))
-      announce(fr ? 'Original réassocié.' : 'Original relinked.')
-    } catch (e) {
-      report(message(e))
-    } finally {
-      working(false)
-    }
+    await intake(async guard=>{
+      const values=await prepareImage(file)
+      guard()
+      if((choice.digest&&choice.digest!==values.digest)||(choice.format&&choice.format!==values.format))
+        throw new ImageProblem('mismatch')
+      stageMedia({kind:'relink',file:file.name,key:choice.id,values,verified:!!choice.digest})
+    })
   }
   async function remove() {
     if (!choice || busy || choice.collection !== 'My uploads') return
@@ -620,7 +668,7 @@ function Browser({
     </button>
   )
   const uploadButton = (
-    <button className="sb dark" disabled={busy} onClick={() => openFiles(files.current)}>
+    <button className="sb dark" disabled={busy||!canWrite} onClick={() => openFiles(files.current)}>
       <Upload />
       {busy ? t('Preparing…','Préparation…') : t('Upload media','Importer des médias')}
     </button>
@@ -868,10 +916,12 @@ function Browser({
         onChange={(e) => {
           const file = e.currentTarget.files?.[0]
           e.currentTarget.value = ''
-          if (file) void upload([file])
+          if (file) void upload([file],true)
           else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
         }}
       />
+      {review&&<div className="ss folio"><MediaReview step={review} library={local} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
+      {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
         {!picker && <h1>{t('Media library','Médiathèque')}</h1>}
         {gap}
@@ -880,6 +930,7 @@ function Browser({
           <Camera />
           {fr ? 'Prendre une photo' : 'Take photo'}
         </button>
+        {!picker&&canWrite&&<button className="sb ml-pattern" disabled={busy} onClick={()=>stageMedia({kind:'pattern'})}><Component size={16}/>{t('Generate a pattern','Générer un motif')}</button>}
         {uploadButton}
         {rights.enabled('packs') && <button data-access="action.media.manage_packs" className="sb small" onClick={()=>launch('packs')}><Layers3/>{titles.packs}</button>}
       </div>

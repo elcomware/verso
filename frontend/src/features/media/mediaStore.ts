@@ -182,7 +182,7 @@ type Update =
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
-export async function storage(workspace: string, update?: Update): Promise<Asset[]> {
+export async function storage(workspace: string, update?: Update,guard?:()=>void): Promise<Asset[]> {
   // Check the minimum required space, never the size of skipped duplicates.
   // Some WebViews omit estimates. The transaction still handles actual
   // storage failures, including other writes racing this estimate.
@@ -231,6 +231,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
       function apply() {
         rows = read.result.reverse()
         if (!update) return
+        guard?.()
         if (update.kind === 'add') {
           for (const item of update.items) {
             if (rows.some((a) => sameImage(item, a))) continue

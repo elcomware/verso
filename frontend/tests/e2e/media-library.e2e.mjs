@@ -54,6 +54,8 @@ try {
     '<g transform="translate(5 10)"><rect x="0" y="0" width="80" height="50" fill="#123456" /></g>',
   )
   await upload([svg, { ...svg, name: 'copied.svg' }, png, jpg, webp])
+  await page.getByRole('dialog').getByRole('checkbox').check()
+  await button('Import 4 files').tap()
   await page.getByText('Duplicate images were skipped.').waitFor()
   assert.equal(await count(), 4)
   await upload([{ ...png, name: 'another-name.png' }])
@@ -143,6 +145,7 @@ try {
   await field('Choose original file').setInputFiles(jpg)
   await page.getByRole('alert').filter({ hasText: 'does not match' }).waitFor()
   await field('Choose original file').setInputFiles({ ...svg, name: 'restored.svg' })
+  await button('Relink file').tap()
   await page.getByText('Original relinked.').waitFor()
   await button('Collections').tap()
   await button('Preview Island').tap()

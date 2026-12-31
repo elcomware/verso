@@ -199,3 +199,13 @@ removal preserve originals. Both themes compared for six more states. TypeScript
 Vite/server, file-intake, creative-packs, pack-store (six sizes) and pack-media
 passed, including stale revision rejection and saved-project isolation.
 Remaining: usage counts, cover previews, list metrics, compact filters; see ledger.
+
+## Media intake
+
+Tunable offline pattern generation writes sanitised SVG to the shared library.
+Standalone image batches are reviewed before storage; duplicate handling, rights,
+cancel and matching-original relink tested in both themes. Camera and editor
+pickers retain direct insertion. Media-intake, media-library, phone-image,
+contextual and creative-packs passed; tsc and Vite/server passed. The nested pack
+review test now waits for the inner dialog to close before reading the installed
+version. Next: media details, provenance and explicit target selection.

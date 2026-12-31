@@ -5,18 +5,45 @@ themes on ss8/ui-review-03. All 456 reference frames were compared with distinct
 application captures. See [implementation history](ss8-ui-review-03.md) by
 screen group. Earlier partial counts and branch restrictions are historical.
 
-## Required order
+## Candidate tested on 31 December 2026
 
-1. Re-fetch all heads and inspect outstanding branches. Integrate into a clean
-   candidate from current main, preserving the OCI changes and both handoffs.
-   Confirm workflows run untrusted checks on hosted infrastructure. Do not
-   provision a runner, dispatch packages, publish, deploy or delete branches.
-2. Validate the combined code with full checks, isolated acceptance, and desktop
-   smoke testing. Fix and retest regressions before the reviewed merge.
-3. Re-fetch and verify the candidate tree against main. Run
-   `bash scripts/check-story-base.sh` on a clean checkout of main. Only after
-   exit 0 start the [J01–J15 repair and retest cycle](review-03-after-ui.md).
-   No story is a pass on the strength of UI work alone.
+Candidate `integration/ss8-review-03` includes main `f7b26a4`, SS8 UI
+`566dbd4` and the OCI work `e25ddc9` through ancestry-preserving merges.
+All other tips in the 13-branch snapshot were ancestors. Both handoffs remain.
+The tested application revision is `1b7201a`. Recheck remote heads at merge.
+
+- Full local checks passed with 633 frontend tests, TypeScript and Vite, Go
+  domain, server and pure Go tests, vet, asset, release-hold and documentation
+  checks. The integration run also exercised Go race and commercial builds.
+- 258 isolated acceptance suites passed across the initial run and targeted
+  retests. 205 passed initially. All 53 failures were resolved and rerun.
+  A total of 76 suites had repeat runs. The extra cross-engine rehearsal
+  checked English and French title geometry and decoded PNGs in Firefox and
+  Chromium without WebGL. This is cumulative evidence across tested increments.
+- The 39 packaged sample documents survived 312 offline archive round trips
+  and 328 renders. Independent media references, damaged imports, restored
+  copies, local account isolation, refusal of a fourth device, interrupted transfer
+  and twelve-track audio recovery have dedicated tests. To repeat extended
+  transfers, set `STUDIO_TEST_SOURCES=1` for the accounts suite.
+- Reproduced a phone file-picker cancellation on resume. Empty inbox reads
+  no longer invalidate the active selection. The Android bridge simulation
+  retested JPEG import, a damaged file and a stale picker after navigation.
+- Native Linux GTK 3 under Xvfb produced identical 1080 × 1350 French PNGs
+  from both themes. The 9-second whiteboard H.264 receipt was fully decoded
+  at 480 × 270 and 24 fps. Native tests also covered interrupted asset-folder
+  access and recovery. The latest build showed the French export tooltip
+  on both themes. Shipping rights, hardware and live services remain separate.
+
+## Next step
+
+If the candidate is outside main, check the PR, its checks and all remote heads.
+Merge with history intact only after clearing failures. Never force push,
+delete refs, provision a runner or request a release. If main already includes
+the candidate, skip that merge. Confirm the tested tree against the merged
+main, then run `bash scripts/check-story-base.sh` in a clean checkout of main.
+Record the exact SHA, remote snapshot and result privately. Only after a zero
+exit start the [J01–J15 repair and retest cycle](review-03-after-ui.md).
+None of the 12,965 proposed scenarios inherit a pass from this work.
 
 ## Evidence
 

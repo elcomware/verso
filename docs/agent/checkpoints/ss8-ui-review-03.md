@@ -588,3 +588,7 @@ TypeScript, Vite, server and browser checks include starter-shelf, starter-acces
 ## Article media, voice excerpts and book covers · 05.01/04/05/10
 
 Both themes reviewed against the contract, with different sample photography and an editable cover composition. Replacing or reframing an image is staged, cancel restores the caret and the original, and trimmed WAV plus an editable transcript undo together. Writing-review, book-review and document-inspector passed on the isolated build. Generated voice checks exercised consent, credits, audio transfer and reimport from history with the local engine endpoint substituted. These do not certify the live synthesizer.
+
+## Schedule and manual delivery · 07.01–05/07–09
+
+Light and dark references reviewed. A disposable local queue of four projects covered calendar counts, empty state, resettable filters, preview, original project, actions, time-zone aware rescheduling (including missing and ambiguous local times), cancellation without project deletion and manual completion with a timestamp. Manual completion does not claim a provider receipt. No live posts or linked account changes. Isolated TypeScript, Vite, Go server, home-releases, planner-fr, planner and agenda-review passed.

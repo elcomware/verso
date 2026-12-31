@@ -2,7 +2,7 @@ import { expandSchedule, type CalendarPlan, type RepeatRule } from './socialSche
 import './scheduleTools.css'
 
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-const zones = [
+export const zones = [
   ...new Set([localZone, 'UTC', 'Africa/Lome', ...(Intl.supportedValuesOf?.('timeZone') ?? [])]),
 ]
 type Props = {

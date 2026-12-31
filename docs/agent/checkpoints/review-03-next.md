@@ -227,7 +227,11 @@ TypeScript, Vite, server and browser checks include starter-shelf, starter-acces
 
 Both themes reviewed against the contract, with different sample photography and an editable cover composition. Replacing or reframing an image is staged, cancel restores the caret and the original, and trimmed WAV plus an editable transcript undo together. Writing-review, book-review and document-inspector passed on the isolated build. Generated voice checks exercised consent, credits, audio transfer and reimport from history with the local engine endpoint substituted. These do not certify the live synthesizer.
 
-Continue with the Mockup presets and outstanding canvas, publishing, writing, video, mobile and settings checks.
+## Schedule and manual delivery · 07.01–05/07–09
+
+Light and dark references reviewed. A disposable local queue of four projects covered calendar counts, empty state, resettable filters, preview, original project, actions, time-zone aware rescheduling (including missing and ambiguous local times), cancellation without project deletion and manual completion with a timestamp. Manual completion does not claim a provider receipt. No live posts or linked account changes. Isolated TypeScript, Vite, Go server, home-releases, planner-fr, planner and agenda-review passed.
+
+Continue with remaining editor, writing, video, publishing, mobile and settings states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -296,8 +300,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   124 verified, 26 implemented/partial, 10 existing needing checks, 68 blocked
-   or unverified. All 104 nonverified rows still need work. Audit prior evidence
+   132 verified, 26 implemented/partial, 3 existing needing checks, 67 blocked
+   or unverified. All 96 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

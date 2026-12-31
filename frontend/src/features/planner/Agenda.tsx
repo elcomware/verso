@@ -1,12 +1,14 @@
 import { ChannelFilters, DateNavigation, ReleasePages } from './AgendaControls'
-import { type Job, socialNames, articleJobs, phase, label, endpoint, key, wall, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
+import { type Job, socialNames, articleJobs, phase, label, endpoint, key, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
 import { examples } from './agendaExamples'
 import { Badge, JobImage, Post } from './AgendaPreview'
 import { agendaMessages } from './agendaMessages'
 import { queueRequest as read } from './queueRequest'
 import { queueMessage } from './queueMessages'
 import { features } from '../../app/release'
-import { StyledCaption } from '../publishing/StyledCaption'
+import { ReleaseDialog, type ChangeTime } from './ReleaseDialog'
+import { ReleaseFilters } from './ReleaseFilters'
+import { expandSchedule, initialRule } from './socialSchedule'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
@@ -18,10 +20,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Download,
   Ellipsis,
   List,
-  ListFilter,
   Maximize2,
   Pencil,
   Plus,
@@ -32,9 +32,7 @@ import {
 import { id as newId, type Summary, type Locale } from '../projects/model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
-import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
-import { DeliveryApproval } from './DeliveryApproval'
-import { PlannerReview } from './PlannerReview'
+import { checkQueueReceipt, retryTime } from './plannerReceipt'
 import { Dialog, Network } from '../../ui/UI'
 import { StudioHelp } from '../workspace/StudioHelp'
 import { usePolicy } from '../../app/Policy'
@@ -43,6 +41,7 @@ import type { ArticleRow } from '../articles/articlePlan'
 import { ReviewInbox } from '../review/ReviewInbox'
 import { ScheduleViews } from './ScheduleViews'
 import './agenda.css'
+import './releaseWidget.css'
 
 type Props = {
   home?: boolean
@@ -62,7 +61,7 @@ export function Agenda(props: Props) {
 
 function ActiveAgenda({ home = false, showSamples = true, schedule, open, projects, articleRows, workspace, allowAutomatic, lang = 'en' }: Props) {
   const messages = useMemo(() => agendaMessages(lang), [lang])
-  const { t, locale, when, longDay, dateTime } = messages
+  const { t, locale, when, longDay } = messages
   const { can, enabled } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
@@ -97,7 +96,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [error, setError] = useState('')
   const [demo, setDemo] = useState(!home && showSamples)
   const example = editable && queue?.length === 0 && demo && !error && !articleError
-  const [filtersOpen, showFilters] = useState(false)
+  const [range,setRange]=useState({from:'',until:''})
   const [expanded, expand] = useState(false)
   const empty = home && queue?.length === 0 && !example && !error && !articleError
   const allDates = view === 'all' && !empty
@@ -108,8 +107,6 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [settings, setSettings] = useState(false)
   const [notice, setNotice] = useState('')
   const [dialog, setDialog] = useState<'preview' | 'actions' | 'cancel' | 'confirm' | 'time' | ''>('')
-  const [approved, setApproved] = useState(false)
-  const [time, setTime] = useState('')
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   useEffect(() => {
@@ -182,11 +179,13 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           (r) =>
             (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
             (!status || phase(r) === status) &&
+            (!range.from || key(dateOf(r,zone))>=range.from) &&
+            (!range.until || key(dateOf(r,zone))<=range.until) &&
             (!term || [r.project,r.caption,r.account,r.target?.handle,names[r.channel]].join(' ')
               .toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(term)),
         )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
-    [example, key(today), zone, queue, filter, status, term, names, t],
+    [example, key(today), zone, queue, filter, status, term, names, t, range],
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
@@ -256,7 +255,6 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       (dialog === 'confirm' && (!publish || active.status !== 'manual'))
     ) {
       setDialog('')
-      setApproved(false)
       setNotice(t('changed'))
     }
   }, [dialog, busy, active, moveable, cancellable, publish, t])
@@ -296,13 +294,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     if(row.article && view) { selectArticle(row.article); setDialog(''); return }
     setDialog(view)
   }
-  const openTime = () => {
-    if (!active || !moveable) return
-    setTime(wall(suggestedTime(active)))
-    setApproved(false)
-    setDialog('time')
-  }
-  const act = async (action: 'cancel' | 'confirm' | 'time' | 'caption' | 'image') => {
+  const act = async (action:'cancel'|'confirm'|'time'|'caption'|'image', change?:ChangeTime) => {
     if (busy || !active || active.example || active.article) return
     if (
       (['image', 'caption'].includes(action) && (!publish || ['held', 'awaiting'].includes(active.status))) ||
@@ -342,14 +334,15 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       if (action === 'cancel') {
         checkQueueReceipt(await read(endpoint(active), { method: 'DELETE' }), { id: active.id, status: 'cancelled' })
       } else {
-        const date = new Date(time)
+        const time=change?.time??''
+        const target=change?.zone??localZone
+        const date = action==='time'?expandSchedule(time,target,{...initialRule,fold:change?.fold??''}).rows[0]?.at:new Date()
         if (
           action === 'time' &&
           (!Number.isFinite(+date) ||
-            wall(date) !== time ||
             +date <= Date.now() ||
             +date < retryTime(active) ||
-            (active.auto && !approved))
+            (active.auto && !change?.approved))
         )
           throw Error(t('invalidTime'))
         const body =
@@ -358,7 +351,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                 id: newId(),
                 scheduledAt: date.toISOString(),
                 localTime: time,
-                timeZone: localZone,
+                timeZone: target,
                 auto: active.auto,
                 account: active.account,
               }
@@ -407,13 +400,17 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         aria-label={longDay(d) + ', ' + messages.posts(jobs.length)}
         aria-current={key(d) === key(today) ? 'date' : undefined}
         aria-pressed={picked}
-        onClick={() => go(d)}
+        onClick={() => {
+          go(d)
+          if(home && calendar && jobs.length) select(jobs[0],jobs[0].status==='held'?'actions':'preview')
+        }}
       >
         <span>
           {when(d, { weekday: 'short' })}
         </span>
         <b>{d.getDate()}</b>
         <span className={key(d) < key(today) && !picked ? 'ag-dim' : ''}>
+          {calendar && jobs.length>0 && <em>{messages.posts(jobs.length)}</em>}
           {icons.slice(0, 2).map(c => c === 'article'
             ? <Newspaper key={c} size={14} aria-label="Article" />
             : <Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)}
@@ -502,8 +499,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     </div>
   )
   const compact = home && !empty
-  const showSearch = !compact || filtersOpen
-  const filterCount = [filter, status, term, order !== 'priority'].filter(Boolean).length
+  const showSearch = !compact
   const views = (
     <ScheduleViews
       t={t} fr={fr} compact={compact} empty={!!empty}
@@ -538,10 +534,11 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         <div className="spacer" />
         {compact && <>
           {views}
-          <button type="button" className="sb ag-filter-toggle" aria-expanded={filtersOpen}
-            onClick={() => showFilters(!filtersOpen)}>
-            <ListFilter size={16} />{fr ? 'Filtres' : 'Filters'}{filterCount > 0 && ' (' + filterCount + ')'}
-          </button>
+          <ReleaseFilters {...{t,fr,accounts,names}} value={{filter,status,order,search,...range}}
+            apply={v=>{
+              setFilter(v.filter);setStatus(v.status);setOrder(v.order);setSearch(v.search)
+              setRange({from:v.from,until:v.until});resetView()
+            }}/>
         </>}
         {showSearch && !empty && (
           <ChannelFilters t={t} filterName={filterName} accounts={accounts} names={names}
@@ -619,7 +616,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             onPage={n => {setPage(n);setSelected('')}} onSize={n => {setPerPage(n);setPage(0);setSelected('')}} />}
           {queue === null ? (
             !error && <p aria-live="polite">{t('loading')}</p>
-          ) : !items.length && (status || filter || term) ? (
+          ) : !items.length && (status || filter || term || range.from || range.until) ? (
             <div className="ag-empty ag-no-match">
               {t('noMatches')}
               <button
@@ -628,6 +625,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                   setFilter('')
                   setSearch('')
                   setStatus('')
+                  setRange({from:'',until:''})
+                  setOrder('priority')
                   resetView()
                 }}
               >
@@ -709,8 +708,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </div>
           <h3>{fr ? 'Aucune publication planifiée' : 'No releases scheduled'}</h3>
           <p>{scheduling
-            ? (fr ? 'Planifiez le projet actif ou ouvrez un autre projet et choisissez Publier.'
-              : 'Schedule the current post or open a project and choose Publish to set its release date.')
+            ? (fr ? 'Choisissez un projet et une heure pour votre première publication.'
+              : 'Choose a project and a time for your first post.')
             : (fr ? 'Les publications de cet espace apparaîtront ici.' : 'Releases for this workspace will appear here.')}</p>
           {scheduling && <button className="sb" onClick={schedule}>
             <Plus size={16}/>{t('schedule')}
@@ -793,206 +792,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </div>
         </Dialog>
       )}
-      {active && !active.article && dialog && (
-        <Dialog
-          key={active.id + dialog}
-          closeLabel={t('close')}
-          title={dialog === 'preview' ? t('postPreview') : active.project}
-          close={() => {
-            if (!busy) setDialog('')
-          }}
-          width={dialog === 'preview' ? 615 : 535}
-        >
-          {dialog === 'preview' && active.status !== 'held' ? (
-            <div className="ag-large">
-              <Post t={t} fr={fr} key={active.id} row={active} workspace={workspace} />
-              {previewActions}
-            </div>
-          ) : (
-            <>
-              <div className="ag-summary">
-                <Network id={active.channel} member={!!active.target} handle={active.target?.handle} decorative />
-                <div>
-                  <strong>
-                    {names[active.channel] || active.channel}
-                    {active.account && ' · ' + active.account}
-                    {active.target && ' · '+active.target.name+' · '+active.target.handle}
-                  </strong>
-                  <time dateTime={active.scheduledAt}>
-                    {longDay(dateOf(active, zone))} · {clock(active, zone)} · {zone}
-                  </time>
-                  {zone !== localZone && (
-                    <time dateTime={active.scheduledAt}>
-                      {t('local')} · {longDay(dateOf(active, localZone))} · {clock(active, localZone)}
-                    </time>
-                  )}
-                </div>
-                <Badge t={t} row={active} />
-              </div>
-              {active.example ? (
-                <p>{t('example')}</p>
-              ) : (
-                <>
-                  {active.styles?.length?<StyledCaption parts={active.styles} fr={lang==='fr'} copyLabel={publish&&active.status==='manual'?t('copyFormatted'):undefined}/>:<p>{active.caption || t('noCaption')}</p>}
-                  {active.error && active.status !== 'unknown' && <p>{t('deliveryError')}</p>}
-                </>
-              )}
-              {dialog === 'actions' && (
-                <>
-                  {publish && !active.example && (
-                    <PlannerReview
-                      lang={lang}
-                      key={active.id}
-                      item={active}
-                      channels={channels}
-                      onRefresh={(matched) => {
-                        if (matched) setStatus('')
-                        setRefresh((n) => n + 1)
-                      }}
-                    />
-                  )}
-                  {active.approval && (
-                    <DeliveryApproval fr={lang === 'fr'} key={active.approval.fingerprint} item={active}
-                      refresh={() => setRefresh(n => n + 1)} />
-                  )}
-                  {active.receipt && <p>{t('receipt')} · {active.receipt}</p>}
-                  {active.verifiedAt && (
-                    <p>{t('verified')} · {dateTime(active.verifiedAt)}</p>
-                  )}
-                  {active.confirmedAt && (
-                    <p>{t('confirmedByYou')} · {dateTime(active.confirmedAt)}</p>
-                  )}
-                  {active.replacedBy && <p>{t('moved')}</p>}
-                  {scheduling && active.auto &&
-                    !active.approval &&
-                    !moveable &&
-                    !active.replacedBy &&
-                    ['queued', 'failed'].includes(active.status) && (
-                      <p>
-                        {allowAutomatic
-                          ? t('reconnect')
-                          : t('upgrade')}
-                      </p>
-                    )}
-                  {editId && !active.example && !active.approval && (
-                    <p>{t('unchanged')}</p>
-                  )}
-                  <div className="ag-actions">
-                    {active.status !== 'held' && (
-                      <button className="sb" onClick={() => setDialog('preview')}>
-                        {t('preview')}
-                      </button>
-                    )}
-                    {editId && (
-                      <button className="sb" onClick={() => open?.(editId)}>
-                        <Pencil size={14} />
-                        {active.example ? t('editPost') : t('openProject')}
-                      </button>
-                    )}
-                    {!active.example && (
-                      <>
-                        {publish && !['cancelled', 'sending', 'unknown', 'held', 'awaiting'].includes(active.status) && (
-                          <>
-                            <button className="sb" disabled={busy} onClick={() => act('image')}>
-                              <Download size={15} />
-                              {t('image')}
-                            </button>
-                            <button className="sb" disabled={busy} onClick={() => act('caption')}>
-                              <Download size={15} />
-                              {t('caption')}
-                            </button>
-                          </>
-                        )}
-                        {publish && active.status === 'manual' && (
-                          <button
-                            className="sb dark"
-                            disabled={busy}
-                            onClick={() => setDialog('confirm')}
-                          >
-                            {t('markPosted')}
-                          </button>
-                        )}
-                        {moveable && (
-                          <button className="sb" disabled={busy} onClick={openTime}>
-                            {t('reschedule')}
-                          </button>
-                        )}
-                        {cancellable && (
-                          <button className="sb" disabled={busy} onClick={() => setDialog('cancel')}>
-                            {t('cancelDelivery')}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-              {!active.example && dialog !== 'actions' && (
-                <>
-                  {dialog === 'time' ? (
-                    <div className="ag-change">
-                      {retryTime(active) > Date.now() && (
-                        <p>{messages.cooldown(active.retryAt!)}</p>
-                      )}
-                      <label>
-                        {t('newDate')} {localZone}
-                        <input
-                          type="datetime-local"
-                          disabled={busy}
-                          value={time}
-                          onChange={(e) => {
-                            setTime(e.target.value)
-                            setApproved(false)
-                          }}
-                        />
-                      </label>
-                      {active.auto && (
-                        <label>
-                          <input
-                            type="checkbox"
-                            disabled={busy}
-                            checked={approved}
-                            onChange={(e) => setApproved(e.target.checked)}
-                          />{' '}
-                          {messages.approve(active.account)}
-                        </label>
-                      )}
-                    </div>
-                  ) : (
-                    <p>
-                      {dialog === 'cancel'
-                        ? t('cancelQuestion')
-                        : t('confirmQuestion')}
-                    </p>
-                  )}
-                  <div className="ag-actions">
-                    <button disabled={busy} className="sb" onClick={() => setDialog('actions')}>
-                      {t('back')}
-                    </button>
-                    <button
-                      disabled={
-                        busy ||
-                        (dialog === 'time' &&
-                          (!time || Date.parse(time) <= Date.now() || Date.parse(time) < retryTime(active) ||
-                            (active.auto && !approved)))
-                      }
-                      className="sb dark"
-                      onClick={() => dialog !== "preview" && act(dialog)}
-                    >
-                      {dialog === 'time'
-                        ? t('saveTime')
-                        : dialog === 'cancel'
-                          ? t('confirmCancel')
-                          : t('posted')}
-                    </button>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-          {notice && <p role="status">{notice}</p>}
-        </Dialog>
-      )}
+      {active && !active.article && dialog && <ReleaseDialog key={active.id + dialog}
+        {...{active,lang,workspace,zone,channels,dialog,busy,notice,publish,scheduling,allowAutomatic,moveable,cancellable,setDialog,act}}
+        edit={editId?()=>open?.(editId):undefined}
+        refresh={matched=>{if(matched)setStatus(''); setRefresh(n=>n+1)}}/>}
     </div>
   )
 }

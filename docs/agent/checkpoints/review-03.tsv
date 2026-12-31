@@ -140,15 +140,15 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.16	video-render	verified	video	video-output	tests/video-output/video-render-{theme}.png
 06.17	video-ready	verified	video	video-output	tests/video-output/video-ready-{theme}.png
 06.18	video-error	verified	video	video-relink	tests/video-relink/video-error-{theme}.png
-07.01	calendar	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.02	nothing	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.03	filters	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.04	post	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.05	actions	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
+07.01	calendar	verified	planner	agenda-review	tests/agenda-review/calendar-{theme}.png
+07.02	nothing	verified	planner	agenda-review	tests/agenda-review/nothing-{theme}.png
+07.03	filters	verified	planner	agenda-review	tests/agenda-review/filters-{theme}.png
+07.04	post	verified	planner	agenda-review	tests/agenda-review/post-{theme}.png
+07.05	actions	verified	planner	agenda-review	tests/agenda-review/actions-{theme}.png
 07.06	schedule	blocked	planner	-	real transition and both themes not yet verified
-07.07	reschedule	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.08	cancelpost	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
-07.09	manual	blocked	planner	-	real transition and both themes not yet verified
+07.07	reschedule	verified	planner	agenda-review	tests/agenda-review/reschedule-{theme}.png
+07.08	cancelpost	verified	planner	agenda-review	tests/agenda-review/cancelpost-{theme}.png
+07.09	manual	verified	planner	agenda-review	tests/agenda-review/manual-{theme}.png
 07.10	review	blocked	planner	-	real transition and both themes not yet verified
 07.11	releaseprefs	blocked	planner	-	real transition and both themes not yet verified
 07.12	accounts	blocked	planner	-	real transition and both themes not yet verified

@@ -67,7 +67,7 @@
   justify-content: flex-end;
   margin-top: 12px;
 }
-.ss.folio dialog:has(.recent-form)::backdrop {
+.ss.folio dialog:has(.recent-form,.document-import)::backdrop {
   backdrop-filter: blur(4px);
 }
 .ss.folio .recent-form p {
@@ -116,16 +116,16 @@
   border-radius: 8px;
   font-size: 14px;
 }
-:root .ss.folio dialog.verso-dialog:has(.recent-form) {
+:root .ss.folio dialog.verso-dialog:has(.recent-form,.document-import) {
   padding: 0;
   border-radius: 16px;
   background: var(--f-paper);
 }
-.ss.folio dialog.verso-dialog:has(.recent-form) .sdhead {
+.ss.folio dialog.verso-dialog:has(.recent-form,.document-import) .sdhead {
   margin: 0;
   padding: 20px 26px;
 }
-.ss.folio dialog.verso-dialog:has(.recent-form) h2 {
+.ss.folio dialog.verso-dialog:has(.recent-form,.document-import) h2 {
   font: 650 20px/1.3 var(--f-font);
 }
 .ss.folio dialog .recent-form {

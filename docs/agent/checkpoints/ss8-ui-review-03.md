@@ -541,3 +541,16 @@ Compared Trash in both themes. Trash and trash-confirm passed on desktop
 and phone, including pending posts, stale confirmation, storage failure
 and restore. Timestamps reflect moves to Trash. Older undated records
 remain undated. Retention is manual, with explicit permanent deletion.
+
+## Import Word and text into editable drafts · 03.17
+
+Compared the light and dark dialogs. Document-import exercised DOCX to
+article and book with heading edits and a read-back of persisted text styles,
+links, lists, tables and local photos. A separate python-docx fixture passed.
+The mobile check covers a 201-block text file, changing targets and cancelling.
+Existing .verso imports remain accessible. Project-library, article-flow,
+articles, writing-flow and article-bilingual passed. The latter succeeded
+alone after a concurrent browser crash. TypeScript passed. Focused builds
+reused the unchanged dictionary output to limit peak build memory.
+This is a content conversion. Complex layouts, unsupported objects and
+non-body matter may be omitted. Conversion is local and preview precedes save.

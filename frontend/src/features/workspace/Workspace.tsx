@@ -16,6 +16,7 @@ import { routeKey } from '../plans/catalogue'
 import { BrandChoice } from '../brand/TemplateColours'
 import { Board } from '../articles/Articles'
 import { categoryNames, useDocuments, type LibraryItem, type LibraryCategory } from './projectLibrary'
+import { DocumentImport } from './DocumentImport'
 import type { ArticleKind } from '../articles/articlePlan'
 import {isProfileSpace} from '../accounts/deviceProfiles'
 import { profileKeys } from '../../adapters/profileKeys.ts'
@@ -1037,7 +1038,7 @@ function Projects({
 }) {
   const {fr, can, enabled} = usePolicy()
   const t=(en:string,french:string)=>fr?french:en
-  const [writing,write]=useState<{kind:ArticleKind;row?:string}>()
+  const [writing,write]=useState<{kind:ArticleKind;row?:string;pack?:Article}>()
   const [chooseImport,showImport]=useState(false)
   const [requested,filter]=useState('all')
   const categories=(Object.keys(categoryNames) as LibraryCategory[]).filter(kind=>
@@ -1050,7 +1051,7 @@ function Projects({
   useEffect(()=>{
     if(requested!==category)filter('all')
     if(!writingAllowed)write(undefined)
-    if(!writableDocument||!documents.articles||!documents.books)showImport(false)
+    if(!writableDocument||(!documents.articles&&!documents.books))showImport(false)
   },[requested,category,writingAllowed,writableDocument,documents.articles,documents.books])
   const library:LibraryItem[]=[
     ...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),
@@ -1229,10 +1230,7 @@ function Projects({
           <Upload size={17} />{t('Import project','Importer un projet')}
         </button>
         {(documents.articles||documents.books)&&(can('articles.write')||can('jobs.write'))&&
-          <button className="sb ws-document-import" onClick={()=>{
-            if(!documentKind && documents.articles && documents.books)showImport(true)
-            else write({kind:category==='book'||!documents.articles?'book':'article'})
-          }}>
+          <button className="sb ws-document-import" onClick={()=>showImport(true)}>
             <FilePenLine size={16}/>{t('Import document','Importer un document')}
           </button>}
         <button data-access="tool.folders" className="sb" onClick={() => M('New folder')}>
@@ -1533,19 +1531,12 @@ function Projects({
       )}
       {template&&<PersonalTemplatePreview doc={template} close={()=>inspect(undefined)} plan={account}
         open={openDraft??(async copy=>open(copy))}/>}
-      {chooseImport&&writableDocument&&documents.articles&&documents.books&&<Dialog title={t('Import document','Importer un document')}
-        closeLabel={t('Close','Fermer')} close={()=>showImport(false)} width={440}>
-        <div className="ws-modal">
-          <p>{t('What kind of draft did you export from Verso?', 'Quel type de brouillon avez-vous exporté depuis Verso ?')}</p>
-          {(['article','book'] as const).map(kind=>(kind==='article'?documents.articles:documents.books)&&
-            <button key={kind} className="sb" onClick={()=>{showImport(false);write({kind})}}>
-              {kind==='article'?<Newspaper size={18}/>:<BookOpen size={18}/>}
-              {kind==='article'?t('Import article','Importer un article'):t('Import book','Importer un livre')}
-            </button>)}
-        </div>
-      </Dialog>}
+      {chooseImport&&writableDocument&&(documents.articles||documents.books)&&
+        <DocumentImport fr={fr} zone={prefs.zone} articles={documents.articles} books={documents.books}
+          initial={category==='book'||!documents.articles?'book':'article'}
+          close={()=>showImport(false)} open={(kind,pack)=>{showImport(false);write({kind,pack})}}/>}
       {writing&&writingAllowed&&<Board fr={fr} workspace={team} zone={prefs.zone} kind={writing.kind}
-        onMotion={onMotion} initial={{row:writing.row}} close={()=>write(undefined)}/>}
+        onMotion={onMotion} initial={{row:writing.row,pack:writing.pack}} close={()=>write(undefined)}/>}
       {modal&&targetProject&&!confirm&&<RecentActions key={targetProject.id} item={targetProject} workspace={workspace} save={flush} renamed={renamed}
         starred={stars.includes(target)} bookmark={bookmark} notify={notify} show={(id,kind)=>{
           if(kind && id.startsWith('document:'))write({kind,row:id.slice('document:'.length)})

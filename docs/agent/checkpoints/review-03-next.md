@@ -180,7 +180,20 @@ and phone, including pending posts, stale confirmation, storage failure
 and restore. Timestamps reflect moves to Trash. Older undated records
 remain undated. Retention is manual, with explicit permanent deletion.
 
-Continue 03.17 document import and remaining library views.
+## Import Word and text into editable drafts · 03.17
+
+Compared the light and dark dialogs. Document-import exercised DOCX to
+article and book with heading edits and a read-back of persisted text styles,
+links, lists, tables and local photos. A separate python-docx fixture passed.
+The mobile check covers a 201-block text file, changing targets and cancelling.
+Existing .verso imports remain accessible. Project-library, article-flow,
+articles, writing-flow and article-bilingual passed. The latter succeeded
+alone after a concurrent browser crash. TypeScript passed. Focused builds
+reused the unchanged dictionary output to limit peak build memory.
+This is a content conversion. Complex layouts, unsupported objects and
+non-body matter may be omitted. Conversion is local and preview precedes save.
+
+Continue 03.15 starter search, 09.26 asset sources and Home across devices.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -249,8 +262,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   103 verified, 39 implemented/partial, 10 existing needing checks, 76 blocked
-   or unverified. All 125 nonverified rows still need work. Audit prior evidence
+   104 verified, 39 implemented/partial, 10 existing needing checks, 75 blocked
+   or unverified. All 124 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

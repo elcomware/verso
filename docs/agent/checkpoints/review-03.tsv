@@ -57,7 +57,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.14	projectResults	verified	workspace	project-library	tests/project-library/projectResults-{theme}.png
 03.15	projectStarters	implemented	workspace	starter-shelf	tests/starter-shelf/projectStarters-{theme}.png; Installed, built-in and personal sections; unify filters and verify intake
 03.16	projectNoResults	verified	workspace	project-library	tests/project-library/projectNoResults-{theme}.png
-03.17	docimport	blocked	workspace	-	real transition and both themes not yet verified
+03.17	docimport	verified	workspace	document-import	tests/document-import/docimport-{theme}.png
 03.18	folderrename	verified	workspace	project-library	tests/project-library/folderrename-{theme}.png
 03.19	folderdrop	verified	workspace	project-library	tests/project-library/folderdrop-{theme}.png
 03.20	duplicatecopy	verified	workspace	device-history	tests/device-history/duplicatecopy-{theme}.png

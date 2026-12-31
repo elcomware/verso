@@ -40,6 +40,11 @@ if [[ -n "$excluded_tags" ]]; then
 fi
 mkdir -p bin
 if [[ "$target" == linux ]]; then
+  case "${VERSO_LINUX_GTK:-4}" in
+    4) ;;
+    3) release_tag+=",gtk3" ;;
+    *) echo "VERSO_LINUX_GTK must be 3 or 4" >&2; exit 2 ;;
+  esac
   CGO_ENABLED=0 go build -buildvcs=false -tags "production,purego$release_tag" -trimpath -ldflags="$link_flags" -o bin/verso .
   exit 0
 fi

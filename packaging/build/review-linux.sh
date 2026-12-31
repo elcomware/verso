@@ -7,6 +7,12 @@ profile=${1:-issue13}
 case "$profile" in issue13|ui03|ui03-editor) ;; *) exit 2;; esac
 commit=$(git rev-parse HEAD)
 id=${commit:0:12}
+# Keep compatibility builds, test profiles and launchers separate.
+if [[ "${VERSO_LINUX_GTK:-4}" == 3 ]]; then
+  [[ "$profile" == ui03-editor ]] || { echo "Use ui03-editor for GTK 3" >&2; exit 2; }
+  id="$id-gtk3"
+  profile="$profile-gtk3"
+fi
 mkdir -p bin .local
 stage=$(mktemp -d "$root/.local/review-build-XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT

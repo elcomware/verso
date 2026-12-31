@@ -25,12 +25,12 @@ export function useSection(title:string) {
   return {fr,locked,query,visible:!changed&&matches,expand:!!query,count:keys.length,restore:()=>restore?.(resetKeys),jump}
 }
 
-export function InspectorTools({layer,fr,phoneText=false,reset,jump,heading,group,actions,colours,children}:{
-  phoneText?:boolean; jump?:PropertyJump; heading:ReactNode; group:ReactNode; actions:ReactNode; colours:ReactNode
+export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,jump,heading,group,actions,colours,children}:{
+  phoneText?:boolean; posterText?:boolean; jump?:PropertyJump; heading:ReactNode; group:ReactNode; actions:ReactNode; colours:ReactNode
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
   const video = usePolicy().enabled('video')
-  const initialTab:Tab=phoneText?'Type':layer.visual||layer.kind==='text'||layer.kind==='element'?'Content':layer.kind==='image'?'Photo':'Layout'
+  const initialTab:Tab=phoneText||posterText?'Type':layer.visual||layer.kind==='text'||layer.kind==='element'?'Content':layer.kind==='image'?'Photo':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
   const [searching,setSearching]=useState(false)
@@ -44,7 +44,8 @@ export function InspectorTools({layer,fr,phoneText=false,reset,jump,heading,grou
   const [changed,only]=useState(false)
   const initial=useRef(layer).current
   const mobileTabs:Partial<Record<Tab,string>>={Type:'Style',Layout:fr?'Espacement':'Spacing',Appearance:fr?'Effets':'Effects'}
-  const label=(t:Tab)=>(phoneText&&mobileTabs[t])||(fr?tabs[t]:t)
+  const posterTabs:Partial<Record<Tab,string>>={Layout:fr?'Disposition':'Arrange',Appearance:fr?'Effets':'Effects'}
+  const label=(t:Tab)=>(phoneText&&mobileTabs[t])||(posterText&&posterTabs[t])||(fr?tabs[t]:t)
   const order:Tab[]=phoneText?['Type','Layout','Appearance','Content','Motion']:Object.keys(tabs) as Tab[]
   const choices=order.filter(t=>(t!=='Motion'||video)&&(t!=='Type'||layer.kind==='text')&&(t!=='Photo'||layer.kind==='image'))
   const jumpTo=jump?.layer===layer.id?jump:undefined
@@ -127,6 +128,11 @@ export function InspectorTools({layer,fr,phoneText=false,reset,jump,heading,grou
     </div>
     <div className="ss-inspector-body" role="region" key={changed?'changes':query?'search':tab}
       aria-label={changed?changedLabel:query?search:label(tab)}>{!changed&&children}
+      {!changed&&!query&&video&&tab==='Appearance'&&<button type="button" className="vf-adjust"
+        data-access="motion.enabled" onClick={()=>{
+          choose('Motion')
+          focusSection({layer:layer.id,tab:'Motion',section:'Animation'})
+        }}>{fr?'Animation du calque':'Layer animation'}</button>}
       {query.trim()&&<small className="ss-no-settings" role="status">{fr?'Aucun réglage trouvé.':'No setting matches.'}
         <button type="button" onClick={clear}>{fr?'Effacer la recherche':'Clear search'}</button></small>}
     </div>

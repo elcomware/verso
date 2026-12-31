@@ -27,7 +27,7 @@ export function useCanvasTouch(stage:RefObject<HTMLDivElement|null>,options:Opti
     const consume=(e:PointerEvent)=>{e.stopPropagation();e.preventDefault()}
     const start=(e:PointerEvent)=>{
       const target=e.target as HTMLElement
-      if(e.pointerType!=='touch'||(!touches.size&&target.closest('button,input,textarea,[contenteditable],[data-grip]')))return
+      if(target.closest('[data-sampling]')||e.pointerType!=='touch'||(!touches.size&&target.closest('button,input,textarea,[contenteditable],[data-grip]')))return
       consume(e)
       el.setPointerCapture(e.pointerId)
       touches.set(e.pointerId,coords(e))

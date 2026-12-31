@@ -818,6 +818,7 @@ export function Inspector({
     a={a} hide={hide} jump={jump?.layer===a.activeFolder?jump:undefined} />
   if (!it) return <PageInspector x={x} pg={pg} change={change} hide={hide}
     Section={Section} view={view} safe={a.guides} toggleSafe={a.toggleGuides}/>
+  const posterText=!phone&&x.p.contentType==='poster'&&it.l.kind==='text'
   const l = it.l,
     Icon = layerIcons[l.kind]
   const t=(en:string,fr:string)=>a.fr?fr:en
@@ -840,7 +841,7 @@ export function Inspector({
   const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
   return (
     <div className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
-      <InspectorTools phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
+      <InspectorTools posterText={posterText} phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
           <Icon/>
@@ -856,7 +857,7 @@ export function Inspector({
             <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>}
         </>}
         colours={<SelectionColours a={a}/>}>
-        <Section title="Content" initiallyOpen={!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
+        <Section title="Content" initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
           {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch}/>}
@@ -881,7 +882,7 @@ export function Inspector({
         </Section>
         {l.kind==='element'&&<ElementBrowser a={a}/>}
         {l.kind === 'text' && <>
-          <Section title="Typography" initiallyOpen={phone} caption={t('Typography','Typographie')}>
+          <Section title="Typography" initiallyOpen={phone||posterText} caption={t('Typography','Typographie')}>
             <div className="pe-row">
               <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
               {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
@@ -1036,7 +1037,7 @@ export function Inspector({
         {canFinish(l)&&!l.outlineOnly&&<Section title="Finish" caption={t('Gradient & texture','Dégradé et motif')}>
           <FinishControls {...shapeProps}/>
         </Section>}
-        <Section title="Shadow" initiallyOpen={phone} caption={t('Shadow','Ombre')}>
+        <Section title="Shadow" initiallyOpen={phone||posterText} caption={t('Shadow','Ombre')}>
           <ShadowFields a={a}/>
         </Section>
         <Section title="Visibility" caption={t('Blending & visibility','Fusion et visibilité')}>
@@ -1657,7 +1658,14 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             {phone?<button type="button" className="canvas-add" onClick={()=>show(addLayer)}><Plus/>{t('Add','Ajouter')}</button>:
               docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
-          <div className="pe-stage" data-viewport-touch={touch||undefined} ref={stage}>
+          <div className="pe-stage" data-viewport-touch={touch||undefined} ref={stage}
+            onPointerDown={e=>{
+              if(e.button!==0||drawing||a.editing||a.cropping||e.pointerType==='touch')return
+              if(e.target===e.currentTarget||(e.target as Element).classList.contains('layer-surface')){
+                a.reset()
+                if(!docked)setInspect(true)
+              }
+            }}>
             <div className="pe-board" style={{ width, height: width / ratio }}
               onDragOver={e=>{if(pendingDrop.current){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
               onDrop={e=>{

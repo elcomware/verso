@@ -67,16 +67,16 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.24	quicknew	verified	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png
 04.01	create	verified	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png
 04.02	starterpreview	verified	canvas	starter-shelf	tests/starter-shelf/starterpreview-{theme}.png
-04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
+04.03	editor	verified	canvas	canvas-type	tests/canvas-type/editor-{theme}.png
 04.04	image	verified	canvas	canvas-review	tests/canvas-review/image-{theme}.png
 04.05	export	verified	canvas	poster-output	tests/poster-output/export-{theme}.png
 04.06	blank	verified	canvas	blank-design	tests/blank-design/blank-{theme}.png
 04.07	canvas	verified	canvas	canvas-review	tests/canvas-review/canvas-{theme}.png
 04.08	arrange	blocked	canvas	-	real transition and both themes not yet verified
-04.09	effects	blocked	canvas	-	real transition and both themes not yet verified
-04.10	animtext	blocked	canvas	-	real transition and both themes not yet verified
-04.11	typeface	blocked	canvas	-	real transition and both themes not yet verified
-04.12	colour	blocked	canvas	-	real transition and both themes not yet verified
+04.09	effects	verified	canvas	canvas-type	tests/canvas-type/effects-{theme}.png
+04.10	animtext	verified	canvas	canvas-type	tests/canvas-type/animtext-{theme}.png
+04.11	typeface	verified	canvas	canvas-type	tests/canvas-type/typeface-{theme}.png
+04.12	colour	verified	canvas	canvas-type	tests/canvas-type/colour-{theme}.png
 04.13	cropping	verified	canvas	canvas-review	tests/canvas-review/cropping-{theme}.png
 04.14	elements	verified	canvas	canvas-review	tests/canvas-review/elements-{theme}.png
 04.15	edmedia	verified	canvas	canvas-sources	tests/canvas-sources/edmedia-{theme}.png

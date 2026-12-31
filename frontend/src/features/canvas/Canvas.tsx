@@ -260,7 +260,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     if (layers) change({ layers })
     return !!layers
   }
-  function changePaint(target:Swatch, hex?:string, step?:symbol) {
+  function changePaint(target:Swatch, hex?:string, step?:symbol, opacity?:number) {
     if (!item || !l || l.locked) return
     if (group) {
       if (!hex || group.locked) return
@@ -269,21 +269,22 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       return
     }
     if (target.targets.length!==1 || target.targets[0].id!==l.id) return
+    const alpha=opacity===undefined?{}:{opacity}
     const {field,pigment}=target.targets[0]
     if(field==='elementPalette'){
       if(pigment&&pigments[l.elementId!]?.includes(pigment))
-        change(update(p,l,{elementPalette:recolour(l.elementPalette,pigment,hex)}),true,step)
+        change(update(p,l,{...alpha,elementPalette:recolour(l.elementPalette,pigment,hex)}),true,step)
       return
     }
     if (field==='ink' && l.kind==='text' && hex) {
       const next = mark(l,lang,item.raw.length,words?from:0,words?to:0,{ink:hex})
       if ((next.runs?.[lang]?.length??0)>256)
         return notify(fr?'Limite de mise en forme atteinte.':'This text has reached its formatting limit.')
-      change(update(p,l,next),true,editing?session:step)
+      change(update(p,l,{...next,...alpha}),true,editing?session:step)
       return
     }
     const patch=field==='ink' && hex ? fillPaint(item,hex) : {[field]:hex}
-    change(update(p,l,patch),true,editing?session:step)
+    change(update(p,l,{...patch,...alpha}),true,editing?session:step)
   }
   function patch(value: Partial<Layer>, record = true) {
     if (!l || !item) return

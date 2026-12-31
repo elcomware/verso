@@ -660,3 +660,7 @@ Verified both themes with the editable Coastal Forms starter on desktop and a 39
 ## Workspace members and invitations · 09.03–04 and 09.15
 
 Compared both themes and verified a disposable directory and two isolated installations. Covered role restrictions, invalid and pending invitations, cancellation, permission changes, stable IDs, unique workspace names and save failure isolation. No messages were sent to external recipients. Type, build, organisations and local-spaces checks passed.
+
+## Text tools and colour sampling · 04.03 and 04.09–12
+
+Compared Coastal Forms in both themes. Verified editable text and undo, filters and font library, shadow settings, on-canvas colour sampling with preview and cancel, single-step colour commit and undo, entrance timing, easing, exit and animated pixels at 30 fps. The font library and animation player retain detailed dialogs. Type, build, canvas-type and fonts checks passed.

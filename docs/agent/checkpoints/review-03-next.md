@@ -299,7 +299,11 @@ Verified both themes with the editable Coastal Forms starter on desktop and a 39
 
 Compared both themes and verified a disposable directory and two isolated installations. Covered role restrictions, invalid and pending invitations, cancellation, permission changes, stable IDs, unique workspace names and save failure isolation. No messages were sent to external recipients. Type, build, organisations and local-spaces checks passed.
 
-Continue canvas preview and copies, account controls and remaining ledger entries.
+## Text tools and colour sampling · 04.03 and 04.09–12
+
+Compared Coastal Forms in both themes. Verified editable text and undo, filters and font library, shadow settings, on-canvas colour sampling with preview and cancel, single-step colour commit and undo, entrance timing, easing, exit and animated pixels at 30 fps. The font library and animation player retain detailed dialogs. Type, build, canvas-type and fonts checks passed.
+
+Continue remaining editor interactions, recovery and settings states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -368,8 +372,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   202 verified, 6 implemented/partial, 1 existing needing checks, 19 blocked
-   or unverified. All 26 nonverified rows still need work. Audit prior evidence
+   207 verified, 6 implemented/partial, 0 existing needing checks, 15 blocked
+   or unverified. All 21 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

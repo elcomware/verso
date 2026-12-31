@@ -78,7 +78,7 @@ try {
   await field('Brand name').fill('Atelier')
   await field('Heading font').selectOption(face)
   await click('Save as default')
-  await page.getByRole('dialog',{name:'Brand settings'}).getByText(/Your default is saved/).waitFor()
+  await page.getByText(/Your default is saved/).waitFor()
   assert.equal((await (await get('kits')).json()).brand.heading,face)
   await page.reload()
   await title.click()

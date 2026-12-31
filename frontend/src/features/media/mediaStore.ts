@@ -37,6 +37,11 @@ export type Asset = {
 }
 // Keep the source permission when a built-in item is surfaced by another
 // collection, the creative library or the offline search suggestions.
+export function mediaRule(a: Pick<Asset, 'source' | 'kind' | 'id'>) {
+  if (a.source !== 'Included on device') return undefined
+  return a.kind === 'Photo' ? 'photo.studio-' + a.id : 'photo.backdrop-' + a.id.slice(3)
+}
+
 export function photoAccess(key:string) {
   return key.startsWith('photo.studio-') || key.startsWith('photo.backdrop-')
     ? [key,'action.media.on_device'] : [key]
@@ -133,16 +138,18 @@ function gradient(index: number) {
 }
 let backgrounds: Asset[] | undefined
 export function offlineBackgrounds(): Asset[] {
-  return (backgrounds ??= paper.map(([name, , , , tags], i) => ({
+  return (backgrounds ??= backgroundIndex().map((a,i) => ({ ...a, src: gradient(i) })))
+}
+export function backgroundIndex(): Omit<Asset, "src">[] {
+  return paper.map(([name, , , , tags], i) => ({
     name,
     id: 'bg-' + i,
     source: 'Included on device',
     category: 'Abstract',
     collection: 'Verso backdrops',
     tags,
-    src: gradient(i),
     kind: 'Background',
-  })))
+  }))
 }
 export function installed(packs: Pack[]): Asset[] {
   return packs.flatMap((pack) =>

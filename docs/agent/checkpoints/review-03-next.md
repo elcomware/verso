@@ -76,7 +76,16 @@ test used disposable account and installation fixtures with loopback sign-in.
 Local-spaces, organisations, trash, vocabulary, TypeScript and builds passed.
 The broader accounts suite has updated button locators and has not run in this batch.
 
-Continue 02.07 Home search, then account and plan details.
+## Home search · 02.07
+
+Compared both themes with the search references using one real favourite.
+Checked keyboard selection, Escape focus return, settings, project navigation
+at 320px, included media and an accented upload searched without accents.
+A simulated restricted role had no Planner, library or image results and could
+recover from empty results with the keyboard. Local searches use background
+metadata. The included provider shortcuts were tested with fixtures.
+
+Continue 02.08–10 account, guest menu and plan details.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -145,8 +154,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   76 verified, 59 implemented/partial, 10 existing needing checks, 83 blocked
-   or unverified. All 152 nonverified rows still need work. Audit prior evidence
+   77 verified, 59 implemented/partial, 10 existing needing checks, 82 blocked
+   or unverified. All 151 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

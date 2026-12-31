@@ -210,6 +210,7 @@ export function Workspace(x: WorkProps) {
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
   const manage = () => { D(false); choose('list') }
+  const [assetTarget, revealAsset] = useState<{workspace: string; id: string}>()
   const [wizard, showWizard]=useState<boolean|'guided'>(false)
   const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
@@ -824,7 +825,7 @@ export function Workspace(x: WorkProps) {
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} rows={rights.can('projects.read')?projects:[]} teamName={teamName} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
-          {view === 'media' && <Media {...x} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
+          {view === 'media' && <Media {...x} reveal={assetTarget} revealed={() => revealAsset(undefined)} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
             tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}
             useStarter={(f,restricted)=>receive(f,'starter',restricted)}>{guided}</PackHub>:guided}
@@ -903,6 +904,10 @@ export function Workspace(x: WorkProps) {
       {canPlan && dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
       {dialog && dialog !== 'connections' && (
         <FindTool
+          previewOf={x.previewOf}
+          packs={kits.data.packs}
+          workspace={workspace}
+          asset={id => {revealAsset({workspace, id}); visit('media')}}
           close={() => S('')}
           go={visit}
           wizard={() => rights.requireAccess('wizard')&&showWizard(true)}

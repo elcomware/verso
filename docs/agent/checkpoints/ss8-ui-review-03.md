@@ -437,3 +437,12 @@ the edit was saved. The helper now confirms a reviewed upload. The organisations
 test used disposable account and installation fixtures with loopback sign-in.
 Local-spaces, organisations, trash, vocabulary, TypeScript and builds passed.
 The broader accounts suite has updated button locators and has not run in this batch.
+
+## Home search · 02.07
+
+Compared both themes with the search references using one real favourite.
+Checked keyboard selection, Escape focus return, settings, project navigation
+at 320px, included media and an accented upload searched without accents.
+A simulated restricted role had no Planner, library or image results and could
+recover from empty results with the keyboard. Local searches use background
+metadata. The included provider shortcuts were tested with fixtures.

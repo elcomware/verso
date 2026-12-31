@@ -55,6 +55,7 @@ import { photo } from '../rendering/render'
 import {
   recordChoice,
   photoAccess,
+  mediaRule as ruleFor,
   included,
   installed,
   offlineBackgrounds,
@@ -95,7 +96,8 @@ const asAsset = (src: string, name: string, credit?: string): Asset => ({
   credit,
 })
 
-export function Media(x: WorkProps) {
+type MediaProps = WorkProps & { reveal?: {id: string; workspace: string}; revealed?: () => void }
+export function Media(x: MediaProps) {
   return <Browser key={x.workspace} workspace={x.workspace} x={x} />
 }
 export function MediaPicker({ workspace, ...props }: PickerProps) {
@@ -112,7 +114,7 @@ function Browser({
   picker,
 }: {
   workspace: string
-  x?: WorkProps
+  x?: MediaProps
   picker?: Omit<PickerProps, 'workspace'>
 }) {
   const rights=usePolicy()
@@ -120,8 +122,6 @@ function Browser({
   const beginImage=useOperation(workspace,x?.p.id,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences),rights.can('projects.read'),rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
   const currentRights=useRef(rights)
   currentRights.current=rights
-  const ruleFor=(a:Asset)=>a.source!=='Included on device'?undefined:
-    a.kind==='Photo'?'photo.studio-'+a.id:'photo.backdrop-'+a.id.slice(3)
   const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
   const [mode,view]=useState<Mode>()
   const [creativePrompt,seedPrompt]=useState('')
@@ -149,6 +149,7 @@ function Browser({
   }
   const message = (e: unknown) => imageIssue(e, fr)
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
+  const [loaded, markLoaded] = useState(!workspace)
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
   const [pref, update] = useState(() => preferences(workspace))
@@ -200,6 +201,7 @@ function Browser({
         .catch((e) => {
           if (live) report(message(e))
         })
+        .finally(() => { if (live) markLoaded(true) })
     if (rights.enabled('packs') && picker)
       library()
         .then((data) => {
@@ -292,6 +294,24 @@ function Browser({
     report('')
     show(null)
   }
+  useEffect(() => {
+    const target = x?.reveal
+    if (!target || !loaded) return
+    x.revealed?.()
+    if (target.workspace !== workspace || !rights.can('assets.read')) return
+    const asset = all.find(a => a.id === target.id)
+    if (!asset || !localAccess(asset).every(k => rights.enabled(k))) {
+      report(t('This asset is unavailable.', 'Ce média est indisponible.'))
+      return
+    }
+    reset('On device')
+    const title = displayName(asset)
+    const matches = all.filter(a => matchesSearch(a, title) || (fr && matchesSearch({...a, name:displayName(a)}, title)))
+    search(title)
+    change(Math.floor(matches.indexOf(asset) / 12))
+    pick(asset.id)
+    if (!missing(asset)) launch('zoom')
+  }, [x?.reveal, loaded, workspace])
   useEffect(()=>{if(x?.incomingPack)launch('packs')},[x?.incomingPack])
   function launch(p: Panel) {
     report('')

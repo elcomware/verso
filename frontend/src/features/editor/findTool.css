@@ -32,7 +32,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   max-height: min(445px, 52dvh);
-  margin: 12px -4px 0;
+  margin: 12px 0 0;
   padding: 4px;
 }
 .ss .ft-option {
@@ -118,3 +118,97 @@
     max-height: min(430px, 49dvh);
   }
 }
+
+.ss .ft-option {
+  flex-wrap: wrap;
+}
+.ss .ft-heading {
+  width: 100%;
+  padding: 14px 12px 7px;
+  color: var(--f-muted, #52635e);
+  font-size: 11px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.ss .ft-option:has(.ft-heading) {
+  background: transparent;
+}
+.ss .ft-option[data-current='true'] .ft-run,
+.ss .ft-option[data-current='true']:not(:has(.ft-heading)) {
+  background: var(--f-active, #e5f1eb);
+  color: var(--f-green, #105845);
+}
+.ss .ft-option .ft-run > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss .ft-option .ft-run b {
+  flex: 1;
+  font-weight: 550;
+}
+.ss .ft-option .ft-run small {
+  max-width: 42%;
+}
+.ss .ft-hint kbd {
+  background: var(--f-fill, #eef1ef);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font: inherit;
+}
+[data-theme='dark'] .ss .ft :is(.ft-hint,.ft-heading,.ft-run small) {
+  color: #b1c1b9;
+  border-color: #46524d;
+}
+[data-theme='dark'] .ss .ft .ft-search input {
+  color: #e5ede9;
+}
+[data-theme='dark'] .ss .ft :is(.ft-search,.ft-hint kbd) {
+  background: #252d29;
+  border-color: #56655d;
+}
+[data-theme='dark'] .ss .ft .ft-search:focus-within {
+  border-color: #91cbaf;
+}
+[data-theme='dark'] .ss .ft-option[data-current='true'] .ft-run,
+[data-theme='dark'] .ss .ft-option[data-current='true']:not(:has(.ft-heading)) {
+  background: #263f35;
+  color: #ace3c7;
+}
+@media (max-width: 520px) {
+  .ss .ft-option .ft-run > span { display: block }
+  .ss .ft-option .ft-run small { max-width: none }
+}
+
+.ss dialog.verso-dialog:has(.ft) {
+  padding: 0;
+  border-radius: 16px;
+}
+.ss dialog:has(.ft) > .sdhead { display: none }
+.ss .ft .ft-search {
+  height: 66px;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 0 20px;
+  box-shadow: none;
+}
+.ss .ft .ft-close {
+  border: 1px solid #929b9966;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.ss .ft .ft-list {
+  padding: 0 12px 12px;
+  margin: 0;
+  max-height: min(505px, 55dvh);
+}
+.ss .ft .ft-run > .small-cover {
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ss .ft .small-cover canvas { width: 100%; height: 100%; object-fit: cover }
+.ss .ft .ft-hint { padding: 16px 20px }
+.ss .ft .ft-run small:empty { display: none }

@@ -30,10 +30,10 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.08	account	implemented	accounts	account-menu	tests/account-menu/account-{theme}.png; Session list is still a plan summary; dedicated devices view pending
 02.09	guestaccount	implemented	workspace	welcome-states	tests/welcome-states/guestaccount-{theme}.png; Check sign-in and help routes
 02.10	plans	blocked	workspace	-	real transition and both themes not yet verified
-02.11	file	blocked	workspace	-	real transition and both themes not yet verified
-02.12	duplicate	blocked	workspace	-	real transition and both themes not yet verified
-02.13	fileproblem	blocked	workspace	-	real transition and both themes not yet verified
-02.14	pack	blocked	workspace	-	real transition and both themes not yet verified
+02.11	file	implemented	workspace	file-intake	tests/file-intake/file-{theme}.png; Web picker and retry exercised; rerun native picker navigation and external drop
+02.12	duplicate	verified	workspace	file-intake	tests/file-intake/duplicate-{theme}.png
+02.13	fileproblem	verified	workspace	file-intake	tests/file-intake/fileproblem-{theme}.png
+02.14	pack	implemented	workspace	file-intake	tests/file-intake/pack-{theme}.png; Validated and cancelled and installed real pack; route success into installed shelf
 02.15	project	implemented	workspace	home-projects	tests/home-projects/project-{theme}.png; Verify writing-project actions and export; visual menu checked
 02.16	rename	verified	workspace	home-projects	tests/home-projects/rename-{theme}.png
 02.17	starter	verified	workspace	home-projects	tests/home-projects/starter-{theme}.png

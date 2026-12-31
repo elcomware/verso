@@ -1,0 +1,100 @@
+.ss.folio dialog:has(.file-review) {
+  padding: 0;
+  border-radius: 15px;
+  color: var(--f-ink);
+  background: var(--f-paper);
+}
+.ss.folio dialog:has(.file-review)::backdrop {
+  backdrop-filter: blur(4px);
+}
+.ss.folio dialog:has(.file-review) .sdhead {
+  margin: 0;
+  padding: 18px 24px;
+}
+.ss.folio .file-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 22px 24px 0;
+  gap: 17px;
+  font: 450 15px/1.5 var(--f-font);
+  overflow-wrap: anywhere;
+  & .file-target {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    background: var(--f-fill);
+    border: 1px dashed var(--f-border);
+    padding: 24px 14px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  & .file-target svg,
+  & .file-note svg {
+    color: var(--f-green);
+  }
+  & .file-target button svg {
+    color: inherit;
+  }
+  & .file-target .sb {
+    margin-top: 10px;
+  }
+  & .file-recent button,
+  & .file-note,
+  & [role='alert'] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    background: var(--f-fill);
+    border-radius: 9px;
+  }
+  & .file-recent button {
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 6px;
+    background: none;
+    border-bottom: 1px solid var(--f-line);
+    text-align: left;
+  }
+  & .file-recent button:hover {
+    background: var(--f-hover);
+  }
+  & small,
+  & dt {
+    color: var(--f-muted);
+    font-size: 13px;
+  }
+  & p,
+  & dl,
+  & dd {
+    margin: 0;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+  }
+  & dd {
+    text-align: end;
+  }
+  & dd span {
+    display: block;
+  }
+  & svg {
+    flex: none;
+  }
+  & footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    background: var(--f-bg);
+    border-top: 1px solid var(--f-line);
+    margin: 0 -24px;
+    padding: 16px 24px;
+  }
+  & footer .sb:first-child:nth-last-child(2):not(:has(+ .dark)) {
+    margin-right: auto;
+  }
+}

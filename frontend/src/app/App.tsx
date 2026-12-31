@@ -898,9 +898,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
     }
   }
   const beginImport=useOperation(workspace,p.id,route,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
-  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false, parentGuard=()=>{}) => {
+  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false, parentGuard?:()=>void) => {
     const active=beginImport()
-    const guard=()=>{active();parentGuard();if(workspace!==localNamespace())throw Error("Workspace changed")}
+    const guard=()=>{active();parentGuard?.();if(workspace!==localNamespace())throw Error("Workspace changed")}
     try {
       if(result){
         const backup=await (await import('../features/projects/portable')).prepareRestore(result)
@@ -920,6 +920,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file, 'layer'))
     } catch (e) {
+      if(parentGuard)throw e
       notify(errMsg(e))
     }
   }

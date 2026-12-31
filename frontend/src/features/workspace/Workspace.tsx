@@ -1,3 +1,4 @@
+import {FileReview,type FileStep} from './FileReview'
 import {FileLocationHelp} from '../../ui/FileLocationHelp'
 import {useOperation} from '../../ui/useOperation'
 import { ownerScope } from '../../adapters/ownerScope.ts'
@@ -282,12 +283,29 @@ export function Workspace(x: WorkProps) {
   const [panelFile,panel]=useState<{view:'brand'|'media';file:File}>()
   useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
   const privateWorkspace=ownerScope(workspace)
-  const beginFile=useOperation(workspace,x.p.id,view,rights.plan,rights.can('projects.write'),rights.can('assets.read'),rights.enabled('packs'),rights.can('articles.write'),rights.can('jobs.write'),privateWorkspace)
+  const beginFile=useOperation(workspace,x.p.id,view,rights.plan,rights.can('projects.write'),rights.can('assets.read'),rights.can('assets.write'),rights.enabled('packs'),rights.can('articles.write'),rights.can('jobs.write'),privateWorkspace)
   const pickerCheck=useRef<()=>void>(()=>{})
+  const [fileStep,reviewFile]=useState<FileStep>()
+  useEffect(()=>reviewFile(undefined),[workspace,view,rights.plan])
+  function fileProblem(error:unknown){
+    if((error as Error)?.name==='AbortError')return
+    const invalid=rights.fr?'Vérifiez le type et le contenu du fichier.':'Check the file type and contents.'
+    reviewFile({kind:'error',message:error instanceof Error&&error.message?error.message:invalid})
+  }
+  function pickFile(copy:boolean){
+    if(desktop&&!copy)return void incoming(true)
+    pickerCheck.current=beginFile()
+    intent.current=copy?'copy':'open'
+    file.current?.click()
+  }
+  function duplicate(input:File,name:string){
+    reviewFile({kind:'duplicate',name,copy:()=>receive(input,'copy')})
+  }
   async function receive(input:File,action:Intent,privateCopy=false,guard=beginFile()){
 
     try{
       guard()
+      reviewFile(undefined)
       const name=input.name.toLowerCase()
       if(name.endsWith(packExtension)){
         if(!rights.requireAccess('packs'))return
@@ -304,27 +322,50 @@ export function Workspace(x: WorkProps) {
           return
         }
         const {restoreContents}=await import('../media/versopack')
-        const {creativeLibrary}=await import('../../adapters/creativeLibrary')
-        await creativeLibrary(workspace,guard).install(await restoreContents(contents,privateWorkspace))
+        const packs=await restoreContents(contents,privateWorkspace)
         guard()
-        notify(rights.fr?'Pack installé':'Pack installed')
-        go('media')
+        if(!rights.can('assets.write'))throw Error(rights.fr?'Importation non autorisée.':'No permission to install assets.')
+        reviewFile({kind:'pack',name:String(contents.info.name),size:input.size,
+          licenses:[...new Set(packs.map(p=>p.manifest.license))],
+          count:packs.reduce((n,p)=>n+p.assets.length,0),
+          starters:packs.reduce((n,p)=>n+(p.manifest.starters?.length??0),0),
+          install:async()=>{
+            try{
+              guard()
+              const {creativeLibrary}=await import('../../adapters/creativeLibrary')
+              guard()
+              await creativeLibrary(workspace,guard).install(packs)
+              guard()
+              reviewFile(undefined)
+              notify(rights.fr?'Pack installé':'Pack installed')
+              go('media')
+            }catch(e){fileProblem(e)}
+          }})
         return
       }
-      if(!name.endsWith(projectExtension))return x.importFile(input)
+      if(!name.endsWith(projectExtension)){
+        if(!/\.(png|jpe?g|webp)$/i.test(name)&&!input.type.startsWith('image/'))
+          throw Error(rights.fr?'Choisissez un projet .verso, un pack .versopack ou une image.':'Choose a .verso project, .versopack collection or an image.')
+        return await x.importFile(input,undefined,false,guard)
+      }
       const {readProject, privateDesign}=await import('../projects/verso')
       const result=await readProject(input,action)
       guard()
       if(result.kind==='writing'){
         if(!visible(result.article.kind==='book'?'books':'articles')||!rights.can('articles.write')&&!rights.can('jobs.write'))throw Error('Writing unavailable / Écriture indisponible')
+        if(action==='open'&&documents.items.some(v=>v.document?.id===result.article.id))return duplicate(input,result.article.title)
         setDraft(result.article)
       }else{
         privateCopy ||= privateDesign(result.project)
         if(privateCopy && !privateWorkspace) throw Error(rights.fr?'Ouvrez ce projet dans son espace privé.':'Open this project in its private workspace.')
-        if(action==='open'&&list.some(p=>p.id===result.project.id))throw Error(rights.fr?'Projet déjà présent. Importez une copie.':'Project already exists. Import a copy instead.')
+        if(action==='open'){
+          const current=await request<Summary[]>('',{cache:'no-store'})
+          guard()
+          if(current.some(p=>p.id===result.project.id))return duplicate(input,result.project.name)
+        }
         await x.importFile(input,result,privateCopy,guard)
       }
-    }catch(e){notify((e as Error).message)}
+    }catch(e){fileProblem(e)}
   }
   const receiveLatest=useRef(receive)
   receiveLatest.current=receive
@@ -334,7 +375,7 @@ export function Workspace(x: WorkProps) {
       const f=await incomingFile(pick)
       guard()
       if(f)await receiveLatest.current(f,'open',false,guard)
-    }catch(e){notify((e as Error).message)}
+    }catch(e){fileProblem(e)}
   }
   useEffect(()=>{
     if(!native)return
@@ -630,8 +671,8 @@ export function Workspace(x: WorkProps) {
     addWorkspace: canCreate ? () => choose('create') : undefined,
     newBlank,
     username: username.trim(),
-    importFile: () => {pickerCheck.current=beginFile();intent.current='copy';file.current?.click()},
-    openFile:()=>{if(desktop)return void incoming(true);pickerCheck.current=beginFile();intent.current='open';file.current?.click()},
+    importFile: () => pickFile(true),
+    openFile:()=>reviewFile({kind:'picker'}),
   }
   const scheduleView = (home: boolean) => canPlan && (
     <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={false}
@@ -703,6 +744,8 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
+          {fileStep&&<FileReview step={fileStep} fr={rights.fr} workspace={teamName} recent={projects.slice(0,3)}
+            pick={pickFile} show={show} drop={f=>void receive(f,'open')} close={()=>{beginFile();reviewFile(undefined)}}/>}
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}

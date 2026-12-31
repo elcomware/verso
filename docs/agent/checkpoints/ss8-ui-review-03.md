@@ -180,3 +180,12 @@ gallery/collection, filters with cancel/reset, independent editable copy, locked
 preview, compare/return, included starters only. Existing official export,
 format-chooser, plan-dialog and plan-routes passed. No live purchase or publication.
 Next: confirm file intake and verified pack installation before changing storage.
+
+## File intake
+
+Open file offers recent projects, drop, explicit copy and a platform chooser
+with Linux path/hidden-folder hints. Damaged archives support retry, existing
+IDs offer a fresh independent copy. General collections are validated before a
+licence/scope confirmation, not installed on selection. File-intake, home-projects
+and trash passed; tsc and Vite/server passed. Compared pairs for file, duplicate,
+fileproblem and pack. Native chooser and pack-store integration still pending.

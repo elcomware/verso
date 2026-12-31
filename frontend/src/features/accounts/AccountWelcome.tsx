@@ -143,6 +143,17 @@ export function AccountWelcome({
     !switching &&
     (!savedName || offline) &&
     ['login', 'guest', 'web', 'limit', 'failed', 'offline'].includes(view)
+  const guestButton = (
+    <button
+      type="button"
+      className="wel-guest"
+      aria-label={t('guest')}
+      disabled={busy}
+      onClick={guest}
+    >
+      {tr('Continue as guest', 'Continuer en tant qu’invité')} <ArrowRight size={17} />
+    </button>
+  )
   const form = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (busy) return
@@ -310,7 +321,7 @@ export function AccountWelcome({
                     )}
                   </p>
                 )}
-                {view === 'login' && (
+                {(view === 'login' || view === 'failed') && (
                   <p>
                     {google && local
                       ? tr(
@@ -329,6 +340,7 @@ export function AccountWelcome({
                   </p>
                 )}
 
+                {view === 'guest' && guestAllowed && guestButton}
                 {(google || server) && !offline && (
                   <GoogleAccount
                     status={status}
@@ -388,18 +400,10 @@ export function AccountWelcome({
             )}
             {error && <p role="alert">{error}</p>}
           </section>
-          {guestAllowed && (
+          {guestAllowed && view !== 'guest' && (
             <>
               <div className="wel-or">{fr ? 'ou' : 'or'}</div>
-              <button
-                type="button"
-                className="wel-guest"
-                aria-label={t('guest')}
-                disabled={busy}
-                onClick={guest}
-              >
-                {tr('Continue as guest', 'Continuer en tant qu’invité')} <ArrowRight size={17} />
-              </button>
+              {guestButton}
             </>
           )}
         </main>

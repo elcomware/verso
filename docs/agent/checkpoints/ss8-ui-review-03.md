@@ -394,3 +394,21 @@ formatted paste, oversized paste rejection, keyboard order, loading and a failed
 bootstrap followed by successful retry. Controlled account replies only. No live
 Google session. TypeScript, Vite, server build and welcome-web passed. Web guest
 entry also passed. Keep 01.13 partial pending editable server coverage.
+
+## Account recovery and guest access · 01.04–10, 01.13, 01.18, 01.20
+
+Reviewed the remaining account screens against both reference themes. The web
+guest route presents Continue first and only offers server settings when the
+host permits it. Device limits come from the service when available. Confirmed
+Back, retry, local and guest fallbacks, simulated native handoff to Home,
+401 cancellation/expiry, refusal, and offline entry. The test host simulates
+provider replies. No real account or external service was used.
+
+A server change now checks the public account status response without credentials
+before replacing the stored origin. Tested invalid URLs, failure, retry, success,
+and preservation of a prior setting. Startup does not require this probe.
+Go accountbridge, TypeScript, Vite, server build, welcome-states and welcome-web
+passed. Run guest-project as well. It uses real loopback project storage across
+both themes, deleting a layer, leaving without naming, returning and saving
+under a local name. The same project reopened with seven then six layers.
+Naming retains the same local storage. Leaving does not erase unnamed work.

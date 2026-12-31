@@ -16,7 +16,8 @@ try {
       serviceWorkers: 'block',
     })
     page.setDefaultTimeout(12000)
-    let enabled = false,
+    let editable = false,
+      enabled = false,
       signed = false,
       starts = 0,
       unavailable = true,
@@ -40,7 +41,7 @@ try {
         route.fulfill({
           status,
           json,
-          headers: { 'X-Studio-Workspace': signed ? 'signed' : 'guest', 'Cache-Control': 'no-store' },
+          headers: { 'X-Studio-Server-Editable': String(editable), ...(enabled ? { 'X-Studio-Workspace': signed ? 'signed' : 'guest' } : {}), 'Cache-Control': 'no-store' },
         })
       if (path === '/api/billing') {
         if (signed) {
@@ -83,7 +84,21 @@ try {
     }
     await page.goto(origin + '/#welcome')
     await page.locator('[data-welcome-state=guest]').waitFor()
+    assert.equal(await btn('Account server').count(), 0)
+    editable = true
+    await page.reload()
+    await btn('Account server').waitFor()
+    await page.locator('.wel-guest').focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await btn('Account server').evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Shift+Tab')
+    await page.locator('.wel-guest').evaluate(el => el.blur())
     await shot('guest')
+    await btn('Account server').click()
+    await page.getByLabel('Server address').waitFor()
+    await btn('Back').click()
+    await page.locator('[data-welcome-state=guest]').waitFor()
+    editable = false
     await btn('Back to website').click()
     await page.locator('.launch-head').waitFor()
     await page.goto(origin + '/?guest#welcome')

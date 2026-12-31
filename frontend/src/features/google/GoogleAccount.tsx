@@ -60,7 +60,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
   const configured=local||!!status.accountEnabled
   const [confirming,ask]=useState(false)
   const [retry,again]=useState(0)
-  const [address,editAddress]=useState('')
+  const [address,editAddress]=useState(status.server ?? '')
   const [setup,editServer]=useState(false)
   const [serverError,invalid]=useState(false)
   const googleOnly = local || status.googleOnly === true
@@ -368,7 +368,24 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
           </button>
         </div>
       ) : null
-  const problem=error&&<p role="alert">{t(error)}</p>
+  function recoveryMessage() {
+    if (!error) return ''
+    if (welcome && flow === 'denied') return tr(
+      'Google did not grant access. Try again or keep working locally.',
+      'Google n’a pas accordé l’accès. Réessayez ou continuez en local.',
+    )
+    if (welcome && flow === 'failed' && error === 'connectionFailed') return tr(
+      'Google sign-in was interrupted. Check your connection, then try again or work locally.',
+      'Connexion Google interrompue. Vérifiez votre connexion, puis réessayez ou travaillez en local.',
+    )
+    const limit = status.deviceLimit
+    if (flow === 'limit' && limit && Number.isSafeInteger(limit) && limit > 0) return tr(
+      `Your plan’s device limit (${limit}) has been reached. Sign out on another device and try again.`,
+      `Limite d’appareils de votre forfait atteinte (${limit}). Déconnectez un autre appareil et réessayez.`,
+    )
+    return t(error)
+  }
+  const problem=error&&<p role="alert">{recoveryMessage()}</p>
   const login=<button type="button" aria-label={welcome?t('signInGoogle'):undefined} className={action==='login'?'sb google-sign-in':'sb'}
     disabled={busy} onClick={()=>void call('start',action)}>
     <img src={google} width={20} height={20} alt="" />{welcome?tr('Continue with Google','Continuer avec Google'):action==='login'?t('signInGoogle'):t('linkGoogle')}

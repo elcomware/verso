@@ -295,6 +295,17 @@
   border-radius: 8px;
   font-size: 14px;
 }
+.ss.folio .wel-card[data-welcome-state='failed'] .google-welcome [role='alert'],
+.ss.folio .wel-card[data-welcome-state='servererror'] .wel-local [role='alert'] {
+  display: flex;
+  gap: 10px;
+  line-height: 1.45;
+  margin: 0 0 12px;
+}
+[data-theme='dark'] .ss.folio .wel-card [role='alert'] {
+  background: #402b29;
+  color: #ffc3b3;
+}
 .ss.folio .wel-card #local-name-error {
   background: none;
   padding: 8px 0 0;
@@ -501,9 +512,6 @@
   color: var(--f-muted);
   margin-top: 4px;
 }
-.ss.folio .wel-card[data-welcome-state='guest'] .wel-or {
-  display: none;
-}
 .ss.folio .wel-card[data-welcome-state='guest'] .wel-guest {
   width: 100%;
   justify-content: center;
@@ -511,7 +519,7 @@
   background: var(--f-primary);
   color: var(--f-on);
   border-radius: 8px;
-  margin-top: 12px;
+  margin: 12px 0;
 }
 /* Keep a single accessible OTP input so paste, selection and autofill work
    normally. The visible cells track the actual width, including on phones. */

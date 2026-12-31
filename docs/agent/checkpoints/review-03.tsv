@@ -2,23 +2,23 @@ ref	state	status	feature	scenario	evidence or remaining checks
 01.01	login	verified	accounts	welcome-states	tests/welcome-states/login-{theme}.png
 01.02	profile	verified	accounts	welcome-states	tests/welcome-states/profile-{theme}.png
 01.03	return	verified	accounts	welcome-states	tests/welcome-states/return-{theme}.png
-01.04	waiting	implemented	accounts	welcome-states	tests/welcome-states/waiting-{theme}.png; Check successful native handoff to loader
-01.05	expired	implemented	accounts	welcome-states	tests/welcome-states/expired-{theme}.png; Back without retry and host timeout mapping
-01.06	failed	implemented	accounts	welcome-states	tests/welcome-states/failed-{theme}.png; Alert and secondary actions need closer visual alignment; verify local and guest fallback
-01.07	offline	implemented	accounts	welcome-states	tests/welcome-states/offline-{theme}.png; Verify actual local resume and offline guest entry
-01.08	limit	implemented	accounts	welcome-states	tests/welcome-states/limit-{theme}.png; Show service-supplied quota when available; verify guest and Back
-01.09	server	implemented	accounts	welcome-states	tests/welcome-states/server-{theme}.png; Positive save and recovery with authorized editable server
-01.10	servererror	implemented	accounts	welcome-states	tests/welcome-states/servererror-{theme}.png; Check failed save leaves prior address intact
+01.04	waiting	verified	accounts	welcome-states	tests/welcome-states/waiting-{theme}.png
+01.05	expired	verified	accounts	welcome-states	tests/welcome-states/expired-{theme}.png
+01.06	failed	verified	accounts	welcome-states	tests/welcome-states/failed-{theme}.png
+01.07	offline	verified	accounts	welcome-states	tests/welcome-states/offline-{theme}.png
+01.08	limit	verified	accounts	welcome-states	tests/welcome-states/limit-{theme}.png
+01.09	server	verified	accounts	welcome-states	tests/welcome-states/server-{theme}.png
+01.10	servererror	verified	accounts	welcome-states	tests/welcome-states/servererror-{theme}.png
 01.11	web	verified	accounts	welcome-web	tests/welcome-web/web-{theme}.png
 01.12	code	verified	accounts	welcome-web	tests/welcome-web/code-{theme}.png
-01.13	guest	implemented	accounts	welcome-web	tests/welcome-web/guest-{theme}.png; Check editable-server host and guest entry
+01.13	guest	verified	accounts	welcome-web	tests/welcome-web/guest-{theme}.png
 01.14	language	verified	accounts	welcome-states	tests/welcome-states/language-{theme}.png
 01.15	theme	verified	accounts	welcome-states	tests/welcome-states/theme-{theme}.png
 01.16	helpin	verified	accounts	welcome-states	tests/welcome-states/helpin-{theme}.png
 01.17	switchuser	verified	accounts	welcome-states	tests/welcome-states/switchuser-{theme}.png
-01.18	guestto	implemented	accounts	welcome-states	tests/welcome-states/guestto-{theme}.png; Verify full project round trip after naming or leaving
+01.18	guestto	verified	accounts	welcome-states	tests/welcome-states/guestto-{theme}.png
 01.19	signinbusy	verified	accounts	welcome-web	tests/welcome-web/signinbusy-{theme}.png
-01.20	denied	implemented	accounts	welcome-states	tests/welcome-states/denied-{theme}.png; Check Back and local path; refusal copy
+01.20	denied	verified	accounts	welcome-states	tests/welcome-states/denied-{theme}.png
 01.21	localname	verified	accounts	welcome-states	tests/welcome-states/localname-{theme}.png
 02.01	home	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
 02.02	empty	implemented	workspace	folio	tests/folio/empty-{theme}.png; Check browse, chooser and schedule launch from an empty store

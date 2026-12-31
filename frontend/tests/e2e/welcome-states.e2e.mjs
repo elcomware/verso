@@ -16,13 +16,28 @@ export const Call={ByName:async(name,method,path,body)=>{
  window.requests.push([method,path])
  const spaces=JSON.parse(sessionStorage.getItem('fixture-spaces')||'[]')
  const active=spaces.find(o=>o.id===sessionStorage.getItem('fixture-active'))
- const reply=(json,status=200)=>({status,headers:{'X-Studio-Workspace':'standalone','X-Studio-Local':active?encodeURIComponent(JSON.stringify(active)):'personal','X-Studio-Server-Editable':String(window.server)},body:JSON.stringify(json)})
- if(path==='/api/billing')return reply({tier:'free',configured:false,preview:false,accountEnabled:false,signedIn:false,localGoogle:!window.server})
+ const reply=(json,status=200)=>({status,headers:{'X-Studio-Workspace':'standalone','X-Studio-Local':active?encodeURIComponent(JSON.stringify(active)):'personal','X-Studio-Server-Editable':String(window.server),'X-Studio-Server':sessionStorage.getItem('fixture-origin')||''},body:JSON.stringify(json)})
+ const profile={id:'a'.repeat(32),email:'preview@example.org'}
+ if(path==='/api/billing' && sessionStorage.getItem('fixture-linked')){
+  await new Promise(resolve=>setTimeout(resolve,800))
+  return reply({tier:'free',configured:false,accountEnabled:false,signedIn:false,localGoogle:true,localProfile:profile})
+ }
+ if(path==='/api/billing')return reply({deviceLimit:3,tier:'free',configured:false,preview:false,accountEnabled:false,signedIn:false,localGoogle:!window.server})
  if(path==='/api/account/google/status')return reply({enabled:true,local:true,linked:false,drive:false})
  if(path==='/api/account/google/start')return reply({url:'https://accounts.google.com/o/oauth2/v2/auth?state=fixture-'+window.requests.length})
+ if(path==='/api/account/google/finish' && window.result===200){
+   sessionStorage.setItem('fixture-linked','1')
+   return reply({localGoogle:true,localProfile:profile,signedIn:false,accountEnabled:false})
+ }
  if(path==='/api/account/google/finish')return reply({},window.result||202)
  if(path==='/api/account/google/cancel')return reply({})
- if(path==='/api/account/server')return reply({saved:false},503)
+ if(path==='/api/account/server'){
+   const {origin}=JSON.parse(body)
+   window.attempts.push(origin)
+   if(origin!=='https://ready.example.org')return reply({saved:false},503)
+   sessionStorage.setItem('fixture-origin',origin)
+   return reply({saved:true})
+ }
  if(path==='/api/account/local-spaces')return reply({organisations:spaces})
  if(path==='/api/account/local-spaces/create'){
    const created='e'.repeat(32)
@@ -68,6 +83,7 @@ try {
           localStorage.setItem('social-studio.display-mode', theme)
           window.server = location.search.includes('server')
           window.requests = []
+          window.attempts = []
           window.opened = 0
         },
         { theme, variant },
@@ -180,7 +196,7 @@ try {
       await click('Cancel')
       await google.waitFor()
       for (const [status, id] of [
-        [410, 'expired'],
+        [401, 'expired'],
         [403, 'denied'],
         [423, 'limit'],
         [500, 'failed'],
@@ -188,7 +204,28 @@ try {
         await page.evaluate((n) => (window.result = n), status)
         await google.click()
         await page.locator('[data-welcome-state=' + id + ']').waitFor()
+        if (id === 'limit') await page.getByRole('alert').filter({hasText:'(3)'}).waitFor()
+        if (id === 'denied') await page.getByText(/did not grant access/).waitFor()
         await shot(id)
+        await click('Back')
+        await google.waitFor()
+        await google.click()
+        await page.locator('[data-welcome-state=' + id + ']').waitFor()
+        if (id === 'denied' || id === 'failed') {
+          await click('Create a local profile')
+          await name.waitFor()
+          await click('Back')
+          await google.click()
+          await page.locator('[data-welcome-state=' + id + ']').waitFor()
+        }
+        if (id === 'limit' || id === 'failed') {
+          await page.locator('.wel-guest').click()
+          await page.locator('.sh-home').waitFor()
+          await page.goto(host + '#welcome')
+          await page.evaluate((n) => (window.result = n), status)
+          await google.click()
+          await page.locator('[data-welcome-state=' + id + ']').waitFor()
+        }
         await page.evaluate(() => (window.result = 202))
         await click('Try again')
         await btn('Cancel').waitFor()
@@ -197,13 +234,34 @@ try {
       }
       await page.context().setOffline(true)
       await btn('Check connection').waitFor()
+      await click('Check connection')
+      await page.getByText('Still offline.', {exact:false}).waitFor()
+      await page.locator('.wel-guest').click()
+      await page.locator('.sh-home').waitFor()
+      await page.evaluate(() => localStorage.setItem('social-studio.device.profile', '"Amara"'))
+      await page.goto(host + '#welcome')
+      await btn('Continue with local profile · Amara').waitFor()
       await shot('offline')
+      await click('Continue with local profile · Amara')
+      await page.locator('.sh-home').waitFor()
+      await page.evaluate(() => localStorage.removeItem('social-studio.device.profile'))
+      await page.goto(host + '#welcome')
+      await btn('Check connection').waitFor()
       await page.context().setOffline(false)
       await click('Check connection')
       await google.waitFor()
+      await page.evaluate(() => (window.result = 200))
+      await google.click()
+      await page.locator('[data-welcome-state=signinbusy]').waitFor()
+      await page.locator('.sh-home').waitFor()
+      await page.evaluate(() => sessionStorage.removeItem('fixture-linked'))
       await page.goto(host + '&server')
       await click('Account server')
       const address = page.getByLabel('Server address')
+      await address.fill('http://invalid.example.org')
+      await click('Use this server')
+      await btn('Try again').waitFor()
+      assert.deepEqual(await page.evaluate(() => window.attempts), [])
       await address.fill('https://studio.example.org')
       await shot('server')
       await click('Use this server')
@@ -213,7 +271,19 @@ try {
       await btn('Try again').waitFor()
       await click('Back')
       assert.equal(await address.inputValue(), 'https://studio.example.org')
+      assert.deepEqual(await page.evaluate(() => window.attempts), Array(2).fill('https://studio.example.org'))
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('fixture-origin')), null)
+      await address.fill('https://ready.example.org')
+      await Promise.all([page.waitForEvent('load'), click('Use this server')])
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('fixture-origin')), 'https://ready.example.org')
+      await click('Account server')
+      assert.equal(await address.inputValue(), 'https://ready.example.org')
+      await address.fill('https://studio.example.org')
+      await click('Use this server')
+      await btn('Try again').waitFor()
       await click('Back')
+      await click('Back')
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('fixture-origin')), 'https://ready.example.org')
       await page.locator('.wel-guest').click()
       await page.locator('.sh-home').waitFor()
       await click('Account menu')

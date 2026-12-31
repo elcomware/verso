@@ -1,6 +1,7 @@
 package accountbridge
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -11,11 +12,42 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Configurable is only used by unpinned, private alpha builds. Commercial
 // builds and operator-provisioned origins cannot be redirected by the UI.
 func Configurable(c Config) (http.Handler, func(), error) {
+	return configurable(c, &http.Client{
+		Timeout:       8 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	})
+}
+
+// Probe only explicit changes. Startup must still work offline and a new
+// destination must never receive the previous session's credentials.
+func accountServerReady(ctx context.Context, client *http.Client, origin string) bool {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/v1/google/status", nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Cache-Control", "no-store")
+	res, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return false
+	}
+	const maxSize = 4096
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxSize+1))
+	var status struct{ Enabled, Linked, Drive *bool }
+	return err == nil && len(raw) <= maxSize && json.Unmarshal(raw, &status) == nil && status.Enabled != nil && status.Linked != nil && status.Drive != nil
+}
+
+func configurable(c Config, client *http.Client) (http.Handler, func(), error) {
 	if c.Origin != "" || c.Commercial || c.Open == nil || c.Directory == "" {
 		return nil, nil, errors.New("a fixed account server cannot be changed")
 	}
@@ -95,6 +127,10 @@ func Configurable(c Config) (http.Handler, func(), error) {
 		next, err := publicOrigin(*in.Origin)
 		if err != nil {
 			fail(w, 400)
+			return
+		}
+		if next != "" && !accountServerReady(r.Context(), client, next) {
+			fail(w, http.StatusServiceUnavailable)
 			return
 		}
 		if next != origin {

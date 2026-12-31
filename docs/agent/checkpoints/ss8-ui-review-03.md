@@ -304,3 +304,8 @@ preview-only solo. Both themes compared; mixer-review and audio-mix passed
 (reopen, backup and decoded channel levels using test FFmpeg fixture).
 15 focused unit tests, TypeScript, Drive and projectsync passed. Native
 audio-device output and rendering still need owner-platform verification.
+
+06.14 Preview uses the live composition and soundtrack clock, hides guides,
+and restores the editor at the scrubbed frame. Both themes compared.
+subtitle-review passed caption playback, scrub, Back and Escape; video-editor
+passed eight layouts, editing, undo and separate Focus controls.

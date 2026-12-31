@@ -215,7 +215,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   })
   const [playing, play] = useState(false),
     [safe, guide] = useState(true),
-    [full, expand] = useState(false),
+    [full, expand] = useState<boolean | 'preview'>(false),
     [repeat, loop] = useState(false),
     [tab, setTab] = useState<string>(()=>firstTab(mode)),
     [panelOpen, showOptions] = useState(false),
@@ -224,6 +224,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     [dialog, show] = useState(''),
     [zoom, Z] = useState(1),
     [scale, setScale] = useState(1)
+  const cinema = full === 'preview'
+  function exitPlayback() {
+    play(false)
+    expand(false)
+    requestAnimationFrame(() => screen.current?.closest('.pm-root')?.querySelector<HTMLElement>('.pe-preview-play')?.focus())
+  }
   const options = useRef<HTMLDivElement>(null)
   function open(label: string, group?: string) {
     const key=tabAccess(label)
@@ -582,6 +588,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
+      if (cinema && e.key === 'Escape' && !dialog && !x.sheetOpen && !document.querySelector('dialog[open]')) {
+        e.preventDefault()
+        exitPlayback()
+        return
+      }
       if (
         dialog ||
         x.sheetOpen ||
@@ -1304,6 +1315,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   useEffect(()=>{
     function keys(e:KeyboardEvent){
+      if (cinema) return
       const el=e.target
       if(e.defaultPrevented||dialog||x.sheetOpen||deleting||busy||importing||!(el instanceof HTMLElement)||
           el.isContentEditable||el.closest('input,select,textarea,dialog,[role=textbox]')||document.querySelector('dialog[open]'))return
@@ -1369,9 +1381,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   return (
     <div
       data-video-mode={mode}
+      data-playback={cinema || undefined}
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
+      {cinema && <header className="vm-playback-title">
+        <strong>{p.name}</strong>
+        <button className="pe-btn outline" autoFocus onClick={exitPlayback}>
+          <ChevronLeft/>{fr ? 'Retour à l’éditeur' : 'Back to editor'}
+        </button>
+      </header>}
       <EditorHead mediaBusy={busy||importing}
         playhead={time}
         seekNote={seek}
@@ -1402,7 +1421,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             return
           }
           if(!rights.requireAccess('video.focus'))return
-          expand(true)
+          if (device.blocked || clipFailure || anyFailure) return notify(clipFailure || anyFailure || unavailable)
+          expand('preview')
           showOptions(false)
           if (!playing) toggle()
         }}
@@ -1665,7 +1685,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
               <canvas ref={canvas} aria-label="Video preview" />
-              {safe && <div />}
+              {safe && !cinema && <div />}
             </div>
               {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}
               {!device.blocked && useEmptyScene && !playing && !full && !panelOpen && !track?.cues.length &&
@@ -2296,6 +2316,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           )}
         </div>
       </div>
+      {cinema && <div className="vm-playback">
+        <Tool title={playing ? 'Pause' : fr ? 'Lire' : 'Play'} icon={playing ? Pause : Play} run={() => toggle()} />
+        <time>{timer(time)}</time>
+        <input type="range" aria-label={fr ? 'Position de lecture' : 'Playback position'}
+          min={0} max={duration} step="any" value={time} onChange={e => seek(e.target.valueAsNumber)} />
+        <time>{timer(duration)}</time>
+      </div>}
       <div className="pm-timeline">
         {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>

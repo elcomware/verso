@@ -54,6 +54,9 @@ func ResourceAction(method, target string) string {
 	post := method == "POST"
 	switch p[0] {
 	case "projects":
+		if get && len(p) >= 3 && p[2] == "history" {
+			return "revisions.read"
+		}
 		if get {
 			return "projects.read"
 		}

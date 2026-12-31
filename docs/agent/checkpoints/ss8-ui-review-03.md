@@ -148,3 +148,14 @@ suites passed after correcting the French options locator and ambiguous preview
 title. Reviewed ten paired captures; scope and visual gaps are in the ledger.
 Quick passed including the two new folder-storage tests. Keep imports and Linux
 navigation help accessible. Next: local version history, shared project actions.
+
+## Device revision storage
+
+SQLite now archives the old head on successful revision advance, in the same
+transaction. Previous saves are bounded to 20 and 32 MiB per project, newest
+first; permanent deletion removes the snapshots. Migration adds no fabricated
+versions. Read-only local history reuses the history port, owner checks and
+revisions.read. Normal Save remains the only write. SQLite/HTTP restart, stale
+write, restore, purge, access and ID reuse tested; SQLite, migrations, application,
+syncservice, host and accountbridge packages passed. Not a media backup, not a
+new cloud sync path; Postgres rehearsal/browser-only drafts do not gain history.

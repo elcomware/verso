@@ -31,6 +31,7 @@ import {
   Pencil,
   Settings2,
   Scan,
+  RotateCw,
 } from 'lucide-react'
 import { type Page, type Locale, type Format, id, formatInfo, accents } from '../projects/model'
 import { compose, type Item } from '../rendering/scene'
@@ -89,6 +90,7 @@ type Grab = {
   multiple?:Item[]
   initial: ReturnType<typeof compose>
   resize?: Grip
+  pivot?: { x: number; y: number; start: number }
   pointer: number
   dragged: boolean
   scale: number
@@ -512,6 +514,18 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         (e.pointerType === 'touch' || (!startGroup && it.l.kind === 'text' && !it.raw)),
     }
   }
+  function startRotation(e: React.PointerEvent<HTMLButtonElement>, it: Item) {
+    e.stopPropagation()
+    if (!e.isPrimary || e.button !== 0 || drag.current || preview.current) return
+    const frame = e.currentTarget.parentElement!.getBoundingClientRect()
+    const x = frame.left + frame.width / 2, y = frame.top + frame.height / 2
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = {
+      pivot: { x, y, start: Math.atan2(e.clientY - y, e.clientX - x) },
+      x: e.clientX, y: e.clientY, start: it, initial: scene, scale,
+      pointer: e.pointerId, dragged: false, editOnRelease: false,
+    }
+  }
   function move(e: React.PointerEvent) {
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) return
@@ -537,7 +551,14 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       // Derive every frame from the gesture start. A slow decode can never
       // change the endpoint or make the next movement compound the last.
       let layers: Layer[] | undefined
-      if (d.resize) {
+      if (d.pivot) {
+        const { x, y, start } = d.pivot
+        if (Math.hypot(e.clientX - x, e.clientY - y) < 2) return
+        const delta = Math.atan2(e.clientY - y, e.clientX - x) - start
+        const step = e.shiftKey ? 15 : 1
+        const degrees = Math.round(((it.l.angle ?? 0) + delta * 180 / Math.PI) / step) * step
+        layers = update(p, it.l, { angle: ((degrees + 900) % 360) - 180 }).layers
+      } else if (d.resize) {
         layers = d.group ? scaleGroup(d.initial,d.group,d.resize,dx,dy)
           : update(p,it.l,dragSize(it,d.resize,dx,dy,w,h,e.shiftKey)).layers
       } else if(d.multiple){
@@ -563,7 +584,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         if (!preview.current) onPreviewStart?.()
         preview.current ??= dragPreview(e.currentTarget as HTMLDivElement,board.current,p,format,lang,
           d.initial,it.l.id,d.group?.layer.folderId,d.scale,
-          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'), !!d.resize,!!d.multiple)
+          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'), !!d.resize || !!d.pivot,!!d.multiple)
         preview.current.update(layers)
       } else change({layers}, !d.dragged)
     }
@@ -754,6 +775,31 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
               outlineWidth: group ? 1.5 / scale : undefined,
             }}
           >
+            {!group && !cropping && (
+              <button
+                type="button"
+                className="rotate-layer"
+                title={fr ? 'Faire pivoter le calque' : 'Rotate layer'}
+                style={{
+                  top: -Math.max(0, 17 / scale - handles.h / 2) - 28 / scale,
+                  transform: 'translate(-50%, -50%) scale(' + 1 / scale + ')',
+                }}
+                onPointerDown={e => startRotation(e, item)}
+                onClick={e => {
+                  // Keyboard and assistive activation; pointer dragging already committed on release.
+                  if (!e.detail) patch({ angle: ((angle + 195) % 360) - 180 })
+                }}
+                onKeyDown={e => {
+                  const direction = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1
+                    : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0
+                  if (!direction && e.key !== 'Home') return
+                  e.preventDefault()
+                  patch({ angle: direction ? ((angle + 540 + direction * (e.shiftKey ? 15 : 1)) % 360) - 180 : 0 })
+                }}
+              >
+                <RotateCw size={14} aria-hidden />
+              </button>
+            )}
             {!group?.locked && (cropping ? Object.values(cropSides) : grips).map((grip) => {
               const [direction, sx, sy, label] = grip
               // Keep targets reachable on thin lines and through editor zoom.

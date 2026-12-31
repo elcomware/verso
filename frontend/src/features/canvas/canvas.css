@@ -56,12 +56,12 @@
   white-space: nowrap;
 }
 .hit:hover:not(.picked) {
-  outline: 2px solid #87b5f5;
+  outline: 2px solid #58b49e;
 }
 .hit.picked,
 .hit:focus-visible {
-  outline: 3px solid #427de7;
-  outline-offset: 3px;
+  outline: 2px solid #13826c;
+  outline-offset: 0;
 }
 .hit:focus-visible {
   /* Keep the keyboard target distinct from the current selection. */
@@ -89,13 +89,42 @@
   width: 9px;
   height: 9px;
   background: white;
-  border: 1.5px solid #346fda;
+  border: 1.5px solid #13735f;
   border-radius: 2px;
   box-shadow: 0 1px 2px #132a5625;
 }
 .grip-frame .anchor:is(:hover, :focus-visible)::after {
-  background: #316ddc;
+  background: #13735f;
   border-color: white;
+}
+.layer-surface .grip-frame button.rotate-layer {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  border: 1px solid #13735f;
+  color: #13735f;
+  background: white;
+  box-shadow: 0 1px 4px #08261d33;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+}
+.layer-surface .grip-frame button.rotate-layer:active { cursor: grabbing; }
+.layer-surface .grip-frame button.rotate-layer::after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 12px;
+  top: 100%;
+  background: #13735f;
+  pointer-events: none;
 }
 .hit.crop-frame {
   cursor: grab;

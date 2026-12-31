@@ -78,13 +78,16 @@ export function dragPreview(
     for (const item of scene.items) {
       const node = nodes.get(item.l.id)
       const old = originalBounds.get(item.l.id)
-      if (node && (original.has(node) || old?.x!==item.x || old.y!==item.y || old.w!==item.w || old.h!==item.h))
+      if (node && (original.has(node) || old?.x!==item.x || old.y!==item.y || old.w!==item.w || old.h!==item.h || old.l.angle!==item.l.angle)) {
         position(node,item)
+        if (!origin) node.style.transform = 'rotate(' + (item.l.angle ?? 0) + 'deg)'
+      }
     }
     const active = scene.items.find(it=>it.l.id===selected)
     if (!active || !handles) return
     const rect = (folder && layerGroup(scene,active.l,folder)) || active
     position(handles,rect)
+    if (!folder && !origin) handles.style.transform = 'rotate(' + (active.l.angle ?? 0) + 'deg)'
     // Anchors are relative to the frame. Translation never changes their
     // offsets, so update eight pairs of inline styles only on a size change.
     if (origin || (gripWidth === rect.w && gripHeight === rect.h)) return

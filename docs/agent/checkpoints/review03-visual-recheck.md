@@ -20,6 +20,10 @@ The first [working build](../../../.local/recheck/checked/provenance.txt) served
 
 [Build hashes](../../../.local/recheck/ribbon/provenance.txt) cover the rebuilt executable, served index and 157 JS/CSS assets. All 13 targeted suites and quick checks (639 frontend tests and Go domain checks) passed. [38 fresh pairs](../../../.local/recheck/ribbon/comparison.tsv) cover 19 states in both themes. Verified font-first controls, fill, opacity, blend, undo, colour picker on either dock, landscape monitor sizing, direct crop and trim, phone fit and MP4 output. Restored touch tool order after the phone regression; checked English and French.
 
+## Canvas rotation
+
+[Rebuilt server and asset hashes](../../../.local/recheck/spin/provenance.txt) and [32 fresh comparison pairs](../../../.local/recheck/spin/comparison.tsv). Green selection frame and rotation handle use the existing preview and undo pipeline. Reproduced the missing handle; verified 45° pointer preview, Escape, save, undo and keyboard rotation in both themes. Six suites and quick checks passed. The starter still uses two separate title layers, unlike the reference.
+
 ## Open
 
-Resolve selection handles, toolbar density, panel content, track thumbnails, waveforms and dialog differences against matching fixtures. Verify narrow variants and remaining workflows individually; regenerate affected captures and record acceptance per state. No visual sign-off or J01 restart.
+Resolve toolbar density, panel content, track thumbnails, waveforms and dialog differences against matching fixtures. Verify narrow variants and remaining workflows individually; regenerate affected captures and record acceptance per state. No visual sign-off or J01 restart.

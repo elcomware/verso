@@ -1,17 +1,15 @@
 # Verso Review 03 — continuation, 31 December 2026
 
-**Next phase only after UI sign-off** · [J01–J15 mandatory fix and retest prompt](review-03-after-ui.md).
+**After UI completion, integrate all branches into main before J01** · [J01–J15 mandatory fix and retest prompt](review-03-after-ui.md).
 
-Resume **ss8/ui-review-03** in elcomware/verso, not main. The owner requested
-this branch handoff to GitHub. That is not approval to merge, deploy, publish,
-change accounts or push future work. Keep subsequent work local unless asked.
+Resume **ss8/ui-review-03** in elcomware/verso, not main. Push verified UI increments to this branch.
+The owner authorises main integration only after UI completion, before story testing.
 Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
 
 ## Resume here after 8768d9b
 
-The owner subsequently authorised verified pushes to ss8/ui-review-03 only.
-Keep main, releases, deployments and live accounts untouched. Commit and confirm
+During UI work keep main, releases, deployments and live accounts untouched. Commit and confirm
 the remote tip after each coherent batch. Preserve concurrent work.
 
 The desktop regression below is fixed. TypeScript, native/host Go checks,
@@ -22,7 +20,9 @@ background action. This affects tests only. Reference comparison still shows gap
 in the summary thumbnail, timing, export controls and dialog layout. Continue
 06.15–17, test focus and workspace isolation, and verify a real Linux picker.
 Keep these rows partial. Recreate missing prior evidence in an isolated profile.
-J01–J15 stay queued until all UI work is complete.
+The Linux preview at 8768d9b compiled. Launch in a disposable profile created
+a database but exited 1 with no display here. Native interaction remains unverified.
+J01–J15 stay queued until UI completion and the main integration check pass.
 
 ## Historical handoff at 8e8d791 (superseded)
 
@@ -131,4 +131,4 @@ Never use real publishing, paid transactions or live account changes for tests.
   predates the video work. Check systemctl --user is-active verso-editor-a521e8f;
   never kill the owner's instance or launch concurrent writers on its profile.
   Launch bin/verso-ui03-editor-preview when safe. Report exact build, checks,
-  pending owner review and gaps. Keep main unchanged pending review and approval.
+  pending owner review and gaps. Follow the integration gate linked above.

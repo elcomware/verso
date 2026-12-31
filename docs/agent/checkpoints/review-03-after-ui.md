@@ -7,9 +7,29 @@ original captures present. A file count alone cannot establish behaviour or pari
 Keep unsupported capabilities and missing evidence open. Preserve the SS8 and
 issue #13 baseline, native formats, collections and all customer data.
 
+## Mandatory integration before J01
+
+After Review 03, the owner authorises merging all remote branch work into main
+before story verification. Preserve branches and both handoff backups. Never
+force-push or delete refs. Re-fetch all heads. Run bash scripts/check-story-base.sh
+to list outstanding tips. Already-contained branches need no duplicate merge.
+At 42fc875, the review branch contains every other remote tip except the two
+CI commits on claude/project-thread-y8o1yd. Recheck for new work.
+
+Build a candidate from current main in a clean worktree. Merge outstanding
+tips with ancestry intact. Resolve conflicts without dropping features. Inspect
+workflow triggers and runner access before integration. Do not provision a
+runner or deploy. Run the full repository checks, isolated UI acceptance,
+native smoke checks and regression tests on the combined tree. Repair and
+retest failures first. Respect branch protection and required reviews. Update
+main only from this tested candidate, with no history rewrite. Re-fetch,
+compare the tested tree to remote main, and run bash scripts/check-story-base.sh
+from a clean checkout of that main. Require exit 0 and record the SHA, branch
+snapshot and evidence before J01. A new outstanding tip reopens integration.
+
 ## Local Codex execution prompt
 
-After UI completion, read AGENTS.md and .local/design/qa-04/START-HERE.md.
+After UI completion and integration, read AGENTS.md and .local/design/qa-04/START-HERE.md.
 Use the 12,965 proposed cases in Verso-User-Stories.md from the same directory.
 The fix and retest rule below supersedes verification-only instructions in the kit,
 including J14. No release, publication, client contact, account changes, push,

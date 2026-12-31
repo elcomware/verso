@@ -104,7 +104,7 @@ try {
         )
     }
     await open(title, 'Project details')
-    await dialog.getByText(title, { exact: true }).waitFor()
+    await dialog.locator('.recent-summary > div').getByText(title, { exact: true }).waitFor()
     await shot('projectInfo')
     await page.keyboard.press('Escape')
     await open(title, 'Move to trash')

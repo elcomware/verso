@@ -3,22 +3,7 @@ import type { Summary } from '../projects/model'
 import { request } from '../projects/project'
 import { readTrash, updateTrash } from '../projects/projectTrash'
 
-type Folder = { id: string; name: string; items: string[] }
-export function foldersOf(workspace: string) {
-  const raw: unknown = JSON.parse(localStorage.getItem(workspace + '.folders') ?? '[]')
-  if (
-    !Array.isArray(raw) ||
-    !raw.every(
-      (f) =>
-        typeof f?.id === 'string' &&
-        typeof f.name === 'string' &&
-        Array.isArray(f.items) &&
-        f.items.every((v: unknown) => typeof v === 'string'),
-    )
-  )
-    throw Error('Invalid folders / Dossiers invalides')
-  return raw as Folder[]
-}
+import { foldersOf } from './workspaceFolders'
 type Delivery = { status: string; project?: string; approval?: { projectId: string } }
 // The server still owns permissions, revision checks, sync and media pins.
 // Confirm the whole selection before sending the first conditional DELETE.

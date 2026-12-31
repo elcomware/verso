@@ -138,3 +138,13 @@ trash-confirm (isolated projects; cancellation, stale edit, queue refusal and
 purge). Standard trash and home-projects passed; quick: 608 JS + Go domain.
 Existing trash IDs carry no deletion date. Show last edit, not invented expiry.
 The owner preview is still 1eef875; rebuild after library changes.
+
+## Project library
+
+Grid/list share scope, selection and eight-row pages. Added folder colours,
+unique names, explicit multi-project moves, non-destructive removal, and stale
+or damaged metadata protection. The library, home-projects, trash and trash-confirm
+suites passed after correcting the French options locator and ambiguous preview
+title. Reviewed ten paired captures; scope and visual gaps are in the ledger.
+Quick passed including the two new folder-storage tests. Keep imports and Linux
+navigation help accessible. Next: local version history, shared project actions.

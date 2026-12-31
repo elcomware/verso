@@ -103,6 +103,9 @@ import type { View, Nav, EditorProps } from '../../app/types'
 import './workspace.css'
 import '../../ui/folio/folio.css'
 import './folioHome.css'
+import './projectShelf.css'
+import {FolderEditor} from './FolderEditor'
+import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import './settings.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
@@ -664,7 +667,7 @@ export function Workspace(x: WorkProps) {
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='trash'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
@@ -844,7 +847,7 @@ type Preferences = {
   samples: boolean
   confirm: boolean
 }
-type Folder = { id: string; name: string; items: string[] }
+
 const sorts = ['Last edited', 'Oldest first', 'Name A–Z', 'Name Z–A']
 function Tabs({
   labels,
@@ -917,7 +920,28 @@ function Projects({
     ...documents.items,
   ]
   const { saved, toggle: bookmark } = useSaved(workspace, notify)
-  const [folders, save] = useStored<Folder[]>(workspace + '.folders', [])
+  const [folders, setFolders] = useState<Folder[]>(()=>{
+    try {return foldersOf(workspace)} catch {return []}
+  })
+  const [problem, report]=useState('')
+  const [selection, select]=useState<string[]>([])
+  const [moving, choose]=useState<string[]>([])
+  const [destination, aim]=useState('')
+  const parentScroll=useRef(0)
+  const shelf=useRef<HTMLDivElement>(null)
+  function save(next:Folder[]){
+    try {
+      if(!storeFolders(workspace,folders,next)){
+        report(t('Folders changed. Reload before trying again.', 'Les dossiers ont changé. Rechargez avant de réessayer.'))
+        return false
+      }
+      setFolders(next)
+      return true
+    } catch {
+      report(t('Cannot save folders on this device.', 'Enregistrement des dossiers impossible sur cet appareil.'))
+      return false
+    }
+  }
   const [tab, T] = useState('All projects'),
     [folder, F] = useState(''),
     [query, Q] = useState(''),
@@ -927,7 +951,6 @@ function Projects({
     [page, P] = useState(0)
   const [confirm, ask] = useState(false)
   const [modal, M] = useState(''),
-    [name, N] = useState(''),
     [target, A] = useState('')
   type Thumbnail = Pick<Project, 'format' | 'locale'> & { page: Project['pages'][number]; count: number }
   const [docs, D] = useState<Record<string, Thumbnail>>({})
@@ -949,9 +972,12 @@ function Projects({
     if(!a.updated||!b.updated)return Number(!!b.updated)-Number(!!a.updated)
     return (Date.parse(b.updated)-Date.parse(a.updated))*(sort===sorts[1]?-1:1)
   })
-  const count = Math.ceil(rows.length / 5),
+  const pageSize = 8
+  const count = Math.ceil(rows.length / pageSize),
     num = Math.min(Math.max(0, count - 1), page)
-  const current = rows.slice(num * 5, num * 5 + 5)
+  const current = rows.slice(num * pageSize, num * pageSize + pageSize)
+  useEffect(()=>select([]),[category,format,query,tab,folder,workspace])
+  const chosen=rows.filter(v=>selection.includes(v.id)).map(v=>v.id)
   const targetProject = rows.find((v) => v.id === target)
   const reset = (tab: string, folder = '') => {
     T(tab)
@@ -963,8 +989,9 @@ function Projects({
   }
   const close = () => {
     M('')
+    report('')
+    choose([])
     A('')
-    N('')
     ask(false)
   }
   const [template,inspect]=useState<Project>()
@@ -1003,24 +1030,26 @@ function Projects({
     void load()
     return ()=>controller.abort()
   },[thumbnails.map(key).join(),previewOf,workspace])
-  function saveFolder() {
-    if (!name.trim()) return
-    if (edit) save(folders.map((f) => (f === edit ? { ...f, name: name.trim() } : f)))
-    else {
-      save([{ name: name.trim(), id: id(), items: [] }, ...folders])
-      reset('All projects')
-    }
+  function saveFolder(label:string,colour:string) {
+    const next=edit ? folders.map(f=>f===edit?{...f,name:label}:f) : [{name:label,colour,id:id(),items:[]},...folders]
+    if(!save(next))return
+    if(!edit)reset('All projects')
     close()
   }
-  const move = (dest: string) => {
-    save(
-      folders.map((f) => ({
-        ...f,
-        items: [...f.items.filter((i) => i !== target), ...(dest === f.id ? [target] : [])],
-      })),
-    )
+  function startMove(ids:string[]){
+    choose(ids)
+    aim('')
+    M(t('Move projects','Déplacer les projets'))
+  }
+  function move(){
+    if(!moving.length || moving.some(id=>!rows.some(v=>v.id===id)) ||
+      (destination && !personalFolders.some(f=>f.id===destination)))return
+    if(!save(folders.map(f=>({...f,items:[
+      ...f.items.filter(i=>!moving.includes(i)),...(destination===f.id?moving:[])
+    ]}))))return
+    select([])
     close()
-    notify(dest ? 'Moved to ' + folders.find((f) => f.id === dest)?.name : 'Removed from folder')
+    notify(t('Moved to ','Déplacé vers ')+(folders.find(f=>f.id===destination)?.name??t('My projects','Mes projets')))
   }
   const date = (v: string) =>
     new Date(v).toLocaleString(prefs.language, {
@@ -1029,9 +1058,9 @@ function Projects({
       timeZone: prefs.zone,
     })
   return (
-    <div className="ws-project">
+    <div className="ws-project" ref={shelf}>
       <div className="sx">
-        <h1>{fr ? 'Mes projets' : 'My projects'}</h1>
+        <h1>{root?.name??t('My projects','Mes projets')}</h1>
         <span className="spacer" />
         <button className="sb" onClick={openFile}>{t('Open .verso / install .versopack','Ouvrir .verso / installer .versopack')}</button>
         <button className="sb" title={t('Import a .verso copy','Importer une copie .verso')} onClick={importFile}>
@@ -1140,13 +1169,13 @@ function Projects({
             {t('Could not load saved documents.','Impossible de charger les documents.')}
             <button className="sb" onClick={documents.refresh}>{t('Retry','Réessayer')}</button>
           </div>}
-          {!root && category==='all' && tab === 'All projects' && (
+          {!root && category==='all' && tab === 'All projects' && (!query.trim()||visible.length>0) && (layout==='grid'||!!query.trim()) && (
             <>
               <div className="sx ws-sub">
-                <h2>Folders</h2>
+                <h2>{t('Folders','Dossiers')}</h2>
                 <span className="spacer" />
                 <small>
-                  {visible.length} folder{visible.length === 1 ? '' : 's'}
+                  {visible.length} {t('folder','dossier')}{visible.length === 1 ? '' : 's'}
                 </small>
               </div>
               <div className="ws-folders">
@@ -1154,9 +1183,14 @@ function Projects({
                   const total = library.filter((v) => f.items.includes(v.id)).length
                   return (
                     <div key={f.id} className="sx">
-                      <button className="sx" onClick={() => reset('All projects', f.id)}>
+                      <button className="sx" onClick={() => {
+                        const body=shelf.current?.closest('.ss-body')
+                        parentScroll.current=body?.scrollTop??0
+                        body?.scrollTo(0,0)
+                        reset('All projects', f.id)
+                      }}>
                         <i>
-                          <FolderClosed size={25} />
+                          <FolderClosed size={25} style={{color:f.colour}} />
                         </i>
                         <span>
                           <strong>{f.name}</strong>
@@ -1167,10 +1201,9 @@ function Projects({
                       </button>
                       <button
                         className="iconbtn"
-                        aria-label={'Manage ' + f.name}
+                        aria-label={t('Manage ','Gérer ') + f.name}
                         onClick={() => {
                           A(f.id)
-                          N(f.name)
                           M('Manage folder')
                         }}
                       >
@@ -1179,17 +1212,20 @@ function Projects({
                     </div>
                   )
                 })}
-                {!visible.length && <small>No folders yet.</small>}
+                {!visible.length && <small>{t('No folders yet.', 'Aucun dossier.')}</small>}
               </div>
             </>
           )}
           <div className="sx ws-sub">
             {root && (
-              <button aria-label="Back to folders" className="iconbtn" onClick={() => reset(tab)}>
+              <button aria-label={t('Back to folders','Retour aux dossiers')} className="sx" onClick={() => {
+                reset(tab)
+                requestAnimationFrame(()=>shelf.current?.closest('.ss-body')?.scrollTo(0,parentScroll.current))
+              }}>{t('My projects','Mes projets')} /
                 <ChevronLeft />
               </button>
             )}
-            <h2>{root?.name || (category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
+            <h2>{root?.name || (query.trim()?t('Matching projects','Projets correspondants'):category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
               tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):
                 tab==='My templates'?t(tab,'Mes modèles'):t(tab,'Favoris'))}</h2>
             <span className="spacer" />
@@ -1202,6 +1238,12 @@ function Projects({
               <ChevronDown size={14} />
             </button>
           </div>
+          {chosen.length>0 && <div className="sx shelf-actions">
+            <strong>{chosen.length} {t('selected','sélection(s)')}</strong>
+            <button className="sb" data-access="tool.folders" onClick={()=>startMove(chosen)}>{t('Move','Déplacer')}</button>
+            <button className="sb" onClick={()=>select([])}>{t('Clear selection','Désélectionner')}</button>
+          </div>}
+          {layout==='list' && rows.length>0 && <div className="shelf-labels"><span>{t('Name','Nom')}</span><span>{t('Folder','Dossier')}</span><span>{t('Last edited','Modifié le')}</span></div>}
           <div className={'ws-designs ws-' + layout}>
             {current.map((v) => {
               const d = docs[key(v)],
@@ -1209,6 +1251,8 @@ function Projects({
                 asTemplate = tab === 'My templates'
               return (
                 <div key={v.id} data-kind={v.contentType}>
+                  <input type="checkbox" className="shelf-select" aria-label={t('Select ','Sélectionner ')+v.name}
+                    checked={chosen.includes(v.id)} onChange={e=>select(e.target.checked?[...chosen,v.id]:chosen.filter(id=>id!==v.id))}/>
                   <button className="ws-open" onClick={() => asTemplate?void previewTemplate(v):openDoc(v)}
                     title={asTemplate ? t('Preview template','Aperçu du modèle') : undefined}>
                     <div className="ws-thumbnail">
@@ -1227,15 +1271,20 @@ function Projects({
                     </div>
                     <span>
                       <strong>{v.name}</strong>
-                      <small>
+                      <small className="shelf-date">
                         {asTemplate ? t('Preview template','Aperçu du modèle') :
                           (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'') + (v.updated ? date(v.updated) : '')}
                       </small>
+                      {layout==='list'&&<small className="shelf-type">{categoryNames[v.contentType][Number(fr)]}</small>}
                     </span>
+                    {layout==='list'&&<>
+                      <span className="shelf-meta">{personalFolders.find(f=>f.items.includes(v.id))?.name??'—'}</span>
+                      <span className="shelf-meta">{v.updated?date(v.updated):'—'}</span>
+                    </>}
                   </button>
                   <button
                     className="iconbtn"
-                    aria-label={'Options for ' + v.name}
+                    aria-label={t('Options for ','Options pour ') + v.name}
                     onClick={() => {
                       A(v.id)
                       M(v.name)
@@ -1249,6 +1298,7 @@ function Projects({
           </div>
           {!rows.length && (
             <div className="ws-empty">
+              {query.trim()&&<Search size={26}/>}
               <p>
                 {documents.state==='loading'
                   ? t('Loading projects…','Chargement des projets…')
@@ -1272,7 +1322,7 @@ function Projects({
           {rows.length > 0 && (
             <div className="sx ws-pages">
               <small>
-                {num * 5 + 1}–{num * 5 + current.length} of {rows.length} projects
+                {num * pageSize + 1}–{num * pageSize + current.length} {t('of','sur')} {rows.length} {t('projects','projets')}
               </small>
               <span className="spacer" />
               <button
@@ -1318,28 +1368,41 @@ function Projects({
       {writing&&writingAllowed&&<Board fr={fr} workspace={team} zone={prefs.zone} kind={writing.kind}
         onMotion={onMotion} initial={{row:writing.row}} close={()=>write(undefined)}/>}
       {modal && (
-        <Dialog title={modal} close={close}>
-          {confirm && (edit || can('projects.delete')) ? (
+        <Dialog title={moving.length || targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
+          {problem && <p role="alert">{problem}</p>}
+          {moving.length ? <div className="ws-modal">
+            <p>{rows.filter(v=>moving.includes(v.id)).map(v=>v.name).join(', ')}</p>
+            <label>{t('Destination','Destination')}
+              <select value={destination} onChange={e=>aim(e.target.value)}>
+                <option value="">{t('My projects','Mes projets')}</option>
+                {personalFolders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+            <footer className="sx"><button className="sb" onClick={close}>{t('Cancel','Annuler')}</button>
+              <button data-access="tool.folders" className="sb dark" onClick={move}>{t('Move','Déplacer')}</button></footer>
+          </div> : (
+          confirm && (edit || can('projects.delete')) ? (
             <div className="ws-modal">
+              {edit&&<strong className="sx folder-location"><FolderClosed size={21} style={{color:edit.colour}}/>{edit.name}</strong>}
               <p>
                 {edit
-                  ? 'Remove this folder? All projects will be kept.'
+                  ? t('Remove this folder? All projects will be kept in My projects.', 'Supprimer ce dossier ? Vos projets resteront dans Mes projets.')
                   : fr ? 'Placer cette création dans la corbeille ? Vous pourrez la restaurer. Les publications planifiées restent inchangées.'
                     : 'Move this project to Trash? You can restore it later. Scheduled posts are unchanged.'}
               </p>
+              <footer className="sx">
+              <button className="sb" onClick={() => ask(false)}>{t('Cancel','Annuler')}</button>
               <button
-                className="sb dark"
+                className={edit?'sb dark folder-danger':'sb dark'}
                 onClick={() => {
-                  if (edit) save(folders.filter((f) => f !== edit))
+                  if (edit) {if(!save(folders.filter(f=>f!==edit)))return}
                   else trash(target)
                   close()
                 }}
               >
-                {edit ? 'Confirm removal' : fr ? 'Confirmer le déplacement' : 'Confirm move'}
+                {edit ? t('Confirm removal','Confirmer la suppression') : fr ? 'Confirmer le déplacement' : 'Confirm move'}
               </button>
-              <button className="sb" onClick={() => ask(false)}>
-                {fr ? 'Annuler' : 'Cancel'}
-              </button>
+              </footer>
             </div>
           ) : targetProject ? (
             <div className="ws-modal">
@@ -1364,26 +1427,13 @@ function Projects({
                   }}
                 >
                   <Bookmark size={16} />
-                  {stars.includes(target) ? 'Remove from favourites' : 'Add to favourites'}
+                  {stars.includes(target) ? t('Remove from favourites','Retirer des favoris') : t('Add to favourites','Ajouter aux favoris')}
                 </button>
               )}
               {personalFolders.length > 0 && (
-                <>
-                  <label>Move to folder</label>
-                  <select data-access="tool.folders"
-                    aria-label="Move to folder"
-                    value={folders.find((f) => f.items.includes(target))?.id || ''}
-                    onChange={(e) => move(e.target.value)}
-                  >
-                    <option value="">No folder</option>
-                    {personalFolders
-                      .map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                  </select>
-                </>
+                <button className="sb" data-access="tool.folders" onClick={()=>startMove([target])}>
+                  {t('Move to folder','Déplacer vers un dossier')}
+                </button>
               )}
               {!targetProject.document && targetProject.updated && can('projects.delete') && (
                 <button
@@ -1402,31 +1452,8 @@ function Projects({
               )}
             </div>
           ) : (
-            <form
-              className="ws-modal"
-              onSubmit={(e) => {
-                e.preventDefault()
-                saveFolder()
-              }}
-            >
-              <input
-                autoFocus
-                value={name}
-                maxLength={50}
-                aria-label="Folder name"
-                placeholder="Folder name"
-                onChange={(e) => N(e.target.value)}
-              />
-              <button disabled={!name.trim()} className="sb dark">
-                {edit ? 'Save changes' : 'Create folder'}
-              </button>
-              {edit && (
-                <button type="button" className="sb" onClick={() => ask(true)}>
-                  Remove folder
-                </button>
-              )}
-            </form>
-          )}
+            <FolderEditor fr={fr} folders={folders} edit={edit} save={saveFolder} close={close} remove={()=>ask(true)}/>
+          ))}
         </Dialog>
       )}
     </div>

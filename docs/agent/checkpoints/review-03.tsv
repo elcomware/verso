@@ -41,12 +41,12 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.19	help	blocked	workspace	-	real transition and both themes not yet verified
 02.20	close	blocked	workspace	-	real transition and both themes not yet verified
 02.21	saveerror	blocked	workspace	-	real transition and both themes not yet verified
-03.01	projects	blocked	workspace	-	real transition and both themes not yet verified
-03.02	projectList	blocked	workspace	-	real transition and both themes not yet verified
-03.03	projectSaved	blocked	workspace	-	real transition and both themes not yet verified
-03.04	projectFolder	blocked	workspace	-	real transition and both themes not yet verified
-03.05	projectMove	blocked	workspace	-	real transition and both themes not yet verified
-03.06	projectNewFolder	blocked	workspace	-	real transition and both themes not yet verified
+03.01	projects	implemented	workspace	project-library	tests/project-library/projects-{theme}.png; Unify project options with Home and add shared starter shelf
+03.02	projectList	implemented	workspace	project-library	tests/project-library/projectList-{theme}.png; Creator metadata not exposed on local summaries
+03.03	projectSaved	verified	workspace	project-library	tests/project-library/projectSaved-{theme}.png
+03.04	projectFolder	implemented	workspace	project-library	tests/project-library/projectFolder-{theme}.png; Check long-list scroll and typed open from folder
+03.05	projectMove	implemented	workspace	project-library	tests/project-library/projectMove-{theme}.png; Destination selection works; add folder rows, new destination and preview strip
+03.06	projectNewFolder	verified	workspace	project-library	tests/project-library/projectNewFolder-{theme}.png
 03.07	projectCopy	implemented	workspace	home-projects	tests/home-projects/projectCopy-{theme}.png; Add destination folder and open option; independent IDs checked
 03.08	projectInfo	implemented	workspace	home-projects	tests/home-projects/projectInfo-{theme}.png; Add version review, folder navigation and full metadata layout
 03.09	projectHistory	blocked	workspace	-	real transition and both themes not yet verified
@@ -54,12 +54,12 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.11	projectBin	implemented	workspace	trash-confirm	tests/trash-confirm/projectBin-{theme}.png; Deletion time unavailable for legacy entries; no automatic expiry policy
 03.12	projectPurge	verified	workspace	trash-confirm	tests/trash-confirm/projectPurge-{theme}.png
 03.13	projectRecover	verified	workspace	trash-confirm	tests/trash-confirm/projectRecover-{theme}.png
-03.14	projectResults	blocked	workspace	-	real transition and both themes not yet verified
+03.14	projectResults	implemented	workspace	project-library	tests/project-library/projectResults-{theme}.png; Title filtering works; project body search pending
 03.15	projectStarters	existing	workspace	official	Starter and export checks; interaction parity not verified
-03.16	projectNoResults	blocked	workspace	-	real transition and both themes not yet verified
+03.16	projectNoResults	verified	workspace	project-library	tests/project-library/projectNoResults-{theme}.png
 03.17	docimport	blocked	workspace	-	real transition and both themes not yet verified
-03.18	folderrename	blocked	workspace	-	real transition and both themes not yet verified
-03.19	folderdrop	blocked	workspace	-	real transition and both themes not yet verified
+03.18	folderrename	verified	workspace	project-library	tests/project-library/folderrename-{theme}.png
+03.19	folderdrop	verified	workspace	project-library	tests/project-library/folderdrop-{theme}.png
 03.20	duplicatecopy	blocked	workspace	-	real transition and both themes not yet verified
 03.21	planlocked	blocked	workspace	-	real transition and both themes not yet verified
 03.22	upgrades	blocked	workspace	-	real transition and both themes not yet verified

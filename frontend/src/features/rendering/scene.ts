@@ -1,3 +1,4 @@
+import { applyPhotoTone } from './photoTone'
 import {poseDelta,type TranslatedLayer} from '../animation/poses'
 import { wheelLabel } from '../video/wheel/labels'
 import {objectFrame, type FrameLayer} from '../animation/engine'
@@ -432,7 +433,7 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
     target.restore()
   }
   const f = l.feather
-  if (!f?.strength) {
+  if (!f?.strength && !l.tone) {
     draw(c)
     return
   }
@@ -454,15 +455,18 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   mask.save()
   mask.setTransform(a, b, skew, d, e - x, ty - y)
   draw(mask)
-  const fade = mask.createLinearGradient(
-    f.x * frame.width - frame.x, f.y * frame.height - frame.y,
-    f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,
-  )
-  fade.addColorStop(0, 'rgba(0,0,0,' + (1 - f.strength) + ')')
-  fade.addColorStop(1, '#000')
-  mask.globalCompositeOperation = 'destination-in'
-  mask.fillStyle = fade
-  mask.fillRect(0, 0, w, h)
+  if (l.tone) applyPhotoTone(mask,l.tone)
+  if (f?.strength) {
+    const fade = mask.createLinearGradient(
+      f.x * frame.width - frame.x, f.y * frame.height - frame.y,
+      f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,
+    )
+    fade.addColorStop(0, 'rgba(0,0,0,' + (1 - f.strength) + ')')
+    fade.addColorStop(1, '#000')
+    mask.globalCompositeOperation = 'destination-in'
+    mask.fillStyle = fade
+    mask.fillRect(0, 0, w, h)
+  }
   mask.restore()
   c.save()
   c.resetTransform()

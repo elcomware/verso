@@ -1,4 +1,5 @@
 import { pigments, type ElementPalette } from './elements/elementPalette.ts'
+import {validPhotoTone,type PhotoTone} from './photoTone.ts'
 import {validProperties, type LayerKind, type LayerProperties} from './properties.ts'
 import { validLayerPhoto } from '../media/raster.ts'
 import { inFolder, validPath, type Folder, type FolderIndex } from './folderTree.ts'
@@ -47,6 +48,7 @@ export type Layer = Emphasis & LayerProperties & {
   en?: string
   fr?: string
   photo?: string
+  tone?: PhotoTone
   elementId?: number
   elementPaper?: string
   elementPalette?: ElementPalette
@@ -236,6 +238,7 @@ export function validLayers(p: Page) {
       return false
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
+    if (l.tone !== undefined && (l.kind !== 'image' || !validPhotoTone(l.tone))) return false
     if (l.kind === 'image' ? !validLayerPhoto(l.photo) : l.photo !== undefined) return false
     if (
       (l.kind !== 'image' && [l.photoFit, l.mask, l.flipX, l.flipY].some((v) => v !== undefined)) ||

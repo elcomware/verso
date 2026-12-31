@@ -31,6 +31,7 @@ import { BrandChecks } from '../brand/BrandChecks'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
+import { PhotoAdjustments } from './PhotoAdjustments'
 import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
 import { contour, pigments } from '../layers/elements/elementPalette'
 import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
@@ -947,6 +948,9 @@ export function Inspector({
           <ShapeControls {...shapeProps}/>
         </Section>}
         {l.kind === 'image' ? <>
+          {!x.inVideo&&<Section title="Adjustments" caption={t('Adjustments','Réglages')} initiallyOpen>
+            <PhotoAdjustments a={a} replace={()=>x.media(photo=>a.patch({photo}),'Layer')} hide={hide}/>
+          </Section>}
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
             {x.inVideo ? <button data-access="action.canvas.crop_on_canvas" className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
           </Section>
@@ -1163,6 +1167,23 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     setInspect(!docked)
   }
   useEditorTarget(x, pg, a)
+  const requestedPage=useRef<string|undefined>(undefined)
+  function inspectPage(n:number){
+    if(n===i){
+      a.reset()
+      details()
+    }else{
+      requestedPage.current=p.pages[n].id
+      select(n)
+    }
+  }
+  useEffect(()=>{
+    if(requestedPage.current===pg.id){
+      a.reset()
+      details()
+    }
+    requestedPage.current=undefined
+  },[pg.id])
   useEffect(() => {
     const mounted = cv.current
     return () => {
@@ -1353,7 +1374,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         aria-label={'Page ' + (n + 1)}
         aria-pressed={i === n}
         onClick={() => {
-          select(n)
+          inspectPage(n)
           if (large) close()
         }}
       >
@@ -1505,7 +1526,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {panel && (
           <div className="pe-layers">
             {!docked && browser ? browser : <>
-                <ProjectOutline a={a} x={x} page={pg} select={select} move={movePage} sections={sections}
+                <ProjectOutline a={a} x={x} page={pg} select={inspectPage} move={movePage} sections={sections}
                   change={change} search={search} query={query} done={()=>{if(docked)setPanel('')}}
                   end={<button type="button" title={closeTitle} aria-label={closeTitle}
                     onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsRight/>}</button>}>

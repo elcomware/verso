@@ -16,12 +16,14 @@ export const fields={
   Typography:['size','face','tracking','leading','align','bold','italic','underline'],
   Letters:['highlight','strike','script','scale'],
   Fill:['ink','elementPalette','textBackground','elementPaper','framePaper'],
+  Adjustments:['tone'],
   Crop:['photoFit','mask','feather','flipX','flipY'],Framing:['zoom','cropX','cropY'],Edges:['trim'],
   Shadow:['shadow','shadowX','shadowY','shadowBlur','shadowOpacity','shadowInk'],
   Animation:['motion','window','entrance','entranceDelay','entranceDuration'],
 } as const satisfies Record<string,readonly (keyof Layer)[]>
 export type Key=typeof fields[keyof typeof fields][number]
 export const labels:Record<Key,[string,string]>={
+  tone:['Photo adjustments','Réglages de l’image'],
   limits:['Resize limits','Limites de taille'],name:['Layer name','Nom du calque'],elementId:['Vector','Vecteur'],photo:['Photo','Photo'],
   lockRatio:['Lock proportions','Garder les proportions'],mirrorX:['Flip horizontally','Miroir horizontal'],mirrorY:['Flip vertically','Miroir vertical'],
   padding:['Padding','Marge interne'],blendMode:['Blend mode','Fusion'],
@@ -50,7 +52,7 @@ export const labels:Record<Key,[string,string]>={
 }
 export const categories:Record<string,Tab> = {Content:'Content',Position:'Layout',Dimensions:'Layout',Limits:'Layout',Spacing:'Layout','Stack order':'Layout',
   Shape:'Layout',Border:'Appearance',Finish:'Appearance',Shadow:'Appearance',Visibility:'Appearance',
-  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
+  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Adjustments:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
 export const synonyms:Record<string,string>={
   Animation:'tip x tip y jitter frequency vibration fréquence pointe hand adjustments réglages de la main duration durée timing show from until start pacing easing direction anchor scale visibility window début fin minutage rythme direction ancrage échelle fade rise slide pop motion animate stroke path camera draw drawing hand left right hand size skin tone marker pen stylus chalk presenter doodle dessiner main gauche droite taille carnation feutre stylo stylet craie write cue effect exit pause animer tracé main caméra effet sortie',
   'Stack order':'layer order send to backward back bring forward front stacking z index ordre calques avancer reculer plan premier arrière',
@@ -62,6 +64,7 @@ export const synonyms:Record<string,string>={
   Dimensions:'size taille height width reflow',
   Finish:'gradient texture pattern grid lines dots motifs dégradé',
   Visibility:'mix transparency transparence hide visible opacity',
+  Adjustments:'exposure contrast warmth highlights shadows exposition contraste chaleur hautes lumières ombres',
   Crop:'aspect ratio source mask image photo rapport proportions',
   Framing:'zoom horizontal vertical crop cadrage recadrage',
   Focus:'photo focus target centre cible image',Edges:'trim crop edges bord recadrage',
@@ -74,6 +77,7 @@ const sectionTitles:Record<string,[string,string]>={
   Spacing:['Padding','Marges internes'], 'Stack order':['Layer order','Ordre des calques'],
   Shape:['Shape','Forme'], Border:['Border','Contour'], Finish:['Gradient & texture','Dégradé et motif'],
   Typography:['Typography','Typographie'],Letters:['Letter styling','Style des caractères'],Framing:['Framing','Cadrage précis'],
+  Adjustments:['Adjustments','Réglages'],
   Focus:['Focal point','Point focal'],Edges:['Crop by edge','Recadrer par bord'],
   Fill:['Fill','Remplissage'], Crop:['Photo shape & fit','Forme et cadrage'],
   Shadow:['Shadow','Ombre'], Visibility:['Blending & visibility','Fusion et visibilité'],
@@ -103,7 +107,7 @@ export function settingResults(layer:Layer,video:boolean,fr:boolean,query:string
       case 'Spacing':case 'Typography':case 'Letters':return layer.kind==='text'
       case 'Animation':return video
       case 'Shape':return supports(layer,'stroke')
-      case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')
+      case 'Adjustments':case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')
       case 'Fill':return supports(layer,'paper')||!layer.outlineOnly
       case 'Border':return supports(layer,'shape')||supports(layer,'frame')
       case 'Finish':return canFinish(layer)&&!layer.outlineOnly

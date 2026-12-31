@@ -68,22 +68,22 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.01	create	verified	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png
 04.02	starterpreview	verified	canvas	starter-shelf	tests/starter-shelf/starterpreview-{theme}.png
 04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
-04.04	image	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
+04.04	image	verified	canvas	canvas-review	tests/canvas-review/image-{theme}.png
 04.05	export	existing	canvas	official	Starter and export checks; interaction parity not verified
 04.06	blank	verified	canvas	blank-design	tests/blank-design/blank-{theme}.png
-04.07	canvas	implemented	canvas	contextual	tests/contextual/canvas-{theme}.png; partial journey, reference parity pending
+04.07	canvas	verified	canvas	canvas-review	tests/canvas-review/canvas-{theme}.png
 04.08	arrange	blocked	canvas	-	real transition and both themes not yet verified
 04.09	effects	blocked	canvas	-	real transition and both themes not yet verified
 04.10	animtext	blocked	canvas	-	real transition and both themes not yet verified
 04.11	typeface	blocked	canvas	-	real transition and both themes not yet verified
 04.12	colour	blocked	canvas	-	real transition and both themes not yet verified
-04.13	cropping	implemented	canvas	contextual	tests/contextual/cropping-{theme}.png; same-ID replacement, cancel, undo/redo and reopen passed; panel parity pending
-04.14	elements	implemented	canvas	contextual	tests/contextual/elements-{theme}.png; partial journey, reference parity pending
+04.13	cropping	verified	canvas	canvas-review	tests/canvas-review/cropping-{theme}.png
+04.14	elements	verified	canvas	canvas-review	tests/canvas-review/elements-{theme}.png
 04.15	edmedia	implemented	canvas	contextual	tests/contextual/edmedia-{theme}.png; same-ID replacement, cancel, undo/redo and reopen passed; panel parity pending
 04.16	edbrand	blocked	canvas	-	real transition and both themes not yet verified
-04.17	edtext	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
-04.18	background	implemented	canvas	contextual	tests/contextual/background-{theme}.png; partial journey, reference parity pending
-04.19	draw	implemented	canvas	contextual	tests/contextual/draw-{theme}.png; partial journey, reference parity pending; brush, settings, selected width, Escape, phone and history tested; shell parity pending
+04.17	edtext	verified	canvas	canvas-review	tests/canvas-review/edtext-{theme}.png
+04.18	background	verified	canvas	canvas-review	tests/canvas-review/background-{theme}.png
+04.19	draw	verified	canvas	canvas-review	tests/canvas-review/draw-{theme}.png
 04.20	grid	blocked	canvas	-	real transition and both themes not yet verified
 04.21	layermenu	blocked	canvas	-	real transition and both themes not yet verified
 04.22	resize	blocked	canvas	-	real transition and both themes not yet verified
@@ -223,7 +223,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.16	settings-mobile	blocked	workspace	-	real transition and both themes not yet verified
 11.01	login-laptop	verified	accounts	welcome-states	tests/welcome-states/login-laptop-{theme}.png
 11.02	home-laptop	verified	workspace	home-routes	tests/home-routes/home-laptop-{theme}.png
-11.03	editor-laptop	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
+11.03	editor-laptop	verified	canvas	canvas-review	tests/canvas-review/editor-laptop-{theme}.png
 12.01	login-fr	verified	accounts	welcome-states	tests/welcome-states/login-fr-{theme}.png
 12.02	profile-fr	verified	accounts	welcome-states	tests/welcome-states/profile-fr-{theme}.png
 12.03	home-fr	verified	workspace	home-routes	tests/home-routes/home-fr-{theme}.png

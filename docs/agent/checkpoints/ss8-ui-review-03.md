@@ -614,3 +614,7 @@ Both theme references checked. Page inspector now covers size, background, safe 
 ## Native book and article print handoff · 05.12/14
 
 Both theme captures and 11 book/article output tests passed. Browser output and an isolated GTK3 Linux guest under Xvfb were checked. Fixed a blank page and a clipped cover in the first PDFs. Print to File produced four A5 book pages and one A4 article page, with text extraction checked. In GTK choose the stock in Page Setup too. GTK can ignore CSS sheet dimensions, so exact bleed/crop marks use the portable print.html ZIP with Chromium. The native ZIP handoff was exercised. This is not a physical printer test.
+
+## Photo adjustments, canvas tools and laptop panels · 04.04/07/13/14/17–19, 11.03
+
+Compared all 16 references using Coastal Forms. The shared ribbon and resize controls remain. Exposure, contrast, warmth, highlights and shadows are per-image and non-destructive. Covered crop cancel/apply/one undo, editable text styles and search, returning to Layers, elements, background targeting, drawing and switching back from Publish. Laptop panels were resized. TypeScript, canvas-review, Go project validation, photo-tone and mockup tests passed. Media replacement and brand picker coverage continue separately.

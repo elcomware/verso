@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
-import {BookMarked,Boxes,Columns2,FolderPlus,FolderUp,Globe2,Images,Rows2,X} from 'lucide-react'
+import {ArrowLeft,BookMarked,Boxes,Columns2,FolderPlus,FolderUp,Globe2,Images,Rows2,X} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import type {Project,Page} from '../projects/model'
 import type {Layer} from '../layers/layers'
@@ -125,5 +125,8 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
         <UsedParts view={mine?'saved':'used'} project={project} page={page} fr={fr} apply={reuse}/>
       </>}
     </div>
+    <button type="button" className="gallery-back" onClick={close}>
+      <ArrowLeft size={15}/>{fr?'Retour aux calques':'Back to layers'}
+    </button>
   </div>
 }

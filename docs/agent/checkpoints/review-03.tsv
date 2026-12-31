@@ -9,15 +9,15 @@ ref	state	status	feature	scenario	evidence or remaining checks
 01.08	limit	implemented	accounts	welcome-states	tests/welcome-states/limit-{theme}.png; Show service-supplied quota when available; verify guest and Back
 01.09	server	implemented	accounts	welcome-states	tests/welcome-states/server-{theme}.png; Positive save and recovery with authorized editable server
 01.10	servererror	implemented	accounts	welcome-states	tests/welcome-states/servererror-{theme}.png; Check failed save leaves prior address intact
-01.11	web	implemented	accounts	welcome-web	tests/welcome-web/web-{theme}.png; Exercise guest template continuation and Back with selection
-01.12	code	implemented	accounts	welcome-web	tests/welcome-web/code-{theme}.png; Verify formatted paste, retry and visual cells
+01.11	web	verified	accounts	welcome-web	tests/welcome-web/web-{theme}.png
+01.12	code	verified	accounts	welcome-web	tests/welcome-web/code-{theme}.png
 01.13	guest	implemented	accounts	welcome-web	tests/welcome-web/guest-{theme}.png; Check editable-server host and guest entry
 01.14	language	verified	accounts	welcome-states	tests/welcome-states/language-{theme}.png
 01.15	theme	verified	accounts	welcome-states	tests/welcome-states/theme-{theme}.png
 01.16	helpin	verified	accounts	welcome-states	tests/welcome-states/helpin-{theme}.png
 01.17	switchuser	verified	accounts	welcome-states	tests/welcome-states/switchuser-{theme}.png
 01.18	guestto	implemented	accounts	welcome-states	tests/welcome-states/guestto-{theme}.png; Verify full project round trip after naming or leaving
-01.19	signinbusy	implemented	accounts	welcome-web	tests/welcome-web/signinbusy-{theme}.png; Check failed bootstrap and retry
+01.19	signinbusy	verified	accounts	welcome-web	tests/welcome-web/signinbusy-{theme}.png
 01.20	denied	implemented	accounts	welcome-states	tests/welcome-states/denied-{theme}.png; Check Back and local path; refusal copy
 01.21	localname	verified	accounts	welcome-states	tests/welcome-states/localname-{theme}.png
 02.01	home	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending

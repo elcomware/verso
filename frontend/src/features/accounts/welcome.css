@@ -469,15 +469,6 @@
 .ss.folio .wel-profiles .wel-person > span:last-of-type {
   min-width: 0;
 }
-.ss.folio .wel-card .google-code button.sb {
-  order: 2;
-}
-.ss.folio .wel-card .google-code label {
-  order: 1;
-}
-.ss.folio .wel-card .google-code .google-actions {
-  order: 3;
-}
 .ss.folio .welcome-menu button {
   justify-content: flex-start;
 }
@@ -549,6 +540,7 @@
   margin: 0;
   border: 0;
   background: transparent;
+  color: var(--f-text);
   font: 600 21px/1.35 monospace;
   letter-spacing: calc(12.5cqi - 1ch);
   padding-inline: calc(6.25cqi - 0.5ch) 0;
@@ -557,17 +549,10 @@
 .ss.folio .wel-digits:focus-within > span > span {
   border-color: var(--f-primary);
 }
-.ss.folio .wel-card .google-code .google-actions {
-  order: 2;
-}
-.ss.folio .wel-card .google-code > button {
-  order: 3;
-}
-.ss.folio .wel-card .google-code .google-actions button:first-child {
-  order: 1;
-}
-.ss.folio .wel-card .google-code .google-actions button:last-child {
-  order: 2;
+.ss.folio .wel-card .google-code > button.sb {
+  background: transparent;
+  border-color: transparent;
+  color: var(--f-primary);
 }
 @media (max-width: 760px) {
   .ss.folio

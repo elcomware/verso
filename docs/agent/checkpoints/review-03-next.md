@@ -24,7 +24,17 @@ to the editor. Physical devices and GTK 4 runtime still require testing.
 TypeScript, production build, desktop-video, video-output, mp4-preflight,
 subtitle-review, video-relink, ribbon-actions and caption-review passed.
 
-Continue account recovery and guest flows in 01.04–13 and 01.18–20.
+## Web sign-in · 01.11, 01.12 and 01.19
+
+Compared welcome-web captures against both reference themes. The selected template
+is shown by thumbnail and name. Guest and sign-in paths both opened Coral Noir
+as the selected card. Verified Back, cancellation, fresh challenge, failed code,
+formatted paste, oversized paste rejection, keyboard order, loading and a failed
+bootstrap followed by successful retry. Controlled account replies only. No live
+Google session. TypeScript, Vite, server build and welcome-web passed. Web guest
+entry also passed. Keep 01.13 partial pending editable server coverage.
+
+Continue account recovery and guest flows in 01.04–10, 01.13, 01.18 and 01.20.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -93,8 +103,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   58 verified, 74 implemented/partial, 12 existing needing checks, 84 blocked
-   or unverified. All 170 nonverified rows still need work. Audit prior evidence
+   61 verified, 71 implemented/partial, 12 existing needing checks, 84 blocked
+   or unverified. All 167 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

@@ -19,6 +19,7 @@ try {
     let enabled = false,
       signed = false,
       starts = 0,
+      unavailable = true,
       release
     const gate = new Promise((resolve) => {
       release = resolve
@@ -42,7 +43,10 @@ try {
           headers: { 'X-Studio-Workspace': signed ? 'signed' : 'guest', 'Cache-Control': 'no-store' },
         })
       if (path === '/api/billing') {
-        if (signed) await gate
+        if (signed) {
+          await gate
+          if (unavailable) return reply({ error: 'Workspace unavailable' }, 503)
+        }
         return reply({
           tier: 'free',
           configured: false,
@@ -82,11 +86,26 @@ try {
     await shot('guest')
     await btn('Back to website').click()
     await page.locator('.launch-head').waitFor()
+    await page.goto(origin + '/?guest#welcome')
+    const guest = btn('Continue on this device as a guest')
+    await guest.click()
+    await page.locator('.sh-home').waitFor()
+    assert.equal(signed, false)
     enabled = true
     await page.goto(origin + '/?template#welcome/coral')
     await btn('Sign in with Google').waitFor()
     await page.locator('.wel-choice').getByText('Coral Noir').waitFor()
     await shot('web')
+    await btn('Back to website').click()
+    await page.waitForURL(/#landing\/templates$/)
+    await page.goBack()
+    await page.locator('.wel-choice').getByText('Coral Noir').waitFor()
+    await guest.click()
+    await page.waitForURL(/#quick$/)
+    assert.equal(await page.evaluate(() => history.state?.versoTemplate), 'coral')
+    await page.locator('.cg-card[data-template=coral][aria-pressed=true]').first().waitFor()
+    assert.equal(starts, 0)
+    await page.goto(origin + '/?retry#welcome/coral')
     await btn('Sign in with Google').click()
     await btn('Cancel').click()
     await page.locator('[data-welcome-state=web]').waitFor()
@@ -100,22 +119,35 @@ try {
     await page.locator('.google-code + [role=alert]').waitFor()
     assert.equal(await code.inputValue(), '')
     assert.equal(signed, false)
-    await code.evaluate((input) => {
+    const paste = (value) => code.evaluate((input, text) => {
       const clipboardData = new DataTransfer()
-      clipboardData.setData('text', '1048 2037')
+      clipboardData.setData('text', text)
       input.dispatchEvent(
         new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
       )
-    })
+    }, value)
+    await paste('104820370')
+    assert.equal(await code.inputValue(), '')
+    assert.ok(await btn('Finish sign-in').isDisabled())
+    await paste('1048 2037')
     await page.locator('.google-code + [role=alert]').waitFor({ state: 'hidden' })
     assert.equal(await code.inputValue(), '10482037')
+    await code.focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await btn('Finish sign-in').evaluate((el) => el === document.activeElement))
     await shot('code')
     await btn('Finish sign-in').click()
     await page.locator('[data-welcome-state=signinbusy]').waitFor()
     await shot('signinbusy')
     release()
+    await page.locator('[data-welcome-state=signinbusy] [role=alert]').waitFor()
+    unavailable = false
+    await btn('Try again').click()
+    await page.locator('.cg-card[data-template=coral][aria-pressed=true]').first().waitFor()
+    assert.equal(await page.evaluate(() => history.state?.versoOpening), undefined)
+    assert.equal(starts, 2)
     await page.waitForURL(/#quick$/)
-    await page.locator('.cg-card[aria-pressed=true]').first().waitFor()
+    await page.locator('.cg-card[data-template=coral][aria-pressed=true]').first().waitFor()
     assert.deepEqual(errors, [])
     assert.deepEqual(unexpected, [])
     await page.close()

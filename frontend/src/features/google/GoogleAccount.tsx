@@ -297,20 +297,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
           <p>
             {t('confirmationStep')}
           </p>
-          <button
-            className="sb"
-            type="button"
-            disabled={busy}
-            onClick={() => void openGoogle(challenge.url).catch(() => warn('connectionFailed'))}
-          >
-            <ExternalLink size={16} />
-            {t('openGoogle')}
-          </button>
           <label>
             {t('confirmationCode')}
             <span className={welcome ? 'wel-digits' : undefined}>
             {welcome && <span aria-hidden="true">{Array.from({length:8}, (_,i)=><span key={i}/>)}</span>}
             <input
+              autoFocus={welcome}
               value={code}
               autoComplete="one-time-code"
               inputMode="numeric"
@@ -321,6 +313,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
               }}
               onPaste={(e) => {
                 const digits = e.clipboardData.getData('text').replace(/\D/g, '')
+                if (digits.length > 8) {
+                  e.preventDefault()
+                  enter('')
+                  warn('rejected')
+                  return
+                }
                 if (digits.length !== 8) return
                 e.preventDefault()
                 enter(digits)
@@ -359,6 +357,15 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
               {t('cancel')}
             </button>
           </div>
+          <button
+            className="sb"
+            type="button"
+            disabled={busy}
+            onClick={() => void openGoogle(challenge.url).catch(() => warn('connectionFailed'))}
+          >
+            <ExternalLink size={16} />
+            {t('openGoogle')}
+          </button>
         </div>
       ) : null
   const problem=error&&<p role="alert">{t(error)}</p>

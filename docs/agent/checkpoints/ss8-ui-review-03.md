@@ -384,3 +384,13 @@ Thunar. Play video launched FFplay registered in the test profile. Done returned
 to the editor. Physical devices and GTK 4 runtime still require testing.
 TypeScript, production build, desktop-video, video-output, mp4-preflight,
 subtitle-review, video-relink, ribbon-actions and caption-review passed.
+
+## Web sign-in · 01.11, 01.12 and 01.19
+
+Compared welcome-web captures against both reference themes. The selected template
+is shown by thumbnail and name. Guest and sign-in paths both opened Coral Noir
+as the selected card. Verified Back, cancellation, fresh challenge, failed code,
+formatted paste, oversized paste rejection, keyboard order, loading and a failed
+bootstrap followed by successful retry. Controlled account replies only. No live
+Google session. TypeScript, Vite, server build and welcome-web passed. Web guest
+entry also passed. Keep 01.13 partial pending editable server coverage.

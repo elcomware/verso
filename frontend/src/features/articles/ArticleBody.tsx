@@ -27,27 +27,31 @@ import { StudioHelp } from '../workspace/StudioHelp'
 import './articleBody.css'
 
 import type { Correction } from './WritingProof'
+type BodySession = {blocks:Block[]; undo:Block[][]; redo:Block[][]; id:string; range:SelectionRange}
 export type BodyCommands = {
+  snapshot:()=>BodySession
+  restoreCaret:()=>void
+  jump:(index:number)=>void
   insertImage:()=>void
   active:number
   correct:(item:Correction,replacement:string)=>void
 }
 type Props = {
-  commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
+  resume?:BodySession; commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
   header?:{title:string;excerpt:string;edit:(props:{title?:string;excerpt?:string})=>void}
   ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
-export function ArticleBody({commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({resume,commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
   const [anchor,menu]=useState<HTMLElement|null>(null)
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [intro,selectIntro]=useState<'title'|'excerpt'>()
-  const [id,setId]=useState(blocks[0]?.id)
-  const [range,setRange]=useState<SelectionRange>({from:0,to:0})
+  const [id,setId]=useState(resume?.id??blocks[0]?.id)
+  const [range,setRange]=useState<SelectionRange>(resume?.range??{from:0,to:0})
   function select(r:SelectionRange) {
     setRange(prev=>prev.from===r.from&&prev.to===r.to?prev:r)
   }
@@ -66,7 +70,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
   const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
   const drag=useRef('')
   const root=useRef<HTMLDivElement>(null)
-  const undo=useRef<Block[][]>([]),redo=useRef<Block[][]>([])
+  const undo=useRef<Block[][]>(resume?.undo??[]),redo=useRef<Block[][]>(resume?.redo??[])
   const last=useRef({id:'',time:0})
   const active=Math.max(0,blocks.findIndex(b=>b.id===id))
   const item=blocks[active]
@@ -318,6 +322,9 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     update({blocks:next,index})
   }
   useImperativeHandle(commands,()=>({
+    jump,
+    snapshot:()=>({blocks,undo:undo.current,redo:redo.current,id,range}),
+    restoreCaret:()=>focus(active,range),
     active,
     correct:({index,id,from,to,original},replacement)=>{
       const old=blocks[index]

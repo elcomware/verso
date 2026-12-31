@@ -1,6 +1,6 @@
 import { bookCoverHTML } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
-import { designedPages, bookStyles } from './bookPages.ts'
+import { designedPages, bookStyles, type SheetRange } from './bookPages.ts'
 import { articleIssue, articleSpans, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
 import { articleFile, type Article } from './articlePlan.ts'
 
@@ -65,7 +65,7 @@ function readingBody(a: Article, french: boolean) {
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book') {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange) {
   const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
@@ -86,8 +86,8 @@ export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' 
 </head>
 <body>
 <article>
-<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>
-${output === 'package' ? htmlBody(a.blocks, 'package') : readingBody(a, french)}
+${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>`}
+${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range) : readingBody(a, french)}
 </article>
 </body>
 </html>`

@@ -261,3 +261,10 @@ save as a separate draft without CMS or publication state. Paired captures
 compared; writing-language, writing-flow (200-page navigation), TypeScript and
 six translation/grammar tests passed. Development typing p95 was 287 ms over
 two frames; remeasure in production. Next: book and caption surfaces.
+
+Books: editable facing pages, cover return with selection/undo, chapter jumps,
+range printing preserving original folios, EPUB export (not a native format).
+Compared five light/dark pairs. Both EPUBs passed EPUBCheck. Chromium A5
+range proofs, book-review, book-layout (33 layouts, 92 printed pages),
+article-social, 17 focused tests, native adapter tests and TypeScript passed.
+Remaining: cover media picker, docked contents, bleed/font checks and native print.

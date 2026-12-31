@@ -68,7 +68,8 @@ export function bookStyles(layout:BookLayout) {
 
 // Only generated fragment IDs and validated enums/colours can enter attributes.
 // All rich text, media, equations and tables use the standard offline renderer.
-export function designedPages(a:Article,fr:boolean) {
+export type SheetRange={first:number;last:number}
+export function designedPages(a:Article,fr:boolean,range?:SheetRange) {
   const layout=a.layout||defaultLayout
   if(!validBookLayout(layout)||a.blocks.some(b=>b.print!==undefined&&!validPrint(b.print)))throw Error('Invalid book')
   const lines=bookStructure(a.blocks,fr,layout)
@@ -78,6 +79,8 @@ export function designedPages(a:Article,fr:boolean) {
   for(const [i,b] of a.blocks.entries()) {
     const p=b.print
     const {accent,anchor,part,starts,division,marker,label,folio,sheet}=lines[i]
+    // Filter after computing folios, chapter anchors and numbering for the whole book.
+    if(range&&(sheet<range.first||sheet>range.last))continue
     const heading=b.kind==='h2'
     const chip=(index:string,caption:string)=>'<li style="--accent:'+accent+'"><span>'+index+'</span><a href="#'+anchor+'">'+caption+'</a></li>'
     const first=i===0||lines[i-1].sheet!==sheet
@@ -89,7 +92,7 @@ export function designedPages(a:Article,fr:boolean) {
     }
     if(b.kind==='pagebreak'){flush();newPage=!!body.length;continue}
     if(p?.bookmark?.trim())bookmarks.push(chip(folio,esc(p.bookmark.trim())))
-    if(newPage||(starts&&i>0)) {
+    if(newPage||(starts&&body.length>0)) {
       flush()
       body.push('<div class="sheet"></div>')
       newPage=false

@@ -35,7 +35,7 @@ const (
 
 var formats = map[string]string{
 	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
-	".pdf": "application/pdf", ".zip": "application/zip", ".json": "application/json",
+	".pdf": "application/pdf", ".epub": "application/epub+zip", ".zip": "application/zip", ".json": "application/json",
 	PackExtension: PackMIME, ProjectExtension: ProjectMIME, ".txt": "text/plain", ".webm": "video/webm",
 	".mp4": "video/mp4", ".ics": "text/calendar", ".srt": "application/x-subrip", ".vtt": "text/vtt", ".gif": "image/gif",
 	".mov": "video/quicktime", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",

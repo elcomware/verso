@@ -7,7 +7,7 @@ The owner authorises main integration only after UI completion, before story tes
 Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
 
-## Resume here after 8768d9b
+## Resume here after a73ee6a
 
 During UI work keep main, releases, deployments and live accounts untouched. Commit and confirm
 the remote tip after each coherent batch. Preserve concurrent work.
@@ -17,11 +17,18 @@ desktop-video (simulated bridge) and video-output passed. Both browser themes
 produced H.264 at 540 × 960, 24 fps and 120 frames with playback. The test holds
 the encoder after a real flush during screenshot capture to allow a deterministic
 background action. This affects tests only. Reference comparison still shows gaps
-in the summary thumbnail, timing, export controls and dialog layout. Continue
+in the export controls and dialog layout. A real first-frame thumbnail, time
+estimate, result focus and per-export caption switch are now implemented.
+Finish quality, audio and destination handling. Verify caption pixels in the file. Continue
 06.15–17, test focus and workspace isolation, and verify a real Linux picker.
 Keep these rows partial. Recreate missing prior evidence in an isolated profile.
-The Linux preview at 8768d9b compiled. Launch in a disposable profile created
-a database but exited 1 with no display here. Native interaction remains unverified.
+The default GTK 4 build compiled but could not launch on this GTK 3 host.
+The compatibility build from the a73ee6a tree opened Login and entered Home
+through Continue as guest in a disposable virtual display. This predates the
+export-only caption switch. For a GTK 3 + WebKit 4.1 desktop use
+VERSO_LINUX_GTK=3 bash packaging/build/review-linux.sh ui03-editor
+then bin/verso-ui03-editor-gtk3-preview. GTK 4 remains the default.
+Native picker, physical devices and OS playback remain open.
 J01–J15 stay queued until UI completion and the main integration check pass.
 
 ## Historical handoff at 8e8d791 (superseded)

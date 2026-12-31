@@ -113,6 +113,8 @@ dialog.export-video .vm-video-output {
   grid-template-columns: repeat(2,minmax(0,1fr));
   label {display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--sv-ink)}
   label:first-child, small {grid-column:1/-1}
+  label.vm-include {grid-column:1/-1;display:flex;align-items:center;gap:8px;cursor:pointer}
+  .vm-include input {width:16px;height:16px;margin:0;accent-color:var(--sv-accent)}
   input, select {width:100%;min-width:0;padding:8px;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-field);color:var(--sv-ink);font:400 13px Inter,sans-serif}
   small {color:var(--sv-muted)}
 }

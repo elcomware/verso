@@ -344,3 +344,9 @@ TypeScript, desktop-video and both themes of video-output passed, including
 retained thumbnail, focus, H.264 file checks and playback. The integration
 check rejected an unmerged branch and dirty checkout, then passed on clean
 integrated main in a disposable repository. Real integration remains pending.
+
+06.15 caption inclusion is scoped to the render and active language. The
+subtitle-review scenario toggled the option and checked reset and persisted
+project data in both themes. TypeScript and mp4-preflight passed. Native
+GTK 3 compatibility preview smoke tested from Login to guest Home. This
+does not verify native export or full visual compliance.

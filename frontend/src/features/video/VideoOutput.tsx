@@ -9,6 +9,9 @@ export function useVideoOutput(project: Project) {
   const [name, rename] = useState<string>()
   const [scale, resize] = useState(1)
   const [fps, rate] = useState<Timing['fps']>()
+  const [burn, setBurn] = useState<boolean>()
+  const key = project.locale === 'fr' ? 'captionsFr' : 'captions'
+  const track = project[key]
   const stem = (name ?? fileStem(project)).trim().replace(/\.mp4$/i, '')
   const valid =
     !!stem &&
@@ -17,7 +20,7 @@ export function useVideoOutput(project: Project) {
     !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem) &&
     new TextEncoder().encode(stem).length <= 236
   // Frame-rate changes apply only to this render, never to editor history.
-  const film = useMemo(
+  const timed = useMemo(
     () =>
       fps
         ? {
@@ -30,13 +33,20 @@ export function useVideoOutput(project: Project) {
         : project,
     [project, fps],
   )
+  const film = useMemo(() => {
+    if (!track?.cues.length || burn === undefined || burn === track.burn) return timed
+    return { ...timed, [key]: { ...track, burn } }
+  }, [timed, track, burn, key])
   function reset() {
+    setBurn(undefined)
     rename(undefined)
     resize(1)
     rate(undefined)
   }
   return {
     film,
+    captions: track?.cues.length ? (burn ?? track.burn) : undefined,
+    setBurn,
     name: name ?? fileStem(project),
     filename: stem + '.mp4',
     valid,
@@ -104,6 +114,12 @@ export function VideoOutput({
           ))}
         </select>
       </label>
+      {output.captions !== undefined && (
+        <label className="vm-include">
+          <input type="checkbox" checked={output.captions} onChange={e => output.setBurn(e.target.checked)} />
+          {t('Include captions in this MP4', 'Incruster les sous-titres dans ce MP4')}
+        </label>
+      )}
       <small>
         {desktop
           ? t(

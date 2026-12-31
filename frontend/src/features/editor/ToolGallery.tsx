@@ -1,10 +1,11 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
-import {BookMarked,Boxes,Columns2,FolderPlus,FolderUp,Globe2,Images,Rows2,X} from 'lucide-react'
+import {ArrowLeft,BookMarked,Boxes,Columns2,FolderPlus,FolderUp,Globe2,Images,Rows2,X} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import type {Project,Page} from '../projects/model'
 import type {Layer} from '../layers/layers'
 import type {LayerGroup} from '../layers/layerGroupGeometry'
 import UsedParts from '../layers/UsedParts'
+import {GraphicTools} from '../datagraphics/GraphicTools'
 import {InsertBlocks} from './InsertBlocks'
 import {VisualObjects} from './VisualObjects'
 import './toolGallery.css'
@@ -21,7 +22,7 @@ export const galleries={
 export type Gallery=keyof typeof galleries
 export type GalleryKind=typeof galleries[Gallery][0]
 type Props={
-  name:Gallery;project:Project;page:Page;group?:LayerGroup;basic:ReactNode;close:()=>void
+  name:Gallery;project:Project;page:Page;group?:LayerGroup;basic:ReactNode;photos?:ReactNode;close:()=>void
   media:(pick:(url:string)=>void)=>void;free:()=>void;browse:()=>void
   insert:(layers:Layer[],label:string,target?:Layer)=>void
   reuse:(layers:Layer[],selection:string,folder?:string,containers?:Page['containers'])=>void
@@ -31,7 +32,7 @@ type Props={
 
 // A gallery floats below its own command. The outline and inspector remain
 // mounted and usable while the user picks a different destination.
-export function ToolGallery({name,project,page,group,basic,close,media,free,browse,insert,reuse,target,clearTarget,create,saved}:Props) {
+export function ToolGallery({name,project,page,group,basic,photos,close,media,free,browse,insert,reuse,target,clearTarget,create,saved}:Props) {
   const rights=usePolicy(),fr=project.locale==='fr'
   const [kind,en,french]=galleries[name]
   const title=fr?french:en
@@ -47,19 +48,23 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
     const anchor=trigger?.offsetWidth?trigger:rail.querySelector<HTMLElement>('button[title="More"]')??rail
     // A gallery can also be opened from the floating or docked shortcuts.
     const opener=root.querySelector<HTMLButtonElement>('.sv-stage [data-gallery="'+kind+'"]:focus')??anchor
+    const embedded=!!box.closest('.pe-layers')
     function place(){
+      if(embedded)return
       const header=rail.getBoundingClientRect()
       const left=root.querySelector('.pe-layers')?.getBoundingClientRect().right??0
       const right=root.querySelector('.pe-inspect')?.getBoundingClientRect().left??innerWidth
-      box.style.top=header.bottom+3+'px'
-      box.style.maxHeight=Math.max(100,innerHeight-header.bottom-10)+'px'
+      const above=header.top>innerHeight/2
+      box.style.top=above?'auto':header.bottom+3+'px'
+      box.style.bottom=above?innerHeight-header.top+3+'px':'auto'
+      box.style.maxHeight=Math.max(100,(above?header.top:innerHeight-header.bottom)-10)+'px'
       const room=right-left>=box.offsetWidth+12
       const min=room?left+6:6,max=(room?right:innerWidth)-box.offsetWidth-6
       box.style.left=Math.max(min,Math.min(anchor.getBoundingClientRect().left,max))+'px'
     }
     function away(e:PointerEvent){
       const el=e.target as HTMLElement
-      if(box.contains(el)||el.closest('.pe-layers,[data-gallery],dialog[open]'))return
+      if(embedded||box.contains(el)||el.closest('.pe-layers,[data-gallery],dialog[open]'))return
       dismiss.current()
     }
     function key(e:KeyboardEvent){
@@ -105,12 +110,14 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
       {kind==='media'&&<>
         <button data-access="tool.media" type="button" onClick={browse}><Images/>{fr?'Médiathèque':'Media library'}</button>
         <button data-access="assets.online" type="button" onClick={free}><Globe2/>{fr?'Images libres':'Find free images'}</button>
+        {photos}
       </>}
       {kind==='layouts'&&<div className="sv-container-types">
         <button data-access="layer.group" type="button" onClick={()=>create()}><FolderPlus/>{fr?'Groupe':'Group'}</button>
         <button data-access="action.editor.row" type="button" onClick={()=>create('row')}><Columns2/>{fr?'Rangée':'Row'}</button>
         <button data-access="action.editor.column" type="button" onClick={()=>create('column')}><Rows2/>{fr?'Colonne':'Column'}</button>
       </div>}
+      {(kind==='elements'||kind==='graphics')&&<GraphicTools page={page} fr={fr} charts={kind==='graphics'} insert={l=>insert([l],l.name!)}/>}
       <InsertBlocks fr={fr} view={kind} page={page} format={project.format} group={group}
         media={pick=>{close();media(pick)}} insert={insert}/>
       {kind==='graphics'&&<VisualObjects page={page} format={project.format} lang={project.locale}
@@ -123,5 +130,8 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
         <UsedParts view={mine?'saved':'used'} project={project} page={page} fr={fr} apply={reuse}/>
       </>}
     </div>
+    <button type="button" className="gallery-back" onClick={close}>
+      <ArrowLeft size={15}/>{fr?'Retour aux calques':'Back to layers'}
+    </button>
   </div>
 }

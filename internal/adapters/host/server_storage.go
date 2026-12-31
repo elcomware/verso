@@ -99,6 +99,9 @@ func (b release) stageWorkspace(path string, pool *sql.DB, identity string) (htt
 	if err := privateStageDirectory(path); err != nil {
 		return nil, nil, err
 	}
+	if err := prepareLibrary(path); err != nil {
+		return nil, nil, err
+	}
 	state, err := b.OpenWorkspace(filepath.Join(path, "state.db"))
 	if err != nil {
 		return nil, nil, err

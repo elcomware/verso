@@ -1,3 +1,4 @@
+import { withCorrection } from '../spelling/correction'
 import { usePolicy } from '../../app/Policy'
 import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spacing } from './BlockProperties'
 import { InspectorFold } from '../editor/InspectorFold'
@@ -11,7 +12,7 @@ import { InlineInsert } from './InlineInsert'
 import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
+  AudioLines, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
   ListTree, Search, Type, X, CodeXml, Copy, Eraser, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
@@ -19,28 +20,38 @@ import {
 import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, textKinds, type Block } from './articleText.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../typography/richStyle.ts'
 import { ArticleBlock, type BlockActions } from './ArticleBlock'
+import { MediaInsert } from './MediaInsert'
 import { labels, Reader } from './ArticleElements'
 import { cursor, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../workspace/StudioHelp'
 import './articleBody.css'
 
-export type BodyCommands = { insertImage:()=>void }
+import type { Correction } from './WritingProof'
+type BodySession = {blocks:Block[]; undo:Block[][]; redo:Block[][]; id:string; range:SelectionRange}
+export type BodyCommands = {
+  snapshot:()=>BodySession
+  restoreCaret:()=>void
+  jump:(index:number)=>void
+  insertImage:()=>void
+  active:number
+  correct:(item:Correction,replacement:string)=>void
+}
 type Props = {
-  commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
+  resume?:BodySession; commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
   header?:{title:string;excerpt:string;edit:(props:{title?:string;excerpt?:string})=>void}
   ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
-export function ArticleBody({commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({resume,commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
   const [anchor,menu]=useState<HTMLElement|null>(null)
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [intro,selectIntro]=useState<'title'|'excerpt'>()
-  const [id,setId]=useState(blocks[0]?.id)
-  const [range,setRange]=useState<SelectionRange>({from:0,to:0})
+  const [id,setId]=useState(resume?.id??blocks[0]?.id)
+  const [range,setRange]=useState<SelectionRange>(resume?.range??{from:0,to:0})
   function select(r:SelectionRange) {
     setRange(prev=>prev.from===r.from&&prev.to===r.to?prev:r)
   }
@@ -54,11 +65,12 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     if (node) node.dataset.drop='true'
     targetRow.current=node
   }
+  const [media,stageMedia]=useState<{block:Block;at:number;caret?:SelectionRange;replace?:boolean;remaining:number}>()
   const [removal,ask]=useState('')
   const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
   const drag=useRef('')
   const root=useRef<HTMLDivElement>(null)
-  const undo=useRef<Block[][]>([]),redo=useRef<Block[][]>([])
+  const undo=useRef<Block[][]>(resume?.undo??[]),redo=useRef<Block[][]>(resume?.redo??[])
   const last=useRef({id:'',time:0})
   const active=Math.max(0,blocks.findIndex(b=>b.id===id))
   const item=blocks[active]
@@ -131,7 +143,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
   // Refresh commands before moving focus. A row that did not re-render must
   // still edit the current draft, including after undo, insert and reorder.
   const currentActions:BlockActions={
-    act,patch,menu:openMenu,select,toggle,boundary,paste,convert,highlight,
+    act,patch,replace:replacePhoto,menu:openMenu,select,toggle,boundary,paste,convert,highlight,
     split:(i,r,page)=>commit(splitText(blocks,i,r,page)),
     drop:i=>{
       const from=blocks.findIndex(b=>b.id===drag.current)
@@ -284,8 +296,62 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     return ()=>document.removeEventListener('selectionchange',capture)
   },[active])
   const rights=usePolicy()
+  function requestMedia(kind:'image'|'audio') {
+    if(max||!rights.requireAccess('block.'+kind))return
+    const el=field()
+    const caret=text?((el&&el===document.activeElement&&cursor(el))||range):undefined
+    const split=caret&&caret.from===caret.to&&item.kind==='paragraph'&&caret.from>0&&caret.from<item.text.length
+    stageMedia({block:makeBlock(kind),at:active,caret,remaining:limit-blocks.length-1-(split?1:0)})
+  }
+  function replacePhoto(at:number) {
+    const block=blocks[at]
+    if(block?.kind==='image'&&rights.requireAccess('block.image'))
+      stageMedia({block,at,replace:true,remaining:0})
+  }
+  function placeMedia(block:Block,transcript?:string) {
+    if(!media||!rights.requireAccess('block.'+block.kind))return
+    const {at,caret}=media
+    const current=blocks[at]
+    if(!current)return
+    if(media.replace) {
+      if(block.id!==current.id)return
+      patch(current,block)
+      stageMedia(undefined)
+      return
+    }
+    const clip={...block,groups:current.groups}
+    const next=blocks.map(old=>clip.featured&&old.featured?{...old,featured:false}:old)
+    let index=at+1
+    if(caret&&caret.from===caret.to&&current.kind==='paragraph'&&current.text) {
+      if(!caret.from)index=at
+      else if(caret.from<current.text.length) {
+        const edit=splitText(blocks,at,caret)
+        next.splice(at,1,...edit.insert)
+      }
+    }
+    next.splice(index,0,clip)
+    if(transcript)next.splice(index+1,0,{...makeBlock('paragraph'),text:transcript,groups:current.groups})
+    stageMedia(undefined)
+    update({blocks:next,index})
+  }
   useImperativeHandle(commands,()=>({
-    insertImage:()=>{if(!readOnly)add(active+1,'image')},
+    jump,
+    snapshot:()=>({blocks,undo:undo.current,redo:redo.current,id,range}),
+    restoreCaret:()=>focus(active,range),
+    active,
+    correct:({index,id,from,to,original},replacement)=>{
+      const old=blocks[index]
+      if(readOnly||old?.id!==id||old.text.slice(from,to)!==original)return
+      const value=old.text.slice(0,from)+replacement+old.text.slice(to)
+      const runs=withCorrection({before:old.text,after:value,from,to},()=>reviseRichText(old.runs||[],old.text,value))
+      if(value.length>16000||runs.length>1000){say(t('Split this block before applying.','Scindez ce bloc avant la correction.'));return}
+      const adjust=(n:number)=>n<=from?n:n<to?from+replacement.length:n+replacement.length-(to-from)
+      const caret=from+replacement.length
+      pending.current={index,r:active===index?{from:adjust(range.from),to:adjust(range.to)}:{from:caret,to:caret}}
+      act(old)
+      patch(old,{text:value,runs})
+    },
+    insertImage:()=>{if(!readOnly)requestMedia('image')},
   }))
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
   const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean,access?:string)=>
@@ -316,6 +382,12 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
+    {media&&<MediaInsert initial={media.block} fr={fr} position={media.at+(media.replace?1:2)} blocks={blocks}
+      mode={media.replace?'replace':'insert'} remaining={media.remaining}
+      close={()=>{
+        stageMedia(undefined)
+        if(media.caret)focus(media.at,media.caret)
+      }} insert={placeMedia}/>}
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
       update={update} contents={contents}/>,outline)}
@@ -349,7 +421,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
         {button(t('Locate block','Localiser le bloc'),Search,()=>focus(active))}
         {button(t('Duplicate selection','Dupliquer la sélection'),Copy,()=>add(active+1,item.kind,item),max)}
       </div>
-      <BlockProperties b={item} fr={fr} n={active+1} patch={values=>patch(item,values)}
+      <BlockProperties replace={()=>replacePhoto(active)} b={item} fr={fr} n={active+1} patch={values=>patch(item,values)}
         source={source} run={existing} selection={range.from!==range.to} mark={delta=>mark(delta,false)}/>
       <InspectorFold title={t('Position','Position')} icon={ListTree} summary={(active+1)+' / '+blocks.length}>
         {item.kind!=='pagebreak'&&<div className="bk-pair">
@@ -431,7 +503,8 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       </div></Group>
       <Group label={t('Insert','Insertion')}><div className="ab-controls">
         {button(t('Insert a block','Insérer un bloc'),Plus,()=>item?openMenu(active):add(0,'paragraph'),max)}
-        {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
+        {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{button(t('Insert Image','Insérer Image'),ImagePlus,()=>requestMedia('image'),max,undefined,'block.image')}
+        {button(t('Insert voice excerpt','Insérer un extrait vocal'),AudioLines,()=>requestMedia('audio'),max,undefined,'block.audio')}{addIcon('table',Table2)}
         {addIcon('callout',MessageSquareQuote)}{addIcon('equation',Sigma)}{addIcon('divider',Minus)}
       </div>
       </Group>

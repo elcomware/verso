@@ -6,6 +6,7 @@ import { labels, EquationEdit, MediaEdit, TableEdit } from './ArticleElements'
 import { RichField, type SelectionRange } from './RichField'
 
 export type BlockActions = {
+  replace:(index:number)=>void
   act:(block:Block)=>void
   patch:(block:Block,values:Partial<Block>,typing?:boolean)=>void
   menu:(index:number)=>void
@@ -69,7 +70,7 @@ export const ArticleBlock=memo(function ArticleBlock({
         shortcut={kind=>actions.current.convert(kind)}/>}
     </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
       b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:
-      mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
+      mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit replace={()=>actions.current.replace(i)} b={b} patch={update} fr={fr} n={n}/>:
       b.kind==='divider'?<hr/>:<div className="ab-break">{name}</div>}
     {children}
   </div>

@@ -30,7 +30,7 @@ function bounds(scene: Scene, canvas: HTMLCanvasElement): Damage {
 export function dragPreview(
   surface: HTMLDivElement, canvas: HTMLCanvasElement, page: Page, format: Format,
   lang: Locale, initial: Scene, selected: string, folder: string | undefined,
-  scale: number, onError: () => void, resizing = false,
+  scale: number, onError: () => void, resizing = false, multiple = false,
 ) {
   const [w,h] = formatInfo(format)
   const ratio = interactionScale(w, h, initial.w * scale, window.devicePixelRatio)
@@ -40,7 +40,7 @@ export function dragPreview(
   const layer = item?.l
   // Only independent shapes and photos can bypass text layout. A topmost
   // item needs no foreground. Keep reflowing text and groups on the full path.
-  const isolated = !layer?.shadow && !initial.items.slice(index).some(it=>it.l.blendMode) && !folder && layer && !layer.field && ['box','line','ellipse','image','element'].includes(layer.kind)
+  const isolated = !multiple && !layer?.shadow && !initial.items.slice(index).some(it=>it.l.blendMode) && !folder && layer && !layer.field && ['box','line','ellipse','image','element'].includes(layer.kind)
   const split = isolated && index < initial.items.length - 1
     ? { index, foreground: document.createElement('canvas') } : undefined
   function releaseBuffers() {

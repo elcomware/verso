@@ -1,0 +1,61 @@
+.ss .agenda .ag-note {
+  display:flex;gap:9px;align-items:start;line-height:1.45;padding:11px 12px;font-size:13px;
+  border:1px solid var(--f-line);border-radius:9px;color:var(--f-ink);background:var(--sv-soft);
+}
+.ss .agenda .ag-note svg {margin-top:1px;flex:none}
+.ss .agenda .ag-note.ag-problem {
+  background:color-mix(in srgb,#e7a644 12%,var(--f-paper));
+  border-color:color-mix(in srgb,#e7a644 32%,var(--f-line));
+}
+.ss .agenda .ag-evidence {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-block:6px;overflow-wrap:anywhere;
+}
+.ss .agenda .ag-evidence p {margin:0;font-size:14px}
+.ss .agenda .ag-evidence textarea {width:100%;background:var(--f-paper);color:var(--f-ink)}
+.ss .agenda .ag-recover {width:100%;min-height:40px;margin-top:8px}
+.ss .agenda .ag-proof-image .ag-picture {width:100%;height:clamp(130px,25dvh,260px);border-radius:8px;overflow:hidden;background:var(--sv-bg)}
+.ss .agenda .ag-proof-image img {width:100%;height:100%;object-fit:contain}
+.ss .agenda .ag-release[data-proof] {
+  & .ag-summary {padding:8px 0;background:none;border:0;display:flex;align-items:center;gap:10px}
+  & .ag-summary .ag-badge {margin-inline-start:auto}
+  & .ag-when {margin:8px 0 14px}
+  & .ag-caption {margin:12px 0;font:400 14px/1.55 var(--f-font)}
+  & .ag-release-menu {margin-top:10px}
+  & .ag-release-menu button {min-height:39px;font-size:13px}
+  & .delivery-approval {background:var(--sv-bg);border-color:var(--f-line);color:var(--f-ink);margin-top:12px}
+  & .delivery-approval :is(textarea,input[type=text]) {background:var(--f-paper);color:var(--f-ink);border-color:var(--f-line)}
+  & .delivery-approval .ri-notes {width:100%;max-width:100%}
+  & .ag-cancel.sb {font-size:13px}
+  & aside {display:none}
+}
+@media (min-width:900px) {
+  .ss.folio .agenda dialog:has(.ag-release[data-proof]:not([data-proof=review])) {
+    margin:84px 20px 16px auto;max-height:calc(100dvh - 100px);
+    inset:0;padding:20px;overscroll-behavior:contain;border:1px solid var(--f-line);
+  }
+  .ss.folio .agenda dialog:has(.ag-release[data-proof]:not([data-proof=review]))::backdrop {
+    background:rgb(14 23 21 / 14%);backdrop-filter:none;
+  }
+  .ss.folio .agenda dialog:has(.ag-release[data-proof=review]) {padding:18px 24px;max-height:94dvh}
+  .ss.folio .agenda .ag-release[data-proof=review] {
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:20px;
+    & aside {display:grid;place-items:center;padding:24px;background:var(--sv-bg);position:sticky;top:0;min-height:58dvh;border-radius:12px}
+    & aside .ag-post {width:min(100%,390px)}
+    & aside .ag-post .ag-picture img {max-height:41dvh}
+  }
+}
+.ss.folio .agenda .ag-release[data-proof] .ag-release-menu .sb.ag-record {
+  background:var(--f-primary);color:var(--f-on);justify-content:center;border-radius:6px;
+}
+.ss.folio .agenda .ag-release[data-proof] .ag-release-menu .sb.ag-record::after {display:none}
+.ss.folio .agenda .ag-release[data-proof] .ag-proof-image .ag-picture {height:clamp(110px,20dvh,222px)}
+.ss.folio .agenda .ag-release[data-proof=failed] .ag-note.ag-problem {
+  border-color:color-mix(in srgb,#b43e2f 34%,var(--f-line));
+  background:color-mix(in srgb,#b43e2f 9%,var(--f-paper));
+}
+/* Failed deliveries also need room for the reason, recovery and handoff actions. */
+@media (min-width:900px) {
+  .ss.folio .agenda .ag-release[data-proof=failed] .ag-proof-image .ag-picture {
+    height:clamp(110px,13dvh,180px)
+  }
+}

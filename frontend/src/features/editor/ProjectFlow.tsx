@@ -16,6 +16,7 @@ import { channelFor, channels } from '../publishing/copy'
 import { ProviderMark } from '../../ui/ProviderMark'
 import { SocialPost } from '../publishing/SocialPost'
 import { PublishMovie } from '../publishing/PublishMovie'
+import { CarouselExport } from '../export/CarouselExport'
 import { prepareWatermark } from '../export/watermark'
 import { prepareMarks } from '../brand/legacyMarks'
 import { paint } from '../rendering/render'
@@ -32,6 +33,7 @@ import { makeTable, writingTable, WritingTable } from './WritingTable'
 import { WritingInspector } from './WritingInspector'
 import type { LetterCase } from '../typography/richStyle'
 import './manuscript.css'
+import './captionStudio.css'
 
 import { Preview } from '../rendering/Preview'
 import { usePolicy } from '../../app/Policy'
@@ -396,6 +398,8 @@ export function Publication({x}:{x:EditorProps}) {
   const [chosen,choose]=useState<{target:string;id:string}>()
   const network=chosen?.target===destination?chosen.id:channelFor(destination)?.id??'linkedin'
   const [specific,customise]=useState<boolean>()
+  const [captionStudio,setCaptionStudio]=useState(false)
+  const [exportPages,setExportPages]=useState(false)
   const film=useRef(p)
   if(!sameMovie(film.current,p))film.current=p
   const [fit,fitPost]=useState(true)
@@ -418,7 +422,7 @@ export function Publication({x}:{x:EditorProps}) {
     for (const control of box.parentElement?.children??[]) if(control!==box)watch.observe(control)
     resize()
     return ()=>{watch.disconnect();box.style.removeProperty('--fit-post')}
-  },[preview,fit,network])
+  },[preview,fit,network,captionStudio])
   const [compact,device]=useState(false)
   const rights=usePolicy()
   const video=rights.enabled('video')
@@ -477,7 +481,10 @@ export function Publication({x}:{x:EditorProps}) {
       field.focus()
     })
   }
-  const editCaption=()=>focusText('Post caption')
+  const editCaption=()=>{
+    if(!captionStudio)customise(true)
+    setCaptionStudio(!captionStudio)
+  }
   const checks=[
     [t('Caption','Légende'),caption,'Post caption',i],
     [t('Image description','Description'),alt,'Alternative text',sheet],
@@ -494,20 +501,52 @@ export function Publication({x}:{x:EditorProps}) {
     </>}/>
   return <div className="pe-root sv-workspace sv-flow sv-publish">
     <EditorHead x={x} preview={()=>review(true)}/>
+    {exportPages&&<CarouselExport notify={x.notify} p={p} current={sheet} close={()=>setExportPages(false)}/>}
     <Ribbon fr={fr} name={t('Publishing tools','Outils de publication')}>
       <Group label={t('Export','Exporter')}>
         <Command label={t('Image','Image')} icon={Image} access="export.png" onClick={()=>x.exportAs?.('png')}/>
-        <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>
+        {p.contentType==='carousel'
+          ? <Command label={t('Export pages','Exporter les pages')} icon={Images} onClick={()=>setExportPages(true)}/>
+          : <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>}
         <Command label="PDF" icon={FileText} access="export.pdf" onClick={()=>x.exportAs?.('pdf')}/>
         {video&&<Command label="MP4" icon={Film} access="export.mp4" onClick={()=>x.exportAs?.('mp4')}/>}
-        <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('ewstudio')}/>
+        <Command label={t('Send a copy','Envoyer une copie')} icon={FileText} onClick={()=>x.exportAs?.('share')}/>
+        <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('verso')}/>
       </Group>
       <Group label={t('Delivery','Diffusion')}>
         {rights.enabled('control.size')&&<Command access="control.size" label={t('Platform & size','Plateforme et taille')} icon={Settings2} onClick={()=>x.openTool('Resize')}/>}
-        <Command access="action.editor.caption" label={t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
+        <Command access="action.editor.caption" label={captionStudio?t('Back to post','Retour au post'):t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
         {x.queueAvailable&&!manual&&<Command access="menu.planner" label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={openPlanner}/>}
       </Group>
     </Ribbon>
+    {captionStudio?<div className="wr-caption-studio">
+      <nav aria-label={t('Captions','Légendes')}>
+        <h3>{t('Captions','Légendes')}</h3>
+        {channels.map(c=><button type="button" key={c.id} data-access={networkAccess(c.id)}
+          aria-pressed={network===c.id} onClick={()=>selectNetwork(c.id)}>
+          <ProviderMark id={c.id} decorative/>{c.name}{network===c.id&&<Check/>}
+        </button>)}
+      </nav>
+      <section className="wr-caption-edit">
+        <h2>{channel.name} · {t('Caption','Légende')}</h2>
+        <PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
+          slide={mode==='album'?{page:p.pages[sheet],number:sheet+1,change:doc=>patch(doc,undefined,sheet)}:undefined}
+          styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
+          onVersion={val=>val?selectNetwork(val):customise(false)}
+          studio={<>
+            {mode==='page'&&<button type="button" className="pe-btn outline" onClick={()=>x.media(url=>a.add('image',url),'Layer')}>
+              <Plus/>{t('Add media','Ajouter un média')}</button>}
+            {!manual?<button type="button" data-access={networkAccess(network)} className="pe-btn black" onClick={openPlanner}>
+              {t('Continue to Publish','Continuer vers la publication')}</button>:
+              <button type="button" className="pe-btn black" onClick={x.exportDesign}>{t('Export options','Options d’export')}</button>}
+          </>}/>
+      </section>
+      <section className="wr-caption-post">
+        <h3>{t('Post preview','Aperçu de publication')}</h3>
+        {!preview&&post()}
+        <button type="button" className="pe-btn outline" onClick={()=>openLayer(x.canvas)}>{t('Edit in Design','Modifier dans Création')}</button>
+      </section>
+    </div>:<>
     <MobilePanels fr={fr} panel={panel} show={show}/>
     <div className="pe-work sv-flow-grid" data-panel={panel}>
       <FlowOutline x={{...x,i:sheet}} page={layerPage} a={a} sections={sections} move={move} select={jump}
@@ -588,6 +627,7 @@ export function Publication({x}:{x:EditorProps}) {
         </section>
       </aside>
     </div>
+    </>}
     {preview&&<Popup title={channel.name+' · '+t('Post preview','Aperçu de publication')} close={()=>review(false)}>{post()}</Popup>}
   </div>
 }

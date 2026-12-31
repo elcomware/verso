@@ -1,3 +1,5 @@
+import {brandCatalog} from '../helpers/native.mjs'
+import {backgroundCatalog} from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // This test writes only to a disposable local Studio database.
 import { chromium } from 'playwright'
@@ -17,7 +19,7 @@ try {
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const api = async (path) => (await page.request.get(url + '/api/' + path)).json()
   const board = $('.pe-board canvas[width="1080"]')
-  const drawer = $('.tool-sheet')
+  const status = page.getByRole('status')
   async function save() {
     await board.waitFor()
     await saveLocal(page, false)
@@ -25,7 +27,9 @@ try {
   async function openPacks() {
     await click('Backgrounds')
     await click('My background packs')
-    await page.getByRole('dialog', { name: 'Background packs' }).waitFor()
+    const panel = page.getByRole('region', { name: 'Backgrounds', exact: true })
+    await panel.getByRole('button', { name: 'Packs', exact: true, pressed: true }).waitFor()
+    await panel.getByLabel('Collection name').waitFor()
   }
   assert.deepEqual(await api('projects'), [])
   await page.goto(url + '/?start=post#canvas')
@@ -64,16 +68,16 @@ try {
   const kitDownload = page.waitForEvent('download')
   await click('Export kit')
   const kitData = await readFile(await (await kitDownload).path())
-  assert.equal(JSON.parse(kitData).brand.heading, 'LiberationSerif')
+  assert.equal(brandCatalog(kitData).brand.heading, 'LiberationSerif')
   await click('Neutral')
   await page
     .getByLabel('Import brand kit')
-    .setInputFiles({ name: 'brand.json', mimeType: 'application/json', buffer: kitData })
-  await drawer.getByText(/Preview loaded/).waitFor()
+    .setInputFiles({ name: 'brand.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer: kitData })
+  await status.filter({ hasText: /Preview loaded/ }).waitFor()
   assert.equal(await page.getByLabel('Brand name', { exact: true }).inputValue(), 'Atelier')
   assert.equal((await api('kits')).brand, null)
   await click('Save as default')
-  await drawer.getByText(/Your default is saved/).waitFor()
+  await status.filter({ hasText: /Your default is saved/ }).waitFor()
   assert.equal((await api('kits')).brand.name, 'Atelier')
   assert.deepEqual(await project(original), blank)
   assert.ok((await art()) === beforeTheme, 'Saving a default changed the open design')
@@ -131,7 +135,7 @@ try {
   const savePack = page.waitForEvent('download')
   await tool('Export Archive').click()
   const pack = await readFile(await (await savePack).path())
-  assert.equal(JSON.parse(pack).backgrounds.length, 2)
+  assert.equal(backgroundCatalog(pack).backgrounds.length, 2)
   page.once('dialog', (dialog) => dialog.accept())
   await tool('Remove Archive').click()
   await tool('Use Sample').waitFor({ state: 'detached' })
@@ -142,7 +146,7 @@ try {
   await openPacks()
   await page
     .getByLabel('Import background pack')
-    .setInputFiles({ name: 'pack.json', mimeType: 'application/json', buffer: pack })
+    .setInputFiles({ name: 'pack.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer: pack })
   await click('Install pack')
   await tool('Use Sample').waitFor()
   await click('Close tools')
@@ -184,7 +188,7 @@ try {
   }
   await tool('Brand').click()
   await tool('Clear default').click()
-  await drawer.getByText(/New projects will use neutral styling/).waitFor()
+  await status.filter({ hasText: /New projects will use neutral styling/ }).waitFor()
   assert.equal((await api('kits')).brand, null)
   await click('Close tools')
   await click('My projects')

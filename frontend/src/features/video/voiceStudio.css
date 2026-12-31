@@ -1,0 +1,102 @@
+.pm-root dialog.pe-popup > div:has(.vm-voice) {
+  width: min(960px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.pm-root .vm-voice {
+  padding: 10px;
+  color: var(--sv-ink);
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  .vm-sources,
+  .vm-take > div {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vm-sources {
+    border-bottom: 1px solid var(--sv-line);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .vm-sources button[aria-pressed='true'] {
+    color: var(--sv-accent);
+    background: var(--sv-soft);
+  }
+  .vm-take {
+    background: var(--sv-bg);
+    border-radius: 12px;
+    padding: 40px 16px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+  }
+  .vm-take h3 {
+    margin: 0;
+  }
+  audio,
+  meter {
+    width: min(440px, 100%);
+  }
+  output {
+    font:
+      500 38px Inter,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  meter {
+    height: 20px;
+  }
+  input[type='file'] {
+    display: block;
+    margin: 20px 0;
+    max-width: 100%;
+  }
+}
+.pe-root.pm-root dialog.pe-popup[data-docked]:has(.vm-voice[data-source="record"]) {
+  position: fixed;
+  inset: var(--film-top) 0 auto auto;
+  width: clamp(320px, 23vw, 390px);
+  min-width: 0;
+  height: var(--film-height);
+  max-height: var(--film-height);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-inline-start: 1px solid var(--el);
+  &::backdrop { background: rgb(14 27 28 / 12%); }
+  > div { box-sizing: border-box; width: 100%; padding: 16px; max-height: 100%; }
+  .vm-voice { padding: 0; font-size: 13px; }
+  .vm-sources { justify-content: flex-start; border-bottom: 1px solid var(--el); }
+  .vm-sources .pe-btn { border-radius: 4px 4px 0 0; min-height: 34px; }
+  .vm-take { margin-block: 16px; padding: 22px 14px; border-radius: 8px; gap: 14px; }
+  .vm-take h3 { font-size: 14px; }
+  .vm-take output { font-size: 30px; }
+  .vm-take audio { min-width: 0; }
+  .vm-take meter { accent-color: var(--sv-accent); }
+}
+.pm-root .vm-voice[data-source='generate'] {
+  .vm-sources {justify-content:flex-start}
+  .vm-sources .pe-btn {border-radius:6px}
+  .vm-sources .pe-btn[aria-pressed=true] {background:var(--sv-accent);color:var(--sv-on-accent)}
+  .gen-head {margin-bottom:10px}
+  .gen-head .gen-types:empty {display:none}
+  .gen-head .gen-tools {margin-inline-start:auto}
+  .gen-controls {gap:10px}
+  .gen-controls .gen-line {padding-top:10px}
+  .gen-controls .vm-script {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px}
+  .gen-controls .vm-script button {
+    border:none;background:transparent;color:var(--sv-accent);
+    min-height:32px;padding:3px 5px;font-size:13px
+  }
+  .gen-controls .vm-script button:not(:disabled):hover {background:var(--sv-soft)}
+  .gen-controls details small {display:block;margin-top:9px}
+  .gen-panel .gen-title h3 {font-size:16px}
+  .gen .voice-download p {margin:6px 0 0;overflow-wrap:anywhere}
+  @container (min-width:741px) {
+    .gen .gen-layout {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:25px}
+  }
+}

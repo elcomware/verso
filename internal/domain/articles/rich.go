@@ -119,7 +119,7 @@ func (b Block) valid(complete bool) bool {
 	default:
 		return false
 	}
-	if b.Kind != "image" && (b.Featured || b.Src != "" || b.Placement != "") ||
+	if b.Kind != "image" && (b.Featured || b.Src != "" && !validRecording(b.Kind, b.Src) || b.Placement != "") ||
 		b.Kind != "table" && b.Cells != nil || b.Kind != "callout" && b.Tone != "" {
 		return false
 	}
@@ -171,7 +171,7 @@ func (b Block) valid(complete bool) bool {
 		return false
 	}
 	link := strings.TrimSpace(b.URL)
-	if b.Kind == "image" && b.Src != "" && link == "" {
+	if b.Src != "" && link == "" {
 		return true // May be approved for a manual handoff, never sent to a CMS.
 	}
 	_, ok := ParseLink(link)

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "parts": [
+    {
+      "kind": "action",
+      "motion": {
+        "interactionType": "draw_trace",
+        "paths": ["M12 50L39 77L88 20"],
+        "drawDuration": 850
+      }
+    }
+  ]
+}

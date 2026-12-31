@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { builtInFaces, validFace } from '../../src/features/typography/faces.ts'
+import { missingFaces, replaceInCopy } from "../../src/features/typography/missingFaces.ts"
 import { richCSS } from '../../src/features/typography/richStyle.ts'
 import { fontData, renderFace } from '../../src/features/typography/localFonts.ts'
 import { glyphWarning } from '../../src/features/typography/glyphs.ts'
@@ -49,4 +50,52 @@ test('reject unsupported and oversized files before invoking the font decoder', 
   bytes.setUint32(8, 48)
   bytes.setUint32(16, 100000000)
   assert.equal(fontData(bytes.buffer), false)
+})
+
+test('replace a missing brand or styled font in a new project without changing other references', () => {
+  const absent = 'StudioFont_' + 'a'.repeat(32)
+  const other = 'StudioFont_' + 'b'.repeat(32)
+  const project = createProject()
+  const first = project.pages[0]
+  first.brand = {...neutral, font: absent, heading: other}
+  first.layers = [
+    {id:'headline', kind:'text', field:'title'},
+    {id:'body', kind:'text', field:'body', runs:{fr:[{from:0,to:1,typeface:absent}]}},
+  ]
+  project.pages.push({
+    ...first, id:'page2', brand:{...neutral,heading:absent},
+    layers:[{id:'note', kind:'text', field:'title', locked:true, face:absent}],
+  })
+  project.reviewComments=[{projectId:project.id,pageId:first.id}]
+  const original=structuredClone(project)
+  const usage=missingFaces(project)
+  assert.deepEqual(usage.get(absent).map(u=>u.page),[1,2])
+  assert.deepEqual(usage.get(other).map(u=>u.page),[1])
+  const copy=structuredClone(project)
+  replaceInCopy(copy, 'new-project', absent, 'Manrope')
+  assert.deepEqual(project,original)
+  assert.equal(copy.reviewComments[0].projectId,copy.id)
+  assert.equal(copy.pages[0].brand.heading,other)
+  assert.equal(copy.pages[0].brand.font,'Manrope')
+  assert.equal(copy.pages[0].layers[1].runs.fr[0].typeface,'Manrope')
+  assert.equal(copy.pages[1].brand.heading,'Manrope')
+  assert.equal(copy.pages[1].layers[0].face,'Manrope')
+  assert.equal(copy.pages[1].layers[0].locked,true)
+  assert.deepEqual([...missingFaces(copy).keys()],[other])
+})
+
+test('whole-layer formatting keeps the other language and leaves no undefined run lists', () => {
+  const project = createProject()
+  const absent = 'StudioFont_' + 'a'.repeat(32)
+  const fr = [{ from: 0, to: 1, typeface: absent, italic: true }]
+  const title = { id: 'title', field: 'title', kind: 'text', runs: { fr } }
+  const change = mark(title, 'en', 4, 0, 0, { italic: false })
+  assert.deepEqual(change.runs, { fr: [{ from: 0, to: 1, typeface: absent }] })
+  // Existing live drafts may still contain the pre-fix partial map.
+  const legacy = { ...title, runs: { ...change.runs, en: undefined } }
+  project.pages[0].layers = [legacy]
+  assert.ok(missingFaces(project).has(absent))
+  replaceInCopy(project, 'independent', absent, 'Manrope')
+  assert.equal(legacy.runs.fr[0].typeface, 'Manrope')
+  assert.equal(fr[0].italic, true)
 })

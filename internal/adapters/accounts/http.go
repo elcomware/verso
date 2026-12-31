@@ -153,7 +153,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p, v, err := s.currentPolicy(ctx)
 		reply(map[string]any{"googleOnly": s.googleOnly(), "sandbox": s.googleOnly(), "matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
-	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
+	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/logout-device", "POST /v1/deactivate":
 	default:
 		if !projectRoute && !reviewRoute && !directoryRoute {
 			fail(404, "route")
@@ -221,6 +221,18 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch route {
+	case "POST /v1/logout-device":
+		v, ok := fields(w, r, "ref")
+		if !ok || !validTeamID(v["ref"]) {
+			invalid()
+			return
+		}
+		removed, err := s.removeDevice(ctx, u, v["ref"])
+		if err == nil && !removed {
+			fail(409, "device_changed")
+			return
+		}
+		reply(map[string]bool{"ok": removed}, err)
 	case "GET /v1/me":
 		reply(s.plan(ctx, u, "", ""))
 	case "POST /v1/activate":

@@ -110,9 +110,8 @@ try {
   await p.waitForFunction(()=>document.querySelector('.pe-board canvas')?.width===1080)
   assert.equal((await frame())===before,true,'saved frame differs on reload')
   await click('Export')
-  await p.locator('.types button').first().click()
   const ready=p.waitForEvent('download')
-  await click('Save PNG')
+  await click('Export PNG')
   const data=await readFile(await (await ready).path())
   const pixels=await p.evaluate(async encoded=>{
     const img=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),v=>v.charCodeAt(0))]))

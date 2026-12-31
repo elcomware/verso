@@ -80,3 +80,22 @@ test('Drive inventory keeps long mixed tracks and 150 distinct scene originals',
   media.tracks[0].mix.start=1201
   assert.throws(() => mediaInventory(project,media))
 })
+
+test('Drive v2 requires one exact original per distinct model and keeps v1 clip-only',()=>{
+ const id='b'.repeat(64)
+ const p={pages:[1,2].map(()=>({timing:{model:{asset:id}}}))}
+ const row={asset:id,digest:id,type:'model/gltf-binary',name:'asset.glb',size:42}
+ const m={version:2,clips:[],tracks:[],models:[row]}
+ assert.equal(mediaInventory(p,m).size,1)
+ assert.ok(hasMedia(m))
+ for(const models of [[],[row,row],[{...row,type:'video/mp4'}],[{...row,digest:'0'.repeat(64)}],[{...row,size:33<<20}]])
+   assert.throws(()=>mediaInventory(p,{...m,models}))
+ assert.throws(()=>mediaInventory(p,{version:1,clips:[],tracks:[]}))
+})
+
+test('Drive packages reject private titles and photo originals the manifest cannot deliver', () => {
+  const { project, media } = sample()
+  assert.throws(() => mediaInventory({ ...project, name: 'Elcomware — internal' }, media))
+  const imageSources = [{ clearance: 'confirmed' }]
+  assert.throws(() => mediaInventory({ ...project, imageSources }, media))
+})

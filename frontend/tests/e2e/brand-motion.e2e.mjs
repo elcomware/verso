@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-033. Synthetic marks only. The loopback fixture never requests private artwork.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
@@ -74,11 +75,7 @@ try {
     }
     return pg
   })
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'sequence.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await tap('Video editor')
   await tap('Motion settings')
   await openVideoGroups(page, 'Brand motion')
@@ -95,7 +92,7 @@ try {
   await tap('Text settings')
   await openVideoGroups(page, 'Language & captions')
   await page.getByLabel('Video language').selectOption('fr')
-  await tap('Motion settings')
+  await tap('Réglages des effets')
   await openVideoGroups(page, 'Animation de marque')
   await tap('Mise au point')
   await tap('Fixe')
@@ -106,7 +103,7 @@ try {
     [1366, 768],
   ]) {
     await page.setViewportSize({ width, height })
-    if (!(await settings.isVisible())) await tap('Motion settings')
+    if (!(await settings.isVisible())) await tap('Réglages des effets')
     await openVideoGroups(page, 'Animation de marque')
     await settings.scrollIntoViewIfNeeded()
     const bounds = await settings.evaluate((el) =>
@@ -121,11 +118,11 @@ try {
         width + ' ' + JSON.stringify(bounds),
       )
     await page.screenshot({ path: out + '/motion-' + width + '.png' })
-    if (await page.locator('.pm-options-close').isVisible()) await tap('Done')
+    if (await page.locator('.pm-options-close').isVisible()) await tap('Terminé')
   }
-  await tap('Text settings')
+  await tap('Réglages du texte')
   await openVideoGroups(page, 'Langue et sous-titres')
-  await page.getByLabel('Video language').selectOption('en')
+  await page.getByLabel('Langue de la vidéo').selectOption('en')
   await saveLocal(page, false)
   const [summary] = await (await page.request.get(url + '/api/projects')).json()
   const saved = await (await page.request.get(url + '/api/projects/' + summary.id)).json()

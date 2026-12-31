@@ -1,3 +1,4 @@
+import { projectInput } from './native.mjs'
 // EW-081. Reuse the actual profile and versions from workspace-actions.
 // No network or approval is mocked here. The preceding Google login is local.
 import assert from 'node:assert/strict'
@@ -46,9 +47,7 @@ export async function approvedTemplate(page, api, url) {
   first.en.title = 'Field notes'
   first.layers = stack(first).map(l => l.kind === 'brand' ? {...l, locked: true} : l)
   await page.goto(url + '/#projects')
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'workshop.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(source)),
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(source))
   const original = await savedCopy()
 
   await openPersonalTemplate(page, url, original.name)
@@ -70,7 +69,11 @@ export async function approvedTemplate(page, api, url) {
   assert.equal(changed.en.title, 'Meet the team')
   assert.equal(changed.fill.toUpperCase(), approved.accent.toUpperCase())
   assert.deepEqual(changed.brand, approved)
-  assert.deepEqual(changed.layers.find(l => l.kind === 'brand'), first.layers.find(l => l.kind === 'brand'))
+  const brand = changed.layers.find(l => l.kind === 'brand')
+  const from = original.pages[0].layers.find(l => l.kind === 'brand')
+  assert.notEqual(original.id, copy.id)
+  assert.deepEqual(brand, from)
+  assert.equal(brand.locked, true)
   assert.deepEqual(await api('projects/' + original.id), original)
   assert.deepEqual(await api('kit-releases/2'), approved)
   console.log('360px editor copied a template using approved kit v2, changed headline and palette background, and retained the locked logo.')

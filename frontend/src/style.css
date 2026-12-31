@@ -673,28 +673,6 @@ h2 {
   max-height: 54px;
   overflow: hidden;
 }
-.win-confirm {
-  color: var(--navy);
-  width: min(400px, 96vw);
-  padding: 24px;
-  border: 0;
-  border-radius: 14px;
-  box-shadow: 0 16px 48px #0a10232b;
-}
-.win-confirm::backdrop {
-  background: #0e172790;
-}
-.win-confirm > svg {
-  width: 30px;
-  height: 30px;
-  margin-bottom: 12px;
-  color: #9b671c;
-}
-.win-confirm p {
-  color: var(--muted);
-  line-height: 1.6;
-  margin: 12px 0 22px;
-}
 @media (max-width: 1190px) {
   .native .state span {
     display: none;

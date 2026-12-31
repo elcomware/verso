@@ -1,0 +1,9 @@
+# SS8/P1 canonical formats — ss8/canonical-formats
+
+Codex · local, not integrated. Base 346aa47 includes setup through da51c265 (PR #12 dependency), P1 storage, P2 starters and paused P3 work a60f45b. Do not restart those milestones.
+
+- [Native file port](../../../frontend/src/ports/nativeFiles.ts), [project dispatcher](../../../frontend/src/features/projects/verso.ts) and [pack registry](../../../frontend/src/features/media/versopack.ts): only .verso and .versopack. Keep visual schema 2, writing documents, media, scripts and identity on open; independent copies and starters. See [authoring/storage](../../../assets/schemas/versopack.md) and [host notes](../../native.md).
+- Local full run: `bash scripts/dev-check.sh full creative-packs portable versopack-intake article-bilingual kits official` (559 frontend tests, Vite, Go domain/server/purego, vet, reviews, links, server and six Chromium suites). Additional pack-acceptance passed. Set STUDIO_BROWSER to installed Chromium, STUDIO_PORT to an unused loopback port, SS8_EDITORIAL to the absolute path of the editorial pack; intake is owner-only.
+- Ignored .local/assets: seven final packs, 38 asset candidates, 17 editable files (15 logical starters) plus standalone private 13-layer poster. Disposable IndexedDB/SQLite tests: install twice, private-scope rejection, independent copies, reopen, bilingual visual renders, scripts and removal. Standalone EN/FR PNG 1080×1350. No owner fixtures shipped. Private pack bound to local workspace, not remote authentication or proof of rights.
+- Linux build and Debian test packaging; Wails 3.2 prepare, Apple plists and Android manifest parsed. Not device/open-with QA, CI, live sync or release approval. Verify actual mobile/desktop associations and rights before distribution.
+- Next: resume P3 from this tip in its existing session. Verify motion playback, editable timeline, model and audio exports against owner intake; retain release holds and private isolation.

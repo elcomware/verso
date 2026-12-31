@@ -1,0 +1,460 @@
+import { useState } from 'react'
+import { Plus, Upload } from 'lucide-react'
+import { Dialog } from '../../ui/UI'
+import { ColourSpectrum } from '../../ui/ColourSpectrum'
+import { useOperation } from '../../ui/useOperation'
+import { photo } from '../rendering/render'
+import { Preview } from '../rendering/Preview'
+import { request, type EditTarget } from '../projects/project'
+import type { Project, Summary } from '../projects/model'
+import { contrast, brandLocked, neutral, withBrand } from './brand'
+import { pageColours } from './templatePalette'
+import { stack } from '../layers/layers'
+import type { Kit } from './BrandView'
+import './kitDialogs.css'
+
+type Common = { fr: boolean; close: () => void; error: string; busy: boolean }
+type Editor = Common & { kit: Kit; save: (kit: Kit) => void }
+const translator = (fr: boolean) => (en: string, french: string) => (fr ? french : en)
+function Actions({
+  fr,
+  busy,
+  close,
+  error,
+  label,
+  disabled,
+  submit,
+}: Common & { label: string; disabled: boolean; submit: () => void }) {
+  const t = translator(fr)
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <footer>
+        <button className="sb" onClick={close} disabled={busy}>
+          {t('Cancel', 'Annuler')}
+        </button>
+        <button className="sb dark" disabled={disabled || busy} onClick={submit}>
+          {label}
+        </button>
+      </footer>
+    </>
+  )
+}
+export function NewKit(props: Editor & { empty: Kit; workspace: string; dirty: boolean }) {
+  const { kit, empty, workspace, fr, close, dirty } = props
+  const t = translator(fr)
+  const [name, setName] = useState('')
+  const [copy, duplicate] = useState(dirty)
+  const [logo, setLogo] = useState('')
+  const [loading, wait] = useState(false)
+  const [failed, warn] = useState(false)
+  const begin = useOperation(workspace)
+  async function upload(file?: File) {
+    if (!file) return
+    const guard = begin()
+    wait(true)
+    warn(false)
+    try {
+      const url = await photo(file, true)
+      guard()
+      if (url.length > 600000) throw Error()
+      setLogo(url)
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') warn(true)
+    } finally {
+      wait(false)
+    }
+  }
+  const selected = copy ? kit : empty
+  function submit() {
+    const title = name.trim()
+    props.save({
+      ...selected,
+      wordmark: copy ? kit.wordmark : title,
+      brand: { ...selected.brand, name: title, logo: logo || selected.brand.logo },
+    })
+  }
+  return (
+    <Dialog
+      title={t('Create a brand kit', 'Créer un kit de marque')}
+      close={close}
+      onEscape={close}
+      width={488}
+    >
+      <div className="file-review kit-editor">
+        <label>
+          {t('Kit name', 'Nom du kit')}
+          <input autoFocus maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label>
+          {t('Workspace', 'Espace de travail')}
+          <strong>{workspace}</strong>
+        </label>
+        <fieldset>
+          <legend>{t('Start with', 'Commencer avec')}</legend>
+          <label>
+            <input
+              type="radio"
+              name="base"
+              checked={!copy}
+              disabled={dirty}
+              onChange={() => duplicate(false)}
+            />
+            {t('An empty kit', 'Un kit vide')}
+          </label>
+          <label>
+            <input type="radio" name="base" checked={copy} onChange={() => duplicate(true)} />
+            {t('Copy', 'Copier')} · {kit.brand.name}
+          </label>
+        </fieldset>
+        <label className="kit-upload">
+          {logo ? <img alt="Logo" src={logo} /> : <Upload size={21} />}
+          {t('Upload a logo', 'Importer un logo')}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={loading}
+            onChange={(e) => void upload(e.target.files?.[0])}
+          />
+        </label>
+        {failed && (
+          <p role="alert">
+            {t('Try a smaller PNG, JPEG or WebP.', 'Essayez un fichier PNG, JPEG ou WebP plus petit.')}
+          </p>
+        )}
+        <Actions
+          {...props}
+          disabled={!name.trim() || loading || failed}
+          label={t('Create kit', 'Créer le kit')}
+          submit={submit}
+        />
+      </div>
+    </Dialog>
+  )
+}
+function RGB({hex,fr,change}:{hex:string;fr:boolean;change:(hex:string)=>void}){
+  const [draft,set]=useState<{channel:number;value:string}>()
+  const valid=/^#[a-f0-9]{6}$/i.test(hex)
+  const bytes=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+  return <div className="kit-rgb">
+    {(fr?['Rouge','Vert','Bleu']:['Red','Green','Blue']).map((name,i)=>
+      <label key={name}>{name}
+        <input type="number" min={0} max={255} step={1} inputMode="numeric" disabled={!valid}
+          value={!valid?'':draft?.channel===i?draft.value:bytes[i]}
+          onBlur={()=>set(undefined)}
+          onChange={e=>{
+            const {value,valueAsNumber:n}=e.target
+            if(!value || !Number.isInteger(n) || n<0 || n>255) {
+              set({channel:i,value})
+              return
+            }
+            set(undefined)
+            change('#'+bytes.map((c,j)=>(i===j?n:c).toString(16).padStart(2,'0')).join('').toUpperCase())
+          }}/>
+      </label>)}
+  </div>
+}
+
+export function Palette(props: Editor) {
+  const { kit, fr, close } = props
+  const t = translator(fr)
+  const [colors, change] = useState(kit.colors)
+  const [index, select] = useState(0)
+  const current = colors[index]
+  const valid = (hex: string) => /^#[a-f0-9]{6}$/i.test(hex)
+  const patch = (fields: Partial<typeof current>) =>
+    change(colors.map((c, i) => (i === index ? { ...c, ...fields } : c)))
+  const brand = { ...kit.brand }
+  for (const c of colors) if (c.role) brand[c.role] = c.hex.toUpperCase()
+  const ready = colors.every((c) => valid(c.hex) && c.name.trim())
+  const done = () =>
+    props.save({
+      ...kit,
+      brand,
+      colors: colors.map((c) => ({ ...c, hex: c.hex.toUpperCase(), name: c.name.trim() })),
+    })
+  return (
+    <Dialog title={t('Edit palette', 'Modifier la palette')} close={close} onEscape={close} width={670}>
+      <div className="file-review kit-editor">
+        <strong>{brand.name}</strong>
+        <div className="kit-chips">
+          {colors.map((c, i) => (
+            <button
+              key={i}
+              aria-label={c.name}
+              aria-pressed={index === i}
+              style={{ backgroundColor: valid(c.hex) ? c.hex : undefined }}
+              onClick={() => select(i)}
+            />
+          ))}
+          <button
+            aria-label={t('Add colour', 'Ajouter une couleur')}
+            disabled={colors.length >= 16}
+            onClick={() => {
+              change([
+                ...colors,
+                { hex: '#FFFFFF', name: t('Colour ', 'Couleur ') + (colors.length + 1) },
+              ])
+              select(colors.length)
+            }}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+        <div className="kit-edit-grid">
+          <section className="kit-picker">
+            <input
+              className="kit-sample"
+              type="color"
+              aria-label={t('Choose colour', 'Choisir une couleur')}
+              value={valid(current.hex) ? current.hex : '#000000'}
+              onChange={(e) => patch({ hex: e.target.value })}
+            />
+            <ColourSpectrum
+              name={current.name}
+              value={valid(current.hex) ? current.hex : undefined}
+              apply={(hex) => patch({ hex })}
+              fr={fr}
+            />
+          </section>
+          <section>
+            <label>
+              {t('Colour name', 'Nom de couleur')}
+              <input
+                maxLength={40}
+                value={current.name}
+                onChange={(e) => patch({ name: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('Hex value', 'Code hexadécimal')}
+              <input
+                maxLength={7}
+                aria-invalid={!valid(current.hex)}
+                value={current.hex}
+                onChange={(e) => patch({ hex: e.target.value })}
+              />
+            </label>
+            <RGB key={index} hex={current.hex} fr={fr} change={hex=>patch({hex})}/>
+            {!current.role && (
+              <button
+                className="sb"
+                onClick={() => {
+                  change(colors.filter((_, i) => i !== index))
+                  select(Math.max(0, index - 1))
+                }}
+              >
+                {t('Remove colour', 'Retirer la couleur')}
+              </button>
+            )}
+          </section>
+        </div>
+        {ready && (
+          <small className="kit-contrast">
+            {t('Ink and paper contrast', 'Contraste encre et papier')} ·{' '}
+            {contrast(brand.ink, brand.paper).toFixed(2)}:1
+          </small>
+        )}
+        <Actions
+          {...props}
+          disabled={!ready}
+          label={t('Save palette', 'Enregistrer la palette')}
+          submit={done}
+        />
+      </div>
+    </Dialog>
+  )
+}
+
+type Scope = { all: boolean; logo: boolean; colors: boolean; fonts: boolean; preserve: boolean }
+function stylePages(doc: Project, kit: Kit, scope: Scope, index: number) {
+  return doc.pages.map((page, n) => {
+    if ((!scope.all && index !== n) || brandLocked(page) || (scope.preserve && page.ownTheme))
+      return page
+    const current = page.brand ?? neutral
+    const { brand } = kit
+    const next = {
+      ...current,
+      name: brand.name,
+      ...(scope.logo ? { logo: brand.logo } : {}),
+      ...(scope.colors ? { accent: brand.accent, paper: brand.paper, ink: brand.ink } : {}),
+      ...(scope.fonts ? { font: brand.font, heading: brand.heading } : {}),
+    }
+    const styled = scope.colors ? pageColours(page, next) : page
+    let result = scope.logo ? withBrand(styled, next) : { ...styled, brand: next }
+    if (scope.logo && next.logo && !stack(result).some((l) => l.kind === 'brand')) {
+      let logoId = 'kit-logo'
+      while (stack(result).some((l) => l.id === logoId)) logoId += '1'
+      result = {
+        ...result,
+        layers: [
+          ...stack(result),
+          { id: logoId, name: 'Logo', kind: 'brand', x: 0.065, y: 0.048, w: 0.22 },
+        ],
+      }
+    }
+    if (scope.fonts && result.layers)
+      result = {
+        ...result,
+        layers: result.layers.map((l) =>
+          l.kind === 'text' && !l.locked
+            ? { ...l, face: l.field === 'title' ? (brand.heading ?? brand.font) : brand.font }
+            : l,
+        ),
+      }
+    return { ...result, ownTheme: scope.all ? undefined : true }
+  })
+}
+export function ApplyKit({
+  kit,
+  fr,
+  close,
+  rows,
+  apply,
+}: Pick<Editor, 'kit' | 'fr' | 'close'> & { rows: Summary[]; apply: EditTarget }) {
+  const t = translator(fr)
+  const [doc, open] = useState<Project>()
+  const [index, select] = useState(0)
+  const [busy, wait] = useState(false)
+  const [error, report] = useState('')
+  const [scope, set] = useState<Scope>({
+    all: true,
+    logo: !!kit.brand.logo,
+    fonts: true,
+    colors: true,
+    preserve: true,
+  })
+  const begin = useOperation(kit)
+  const options = rows.filter((r) => r.contentType !== 'video')
+  const pages = doc ? stylePages(doc, kit, scope, index) : []
+  const changed = pages.filter((p, n) => p !== doc?.pages[n]).length
+  const labels = {
+    all: t('Apply to all pages', 'Appliquer à toutes les pages'),
+    logo: t('Logo', 'Logo'),
+    colors: t('Brand colours', 'Couleurs de marque'),
+    fonts: t('Heading and body fonts', 'Polices de titre et de texte'),
+    preserve: t('Preserve custom themes', 'Préserver les thèmes personnalisés'),
+  }
+  const failure = t(
+    'Cannot update this project. Check its version, size and permissions.',
+    'Vérifiez la version, la taille et les droits du projet.',
+  )
+  async function load(key: string) {
+    const guard = begin()
+    report('')
+    open(undefined)
+    select(0)
+    if (!key) return
+    wait(true)
+    try {
+      const next = await request<Project>('/' + encodeURIComponent(key))
+      guard()
+      if (
+        next.id !== key ||
+        next.videoProject ||
+        next.revision !== options.find((row) => row.id === key)?.revision
+      )
+        throw Error()
+      open(next)
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') report(failure)
+    } finally {
+      wait(false)
+    }
+  }
+  async function submit() {
+    if (!doc || busy) return
+    const guard = begin()
+    wait(true)
+    try {
+      await apply(doc, index, guard, (base) => ({
+        pages: stylePages(base, kit, scope, index),
+        imageSources: base.imageSources,
+      }))
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') report(failure)
+    } finally {
+      wait(false)
+    }
+  }
+  const cancel = () => {
+    if (!busy) close()
+  }
+  return (
+    <Dialog
+      title={t('Apply ', 'Appliquer ') + kit.brand.name}
+      close={cancel}
+      onEscape={cancel}
+      width={740}
+    >
+      <div className="file-review kit-editor">
+        <div className="kit-edit-grid">
+          <div className="kit-preview">
+            {doc ? (
+              <Preview p={pages[index]} format={doc.format} lang={doc.locale} scale={0.36} />
+            ) : (
+              <small>
+                {t('Choose a project to preview', 'Sélectionnez un projet pour voir l’aperçu')}
+              </small>
+            )}
+          </div>
+          <section>
+            <label>
+              {t('Project', 'Projet')}
+              <select value={doc?.id ?? ''} disabled={busy} onChange={(e) => void load(e.target.value)}>
+                <option value="">{t('Select a project', 'Sélectionner un projet')}</option>
+                {options.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {doc && doc.pages.length > 1 && (
+              <label>
+                Page
+                <select value={index} onChange={(e) => select(Number(e.target.value))}>
+                  {doc.pages.map((p, i) => (
+                    <option key={p.id} value={i}>
+                      Page {i + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {(Object.keys(labels) as (keyof Scope)[]).map((key) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  disabled={busy || (key === 'logo' && !kit.brand.logo)}
+                  checked={scope[key]}
+                  onChange={(e) => set({ ...scope, [key]: e.target.checked })}
+                />
+                {labels[key]}
+              </label>
+            ))}
+            {doc && (
+              <small>
+                {changed}{' '}
+                {t(
+                  'pages affected. Locked branding stays unchanged.',
+                  'pages concernées. Les éléments verrouillés restent inchangés.',
+                )}
+              </small>
+            )}
+          </section>
+        </div>
+        <Actions
+          {...{ fr, busy, error, close }}
+          label={t('Apply kit', 'Appliquer le kit')}
+          disabled={
+            !changed ||
+            !(scope.logo || scope.fonts || scope.colors) ||
+            pages.some((p) => stack(p).length > 64)
+          }
+          submit={() => void submit()}
+        />
+      </div>
+    </Dialog>
+  )
+}

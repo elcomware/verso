@@ -173,6 +173,9 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, nil, err
 	}
+	if err := prepareLibrary(dataDir); err != nil {
+		return nil, nil, err
+	}
 	repo, err := b.OpenWorkspace(filepath.Join(dataDir, "studio.db"))
 	if err != nil {
 		return nil, nil, err
@@ -187,7 +190,9 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if cloud != nil {
 		syncer = &syncservice.Service{Local: repo.Projects, Remote: cloud}
 	}
-	httpapi.Mount(mux, application.ProjectService{Repo: repo.Projects, Now: time.Now}, syncer)
+	mountDeviceLibrary(mux, dataDir, repo.DB)
+	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"))
+	httpapi.Mount(mux, application.ProjectService{Owner: cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID), Repo: repo.Projects, Now: time.Now}, syncer)
 	// The planner retains its existing verified publishing checks. Local
 	// feature grants never change publication authority or the editor preview.
 	publishSource := source

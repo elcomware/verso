@@ -245,6 +245,7 @@ async function verify(page, origin, source, id = project.id) {
   // Re-export on the receiver. Check actual original bytes, names, settings
   // and rights flags independently from the remote manifest and timeline.
   await page.getByTitle('Export', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'MP4 motion · Format' }).click()
   await page.getByRole('button', { name: /^Portable backup/ }).click()
   const event = page.waitForEvent('download')
   await click(page, 'Save backup')

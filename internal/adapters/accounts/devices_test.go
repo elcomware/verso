@@ -71,3 +71,56 @@ func TestDeviceLimitAndExpiry(t *testing.T) {
 		t.Fatal("sign out did not release slot")
 	}
 }
+
+func TestSessionListIsPrivateAndIdentifiesCurrentDevice(t *testing.T) {
+	f, _ := sandboxFixture(t)
+	a := f.login(f.owner, "linux")
+	f.login("different@example.org", "Web")
+	b := f.login(f.owner, "linux")
+	for _, st := range []status{b, f.call("me", a.Token, "", 200)} {
+		if len(st.Sessions) != 2 || !st.Sessions[0].Current || st.Sessions[1].Current {
+			t.Fatal("same-name sessions must be distinct")
+		}
+		for _, d := range st.Sessions {
+			if d.Device != "linux" || d.ExpiresAt.IsZero() {
+				t.Fatal("incorrect session metadata")
+			}
+		}
+	}
+	f.call("logout-others", a.Token, "{}", 200)
+	st := f.call("me", a.Token, "", 200)
+	if len(st.Sessions) != 1 || !st.Sessions[0].Current {
+		t.Fatal("stale session")
+	}
+}
+
+func TestRemoveOneDeviceKeepsCallerAndOtherSessions(t *testing.T) {
+	f, _ := sandboxFixture(t)
+	a := f.login(f.owner, "linux")
+	b := f.login(f.owner, "linux")
+	st := f.call("me", a.Token, "", 200)
+	ref := st.Sessions[1].Ref
+	if ref == "" || st.Sessions[0].Ref != "" || ref == b.Sessions[1].Ref {
+		t.Fatal("expected a caller-scoped reference only for the other session")
+	}
+	c := f.login(f.owner, "linux")
+	other := f.login("different@example.org", "linux")
+	body := `{"ref":"` + ref + `"}`
+	f.call("logout-device", a.Token, "{}", 400)
+	f.call("logout-device", a.Token, `{"ref":"a"}`, 400)
+	f.call("logout-device", a.Token, `{"ref":"`+ref+`","account":"other"}`, 400)
+	f.call("logout-device", other.Token, body, 409)
+	f.call("logout-device", c.Token, body, 409)
+	f.call("logout-device", b.Token, body, 409)
+	if f.call("me", a.Token, "", 200).DevicesUsed != 3 {
+		t.Fatal("wrong target or lost sessions")
+	}
+	f.call("logout-device", a.Token, body, 200)
+	f.call("logout-device", a.Token, body, 409)
+	f.call("me", b.Token, "", 401)
+	f.call("me", other.Token, "", 200)
+	f.call("me", c.Token, "", 200)
+	if f.call("me", a.Token, "", 200).DevicesUsed != 2 {
+		t.Fatal("other sessions changed")
+	}
+}

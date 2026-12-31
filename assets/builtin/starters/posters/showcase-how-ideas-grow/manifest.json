@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-how-ideas-grow",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "How ideas grow",
+    "fr": "Comment naissent les idées"
+  },
+  "industry": "education",
+  "style": "illustrated",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

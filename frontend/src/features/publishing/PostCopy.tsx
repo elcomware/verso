@@ -2,7 +2,7 @@ import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { CaptionField } from './CaptionField'
 import { reviseCaption } from './captionEdit'
 import type { Piece } from '../planner/socialSchedule'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Plus, RotateCcw, Trash2, Image, MessageSquareText, ListChecks, Languages } from 'lucide-react'
 import { copyForSize, sharedPatch } from '../projects/copyVariants'
 import {
@@ -19,6 +19,7 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  studio?:ReactNode
   inspector?: {source:ReactNode}
   slide?: { page: Page; number: number; change: (patch: Partial<Page>) => void }
   styles?: Piece[]
@@ -43,7 +44,7 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
+export function PostCopy({ studio, project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
@@ -51,6 +52,10 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const selected = version ?? local
   const select = onVersion ?? setLocal
   const input = useRef<HTMLTextAreaElement>(null)
+  const inStudio = Boolean(studio)
+  useEffect(() => {
+    if (inStudio) input.current?.focus()
+  }, [inStudio])
   const channel = channelFor(selected)
   const copy = copyForSize(page, format, lang)
   const altPage = slide?.page ?? page
@@ -134,7 +139,7 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
     )}
   </>
   const approved = (
-    <ApprovedTerms grouped={!!inspector}
+    <ApprovedTerms grouped={!!inspector||!!studio}
       terms={terms}
       fr={fr}
       insert={insert}
@@ -175,7 +180,13 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const stats=inspector && writingCount(text,channel?.id ?? project.platform)
   // The stand-alone caption sheet keeps its original linear form.
   return <div className="post-copy" lang={lang}>
-    {inspector ? <>
+    {studio ? <>
+      {caption}
+      <div className="wr-caption-actions">{copyButton}{studio}</div>
+      {versions}{scopeControls}
+      <InspectorFold title={fr?'Description de l’image':'Image description'} icon={Image}>{description}</InspectorFold>
+      {approved}
+    </> : inspector ? <>
       <InspectorFold title={fr?'Version de légende':'Caption version'} icon={Languages} summary={channel?.name ?? 'Page'}>
         {versions}
         {scopeControls}

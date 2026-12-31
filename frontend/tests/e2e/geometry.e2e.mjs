@@ -62,7 +62,7 @@ try {
   if (!(await page.locator('.object-panel').isVisible())) await tool('Media').click()
   await page
     .locator('.object-panel input[type=file]')
-    .setInputFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)))
+    .setInputFiles(fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg', import.meta.url)))
   await page.locator('.hit.picked[aria-label="Image"]').waitFor()
   const photo = await frame()
   await layer.dblclick()
@@ -87,6 +87,8 @@ try {
   assert.equal(await field('Zoom').inputValue(), '100')
   await page.setViewportSize({ width: 360, height: 800 })
   await layer.tap()
+  // A phone tap opens the selected layer's sheet. Crop is an explicit mode.
+  await page.locator('.photo-adjustments').getByRole('button',{name:'Crop',exact:true}).tap()
   await field('Crop zoom').waitFor()
   await field('Crop zoom').focus()
   await page.keyboard.press('PageUp')

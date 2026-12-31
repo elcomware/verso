@@ -59,3 +59,9 @@ npm --prefix frontend run test:e2e -- editor-fit book-layout
 Unit tests exercise individual rules. Feature tests combine workflows and enforce source layout. Both are included in `npm --prefix frontend test`. The browser suites under `tests/e2e` use temporary workspaces. Omit the two example names to run the default set. Follow the [native guide](native.md) for browser prerequisites and the [performance guide](performance.md) for isolated measurements. Share fixtures and harnesses through `tests/fixtures` and `tests/helpers`.
 
 Register every new browser suite in the runner or document its opt-in setup in the structure test. Keep live providers, personal workspaces and private resource folders out of test fixtures.
+
+### SS8 review boundary
+
+The native host, not a pack, browser preference or organization name, grants private access. The neutral build grants none. A private build may pin one approved offline client via the Go linker variable `github.com/elcomware/verso/internal/adapters/host.ownerWorkspaceID`. Scope checks are application controls, not DRM or publisher signatures. Do not distribute a provisioned build. Browser QA uses a test-only host substitute.
+
+Workspace-bound operation generations invalidate pending reads on selection, permission or lifecycle changes. The library commits revisions in IndexedDB and mirrors only eligible originals. Project restore checks a per-workspace pending marker and rolls back staged clips/tracks on failure. This does not make filesystem, browser and SQLite writes a single transaction. Never delete shared content solely because a pack was uninstalled.

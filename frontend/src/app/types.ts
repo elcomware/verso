@@ -56,6 +56,7 @@ export type View =
   | 'brand'
   | 'media'
   | 'planner'
+  | 'channels'
   | 'settings'
   | 'trash'
   | 'help'

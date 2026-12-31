@@ -16,15 +16,16 @@ try{
     for(const route of routes){
       await page.goto(base+'/#'+route)
       const root=page.locator('.ss-body.ss-'+route)
-      const search=root.locator('.cg-library .sv-gallery-bar input[type=search]')
-      const cards=root.locator('.cg-card')
+      const writing=route==='articles'||route==='books'
+      const search=root.locator('.sv-gallery-bar input[type=search]')
+      const cards=root.locator(writing?'.sh-tile':'.cg-card')
       await search.waitFor()
-      const expected={create:19,posters:0,quick:10,info:1,diagrams:1,videos:7,articles:0,books:0}[route]
+      const expected={create:21,posters:2,quick:10,info:1,diagrams:1,videos:7,articles:8,books:8}[route]
       assert.equal(await cards.count(),expected)
       if(route==='posters'){
         assert.equal(await root.locator('.new-modes [aria-current]').innerText(),locale==='fr'?'Affiches':'Posters')
         await root.getByRole('button',{name:locale==='fr'?'Affiche vierge':'Blank poster',exact:true}).waitFor()
-        await root.getByRole('button',{name:locale==='fr'?'Ouvrir le canevas vierge':'Open blank canvas',exact:true}).waitFor()
+        assert.equal(await root.locator('.cg-empty').count(),0)
       }
       if(route==='articles'||route==='books')
         assert.equal(await root.locator('.cg-empty .sb.dark').count(),0,'No poster shortcut in writing galleries')
@@ -39,7 +40,7 @@ try{
       await root.getByRole('button',{name:locale==='fr'?'Effacer la recherche':'Clear search',exact:true}).click()
       assert.equal(await search.inputValue(),'')
       assert.equal(await cards.count(),expected)
-      await root.locator('.sv-library-switch button').nth(1).click()
+      await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').nth(1).click()
       await root.locator('.vi-options>button').nth(3).waitFor()
       const select=root.locator('.vi-controls select').first()
       const options=await select.locator('option').allTextContents()
@@ -70,8 +71,8 @@ try{
         if(width===390||width===1366)await capture('filtered-'+width)
       }
       await select.selectOption({index:0})
-      await root.locator('.sv-library-switch button').first().click()
-      await search.waitFor()
+      await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').first().click()
+      await root.locator(writing?'.starter-gallery':'.cg-library').waitFor()
       assert.equal(await cards.count(),expected)
       await page.setViewportSize({width:1560,height:1020})
       if(route==='videos')await root.locator('.cg-card canvas').first().waitFor()

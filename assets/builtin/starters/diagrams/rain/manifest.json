@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "rain",
+  "format": "diagrams",
+  "revision": 1,
+  "names": {
+    "en": "Rain harvesting",
+    "fr": "Collecter la pluie"
+  },
+  "industry": "environment",
+  "style": "technical",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.diagram",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

@@ -61,12 +61,13 @@ export function VoicePacing({fr,busy,pace,change,text,edit,area}:Props){
     <div className="gen-row"><span>{t('Add a pause here','Insérer une pause')}</span>
       {['0.5s','1s','2s'].map(length=><button key={length} type="button" disabled={busy} aria-label={t('Insert pause of ','Insérer une pause de ')+length} onClick={()=>insert('[pause '+length+']')}><Timer/>{fr?length.replace('.',','):length}</button>)}
     </div>
-    <small>{t('These settings apply to the whole narration. To change one place, type it in the script: [pause 3s], [pause 800ms] or [pause 0.5 min], up to 2 minutes. [speed 80%] changes the speed from there until [speed normal].','Ces réglages valent pour toute la narration. Pour un seul endroit, écrivez dans le texte : [pause 3s], [pause 800ms] ou [pause 0,5 min], jusqu’à 2 minutes. [vitesse 80%] change la vitesse jusqu’à [vitesse normale].')}</small>
+
     <div className="gen-row"><span>{t('Pace','Rythme')}</span>
       {presets.map(p=><button key={p.name[0]} type="button" disabled={busy} aria-pressed={same(p.pace)} onClick={()=>change({...pace,...p.pace,say:pace.say})}>{p.name[fr?1:0]}</button>)}
     </div>
     <details>
       <summary>{t('Set each pause and the speed','Régler chaque pause et la vitesse')}</summary>
+      <small>{t('These settings apply to the whole narration. To change one place, type it in the script: [pause 3s], [pause 800ms] or [pause 0.5 min], up to 2 minutes. [speed 80%] changes the speed from there until [speed normal].','Ces réglages valent pour toute la narration. Pour un seul endroit, écrivez dans le texte : [pause 3s], [pause 800ms] ou [pause 0,5 min], jusqu’à 2 minutes. [vitesse 80%] change la vitesse jusqu’à [vitesse normale].')}</small>
       <div className="gen-waits">
         {waits.map(w=><label key={w.key}>{w.label}
           <select disabled={busy} value={pace[w.key]} onChange={e=>change({...pace,[w.key]:+e.target.value})}>

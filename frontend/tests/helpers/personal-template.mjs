@@ -8,6 +8,7 @@ export async function openPersonalTemplate(page, base, name, inspect) {
   await save.waitFor()
   if (await save.innerText() === 'Save as template') await save.tap()
   else await page.keyboard.press('Escape')
+  if (await page.locator('.mobile-projects').isVisible()) await tap(page, 'Project actions')
   await page.locator('.ss-projects').getByText('My templates', { exact: true }).first().tap()
   await page.locator('.ws-open[title="Preview template"]').filter({ hasText: name }).first().tap()
   const dialog = page.getByRole('dialog').filter({ hasText: name }).last()

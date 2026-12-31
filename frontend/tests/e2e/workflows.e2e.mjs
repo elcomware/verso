@@ -1,3 +1,5 @@
+import { openExportFormats } from '../helpers/poster-export.mjs'
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -42,20 +44,20 @@ try {
   const { editions } = await import('data:text/javascript;base64,' +
     Buffer.from(fixtures.outputFiles[0].contents).toString('base64'))
   const newDesign = async (name) => {
-    if (!await $('.ss-projects').isVisible()) await button('My projects').click()
+    if (!await $('.ss-projects').isVisible()) await $('.pe-head').getByRole('button', { name: /^(My projects|Mes projets)$/ }).click()
     const project = createProject()
     project.name = name
     project.pages = [editions.find(e => e.name === name)?.page ??
       makePage(templates.findIndex(t => t.name === name))]
-    await $('.ss-projects input[accept*=".json"]').setInputFiles({
-      name: name + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
-    })
+    await $('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(project))
     await save()
   }
   async function copyField(id, value) {
-    if (id === 'footer' && !(await $('[data-layer="footer"]').isVisible()))
-      await tool('Select Footer').tap()
-    else await $('[data-layer="' + id + '"]').tap()
+    // Imported copies and duplicated slides get new layer IDs.
+    const name = { title: 'Headline', body: 'Supporting text', footer: 'Footer' }[id]
+    const layer = $('.pe-board [data-layer][aria-label="' + name + '"]')
+    if (await layer.isVisible()) await layer.tap()
+    else await tool('Select ' + name).tap()
     const editor = label('Selected text')
     if (!(await editor.isVisible())) {
       const content = page.locator('.pe-inspect .ss-tabs').getByRole('button', { name:/^(Content|Contenu)$/ })
@@ -73,8 +75,9 @@ try {
   }
   const exportFile = async (stem, ext) => {
     await button('Export').click()
+    const formats = await openExportFormats(page)
     const options = { png: 'PNG Current page', zip: 'PNG + JPEG carousel', mp4: 'MP4 motion' }
-    await $('.types').getByRole('button', { name: options[ext] }).click()
+    await formats.getByRole('button', { name: options[ext] }).click()
     const event = page.waitForEvent('download', { timeout: 100000 })
     await button('Save ' + ext.toUpperCase()).click()
     const file = out + '/' + stem + '.' + ext
@@ -126,14 +129,14 @@ try {
       await button('Photo backgrounds').tap()
     }
     await photos()
-    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('src/features/media/photographs/facade.jpg')
+    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('../assets/builtin/images/photographs/facade.jpg')
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()
-    await tool('Undo').tap()
+    await tool('Annuler').tap()
     await photos()
     assert.equal(await $('img.photoPreview').count(), 0)
     await button('Close tools').tap()
-    await tool('Redo').tap()
+    await tool('Rétablir').tap()
     await photos()
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()
@@ -161,11 +164,11 @@ try {
   }
   await newDesign('Courtyard stay')
   const original = await stored()
-  await $('[data-layer="photograph"]').tap({ position: { x: 60, y: 80 } })
+  await $('.pe-board [data-layer][aria-label="Photograph"]').tap({ position: { x: 60, y: 80 } })
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).tap()
   await designFolds(page,'Content')
   await button('Replace image').tap()
-  await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
+  await label('Upload images').setInputFiles('../assets/builtin/images/photographs/facade.jpg')
   await button('Preview facade').tap()
   await button('Choose image').tap()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
@@ -180,7 +183,7 @@ try {
   assert.ok(cropped.layers[0].photo !== original.pages[0].layers[0].photo)
   const text = (p) => p.layers.filter((l) => l.kind === 'text')
   assert.deepEqual(text(cropped), text(original.pages[0]))
-  await $('[data-layer="panel"]').click({ position: { x: 6, y: 6 } })
+  await $('.pe-board [data-layer][aria-label="Panel"]').click({ position: { x: 6, y: 6 } })
   await page.locator('.pe-inspect .ss-tabs').getByText('Layout', {exact:true}).tap()
   await designFolds(page,'Position')
   await setNumber('Opacity', 80)

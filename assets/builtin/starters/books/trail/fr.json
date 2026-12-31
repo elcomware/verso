@@ -1,0 +1,98 @@
+{
+  "format": "verso.article.v1",
+  "kind": "book",
+  "layout": {
+    "columns": 1,
+    "accent": "#153f3c",
+    "author": "",
+    "toc": true,
+    "style": "classic",
+    "paper": "A5",
+    "cover": {
+      "template": "atlas",
+      "front": "#e6eee1",
+      "ink": "#153f3c",
+      "accent": "#79a878",
+      "spine": "#173f35",
+      "spineInk": "#f7f1df",
+      "back": "#214d43",
+      "backInk": "#f7f1df",
+      "font": "sans",
+      "align": "left",
+      "graphic": "mountains",
+      "title": "",
+      "subtitle": "Guide pratique",
+      "byline": "",
+      "spineTitle": "",
+      "publisher": "",
+      "blurb": "Un carnet pour dessiner un itinéraire à pied.",
+      "scale": 100,
+      "spineMM": 12
+    }
+  },
+  "locale": "fr",
+  "title": "Au fil du sentier",
+  "excerpt": "Un carnet pour dessiner un itinéraire à pied.",
+  "slug": "",
+  "site": "",
+  "cms": "manual",
+  "zone": "UTC",
+  "scheduledAt": "",
+  "blocks": [
+    {
+      "id": "87344baee93c96f538fcd1a118b8199a",
+      "kind": "h2",
+      "text": "Pour commencer"
+    },
+    {
+      "id": "6462937e5b5f5c7c60780f253fb5e4de",
+      "kind": "paragraph",
+      "text": "Au départ du sentier, indiquez la direction de la lumière du matin et dessinez le premier virage."
+    },
+    {
+      "id": "f949c1fab4a302a31064f8abe9ee9c78",
+      "kind": "callout",
+      "text": "Donnez à chaque repère un symbole facile à tracer."
+    },
+    {
+      "id": "00db422ed6ad3b4c8e42c8bf69cb04aa",
+      "kind": "pagebreak",
+      "text": ""
+    },
+    {
+      "id": "f2377d07a616eac064826066e8342c55",
+      "kind": "h2",
+      "text": "En pratique"
+    },
+    {
+      "id": "11677caae2515e74cad4e00bbd69afa6",
+      "kind": "ordered",
+      "text": "Marquez la première bifurcation.\nDessinez un repère à côté.\nRetournez-vous et croquez la vue du retour."
+    },
+    {
+      "id": "456e989c93a84eb98a90e8b525bc8eed",
+      "kind": "paragraph",
+      "text": "Au retour, deux chemins peuvent sembler n’en faire qu’un. Dessinez la bifurcation des deux côtés. Entourez le repère visible sur les deux croquis."
+    },
+    {
+      "id": "7eb63c45aeef4b6fac59212bd5284855",
+      "kind": "pagebreak",
+      "text": ""
+    },
+    {
+      "id": "f16b4ac8c70b4f8abf262930a4697f96",
+      "kind": "h2",
+      "text": "Une carte de mémoire"
+    },
+    {
+      "id": "fdbab715a2964bdbbcce4cef06739bfa",
+      "kind": "paragraph",
+      "text": "Chez vous, fermez le carnet. Retracez le chemin du dernier virage au premier. Laissez un blanc là où la mémoire vous manque."
+    },
+    {
+      "id": "fa154a84f4254b1a8c871a1ddd1aed2b",
+      "kind": "callout",
+      "text": "Comparez les blancs à vos notes. À la prochaine sortie, cherchez un repère durable à chaque endroit oublié."
+    }
+  ]
+}

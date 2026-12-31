@@ -67,7 +67,7 @@ try {
   for (const [width,height] of [[1280,720],[1366,768],[1920,1080],[2560,1440]]) {
     await page.setViewportSize({width,height})
     await page.goto(base+'/#home')
-    await onScreen('.sh-top button.sb.dark',width,height)
+    await onScreen('.sh-home .home-actions .home-primary',width,height)
     await onScreen('.sh-home .agenda h2',width,height)
     await page.goto(base+'/#projects')
     assert.equal(await page.locator('.ws-project .sv-shortcuts').count(),0)

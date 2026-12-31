@@ -4,7 +4,7 @@ import "strings"
 
 func validContentType(value string) bool {
 	switch value {
-	case "", "poster", "carousel", "diagram", "infographic", "video":
+	case "", "poster", "carousel", "diagram", "infographic", "video", "mockup":
 		return true
 	}
 	return false

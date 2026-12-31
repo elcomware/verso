@@ -7,7 +7,7 @@ import { parts, buildPart } from '../../src/features/creative/parts.ts'
 import { neutral, contrast } from '../../src/features/brand/brand.ts'
 import { selectionPaints, replaceGroupPaint } from '../../src/features/layers/selectionPaint.ts'
 
-const load = name => JSON.parse(readFileSync(new URL('../../src/features/creative/assets/' + name + '.json', import.meta.url), 'utf8'))
+const load = name => JSON.parse(readFileSync(new URL('../../../assets/builtin/templates/' + name + '.json', import.meta.url), 'utf8'))
 const newParts = ['pinstripe','pennant','arc','spark','ticket','rosette','rail','port','current','echo']
 const make = (key, n, brand) => buildPart(parts.find(p => p.key===key), 'square', false, n, undefined, false, brand)
 

@@ -1,3 +1,5 @@
+import { projectCategory } from './category.ts'
+import { validImageSources,type ImageSource } from '../../ports/imageSource.ts'
 import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import { validCharacters, type Character } from '../video/characters/parts.ts'
 import { validContainers, type Container } from "../layers/containers.ts"
@@ -12,6 +14,7 @@ import { neutral, withBrand, validBrand, validBackground, type Brand, type Backg
 import { validLayers, type Layer } from '../layers/layers.ts'
 import { artNames } from '../rendering/art.ts'
 import { additionalNames, validArtwork, type Artwork } from '../rendering/artwork.ts'
+import {validPrototype,type Prototype,type Frame} from '../mockup/model.ts'
 export type Copy = {
   label: string
   title: string
@@ -21,6 +24,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  frame?: Frame
   channelCaptions?: ChannelCaptions
   copyOverrides?: CopyOverrides
   edition?: string
@@ -49,7 +53,7 @@ export type Page = {
   fr: Copy
 }
 export type Locale = 'en' | 'fr'
-export const projectContentTypes = ['poster','carousel','infographic','diagram','video'] as const
+export const projectContentTypes = ['poster','carousel','infographic','diagram','video','mockup'] as const
 export type ProjectContentType = typeof projectContentTypes[number]
 export type Summary = {
   id: string; revision: number; updated: string; name: string
@@ -62,6 +66,7 @@ export const platforms = [
 ] as const
 export type Platform = (typeof platforms)[number]
 export type Project = Summary & {
+  mockup?: Prototype
   characters?: Character[]
   reviewComments?: ReviewComment[]
   approvedCopy?: ApprovedTerm[]
@@ -71,6 +76,10 @@ export type Project = Summary & {
   format: Format
   platform?: Platform
   presetVersion?: 1
+  creativeMode?: 'video'|'whiteboard'|'2d'|'3d'
+  imageSources?:ImageSource[]
+  ownerRestricted?: boolean
+  narrationScript?: Partial<Record<Locale,string[]>>
   videoProject?: boolean
   captions?: Captions
   captionsFr?: Captions
@@ -226,8 +235,19 @@ export function createProject(brand: Brand = neutral): Project {
   }
 }
 export function clonePage(page: Page) {
-  return { ...page, id: id() }
+  const copy = structuredClone(page)
+  copy.id = id()
+  for (const layer of copy.layers ?? []) {
+    if(layer.interaction?.target===page.id) layer.interaction.target=copy.id
+  }
+  return copy
 }
+export function privateDesign(project: Project) {
+  // Earlier standalone studio deliveries have a reserved brand title but no edition.
+  return project.ownerRestricted === true || /^elcomware\s+[—–-]\s+/i.test(project.name) ||
+    project.pages.some(page => page.edition === 'account-brand')
+}
+
 export function importProject(text: string): Project {
   const p = JSON.parse(text)
   if (
@@ -242,6 +262,11 @@ export function importProject(text: string): Project {
     (p.characters !== undefined && (p.schema !== 2 || !validCharacters(p.characters))) ||
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||
+    (p.creativeMode!==undefined&&!['video','2d','3d','whiteboard'].includes(p.creativeMode)) ||
+    (p.imageSources!==undefined&&!validImageSources(p.imageSources)) ||
+    (p.ownerRestricted!==undefined && p.ownerRestricted!==true) ||
+    (p.narrationScript!==undefined&&(!p.narrationScript||typeof p.narrationScript!=='object'||Array.isArray(p.narrationScript)||
+      Object.entries(p.narrationScript).some(([locale,lines])=>!['en','fr'].includes(locale)||!Array.isArray(lines)||lines.length>maxVideoScenes||lines.some(l=>typeof l!=='string'||new TextEncoder().encode(l).length>10000)))) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
@@ -315,6 +340,8 @@ export function importProject(text: string): Project {
       for (const key of Object.keys(templates[0].en))
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')
   }
+  if(p.creativeMode!==undefined && projectCategory(p)!=='video') throw Error('Video modes require a video project.')
+  if(!validPrototype(p))throw Error('Invalid mockup or frame settings.')
   return {
     ...p,
     schema: 2,

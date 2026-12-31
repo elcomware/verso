@@ -11,6 +11,7 @@ const routes: View[] = [
   'brand',
   'media',
   'planner',
+  'channels',
   'settings',
   'trash',
   'help',
@@ -32,7 +33,7 @@ const routes: View[] = [
 export function hostView(view: View): View {
   if (!features.articles && (view === 'articles' || view === 'books')) return 'create'
   if (!features.video && (view === 'motion' || view === 'videos')) return 'canvas'
-  if ((!features.packs && view === 'packs') || (!features.planner && view === 'planner')) return 'home'
+  if ((!features.packs && view === 'packs') || (!features.planner && (view === 'planner'||view === 'channels'))) return 'home'
   if (browserDrafts && view === 'landing') return 'canvas'
   return native && view === 'landing' ? 'home' : view
 }

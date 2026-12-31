@@ -54,12 +54,14 @@ export function ReviewNotes({
   fr,
   position,
   stillPageId,
+  requestChanges,
   drafting,
   disabled,
 }: Reference & {
   fr?: boolean
   position?: CampaignPosition
   stillPageId?: string
+  requestChanges?: boolean
   drafting: (editing: boolean) => void
   disabled: boolean
 }) {
@@ -154,7 +156,7 @@ export function ReviewNotes({
         >
           {position
             ? t('Comment at ', 'Commenter à ') + displayMoment(position.atMs)
-            : t('Comment on this delivery', 'Commenter cet envoi')}
+            : requestChanges ? t('Request changes', 'Demander des modifications') : t('Comment on this delivery', 'Commenter cet envoi')}
         </button>
       )}
       {draft && target && (
@@ -184,7 +186,7 @@ export function ReviewNotes({
               disabled={busy || !text.trim()}
               onClick={() => void post()}
             >
-              {t('Save comment', 'Enregistrer')}
+              {requestChanges ? t('Save request','Enregistrer la demande') : t('Save comment', 'Enregistrer')}
             </button>
             <button className="sb" type="button" disabled={busy} onClick={dismiss}>
               {t('Cancel', 'Annuler')}

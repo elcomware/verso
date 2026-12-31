@@ -41,12 +41,20 @@ Type=Application
 Name=Verso
 Comment=Write, design and export content offline
 Comment[fr]=Rédiger, concevoir et exporter des contenus hors connexion
-Exec=/usr/bin/verso
+Exec=/usr/bin/verso %f
+MimeType=application/vnd.verso.project+zip;application/vnd.verso.pack+zip;
 Icon=com.elcomware.socialstudio
 Terminal=false
 Categories=Graphics;Publishing;
 DESKTOP
 desktop-file-validate "$launcher"
+install -d -m 0755 "$root/usr/share/mime/packages"
+cat > "$root/usr/share/mime/packages/com.elcomware.socialstudio.xml" <<'XML'
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.verso.project+zip"><comment>Verso Project</comment><glob pattern="*.verso"/></mime-type>
+  <mime-type type="application/vnd.verso.pack+zip"><comment>Verso Pack</comment><glob pattern="*.versopack"/></mime-type>
+</mime-info>
+XML
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: elcomware-social-studio
 Version: $version

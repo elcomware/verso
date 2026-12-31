@@ -35,3 +35,28 @@ test('Blank carousels honour the current limit and have independent pages in the
   assert.equal(p.pages[1].fr.title,'')
   assert.equal(blankContent('quick','en',1).pages.length,1)
 })
+
+test('Blank video presets survive a project round trip without injecting any artwork', async () => {
+  const {creativeModeFor, initialMode}=await import('../../src/features/video/modePolicy.ts')
+  for(const [format,stored,editor] of [
+    ['video','video','edit'],['whiteboard','whiteboard','doodle'],
+    ['animation-2d','2d','animate'],['animation-3d','3d','3d'],
+  ]) {
+    const original=blankContent('videos','fr',20)
+    const draft={...original,creativeMode:creativeModeFor(format)}
+    const saved=importProject(JSON.stringify(draft))
+    assert.deepEqual(saved.pages,original.pages)
+    assert.equal(saved.creativeMode,stored)
+    assert.equal(initialMode(saved.pages[0],saved.creativeMode),editor)
+  }
+  assert.equal(creativeModeFor(''),undefined)
+  assert.equal(creativeModeFor('books'),undefined)
+  assert.equal(initialMode({timing:{source:{}}},'whiteboard'),'edit')
+  assert.equal(initialMode({timing:{model:{}}},'video'),'3d')
+})
+
+test('The frontend rejects a video mode on a poster just as the native host does',()=>{
+  const poster=blankContent('posters','en',1)
+  for(const creativeMode of ['3d','unknown',''])
+    assert.throws(()=>importProject(JSON.stringify({...poster,creativeMode})))
+})

@@ -175,7 +175,7 @@ hand movements. The original film remains the visual reference.
 | Finished English voiceover | Add audio → Voiceover → Use voiceover | Recording reference `moon.voice.1`, independent volume, offset, fades and trims |
 | Instrumental score | Add audio → Music → Use music | Recording reference `moon.score.1`, reusable without the voiceover |
 | User recording | Import audio → Save to My audio | Device and workspace scoped recording, retained until unpinned and no longer referenced by a track |
-| Portable project | Export → Portable backup | Editable document, original recordings and mix controls in one `.ewstudio` archive |
+| Portable project | Export → Portable backup | Editable document, original recordings and mix controls in one `.verso` archive |
 | Editable JSON | Export → Editable project | Document and artwork references only. Transfer audio using the portable backup. |
 
 Drag the divider above the playback controls up or down to resize the

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { unzipSync } from 'fflate'
+import { saveLocal } from '../helpers/save-local.mjs'
 
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/export-queue'
@@ -148,7 +149,7 @@ try {
   await page.getByRole('dialog', { name: 'Export design' }).waitFor()
   await page.getByTitle('Close export').click()
   await page.locator('.pe-lang select').selectOption('fr')
-  await tap('Export')
+  await tap('Exporter')
   await tap(/^Plusieurs tailles/)
   await batch
     .locator('.eq-hint')
@@ -161,6 +162,8 @@ try {
   assert.equal(downloads.length, 2)
   await page.keyboard.press('Escape')
   await page.getByTitle('Close export').click()
+  // Finish saving French before the policy checks reload the editor.
+  await saveLocal(page, false)
   const noResize = {
     tier: 'free',
     configured: true,
@@ -170,13 +173,13 @@ try {
   }
   await page.route('**/api/billing', (r) => r.fulfill({ json: noResize }))
   await page.goto(url + '/?policy=locked#canvas')
-  await tap('Export')
+  await tap('Exporter')
   await page.locator('.types').waitFor()
   assert.equal(await page.locator('.eq-trigger').count(), 0)
   noResize.matrix.free['control.size'] = 1
   noResize.matrix.free['export.zip'] = 0
   await page.goto(url + '/?policy=no-zip#canvas')
-  await tap('Export')
+  await tap('Exporter')
   await page.locator('.eq-trigger').click()
   await batch.locator('.eq-actions button').click()
   await state('portrait', 'ready')

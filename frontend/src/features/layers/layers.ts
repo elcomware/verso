@@ -1,4 +1,6 @@
+import {validGraphic,type DataGraphic} from '../datagraphics/model.ts'
 import { pigments, type ElementPalette } from './elements/elementPalette.ts'
+import {validPhotoTone,type PhotoTone} from './photoTone.ts'
 import {validProperties, type LayerKind, type LayerProperties} from './properties.ts'
 import { validLayerPhoto } from '../media/raster.ts'
 import { inFolder, validPath, type Folder, type FolderIndex } from './folderTree.ts'
@@ -23,6 +25,8 @@ export const decorations = [
 export type Decoration = typeof decorations[number]
 export const allowsCentreTint = (name?:Decoration) => name==='capsule' || name==='panel' || name==='current'
 export type Layer = Emphasis & LayerProperties & {
+  visual?:DataGraphic
+  interaction?: import('../mockup/model.ts').Interaction
   decoration?: Decoration
   // Fractions of a scene. Still images always retain the complete composition.
   window?: { start: number; end: number }
@@ -33,6 +37,7 @@ export type Layer = Emphasis & LayerProperties & {
   libraryPack?: typeof libraryPacks[number]
   // Shape properties scale with the object, even when the whole group is resized.
   cornerRadius?: number
+  pen?: {points:number[];width:number}
   strokeWidth?: number
   strokeInk?: string
   outlineOnly?: boolean
@@ -45,6 +50,7 @@ export type Layer = Emphasis & LayerProperties & {
   en?: string
   fr?: string
   photo?: string
+  tone?: PhotoTone
   elementId?: number
   elementPaper?: string
   elementPalette?: ElementPalette
@@ -118,14 +124,17 @@ export function mark(
 ): Partial<Layer> {
   if (from === to) {
     const runs: Layer['runs'] = {}
-    for (const k of ['en', 'fr'] as const)
-      runs[k] = l.runs?.[k]
-        ?.map((r) => {
+    for (const k of ['en', 'fr'] as const) {
+      const spans = l.runs?.[k]
+      if (!spans) continue
+      runs[k] = spans
+        .map((r) => {
           const next = { ...r }
           for (const key of Object.keys(props) as (keyof Emphasis)[]) delete next[key]
           return next
         })
         .filter((r) => Object.keys(r).length > 2)
+    }
     return { ...props, runs }
   }
   const spans = applyRichStyle(l.runs?.[lang] ?? [], from, Math.min(to, n), props)
@@ -179,10 +188,16 @@ export function validLayers(p: Page) {
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
-      !validProperties(l) || !validRichStyle(l) || l.typeface !== undefined ||
+      !validGraphic(l,p.layers) || !validProperties(l) || !validRichStyle(l) || l.typeface !== undefined ||
       (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false
+    if (l.pen !== undefined) {
+      const pen = l.pen
+      if (!pen || l.kind !== 'line' || !Number.isFinite(pen.width) || pen.width <= 0 || pen.width > 1 ||
+          !Array.isArray(pen.points) || pen.points.length < 4 || pen.points.length > 4096 ||
+          pen.points.length % 2 || !pen.points.every(v => Number.isFinite(v) && v >= 0 && v <= 1)) return false
+    }
     ids.add(l.id)
     if (l.libraryItem !== undefined && (typeof l.libraryItem !== 'string' ||
       !/^(component|photo|pattern|graphic|preset|portrait|shape|template)\.[a-zA-Z0-9 ._-]{1,92}$/.test(l.libraryItem))) return false
@@ -228,6 +243,7 @@ export function validLayers(p: Page) {
       return false
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
+    if (l.tone !== undefined && (l.kind !== 'image' || !validPhotoTone(l.tone))) return false
     if (l.kind === 'image' ? !validLayerPhoto(l.photo) : l.photo !== undefined) return false
     if (
       (l.kind !== 'image' && [l.photoFit, l.mask, l.flipX, l.flipY].some((v) => v !== undefined)) ||

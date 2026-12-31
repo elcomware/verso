@@ -100,15 +100,20 @@ try {
   await page.reload()
   await board.waitFor()
   await page.getByTitle('Export',{exact:true}).first().click()
-  await page.getByRole('button',{name:/^Portable backup/}).click()
-  const [download] = await Promise.all([page.waitForEvent('download'),click('Save backup')])
+  const sheet = page.locator('dialog.poster-output')
+  await click('Save .verso copy', sheet)
+  await sheet.getByRole('checkbox', { name: /permission/ }).check()
+  const [download] = await Promise.all([page.waitForEvent('download'),click('Save .verso copy',sheet)])
   const bytes = await readFile(await download.path())
   const archived = JSON.parse(Buffer.from(unzipSync(bytes)['project.json']))
   assert.deepEqual(images(archived), images(doc))
-  await page.goto(url + '/#projects')
-  await page.locator('.ss-projects input[accept*=".ewstudio"]').setInputFiles({
-    name:'layers.ewstudio', mimeType:'application/zip', buffer:bytes,
+  await page.goto(url + '/#home')
+  await click('Open file')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'),click('Choose file')])
+  await chooser.setFiles({
+    name:'layers.verso', mimeType:'application/zip', buffer:bytes,
   })
+  await click('Import a copy')
   await board.waitFor()
   const imported = (await (await page.request.get(url+'/api/projects')).json()).find(r=>r.id!==row.id)
   assert.ok(imported)

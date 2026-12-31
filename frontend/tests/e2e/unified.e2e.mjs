@@ -36,6 +36,13 @@ async function stillEditing(view) {
   else await canvas.waitFor()
 }
 async function sheet(name, view = 'canvas') {
+  if(view==='canvas'&&['Backgrounds','Photo backgrounds','Background packs'].includes(name)){
+    const browser=page.locator('.pe-layers .canvas-browser')
+    await browser.waitFor()
+    await stillEditing(view)
+    assert.ok(await page.locator('.pe-inspect').isVisible())
+    return browser
+  }
   const el = dialog(name)
   await el.waitFor()
   assert.equal(await page.locator('dialog.tool-sheet[open]').count(), 1)
@@ -65,7 +72,7 @@ try {
   await page.goto(base + '/#home')
   const home = page.locator('.sh-home')
   await home.waitFor()
-  await button('My projects', home).click()
+  await button('My projects', page.locator('.ss-side')).click()
   assert.equal(await button('Find free images',page.locator('.ws-project')).count(),0)
   await button('Media library',page.locator('.ss-side')).click()
   await button('Find media').click()
@@ -97,7 +104,7 @@ try {
   await button('Photo backgrounds', bg).click()
   const photo = await sheet('Photo backgrounds')
   await free(photo)
-  await button('Back to backgrounds', photo).click()
+  await button('Colour & patterns', photo).click()
   await button('My background packs', await sheet('Backgrounds')).click()
   await dismiss(await sheet('Background packs'))
   assert.equal(await button('More',rail).count(),0)

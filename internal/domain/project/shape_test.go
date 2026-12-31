@@ -52,3 +52,33 @@ func TestShapeAndLibraryPackRejected(t *testing.T) {
 		}
 	}
 }
+
+func TestFreehandGeometry(t *testing.T) {
+	for _, tc := range []struct {
+		kind, pen string
+		valid     bool
+	}{
+		{"line", `{"width":0.05,"points":[0,0,0.5,1,1,0]}`, true},
+		{"image", `{"width":0.05,"points":[0,0,1,1]}`, false},
+		{"line", `{"width":0.05,"points":[0,0,1]}`, false},
+		{"line", `{"width":0,"points":[0,0,1,1]}`, false},
+		{"line", `{"width":0.05,"points":[0,-1,1,1]}`, false},
+	} {
+		doc := designFixture(t)
+		var l Layer
+		if err := json.Unmarshal([]byte(`{"kind":"`+tc.kind+`","id":"stroke","pen":`+tc.pen+`}`), &l); err != nil {
+			t.Fatal(err)
+		}
+		doc.Pages[0].Layers = []Layer{l}
+		if (doc.Validate() == nil) != tc.valid {
+			t.Errorf("unexpected acceptance for %s %s", tc.kind, tc.pen)
+		}
+		if tc.valid {
+			raw, err := json.Marshal(doc)
+			var copy Project
+			if err != nil || json.Unmarshal(raw, &copy) != nil || !reflect.DeepEqual(doc, copy) {
+				t.Fatal("stroke lost on round trip")
+			}
+		}
+	}
+}

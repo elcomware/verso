@@ -75,6 +75,11 @@ try{
  assert.deepEqual(calls,[])
  await page.screenshot({path:out+'/browse.png'})
  await button('Download Siwis').click()
+ const confirm=page.getByRole('dialog',{name:'Download voice'})
+ await confirm.getByRole('button',{name:'Cancel',exact:true}).click()
+ assert.deepEqual(calls,[])
+ await button('Download Siwis').click()
+ await confirm.getByRole('button',{name:'Download voice',exact:true}).click()
  await gen.getByRole('progressbar',{name:'Download progress'}).waitFor()
  // The downloaded voice becomes the chosen one, without another step.
  await gen.getByText('Siwis is ready and selected.').waitFor()

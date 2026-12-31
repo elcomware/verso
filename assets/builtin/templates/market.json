@@ -1,0 +1,224 @@
+{
+  "schema": 2,
+  "id": "d93e6a5071c6a5a8cc6b15867e4c3232",
+  "name": "Night market",
+  "revision": 0,
+  "updated": "2026-12-30T15:17:04.630Z",
+  "locale": "en",
+  "format": "portrait",
+  "pages": [
+    {
+      "id": "ed22173cb08a9152303160eefa1eb79c",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Night market",
+        "body": "",
+        "footer": "",
+        "caption": "N° 08    /    EDITIONS\nNight market\nFRI   18:00–23:00\nRiver quay",
+        "alt": "N° 08    /    EDITIONS Night market FRI   18:00–23:00 River quay"
+      },
+      "fr": {
+        "label": "",
+        "title": "Marché de nuit",
+        "body": "",
+        "footer": "",
+        "caption": "N° 08    /    ÉDITIONS\nMarché de nuit\nVEN   18 H – 23 H\nQuai du fleuve",
+        "alt": "N° 08    /    ÉDITIONS Marché de nuit VEN   18 H – 23 H Quai du fleuve"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#fe6739",
+        "ink": "#fff4d9",
+        "paper": "#122b2b",
+        "font": "Inter"
+      },
+      "fill": "#122b2b",
+      "layers": [
+        {
+          "id": "ed-onpaper-0",
+          "kind": "text",
+          "en": "N° 08    /    EDITIONS",
+          "fr": "N° 08    /    ÉDITIONS",
+          "x": 0.065,
+          "y": 0.055,
+          "w": 0.88,
+          "size": 27,
+          "ink": "#fff4d9",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "f632b8548dcc9ba5bdc5ff0cb33c20ac",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.104,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#fff4d9",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ed-onpaper-2",
+          "kind": "text",
+          "en": "Night market",
+          "fr": "Marché de nuit",
+          "x": 0.055,
+          "y": 0.14,
+          "w": 0.9,
+          "size": 122,
+          "ink": "#fff4d9",
+          "face": "Fraunces",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "c9a9912c0509c2578ab592024e80b230",
+          "kind": "ellipse",
+          "x": 0.19,
+          "y": 0.316,
+          "w": 0.62,
+          "h": 0.496,
+          "ink": "#fe6739"
+        },
+        {
+          "id": "4af3cbe3623c3df7f1ded1d599b8541c",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.55,
+          "w": 0.87,
+          "h": 0.004,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "6d7113a9c2e5e06ad5661877de3eb66d",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.5910000000000001,
+          "w": 0.87,
+          "h": 0.007,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ca764f753c8650129cc0112fa47f67f7",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.632,
+          "w": 0.87,
+          "h": 0.01,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "c401d9249032bf1e2fc9c98d6ef2ee2b",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.673,
+          "w": 0.87,
+          "h": 0.013000000000000001,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ccf5c5c1b887157fd8635076702027b1",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.7140000000000001,
+          "w": 0.87,
+          "h": 0.016,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "0a2738a25219f17eb4fc99b0c004b48c",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.7550000000000001,
+          "w": 0.87,
+          "h": 0.019,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "8fc0fcff7f5028cf1630a73678f427fb",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.796,
+          "w": 0.87,
+          "h": 0.022000000000000002,
+          "ink": "#122b2b",
+          "cornerRadius": 0
+        },
+        {
+          "id": "1a192cf2dfe69a60d83bb864551e6b19",
+          "kind": "box",
+          "x": 0.73,
+          "y": 0.31,
+          "w": 0.135,
+          "h": 0.108,
+          "ink": "#fff4d9",
+          "cornerRadius": 0,
+          "decoration": "spark"
+        },
+        {
+          "id": "f49c7147824727d9fd0a332c80193a7c",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.87,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#fff4d9",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ed-onpaper-13",
+          "kind": "text",
+          "en": "FRI   18:00–23:00",
+          "fr": "VEN   18 H – 23 H",
+          "x": 0.065,
+          "y": 0.91,
+          "w": 0.55,
+          "size": 33,
+          "ink": "#fff4d9",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "ed-onpaper-14",
+          "kind": "text",
+          "en": "River quay",
+          "fr": "Quai du fleuve",
+          "x": 0.56,
+          "y": 0.91,
+          "w": 0.375,
+          "size": 33,
+          "ink": "#fff4d9",
+          "face": "Manrope",
+          "align": "right",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    }
+  ],
+  "contentType": "poster"
+}

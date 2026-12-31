@@ -126,6 +126,11 @@ try {
     await video()
     await platform.selectOption('Instagram')
     await clearOf('.tool-sheet','.pm-screen>div')
+    if(width<=360){
+      const preview=await at('.pm-screen canvas').boundingBox()
+      assert.ok(preview.width>=90&&preview.height>=160, JSON.stringify({width,height,preview}))
+      await shot(width+'-video-destination')
+    }
     await visible(at('.platform-settings footer button'))
     await button('Close tools').tap()
     await button('Back to canvas').tap()

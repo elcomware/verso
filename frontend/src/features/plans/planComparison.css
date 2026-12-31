@@ -1,0 +1,58 @@
+:root[data-theme] .ss dialog.verso-dialog[open]:has(.plan-comparison) {
+  padding:0;border-radius:16px;
+  background:var(--f-paper,var(--sv-field));color:var(--f-ink,var(--sv-ink));
+  border:1px solid var(--f-line,var(--sv-line));
+}
+.ss dialog:has(.plan-comparison)::backdrop {backdrop-filter:blur(3px)}
+.ss dialog:has(.plan-comparison) .sdhead {padding:22px 26px;margin:0}
+.ss .plan-comparison {
+  --secondary:var(--f-text,var(--sv-muted));
+  --edge:var(--f-border,var(--sv-line));
+  --accent:var(--f-green,var(--sv-accent));
+  padding:16px 26px 0;font:450 15px/1.5 var(--f-font,DM,sans-serif);
+}
+.ss .plan-comparison p {margin:0 0 18px}
+.ss .plan-comparison .vp-plans {color:inherit;font:inherit}
+.ss .plan-comparison .vp-grid {gap:12px}
+@container verso-plans (min-width:690px) {
+  .ss .plan-comparison .vp-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.ss .plan-comparison .vp-summary {
+  display:flex;flex-direction:column;border-radius:10px;
+  border:1px solid var(--edge);align-items:flex-start;color:inherit;
+  padding:18px 14px;gap:8px;text-align:left;min-width:0;font:inherit;
+}
+.ss .plan-comparison .vp-summary:is(:hover,[aria-pressed=true]) {
+  border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+}
+.ss .plan-comparison .vp-summary[data-active=true] {
+  background:var(--f-hover,var(--sv-hover));border-color:var(--accent);
+}
+.ss .plan-comparison .vp-summary strong {font-size:19px}
+.ss .plan-comparison .vp-summary span {color:var(--secondary);font-size:13px;padding-bottom:10px;border-bottom:1px solid var(--edge);width:100%;margin-bottom:5px}
+.ss .plan-comparison .vp-summary b {
+  display:flex;align-items:center;margin-top:auto;gap:6px;
+  color:var(--accent);font-size:14px;
+}
+.ss .plan-comparison .vp-summary svg,.ss .plan-comparison .vp-features svg {flex:none}
+.ss .plan-comparison .vp-features {margin-top:18px}
+.ss .plan-comparison .vp-features ul {
+  padding:0;display:grid;gap:8px 20px;
+  grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));
+}
+.ss .plan-comparison .vp-features li {display:flex;align-items:center;gap:6px;font-size:14px}
+.ss .plan-comparison .vp-features li svg {color:var(--accent)}
+.ss .plan-comparison footer {
+  display:flex;justify-content:space-between;flex-wrap:wrap;
+  gap:10px;margin:18px -26px 0;padding:18px 26px;
+  border-top:1px solid var(--edge);background:var(--f-bg,var(--sv-bg));
+}
+.ss .plan-comparison .vp-compare {color:var(--accent);margin:10px 0 0}
+@media(max-width:510px){
+  .ss .plan-comparison {padding:16px 16px 0}
+  .ss .plan-comparison .vp-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ss .plan-comparison .vp-summary {padding:10px;gap:5px}
+  .ss .plan-comparison .vp-summary strong {font-size:16px}
+  .ss .plan-comparison .vp-summary b {font-size:12px}
+  .ss .plan-comparison footer {margin:16px -16px 0;padding:14px 16px}
+}

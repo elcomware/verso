@@ -6,6 +6,9 @@ export function sameImage(a: Asset, b: Asset) {
   return (
     a.source === b.source &&
     a.credit === b.credit &&
+    a.generatedFrom === b.generatedFrom &&
+    a.provider?.author === b.provider?.author &&
+    a.provider?.licenseUrl === b.provider?.licenseUrl &&
     (a.source !== 'Online stock' || (a.origin === b.origin && a.rights === b.rights)) &&
     (a.digest && b.digest ? a.digest === b.digest : a.src === b.src)
   )
@@ -22,6 +25,8 @@ export function matchesSearch(a: Asset, query: string) {
     a.rights || (a.collection === 'My uploads' ? 'Unverified À vérifier' : ''),
     a.credit,
     a.format,
+    a.provider?.author,
+    a.provider?.licenseUrl,
   ]
     .join(' ')
     .toLowerCase()
@@ -155,6 +160,8 @@ const notices = {
     'Enregistrement impossible. Vérifiez l’espace disponible et réessayez.'],
   removed: ['This image was removed in another window. Reopen the library.',
     'Cette image a été supprimée dans une autre fenêtre. Rouvrez la photothèque.'],
+  duplicate: ['That file is already in the library.', 'Ce fichier figure déjà dans la médiathèque.'],
+  changed: ['This file changed. Reopen the library before replacing it.', 'Ce fichier a changé. Rouvrez la médiathèque avant de le remplacer.'],
   mismatch: ['The selected file does not match the original. Choose the same file.',
     'Le fichier choisi ne correspond pas à l’original. Sélectionnez le même fichier.'],
   unknown: ['Unable to load this image.', 'Impossible de charger cette image.'],
@@ -225,7 +232,8 @@ export async function prepareImage(file: File) {
     const src = canvas.toDataURL('image/jpeg', 0.89)
     canvas.width = canvas.height = 0
     if (!src.startsWith('data:image/jpeg;base64,')) throw new ImageProblem('unreadable')
-    return { src, digest, format, original }
+    const vectorSource = format === 'SVG' ? new Blob([bytes], {type: 'application/octet-stream'}) : undefined
+    return { src, digest, format, original, vectorSource, width: image.naturalWidth, height: image.naturalHeight }
   } finally {
     URL.revokeObjectURL(url)
   }

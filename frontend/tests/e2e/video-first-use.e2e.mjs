@@ -23,6 +23,7 @@ try{
   await page.locator('.launch-copy .sb').click()
   await page.locator('.wel-guest').click()
   await click('New content')
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Video',page.getByRole('navigation',{name:'Start with'}))
   await click('Blank video')
   await button('Draw an illustration').waitFor()
@@ -84,7 +85,9 @@ try{
     const stream=media.streams.find(s=>s.codec_type===kind)
     assert.ok(stream && Math.abs(Number(stream.duration)-6)<.05)
   }
-  if(await page.getByTitle('Close export').isVisible())await page.getByTitle('Close export').click()
+  const result=page.getByRole('dialog',{name:'Video exported'})
+  await click('Done',result)
+  await result.waitFor({state:'hidden'})
   await click('New scene')
   await button('Draw an illustration').waitFor()
   assert.equal(errors.length,0,errors.join('; '))

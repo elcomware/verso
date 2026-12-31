@@ -1,3 +1,5 @@
+import { chooseCarouselZip } from '../helpers/poster-export.mjs'
+import {projectInput} from '../helpers/native.mjs'
 // EW-026. Run against a fresh loopback server, with no provider accounts.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -19,8 +21,8 @@ const api = async (path) => (await page.request.get(url + '/api/' + path)).json(
 const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
 const field = (name) => page.getByLabel(name, { exact: true })
 const at = (s) => page.locator(s)
-const open = async () => {
-  await tap('Project options')
+const open = async (lang = 'en') => {
+  await tap(lang === 'fr' ? 'Options du projet' : 'Project options')
   await tap('Edit caption')
   await at('.post-copy').waitFor()
 }
@@ -49,11 +51,7 @@ try {
   p.copyOverrides = { portrait: { en: { caption: { value: 'Portrait caption' } } } }
   p.channelCaptions = { fr: { linkedin: 'Rendez-vous à Lomé' } }
   await page.goto(url + '/#projects')
-  await at('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'example.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await at('.pe-board canvas').first().waitFor()
   await open()
   assert.equal(await caption.inputValue(), 'Portrait caption')
@@ -106,8 +104,7 @@ try {
   assert.equal(result.pages[0].copyOverrides.portrait.en.caption.value, 'Portrait caption')
   await page.reload()
   await at('.pe-board canvas').first().waitFor()
-  await page.getByTitle('Export', { exact: true }).first().tap()
-  await at('.types button').nth(4).tap()
+  await chooseCarouselZip(page)
   const downloading = page.waitForEvent('download')
   await at('.dialog .gold').tap()
   const files = unzipSync(await readFile(await (await downloading).path()))
@@ -148,7 +145,7 @@ try {
   assert.equal(jobs.find((j) => j.channel === 'facebook').caption, 'Shared delivery')
   await tap('Close planner')
   await field('Language').selectOption('fr')
-  await open()
+  await open('fr')
   await version('linkedin')
   assert.equal(await caption.inputValue(), 'Rendez-vous à Lomé')
   await page.setViewportSize({ width: 320, height: 650 })

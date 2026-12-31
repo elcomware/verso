@@ -1,3 +1,4 @@
+import {checkDesignPhoneRibbon} from '../helpers/design-phone-ribbon.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 // EW-113. Choose the project language in the app, leaving the host in English.
 // Exercise the French captions and inspect the actual selection-specific tools.
@@ -13,7 +14,8 @@ const out=process.env.STUDIO_RESULTS||'test-results/ribbon-locales'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const desktop={width:1440,height:900}
-const page=await browser.newPage({viewport:desktop,locale:'en-GB',hasTouch:true,serviceWorkers:'block'})
+const colorScheme=process.env.STUDIO_TEST_THEME==='dark'?'dark':'light'
+const page=await browser.newPage({viewport:desktop,colorScheme,locale:'en-GB',hasTouch:true,serviceWorkers:'block'})
 page.setDefaultTimeout(12000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
@@ -34,11 +36,11 @@ const labels={
   write:['Créer à partir de texte','Nouvelle page','Paragraphe','Insérer un bloc','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
   design:['Modèles','Texte','','Formes','Éléments','Disposition','Graphiques','Bibliothèque','Réutiliser',
-    'Médias','Fonds','Marque','Calques',
+    'Médias','Fonds','Dessiner','Marque','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
   video:['Modèles','Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
-    'Importer','Exemples','Animer','Voix off','Sous-titres','',''],
-  publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Plateforme et taille','Légende','Planifier'],
+    'Importer','Exemples','Animer','Mixeur','Voix off','Sous-titres','',''],
+  publish:['Image','Carrousel','PDF','MP4','Envoyer une copie','Sauvegarde','Plateforme et taille','Légende','Planifier'],
 }
 async function record(name,selector){
   const rows=await loc(selector).evaluateAll(nodes=>nodes.map(el=>({
@@ -74,7 +76,7 @@ async function compact(stage,expected){
     if(design){
       assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.getAttribute('aria-label'))),expected)
       assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.dataset.hint)),
-        ['Texte','Formes','Éléments','Disposition','Médias','Calques','Propriétés','Plus'])
+        ['Texte','Formes','Éléments','Disposition','Médias','Dessiner','Calques','Propriétés','Plus'])
       assert.ok(await controls.evaluateAll(nodes=>nodes.every(b=>b.querySelector('svg')?.getBoundingClientRect().width>0)))
     }else assert.deepEqual(await controls.allInnerTexts(),expected)
     const invalid=await controls.evaluateAll(nodes=>nodes.filter(n=>{
@@ -117,7 +119,8 @@ try {
   assert.ok(await tool('Supprimer').isDisabled())
 
   await inspect('design')
-  await compact('design',['Text','Shapes','Elements','Layouts','Media','Layers','Open inspector','More'])
+  await checkDesignPhoneRibbon(page,true)
+  await compact('design',['Text','Shapes','Elements','Layouts','Media','Draw','Layers','Open inspector','More'])
   // "Grille" also occurs in the aliases for layout containers.
   await page.keyboard.press('Control+/')
   const gridSearch=page.getByRole('searchbox',{name:'Rechercher un outil'})
@@ -172,7 +175,7 @@ try {
   await button('Images libres',media).waitFor()
   const choosing=page.waitForEvent('filechooser')
   await button('Importer une image',media).click()
-  await (await choosing).setFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg',import.meta.url)))
+  await (await choosing).setFiles(fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg',import.meta.url)))
   await media.waitFor({state:'hidden'})
   await designFolds(page,'Forme et cadrage')
   const photos=loc('.photo-sizing')
@@ -186,7 +189,7 @@ try {
   const mask=labelled('Masque de l’image')
   await mask.selectOption('diamond')
   assert.equal(await mask.inputValue(),'diamond')
-  await button('Undo').click()
+  await button('Annuler',loc('.pe-head')).click()
   assert.equal(await mask.inputValue(),'')
   await bar.locator('[data-gallery=layouts]').click()
   const layouts=page.getByRole('dialog',{name:'Disposition',exact:true})
@@ -206,41 +209,112 @@ try {
 
   await inspect('video')
   assert.ok(await tool('Rechercher un outil').locator('svg').isVisible())
-  await compact('video',['Média','Images','Clips','Scinder','Marque','Plus'])
   const options=loc('.pm-options')
+  const tabs=options.locator('.pm-tabs button:visible')
+  await button('Ouvrir le générateur de médias',loc('.pm-source-heading')).waitFor()
+  assert.match(await options.locator('.pe-row > div > b').first().innerText(),/01\s*•\s*Scène/)
+  const modes=page.getByRole('group',{name:'Mode vidéo',exact:true})
+  const tabTitles={
+    Vidéo:'Réglages vidéo',Texte:'Réglages du texte',Effets:'Réglages des effets',
+    Couleur:'Réglages de couleur',Audio:'Réglages audio',Durée:'Réglages de durée',
+    Dessiner:'Dessiner · Réglages',Animer:'Animer · Réglages',Scène:'Réglages de la scène',
+  }
+  for(const [mode,labels] of [
+    ['Dessin',['Dessiner','Durée','Texte','Couleur','Audio']],
+    ['Animation 2D',['Animer','Durée','Texte','Couleur','Audio']],
+    ['Studio 3D',['Scène','Durée','Texte','Couleur','Audio']],
+    ['Montage',['Vidéo','Texte','Effets','Couleur','Audio']],
+  ]){
+    await button(mode,modes).click()
+    await pressed(button(mode,modes))
+    assert.deepEqual(await tabs.allInnerTexts(),labels,mode+' inspector captions')
+    assert.deepEqual(await tabs.evaluateAll(nodes=>nodes.map(b=>[b.title,b.getAttribute('aria-label')])),
+      labels.map(l=>[tabTitles[l],tabTitles[l]]),mode+' inspector titles and accessible names')
+    await pressed(button(tabTitles[labels[0]],options))
+  }
+  const timeline=loc('.pm-controls')
+  for(const name of ['Clip précédent','Lire','Clip suivant','Lecture en boucle','Zoom avant','Zoom arrière']){
+    assert.ok(await button(name,timeline).isVisible(), name)
+  }
+  await button('Réglages du texte',options).click()
+  await openVideoGroups(page, 'Contenu du texte', 'Typographie')
+  await labelled('Texte de la scène',options).waitFor()
+  for(const name of ['Gras','Italique','Souligner','Aligner à gauche','Centrer','Aligner à droite']){
+    assert.ok(await button(name,options).isVisible(), name)
+  }
+  await page.setViewportSize({width:390,height:844})
+  await button('Réglages des effets',options).tap()
+  await pressed(button('Réglages des effets',options))
+  await settle()
+  const clipped=await tabs.evaluateAll(nodes=>nodes.filter(b=>{
+    const rect=b.getBoundingClientRect()
+    return b.scrollWidth>b.clientWidth+1||rect.x<0||rect.right>innerWidth||
+      !b.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))
+  }).map(b=>b.innerText))
+  assert.deepEqual(clipped,[],'French video inspector controls must fit on phones')
+  await shot('inspector-fr-phone-'+colorScheme)
+  const overlaps=[]
+  for(const width of [320,360,390,430,768,1024,1366,1440]){
+    await page.setViewportSize({width,height:844})
+    await settle()
+    const issues=await loc('.pm-monitor .pe-tools, .pm-bin > .pe-row').evaluateAll(rows=>rows.flatMap(row=>{
+      const outer=row.getBoundingClientRect()
+      const errors=[]
+      if(!outer.width)return errors
+      for(const child of row.querySelectorAll(':scope > button, :scope > select')){
+        const r=child.getBoundingClientRect()
+        if(r.width&&(r.left<outer.left-1||r.right>outer.right+1||child.scrollWidth>child.clientWidth+1)){
+          errors.push([child.title||child.getAttribute('aria-label'),Math.round(r.right-outer.right),child.scrollWidth-child.clientWidth])
+        }
+      }
+      return errors
+    }))
+    if(issues.length)overlaps.push([width,issues])
+  }
+  assert.deepEqual(overlaps,[], 'Video controls must fit in French')
+  await page.setViewportSize({width:390,height:844})
+  await button('Réglages des effets',options).tap()
+  await button('Terminé',options).tap()
+  await options.locator('.pm-options-close').waitFor({state:'hidden'})
+  await page.setViewportSize(desktop)
+  await button('Réglages vidéo',options).click()
+  await compact('video',['Média','Images','Clips','Scinder','Marque','Plus'])
   await openVideoGroups(page, 'Actions du clip')
   await record('clip','.pm-options button:visible')
-  assert.ok(await button('Move clip earlier',options).isDisabled())
-  assert.ok(await button('Move clip later',options).isDisabled())
-  await button('Colour settings',options).click()
-  await pressed(button('Colour settings',options))
+  assert.ok(await button('Avancer le clip',options).isDisabled())
+  assert.ok(await button('Reculer le clip',options).isDisabled())
+  await button('Réglages de couleur',options).click()
+  await pressed(button('Réglages de couleur',options))
   await openVideoGroups(page, 'Réglages des couleurs')
   await record('colour','.pm-options button:visible')
-  const light=labelled('Brightness',options)
+  await shot('colour-fr-'+colorScheme)
+  const light=labelled('Luminosité',options)
   const first=Number(await light.inputValue())
-  await button('Increase brightness',options).click()
+  await button('Augmenter · Luminosité',options).click()
   assert.ok(Number(await light.inputValue())>first)
-  await button('Reset colours',options).click()
+  await button('Réinitialiser les couleurs',options).click()
   assert.equal(Number(await light.inputValue()),first)
-  await button('Video settings',options).click()
+  await button('Réglages vidéo',options).click()
   await openVideoGroups(page, 'Durée du clip')
-  const length=labelled('Clip length',options)
+  const length=options.getByRole('slider',{name:'Durée du clip',exact:true})
   const seconds=Number(await length.inputValue())
-  await button('Increase clip length',options).click()
+  await button('Augmenter · Durée du clip',options).click()
   assert.ok(Number(await length.inputValue())>seconds)
-  await button('Decrease clip length',options).click()
+  await button('Diminuer · Durée du clip',options).click()
   assert.equal(Number(await length.inputValue()),seconds)
 
   await inspect('publish')
   await tool('Légende').click()
-  const caption=loc('.sv-inspector textarea').first()
+  const caption=loc('textarea[aria-label="Post caption"]')
   await settle()
   assert.ok(await caption.evaluate(el=>el===document.activeElement))
   await caption.fill('Une promenade à Lomé')
+  await tool('Retour au post').click()
   await button('Aperçu téléphone').click()
   await pressed(button('Aperçu téléphone'))
   await button('Aperçu ordinateur').click()
   await pressed(button('Aperçu téléphone'),false)
+  await tool('Légende').click()
   assert.equal(await caption.inputValue(),'Une promenade à Lomé')
 
   await page.goto(url+'/#books')

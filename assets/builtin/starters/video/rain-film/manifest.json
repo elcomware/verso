@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "rain-film",
+  "format": "video",
+  "revision": 1,
+  "names": {
+    "en": "A drop of rain",
+    "fr": "Une goutte de pluie"
+  },
+  "industry": "environment",
+  "style": "technical",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.video",
+  "capability": "video",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

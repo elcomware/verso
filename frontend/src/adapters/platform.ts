@@ -1,3 +1,4 @@
+import { bindOwnerScope, revokeOwnerScope } from './ownerScope.ts'
 import { profileKeys } from './profileKeys.ts'
 import { openLocalFonts } from '../features/typography/localFonts.ts'
 import type { Organisation } from '../features/accounts/workspaceAccess'
@@ -8,7 +9,7 @@ import { invoke, native } from './wails.ts'
 
 export { native }
 export { desktop, desktopWindow, openDesktopURL } from './wails.ts'
-export { saveBlob, desktopVideoAvailable, encodeDesktopVideo } from './files.ts'
+export { takeVideoReceipt, openSavedVideo, type VideoReceipt, saveBlob, desktopVideoAvailable, encodeDesktopVideo } from './files.ts'
 export { validCheckout, validSandboxCheckout, openCheckout, googleAuthAddress, openGoogle } from './links.ts'
 
 // Only the installed, separately scoped web shell uses local browser storage.
@@ -47,17 +48,17 @@ export function subscribeToSync(listener: () => void) {
 export function syncForProject(id: string) {
   return perProject.get(id) ?? 'local'
 }
-export function projectSaveMessage(id = lastProject) {
-  if (browserDrafts) return 'Saved in this browser'
+export function projectSaveMessage(id = lastProject, fr = false) {
+  if (browserDrafts) return fr ? 'Enregistré dans ce navigateur' : 'Saved in this browser'
   switch (perProject.get(id)) {
     case 'synced':
-      return 'Saved and synced'
+      return fr ? 'Enregistré et synchronisé' : 'Saved and synced'
     case 'conflict':
-      return 'Saved locally · Open Sync project to compare versions'
+      return fr ? 'Enregistré sur cet appareil · Ouvrez la synchronisation du projet pour comparer les versions' : 'Saved locally · Open Sync project to compare versions'
     case 'pending':
-      return 'Saved locally · Sync pending'
+      return fr ? 'Enregistré sur cet appareil · Synchronisation en attente' : 'Saved locally · Sync pending'
     default:
-      return 'Saved locally'
+      return fr ? 'Enregistré sur cet appareil' : 'Saved locally'
   }
 }
 export function projectSyncState() {
@@ -143,6 +144,7 @@ async function openWorkspace() {
     scope += '.organisation.' + local.localOrganisation.id
     activeZone = local.localOrganisation.zone
   }
+  await bindOwnerScope(localNamespace())
   await openLocalFonts(localNamespace())
   return first
 }
@@ -193,6 +195,7 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
     if (conflict?.workspaceChanged && !stale) {
       // Never replay a mutation into another profile. The editor's
       // beforeunload guard protects unsaved edits if a reload is cancelled.
+      revokeOwnerScope()
       stale = true
       location.reload()
     }

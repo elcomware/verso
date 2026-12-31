@@ -10,7 +10,7 @@ test('carousel loaders select only their own album and recheck access while load
     configFile:false,logLevel:'silent',server:{middlewareMode:true,watch:null,hmr:false},
     optimizeDeps:{noDiscovery:true},
     plugins:[{name:'observe-templates',load(path) {
-      if(path.includes('/creative/assets/'))requested.push(path.split('/').at(-1))
+      if(path.includes('/builtin/templates/'))requested.push(path.split('/').at(-1))
     }}],
   })
   try {

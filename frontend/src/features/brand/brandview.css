@@ -253,7 +253,7 @@
   padding: 4px;
   margin: -4px;
 }
-.ss .bv-thumbs button[aria-label^='Page'] {
+.ss .bv-thumbs .bv-thumb {
   height: 44px;
   width: 35px;
   border-radius: 2px;
@@ -289,6 +289,10 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+.ss .bv-form .sb, .ss .bv-picker-foot .sb {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ss .bv-form > label:not(.sx) {
   display: grid;
@@ -548,8 +552,8 @@
   }
   .ss .bv-thumbs .spacer {display: none}
   .ss .bv-thumbs code {grid-column: 2 / 5; grid-row: 2}
-  .ss .bv-thumbs button[aria-label="Previous page"] {grid-area: 2 / 1}
-  .ss .bv-thumbs button[aria-label="Next page"] {grid-area: 2 / 5}
+  .ss .bv-thumbs .bv-previous {grid-area: 2 / 1}
+  .ss .bv-thumbs .bv-next {grid-area: 2 / 5}
   .ss .bv-thumbs button.iconbtn {width: 36px; height: 36px}
   .ss .bv .bv-link {min-height: 40px}
   .ss .bv-assets section {gap: 10px}
@@ -571,12 +575,23 @@
   .ss .bv .bv-actions .sb.dark {flex: 1}
   .ss .bv-live {justify-self: center}
 }
-@container (max-width: 390px) {
+@container (max-width: 420px) {
+  .ss .bv-assets section > .sx:has(.bv-link ~ .bv-link) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
+    & h2 {flex-basis: 100%}
+    & .spacer {display: none}
+  }
+}
+@container (max-width: 560px) {
   .ss .bv .bv-heading .bv-actions {flex-wrap: wrap}
   .ss .bv .bv-actions button.sb:first-child:not(.bv-show) {flex: 1 0 auto}
   .ss .bv .bv-actions button.sb {gap: 5px; padding-inline: 6px}
   .ss .bv-actions button.bv-share {width: 44px}
-  .ss .bv-actions button.bv-share span, .ss .bv-actions button.sb.dark svg,
+  .ss .bv-actions button.bv-share span, .ss .bv-actions button.sb.dark svg {display: none}
+}
+@container (max-width: 390px) {
   .ss .bv .bv-logos button svg {display: none}
   .ss .bv .bv-heading h1 {font-size: clamp(21px, 7.5cqw, 25px)}
   .ss .bv .bv-heading .bv-id {width: 100%; gap: 6px}

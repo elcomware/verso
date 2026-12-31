@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { saveLocal } from '../helpers/save-local.mjs'
 
 const base = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || '7891')
 const out = process.env.STUDIO_RESULTS || 'test-results/pack-store'
@@ -53,8 +54,8 @@ try {
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.locator('.pack-store h1').scrollIntoViewIfNeeded()
-    await page.locator('.g-pack canvas').first().waitFor()
+    await page.locator('.pack-hub h1').scrollIntoViewIfNeeded()
+    await page.locator('.g-pack :is(img, canvas):visible').first().waitFor()
     await dimensions('.pack-store,.pk-grid,.pk-head,.pk-filters,.pk-summary,.pk-shelves,.pk-label,.g-pack')
     await page.screenshot({ path: out + '/' + width + '-store.png' })
     await card('Violet Grid')
@@ -139,9 +140,10 @@ try {
     await tiles.filter({ hasText: item }).first().tap()
     await click('Open a copy')
     await page.locator('.pe-board').waitFor()
-    await click('Save project')
-    const row = await (await page.waitForFunction(async (name) =>
-      (await (await fetch('/api/projects')).json()).find((row) => row.name.startsWith(name.slice(0, 40))), item)).jsonValue()
+    await saveLocal(page, false)
+    const projects = await (await page.request.get(base + '/api/projects')).json()
+    const row = projects.find((entry) => entry.name.startsWith(item.slice(0, 40)))
+    assert.ok(row, 'Saved project missing for ' + item)
     const saved = await (await page.request.get(base + '/api/projects/' + row.id)).json()
     assert.equal(saved.format, 'square')
     assert.ok(saved.pages[0].layers.length)

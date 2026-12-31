@@ -1,0 +1,98 @@
+{
+  "format": "verso.article.v1",
+  "kind": "book",
+  "layout": {
+    "columns": 1,
+    "accent": "#153f3c",
+    "author": "",
+    "toc": true,
+    "style": "classic",
+    "paper": "A5",
+    "cover": {
+      "template": "atlas",
+      "front": "#e6eee1",
+      "ink": "#153f3c",
+      "accent": "#79a878",
+      "spine": "#173f35",
+      "spineInk": "#f7f1df",
+      "back": "#214d43",
+      "backInk": "#f7f1df",
+      "font": "sans",
+      "align": "left",
+      "graphic": "mountains",
+      "title": "",
+      "subtitle": "Field guide",
+      "byline": "",
+      "spineTitle": "",
+      "publisher": "",
+      "blurb": "A pocket guide to sketching a route on foot.",
+      "scale": 100,
+      "spineMM": 12
+    }
+  },
+  "locale": "en",
+  "title": "Reading a trail",
+  "excerpt": "A pocket guide to sketching a route on foot.",
+  "slug": "",
+  "site": "",
+  "cms": "manual",
+  "zone": "UTC",
+  "scheduledAt": "",
+  "blocks": [
+    {
+      "id": "cc9e1d5f034ad457323703242bcb34d2",
+      "kind": "h2",
+      "text": "Getting started"
+    },
+    {
+      "id": "22c0f35c3f890eea04a53bd98044ce21",
+      "kind": "paragraph",
+      "text": "Stand at the trailhead. Mark the direction of the morning light and sketch the first bend in the path."
+    },
+    {
+      "id": "a7fce5b3acac84407a6c17179e46715d",
+      "kind": "callout",
+      "text": "Give each landmark a symbol that you can draw in a few strokes."
+    },
+    {
+      "id": "6887a0a62910c5a44874d52d2e7b3082",
+      "kind": "pagebreak",
+      "text": ""
+    },
+    {
+      "id": "e0eeda205d217b9aac8bd38d15cf1f2a",
+      "kind": "h2",
+      "text": "In practice"
+    },
+    {
+      "id": "5c79dc3fa72e22ceb6139fd3fc096e69",
+      "kind": "ordered",
+      "text": "Mark the first fork.\nDraw a landmark beside it.\nTurn around and sketch the return view."
+    },
+    {
+      "id": "1cb1aa883ede435489d70b1ed4f58ee8",
+      "kind": "paragraph",
+      "text": "On the way back, a fork can look like a single path. Draw its outline from both sides. Circle the clue that stays visible in both sketches."
+    },
+    {
+      "id": "0cf920eaabdb46d1af2cd746f324e43c",
+      "kind": "pagebreak",
+      "text": ""
+    },
+    {
+      "id": "a2ff8c00a1354445b4cecd3938f2e571",
+      "kind": "h2",
+      "text": "A map from memory"
+    },
+    {
+      "id": "8fd78a194af84faf94ee4b723ff1dd10",
+      "kind": "paragraph",
+      "text": "At home, put the notebook away. Trace the route from the last turn back to the first. Leave a gap wherever your memory goes blank."
+    },
+    {
+      "id": "5f2176bdfc274643bb1caf69096cd697",
+      "kind": "callout",
+      "text": "Compare the gaps with your field notes. On your next walk, look for a permanent landmark at each gap."
+    }
+  ]
+}

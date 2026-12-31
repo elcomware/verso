@@ -1,3 +1,4 @@
+import { installInterface } from './interfaceDisplay'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useState, useSyncExternalStore } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
@@ -23,6 +24,7 @@ function apply() {
 // and project sync. Apply before React paints, even on the sign-in screen.
 export function installDisplayMode() {
   if (dark) return
+  installInterface()
   try { mode = parse(localStorage.getItem(storageKey)) } catch { /* Private browsing. */ }
   dark = window.matchMedia('(prefers-color-scheme: dark)')
   const follow = () => { if (mode === 'system') apply() }
@@ -68,15 +70,15 @@ export function useDisplayMode(fr:boolean) {
   return {title,options,selected,choose,warning}
 }
 
-export function DisplayMode({ fr }: { fr: boolean }) {
+export function DisplayMode({ fr,visual=false }: { fr: boolean; visual?:boolean }) {
   const {title,options,selected,choose,warning}=useDisplayMode(fr)
   return (
-    <section className="studio-mode">
+    <section className="studio-mode" data-visual={visual}>
       <h2>{title}</h2>
       <div role="group" aria-label={title}>
         {options.map(([value, Icon, label]) => (
           <button type="button" key={value} aria-pressed={selected === value} onClick={() => choose(value)}>
-            <Icon aria-hidden size={17} /> {label}
+            {visual?<i aria-hidden data-preview={value}/>:<Icon aria-hidden size={17} />} {label}
           </button>
         ))}
       </div>

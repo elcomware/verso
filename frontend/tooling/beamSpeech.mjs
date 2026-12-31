@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs'
 import {speech} from '../src/features/video/films/speech.ts'
 const dir='src/features/video/films/'
 const stems=['pip','nori'].map(name=>{
-  const pcm=execFileSync('ffmpeg',['-v','error','-i',dir+name+'.mp3','-ar','24000','-ac','1','-f','s16le','-'],{maxBuffer:24000000})
+  const pcm=execFileSync('ffmpeg',['-v','error','-i','../assets/builtin/audio/films/'+name+'.mp3','-ar','24000','-ac','1','-f','s16le','-'],{maxBuffer:24000000})
   return new Int16Array(pcm.buffer,pcm.byteOffset,pcm.byteLength/2)
 })
 const curves=speech.map(([start,end],i)=>{

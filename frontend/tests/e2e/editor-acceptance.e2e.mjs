@@ -1,3 +1,7 @@
+import { envelope, readVisual } from '../helpers/native.mjs'
+import { projectMime } from '../../src/ports/nativeFiles.ts'
+import { importProject } from '../../src/features/projects/model.ts'
+import { unzipSync } from 'fflate'
 import { designFolds } from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // EW-093–098. Use the production editor on a new local profile.
@@ -40,21 +44,40 @@ const editor = $('.direct-copy')
 const press = (k) => page.keyboard.press(k)
 const output = async (ext) => {
   await tool('Export').click()
-  await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'json'].indexOf(ext)).click()
+  await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'verso'].indexOf(ext)).click()
   const pending = page.waitForEvent('download', { timeout: 90000 })
-  await page.getByRole('button', { name: 'Save ' + ext.toUpperCase(), exact: true }).click()
+  await page.getByRole('button', { name: ext==='verso'?'Save backup':'Save ' + ext.toUpperCase(), exact: true }).click()
   const d = await pending
+  if(ext==='mp4'){
+    const result=page.locator('dialog.vm-result')
+    await result.getByRole('button',{name:'Done',exact:true}).click()
+    await result.waitFor({state:'hidden'})
+  }
   assert.ok(d.suggestedFilename().endsWith('.' + ext))
   const f = work + '/formatted.' + ext
   await d.saveAs(f)
   return readFile(f)
 }
-const importFile = async (doc) => {
-  await $('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'post.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+const importFile = async (buffer) => {
+  const choose = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Import project', exact: true }).click()
+  await (await choose).setFiles({ name: 'project.verso', mimeType: projectMime, buffer })
+}
+function checkCopy(copy, original) {
+  assert.notEqual(copy.id, original.id)
+  const used = new Set(original.pages.flatMap((p) => [p.id, ...(p.layers || []).map((l) => l.id)]))
+  const checkId = (id) => {
+    assert.ok(id && !used.has(id), 'Imported pages and layers need unique new IDs')
+    used.add(id)
+  }
+  const content = (pages) => pages.map(({ id, layers, ...rest }) => ({
+    ...rest, layers: layers?.map(({ id, ...layer }) => layer),
+  }))
+  for (const p of copy.pages) {
+    checkId(p.id)
+    for (const layer of p.layers || []) checkId(layer.id)
+  }
+  assert.deepEqual(content(copy.pages), content(original.pages))
 }
 try {
   assert.deepEqual(await api(), [], 'Start with an empty data directory')
@@ -251,7 +274,7 @@ try {
     await tool(name==='text'?'Text':name==='image'?'Media':'Shapes').click()
     if (name === 'image') {
       await $('.object-panel input[type=file]').setInputFiles(
-        fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)),
+        fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg', import.meta.url)),
       )
     } else if(name!=='text') await tool('Add ' + name).click()
     await $(
@@ -335,34 +358,46 @@ try {
     'EW-098 passed: select covered shape, raise, hide, lock, reload, show, protected edits and unlock',
   )
   const doc = await current()
-  const backup = JSON.parse(await output('json'))
+  const buffer = await output('verso')
+  const backup = readVisual(buffer)
+  const manifest = JSON.parse(Buffer.from(unzipSync(buffer)['manifest.json']))
+  delete manifest.files // Recalculate file sizes and hashes for modified test documents.
+  // Keep the real export's font inventory, including fonts from inline runs.
+  const edited = (doc) => envelope(
+    { ...manifest, projectId: doc.id, name: doc.name },
+    { 'project.json': Buffer.from(JSON.stringify(doc)) },
+  )
   await tool('My projects').click()
   const invalid = structuredClone(backup)
   invalid.pages[0].layers[1].id = invalid.pages[0].layers[0].id
-  await importFile(invalid)
+  await importFile(edited(invalid))
   await page.getByText('Invalid text formatting or layer geometry.').waitFor()
   assert.deepEqual(await current(), doc)
   assert.equal((await api()).length, 1)
-  await importFile(backup)
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await importFile(buffer)
   await save()
   await page.reload()
   await board.waitFor()
   const restored = await current()
-  assert.notEqual(restored.id, doc.id)
-  assert.deepEqual(restored.pages, doc.pages)
+  checkCopy(restored, doc)
   assert.deepEqual((await api('/' + doc.id)).pages, doc.pages)
+  // Migrate the original schema 1 data before placing it in a schema 2 .verso file.
   const legacy = { ...backup, schema: 1, pages: [{ ...initial, style: 5, logo: 'full' }] }
   delete legacy.pages[0].brand
   await tool('My projects').click()
-  await importFile(legacy)
+  const converted = importProject(JSON.stringify(legacy))
+  assert.equal(converted.schema, 2)
+  assert.deepEqual(converted.pages, legacy.pages)
+  await importFile(edited(converted))
   await save()
   await page.reload()
   await board.waitFor()
   const migrated = await current()
   assert.equal(migrated.schema, 2)
-  assert.deepEqual(migrated.pages, legacy.pages)
+  checkCopy(migrated, legacy)
   console.log(
-    'EW-093 passed: SQLite + JSON round trip, English, French, ordered IDs, rich text, invalid import and legacy schema',
+    'EW-093 passed: SQLite + JSON round trip, English, French, ordered IDs, rich text, invalid import and legacy schema conversion',
   )
 
   // A correct data URL prefix does not guarantee a decodable image. Rejection
@@ -371,7 +406,7 @@ try {
   await tool('My projects').click()
   const damaged = structuredClone(backup)
   damaged.pages[0].layers.find((l) => l.kind === 'image').photo = 'data:image/jpeg;base64,AA=='
-  await importFile(damaged)
+  await importFile(edited(damaged))
   const rejected = page.getByText('The project contains a damaged image.', { exact: true })
   await rejected.or($('.pe-root')).first().waitFor()
   assert.ok(await rejected.isVisible(), 'Do not open a project that contains a damaged JPEG')

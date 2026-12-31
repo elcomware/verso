@@ -116,6 +116,10 @@ export async function localMotion(page, url) {
     await label('Upload images').setInputFiles({
       name: 'Picture ' + n + '.png', mimeType: 'image/png', buffer: Buffer.from(logos[n].split(',')[1], 'base64'),
     })
+    const review = page.getByRole('dialog')
+    await review.getByRole('checkbox').check()
+    await button('Import 1 file').click()
+    await review.waitFor({state:"hidden"})
     await button('Preview Picture ' + n).waitFor()
     await page.goto(url + '/?client=' + n + '#motion')
     await clips.first().waitFor()

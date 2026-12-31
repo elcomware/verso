@@ -7,9 +7,13 @@ import './device.css'
 
 type ByMode<T>=Partial<Record<VideoMode,T>>
 
+// Session preference affects only new previews, never the saved stage or export.
+let preferLight = false
+export function preferLightStage(light:boolean){preferLight=light}
+
 export function useVideoDevice(mode:VideoMode,fps=24) {
   const [reports,setReports]=useState<ByMode<DeviceSample>>({})
-  const [choice,setChoice]=useState<ByMode<boolean>>({})
+  const [choice,setChoice]=useState<ByMode<boolean>>(()=>preferLight?{'3d':true}:{})
   const sample=reports[mode]
   useEffect(()=>{
     if(mode==='edit'||sample) return

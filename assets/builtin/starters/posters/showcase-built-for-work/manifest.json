@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-built-for-work",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Built for how you work",
+    "fr": "À votre façon"
+  },
+  "industry": "community",
+  "style": "graphic",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

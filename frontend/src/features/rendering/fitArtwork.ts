@@ -6,8 +6,8 @@ import { paint } from './render'
 // system. Paint at the destination resolution, then centre on the paper colour.
 // The destination's copy overrides still apply. Watermarks are applied later
 // at output resolution. This never writes back to the source project.
-export async function paintSize(canvas:HTMLCanvasElement, page:Page, size:Format, lang:Locale, scale=1, fitFrom?:Format) {
-  if(!fitFrom || fitFrom===size)return paint(canvas,page,size,lang,scale)
+export async function paintSize(canvas:HTMLCanvasElement, page:Page, size:Format, lang:Locale, scale=1, fitFrom?:Format, transparent=false) {
+  if(!fitFrom || fitFrom===size)return paint(canvas,page,size,lang,scale,0,'',transparent?'transparent':false)
   const [sw,sh]=formatInfo(fitFrom)
   const [w,h]=formatInfo(size)
   const source=document.createElement('canvas')

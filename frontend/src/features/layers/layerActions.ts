@@ -18,10 +18,12 @@ type Options = {
   disabled: boolean
   single: boolean
   selectedFolder?: string
+  multi?: Set<string>
+  selectMany?:(ids:string[])=>void
   fr: boolean
 }
 
-export function useLayerActions({ p, scene, selection, select, change, notify, disabled, single, selectedFolder, fr }: Options) {
+export function useLayerActions({ p, scene, selection, select, change, notify, disabled, single, selectedFolder, fr, multi, selectMany }: Options) {
   // Local clipboard only, scoped to this mounted editor. No clipboard permissions
   // or persistent copies of users' artwork on a shared device.
   const [clipboard, store] = useState<LayerClip | null>(null)
@@ -35,6 +37,7 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   const current = layers[at]
   const folder = selectedFolder || current?.folderId
   const whole = !single && folder
+  const together=!!multi&&multi.size>1
   const groupLocked = (key: string) => layers.some(l => inFolder(l, key) && l.locked)
   const lockedFolder = !!whole && groupLocked(whole)
   function toggleLock(key = folder) {
@@ -88,7 +91,8 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     const node={id:id(),name:nameFor()}
     const patch=createContainer(p,{...node,parent})
     if(!patch)return limit()
-    const chosen=layers.filter(l=>branch?inFolder(l,branch):l.id===first||l.id===second)
+    const chosen=layers.filter(l=>together?multi.has(l.id):branch?inFolder(l,branch):l.id===first||l.id===second)
+    if(together&&chosen.some(l=>l.folderId!==parent))return limit()
     if(chosen.some(l=>l.locked||pathOf(l).length>=8))return limit()
     if(branch)patch.containers=patch.containers!.map(c=>c.id===branch?{...c,parent:node.id}:c)
     patch.layers=layers.map(l=>chosen.includes(l)?withPath(l,[...prefix,node,...pathOf(l).slice(prefix.length)]):l)
@@ -109,19 +113,20 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
       return
     }
     if (!current || current.locked || lockedFolder) return
-    const chosen = (l: typeof current) => whole ? inFolder(l, whole) : l.id === current.id
+    const chosen = (l: typeof current) => together?multi.has(l.id):whole ? inFolder(l, whole) : l.id === current.id
     const block = layers.filter(chosen)
+    if(block.some(l=>l.locked))return
     const next = layers.filter(l => !chosen(l))
     const edge = layers.indexOf(delta > 0 ? block[block.length - 1] : block[0])
     const spot = layers.slice(0, edge).filter(l => !chosen(l)).length
     next.splice(Math.max(0, Math.min(spot + delta, next.length)), 0, ...block)
     change({ layers: next })
   }
-  const selectionLayers=whole?layers.filter(l=>inFolder(l,whole)):current?[current]:[]
+  const selectionLayers=together?layers.filter(l=>multi.has(l.id)):whole?layers.filter(l=>inFolder(l,whole)):current?[current]:[]
   function copy() {
     if(!rights.requireAccess('layer.copy'))return
     if (!current||!requireLayers(selectionLayers,rights)) return
-    store(captureLayers(p, scene, current, single, folder))
+    store(captureLayers(p, scene, current, single, folder, multi))
     increment(0)
     notify(whole ? (fr ? 'Groupe copié' : 'Group copied') : (fr ? 'Calque copié' : 'Layer copied'))
   }
@@ -130,7 +135,9 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
       if(!requireLayers(clip.layers,rights))return false
       const pasted = pasteLayers(p, clip, repeat)
       change({ layers: pasted.layers,...('containers' in pasted ? {containers:pasted.containers} : {}) })
-      select(pasted.selection)
+      const added=pasted.layers.slice(layers.length)
+      if(selectMany&&added.length>1&&added.every(l=>!l.folderId))selectMany(added.map(l=>l.id))
+      else select(pasted.selection)
       return true
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Cannot paste the selected layers.')
@@ -146,6 +153,13 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     if (!current) return
     try {
       if(!requireLayers(selectionLayers,rights))return
+      if(together&&selectMany){
+        const copy=pasteLayers(p,captureLayers(p,scene,current,true,undefined,multi))
+        const added=copy.layers.slice(layers.length).map((l,i)=>withPath(l,pathOf(selectionLayers[i])))
+        change({layers:[...layers,...added]})
+        selectMany(added.map(l=>l.id))
+        return true
+      }
       const copy = duplicateLayers(p, scene, current, single, folder)
       if (!copy) return limit()
       change({ layers: copy.layers, ...('containers' in copy ? { containers: copy.containers } : {}) })
@@ -156,6 +170,13 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   }
   function remove() {
     if (!current || current.locked) return
+    if(together){
+      if(selectionLayers.some(l=>l.locked))return
+      const rest=selectionLayers.reduce((layers,layer)=>removeLayer({...p,layers},layer),layers)
+      change({layers:rest})
+      select()
+      return
+    }
     if (whole) return deleteGroup(whole)
     change({ layers: removeLayer(p, current) })
     select()
@@ -175,8 +196,8 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
       const k = e.key.toLowerCase()
       if (e.shiftKey && k !== 'g') return
       if (k === 'v' && clipboard) paste()
-      else if(k==='g'&&e.shiftKey&&folder)dissolve()
-      else if(k==='g'&&!e.shiftKey)groupPair(selection)
+      else if(k==='g'&&e.shiftKey&&folder&&!together)dissolve()
+      else if(k==='g'&&!e.shiftKey){if(rights.requireAccess('layer.group'))groupPair(selection)}
       else if (!current) return
       else if (k === 'd') duplicate()
       else if (k === 'c' && !window.getSelection()?.toString()) copy()

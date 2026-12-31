@@ -359,15 +359,22 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 }
 
-type offlineTransport struct{}
+type accountProbeFixture struct{ ready atomic.Bool }
 
-func (offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
+func (f *accountProbeFixture) RoundTrip(r *http.Request) (*http.Response, error) {
+	if f.ready.Load() && r.Method == "GET" && r.URL.String() == "https://accounts.example.org/v1/google/status" && r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" {
+		w := httptest.NewRecorder()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteString(`{"enabled":true,"drive":false,"linked":false}`)
+		return w.Result(), nil
+	}
 	return nil, fmt.Errorf("offline fixture")
 }
 
 func TestAlphaServerSettingRetainsGuestAndRejectsOldGeneration(t *testing.T) {
 	previous := http.DefaultTransport
-	http.DefaultTransport = offlineTransport{}
+	probe := &accountProbeFixture{}
+	http.DefaultTransport = probe
 	t.Cleanup(func() { http.DefaultTransport = previous })
 	dir := t.TempDir()
 	t.Setenv("STUDIO_ACCOUNT_URL", "")
@@ -399,7 +406,14 @@ func TestAlphaServerSettingRetainsGuestAndRejectsOldGeneration(t *testing.T) {
 		call("POST", "account/server", wire(t, map[string]string{"origin": value}), 400)
 	}
 	const origin = "https://accounts.example.org"
-	call("POST", "account/server", `{"origin":"https://accounts.example.org/"}`, 200)
+	const request = `{"origin":"https://accounts.example.org/"}`
+	call("POST", "account/server", request, 503)
+	if !strings.Contains(call("GET", "projects", "", 200).Body, "Never upload") {
+		t.Fatal("failed probe lost guest data")
+	}
+	probe.ready.Store(true)
+	call("POST", "account/server", request, 200)
+	probe.ready.Store(false)
 	d.stop()
 	d = launch()
 	settings := call("GET", "billing", "", 200)

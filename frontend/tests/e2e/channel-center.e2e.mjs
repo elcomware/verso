@@ -1,0 +1,149 @@
+// The portal and its grants exist only in a disposable browser context.
+// Every non-local request is intercepted. No account or publishing writes.
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const portal='https://access.example.test/authorize'
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  const context=await browser.newContext({viewport:{width:1480,height:960},deviceScaleFactor:2,serviceWorkers:'block'})
+  const page=await context.newPage()
+  page.setDefaultTimeout(12000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const get=async path=>(await page.request.get(root+'/api/'+path)).json()
+  const original=await get('channels')
+  const realTargets=await get('channels/profiles')
+  const test=structuredClone(original)
+  const linkedin=test.find(c=>c.id==='linkedin')
+  const account='urn:li:organization:420'
+  const identity={subject:account,account,role:'administrator',permissions:['w_organization_social','image-owner'],expiresAt:'2041-01-01T00:00:00Z'}
+  const targets=[{channel:'facebook',id:'studio',name:'Studio visits',kind:'page',handle:'@studio-preview'},
+    {channel:'instagram',id:'field',name:'Field Notes',kind:'profile',handle:'@field-notes'}]
+  let fixture=false
+  await context.route('**/*',r=>{
+    const req=r.request()
+    const u=new URL(req.url())
+    if(u.origin!==root){
+      if(u.origin===new URL(portal).origin&&u.pathname==='/authorize'&&req.method()==='GET'){
+        return r.fulfill({contentType:'text/html',body:'<title>Isolated approval fixture</title>'})
+      }
+      return r.abort()
+    }
+    if(req.method()!=='GET'&&u.pathname.startsWith('/api/channels')){
+      errors.push('Unexpected account write');return r.abort()
+    }
+    if(fixture&&u.pathname==='/api/channels/authorization/linkedin')return r.fulfill({json:{portal}})
+    if(fixture&&u.pathname==='/api/channels')return r.fulfill({json:test})
+    if(fixture&&u.pathname==='/api/channels/profiles')return r.fulfill({json:targets})
+    return r.continue()
+  })
+  const main=page.locator('.channel-center')
+  const dialog=page.getByRole('dialog')
+  const button=(name,scope=dialog)=>scope.getByRole('button',{name,exact:true})
+  const click=(name,scope)=>button(name,scope).click()
+  const capture=async id=>{
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme})
+      await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
+      await page.evaluate(async()=>{
+        await document.fonts.ready
+        await Promise.all([...document.querySelectorAll('.channel-center img')].map(i=>i.decode()))
+        await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+      })
+      assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
+      console.log(colorScheme,id)
+    }
+  }
+  await page.goto(root+'/#home')
+  await click('Connected accounts',page.locator('.ss-side'))
+  await page.waitForURL('**/#channels')
+  await main.locator('.cc-list').first().waitFor()
+  await click('Connect account',main)
+  const choose=()=>dialog.locator('.cc-choices button').filter({hasText:'LinkedIn'}).click()
+  await choose()
+  await dialog.getByText(/Browser authorisation is unavailable/).waitFor()
+  assert.equal(await button('Continue in browser').count(),0)
+  await click('Manual profile')
+  await page.locator('.sc-network[aria-pressed=true]').waitFor()
+  await click('Close accounts')
+  assert.deepEqual(await get('channels'),original)
+  fixture=true
+  await page.reload()
+  await click('Connect account',main)
+  await capture('pubConnect')
+  await choose()
+  await button('Continue in browser').waitFor()
+  await dialog.getByLabel('Account type').selectOption('1')
+  await dialog.getByText('w_member_social').waitFor()
+  await click('Cancel')
+  assert.equal(linkedin.connected,false)
+  const launch=async (fresh=true)=>{
+    if(fresh){await click('Connect account',main);await choose()}
+    const [popup]=await Promise.all([page.waitForEvent('popup'),click('Continue in browser')])
+    await popup.waitForLoadState()
+    const args=Object.fromEntries(new URL(popup.url()).searchParams)
+    assert.equal(args.origin,root)
+    assert.equal(args.channel,'linkedin')
+    assert.equal(args.scope,'organization')
+    assert.ok(args.state.length>=32)
+    return {popup,args}
+  }
+  const reply=({popup,args},change={})=>popup.evaluate(data=>window.opener.postMessage(data,data.origin),
+    {...args,type:'verso.channel.authorization',status:'approved',subject:account,...change})
+  const first=await launch()
+  await reply(first,{state:'stale'})
+  await dialog.getByText(/Waiting for approval/).waitFor()
+  await click('Cancel')
+  await dialog.waitFor({state:'hidden'})
+  assert.equal(linkedin.connected,false)
+  const second=await launch()
+  assert.notEqual(first.args.state,second.args.state)
+  await reply(second,{status:'denied'})
+  await dialog.getByRole('alert').waitFor()
+  await reply(await launch(false))
+  await dialog.getByRole('alert').waitFor()
+  await click('Cancel')
+  await click('Connect account',main)
+  await choose()
+  await button('Continue in browser').waitFor()
+  await capture('pubAuth')
+  const approved=await launch(false)
+  Object.assign(linkedin,{connected:true,accounts:[identity],account})
+  await reply(approved)
+  await main.getByText(/Connection verified/).waitFor()
+  await main.getByText(account,{exact:true}).waitFor()
+  await capture('pubAccounts')
+  await main.getByLabel('Channel',{exact:true}).selectOption('linkedin')
+  await click('Manage · '+account,main)
+  await dialog.locator('summary').filter({hasText:account}).click()
+  await dialog.getByText(/w_organization_social/).waitFor()
+  await click('Disconnect here')
+  await click('Cancel')
+  await click('Close accounts')
+  await main.getByLabel('Channel',{exact:true}).selectOption('')
+  Object.assign(linkedin,{connected:false,accounts:[],account:''})
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await main.getByText(account,{exact:true}).waitFor({state:'hidden'})
+  await main.getByText(/no longer has active access/).waitFor()
+  for(const width of [720,390,320]){
+    await page.setViewportSize({width,height:790})
+    assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await click('Connect account',main)
+    await choose()
+    await button('Continue in browser').waitFor()
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await click('Cancel')
+  }
+  await click('Open planner',main)
+  await page.waitForURL('**/#planner')
+  await page.locator('.agenda').waitFor()
+  assert.deepEqual(await get('channels'),original)
+  assert.deepEqual(await get('channels/profiles'),realTargets)
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

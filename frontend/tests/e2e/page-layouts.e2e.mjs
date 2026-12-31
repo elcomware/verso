@@ -61,6 +61,7 @@ try {
     await tap('Templates')
     await check(kind)
     await button(example,dialog).waitFor()
+    if(kind==='poster')await button('Night market',dialog).waitFor()
     await category.selectOption('carousel')
     await dialog.getByRole('button',{name:/^Violet Grid · Page 1/}).waitFor()
     await category.selectOption(kind)

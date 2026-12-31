@@ -1,0 +1,64 @@
+{
+  "format": "verso.article.v1",
+  "kind": "article",
+  "locale": "en",
+  "title": "Listening to clay",
+  "excerpt": "A potter talks about the first bowls she made and the marks she keeps.",
+  "slug": "",
+  "site": "",
+  "cms": "wordpress",
+  "zone": "UTC",
+  "scheduledAt": "",
+  "blocks": [
+    {
+      "id": "121cb79440f64fc185d82b81bfab1e6d",
+      "kind": "paragraph",
+      "text": "By seven, the kiln is cool enough to open. Twelve cups stand in a circle, their handles turned inwards. One has a pale streak where the glaze ran thin. It is the first cup the potter sets aside for herself."
+    },
+    {
+      "id": "33462e3f07fff644c8c877f15c300d92",
+      "kind": "h2",
+      "text": "What first drew you to this work?"
+    },
+    {
+      "id": "6c890ce85f1e9b809e89b808e6bce6c5",
+      "kind": "paragraph",
+      "text": "The sound of the wheel. I could hear it through the kitchen wall every morning."
+    },
+    {
+      "id": "ce2f073c1b389e69ab8943c5b3a61c8c",
+      "kind": "h2",
+      "text": "What changed your approach?"
+    },
+    {
+      "id": "0c957fc85cf0baf9271a455f6e062622",
+      "kind": "paragraph",
+      "text": "A friend chose a bowl I meant to throw away. Her thumb fitted the dent in the rim."
+    },
+    {
+      "id": "acff90cb94d1e19a86157068430e54b1",
+      "kind": "quote",
+      "text": "Now I pick up every bowl before I smooth the edges."
+    },
+    {
+      "id": "3f7ffda6109bf0a36b0e6c71ae1db735",
+      "kind": "h2",
+      "text": "What comes next?"
+    },
+    {
+      "id": "5d43f7820855ede0034db3b58b54c190",
+      "kind": "paragraph",
+      "text": "A set of cups for the café next door."
+    },
+    {
+      "id": "0cdd1652af7349ed883c9e392459b72b",
+      "kind": "h2",
+      "text": "How will you know they work?"
+    },
+    {
+      "id": "a8a98dfa5ebe4aaeb3f9b14440a0ead8",
+      "kind": "paragraph",
+      "text": "I’ll sit at the counter for a morning. If people turn the cups in their hands before taking a sip, I’ll know where to move the handles."
+    }
+  ]
+}

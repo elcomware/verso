@@ -1,3 +1,4 @@
+import {CanvasSampler} from './CanvasSampler'
 import { useLayoutEffect, useRef } from 'react'
 import { Palette, X } from 'lucide-react'
 import { PaintField } from '../../ui/PaintField'
@@ -103,6 +104,7 @@ export function SelectionColours({a}:{a:Engine}) {
     {selected&&target&&<div className="ss-paint-expanded"
       onFocusCapture={e=>{gesture.current=e.target.matches('input[type=color]')?Symbol():undefined}}
       onBlurCapture={()=>{gesture.current=undefined}}>
+      <CanvasSampler a={a} target={selected} key={JSON.stringify([target.targets,selected.hex])}/>
       <PaintField key={target.targets[0].id+target.targets[0].field+(target.targets[0].pigment??'')} name={caption(a,selected)}
         value={selected.hex} palette={palette}
         change={hex=>a.changePaint(target,hex,gesture.current)}

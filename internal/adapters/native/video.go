@@ -19,6 +19,7 @@ import (
 // Only the desktop host binds this stream. One in-flight PNG is reused across
 // calls. The encoder owns its raw frame and cannot publish until FinishVideo.
 type videoJob struct {
+	target              string
 	mu                  sync.Mutex // serialise inbound chunks without blocking cancellation
 	spec                video.Spec
 	next, audioOffset   int
@@ -85,6 +86,7 @@ func (e *Exporter) beginVideo(name string, spec video.Spec, channels int, encode
 		cancel()
 		return false, err
 	}
+	j.target = target
 	j.done = make(chan struct{})
 	e.mu.Unlock()
 	go func() {
@@ -271,6 +273,11 @@ func (e *Exporter) FinishVideo() error {
 		}
 		close(j.finish)
 		<-j.done
+		e.mu.Lock()
+		if j.err == nil && e.video == j {
+			e.rememberVideo(j.target)
+		}
+		e.mu.Unlock()
 		e.stopVideo(j)
 		return j.err
 	})

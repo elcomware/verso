@@ -37,7 +37,7 @@ export function audioAssets() {
         for (const name of readdirSync(config.publicDir, { recursive: true })) checkPath(name)
     },
     load(id) {
-      checkPath(id, /\/features\/video\/(?:moon\/(voice|score)|films\/(clockwork|beacon|pip|nori|workshop)|films\/firstline\/(narrator|score[1-3]))\.mp3(?:\?|$)/.test(id) ? readFileSync(id.split('?')[0]) : undefined)
+      checkPath(id, /\/assets\/builtin\/audio\/(?:moon\/(voice|score)|films\/(clockwork|beacon|pip|nori|workshop)|films\/firstline\/(narrator|score[1-3]))\.mp3(?:\?|$)/.test(id) ? readFileSync(id.split('?')[0]) : undefined)
     },
     generateBundle: {
       order: 'post',

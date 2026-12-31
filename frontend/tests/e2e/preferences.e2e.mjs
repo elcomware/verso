@@ -163,6 +163,7 @@ try {
   await sync(b)
   await saved(b)
   assert.equal((await current()).layout, 'grid')
+  await click(b, 'Back to settings')
   await click(b, 'Writing')
   const checkEmpty = async page => {
     const pane = page.locator('.vs-writing')
@@ -176,7 +177,8 @@ try {
   await button(a, 'Forget Internal copy.').waitFor()
   await click(a, 'Account')
   await click(a.locator('.ws-settings'), 'Manage account')
-  await Promise.all([a.waitForEvent('load'), click(a, 'Sign out on this device')])
+  await click(a, 'Sign out on this device')
+  await Promise.all([a.waitForEvent('load'), a.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()])
   await a.goto(desktop + '/#settings')
   await click(a, 'Writing')
   await checkEmpty(a)

@@ -1,0 +1,116 @@
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { saveLocal } from '../helpers/save-local.mjs'
+const out = process.env.STUDIO_RESULTS
+const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.STUDIO_BROWSER || undefined,
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+})
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      colorScheme: theme,
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      serviceWorkers: 'block',
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.setDefaultTimeout(18000)
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(base + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true }).first()
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    await page.addInitScript(() => {
+      const m = navigator.mediaDevices
+      const ask = m.getUserMedia.bind(m)
+      window.micRequests = 0
+      m.getUserMedia = (o) => {
+        window.micRequests++
+        return ask(o).then((stream) => {
+          window.testMic = stream
+          return stream
+        })
+      }
+    })
+    await page.goto(base + '/#videos')
+    await button('Blank video', page.locator('.new-title')).click()
+    await page.locator('.sv-modes [data-stage="video"]').click()
+    await button('Voiceover').click()
+    await button('Voice studio').click()
+    const voice = page.getByRole('dialog', { name: 'Voice studio' })
+    await button('Generate', voice).first().waitFor()
+    await button('Browse and download voices', voice).waitFor()
+    await shot('video-voice')
+    await button('Browse and download voices', voice).click()
+    await button('French', voice).click()
+    await shot('video-voices')
+    const installs = []
+    await page.route('**/voices/*/install', (r) => {
+      installs.push(r.request().url())
+      return r.abort()
+    })
+    await voice
+      .getByRole('button', { name: /^Download / })
+      .first()
+      .click()
+    const install = page.getByRole('dialog', { name: 'Download voice', exact: true })
+    await install.waitFor()
+    await shot('video-install')
+    await button('Cancel', install).click()
+    assert.deepEqual(installs, [])
+    await button('Record', voice).click()
+    assert.equal(await page.evaluate(() => window.micRequests), 0)
+    await button('Start recording', voice).click()
+    await button('Stop recording', voice).waitFor()
+    await voice.locator('meter').waitFor()
+    await page.waitForFunction(() =>
+      document.querySelector('.vm-take output')?.textContent.includes('1.'),
+    )
+    assert.equal(await voice.getAttribute('data-docked'),'')
+    assert.ok(await voice.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await shot('video-record')
+    await button('Stop recording', voice).click()
+    await voice.locator('audio').waitFor()
+    assert.equal(await page.evaluate(() => window.testMic.getTracks()[0].readyState), 'ended')
+    await button('Discard take', voice).click()
+    await button('Start recording', voice).click()
+    await button('Stop recording', voice).waitFor()
+    await page.waitForFunction(() =>
+      document.querySelector('.vm-take output')?.textContent.includes('1.'),
+    )
+    await button('Stop recording', voice).click()
+    await button('Insert recording', voice).click()
+    await voice.waitFor({ state: 'hidden' })
+    await page.locator('.pm-track-name').waitFor()
+    await button('Voice studio').click()
+    await button('Record', voice).click()
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+    })
+    await button('Start recording', voice).click()
+    await voice.getByRole('alert').waitFor()
+    await button('Import', voice).click()
+    await voice.locator('input[type=file]').first().waitFor({ state: 'attached' })
+    await page.keyboard.press('Escape')
+    await voice.waitFor({ state: 'hidden' })
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

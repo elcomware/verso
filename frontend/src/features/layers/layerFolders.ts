@@ -114,7 +114,7 @@ function members(scene: Scene, layer: Layer, key = pathOf(layer)[0]?.id) {
   return scene.items.filter(({ l }) => key ? inFolder(l, key) : l.id === layer.id)
 }
 
-function limits(items: Item[], scene: Scene) {
+export function limits(items: Item[], scene: Scene) {
   const xs = items.map((it) => it.x / scene.w),
     ys = items.map((it) => it.y / scene.h)
   return {
@@ -127,7 +127,7 @@ function limits(items: Item[], scene: Scene) {
 
 // Every positional control describes the top-left of the rendered frame. Auto-width
 // text stores its alignment anchor instead, including when it belongs to a folder.
-function translate(it: Item, scene: Scene, dx: number, dy: number): Layer {
+export function translate(it: Item, scene: Scene, dx: number, dy: number): Layer {
   const { l, x, y, w } = it
   if (Math.abs(dx) < 1e-10 && Math.abs(dy) < 1e-10) return l
   const next = { ...l }
@@ -225,8 +225,8 @@ export type LayerClip = {
   limits: ReturnType<typeof limits>
 }
 
-export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMember = false, key = pathOf(target)[0]?.id): LayerClip {
-  const items = members(scene, target, onlyMember ? '' : key)
+export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMember = false, key = pathOf(target)[0]?.id, selection?:Set<string>): LayerClip {
+  const items = selection?.size?scene.items.filter(it=>selection.has(it.l.id)):members(scene, target, onlyMember ? '' : key)
   const start = Math.max(0, pathOf(target).findIndex(f => f.id === key))
   const layers = items.map((it) => {
     const { l } = it

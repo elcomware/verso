@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // The preview must move real pixels, not just the selection rectangle.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -12,9 +13,9 @@ page.setDefaultTimeout(5500)
 const errors = []
 page.on('pageerror', e=>errors.push(e.message))
 const project = createProject()
-const rect = {id:'moving',kind:'box',x:.14,y:.26,w:.16,h:.10,angle:31,ink:'#9c4d2d'}
+const rect = {id:'moving',name:'Moving rectangle',kind:'box',x:.14,y:.26,w:.16,h:.10,angle:31,ink:'#9c4d2d'}
 project.pages = [{ ...blankPage(), layers:[rect] }]
-const layer = page.locator('.pe-board [data-layer="moving"]')
+const layer = page.locator('.pe-board [aria-label="Moving rectangle"]')
 const canvas = page.locator('.pe-board canvas').first()
 async function full() {
   await page.locator('.pe-board canvas[width="1080"][height="1350"]').first().waitFor()
@@ -28,9 +29,7 @@ async function painted(x) {
 const frames = ()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
 try {
   await page.goto(base+'/#projects')
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name:'moving.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(project))
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(project))
   await full()
   const original=await layer.boundingBox()
   const x=original.x+original.width/2, y=original.y+original.height/2
@@ -137,9 +136,7 @@ try {
   layered.pages = Array.from({ length: 20 }, () => ({ ...blankPage(), layers: [
     rect, { id:'overlay', kind:'box', x:.44, y:.13, w:.27, h:.45, ink:'#0055ff', opacity:.55 },
   ] }))
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name:'layered.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(layered))
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(layered))
   await full()
   const tiles = page.locator('.pe-tile img')
   const visibleTiles = () => tiles.evaluateAll(all => all.filter(c => c.dataset.rendered).length)

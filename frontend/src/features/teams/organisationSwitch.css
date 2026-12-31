@@ -281,3 +281,60 @@
 .ss .org-panel .org-row h3 {
   font-family: DM, sans-serif;
 }
+
+.ss .org-panel[data-mode='list'] {
+  gap: 8px;
+}
+.ss .org-panel[data-mode='list'] h3 {
+  font: 600 14px/1.4 var(--f-font, DM, sans-serif);
+  letter-spacing: -0.015em;
+}
+.ss .org-panel[data-mode='create'] .org-fields {
+  grid-template-columns: 1fr;
+}
+.ss .org-panel[data-mode='create'] .org-form p {
+  background: var(--f-fill, #f3f5f1);
+  padding: 12px;
+  border-radius: 9px;
+}
+.ss .org-panel .org-footer {
+  justify-content: flex-end;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--f-line, #dde3df);
+}
+.ss .org-footer .org-back {
+  margin-inline-end: auto;
+  background: transparent;
+  border-color: transparent;
+  color: var(--f-green, #155e49);
+}
+[data-theme='dark'] .ss .org-panel {
+  color: #e4e7e4;
+}
+[data-theme='dark'] .ss .org-panel :is(p,small) {
+  color: #bdc7bf;
+}
+[data-theme='dark'] .ss .org-panel :is(input,select,.org-entry) {
+  background: #232826;
+  border-color: #454e4b;
+  color: #e4e7e4;
+}
+[data-theme='dark'] .ss .org-panel .org-entry.chosen {
+  background: #243d34;
+  border-color: #558774;
+}
+[data-theme='dark'] .ss .org-panel[data-mode='create'] .org-form p,
+[data-theme='dark'] .ss .org-entry:not(.chosen) .org-select i {
+  background: #303735;
+}
+[data-theme='dark'] .ss .org-footer {
+  border-color: #454e4b;
+}
+[data-theme='dark'] .ss .org-footer .org-back {
+  color: #94d6bc;
+}
+[data-theme='dark'] .ss .org-panel p[role='alert'] {
+  background: #402b29;
+  color: #ffc3b3;
+}

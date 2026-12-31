@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import {placed,usePlacement} from './placement'
+import { lazy, Suspense, useState } from 'react'
 import { ImagePlus, Type } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Page, Format } from '../projects/model'
@@ -83,13 +84,15 @@ function LayoutSample({kind}: {kind:Layout}) {
 export function InsertBlocks({view, fr, page, format, group, media, insert}:Props) {
   const rights=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
+  const [textFilter,filter]=useState('')
+  const drag=usePlacement()
   if (!rights.enabled('tool.graphics') || !['shapes','text','layouts','elements'].includes(view)) return null
   const room = 64 - stack(page).length
   const locked = !!group?.locked
-  function place(kind:InsertKind, label:string) {
+  function place(kind:InsertKind, label:string, point?:{x:number;y:number}) {
     const libraryItem=(view==='text'?'preset.text.':'preset.layout.')+kind
     if(!rights.requireAccess(libraryItem))return
-    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...l,libraryItem})),label)
+    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...(view==='text'?placed(l,point):l),libraryItem})),label)
     if(kind==='aside'||kind==='feature'||kind==='briefing') media(add)
     else add()
   }
@@ -111,10 +114,16 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
       <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert}/>
     </Suspense>
   </div>
-  if (view==='text') return <div className="ss-blocks ss-block-grid ss-block-type">
-    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} data-access={'preset.text.'+kind} disabled={locked || room<1}
+  if (view==='text') {
+    const matches=types.filter(([,en,french])=>t(en,french).toLocaleLowerCase().includes(textFilter.trim().toLocaleLowerCase()))
+    const hint=t('Search text styles','Rechercher des styles')
+    return <div className="ss-blocks ss-block-grid ss-block-type">
+    <input type="search" aria-label={hint} placeholder={hint} value={textFilter} onChange={e=>filter(e.target.value)}/>
+    {matches.length===0&&<small role="status">{t('No matching text styles','Aucun style correspondant')}</small>}
+    {matches.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} {...drag(point=>place(kind,t(en,french),point))} data-access={'preset.text.'+kind} disabled={locked || room<1}
       onClick={()=>place(kind,t(en,french))}>{t(en,french)}</button>)}
   </div>
+  }
   const sizes: Record<Layout, number> = {
     briefing: 14, columns: 5, three: 7,
     article: 7, reading: 5, list: 9, aside: 5, feature: 5,

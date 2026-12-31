@@ -1,0 +1,45 @@
+.dg-gallery,.dg-properties {display:grid;gap:8px;margin:0 0 10px;padding:0 0 10px;border:none;border-bottom:1px solid var(--el);min-width:0}
+.dg-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dg-gallery :is(button:first-child,strong,small){grid-column:1/-1}
+.dg-gallery :is(strong,small),.dg-properties small{color:var(--em);font-size:12px;overflow-wrap:anywhere}
+.pe-root.sv-workspace :is(.dg-gallery,.dg-properties,.dg-data) button,.dg-controls label{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+  padding:6px 8px;background:var(--sv-field);color:var(--ei);border:1px solid var(--el);
+  border-radius:6px;font:550 12px/1.3 Inter,sans-serif;min-height:34px;cursor:pointer
+}
+.pe-root.sv-workspace .dg-gallery button:not(:first-child){flex-direction:column;padding:10px 2px}
+:is(.dg-gallery,.dg-properties,.dg-data) svg{width:17px;height:17px}
+.pe-root.sv-workspace :is(.dg-gallery,.dg-properties,.dg-data) button:disabled{opacity:.5;cursor:default}
+.pe-root.sv-workspace :is(.dg-gallery,.dg-properties,.dg-data) button:hover:enabled,.dg-controls label:hover{
+  border-color:var(--sv-accent);box-shadow:0 0 0 1px var(--sv-accent)
+}
+.pe-root.sv-workspace .dg-properties > label{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px}
+.pe-root.sv-workspace .dg-properties :is(input[type=text],select){min-width:0;width:62%;max-width:62%}
+.dg-properties label:has(input[type=checkbox]){flex-direction:row-reverse}
+.pe-root.sv-workspace dialog.dg-data{
+  width:min(490px,96vw);padding:0;max-height:93dvh;box-sizing:border-box;overflow:auto;letter-spacing:normal;
+  background:var(--ep);color:var(--ei);border:1px solid var(--el);border-radius:12px;
+  margin:auto;box-shadow:0 20px 80px #03130f32;font:500 13px/1.4 Inter,sans-serif
+}
+.dg-data::backdrop{background:#05171370}
+.dg-data :is(header,footer,.dg-controls){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dg-data header,.dg-data footer{padding:14px 18px;justify-content:space-between;border-bottom:1px solid var(--el)}
+.dg-data footer{justify-content:flex-end;border-bottom:none;border-top:1px solid var(--el)}
+.dg-data h2{font:650 16px/1.3 Inter;margin:0}
+.dg-data fieldset{border:0;margin:0;padding:16px;min-width:0}
+.dg-data .dg-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) 50px 36px;align-items:center;gap:6px;margin-bottom:8px}
+.dg-data b{color:var(--em);font-size:12px}
+.dg-data .dg-controls{margin:12px 0 18px;gap:6px}
+.dg-controls output{margin-left:auto}
+.dg-controls label{position:relative}
+.dg-controls label:focus-within{outline:2px solid var(--sv-accent)}
+.dg-controls input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.pe-root.sv-workspace .dg-data input:not([type=file]){
+  min-width:0;width:100%;box-sizing:border-box;padding:6px 8px;border-radius:5px;
+  background:var(--sv-field);color:var(--ei);border:1px solid var(--el);height:35px;font:inherit
+}
+.dg-data p[role=alert]{color:var(--ei);border-left:3px solid #cf805c;padding-left:8px}
+.pe-root.sv-workspace .dg-data footer button:last-child{background:var(--sv-accent,#146753);color:var(--ep)}
+.pe-root.sv-workspace .dg-data fieldset{display:block;width:auto;padding:16px;margin:0;box-sizing:border-box}
+.pe-root.sv-workspace .dg-data fieldset>label{display:grid;gap:6px;width:auto;margin-top:12px}
+.pe-root.sv-workspace .dg-data .dg-row input{max-width:100%}

@@ -1,0 +1,114 @@
+// Disposable loopback workspace. No external requests or connected publishing.
+import assert from 'node:assert/strict'
+import { mkdir, readFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { seedDesign } from '../helpers/bundled-design.mjs'
+
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,
+    timezoneId:'Africa/Lome',serviceWorkers:'block',acceptDownloads:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(10000)
+  await page.route('**/*',route=>{
+    const request=route.request()
+    const u=new URL(request.url())
+    if(u.origin!==root)return route.abort()
+    if(request.method()!=='GET'&&(u.pathname.startsWith('/api/channels')||
+      u.pathname.startsWith('/api/deliveries')&&request.postDataJSON()?.auto!==false)){
+      errors.push('Unexpected social write')
+      return route.abort()
+    }
+    return route.continue()
+  })
+  const get=async path=>(await page.request.get(root+'/api/'+path)).json()
+  const channels=await get('channels')
+  assert.ok(channels.every(c=>!c.connected))
+  const design=await seedDesign(page,root,'field')
+  const original=await get('projects/'+design.id)
+  const composer=page.locator('dialog.ep-studio')
+  const button=(name,where=composer)=>where.getByRole('button',{name,exact:true})
+  const tap=(name,where)=>button(name,where).click()
+  const setup=page.locator('.ag-setup')
+  const open=async()=>{
+    await tap('Schedule post',page.locator('.agenda .ag-head'))
+    await setup.getByLabel('Saved project').selectOption(design.id)
+    await setup.locator('img[data-rendered]').waitFor()
+    await setup.getByLabel('Publish to').selectOption('linkedin')
+    await setup.getByLabel('Date',{exact:true}).fill('2040-04-26')
+    await setup.getByLabel('Time',{exact:true}).fill('10:30')
+    await tap('Review post',setup)
+    await composer.locator('.ep-poster img').waitFor()
+  }
+  await page.goto(root+'/#planner')
+  await open()
+  await tap('Close planner')
+  assert.deepEqual(await get('deliveries'),[])
+  await open()
+  const caption='What makes a space feel right for learning? Start with light, shade and room to move.'
+  await composer.locator('.ep-options > .ep-label textarea').fill(caption)
+  await composer.locator('.sv-social-copy').getByText(caption).waitFor()
+  const poster=composer.locator('.ep-poster img')
+  const image=await poster.getAttribute('src')
+  const width=async selector=>composer.locator(selector).evaluate(el=>el.clientWidth)
+  const desktop=await width('.sv-social')
+  await tap('Mobile')
+  assert.ok(await width('.sv-social')<desktop)
+  await tap('Desktop')
+  assert.equal(await width('.sv-social'),desktop)
+  const left=await width('.ep-sources'),right=await width('.ep-options')
+  const grip=side=>composer.getByRole('separator',{name:side})
+  await grip('Channels width').press('ArrowRight')
+  assert.equal(await width('.ep-sources'),left+12)
+  await grip('Channels width').press('Enter')
+  assert.equal(await width('.ep-sources'),left)
+  const separator=grip('Post details width')
+  const box=await separator.boundingBox()
+  const y=box.y+box.height/2
+  await page.mouse.move(box.x+7,y)
+  await page.mouse.down()
+  await page.mouse.move(box.x-22,y,{steps:5})
+  await page.mouse.up()
+  assert.equal(await width('.ep-options'),right+29)
+  await separator.dblclick()
+  assert.equal(await width('.ep-options'),right)
+  await button('Desktop').focus()
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await Promise.all([...document.querySelectorAll('dialog img')].map(i=>i.decode()))
+      await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+    })
+    for(const selector of ['.ep-head','.ep-sources','.ep-preview','.ep-options','.ep-footer']){
+      assert.ok(await composer.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector)
+    }
+    await page.screenshot({path:out+'/pubStudio-'+colorScheme+'.png',animations:'disabled'})
+    console.log(colorScheme,'pubStudio')
+  }
+  const [download]=await Promise.all([page.waitForEvent('download'),tap('Export preview image')])
+  assert.ok(download.suggestedFilename().endsWith('.jpg'))
+  assert.deepEqual(await readFile(await download.path()),Buffer.from(image.split(',')[1],'base64'))
+  assert.deepEqual(await get('deliveries'),[])
+  await tap('Schedule post')
+  const queue=page.locator('dialog.ew-planner')
+  await queue.getByText(/Added to the queue/).waitFor()
+  await tap('Close planner',queue)
+  const jobs=await get('deliveries')
+  assert.equal(jobs.length,1)
+  const [job]=jobs
+  assert.equal(job.status,'queued')
+  assert.equal(job.auto,false)
+  assert.equal(job.channel,'linkedin')
+  assert.equal(job.caption,caption)
+  assert.equal(job.scheduledAt,'2040-04-26T10:30:00Z')
+  assert.ok((await get('deliveries/'+job.id+'/media')).image===image)
+  assert.deepEqual(await get('channels'),channels)
+  assert.deepEqual(await get('projects/'+design.id),original)
+  assert.deepEqual(errors,[])
+}finally{await browser.close()}

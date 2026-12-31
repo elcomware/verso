@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarClock } from 'lucide-react'
-import { studioFetch } from '../adapters/platform'
+import { createPortal } from 'react-dom'
+import { ExitPrompt, type ExitIssue } from '../ui/ExitPrompt'
+import { pendingDelivery } from '../features/planner/pendingDelivery'
+import { usePolicy } from './Policy'
+import { features } from './release'
 import type { WindowPort } from '../ports/host'
 
 interface Props {
@@ -15,67 +18,72 @@ interface Props {
 // movement and hit testing. Only the Go composition root selects this shell.
 export default function WindowControls({ host, save, busy, warn, fr }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
-  const keep = useRef<HTMLButtonElement>(null)
+  const {can} = usePolicy()
+  const inspect = features.planner && can('jobs.read')
   const minimise = t('Minimise window', 'Réduire la fenêtre')
   const close = t('Close window', 'Fermer la fenêtre')
   const [large, setLarge] = useState(false)
   const maximise = large
     ? t('Restore window', 'Restaurer la fenêtre')
     : t('Maximise window', 'Agrandir la fenêtre')
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [issue, prompt] = useState<ExitIssue>()
   const [pending, setPending] = useState(0)
-  const [closeError, setCloseError] = useState('')
+  const active = useRef<AbortController | null>(null)
   const closing = useRef(false)
   const failure = (e: unknown) =>
     warn(
       e instanceof Error ? e.message : t('Window action failed.', 'Action impossible sur la fenêtre.'),
     )
-  const confirmClose = () => {
-    dialog.current?.showModal()
-    // Enter should keep the project open, even on a repeated OS close request.
-    keep.current?.focus({ preventScroll: true })
-  }
   const request = useRef(async () => {})
-  request.current = async () => {
-    if (busy)
-      return warn(
-        t(
-          'Wait for your export to finish before closing.',
-          'Attendez la fin de l’export avant de fermer.',
-        ),
-      )
-    if (closing.current || dialog.current?.open) return
+  async function leave(confirmed = false) {
+    if (closing.current) return
+    if (busy) {
+      prompt(undefined)
+      return warn(t('Wait for your export to finish before closing.',
+        'Attendez la fin de l’export avant de fermer.'))
+    }
+    if (document.querySelector('dialog[open][data-unsaved-draft="true"]')) {
+      prompt('draft')
+      return
+    }
     closing.current = true
-    setCloseError('')
-    let saved = false
+    const controller = new AbortController()
+    active.current = controller
+    const {signal} = controller
+    prompt('checking')
     try {
-      await save()
-      saved = true
-      const result = await studioFetch('/api/deliveries')
-      if (!result.ok) throw Error('Could not check the publishing queue. Try closing again.')
-      const queue: { auto: boolean; status: string }[] = await result.json()
-      const n = queue.filter((d) => d.auto && ['queued', 'sending'].includes(d.status)).length
-      if (n) {
-        setPending(n)
-        confirmClose()
-      } else await host.close()
-    } catch {
-      setCloseError(
-        saved
-          ? t(
-              'Your edits were saved, but Verso could not finish checking the queue or closing the window.',
-              'Vos modifications sont enregistrées. Verso n’a pas pu vérifier les publications ou fermer la fenêtre.',
-            )
-          : t(
-              'Verso could not verify the last save.',
-              'Verso n’a pas pu vérifier le dernier enregistrement.',
-            ),
-      )
-      confirmClose()
+      try {
+        await save()
+      } catch {
+        if (!signal.aborted) prompt('save')
+        return
+      }
+      if (signal.aborted) return
+      if (!confirmed && inspect) {
+        try {
+          const n = await pendingDelivery(signal)
+          if (signal.aborted) return
+          if (n > 0) {
+            setPending(n)
+            prompt('queue')
+            return
+          }
+        } catch {
+          if (!signal.aborted) prompt('unknown')
+          return
+        }
+      }
+      await host.close()
+      prompt(undefined)
+    } catch (e) {
+      prompt(undefined)
+      failure(e)
     } finally {
       closing.current = false
+      active.current = null
     }
   }
+  request.current = async () => { if (!issue) await leave() }
   useEffect(() => {
     let disposed = false
     let unsubscribe = () => {}
@@ -94,6 +102,7 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
       .catch(failure)
     return () => {
       disposed = true
+      active.current?.abort()
       unsubscribe()
       window.removeEventListener('resize', refresh)
     }
@@ -148,58 +157,11 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
           </svg>
         </button>
       </div>
-      <dialog
-        ref={dialog}
-        className="win-confirm"
-        aria-labelledby="exit-title"
-        aria-describedby="exit-details"
-        lang={fr ? 'fr' : 'en'}
-      >
-        <CalendarClock aria-hidden />
-        <h2 id="exit-title">
-          {closeError
-            ? t('Close without verification?', 'Fermer sans vérification ?')
-            : t('Keep automatic posting active?', 'Maintenir les publications automatiques ?')}
-        </h2>
-        <p id="exit-details">
-          {closeError
-            ? closeError +
-              t(
-                ' Keep Verso open to make an editable backup. Closing pauses queued posts on this device.',
-                ' Gardez Verso ouvert pour créer une sauvegarde modifiable. Fermer suspend la file de publication sur cet appareil.',
-              )
-            : fr
-              ? (pending === 1
-                  ? 'Une publication automatique est en attente.'
-                  : pending + ' publications automatiques sont en attente.') +
-                ' Fermer Verso suspend la file sur cet appareil. Des publications risquent d’être retardées ou manquées.'
-              : pending +
-                ' automatic ' +
-                (pending === 1 ? 'post is' : 'posts are') +
-                ' pending. Closing Verso stops this device’s publishing queue. Deliveries can be delayed or missed.'}
-        </p>
-        <div className="win-actions">
-          <button
-            type="button"
-            onClick={() => {
-              if (closing.current || busy) return
-              closing.current = true
-              dialog.current?.close()
-              void host
-                .close()
-                .catch(failure)
-                .finally(() => {
-                  closing.current = false
-                })
-            }}
-          >
-            {t('Close anyway', 'Fermer quand même')}
-          </button>
-          <button type="button" ref={keep} className="gold" onClick={() => dialog.current?.close()}>
-            {t('Keep open', 'Garder ouvert')}
-          </button>
-        </div>
-      </dialog>
+      {issue && createPortal(
+        <ExitPrompt issue={issue} count={pending} fr={fr} stay={() => prompt(undefined)}
+          proceed={() => void leave(issue === 'queue' || issue === 'unknown')} />,
+        document.body,
+      )}
     </>
   )
 }

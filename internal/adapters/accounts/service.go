@@ -18,6 +18,7 @@ import (
 	"github.com/elcomware/verso/internal/infrastructure/database/hosted"
 	"github.com/elcomware/verso/internal/infrastructure/database/migrations"
 	"github.com/elcomware/verso/internal/infrastructure/database/seeds"
+	"github.com/elcomware/verso/internal/ports"
 	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
@@ -62,6 +63,7 @@ type service struct {
 	now          func() time.Time
 }
 type identity struct {
+	sessionDigest    [32]byte
 	device           string
 	AccountID        string    `json:"accountId"`
 	Email            string    `json:"email"`
@@ -71,6 +73,7 @@ type status struct {
 	GoogleOnly  bool                     `json:"googleOnly,omitempty"`
 	Workspace   projectsync.Workspace    `json:"workspace"`
 	DeviceLimit int                      `json:"deviceLimit"`
+	Sessions    []ports.DeviceSession    `json:"sessions,omitempty"`
 	DevicesUsed int                      `json:"devicesUsed"`
 	ProjectSync bool                     `json:"projectSync"`
 	AnnualMode  bool                     `json:"annualMode,omitempty"`
@@ -178,6 +181,7 @@ func (s *service) createSession(ctx context.Context, tx *sql.Tx, email, device s
 	}
 	token := randomHex(32)
 	hash := sha256.Sum256([]byte(token))
+	u.sessionDigest = hash
 	if _, err = tx.ExecContext(ctx, "INSERT INTO sessions(digest,account,device,until) VALUES(?,?,?,?)", hash[:], u.AccountID, device, u.SessionExpiresAt.Unix()); err != nil {
 		return status{}, err
 	}
@@ -209,6 +213,7 @@ func (s *service) authenticate(ctx context.Context, bearer string) (identity, []
 	if err == sql.ErrNoRows {
 		return identity{}, nil, errSession
 	}
+	u.sessionDigest = hash
 	u.SessionExpiresAt = time.Unix(until, 0).UTC()
 	return u, hash[:], err
 }
@@ -228,9 +233,11 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 	}
 	st.ProjectSync = s.projectSync
 	st.DeviceLimit = s.deviceLimit
-	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sessions WHERE account=? AND until>?", u.AccountID, s.now().Unix()).Scan(&st.DevicesUsed); err != nil {
-		return status{}, err
+	st.Sessions, loadErr = s.activeDevices(ctx, u)
+	if loadErr != nil {
+		return status{}, loadErr
 	}
+	st.DevicesUsed = len(st.Sessions)
 	if s.googleOnly() {
 		if action != "" {
 			return st, errDisabled
@@ -320,4 +327,28 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 		st.ExpiresAt = &end
 	}
 	return st, nil
+}
+
+func (s *service) activeDevices(ctx context.Context, u identity) ([]ports.DeviceSession, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT device,until,digest,digest=? AS is_current FROM sessions
+ WHERE account=? AND until>? ORDER BY is_current DESC,until DESC,device,digest`, u.sessionDigest[:], u.AccountID, s.now().Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []ports.DeviceSession
+	for rows.Next() {
+		var d ports.DeviceSession
+		var until int64
+		var digest []byte
+		if err := rows.Scan(&d.Device, &until, &digest, &d.Current); err != nil {
+			return nil, err
+		}
+		if !d.Current {
+			d.Ref = u.deviceRef(digest)
+		}
+		d.ExpiresAt = time.Unix(until, 0).UTC()
+		list = append(list, d)
+	}
+	return list, rows.Err()
 }

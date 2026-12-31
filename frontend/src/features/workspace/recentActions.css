@@ -1,0 +1,253 @@
+.ss.folio .recent-actions {
+  position: absolute;
+  right: 0;
+  top: calc(100% - 12px);
+  z-index: 12;
+  display: grid;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  border: 1px solid var(--f-line);
+  width: min(244px, 100%);
+  min-width: min(216px, 100%);
+  padding: 6px;
+  box-shadow: 0 12px 34px #0c1f1b24;
+  border-radius: 12px;
+  max-height: min(370px, 55dvh);
+  overflow: auto;
+}
+.ss.folio .recent-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  font: 500 14px/1.35 var(--f-font);
+  min-height: 40px;
+  white-space: normal;
+  text-align: start;
+  color: inherit;
+  border-radius: 7px;
+}
+.ss.folio .recent-actions button:hover {
+  background: var(--f-hover);
+}
+.ss.folio .recent-actions button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ss.folio .recent-actions button.recent-danger {
+  color: #b44032;
+  border-top: 1px solid var(--f-line);
+}
+[data-theme='dark'] .ss.folio .recent-actions button.recent-danger {
+  color: #ff9c8a;
+}
+.ss.folio .recent-form,
+.ss.folio .recent-form label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font: 500 15px/1.5 var(--f-font);
+}
+.ss.folio .recent-form input,
+.ss.folio .recent-form select {
+  min-width: 0;
+  height: 44px;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  border: 1px solid var(--f-border);
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.ss.folio .recent-form footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.ss.folio dialog:has(.recent-form,.document-import)::backdrop {
+  backdrop-filter: blur(4px);
+}
+.ss.folio .recent-form p {
+  margin: 0;
+  color: var(--f-text);
+}
+.ss.folio .recent-form .sb.dark {
+  background: var(--f-primary);
+  color: var(--f-on);
+}
+@media (max-width: 700px) {
+  .ss.folio .recent-actions {
+    width: min(250px, calc(100vw - 40px));
+  }
+  .ss.folio .home-record:nth-child(odd) .recent-actions {
+    left: 0;
+    right: auto;
+  }
+}
+.ss.folio .recent-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--f-line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.ss.folio .recent-summary .recent-cover {
+  flex: none;
+  width: 50px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+.ss.folio .recent-summary small {
+  display: block;
+  color: var(--f-muted);
+}
+.ss.folio .recent-form[data-project-action='trash'] .sb.dark {
+  background: #b83725;
+  color: white;
+  gap: 9px;
+}
+.ss.folio .recent-form[data-project-action='starter'] p {
+  background: var(--f-fill);
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+:root .ss.folio dialog.verso-dialog:has(.recent-form,.document-import) {
+  padding: 0;
+  border-radius: 16px;
+  background: var(--f-paper);
+}
+.ss.folio dialog.verso-dialog:has(.recent-form,.document-import) .sdhead {
+  margin: 0;
+  padding: 20px 26px;
+}
+.ss.folio dialog.verso-dialog:has(.recent-form,.document-import) h2 {
+  font: 650 20px/1.3 var(--f-font);
+}
+.ss.folio dialog .recent-form {
+  padding: 24px 26px 0;
+  gap: 18px;
+}
+.ss.folio dialog .recent-form footer {
+  padding: 18px 26px;
+  margin: 4px -26px 0;
+  background: var(--f-bg);
+  border-top: 1px solid var(--f-line);
+}
+.ss.folio dialog .recent-form footer button {
+  min-height: 42px;
+  border-radius: 8px;
+}
+.ss.folio .recent-form .open-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss.folio .recent-form .open-copy input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  accent-color: var(--f-green);
+}
+.ss.folio .recent-form .details-data {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+.ss.folio .recent-form .recent-cover {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--f-fill);
+}
+.ss.folio .recent-form .recent-cover :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (min-width: 760px) {
+  .ss.folio dialog .recent-form[data-project-action='details'] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ss.folio .recent-form[data-project-action='details'] .recent-summary {
+    display: grid;
+    border: none;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+  .ss.folio .recent-form[data-project-action='details'] .recent-cover {
+    width: 100%;
+    aspect-ratio: 0.88;
+  }
+  .ss.folio .recent-form[data-project-action='details'] footer {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+}
+.ss.folio .recent-form .details-data {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  & > .sx { justify-content:space-between; gap:8px }
+  & strong { font-size:18px }
+  & dl {
+    display:grid;
+    grid-template-columns: minmax(0,0.85fr) minmax(0,1.15fr);
+    gap:9px;
+    margin:0;
+    padding-block:14px;
+    border-block:1px solid var(--f-line);
+    font-size:14px;
+  }
+  & dt { color:var(--f-text) }
+  & dd { margin:0; text-align:right }
+  & button.sx { color:var(--f-green); justify-content:flex-start; min-height:38px }
+}
+.ss.folio .recent-form[data-project-action='details'] .recent-summary {
+  border:none;
+  padding:0;
+  display:grid;
+  align-content:center;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.ss.folio .recent-form[data-project-action='details'] .recent-cover {
+  width:100%;
+  aspect-ratio:0.8;
+  overflow-wrap:anywhere;
+}
+@media (max-width:759px) {
+  .ss.folio .recent-form[data-project-action='details'] .recent-cover {
+    height:210px;
+    aspect-ratio:auto;
+  }
+}
+.ss.folio .library-commands {
+  margin:0;
+  border:0;
+  padding:0;
+  min-width:0;
+  display:grid;
+  gap:2px;
+  & button {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:12px;
+    border-radius:8px;
+    padding:10px 12px;
+    font:500 14px/1.4 var(--f-font);
+    color:var(--f-ink);
+    text-align:left;
+  }
+  & button:hover { background:var(--f-hover) }
+  & button svg { width:17px; height:17px; flex:none }
+  & button:first-child { color:var(--f-green); background:var(--f-active); font-weight:600 }
+  & .recent-danger { color:#b44032; border-top:1px solid var(--f-line) }
+}
+[data-theme='dark'] .ss.folio .library-commands .recent-danger { color:#ff9c8a }

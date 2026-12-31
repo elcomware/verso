@@ -51,6 +51,9 @@ await measure(async (page) => {
     response.url().startsWith(url + '/api/projects/') &&
     response.url() !== url + '/api/projects/' + first.id)
   await page.getByRole('button', { name: 'Duplicate project' }).click()
+  const duplicate = page.getByRole('dialog', { name: 'Duplicate a project' })
+  await duplicate.getByLabel('Open the new copy').check()
+  await duplicate.getByRole('button', { name: 'Create copy' }).click()
   await page.locator('.pe-board canvas[width="4096"][height="4096"]').first().waitFor()
   const receipt = await writing
   assert.ok(receipt.ok(), 'Automatic save of the duplicate failed')

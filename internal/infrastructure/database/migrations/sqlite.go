@@ -22,6 +22,26 @@ func SQLiteProjects(db *sql.DB) error {
 	);
 	CREATE TRIGGER IF NOT EXISTS drop_library_entry AFTER DELETE ON projects
 		BEGIN DELETE FROM project_library WHERE id=OLD.id; END;
+	-- A snapshot belongs to the same transaction as the conditional update.
+	-- Keep at most 20 previous saves and 32 MiB per project, newest first.
+	CREATE TABLE IF NOT EXISTS project_history (
+	  id TEXT NOT NULL, revision INTEGER NOT NULL, updated INTEGER NOT NULL,
+	  document BLOB NOT NULL, PRIMARY KEY(id,revision)
+	);
+	CREATE TRIGGER IF NOT EXISTS remember_project AFTER UPDATE OF revision ON projects
+	WHEN NEW.revision > OLD.revision
+	BEGIN
+	  INSERT INTO project_history VALUES(OLD.id,OLD.revision,OLD.updated,OLD.document);
+	  DELETE FROM project_history WHERE id=OLD.id AND revision IN (
+	    SELECT revision FROM (
+	      SELECT revision, row_number() OVER w AS position,
+	        sum(length(document)) OVER w AS total
+	      FROM project_history WHERE id=OLD.id WINDOW w AS (ORDER BY revision DESC)
+	    ) WHERE position > 20 OR (position > 1 AND total > 33554432)
+	  );
+	END;
+	CREATE TRIGGER IF NOT EXISTS forget_project AFTER DELETE ON projects
+	  BEGIN DELETE FROM project_history WHERE id=OLD.id; END;
 	CREATE TABLE IF NOT EXISTS project_sync (
 		id TEXT PRIMARY KEY,
 		local INTEGER NOT NULL,

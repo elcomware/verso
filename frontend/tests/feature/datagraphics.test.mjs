@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createProject} from '../../src/features/projects/model.ts'
+import {readProject} from '../../src/features/projects/verso.ts'
+import {projectInput} from '../helpers/native.mjs'
+import {parseCSV} from '../../src/features/datagraphics/csv.ts'
+import {example,pruneLinks} from '../../src/features/datagraphics/model.ts'
+import {routeConnectors} from '../../src/features/datagraphics/route.ts'
+
+function sample(){
+  const doc=createProject()
+  const layer=(id,visual)=>({id,kind:'box',x:.1,y:.3,w:.2,h:.1,visual})
+  doc.pages[0].layers=[
+    layer('first',{kind:'block',shape:'terminal',label:'Start'}),
+    layer('last',{kind:'block',shape:'process',label:'Review'}),
+    layer('edge',{kind:'connector',from:'first',to:'last',arrow:'end',label:'',path:'elbow'}),
+    layer('chart',example(true))
+  ]
+  return doc
+}
+test('CSV keeps zero, quoted punctuation and accents. Reject invalid cells without partial imports',()=>{
+  assert.deepEqual(parseCSV('\uFEFFLibellé,Valeur\r\n"École, ""A""",0\r\nCour,1.5').map(r=>[r.label,r.value]),
+    [['École, "A"',0],['Cour',1.5]])
+  for(const text of ['A,','Total,1e99','OK,2\nX,-1','OK,2\n,1','"A,3','A,2,3','A,NaN','a,1\n'.repeat(13)]){
+    assert.equal(parseCSV(text),undefined,text)
+  }
+})
+test('native project copies rebind links and reject invalid datasets or foreign endpoints',async()=>{
+  const file=doc=>new Blob([projectInput(doc).buffer])
+  const {project}=await readProject(file(sample()),'copy')
+  const [a,b,edge,chart]=project.pages[0].layers
+  assert.notEqual(a.id,'first')
+  assert.equal(edge.visual.from,a.id)
+  assert.equal(edge.visual.to,b.id)
+  assert.deepEqual(chart.visual,example(true))
+  for(const bad of [{from:'last'},{from:'unknown'},{to:'chart'},{path:'invalid'}]){
+    const doc=sample()
+    Object.assign(doc.pages[0].layers[2].visual,bad)
+    await assert.rejects(readProject(file(doc),'open'))
+  }
+  const doc=sample()
+  doc.pages[0].layers[3].visual.rows[0].value=-2
+  await assert.rejects(readProject(file(doc),'open'))
+})
+test('moving a node refreshes ports and deletion removes incident lines only',()=>{
+  const layers=sample().pages[0].layers
+  const items=layers.map((l,i)=>({l,x:i*180,y:20,w:100,h:60}))
+  const [a,b,edge]=items
+  routeConnectors(items)
+  const end=()=>[edge.x+edge.route.at(-1).x,edge.y+edge.route.at(-1).y]
+  assert.equal(edge.route.length,4)
+  assert.deepEqual(end(),[180,50])
+  b.x=30;b.y=220
+  edge.l.visual.path='direct'
+  routeConnectors(items)
+  assert.deepEqual(end(),[80,220])
+  assert.equal(edge.route.length,2)
+  a.l.hidden=true
+  routeConnectors(items)
+  assert.ok(edge.l.hidden)
+  assert.deepEqual(pruneLinks(layers.slice(1)).map(l=>l.id),['last','chart'])
+})

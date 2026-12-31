@@ -86,9 +86,9 @@ try {
     if(route==='videos'||route==='books'){
       const query=page.locator('.sv-search input').first()
       await query.fill('No title matches this')
-      const cards=page.locator('.cg-card')
+      const cards=page.locator(route==='books'?'.sh-tile':'.cg-card')
       assert.equal(await cards.count(),0)
-      await page.locator('.cg-empty').getByRole('button',{name:'Clear search'}).click()
+      await page.locator(route==='books'?'.sv-gallery-empty':'.cg-empty').getByRole('button',{name:'Clear search'}).click()
       assert.equal(await query.inputValue(),'')
       if(route==='books')await page.locator('.new-title .sb.dark').waitFor()
       else assert.ok(await cards.count()>0)

@@ -1,0 +1,8 @@
+.ss .official-filters{display:flex;flex-wrap:wrap;gap:8px;max-width:var(--desk-limit);margin:10px auto}
+.ss .official-filters select{max-width:100%}
+.ss .official .starter-proof{min-width:0;overflow-wrap:anywhere}
+.ss .official .starter-proof summary{cursor:pointer;margin-top:10px}
+.ss .official .starter-proof .cg-film canvas{display:block;width:100%;height:auto}
+.ss .official .starter-proof .cg-shot select{min-width:0;max-width:100%}
+.ss .official .starter-proof .wr-reading{height:var(--starter-h)}
+.ss .new-head>.sv-library-switch{margin-bottom:10px}

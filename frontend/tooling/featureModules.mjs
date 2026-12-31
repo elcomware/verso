@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const none = name => 'export const ' + name + ' = () => null'
 const adapters = {
   agent: { Wizard: 'export default () => null' },
-  articles: { Articles: none('Board'), WritingGallery: none('WritingGallery') },
+  articles: { Articles: none('Board'), WritingGallery: [none('WritingGallery'),none('Thumbnail'),none('ReadingCopy')].join(';'), articlePlan: 'export function readArticleFile(){throw Error("Writing disabled")}' },
   drive: {
     DriveBackups: none('DriveBackups') + '; export function useDriveBackups() {}',
     DriveFiles: none('DriveFiles'),

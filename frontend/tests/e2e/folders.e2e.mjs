@@ -75,6 +75,7 @@ try {
   const initial = await loc('.pe-layer').count()
   for (const [id,copy] of [['title','Collection'],['body','A short description']]) {
     await leaf(id).click()
+    await button('Content',inspector.locator('.ss-tabs')).click()
     await designFolds(page, 'Content')
     await field('Selected text').fill(copy)
   }

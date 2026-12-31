@@ -1,3 +1,4 @@
+import {readVisual} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against an isolated local server with no account credentials.
@@ -69,7 +70,7 @@ try {
     await click('Export')
     await $('.types').getByRole('button', { name: option }).click()
     const event = page.waitForEvent('download', { timeout: 90000 })
-    await click('Save ' + ext.toUpperCase())
+    await click(ext==='verso'?'Save backup':'Save ' + ext.toUpperCase())
     const download = await Promise.race([
       event,
       $('.dialog [role=alert]')
@@ -78,7 +79,8 @@ try {
           throw Error(await $('.dialog [role=alert]').textContent())
         }),
     ])
-    assert.ok(download.suggestedFilename().endsWith('-linkedin-portrait.' + ext) ||
+    if (ext === 'verso') assert.equal(download.suggestedFilename(), 'Untitled-post.verso')
+    else assert.ok(download.suggestedFilename().endsWith('-linkedin-portrait.' + ext) ||
       download.suggestedFilename().endsWith('-linkedin-portrait-02.' + ext), download.suggestedFilename())
     const file = work + '/export.' + ext
     await download.saveAs(file)
@@ -115,7 +117,7 @@ try {
     '02.txt',
     'manifest.json',
   ])
-  assert.deepEqual(JSON.parse((await output('Editable project', 'json')).toString()).pages, stored.pages)
+  assert.deepEqual(readVisual(await output('Portable backup', 'verso')).pages, stored.pages)
   if (
     await page.evaluate(
       async () =>
@@ -132,6 +134,9 @@ try {
     )
   ) {
     assert.equal((await output('MP4 motion', 'mp4')).toString('ascii', 4, 8), 'ftyp')
+    const result = page.getByRole('dialog', { name: 'Video exported' })
+    await result.getByRole('button', { name: 'Done', exact: true }).click()
+    await result.waitFor({ state: 'hidden' })
   } else console.log('Device does not support H.264 encoding')
   await page.getByTitle('Project options').click()
   await click('Schedule post')
@@ -156,13 +161,16 @@ try {
   await page.locator('.pe-inspect').waitFor({ state: 'hidden' })
   await page.getByTitle('Page 1', { exact: true }).click()
   await page.screenshot({ path: work + '/phone.png' })
-  await page.locator('.platform-trigger').click()
-  await $('.format').filter({ hasText: 'Story' }).click()
-  await page.locator('.platform-settings footer button').click()
+  await click('Close panel')
+  await $('.sv-modes [data-stage=publish]').click()
+  await click('Platform & size')
+  await $('.platform-settings button[data-size=story]').click()
+  await click('Apply to 2 pages')
+  await $('.sv-modes [data-stage=design]').click()
   await $('.pe-board canvas[height="1920"]').waitFor()
   await click('Layers')
   await page.getByLabel('Language', { exact: true }).selectOption('fr')
-  await click('Fermer le panneau')
+  await $('.pe-layers').getByRole('button', { name: 'Terminé', exact: true }).click()
   await save()
   const mobile = await project()
   assert.equal(mobile.format, 'story')

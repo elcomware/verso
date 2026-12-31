@@ -1,0 +1,15 @@
+.sv-workspace .pe-layers dialog.canvas-browser.brand-browser[open] {
+  display:flex;flex-direction:column;min-height:0;min-width:0;max-height:none;margin:0;padding:0;
+}
+.sv-workspace .brand-browser header {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sv-workspace .brand-browser header h2 {font-size:14px;margin:0}
+.sv-workspace .brand-browser header button {display:grid;place-items:center;width:30px;height:32px}
+.sv-workspace .brand-browser .tool-body {overflow-y:auto;min-height:0;max-width:100%;overscroll-behavior:contain}
+.sv-workspace .brand-selection {display:grid;gap:9px;margin-bottom:14px;border-bottom:1px solid var(--el);padding:0 0 14px}
+.sv-workspace .brand-selection strong {font-size:16px;overflow-wrap:anywhere}
+.sv-workspace .brand-selection>div {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sv-workspace .brand-selection>div>button {min-height:33px;min-width:32px;padding:5px 8px;border:1px solid var(--el);border-radius:7px;font-size:12px}
+.sv-workspace .brand-browser .kit {font-size:13px;color:var(--ei)}
+.sv-workspace .brand-browser .kit * {min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+.sv-workspace .brand-browser .kit label {white-space:normal}
+.sv-workspace .brand-browser .kit button {height:auto;min-height:32px;white-space:normal}

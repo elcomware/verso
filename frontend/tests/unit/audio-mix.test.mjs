@@ -117,3 +117,19 @@ test('Production build excludes unapproved public, imported and embedded recordi
     await rm(root, { force: true, recursive: true })
   }
 })
+
+test('Pan survives control round trips and uses the same balance in float and PCM output', async () => {
+  const buffer = {numberOfChannels:1,duration:2/mixRate,getChannelData:()=>Float32Array.of(1,1)}
+  const legacy = {gain:.5,muted:false}
+  for (const pan of [-2,1.1,Infinity,'0',null]) assert.throws(()=>readMix({...legacy,pan},1))
+  for(const [pan,left,right] of [[-1,.5,0],[.5,.25,.5],[1,0,.5]]){
+    const mix=readMix({...legacy,pan},1)
+    assert.equal(readMix(JSON.parse(JSON.stringify(mix)),1).pan,pan)
+    const cut=trackSegment({buffer,...mix},1)
+    assert.deepEqual([...mixBlocks([cut],2,2,2)][0].plane,Float32Array.of(left,left,right,right))
+    const [block]=[...pcmBlocks([cut],2,buffer.duration)]
+    const samples=new DataView(await block.arrayBuffer())
+    assert.equal(samples.getInt16(0,true),Math.round(left*32767))
+    assert.equal(samples.getInt16(2,true),Math.round(right*32767))
+  }
+})

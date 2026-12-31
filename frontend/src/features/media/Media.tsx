@@ -1,3 +1,17 @@
+import { MediaDestination, type Destination } from './MediaDestination'
+import {MediaReview,type MediaStep} from './MediaReview'
+import './mediaReview.css'
+import {imageOriginal} from '../../adapters/creativeLibrary'
+import type {ImageSource} from '../../ports/imageSource'
+import {workingHash} from '../projects/dependencies'
+import {hash as digestBytes} from '../../ports/nativeFiles'
+import {useOperation} from '../../ui/useOperation'
+import { ownerScope } from '../../adapters/ownerScope.ts'
+import { styleFor } from './versopack'
+import { CreativePacks } from './CreativePacks'
+import { creativeLibrary } from '../../adapters/creativeLibrary'
+import type { Installed } from '../../ports/creative'
+import { neutral } from '../brand/brand'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -24,7 +38,7 @@ import {
 import { library, PackPanel } from '../brand/Kits'
 import { blankPage, createProject, id, type Page } from '../projects/model'
 import { stack, type Layer } from '../layers/layers'
-import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
+import { ImageProblem, acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from '../../ui/UI'
 import { RecordingSearch } from './RecordingSearch'
 import { Generate, type Mode } from '../ai/Generate'
@@ -33,7 +47,7 @@ import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { PreviewActions } from '../plans/PreviewActions'
-import { OnlineMediaNotice, Stock } from './Stock'
+import { OnlineMediaNotice, Stock, type Download } from './Stock'
 import type { WorkProps } from '../workspace/Workspace'
 import { jpegSource } from '../catalog/catalog'
 import { validLayerPhoto } from './raster'
@@ -41,6 +55,7 @@ import { photo } from '../rendering/render'
 import {
   recordChoice,
   photoAccess,
+  mediaRule as ruleFor,
   included,
   installed,
   offlineBackgrounds,
@@ -52,15 +67,17 @@ import {
 } from './mediaStore'
 import './media.css'
 
+import type { ShelfKind } from './MediaShelf'
+const MediaShelf = lazy(() => import('./MediaShelf'))
 const PhotoLibrary = lazy(() => import('../creative/PhotoLibrary'))
 type PickerProps = {
   tab?: 'Saved'
   layer?: boolean
-  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) => void
+  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack'], libraryItem?:string,sourceImage?:ImageSource) => void
   close: () => void
   workspace: string
 }
-type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Panel = 'destination' | 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
 type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
@@ -81,7 +98,8 @@ const asAsset = (src: string, name: string, credit?: string): Asset => ({
   credit,
 })
 
-export function Media(x: WorkProps) {
+type MediaProps = WorkProps & { reveal?: {id: string; workspace: string}; revealed?: () => void }
+export function Media(x: MediaProps) {
   return <Browser key={x.workspace} workspace={x.workspace} x={x} />
 }
 export function MediaPicker({ workspace, ...props }: PickerProps) {
@@ -98,14 +116,15 @@ function Browser({
   picker,
 }: {
   workspace: string
-  x?: WorkProps
+  x?: MediaProps
   picker?: Omit<PickerProps, 'workspace'>
 }) {
   const rights=usePolicy()
+  const [includeOriginal,approveOriginal]=useState('')
+  const beginImage=useOperation(workspace,x?.p.id,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences),rights.can('projects.read'),rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
   const currentRights=useRef(rights)
   currentRights.current=rights
-  const ruleFor=(a:Asset)=>a.source!=='Included on device'?undefined:
-    a.kind==='Photo'?'photo.studio-'+a.id:'photo.backdrop-'+a.id.slice(3)
+  const [shelf,openShelf]=useState<ShelfKind>()
   const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
   const [mode,view]=useState<Mode>()
   const [creativePrompt,seedPrompt]=useState('')
@@ -113,6 +132,8 @@ function Browser({
   const [notice, announce] = useState('')
   const [broken, failImage] = useState<string[]>([])
   const [draft, edit] = useState<Details>({ tags: '' })
+  const [publishCredit,includeCredit]=useState(false)
+  const replaceInput=useRef<HTMLInputElement>(null)
   const replacement = useRef<HTMLInputElement>(null)
   const localSource = (a: Asset) => a.collection === 'My uploads'
   const missing = (a: Asset) =>
@@ -131,12 +152,14 @@ function Browser({
   }
   const message = (e: unknown) => imageIssue(e, fr)
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
+  const [loaded, markLoaded] = useState(!workspace)
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
   const [pref, update] = useState(() => preferences(workspace))
   const [query, search] = useState(''),
     [kind, type] = useState('All media'),
     [sector, filter] = useState('All subjects')
+  const [expanded,expand]=useState(false)
   const [selected, pick] = useState('facade'),
     [group, collection] = useState(''),
     [page, change] = useState(0)
@@ -144,6 +167,11 @@ function Browser({
     [modal, show] = useState<Panel>(null),
     [error, report] = useState(''),
     [busy, working] = useState(false)
+  const [review,stageMedia]=useState<MediaStep>()
+  const [progress,showProgress]=useState('')
+  const canWrite=rights.can('assets.write')
+  const beginIntake=useOperation(workspace,rights.plan,canWrite,rights.can('assets.read'))
+  useEffect(()=>{stageMedia(undefined);working(false);showProgress('')},[workspace,rights.plan,canWrite,rights.can('assets.read')])
   const [dimensions, measure] = useState<{ id: string; text: string }>()
   const inspector = useRef<HTMLElement>(null)
   const warning = useRef<HTMLParagraphElement>(null)
@@ -176,6 +204,7 @@ function Browser({
         .catch((e) => {
           if (live) report(message(e))
         })
+        .finally(() => { if (live) markLoaded(true) })
     if (rights.enabled('packs') && picker)
       library()
         .then((data) => {
@@ -186,8 +215,42 @@ function Browser({
       live = false
     }
   }, [workspace])
-  const all = [...included, ...local, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
+  const [portable,setPortable]=useState<Installed[]>([])
+  const beginRefresh=useOperation(workspace,rights.enabled("packs"))
+  async function refreshPacks(){
+    const guard=beginRefresh()
+    const rows=await creativeLibrary(workspace).list()
+    guard();setPortable(rows)
+  }
+  const packsEnabled=rights.enabled('packs')
+  useEffect(()=>{
+    let live=true
+    setPortable([])
+    if(workspace && packsEnabled)creativeLibrary(workspace).list().then(rows=>{
+      if(live)setPortable(rows)
+    }).catch(()=>{if(live)report(message(new DOMException('','NotReadableError')))})
+    return ()=>{live=false}
+  },[workspace,packsEnabled])
+  const reusable:Asset[]=packsEnabled?portable.flatMap(({manifest:m,assets})=>assets.flatMap(({meta:a,preview,recipe})=>
+    m.privateWorkspace||!preview||recipe||!['image','background'].includes(a.type)?[]:[{
+      id:'verso:'+m.id+':'+a.id,name:a.names[fr?'fr':'en'],src:preview,source:'Installed pack' as const,
+      category:a.category,collection:m.id,kind:a.type==='background'?'Background' as const:'Photo' as const,
+      tags:[a.names.en,a.names.fr,...a.keywords.en,...a.keywords.fr,a.subject,a.role,a.orientation,a.faceVisibility,a.copySpace,m.provenance].join(' '),
+      origin:m.source,rights:m.license,credit:m.source+' · '+m.license,
+      packRef:{pack:m,asset:a},
+    }])):[]
+  const all = [...included, ...local, ...reusable, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
+  const [facets,setFacets]=useState<Record<string,string>>({})
+  const fields=[
+    {key:'license',label:t('Usage rights','Droits d’utilisation'),values:(a:Asset)=>[a.rights]},
+    {key:'format',label:t('Source format','Format source'),values:(a:Asset)=>[a.format ?? a.packRef?.asset.mime.split('/')[1]?.toUpperCase()]},
+    {key:'role',label:t('Role','Rôle'),values:(a:Asset)=>a.packRef?.asset.role?.split(' ')??[]},
+    {key:'orientation',label:t('Orientation','Orientation'),values:(a:Asset)=>[a.packRef?.asset.orientation]},
+    {key:'faces',label:t('Face visibility','Visibilité des visages'),values:(a:Asset)=>[a.packRef?.asset.faceVisibility]},
+    {key:'source',label:t('Source','Source'),values:(a:Asset)=>[a.packRef?.pack.source??a.source]},
+    {key:'subject',label:t('Keyword','Mot-clé'),values:(a:Asset)=>a.packRef?.asset.keywords[fr?'fr':'en']??[]},
+  ]
   const matches = all.filter(
     (a) =>
       (tab === 'On device' ||
@@ -196,10 +259,11 @@ function Browser({
         (tab === 'Backgrounds' && a.kind === 'Background') ||
         (tab === 'Collections' && current?.items.includes(a.id))) &&
       (kind === 'All media' || a.kind === kind) &&
+      fields.every(f=>!facets[f.key]||f.values(a).includes(facets[f.key])) &&
       (sector === 'All subjects' || a.category === sector) &&
       (matchesSearch(a,query) || (fr && matchesSearch({...a,name:displayName(a)},query))),
   )
-  const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
+  const split = !Object.values(facets).some(Boolean) && tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
   const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
   const count = split ? 8 : 12,
     pages = Math.ceil(results.length / count),
@@ -220,21 +284,48 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    openShelf(undefined)
     announce('')
     setOnline(false)
     view(undefined)
     showMedium('image')
     visit(t)
     change(0)
+    setFacets({})
     filter('All subjects')
     type('All media')
     search('')
     report('')
     show(null)
   }
+  useEffect(() => {
+    const target = x?.reveal
+    if (!target || !loaded) return
+    x.revealed?.()
+    if (target.workspace !== workspace || !rights.can('assets.read')) return
+    const asset = all.find(a => a.id === target.id)
+    if (!asset || !localAccess(asset).every(k => rights.enabled(k))) {
+      report(t('This asset is unavailable.', 'Ce média est indisponible.'))
+      return
+    }
+    reset('On device')
+    const title = displayName(asset)
+    const matches = all.filter(a => matchesSearch(a, title) || (fr && matchesSearch({...a, name:displayName(a)}, title)))
+    search(title)
+    change(Math.floor(matches.indexOf(asset) / 12))
+    pick(asset.id)
+    if (!missing(asset)) launch('zoom')
+  }, [x?.reveal, loaded, workspace])
+  useEffect(()=>{if(x?.incomingPack)launch('packs')},[x?.incomingPack])
   function launch(p: Panel) {
     report('')
+    if(p===null)beginImage()
     show(p)
+  }
+  function editUsage(asset:Asset){
+    includeCredit(!!asset.credit)
+    edit({origin:asset.origin??'',rights:asset.rights??'',tags:asset.tags===asset.credit?'':asset.tags,credit:asset.creditNote??asset.credit??''})
+    launch('details')
   }
   function addGroup() {
     const name = label.trim()
@@ -262,14 +353,27 @@ function Browser({
         ),
       })
   }
-  async function addAssets(items: Asset[]) {
+  async function addAssets(items: Asset[],guard?:()=>void,destination?:string,name?:string) {
     if (!items.length) return
-    const stored = await storage(workspace, { kind: 'add', items })
+    const stored = await storage(workspace, { kind: 'add', items },guard)
+    guard?.()
     save(stored)
     reset('My uploads')
+    expand(true)
     const first = stored.findIndex((a) => sameImage(a, items[0]))
     pick(stored[first].id)
     change(Math.floor(first / 12))
+    if(destination) {
+      const fresh=preferences(workspace)
+      const imported=items.filter(item=>stored.some(a=>a.id===item.id)).map(item=>item.id)
+      const group=destination==='new'?{id:id(),name:name!,items:[]}:fresh.collections.find(g=>g.id===destination)
+      if(group && !(destination==='new' && fresh.collections.some(g=>g.name.toLowerCase()===group.name.toLowerCase()))) {
+        const updated={...group,items:[...imported,...group.items]}
+        store({...fresh,collections:destination==='new'?[updated,...fresh.collections]:
+          fresh.collections.map(g=>g.id===destination?updated:g)})
+      } else report(t('Images imported. The collection changed in another window.',
+        'Images importées. La collection a changé dans une autre fenêtre.'))
+    }
     if (items.some((item) => !stored.some((a) => a.id === item.id)))
       announce(fr ? 'Les doublons ont été ignorés.' : 'Duplicate images were skipped.')
   }
@@ -291,37 +395,95 @@ function Browser({
       report(message(e))
     }
   }
-  async function upload(list: File[]) {
-    if (!list.length || busy) return
-    if (list.length > 20) return report('Choose up to 20 images at once.')
-    report('')
+  async function intake(task:(guard:()=>void)=>Promise<void>){
+    if(busy||!canWrite)return
+    const guard=beginIntake()
     working(true)
-    try {
-      const items: Asset[] = []
-      for (const file of list) {
-        const info = await prepareImage(file)
-        items.push({
-          ...asAsset(info.src, photoName(file.name)),
-          ...info,
-          origin: file.name.slice(0, 200),
-        })
+    report('')
+    announce('')
+    try{
+      await task(guard)
+    }catch(e){
+      if((e as Error)?.name!=='AbortError'){
+        stageMedia(undefined)
+        report(message(e))
       }
-      await addAssets(items)
-      if (list.length === 1) focusSelection()
-    } catch (e) {
-      report(message(e))
-    } finally {
+    }finally{
       working(false)
+      showProgress('')
     }
   }
+  async function upload(list: File[],capture=false) {
+    if (!list.length || busy) return
+    const previous=review?.kind==='import'?review.items:[]
+    if (list.length+previous.length>20) {
+      stageMedia(undefined)
+      return report(t('Choose up to 20 images at once.','Choisissez au maximum 20 images.'))
+    }
+    await intake(async guard=>{
+      const items:Asset[]=[...previous]
+      for(const file of list){
+        showProgress(t('Checking images','Vérification des images')+' · '+(items.length+1)+' / '+(previous.length+list.length))
+        const info=await prepareImage(file)
+        guard()
+        items.push({...asAsset(info.src,photoName(file.name)),...info,origin:file.name.slice(0,200)})
+      }
+      if(items.every(item=>local.some(a=>sameImage(a,item)))){
+        const found=local.find(a=>sameImage(a,items[0]))!
+        reset('My uploads')
+        pick(found.id)
+        change(Math.floor(local.indexOf(found)/12))
+        announce(t('Duplicate images were skipped.','Les doublons ont été ignorés.'))
+      }else if(capture||picker){
+        await addAssets(items,guard)
+        if(items.length===1)focusSelection()
+      }else stageMedia({kind:'import',items})
+    })
+  }
+  function addPattern(file:File,name:string){
+    void intake(async guard=>{
+      const info=await prepareImage(file)
+      guard()
+      await addAssets([{...asAsset(info.src,name),...info,source:'Generated',kind:'Background',category:'Pattern',origin:'Verso',tags:'motif pattern svg'}],guard)
+      stageMedia(undefined)
+      focusSelection()
+    })
+  }
+  function confirmMedia(step:Exclude<MediaStep,{kind:'pattern'}>){
+    void intake(async guard=>{
+      if(step.kind==='import'){
+        await addAssets(step.items,guard,step.destination,step.name)
+        focusSelection()
+      }else if(step.kind==='replace'){
+        const stored=await storage(workspace,{kind:'replace',id:step.previous.id,expected:step.previous,item:step.item},guard)
+        guard()
+        save(stored)
+        approveOriginal('')
+        reset('My uploads')
+        pick(step.previous.id)
+        change(Math.floor(stored.findIndex(a=>a.id===step.previous.id)/12))
+        announce(t('Library file replaced.','Fichier remplacé.'))
+      }else{
+        const files=[{id:step.key,values:step.values},...(step.others??[])]
+        const stored=await storage(workspace,{kind:'relink',files},guard)
+        guard()
+        save(stored)
+        failImage(old=>old.filter(id=>!files.some(row=>row.id===id)))
+        announce(files.length===1?t('Original relinked.','Original réassocié.'):t('Originals relinked','Originaux réassociés')+' · '+files.length)
+      }
+      stageMedia(undefined)
+    })
+  }
   async function saveDetails() {
-    if (!choice || busy || !localSource(choice)) return
+    if (!choice || busy || !canWrite || !localSource(choice)) return
     working(true)
     try {
       const values: Details = { tags: draft.tags.trim() }
       if (choice.source === 'My uploads') {
         values.origin = draft.origin?.trim()
         values.rights = draft.rights?.trim()
+        values.creditNote = draft.credit?.trim() || undefined
+        values.credit = publishCredit?values.creditNote:undefined
       }
       save(await storage(workspace, { kind: 'details', id: choice.id, values }))
       launch(null)
@@ -334,19 +496,13 @@ function Browser({
   }
   async function relink(file?: File) {
     if (!file || !choice || busy || !missing(choice) || choice.source !== 'My uploads') return
-    const key = choice.id
-    working(true)
-    report('')
-    try {
-      const values = await prepareImage(file)
-      save(await storage(workspace, { kind: 'relink', id: key, values }))
-      failImage((old) => old.filter((id) => id !== key))
-      announce(fr ? 'Original réassocié.' : 'Original relinked.')
-    } catch (e) {
-      report(message(e))
-    } finally {
-      working(false)
-    }
+    await intake(async guard=>{
+      const values=await prepareImage(file)
+      guard()
+      if((choice.digest&&choice.digest!==values.digest)||(choice.format&&choice.format!==values.format))
+        throw new ImageProblem('mismatch')
+      stageMedia({kind:'relink',file:file.name,key:choice.id,values,verified:!!choice.digest})
+    })
   }
   async function remove() {
     if (!choice || busy || choice.collection !== 'My uploads') return
@@ -371,7 +527,7 @@ function Browser({
     url: string,
     credit: string,
     title?: string,
-    provider?: { source: string; sourceUrl: string; license: string },
+    provider?: Download,
   ) {
     const item = asAsset(
       url,
@@ -381,8 +537,13 @@ function Browser({
     item.source = 'Online stock'
     item.tags = ''
     if (provider) {
-      item.rights = provider.license
-      item.origin = provider.source + ' · ' + provider.sourceUrl
+      item.provider = provider.rights
+      item.rights = provider.rights.license
+      item.origin = provider.rights.source + ' · ' + provider.rights.sourceUrl
+      if (provider.original) {
+        const {original, format, digest} = provider.image
+        Object.assign(item, {original, format, digest})
+      }
     }
     working(true)
     try {
@@ -399,7 +560,7 @@ function Browser({
   async function generatedImage(item: Creation) {
     const info=await prepareImage(item.file)
     const name=labelFor(item,fr)
-    const asset: Asset={...asAsset(info.src,name,item.credit),...info,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
+    const asset: Asset={...asAsset(info.src,name,item.credit),...info,generatedFrom:item.parent ?? item.id,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
     return asset
   }
   async function insertResult(item:Creation,layer:boolean){
@@ -413,6 +574,7 @@ function Browser({
     x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
   }
   function generateFrom(text:string) {
+    openShelf(undefined)
     seedPrompt(text);setOnline(false);view('generate');report('');announce('')
   }
   function useLibraryPhoto(src: string, name: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) {
@@ -421,7 +583,8 @@ function Browser({
       source: libraryPack ? 'Installed pack' : 'Included on device', collection: libraryPack || 'Verso',
     }, true, undefined, libraryPack, libraryItem)
   }
-  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a)) {
+  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a),target?:Destination) {
+    const guard=beginImage()
     const access = localAccess(a,libraryItem)
     const allowed = () => access.every(key=>currentRights.current.requireAccess(key))
     if (busy || !allowed()) return
@@ -430,25 +593,44 @@ function Browser({
     try {
       // Only image layers support transparency. Recover it from the private
       // original, including uploads made before transparent layers existed.
-      const original = a.original
+      let original = a.original
+      let brand=x?.kits.data.brand??neutral
+      if(a.packRef){
+        const pack=portable.find(p=>p.manifest.id===a.packRef!.pack.id)
+        if(!pack)throw Error()
+        brand={...brand,...styleFor(pack,a.packRef.asset.id)}
+        original=(await creativeLibrary(workspace).open(pack)).blobs.get(a.packRef.asset.sha256)
+      }
       const asLayer = picker ? picker.layer : layer
-      const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
-        ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
+      const raster=original && ['image/png','image/webp','image/jpeg'].includes(original.type)&&original.size<=20*1024*1024?original:undefined
+      const url = raster ? await photo(raster, asLayer?'layer':false, 1920) : await jpegSource(a.src)
+      let sourceImage:ImageSource|undefined
+      if(raster){
+        const digest=await digestBytes(new Uint8Array(await raster.arrayBuffer()))
+        const authorized=a.source==='My uploads' && includeOriginal===a.id && !a.vectorSource
+        sourceImage={working:await workingHash(url),digest,size:raster.size,mime:raster.type,
+          revision:a.packRef?.pack.version??1,source:a.provider?.sourceUrl??a.packRef?.pack.source??a.source,
+          author:a.provider?.author??'',license:a.provider?.license??a.rights??'verify',
+          attribution:a.credit??'',clearance:authorized?'confirmed':'relink'}
+        guard()
+        if(authorized)await imageOriginal(workspace,digest,raster)
+      }
+      guard()
       if (!validLayerPhoto(url)) throw Error('Choose a valid image.')
       if(!allowed())return
       if (picker) {
         recordChoice(workspace, url, a.credit)
-        picker.choose(url, a.credit, libraryPack,libraryItem)
+        picker.choose(url, a.credit, libraryPack,libraryItem,sourceImage)
         picker.close()
         return
       }
       if (!x) return
-      const page: Page = blankPage(x.kits.data.brand ?? undefined)
+      const page: Page = blankPage(brand)
       const detail = a.credit || ''
       // Camera filenames can include a location, date or person's name.
       // Keep the source label in the private library, out of shared designs.
       const personal = a.source === 'My uploads' && a.format !== 'SVG'
-      const name = personal ? 'Photo' : a.name
+      const name = personal ? 'Photo' : a.name.slice(0,80)
       page.en = { ...page.en, caption: detail, alt: personal ? '' : name }
       page.fr = { ...page.fr, caption: detail, alt: personal ? '' : name }
       if (layer)
@@ -470,9 +652,16 @@ function Browser({
         page.background = { name: name.slice(0, 80), src: url }
         page.shade = 0
       }
-      x.open({ ...createProject(), name, ...(format?{format}:{}), pages: [page] })
+      if(target&&page.layers&&x.placeImage){
+        await x.placeImage({...target,layer:page.layers[0],source:sourceImage,credit:a.credit},guard)
+        return
+      }
+      x.open({ ...createProject(), ...(sourceImage?{imageSources:[sourceImage]}:{}),name, ...(format?{format}:{}), pages: [page] })
     } catch (e) {
-      report(message(e))
+      if((e as Error)?.name==='AbortError')return
+      if(target)return report(t('Cannot insert on this page. Check the project revision, permissions and size.','Insertion impossible. Vérifiez la version, les droits et la taille du projet.'))
+      report(a.packRef?t('Original unavailable. Reconnect the drive, use the device copy or reinstall the pack.',
+        'Original indisponible. Reconnectez le disque, utilisez la copie locale ou réinstallez le pack.'):message(e))
     } finally {
       working(false)
     }
@@ -485,6 +674,7 @@ function Browser({
         aria-pressed={choice?.id === a.id}
         onClick={() => {
           pick(a.id)
+          expand(true)
           focusSelection()
         }}
       >
@@ -505,6 +695,7 @@ function Browser({
       </button>
       <div className="sx">
         <b>{displayName(a)}</b>
+        {!missing(a)&&!picker&&<button className="ml-open-asset" aria-label={t('Asset details: ','Détails du média : ')+displayName(a)} onClick={()=>{pick(a.id);launch('zoom')}}>{a.format||t('Details','Détails')}</button>}
         {gap}
         <button
           className="iconbtn"
@@ -519,6 +710,7 @@ function Browser({
     </div>
   )
   function openOnline() {
+    openShelf(undefined)
     report('')
     show(null)
     view(undefined)
@@ -544,7 +736,7 @@ function Browser({
     </button>
   )
   const uploadButton = (
-    <button className="sb dark" disabled={busy} onClick={() => openFiles(files.current)}>
+    <button className="sb dark" disabled={busy||!canWrite} onClick={() => openFiles(files.current)}>
       <Upload />
       {busy ? t('Preparing…','Préparation…') : t('Upload media','Importer des médias')}
     </button>
@@ -670,6 +862,15 @@ function Browser({
             {choice.format ? ' · ' + choice.format : ''}
           </b>
         </div>
+        <small>{t('Static image · placement and crop, not editable parts', 'Image fixe · placement et recadrage, sans éléments modifiables')}</small>
+        {choice.original && (choice.source==='My uploads'&&!choice.vectorSource?
+          <label><input type="checkbox" checked={includeOriginal===choice.id} onChange={e=>approveOriginal(e.target.checked?choice.id:'')}/>
+            {t('I can share the original, including metadata. Include it in editable backups.','Je peux partager l’original et ses métadonnées. Inclure dans les sauvegardes.')}</label>:
+          <small>{t('Working image only. Keep the source and licence to relink.','Image de travail uniquement. Gardez la source et sa licence.')}</small>)}
+        {choice.provider && <div className="ml-detail-line">
+          <b>{choice.provider.author} · {choice.provider.licenseUrl}</b>
+          <small>{t('Check commercial use and redistribution at source.', 'Vérifiez l’usage commercial et la redistribution à la source.')}</small>
+        </div>}
         {localSource(choice) && (
           <>
             <div className="ml-detail-line">
@@ -687,14 +888,7 @@ function Browser({
             <button data-access="action.media.edit_details"
               className="ml-meta"
               disabled={busy}
-              onClick={() => {
-                edit({
-                  origin: choice.origin ?? '',
-                  rights: choice.rights ?? '',
-                  tags: choice.tags === choice.credit ? '' : choice.tags,
-                })
-                launch('details')
-              }}
+              onClick={()=>editUsage(choice)}
             >
               <Tag size={15} />
               {fr ? 'Modifier les détails' : 'Edit details'}
@@ -739,23 +933,25 @@ function Browser({
     </aside>
   )
   const titles = {
-    details: fr ? 'Détails de l’image' : 'Image details',
+    details:t('Media rights and attribution','Droits et attribution'),
+    destination:t('Use in project','Utiliser dans un projet'),
     new: t('New collection','Nouvelle collection'),
     filter: t('Filter media','Filtrer les médias'),
-    zoom: choice?displayName(choice):t('Preview','Aperçu'),
+    zoom: t('Asset details','Détails du média'),
     collection: t('Add to collections','Ajouter aux collections'),
     delete: t('Remove uploaded image?','Retirer l’image importée ?'),
-    packs: t('Background packs','Packs d’arrière-plans'),
+    packs: t('Assets / Packs','Ressources / Packs'),
   }
   return (
     <section
-      className={'ml' + (picker ? ' ml-picker' : '')}
+      className={'ml' + (picker ? ' ml-picker' : '')} data-search={online}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
       }}
       onDrop={(e) => {
         if (e.dataTransfer.files.length) {
           e.preventDefault()
+          if(Array.from(e.dataTransfer.files).some(f=>/\.(verso|versopack)$/i.test(f.name)))return
           void upload(Array.from(e.dataTransfer.files))
         }
       }}
@@ -782,31 +978,46 @@ function Browser({
         onChange={(e) => {
           const file = e.currentTarget.files?.[0]
           e.currentTarget.value = ''
-          if (file) void upload([file])
+          if (file) void upload([file],true)
           else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
         }}
       />
+      {review&&<div className="ss folio"><MediaReview step={review} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
+      {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
-        {!picker && <h1>{t('Media library','Médiathèque')}</h1>}
+        {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}
         {gap}
-        {!online && !mode && groupButton}
+        {online&&<button className="sb" aria-label={t('Back to library','Retour à la médiathèque')} onClick={()=>setOnline(false)}>← <span>{t('Back to library','Retour à la médiathèque')}</span></button>}
+        {!online&&<>
+        {!mode && groupButton}
         <button data-access="action.media.take_photo" className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
           <Camera />
           {fr ? 'Prendre une photo' : 'Take photo'}
         </button>
+        {!picker&&canWrite&&<button className="sb ml-pattern" disabled={busy} onClick={()=>stageMedia({kind:'pattern'})}><Component size={16}/>{t('Generate a pattern','Générer un motif')}</button>}
         {uploadButton}
+        {rights.enabled('packs') && <button data-access="action.media.manage_packs" className="sb small" onClick={()=>launch('packs')}><Layers3/>{titles.packs}</button>}
+        </>}
       </div>
       <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
         <button
-          aria-current={!online && !mode && tab === 'On device' ? 'page' : undefined}
+          aria-current={!shelf && !online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
         >
           <HardDrive size={16} /> {t('On device',tabLabels['On device'])}
         </button>
-        <button aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
+        <button aria-current={!shelf && !online && !mode && tab === 'Photos' ? 'page' : undefined}
           onClick={() => reset('Photos')}>
           <ImageIcon size={16}/> Photos
         </button>
+        {x && !online && !mode && rights.can('assets.read') && ([
+          ['graphics',t('Graphics','Graphismes'),rights.enabled('tool.graphics')],
+          ['video',t('Video','Vidéo'),rights.enabled('video')],
+          ['audio','Audio',rights.enabled('video')&&rights.enabled('video.audio')],
+          ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
+          ['fonts',t('Fonts','Polices'),true],
+        ] as const).map(([id,title,available])=>available&&<button key={id}
+          aria-current={shelf===id?'page':undefined} onClick={()=>openShelf(id)}>{title}</button>)}
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
@@ -816,7 +1027,7 @@ function Browser({
         {tabs.map((name) => (
           <button
             key={name}
-            aria-current={!online && !mode && tab === name ? 'page' : undefined}
+            aria-current={!shelf && !online && !mode && tab === name ? 'page' : undefined}
             onClick={() => reset(name)}
           >
             {fr?tabLabels[name]:name}
@@ -833,7 +1044,10 @@ function Browser({
           {notice}
         </p>
       )}
-      {mode ? (
+      {x && shelf ? <Suspense fallback={<progress/>}>
+        <MediaShelf key={shelf} workspace={x} kind={shelf} close={()=>openShelf(undefined)} insert={insertResult}
+          generate={kind=>{showMedium(kind);generateFrom('')}}/>
+      </Suspense> : mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
@@ -845,7 +1059,8 @@ function Browser({
             {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
           </button>)}
         </div></div></div>}
-        {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
+        {medium!=='image'&&<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>}
+        <div hidden={medium!=='image'}><Stock
           inline
           initialQuery={query}
           onGenerate={rights.enabled('ai') ? generateFrom : undefined}
@@ -854,14 +1069,14 @@ function Browser({
           onPick={stockPhoto}
           close={() => setOnline(false)}
           onOffline={() => reset('On device')}
-        />}
+        /></div>
       </>
       ) : tab === 'Photos' ? (
         <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>
           <PhotoLibrary access="action.media.photos" choose={useLibraryPhoto}/>
         </Suspense>
       ) : (
-        <div className="ml-grid">
+        <div className={'ml-grid'+(!picker&&!expanded&&tab==='On device'&&!query?' ml-overview':'')}>
           <div className="ml-library">
             <div className="sx ml-search">
               <label>
@@ -896,7 +1111,7 @@ function Browser({
               )}
               <button data-access="action.media.filters"
                 className="sb"
-                aria-pressed={sector !== 'All subjects'}
+                aria-pressed={sector !== 'All subjects'||Object.values(facets).some(Boolean)}
                 onClick={() => launch('filter')}
               >
                 <SlidersHorizontal />
@@ -923,16 +1138,6 @@ function Browser({
                 {gap}
                 <button data-access="action.media.browse_media" className="ml-link" onClick={() => reset('On device')}>
                   {t('Browse media','Parcourir les médias')} <ArrowRight />
-                </button>
-              </div>
-            )}
-            {rights.enabled('packs') && tab === 'Backgrounds' && x && (
-              <div className="sx ml-groups">
-                <h3>{t('Backgrounds',tabLabels.Backgrounds)}</h3>
-                {gap}
-                <button data-access="action.media.manage_packs" className="sb small" onClick={() => launch('packs')}>
-                  <Layers3 />
-                  {t('Manage packs','Gérer les packs')}
                 </button>
               </div>
             )}
@@ -1003,10 +1208,13 @@ function Browser({
       {modal && (
         <Dialog
           title={titles[modal]}
-          close={() => launch(null)}
-          width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
+          close={() => {if(!busy)launch(modal==='destination'?'zoom':null)}}
+          onEscape={()=>{if(!busy)launch(modal==='destination'?'zoom':null)}}
+          closeLabel={t('Close','Fermer')}
+          width={modal === 'zoom' ? 930 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
+            {modal==='destination'&&choice&&<MediaDestination rows={x?.mediaProjects??[]} fr={fr} busy={busy} cancel={()=>launch('zoom')} insert={target=>void use(choice,true,undefined,undefined,ruleFor(choice),target)}/>}
             {modal === 'details' && choice && (
               <form
                 className="ml-details"
@@ -1015,10 +1223,15 @@ function Browser({
                   void saveDetails()
                 }}
               >
-                <strong>{choice.name}</strong>
+                <div className="media-rights-source"><img alt="" src={choice.src}/><strong>{displayName(choice)}<small>{choice.format||choice.kind}</small></strong></div>
+                {choice.provider&&<p>{choice.provider.source} · {choice.provider.author} · {choice.provider.licenseUrl}</p>}
+                <label>{t('Credit','Crédit')}
+                  <input value={draft.credit??''} maxLength={200} readOnly={!canWrite||choice.source!=='My uploads'} onChange={e=>edit({...draft,credit:e.target.value})}/>
+                </label>
+                {choice.source==='My uploads'&&canWrite&&<label className="sx"><input type="checkbox" checked={publishCredit} onChange={e=>includeCredit(e.target.checked)}/>{t('Include credit in projects','Inclure le crédit dans les projets')}</label>}
                 <label>
                   {fr ? 'Mots-clés' : 'Tags'}
-                  <input data-access="action.media.tags"
+                  <input readOnly={!localSource(choice)||!canWrite} data-access="action.media.tags"
                     maxLength={240}
                     value={draft.tags}
                     onChange={(e) => edit({ ...draft, tags: e.target.value })}
@@ -1029,7 +1242,7 @@ function Browser({
                   {fr ? 'Source ou auteur' : 'Source or creator'}
                   <input data-access="action.media.source_or_creator"
                     maxLength={200}
-                    readOnly={choice.source !== 'My uploads'}
+                    readOnly={!canWrite||choice.source !== 'My uploads'}
                     value={draft.origin || ''}
                     onChange={(e) => edit({ ...draft, origin: e.target.value })}
                   />
@@ -1038,7 +1251,7 @@ function Browser({
                   {fr ? 'Droits d’utilisation' : 'Usage rights'}
                   <input data-access="action.media.usage_rights"
                     maxLength={200}
-                    readOnly={choice.source !== 'My uploads'}
+                    readOnly={!canWrite||choice.source !== 'My uploads'}
                     value={draft.rights || ''}
                     onChange={(e) => edit({ ...draft, rights: e.target.value })}
                     placeholder={fr ? 'À vérifier' : 'Unverified'}
@@ -1047,8 +1260,8 @@ function Browser({
                 {onlineNote}
                 <small>
                   {fr
-                    ? 'Vérifiez les autorisations avant toute publication. Ces notes restent sur cet appareil.'
-                    : 'Confirm permission before publishing. These notes stay on this device.'}
+                    ? 'Vérifiez les droits avant publication. Les crédits inclus sont copiés dans les légendes.'
+                    : 'Verify rights before publishing. Included credits are copied into project captions.'}
                 </small>
                 {choice.format && choice.format !== 'JPEG' && (
                   <small>
@@ -1059,9 +1272,10 @@ function Browser({
                         : 'Designs use a JPEG copy on a white background.')}
                   </small>
                 )}
-                <button className="sb dark" type="submit" disabled={busy}>
+                {localSource(choice)&&canWrite&&<button className="sb dark" type="submit" disabled={busy}>
                   {fr ? 'Enregistrer les détails' : 'Save details'}
-                </button>
+                </button>}
+                <button type="button" className="sb" onClick={()=>launch('zoom')}>{t('Back to asset','Retour au média')}</button>
               </form>
             )}
             {modal === 'new' && (
@@ -1102,6 +1316,15 @@ function Browser({
                     ))}
                   </select>
                 </label>
+                {fields.map(f=>{
+                  const options=[...new Set(all.flatMap(f.values).filter(Boolean))].sort()
+                  return options.length>0&&<label key={f.key}>{f.label}
+                    <select value={facets[f.key]??''} onChange={e=>{setFacets({...facets,[f.key]:e.target.value});change(0)}}>
+                      <option value="">{t('All','Tout')}</option>
+                      {options.map(value=><option key={value}>{value}</option>)}
+                    </select>
+                  </label>
+                })}
                 <div className="sx">
                   <button className="sb" onClick={() => reset(tab)}>
                     {t('Clear filters','Effacer les filtres')}
@@ -1114,11 +1337,38 @@ function Browser({
               </>
             )}
             {modal === 'zoom' && choice && (
-              <>
-                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} />
-                {onlineNote}
-                {useActions}
-              </>
+              <div className="asset-details">
+                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} onLoad={e=>measure({id:choice.id,text:e.currentTarget.naturalWidth+' × '+e.currentTarget.naturalHeight+' px'})}/>
+                <section>
+                  <h3>{displayName(choice)}</h3>
+                  <small>{choice.format||choice.kind}</small>
+                  <dl>
+                    <dt>Dimensions</dt><dd>{dimensions?.id===choice.id?dimensions.text:'…'}</dd>
+                    {!!choice.original&&<><dt>{t('File size','Taille')}</dt><dd>{choice.original.size.toLocaleString(fr?'fr':'en')} {t('bytes','octets')}</dd></>}
+                    <dt>Source</dt><dd>{choice.origin||choice.source}</dd>
+                    <dt>Licence</dt><dd>{choice.provider?.license||choice.rights||t('Unverified','À vérifier')}</dd>
+                    {choice.tags&&<><dt>{t('Tags','Mots-clés')}</dt><dd>{choice.tags}</dd></>}
+                  </dl>
+                  {onlineNote}
+                  {useActions}
+                </section>
+                <footer>
+                  <button className="sb" onClick={()=>editUsage(choice)}>{t('View licence','Voir la licence')}</button>
+                  {!picker&&choice.source==='My uploads'&&canWrite&&<>
+                    <input ref={replaceInput} aria-label={t('Select replacement image','Choisir le remplacement')} hidden type="file" accept={acceptedImages} onChange={e=>{
+                      const file=e.target.files?.[0]
+                      e.target.value=''
+                      if(file)void intake(async guard=>{
+                        const info=await prepareImage(file)
+                        guard()
+                        stageMedia({kind:'replace',previous:choice,item:{...asAsset(info.src,photoName(file.name)),...info,origin:file.name.slice(0,200)}})
+                      })
+                    }}/>
+                    <button className="sb" disabled={busy} onClick={()=>openFiles(replaceInput.current)}>{t('Replace file','Remplacer le fichier')}</button>
+                  </>}
+                  {!picker&&rights.can('projects.write')&&rights.can('projects.read')&&x?.placeImage&&<button className="sb dark" disabled={busy} onClick={()=>launch('destination')}>{t('Use in project','Utiliser dans un projet')}</button>}
+                </footer>
+              </div>
             )}
             {modal === 'collection' && choice && (
               <>
@@ -1155,8 +1405,16 @@ function Browser({
                 </div>
               </>
             )}
-            {rights.enabled('packs') && modal === 'packs' && x && (
-              <PackPanel
+            {rights.enabled('packs') && modal === 'packs' && (
+              <>
+              <CreativePacks workspace={workspace} useStarter={x?.useStarter} privateWorkspace={ownerScope(workspace)} fr={fr} packs={portable} refresh={refreshPacks}
+                browse={key=>{reset('On device');search(key)}}
+                apply={!x?undefined:(recipe,name)=>{
+                  if(!currentRights.current.requireAccess('packs'))return
+                  show(null)
+                  x.open({...createProject({...neutral,...recipe}),locale:fr?'fr':'en',name:name.slice(0,80)})
+                }}/>
+              {x && <PackPanel incoming={x.incomingPack}
                 kits={x.kits}
                 notify={x.notify}
                 apply={(bg) => {
@@ -1172,7 +1430,8 @@ function Browser({
                     tags: '',
                   })
                 }}
-              />
+              />}
+              </>
             )}
             {error && <small role="alert">{error}</small>}
           </div>

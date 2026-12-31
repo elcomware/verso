@@ -37,7 +37,7 @@ try {
   assert.equal(await home.locator('.ag-sample').count(), 0)
   assert.deepEqual(await queue(), [])
 
-  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('public/studio/' + file + '.jpg')).toString('base64')
+  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('../assets/builtin/images/studio/' + file + '.jpg')).toString('base64')
   const images = await Promise.all(['hero','audio','veil'].map(photo))
   const titles = ['Coastal Forms', 'Sound in focus', 'Summer collection']
   const year = new Date().getUTCFullYear() + 2
@@ -59,6 +59,7 @@ try {
     const rows=agenda.locator('.ag-job')
     const field=name=>agenda.getByLabel(name,{exact:true})
     const tap=name=>agenda.getByRole('button',{name,exact:true}).click()
+    if(route==='planner')await tap('Queue')
     await rows.first().waitFor()
     assert.equal(await rows.count(),12)
     await field('Releases per page').selectOption('6')
@@ -68,19 +69,28 @@ try {
     await field('Go to page').fill('7')
     await field('Go to page').press('Enter')
     assert.equal(await rows.count(),2)
-    await field('Sort releases').selectOption('latest')
+    const filters=async change=>{
+      if(route==='home')await agenda.getByRole('button',{name:/^Filters/}).click()
+      await change()
+      if(route==='home')await tap('Apply filters')
+    }
+    await filters(()=>field('Sort releases').selectOption('latest'))
     assert.match(await rows.first().innerText(),/Sound in focus · 38/)
     await shot(route+'-sorted')
-    await field('Search releases').fill('lome')
+    await filters(()=>field('Search releases').fill('lome'))
     assert.equal(await rows.count(),6)
-    await field('Search releases').fill('coastal')
-    await field('Channel').selectOption('linkedin')
+    await filters(async()=>{
+      await field('Search releases').fill('coastal')
+      await field('Channel').selectOption('linkedin')
+    })
     await agenda.getByText('1–6 of 7').waitFor()
     await shot(route+'-filtered')
-    await field('Search releases').fill('not found')
+    await filters(()=>field('Search releases').fill('not found'))
     assert.equal(await rows.count(),0)
-    await field('Search releases').fill('')
-    await field('Channel').selectOption('')
+    await filters(async()=>{
+      await field('Search releases').fill('')
+      await field('Channel').selectOption('')
+    })
     await page.setViewportSize({width:320,height:690})
     await shot(route+'-mobile')
     assert.ok(await agenda.evaluate(e=>e.scrollWidth<=e.clientWidth+1))

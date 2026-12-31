@@ -49,7 +49,7 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
 
 // Keep the waveform aligned with the editable clip, including trims and fades.
 // Reading samples on every playhead tick would block playback on longer films.
-const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:number}) {
+export const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:number}) {
   const {buffer,start,trimStart,trimEnd,fadeIn,fadeOut}=track
   const wave=useMemo(()=>{
     const cut=trackSegment(track,duration)

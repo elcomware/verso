@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 // EW-127. An isolated, initially empty loopback profile.
 import { chromium } from 'playwright'
@@ -48,11 +49,7 @@ try {
   p.copyOverrides = { 'custom-800x600': { en: { title: { value: 'Flyer' } } } }
   p.en.label = 'Workshop'
   p.en.footer = 'Reserve now'
-  await at('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'master.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await board.waitFor()
   await showLayers()
   await tool('Lock Workshop').click()

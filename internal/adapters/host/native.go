@@ -27,6 +27,7 @@ import (
 type Bridge struct {
 	api    http.Handler
 	output native.Exporter
+	input  incoming
 	guard  atomic.Bool
 	logs   hosting.Journal
 }
@@ -138,7 +139,7 @@ func Run(services hosting.Services) error {
 		return err
 	}
 	bridge := &Bridge{api: handler, logs: logs}
-	shutdown := sync.OnceFunc(func() { bridge.Abort(); closeStore() })
+	shutdown := sync.OnceFunc(func() { bridge.Abort(); bridge.input.Lock(); bridge.input.close(); bridge.input.Unlock(); closeStore() })
 	defer shutdown()
 	app := application.New(application.Options{
 		Name:         "Verso",
@@ -157,6 +158,28 @@ func Run(services hosting.Services) error {
 	})
 	window := app.Window.NewWithOptions(windowOptions(phone))
 	if !phone {
+		if len(os.Args) == 2 {
+			bridge.input.enqueue(os.Args[1])
+		}
+		folder := os.Getenv("VERSO_OPEN_DIR")
+		if stat, err := os.Stat(folder); !filepath.IsAbs(folder) || err != nil || !stat.IsDir() {
+			folder, _ = os.UserHomeDir()
+		}
+		var folderMu sync.Mutex
+		bridge.input.choose = func() (string, error) {
+			folderMu.Lock()
+			start := folder
+			folderMu.Unlock()
+			path, err := app.Dialog.OpenFile().SetTitle("Open Verso · Ouvrir Verso").SetDirectory(start).ShowHiddenFiles(true).CanChooseFiles(true).
+				AddFilter("Verso · .verso / .versopack", "*"+native.ProjectExtension+";*"+native.PackExtension+";*.VERSO;*.VERSOPACK").
+				AddFilter("All files / Tous les fichiers", "*").AttachToWindow(window).PromptForSingleSelection()
+			if err == nil && path != "" {
+				folderMu.Lock()
+				folder = filepath.Dir(path)
+				folderMu.Unlock()
+			}
+			return path, err
+		}
 		window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 			if bridge.guard.Load() {
 				e.Cancel()
@@ -164,7 +187,12 @@ func Run(services hosting.Services) error {
 			}
 		})
 	}
+	app.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(e *application.ApplicationEvent) {
+		bridge.input.enqueue(e.Context().Filename())
+		window.EmitEvent("verso:incoming")
+	})
 	if phone {
+		bridge.input.inbox = dir
 		bridge.output.Choose = native.ShareFolder(dir)
 		bridge.output.Share = shareFile
 	} else {
@@ -181,3 +209,7 @@ func Run(services hosting.Services) error {
 	}
 	return nil
 }
+
+// OwnerWorkspace is empty in ordinary builds. No environment variable,
+// imported file or user-editable organisation label can grant this capability.
+func (b *Bridge) OwnerWorkspace() string { return ownerWorkspaceID }

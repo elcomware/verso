@@ -76,6 +76,15 @@ function StrokeOptions({item: {l}, fr, patch}: Props) {
 function LineControls(props: Props) {
   const { item, scene, pixelHeight = scene.h, patch, fr } = props
   const { l } = item
+  const pen=l.pen
+  if(pen){
+    const short=Math.min(item.w,item.h)
+    return <Row label={fr?'Épaisseur':'Thickness'}>
+      <Num text={fr?'Épaisseur du trait':'Stroke width'} caption={<span/>} unit="px" step={.5}
+        value={pen.width*short} min={Math.min(.5,short)} max={short}
+        change={px=>patch({pen:{...pen,width:Math.min(1,px/short)}})}/>
+    </Row>
+  }
   const span = pixelHeight / markerScale(l)
   const name = fr ? 'Épaisseur du trait' : 'Line thickness'
   return <>

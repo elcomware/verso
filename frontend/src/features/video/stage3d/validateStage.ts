@@ -6,6 +6,7 @@ const skin=['deep','warm','light'] as const
 const outfits=['teal','coral','gold','navy'] as const
 
 export const stageOptions={
+  frame:['left','right'],
   setting:['workshop','deck','lantern','coast','studio'],
   camera:['wide','pair','pip','nori','lantern','gears','aerial'],
   move:['still','dolly','orbit','track','pull'],

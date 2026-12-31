@@ -38,9 +38,10 @@ export async function coverPDF(book:Article) {
 
 // Chromium, WebKit and Firefox paginate the same self-contained HTML that
 // ships in the portable book, retaining its text, links and print rules.
-export async function printInterior(source:string) {
+export async function printInterior(source:string, name?:string, trim=210, checkOnly=false) {
   const frame=document.createElement('iframe')
   frame.style.cssText='position:fixed;left:-4000px;top:0;width:1000px;height:1000px;border:none;pointer-events:none'
+  frame.style.width=trim+'mm'
   frame.tabIndex=-1
   frame.setAttribute('aria-hidden','true')
   frame.setAttribute('sandbox','allow-same-origin allow-modals')
@@ -56,9 +57,29 @@ export async function printInterior(source:string) {
     await loaded
     const win=frame.contentWindow
     if(!win||typeof win.print!=='function')throw Error()
-    await win.document.fonts.ready
-    await Promise.all(Array.from(win.document.images,img=>img.decode()))
+    const doc=win.document
+    if(name)doc.title=name
+    await doc.fonts.ready
+    await Promise.all(Array.from(doc.images,img=>img.decode()))
+    if (Array.from(doc.fonts).some(face=>face.status==='error')) throw Error('Font load failed')
+    if (!doc.querySelector('article') || doc.documentElement.scrollWidth>doc.documentElement.clientWidth+2)
+      throw Error('Content exceeds the sheet width')
+    const span=doc.createElement('span')
+    span.textContent='ABCDEFGabcdefgÀÉ1234'
+    span.style.cssText='position:absolute;visibility:hidden;font-size:32px;white-space:nowrap'
+    doc.body.append(span)
+    const family=win.getComputedStyle(doc.body).fontFamily.split(',')[0]
+    // FontFaceSet.check alone reports success when a local face silently falls back.
+    const fallback=!/^(serif|sans-serif|system-ui|monospace)$/.test(family)&&['monospace','sans-serif'].every(base=>{
+      span.style.fontFamily=base
+      const width=span.getBoundingClientRect().width
+      span.style.fontFamily=family+','+base
+      return width===span.getBoundingClientRect().width
+    })
+    span.remove()
+    if(checkOnly){dispose();return {fallback}}
     win.addEventListener('afterprint',()=>setTimeout(dispose,50),{once:true})
     win.print()
+    return {fallback}
   }catch(e){dispose();throw e}
 }

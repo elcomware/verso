@@ -3,6 +3,7 @@ package project
 // Stage records the portable performance, independently of any one GPU.
 // Pointers preserve a deliberately closed mouth at time zero.
 type Stage struct {
+	Frame              string   `json:"frame,omitempty"`
 	Backdrop           string   `json:"backdrop,omitempty"`
 	SpeechArticulation string   `json:"speechArticulation,omitempty"`
 	SpeechShape        string   `json:"speechShape,omitempty"`
@@ -65,6 +66,9 @@ func (s *Stage) valid() bool {
 				return true
 			}
 		}
+		return false
+	}
+	if !allowed(s.Frame, "left", "right") {
 		return false
 	}
 	action := func(value string) bool {

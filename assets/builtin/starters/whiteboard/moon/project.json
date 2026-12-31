@@ -1,0 +1,2656 @@
+{
+  "schema": 2,
+  "id": "4774189239e73b100cf97eda64079b75",
+  "name": "The Moon That Almost Missed Class",
+  "revision": 0,
+  "updated": "2026-12-30T15:17:04.642Z",
+  "locale": "en",
+  "format": "landscape",
+  "pages": [
+    {
+      "id": "d18bf6c0063f3a16fe9f242e929a1254",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "MONDAY   /   9 AM",
+        "body": "The Moon\nThat Almost\nMissed Class\n28 pencils. One promise.",
+        "footer": "",
+        "caption": "",
+        "alt": "MONDAY   /   9 AM The Moon That Almost\nMissed Class 28 pencils. One promise."
+      },
+      "fr": {
+        "label": "",
+        "title": "LUNDI   /   9 H",
+        "body": "La Lune\na failli rater\nla classe\n28 crayons. Une promesse.",
+        "footer": "",
+        "caption": "",
+        "alt": "LUNDI   /   9 H La Lune a failli rater\nla classe 28 crayons. Une promesse."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#102C3B",
+      "layers": [
+        {
+          "id": "8228f7c30543f839f705f9d4c9c586d4",
+          "name": "MONDAY   /   9 AM",
+          "kind": "text",
+          "en": "MONDAY   /   9 AM",
+          "fr": "LUNDI   /   9 H",
+          "ink": "#A2DED0",
+          "x": 0.065,
+          "y": 0.11888888888888889,
+          "w": 0.49375,
+          "size": 30,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 50,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "6c7cadc65abed5873326ab4f83bdbe98",
+          "name": "The Moon",
+          "kind": "text",
+          "en": "The Moon",
+          "fr": "La Lune",
+          "ink": "#FFBE49",
+          "x": 0.060625,
+          "y": 0.18555555555555556,
+          "w": 0.475,
+          "size": 133.33333333333334,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 220,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "0d81af0da782f6be5f66faa73bbdb725",
+          "name": "That Almost\nMissed Class",
+          "kind": "text",
+          "en": "That Almost\nMissed Class",
+          "fr": "a failli rater\nla classe",
+          "ink": "#FFFCF3",
+          "x": 0.06125,
+          "y": 0.3411111111111111,
+          "w": 0.48,
+          "size": 108.88888888888889,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 650,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "0d517c5a8a444ed25d674890866addd7",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.560625,
+          "y": 0.03666666666666667,
+          "w": 0.363125,
+          "h": 0.568088888888889,
+          "motion": {
+            "startTime": 340,
+            "drawDuration": 4900,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "06040bcc768b8440e59a1d49b9535b5d",
+          "name": "class",
+          "kind": "element",
+          "elementId": 237,
+          "ink": "#142F3A",
+          "x": 0.553125,
+          "y": 0.5088888888888888,
+          "w": 0.38125,
+          "h": 0.5964444444444444,
+          "motion": {
+            "startTime": 7150,
+            "drawDuration": 4500,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "1670b3f5bc0bf6e7964849a0aedb65ee",
+          "name": "28 pencils. One promise.",
+          "kind": "text",
+          "en": "28 pencils. One promise.",
+          "fr": "28 crayons. Une promesse.",
+          "ink": "#A2DED0",
+          "x": 0.061875,
+          "y": 0.68,
+          "w": 0.50625,
+          "size": 65.55555555555556,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 12080,
+            "drawDuration": 2160,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "3b8bf57ebf8c888e74619ec47d18f684",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "“You’ll see the moon",
+        "body": "so close …”\n?\nWhere’s the projector?",
+        "footer": "",
+        "caption": "",
+        "alt": "“You’ll see the moon so close …” ? Where’s the projector?"
+      },
+      "fr": {
+        "label": "",
+        "title": "« Vous verrez la Lune",
+        "body": "de si près… »\n?\nOù est le projecteur ?",
+        "footer": "",
+        "caption": "",
+        "alt": "« Vous verrez la Lune de si près… » ? Où est le projecteur ?"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "d5635bf63a1e42370238d97bf3b4a51a",
+          "name": "“You’ll see the moon",
+          "kind": "text",
+          "en": "“You’ll see the moon",
+          "fr": "« Vous verrez la Lune",
+          "ink": "#142F3A",
+          "x": 0.434375,
+          "y": 0.13777777777777778,
+          "w": 0.54375,
+          "size": 80,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 200,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "f6d5e2ecf33f87f4ff4d425dcc8a0123",
+          "name": "so close …”",
+          "kind": "text",
+          "en": "so close …”",
+          "fr": "de si près… »",
+          "ink": "#0B796A",
+          "x": 0.434375,
+          "y": 0.23333333333333334,
+          "w": 0.51875,
+          "size": 94.44444444444444,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 680,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "0d5429bde63c21f5e14a6a611b6f74b5",
+          "name": "teacher",
+          "kind": "element",
+          "elementId": 233,
+          "ink": "#142F3A",
+          "x": 0.030625,
+          "y": 0.19777777777777777,
+          "w": 0.411875,
+          "h": 0.6443555555555555,
+          "motion": {
+            "startTime": 320,
+            "drawDuration": 5300,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "02419ee85a9397eec041e34a53dde714",
+          "name": "desk",
+          "kind": "element",
+          "elementId": 239,
+          "ink": "#142F3A",
+          "x": 0.495,
+          "y": 0.35333333333333333,
+          "w": 0.27875,
+          "h": 0.4360888888888889,
+          "motion": {
+            "startTime": 6060,
+            "drawDuration": 3250,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "5923205077dc7a0fc34612fc70afb4cd",
+          "name": "?",
+          "kind": "text",
+          "en": "?",
+          "fr": "?",
+          "ink": "#CB432A",
+          "x": 0.825625,
+          "y": 0.3811111111111111,
+          "w": 0.106875,
+          "size": 161.11111111111111,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 10260,
+            "drawDuration": 1000,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "c1d269ae5d49d6dbc3b319a763a9db47",
+          "name": "Where’s the projector?",
+          "kind": "text",
+          "en": "Where’s the projector?",
+          "fr": "Où est le projecteur ?",
+          "ink": "#0B796A",
+          "x": 0.449375,
+          "y": 0.8044444444444444,
+          "w": 0.52875,
+          "size": 72.22222222222221,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 12420,
+            "drawDuration": 1820,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "8371bfff96b9126290882edacd4b3548",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "Staff group",
+        "body": "FRIDAY   /   3:15 PM\n“Can someone bring the projector\non Monday morning?”\nThree replies",
+        "footer": "",
+        "caption": "",
+        "alt": "Staff group FRIDAY   /   3:15 PM “Can someone bring the projector on Monday morning?” Three replies"
+      },
+      "fr": {
+        "label": "",
+        "title": "Groupe de l’école",
+        "body": "VENDREDI   /   15 H 15\n« Qui peut apporter le projecteur\nlundi matin ? »\nTrois réponses",
+        "footer": "",
+        "caption": "",
+        "alt": "Groupe de l’école VENDREDI   /   15 H 15 « Qui peut apporter le projecteur lundi matin ? » Trois réponses"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "87d0a7c3cf0bcddacc9394a424dd4644",
+          "name": "plane",
+          "kind": "element",
+          "elementId": 242,
+          "ink": "#142F3A",
+          "x": 0.65625,
+          "y": 0.10777777777777778,
+          "w": 0.286875,
+          "h": 0.44880000000000003,
+          "motion": {
+            "startTime": 220,
+            "drawDuration": 2700,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "76dbfed848224077608deab199b92b09",
+          "name": "Staff group",
+          "kind": "text",
+          "en": "Staff group",
+          "fr": "Groupe de l’école",
+          "ink": "#142F3A",
+          "x": 0.06625,
+          "y": 0.11888888888888889,
+          "w": 0.586875,
+          "size": 104.44444444444444,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 120,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "40bf187de0daa5784e157171a3d594fd",
+          "name": "FRIDAY   /   3:15 PM",
+          "kind": "text",
+          "en": "FRIDAY   /   3:15 PM",
+          "fr": "VENDREDI   /   15 H 15",
+          "ink": "#0B796A",
+          "x": 0.07125,
+          "y": 0.2866666666666667,
+          "w": 0.564375,
+          "size": 28.88888888888889,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 1200,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "0c6e8dfd4662603f00252122db6cda18",
+          "name": "“Can someone bring the projector",
+          "kind": "text",
+          "en": "“Can someone bring the projector",
+          "fr": "« Qui peut apporter le projecteur",
+          "ink": "#142F3A",
+          "x": 0.0725,
+          "y": 0.4288888888888889,
+          "w": 0.6425,
+          "size": 57.77777777777778,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 5600,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "210b3c3e7177cf8c43e8e59c637e40a3",
+          "name": "on Monday morning?”",
+          "kind": "text",
+          "en": "on Monday morning?”",
+          "fr": "lundi matin ? »",
+          "ink": "#0B796A",
+          "x": 0.0725,
+          "y": 0.5166666666666667,
+          "w": 0.6625,
+          "size": 64.44444444444444,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 6630,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "c7e5c142b60d278f81beed44e96d5d82",
+          "name": "Three replies",
+          "kind": "text",
+          "en": "Three replies",
+          "fr": "Trois réponses",
+          "ink": "#0B796A",
+          "x": 0.548125,
+          "y": 0.7188888888888889,
+          "w": 0.435625,
+          "size": 78.88888888888889,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 12130,
+            "drawDuration": 1920,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "5dbd947133e1f1ed274aaa335476a6a3",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "THE OFFICE",
+        "body": "BEN\nWho said yes?",
+        "footer": "",
+        "caption": "",
+        "alt": "THE OFFICE BEN Who said yes?"
+      },
+      "fr": {
+        "label": "",
+        "title": "LE BUREAU",
+        "body": "BEN\nQui a dit oui ?",
+        "footer": "",
+        "caption": "",
+        "alt": "LE BUREAU BEN Qui a dit oui ?"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#102C3B",
+      "layers": [
+        {
+          "id": "7ff5392241a0f57553e122159c0ed517",
+          "name": "school",
+          "kind": "element",
+          "elementId": 238,
+          "ink": "#142F3A",
+          "x": 0.031875,
+          "y": 0.10555555555555556,
+          "w": 0.27125,
+          "h": 0.4243555555555556,
+          "motion": {
+            "startTime": 220,
+            "drawDuration": 1270,
+            "interactionType": "hand_slide_in",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "8f23c196d80221f86ec3d6485886de29",
+          "name": "THE OFFICE",
+          "kind": "text",
+          "en": "THE OFFICE",
+          "fr": "LE BUREAU",
+          "ink": "#A2DED0",
+          "x": 0.09,
+          "y": 0.5555555555555556,
+          "w": 0.26125,
+          "size": 30,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 700,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "192998f2ad5e9f8970f1490294078943",
+          "name": "tech",
+          "kind": "element",
+          "elementId": 235,
+          "ink": "#142F3A",
+          "x": 0.685625,
+          "y": 0.09555555555555556,
+          "w": 0.28,
+          "h": 0.43804444444444446,
+          "motion": {
+            "startTime": 3430,
+            "drawDuration": 1130,
+            "interactionType": "hand_place",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "cfaabe3e77de25f10aacc8908524d068",
+          "name": "BEN",
+          "kind": "text",
+          "en": "BEN",
+          "fr": "BEN",
+          "ink": "#A2DED0",
+          "x": 0.794375,
+          "y": 0.5555555555555556,
+          "w": 0.189375,
+          "size": 30,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 3700,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "62452dc60025258dda2ef5d23973081c",
+          "name": "projector",
+          "kind": "element",
+          "elementId": 236,
+          "ink": "#142F3A",
+          "x": 0.3725,
+          "y": 0.21222222222222223,
+          "w": 0.255,
+          "h": 0.39893333333333336,
+          "motion": {
+            "startTime": 6550,
+            "drawDuration": 3050,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "c64a770f1b58c5c2f544a7853cdda6f3",
+          "name": "Who said yes?",
+          "kind": "text",
+          "en": "Who said yes?",
+          "fr": "Qui a dit oui ?",
+          "ink": "#FFFCF3",
+          "x": 0.254375,
+          "y": 0.6955555555555556,
+          "w": 0.70625,
+          "size": 116.66666666666666,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11850,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "3b3b36392fe586aa6988d109ecb27f8c",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "A lamp and a ball",
+        "body": "a crescent!\n“Can we still see\nthe craters?”",
+        "footer": "",
+        "caption": "",
+        "alt": "A lamp and a ball a crescent! “Can we still see the craters?”"
+      },
+      "fr": {
+        "label": "",
+        "title": "Une lampe et un ballon",
+        "body": "un croissant !\n« Et si on regardait\nles cratères ? »",
+        "footer": "",
+        "caption": "",
+        "alt": "Une lampe et un ballon un croissant ! « Et si on regardait les cratères ? »"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "d392640bc11e5a2c00ada5c49ee2629f",
+          "name": "A lamp and a ball",
+          "kind": "text",
+          "en": "A lamp and a ball",
+          "fr": "Une lampe et un ballon",
+          "ink": "#142F3A",
+          "x": 0.06,
+          "y": 0.12111111111111111,
+          "w": 0.665,
+          "size": 90,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 160,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "305fc5874412350f04b60872cef3ee67",
+          "name": "lamp",
+          "kind": "element",
+          "elementId": 243,
+          "ink": "#142F3A",
+          "x": 0.045625,
+          "y": 0.25666666666666665,
+          "w": 0.414375,
+          "h": 0.6482666666666668,
+          "motion": {
+            "startTime": 320,
+            "drawDuration": 5020,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "4c0da30f864fcde7e9476704258cf194",
+          "name": "a crescent!",
+          "kind": "text",
+          "en": "a crescent!",
+          "fr": "un croissant !",
+          "ink": "#0B796A",
+          "x": 0.42875,
+          "y": 0.35,
+          "w": 0.24,
+          "size": 67.77777777777777,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 5860,
+            "drawDuration": 1720,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "c633b772328fec414e34b4406cbaa53d",
+          "name": "girl",
+          "kind": "element",
+          "elementId": 234,
+          "ink": "#142F3A",
+          "x": 0.673125,
+          "y": 0.12444444444444444,
+          "w": 0.28875,
+          "h": 0.4517333333333333,
+          "motion": {
+            "startTime": 9340,
+            "drawDuration": 1020,
+            "interactionType": "hand_slide_in",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "6248ddd34e62eadedb3c1705f24dadaf",
+          "name": "“Can we still see",
+          "kind": "text",
+          "en": "“Can we still see",
+          "fr": "« Et si on regardait",
+          "ink": "#142F3A",
+          "x": 0.501875,
+          "y": 0.6366666666666667,
+          "w": 0.479375,
+          "size": 73.33333333333333,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 10670,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "3d40a04c27b458b0ff0e8c8f08ec535a",
+          "name": "the craters?”",
+          "kind": "text",
+          "en": "the craters?”",
+          "fr": "les cratères ? »",
+          "ink": "#0B796A",
+          "x": 0.53125,
+          "y": 0.7333333333333333,
+          "w": 0.443125,
+          "size": 105.55555555555556,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11650,
+            "drawDuration": 2510,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "7670ae4cdf988a555be411ce48fd0954",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "At break …",
+        "body": "01   /   Who?\n02   /   What will they do?\n03   /   How will I know?",
+        "footer": "",
+        "caption": "",
+        "alt": "At break … 01   /   Who? 02   /   What will they do? 03   /   How will I know?"
+      },
+      "fr": {
+        "label": "",
+        "title": "À la pause…",
+        "body": "01   /   Qui ?\n02   /   Que faire ?\n03   /   Quelle preuve ?",
+        "footer": "",
+        "caption": "",
+        "alt": "À la pause… 01   /   Qui ? 02   /   Que faire ? 03   /   Quelle preuve ?"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "22fd6761eec7076eae31f531d19b4f2f",
+          "name": "At break …",
+          "kind": "text",
+          "en": "At break …",
+          "fr": "À la pause…",
+          "ink": "#142F3A",
+          "x": 0.066875,
+          "y": 0.12555555555555556,
+          "w": 0.4625,
+          "size": 93.33333333333333,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 80,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "3df20b41341d60d9226db4b8f61ccaa6",
+          "name": "teacher worry",
+          "kind": "element",
+          "elementId": 240,
+          "ink": "#142F3A",
+          "x": 0.021875,
+          "y": 0.29777777777777775,
+          "w": 0.38,
+          "h": 0.5944888888888888,
+          "motion": {
+            "startTime": 220,
+            "drawDuration": 1130,
+            "interactionType": "hand_slide_in",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "e266bb3852f77d03876613070eff7e39",
+          "name": "01   /   Who?",
+          "kind": "text",
+          "en": "01   /   Who?",
+          "fr": "01   /   Qui ?",
+          "ink": "#142F3A",
+          "x": 0.480625,
+          "y": 0.21,
+          "w": 0.480625,
+          "size": 84.44444444444444,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 5170,
+            "drawDuration": 1680,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "b57db1f426896823ad77a4494d00bb7e",
+          "name": "02   /   What will they do?",
+          "kind": "text",
+          "en": "02   /   What will they do?",
+          "fr": "02   /   Que faire ?",
+          "ink": "#142F3A",
+          "x": 0.480625,
+          "y": 0.41444444444444445,
+          "w": 0.49875,
+          "size": 70,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 8740,
+            "drawDuration": 2160,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "446dbd531a0c3e5214841e56e58bbea6",
+          "name": "03   /   How will I know?",
+          "kind": "text",
+          "en": "03   /   How will I know?",
+          "fr": "03   /   Quelle preuve ?",
+          "ink": "#0B796A",
+          "x": 0.480625,
+          "y": 0.62,
+          "w": 0.49375,
+          "size": 75.55555555555556,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11530,
+            "drawDuration": 2600,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "3ff6ef69959cb001326f980b4dc9c123",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "TUESDAY’S LESSON",
+        "body": "Ask one person.\n“Ben, could you set up\nthe projector in Room Four?”\nYes, I’ll do it.",
+        "footer": "",
+        "caption": "",
+        "alt": "TUESDAY’S LESSON Ask one person. “Ben, could you set up the projector in Room Four?” Yes, I’ll do it."
+      },
+      "fr": {
+        "label": "",
+        "title": "LA LEÇON DE MARDI",
+        "body": "Une personne.\n« Ben, tu peux installer\nle projecteur en salle 4 ? »\nOui, je m’en occupe.",
+        "footer": "",
+        "caption": "",
+        "alt": "LA LEÇON DE MARDI Une personne. « Ben, tu peux installer le projecteur en salle 4 ? » Oui, je m’en occupe."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "a921e9013d6041453e8baa717ad34f0f",
+          "name": "TUESDAY’S LESSON",
+          "kind": "text",
+          "en": "TUESDAY’S LESSON",
+          "fr": "LA LEÇON DE MARDI",
+          "ink": "#0B796A",
+          "x": 0.068125,
+          "y": 0.15333333333333332,
+          "w": 0.4375,
+          "size": 30,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 140,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "1292a1fff6e8e8d8d160b367518806a7",
+          "name": "Ask one person.",
+          "kind": "text",
+          "en": "Ask one person.",
+          "fr": "Une personne.",
+          "ink": "#142F3A",
+          "x": 0.06375,
+          "y": 0.23,
+          "w": 0.48375,
+          "size": 96.66666666666666,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 620,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "3c75d8a954d38d7d413d5a9d93e497fe",
+          "name": "tech",
+          "kind": "element",
+          "elementId": 235,
+          "ink": "#142F3A",
+          "x": 0.518125,
+          "y": 0.15222222222222223,
+          "w": 0.43125,
+          "h": 0.6746666666666667,
+          "motion": {
+            "startTime": 230,
+            "drawDuration": 4760,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "71899336fcb547ee5e357aa54f918ea7",
+          "name": "“Ben, could you set up",
+          "kind": "text",
+          "en": "“Ben, could you set up",
+          "fr": "« Ben, tu peux installer",
+          "ink": "#142F3A",
+          "x": 0.071875,
+          "y": 0.4477777777777778,
+          "w": 0.463125,
+          "size": 54.44444444444444,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 6950,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "9c782cf9c1e6bdbeac9eeb7059e48c41",
+          "name": "the projector in Room Four?”",
+          "kind": "text",
+          "en": "the projector in Room Four?”",
+          "fr": "le projecteur en salle 4 ? »",
+          "ink": "#0B796A",
+          "x": 0.071875,
+          "y": 0.5166666666666667,
+          "w": 0.46875,
+          "size": 47.77777777777778,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 7820,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "6a35c988b3c95d322b10cac6b20d5cd1",
+          "name": "Yes, I’ll do it.",
+          "kind": "text",
+          "en": "Yes, I’ll do it.",
+          "fr": "Oui, je m’en occupe.",
+          "ink": "#0B796A",
+          "x": 0.091875,
+          "y": 0.7088888888888889,
+          "w": 0.45,
+          "size": 87.77777777777777,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11230,
+            "drawDuration": 2730,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "50245879ec2b60f33738565d1746e1de",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "What does",
+        "body": "ready look like?\n8:45 am\n15 minutes to spare",
+        "footer": "",
+        "caption": "",
+        "alt": "What does ready look like? 8:45 am 15 minutes to spare"
+      },
+      "fr": {
+        "label": "",
+        "title": "Quand est-ce",
+        "body": "prêt ?\n8 h 45\n15 minutes de marge",
+        "footer": "",
+        "caption": "",
+        "alt": "Quand est-ce prêt ? 8 h 45 15 minutes de marge"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#102C3B",
+      "layers": [
+        {
+          "id": "acbb8f0aa6223b4839cbb131d511148f",
+          "name": "projector",
+          "kind": "element",
+          "elementId": 236,
+          "ink": "#142F3A",
+          "x": 0.05,
+          "y": 0.21888888888888888,
+          "w": 0.37,
+          "h": 0.5788444444444445,
+          "motion": {
+            "startTime": 300,
+            "drawDuration": 4720,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "1a5ff251883ee1d0e0ea5cd77caf1544",
+          "name": "What does",
+          "kind": "text",
+          "en": "What does",
+          "fr": "Quand est-ce",
+          "ink": "#FFFCF3",
+          "x": 0.4675,
+          "y": 0.12555555555555556,
+          "w": 0.51625,
+          "size": 93.33333333333333,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 200,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "fac24ecce31336b81f4bb9ef4e04197c",
+          "name": "ready look like?",
+          "kind": "text",
+          "en": "ready look like?",
+          "fr": "prêt ?",
+          "ink": "#FFBE49",
+          "x": 0.4675,
+          "y": 0.23777777777777778,
+          "w": 0.52375,
+          "size": 98.88888888888889,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 770,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "f628771d76b8e15cbb5c60a96f9420d8",
+          "name": "8:45 am",
+          "kind": "text",
+          "en": "8:45 am",
+          "fr": "8 h 45",
+          "ink": "#A2DED0",
+          "x": 0.476875,
+          "y": 0.4477777777777778,
+          "w": 0.265625,
+          "size": 102.22222222222221,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 6920,
+            "drawDuration": 1680,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "1566e4dfe2c74e5268522724013438c4",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.71875,
+          "y": 0.3611111111111111,
+          "w": 0.216875,
+          "h": 0.3392888888888889,
+          "motion": {
+            "startTime": 9140,
+            "drawDuration": 1790,
+            "interactionType": "scribble_reveal",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "48fcc86e2dee5a6c892764e30dd888e4",
+          "name": "15 minutes to spare",
+          "kind": "text",
+          "en": "15 minutes to spare",
+          "fr": "15 minutes de marge",
+          "ink": "#FFFCF3",
+          "x": 0.446875,
+          "y": 0.7855555555555556,
+          "w": 0.54875,
+          "size": 71.11111111111111,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11240,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "9dade1602d6ed568d9a0ab05c85cf087",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "Good thing we checked.",
+        "body": "",
+        "footer": "",
+        "caption": "",
+        "alt": "Good thing we checked."
+      },
+      "fr": {
+        "label": "",
+        "title": "On a bien fait de vérifier.",
+        "body": "",
+        "footer": "",
+        "caption": "",
+        "alt": "On a bien fait de vérifier."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "564b55ca1baa4fccf5b59a1282ca3be7",
+          "name": "projector",
+          "kind": "element",
+          "elementId": 236,
+          "ink": "#142F3A",
+          "x": 0.03625,
+          "y": 0.08,
+          "w": 0.300625,
+          "h": 0.4703111111111111,
+          "motion": {
+            "startTime": 260,
+            "drawDuration": 2840,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "5408764fb24f68d85eb0dfdf85e860a5",
+          "name": "cable",
+          "kind": "element",
+          "elementId": 244,
+          "ink": "#142F3A",
+          "x": 0.065,
+          "y": 0.5388888888888889,
+          "w": 0.233125,
+          "h": 0.3647111111111111,
+          "motion": {
+            "startTime": 5160,
+            "drawDuration": 1860,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "ac5d5a3bec1d79862fdf727c6f385ed4",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.475,
+          "y": 0.10666666666666667,
+          "w": 0.37625,
+          "h": 0.5886222222222222,
+          "motion": {
+            "startTime": 7640,
+            "drawDuration": 2070,
+            "interactionType": "scribble_reveal",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "e1f4f5548126fdc896ed152456100c9d",
+          "name": "Good thing we checked.",
+          "kind": "text",
+          "en": "Good thing we checked.",
+          "fr": "On a bien fait de vérifier.",
+          "ink": "#0B796A",
+          "x": 0.363125,
+          "y": 0.77,
+          "w": 0.59375,
+          "size": 84.44444444444444,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 10950,
+            "drawDuration": 3230,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "00456f4c6050bbe97586bbcc6279bf91",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "Room Four",
+        "body": "is ready.\nDelivered!",
+        "footer": "",
+        "caption": "",
+        "alt": "Room Four is ready. Delivered!"
+      },
+      "fr": {
+        "label": "",
+        "title": "La salle 4",
+        "body": "est prête.\nEnvoyé !",
+        "footer": "",
+        "caption": "",
+        "alt": "La salle 4 est prête. Envoyé !"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#FFFCF3",
+      "layers": [
+        {
+          "id": "7363f91bd759b80f0a1ee6c9b4da9ad2",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.081875,
+          "y": 0.17444444444444446,
+          "w": 0.2775,
+          "h": 0.43413333333333337,
+          "motion": {
+            "startTime": 1790,
+            "drawDuration": 2170,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "dcfd80d50f9d10c2036c3148cd32d3ec",
+          "name": "plane",
+          "kind": "element",
+          "elementId": 242,
+          "ink": "#142F3A",
+          "x": 0.42625,
+          "y": 0.06777777777777778,
+          "w": 0.14,
+          "h": 0.21902222222222223,
+          "motion": {
+            "startTime": 6880,
+            "drawDuration": 730,
+            "interactionType": "pop",
+            "presenterEnabled": false,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "e088cda2b08328579e3a89702d55df9e",
+          "name": "teacher",
+          "kind": "element",
+          "elementId": 233,
+          "ink": "#142F3A",
+          "x": 0.58375,
+          "y": 0.25,
+          "w": 0.375625,
+          "h": 0.5876444444444444,
+          "motion": {
+            "startTime": 7310,
+            "drawDuration": 1380,
+            "interactionType": "hand_slide_in",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "fade_in",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "082f33a3f186f6d75133a8c30cd1ca5f",
+          "name": "Room Four",
+          "kind": "text",
+          "en": "Room Four",
+          "fr": "La salle 4",
+          "ink": "#142F3A",
+          "x": 0.11875,
+          "y": 0.6588888888888889,
+          "w": 0.33375,
+          "size": 60,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 8760,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "9088ed493d9c480b3e9b22a4d011b810",
+          "name": "is ready.",
+          "kind": "text",
+          "en": "is ready.",
+          "fr": "est prête.",
+          "ink": "#0B796A",
+          "x": 0.11875,
+          "y": 0.7366666666666667,
+          "w": 0.33375,
+          "size": 60,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 9270,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "4a9b184cebc4e2efdf48fd2fbf81fab7",
+          "name": "Delivered!",
+          "kind": "text",
+          "en": "Delivered!",
+          "fr": "Envoyé !",
+          "ink": "#0B796A",
+          "x": 0.37875,
+          "y": 0.4388888888888889,
+          "w": 0.264375,
+          "size": 82.22222222222221,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 11440,
+            "drawDuration": 2160,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c09617c302d098c64ff1b9a7c54c2a03",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "TUESDAY   /   9 AM",
+        "body": "“A giant\nfootprint!”",
+        "footer": "",
+        "caption": "",
+        "alt": "TUESDAY   /   9 AM “A giant footprint!”"
+      },
+      "fr": {
+        "label": "",
+        "title": "MARDI   /   9 H",
+        "body": "« Une grande\nempreinte ! »",
+        "footer": "",
+        "caption": "",
+        "alt": "MARDI   /   9 H « Une grande empreinte ! »"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#102C3B",
+      "layers": [
+        {
+          "id": "ca86f04982db37fcda6ed1697d45c933",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.413125,
+          "y": 0.06888888888888889,
+          "w": 0.540625,
+          "h": 0.8457777777777779,
+          "motion": {
+            "startTime": 30,
+            "drawDuration": 1630,
+            "interactionType": "pop",
+            "presenterEnabled": false,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "6ffe47bc9fccbe93e828d74a2052fb49",
+          "name": "TUESDAY   /   9 AM",
+          "kind": "text",
+          "en": "TUESDAY   /   9 AM",
+          "fr": "MARDI   /   9 H",
+          "ink": "#A2DED0",
+          "x": 0.0725,
+          "y": 0.10444444444444445,
+          "w": 0.3625,
+          "size": 30,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 1.6,
+          "motion": {
+            "startTime": 340,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "3cae590dc565e6315ce240eecbb688cb",
+          "name": "girl",
+          "kind": "element",
+          "elementId": 234,
+          "ink": "#142F3A",
+          "x": 0.029375,
+          "y": 0.4411111111111111,
+          "w": 0.335,
+          "h": 0.5240888888888889,
+          "motion": {
+            "startTime": 640,
+            "drawDuration": 3620,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "8489543a5b6df794c47640fda5151aee",
+          "name": "“A giant",
+          "kind": "text",
+          "en": "“A giant",
+          "fr": "« Une grande",
+          "ink": "#FFFCF3",
+          "x": 0.06375,
+          "y": 0.17888888888888888,
+          "w": 0.39375,
+          "size": 94.44444444444444,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 4460,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "822d366d953d22fb9fcb3133a0cf522e",
+          "name": "footprint!”",
+          "kind": "text",
+          "en": "footprint!”",
+          "fr": "empreinte ! »",
+          "ink": "#FFBE49",
+          "x": 0.06375,
+          "y": 0.3022222222222222,
+          "w": 0.403125,
+          "size": 107.77777777777777,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 4850,
+            "drawDuration": 1930,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        },
+        {
+          "id": "47315f15168182f536511b6781087517",
+          "name": "sketch",
+          "kind": "element",
+          "elementId": 241,
+          "ink": "#142F3A",
+          "x": 0.29375,
+          "y": 0.5911111111111111,
+          "w": 0.243125,
+          "h": 0.38035555555555556,
+          "motion": {
+            "startTime": 10740,
+            "drawDuration": 3550,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        }
+      ]
+    },
+    {
+      "id": "7653309d48d0c5e0bc5a88228cf67f74",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 15,
+      "en": {
+        "label": "",
+        "title": "Your next request",
+        "body": "01   Who said yes?\n02   What does ready look like?\n03   Who will hear back?\nThe moon made it to class.",
+        "footer": "",
+        "caption": "",
+        "alt": "Your next request 01   Who said yes? 02   What does ready look like? 03   Who will hear back? The moon made it to class."
+      },
+      "fr": {
+        "label": "",
+        "title": "La prochaine fois",
+        "body": "01   Qui a dit oui ?\n02   Quand est-ce prêt ?\n03   Qui sera prévenu ?\nLa Lune est arrivée en classe.",
+        "footer": "",
+        "caption": "",
+        "alt": "La prochaine fois 01   Qui a dit oui ? 02   Quand est-ce prêt ? 03   Qui sera prévenu ? La Lune est arrivée en classe."
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#85878B",
+        "ink": "#202226",
+        "paper": "#FAF9F6",
+        "font": "Inter"
+      },
+      "timing": {
+        "fps": 60,
+        "effect": "Still",
+        "phase": "In",
+        "seconds": 0.8,
+        "scale": 110,
+        "ease": "Ease in-out",
+        "brightness": 100,
+        "saturation": 100,
+        "contrast": 100,
+        "speed": 1,
+        "start": 0,
+        "keys": []
+      },
+      "fill": "#102C3B",
+      "layers": [
+        {
+          "id": "600bf7c484aa2b6cc07cc52a1bf4099c",
+          "name": "Your next request",
+          "kind": "text",
+          "en": "Your next request",
+          "fr": "La prochaine fois",
+          "ink": "#FFBE49",
+          "x": 0.063125,
+          "y": 0.10111111111111111,
+          "w": 0.63125,
+          "size": 101.11111111111111,
+          "face": "Fraunces",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 160,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "569eccbf1f2ae09e45557d6f5222e308",
+          "name": "plane",
+          "kind": "element",
+          "elementId": 242,
+          "ink": "#142F3A",
+          "x": 0.756875,
+          "y": 0.022222222222222223,
+          "w": 0.150625,
+          "h": 0.23564444444444446,
+          "motion": {
+            "startTime": 130,
+            "drawDuration": 1300,
+            "interactionType": "hand_slide_in",
+            "presenterEnabled": true,
+            "handAssetId": "hand",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "b01916bae0067718aa67274131fef114",
+          "name": "01   Who said yes?",
+          "kind": "text",
+          "en": "01   Who said yes?",
+          "fr": "01   Qui a dit oui ?",
+          "ink": "#FFFCF3",
+          "x": 0.070625,
+          "y": 0.31,
+          "w": 0.591875,
+          "size": 60,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 4900,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "66630aab60d19d7fdd7344c498725f56",
+          "name": "02   What does ready look like?",
+          "kind": "text",
+          "en": "02   What does ready look like?",
+          "fr": "02   Quand est-ce prêt ?",
+          "ink": "#FFFCF3",
+          "x": 0.070625,
+          "y": 0.4477777777777778,
+          "w": 0.5975,
+          "size": 56.666666666666664,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 6520,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "ad9be8def4ccbe0757a9702b80c6f47e",
+          "name": "03   Who will hear back?",
+          "kind": "text",
+          "en": "03   Who will hear back?",
+          "fr": "03   Qui sera prévenu ?",
+          "ink": "#FFFCF3",
+          "x": 0.070625,
+          "y": 0.5855555555555556,
+          "w": 0.594375,
+          "size": 60,
+          "face": "Manrope",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 8280,
+            "interactionType": "rise",
+            "drawDuration": 500
+          }
+        },
+        {
+          "id": "536a220b3054ec2cb95a0d83ba58eb2b",
+          "name": "moon",
+          "kind": "element",
+          "elementId": 232,
+          "ink": "#142F3A",
+          "x": 0.68375,
+          "y": 0.19666666666666666,
+          "w": 0.224375,
+          "h": 0.35102222222222224,
+          "motion": {
+            "startTime": 3970,
+            "drawDuration": 1000,
+            "interactionType": "pop",
+            "presenterEnabled": false,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "d37f2f26581d9533271d13c4314a1004",
+          "name": "school",
+          "kind": "element",
+          "elementId": 238,
+          "ink": "#142F3A",
+          "x": 0.651875,
+          "y": 0.5055555555555555,
+          "w": 0.285625,
+          "h": 0.4468444444444445,
+          "motion": {
+            "startTime": 9060,
+            "drawDuration": 3330,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "fillMode": "instant_pop",
+            "fillDuration": 230
+          }
+        },
+        {
+          "id": "20de5247cd5cf06eb65f49f5f98b83d2",
+          "name": "The moon made it to class.",
+          "kind": "text",
+          "en": "The moon made it to class.",
+          "fr": "La Lune est arrivée en classe.",
+          "ink": "#FFBE49",
+          "x": 0.06125,
+          "y": 0.7744444444444445,
+          "w": 0.624375,
+          "size": 81.11111111111111,
+          "face": "Caveat",
+          "bold": true,
+          "leading": 1.06,
+          "tracking": 0,
+          "motion": {
+            "startTime": 12790,
+            "drawDuration": 1730,
+            "interactionType": "draw_trace",
+            "presenterEnabled": true,
+            "handAssetId": "marker",
+            "handSide": "right",
+            "handSize": 82,
+            "shortCuff": true,
+            "skinTone": "medium",
+            "easingCurve": "easeInOutQuad",
+            "writeMode": "character_by_character"
+          }
+        }
+      ]
+    }
+  ],
+  "contentType": "video",
+  "videoProject": true,
+  "platform": "Other",
+  "captions": {
+    "burn": false,
+    "cues": [
+      {
+        "start": 560,
+        "end": 5650,
+        "text": "At nine o’clock on Monday,\nthe moon was due in Room Four."
+      },
+      {
+        "start": 5910,
+        "end": 10220,
+        "text": "Twenty-eight children had\nbrought their best pencils."
+      },
+      {
+        "start": 10720,
+        "end": 14380,
+        "text": "Their teacher, Miss Joy,\nhad made a promise."
+      },
+      {
+        "start": 15310,
+        "end": 18740,
+        "text": "“Today, you’ll see the moon so close,"
+      },
+      {
+        "start": 18920,
+        "end": 20980,
+        "text": "you can draw its craters.”"
+      },
+      {
+        "start": 21210,
+        "end": 24600,
+        "text": "She pulled the curtains.\nThe room went quiet."
+      },
+      {
+        "start": 25140,
+        "end": 27010,
+        "text": "Then she looked at the desk."
+      },
+      {
+        "start": 27270,
+        "end": 29580,
+        "text": "Where was the projector?"
+      },
+      {
+        "start": 30460,
+        "end": 33990,
+        "text": "On Friday, she’d sent a\nmessage to the staff group."
+      },
+      {
+        "start": 35460,
+        "end": 38610,
+        "text": "“Can someone bring the\nprojector on Monday morning?”"
+      },
+      {
+        "start": 41140,
+        "end": 44050,
+        "text": "Three people had replied with a thumbs up."
+      },
+      {
+        "start": 45270,
+        "end": 47720,
+        "text": "The office thought Ben was bringing it."
+      },
+      {
+        "start": 47980,
+        "end": 49990,
+        "text": "Ben thought the office had it."
+      },
+      {
+        "start": 51790,
+        "end": 54850,
+        "text": "And the projector?\nIt was still on the shelf."
+      },
+      {
+        "start": 55020,
+        "end": 57740,
+        "text": "Three people had seen the message."
+      },
+      {
+        "start": 58000,
+        "end": 59690,
+        "text": "Who had said yes?"
+      },
+      {
+        "start": 60490,
+        "end": 64500,
+        "text": "Miss Joy borrowed a lamp and a\nball from the room next door."
+      },
+      {
+        "start": 66120,
+        "end": 68880,
+        "text": "The children made a\ncrescent moon on the wall."
+      },
+      {
+        "start": 68980,
+        "end": 70350,
+        "text": "Then Maya asked,"
+      },
+      {
+        "start": 71420,
+        "end": 73960,
+        "text": "“Can we still see the craters?”"
+      },
+      {
+        "start": 75350,
+        "end": 80180,
+        "text": "At break, Miss Joy took a sheet\nof paper and drew three boxes."
+      },
+      {
+        "start": 82040,
+        "end": 83380,
+        "text": "Who’s taking this?"
+      },
+      {
+        "start": 83710,
+        "end": 85000,
+        "text": "What will they do?"
+      },
+      {
+        "start": 85340,
+        "end": 88430,
+        "text": "And how will I know it’s ready?"
+      },
+      {
+        "start": 90330,
+        "end": 92690,
+        "text": "They tried it on Tuesday’s lesson."
+      },
+      {
+        "start": 92890,
+        "end": 95420,
+        "text": "First, they picked one person."
+      },
+      {
+        "start": 95690,
+        "end": 100040,
+        "text": "“Ben, could you set up the\nprojector in Room Four?”"
+      },
+      {
+        "start": 100350,
+        "end": 104450,
+        "text": "This time, Ben replied, “Yes, I’ll do it.”"
+      },
+      {
+        "start": 105490,
+        "end": 108120,
+        "text": "Next, they agreed on what ready meant."
+      },
+      {
+        "start": 110080,
+        "end": 112100,
+        "text": "By eight forty-five, they wanted"
+      },
+      {
+        "start": 112140,
+        "end": 114860,
+        "text": "a picture of the moon\non the classroom wall."
+      },
+      {
+        "start": 116180,
+        "end": 119210,
+        "text": "That gave them fifteen\nminutes before the bell."
+      },
+      {
+        "start": 120280,
+        "end": 123640,
+        "text": "On Tuesday, Ben plugged everything in."
+      },
+      {
+        "start": 123820,
+        "end": 125540,
+        "text": "The screen stayed blue."
+      },
+      {
+        "start": 125780,
+        "end": 127550,
+        "text": "He tried a spare cable."
+      },
+      {
+        "start": 127710,
+        "end": 130010,
+        "text": "Ha! Up came the moon."
+      },
+      {
+        "start": 130250,
+        "end": 134570,
+        "text": "Imagine finding that out with\ntwenty-eight children waiting."
+      },
+      {
+        "start": 135500,
+        "end": 137450,
+        "text": "There was one last step."
+      },
+      {
+        "start": 137720,
+        "end": 140050,
+        "text": "Ben took a photo of the wall."
+      },
+      {
+        "start": 140320,
+        "end": 142030,
+        "text": "He sent it to Miss Joy,"
+      },
+      {
+        "start": 142210,
+        "end": 145250,
+        "text": "so she knew Room Four was ready."
+      },
+      {
+        "start": 145570,
+        "end": 148500,
+        "text": "She could see the craters\nfrom the staff room."
+      },
+      {
+        "start": 150540,
+        "end": 153920,
+        "text": "At nine, Maya walked in and\nstopped in the doorway."
+      },
+      {
+        "start": 154280,
+        "end": 158540,
+        "text": "“Miss, that one looks\nlike a giant footprint!”"
+      },
+      {
+        "start": 160330,
+        "end": 163380,
+        "text": "She opened her notebook\nand started to draw."
+      },
+      {
+        "start": 165500,
+        "end": 167920,
+        "text": "Think of the last request\nyou sent to a group."
+      },
+      {
+        "start": 168840,
+        "end": 169890,
+        "text": "Who said yes?"
+      },
+      {
+        "start": 170560,
+        "end": 172440,
+        "text": "What does ready look like?"
+      },
+      {
+        "start": 172910,
+        "end": 174500,
+        "text": "Who will hear back?"
+      },
+      {
+        "start": 175530,
+        "end": 179350,
+        "text": "Three little questions\ngot the moon to class."
+      }
+    ]
+  }
+}

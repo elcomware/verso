@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-081. Personal template, approved colours and simulated phone input.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -44,9 +45,7 @@ try {
   first.layers=stack(first).map(l=>l.kind==='brand'?{...l,locked:true}:l)
   master.pages.push(makePage(1))
   assert.equal(withBrand(first,neutral),first)
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name:'master.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(master))
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(master))
   const original=await getNew()
   await openPersonalTemplate(page,base,original.name)
   await chooseSize(page,'story')
@@ -68,7 +67,10 @@ try {
   assert.equal(protectedPage.en.title,'Meet the team')
   assert.equal(protectedPage.fill.toUpperCase(),brand.paper)
   assert.deepEqual(protectedPage.brand,brand)
-  assert.deepEqual(protectedPage.layers.find(l=>l.kind==='brand'),first.layers[0])
+  const importedLogo=original.pages[0].layers.find(l=>l.kind==='brand')
+  assert.notEqual(importedLogo.id,first.layers[0].id)
+  assert.deepEqual(importedLogo,{...first.layers[0],id:importedLogo.id})
+  assert.deepEqual(protectedPage.layers.find(l=>l.kind==='brand'),importedLogo)
   await page.goto(base+'/#brand')
   await tap('Apply to design')
   await tap('Choose pages in Current · '+copy.name)

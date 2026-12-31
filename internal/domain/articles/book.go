@@ -6,14 +6,31 @@ import (
 )
 
 // Optional: legacy books use the original continuous single-column layout.
+type ContentsOptions struct {
+	Title   string `json:"title"`
+	Include string `json:"include"`
+	Front   bool   `json:"front"`
+	Numbers bool   `json:"numbers"`
+	Links   bool   `json:"links"`
+	List    string `json:"list"`
+	Font    string `json:"font"`
+	Leader  string `json:"leader"`
+}
+
+func (c *ContentsOptions) valid() bool {
+	return short(c.Title, 100, false) && option(c.Include, "pages", "chapters", "sections") &&
+		option(c.List, "plain", "numbered") && option(c.Font, "serif", "sans") && option(c.Leader, "none", "dots", "rule")
+}
+
 type BookLayout struct {
-	Columns  int        `json:"columns"`
-	Accent   string     `json:"accent"`
-	Author   string     `json:"author"`
-	Style    string     `json:"style"`
-	Contents bool       `json:"toc"`
-	Paper    string     `json:"paper,omitempty"`
-	Cover    *BookCover `json:"cover,omitempty"`
+	Columns         int              `json:"columns"`
+	Accent          string           `json:"accent"`
+	Author          string           `json:"author"`
+	Style           string           `json:"style"`
+	Contents        bool             `json:"toc"`
+	Paper           string           `json:"paper,omitempty"`
+	Cover           *BookCover       `json:"cover,omitempty"`
+	ContentsOptions *ContentsOptions `json:"contents,omitempty"`
 }
 
 type CoverElement struct {
@@ -75,7 +92,7 @@ type PrintBlock struct {
 
 func option(value string, options ...string) bool { return slices.Contains(options, value) }
 func (l *BookLayout) valid() bool {
-	return l.Columns >= 1 && l.Columns <= 3 && hexColour.MatchString(l.Accent) && short(l.Author, 160, false) &&
+	return (l.ContentsOptions == nil || l.ContentsOptions.valid()) && l.Columns >= 1 && l.Columns <= 3 && hexColour.MatchString(l.Accent) && short(l.Author, 160, false) &&
 		option(l.Style, "classic", "journal", "modern") && option(l.Paper, "", "A4", "A5", "Letter") && (l.Cover == nil || l.Cover.valid())
 }
 func (c *BookCover) valid() bool {

@@ -34,18 +34,19 @@ type Source struct {
 }
 
 type Item struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Author      string `json:"author"`
-	Source      string `json:"source"`
-	SourceURL   string `json:"sourceUrl"`
-	License     string `json:"license"`
-	LicenseURL  string `json:"licenseUrl"`
-	Attribution string `json:"attribution"`
-	Width       int    `json:"width"`
-	Height      int    `json:"height"`
-	Thumbnail   string `json:"thumbnail"`
-	DataURL     string `json:"dataUrl,omitempty"`
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Author       string `json:"author"`
+	Source       string `json:"source"`
+	SourceURL    string `json:"sourceUrl"`
+	License      string `json:"license"`
+	LicenseURL   string `json:"licenseUrl"`
+	Attribution  string `json:"attribution"`
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	Thumbnail    string `json:"thumbnail"`
+	OriginalData []byte `json:"originalData,omitempty"`
+	DataURL      string `json:"dataUrl,omitempty"`
 }
 
 type Candidate struct {
@@ -89,9 +90,15 @@ type Provider interface {
 	Search(context.Context, Query, int) ([]Candidate, bool, error)
 }
 
+type Rendition struct {
+	JPEG          string
+	Width, Height int
+	Original      []byte
+}
+
 type Images interface {
 	Preview(context.Context, Candidate) (string, error)
-	Import(context.Context, Candidate) (string, int, int, error)
+	Import(context.Context, Candidate) (Rendition, error)
 }
 
 // SourceResult counts only unique, usable previews returned on this page.
@@ -243,7 +250,7 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 				}
 				seen[c.Original] = true
 				c.Source = query.Source
-				c.Thumbnail, c.DataURL = "", ""
+				c.Thumbnail, c.DataURL, c.OriginalData = "", "", nil
 				f.entries = append(f.entries, preview{candidate: c})
 				if len(f.entries) == size {
 					break
@@ -336,10 +343,11 @@ func (catalog Catalog) Import(ctx context.Context, id string) (Item, error) {
 	if !ok {
 		return Item{}, ErrExpired
 	}
-	data, w, h, err := catalog.Images.Import(ctx, c)
+	data, err := catalog.Images.Import(ctx, c)
 	if err != nil {
 		return Item{}, ErrImage
 	}
-	c.DataURL, c.Width, c.Height = data, w, h
+	c.DataURL, c.Width, c.Height = data.JPEG, data.Width, data.Height
+	c.OriginalData = data.Original
 	return c.Item, nil
 }

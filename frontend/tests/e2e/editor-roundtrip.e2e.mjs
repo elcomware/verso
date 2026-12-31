@@ -167,11 +167,11 @@ const width = 1080, height = 1350, frameSize = width * height * 3
 const frames = [14, 15, 44, 45]
 
 async function download(lang, kind) {
-  await button('Export').click()
+  await button(lang === 'fr' ? 'Exporter' : 'Export').click()
   const formats = area('.types')
   await formats.getByRole('button', { name: kind === 'png' ? /^PNG Current page/ : /^MP4 motion/ }).click()
   const pending = page.waitForEvent('download', { timeout: 90000 })
-  await button('Save ' + kind.toUpperCase()).click()
+  await button(lang === 'fr' && kind === 'mp4' ? 'Enregistrer le MP4' : 'Save ' + kind.toUpperCase()).click()
   const path = out + '/' + lang + '.' + kind
   await (await pending).saveAs(path)
   const { streams } = JSON.parse(
@@ -181,6 +181,9 @@ async function download(lang, kind) {
   const [stream] = streams
   assert.deepEqual([stream.width, stream.height], [width, height])
   if (kind === 'mp4') {
+    const result = area('dialog.vm-result')
+    await result.getByRole('button', { name: lang === 'fr' ? 'Terminé' : 'Done' }).click()
+    await result.waitFor({ state: 'hidden' })
     assert.equal(stream.codec_name, 'h264')
     assert.deepEqual([Number(stream.nb_frames), Number(stream.duration)], [60, 2])
   } else assert.equal(stream.codec_name, 'png')

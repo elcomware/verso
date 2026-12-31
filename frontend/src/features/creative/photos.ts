@@ -7,10 +7,10 @@ import { sections, alternateAlt } from '../packs/sections'
 import { jpegSource } from '../catalog/catalog'
 import { entitled, type Pack, type Rights } from './access'
 
-const previews = import.meta.glob<string>('./preview/*.webp',{eager:true, import:'default',query:'?url'})
-const originals = import.meta.glob<string>('./assets/*.jpg',{import:'default',query:'?inline'})
-export const original = (key:string) => originals['./assets/'+key+'.jpg']()
-export const sample = (key:string) => previews['./preview/'+key+'.webp']
+const previews = import.meta.glob<string>('../../../../assets/builtin/images/preview/*.webp',{eager:true, import:'default',query:'?url'})
+const originals = import.meta.glob<string>('../../../../assets/builtin/images/creative/*.jpg',{import:'default',query:'?inline'})
+export const original = (key:string) => originals['../../../../assets/builtin/images/creative/'+key+'.jpg']()
+export const sample = (key:string) => previews['../../../../assets/builtin/images/preview/'+key+'.webp']
 export type Photo = {
   id:string; label:readonly [string,string]; keywords:string; pack?:Pack; preview:string
   load:()=>Promise<string>

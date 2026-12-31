@@ -1,0 +1,83 @@
+import { addAudio } from '../helpers/audio-tracks.mjs'
+import { execFileSync } from 'node:child_process'
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { saveLocal } from '../helpers/save-local.mjs'
+const out = process.env.STUDIO_RESULTS
+const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.STUDIO_BROWSER || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      colorScheme: theme,
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      serviceWorkers: 'block',
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.setDefaultTimeout(18000)
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(base + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true }).first()
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    await page.goto(base + '/#videos')
+    await button('Blank video', page.locator('.new-title')).click()
+    await page.locator('.sv-modes [data-stage="video"]').click()
+    await button('Audio settings').click()
+    const file = out + '/' + theme + '.wav'
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'anoisesrc=amplitude=0.15:duration=3:seed=348:sample_rate=48000',
+      file,
+    ])
+    for (const label of ['Voiceover', 'Music']) {
+      await addAudio(page, label)
+      await page.getByLabel('Import audio file', { exact: true }).setInputFiles(file)
+      await page.getByRole('checkbox', { name: /I own this recording/ }).check()
+    }
+    await button('Mixer').click()
+    const panel = page.locator('.vm-mixer')
+    const field = (name) => panel.getByLabel(name, { exact: true })
+    await field('Pan · Voiceover').fill('-50')
+    await field('Gain · Voiceover').fill('65')
+    await button('Mute · Music', panel).click()
+    await button('Solo · Voiceover', panel).click()
+    await button('Play mix', panel).click()
+    await page.waitForFunction(
+      () => document.querySelector('.vm-mixer meter[aria-label="Level · Voiceover"]')?.value > 0,
+    )
+    assert.equal(await field('Level · Music').evaluate((el) => el.value), 0)
+    await shot('video-mix')
+    await button('Close mixer', panel).click()
+    await button('Mixer').click()
+    assert.equal(await button('Solo · Voiceover', panel).getAttribute('aria-pressed'), 'false')
+    assert.equal(await field('Pan · Voiceover').inputValue(), '-50')
+    await button('Close mixer', panel).click()
+    await saveLocal(page, false)
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

@@ -1,8 +1,24 @@
+import { mediaDatabase, stageImports, openImports } from '../../adapters/creativeLibrary'
 import { ImageProblem, sameImage } from './mediaFiles'
 import { stock } from '../catalog/Art'
 import type { Pack } from '../brand/brand'
 
+import type { CreativeAsset, PackManifest } from '../../ports/creative'
+export type ProviderRights = {
+  source: string
+  sourceUrl: string
+  author: string
+  license: string
+  licenseUrl: string
+  commercialUse: 'verify'
+  redistribution: 'verify'
+}
 export type Asset = {
+  provider?: ProviderRights
+  // Inert, never rendered. Only sanitized SVG geometry is used for display.
+  vectorSource?: Blob
+  generatedFrom?: string
+  packRef?: {pack:PackManifest;asset:CreativeAsset}
   id: string
   name: string
   source: 'Included on device' | 'My uploads' | 'Online stock' | 'Installed pack' | 'Generated'
@@ -12,6 +28,7 @@ export type Asset = {
   collection: string
   tags: string
   credit?: string
+  creditNote?: string
   origin?: string
   rights?: string
   digest?: string
@@ -20,6 +37,11 @@ export type Asset = {
 }
 // Keep the source permission when a built-in item is surfaced by another
 // collection, the creative library or the offline search suggestions.
+export function mediaRule(a: Pick<Asset, 'source' | 'kind' | 'id'>) {
+  if (a.source !== 'Included on device') return undefined
+  return a.kind === 'Photo' ? 'photo.studio-' + a.id : 'photo.backdrop-' + a.id.slice(3)
+}
+
 export function photoAccess(key:string) {
   return key.startsWith('photo.studio-') || key.startsWith('photo.backdrop-')
     ? [key,'action.media.on_device'] : [key]
@@ -116,16 +138,18 @@ function gradient(index: number) {
 }
 let backgrounds: Asset[] | undefined
 export function offlineBackgrounds(): Asset[] {
-  return (backgrounds ??= paper.map(([name, , , , tags], i) => ({
+  return (backgrounds ??= backgroundIndex().map((a,i) => ({ ...a, src: gradient(i) })))
+}
+export function backgroundIndex(): Omit<Asset, "src">[] {
+  return paper.map(([name, , , , tags], i) => ({
     name,
     id: 'bg-' + i,
     source: 'Included on device',
     category: 'Abstract',
     collection: 'Verso backdrops',
     tags,
-    src: gradient(i),
     kind: 'Background',
-  })))
+  }))
 }
 export function installed(packs: Pack[]): Asset[] {
   return packs.flatMap((pack) =>
@@ -157,21 +181,27 @@ export function preferences(workspace: string): Preferences {
     } catch {}
   return { saved: [], collections: [] }
 }
-export type Details = Pick<Asset, 'tags' | 'origin' | 'rights'>
+export type Details = Pick<Asset, 'tags' | 'origin' | 'rights' | 'credit' | 'creditNote'>
+export type Relink = { id: string; values: Pick<Asset, 'src'|'digest'|'format'|'original'|'vectorSource'> }
 type Update =
   | { kind: 'add'; items: Asset[] }
   | { kind: 'remove'; id: string }
+  | { kind: 'replace'; id: string; expected:Asset; item:Asset }
   | { kind: 'details'; id: string; values: Details }
-  | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original'> }
+  | { kind: 'relink'; files: Relink[] }
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
-export async function storage(workspace: string, update?: Update): Promise<Asset[]> {
+export async function storage(workspace: string, update?: Update,guard?:()=>void,deviceCopy=false): Promise<Asset[]> {
   // Check the minimum required space, never the size of skipped duplicates.
   // Some WebViews omit estimates. The transaction still handles actual
   // storage failures, including other writes racing this estimate.
+  const target=update?await stageImports(workspace,
+    update.kind==='add'?update.items:
+    update.kind==='replace'?[update.item]:
+    update.kind==='relink'?update.files.map(f=>f.values):[],guard):undefined
   let available = Infinity
-  if (update?.kind === 'add' || update?.kind === 'relink') {
+  if (update?.kind === 'add' || update?.kind === 'replace' || update?.kind === 'relink') {
     try {
       const estimate = await navigator.storage?.estimate?.()
       if (estimate?.usage !== undefined && estimate.quota !== undefined)
@@ -180,19 +210,20 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
   }
   return new Promise((resolve, reject) => {
     if (!workspace) return reject(new ImageProblem('workspace'))
-    const req = indexedDB.open('studio-media-' + workspace, 1)
-    req.onupgradeneeded = () => req.result.createObjectStore('media', { keyPath: 'id' })
+    const req = mediaDatabase(workspace)
     req.onerror = () => reject(req.error ?? new ImageProblem('open'))
     req.onsuccess = () => {
       const db = req.result
       let tx: IDBTransaction
       try {
-        tx = db.transaction('media', update ? 'readwrite' : 'readonly')
+        tx = db.transaction(['media','location'], update ? 'readwrite' : 'readonly')
       } catch (e) {
         db.close()
         reject(e)
         return
       }
+      const location=tx.objectStore('location')
+      const root=location.get('root')
       const store = tx.objectStore('media')
       const read = store.getAll()
       let rows: Asset[] = []
@@ -216,12 +247,32 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
       function apply() {
         rows = read.result.reverse()
         if (!update) return
+        guard?.()
+        if(root.result?.dir?.name!==target){problem=new ImageProblem('changed');tx.abort();return}
+        location.put({...root.result,revision:(root.result?.revision??0)+1},'root')
         if (update.kind === 'add') {
           for (const item of update.items) {
             if (rows.some((a) => sameImage(item, a))) continue
-            if (!fits(item.original)) return
+            if (!fits(item.original) || !fits(item.vectorSource)) return
             store.add(item)
             rows.unshift(item)
+          }
+          return
+        }
+        if (update.kind === 'relink') {
+          for(const {id,values} of update.files) {
+            const i=rows.findIndex(row=>row.id===id)
+            const previous=rows[i]
+            if(!previous || previous.source!=='My uploads' ||
+              (previous.digest && previous.digest!==values.digest) ||
+              (previous.format && previous.format!==values.format)) {
+              problem=new ImageProblem('mismatch')
+              tx.abort()
+              return
+            }
+            if(!fits(values.original)||!fits(values.vectorSource))return
+            rows[i]={...previous,...values}
+            store.put(rows[i])
           }
           return
         }
@@ -237,18 +288,37 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
           return
         }
         const previous = rows[i]
-        if (update.kind === 'relink' && previous.digest && previous.digest !== update.values.digest) {
-          problem = new ImageProblem('mismatch')
-          tx.abort()
+        if (update.kind === 'replace') {
+          // A replacement is not a relink. Keep the library identity (and thus
+          // collection membership), but never transfer the old publication rights.
+          const {expected,item}=update
+          if(previous.source!=='My uploads'||item.source!=='My uploads'||
+             previous.src!==expected.src||previous.digest!==expected.digest||
+             previous.rights!==expected.rights||previous.creditNote!==expected.creditNote||
+             previous.tags!==expected.tags||previous.origin!==expected.origin||
+             previous.credit!==expected.credit){
+            problem=new ImageProblem('changed')
+            tx.abort()
+            return
+          }
+          if(rows.some(row=>row.id!==previous.id&&sameImage(row,item))){
+            problem=new ImageProblem('duplicate')
+            tx.abort()
+            return
+          }
+          if(!fits(item.original)||!fits(item.vectorSource))return
+          rows[i]={...item,id:previous.id}
+          store.put(rows[i])
           return
         }
-        if (update.kind === 'relink' && !fits(update.values.original)) return
         rows[i] = { ...previous, ...update.values }
         store.put(rows[i])
       }
       tx.oncomplete = () => {
         db.close()
-        resolve(rows)
+        if(!deviceCopy&&!update&&root.result?.imports&&root.result.dir)
+          resolve(openImports(root.result.dir,rows))
+        else resolve(rows)
       }
       tx.onabort = () => {
         db.close()

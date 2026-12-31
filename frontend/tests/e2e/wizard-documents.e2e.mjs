@@ -164,7 +164,10 @@ try {
       const reader = page.frameLocator('.bk-preview iframe')
       await reader.locator('#contents').waitFor()
       await reader.getByText(doc.updated).waitFor()
-    } else await board.locator('.ar-story').getByText(doc.updated).waitFor()
+    } else {
+      await board.locator('.wr-web').getByText(doc.updated).waitFor()
+      await button(board, 'Back to editor').click()
+    }
     // Network introductions remain in the wizard, separate from saved CMS content.
     await preview('LinkedIn', '')
     await button(board, doc.close).click()

@@ -1,0 +1,21 @@
+.ss .ws-config .bh-settings { margin-inline:0; max-width:785px }
+.ss .bh-settings .bh-history { max-height:270px; overflow:auto; overscroll-behavior:contain }
+.ss .bh-settings .ds-row { min-height:62px; padding-block:10px }
+.ss .bh-actions { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:14px }
+.ss .bh-actions small { flex:1 1 210px }
+.ss .bh-settings select { width:auto; min-width:106px; max-width:100%; background:var(--sv-panel) }
+.ss .bh-settings button.bh-switch {
+  display:flex; align-items:center; justify-content:flex-start;
+  width:40px; height:23px; padding:3px; background:var(--sv-muted); border-radius:20px; border:none;
+}
+.ss .bh-settings button.bh-switch::before { content:""; width:16px; height:16px; border-radius:50%; background:var(--sv-panel) }
+.ss .bh-settings button.bh-switch[aria-checked="true"] { background:var(--sv-accent); justify-content:flex-end }
+.ss .bh-recover dl {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; margin:0;
+  padding-block:12px; border-block:1px solid var(--sv-line);
+}
+.ss .bh-recover label { display:grid; gap:6px; font-weight:600 }
+.ss .bh-recover input { min-width:0; width:100%; font-weight:400 }
+.ss .bh-recover .bh-note { display:flex; gap:10px; background:var(--sv-soft); color:var(--sv-ink); padding:13px; border-radius:8px }
+.ss .bh-recover svg { flex:none }
+.ss .bh-recover footer { justify-content:flex-end }

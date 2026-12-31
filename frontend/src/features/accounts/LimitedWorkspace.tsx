@@ -45,7 +45,7 @@ export function LimitedWorkspace({ access }: { access: ReturnType<typeof useAcce
   }, [])
   return (
     <PolicyContext.Provider value={rights}>
-      <div className="ss limited-workspace" lang={fr ? 'fr' : 'en'}>
+      <div className="ss limited-workspace folio" lang={fr ? 'fr' : 'en'}>
         {choosing && <OrganisationSwitcher status={status} fr={fr} save={noDocument} close={() => choose(false)} />}
         <header>
           {status.signedIn ? <button className="sb" aria-label={t('Switch workspace','Changer d’espace')} onClick={() => choose(true)}>

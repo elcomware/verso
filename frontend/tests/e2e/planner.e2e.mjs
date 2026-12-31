@@ -1,3 +1,4 @@
+import { plannerFilters } from '../helpers/planner-filters.mjs'
 // Run against a new local host in manual mode. No external accounts.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -113,7 +114,7 @@ try {
   }
   await scheduleLocal('planner-later', 'Evening workshop', '2038-09-14T17:15:00Z')
   await scheduleLocal('planner-now', 'Lunch break', '')
-  const choose = (field, value) => phone.getByLabel(field, { exact: true }).selectOption(value)
+  const choose = plannerFilters(phone)
   const see = (name) => phone.getByText(name, { exact: true }).first().waitFor()
   const sheet = phone.getByRole('dialog')
   await phone.setViewportSize({ width: 360, height: 806 })
@@ -426,6 +427,13 @@ try {
   assert.equal(await dialog.getByLabel(/Publish this post publicly on LinkedIn/).isChecked(), false)
   await dialog.getByLabel(/Publish this post publicly on LinkedIn/).check()
   await click('Publish now', dialog)
+  const publicPost = dialog.getByRole('dialog',{name:'Publish now?'})
+  await publicPost.getByText(/LinkedIn/).waitFor()
+  assert.equal(mutations.length, 1)
+  await click('Cancel', publicPost)
+  assert.equal(mutations.length, 1)
+  await click('Publish now', dialog)
+  await click('Confirm public post', publicPost)
   await dialog.getByText(/Added to the queue/).waitFor()
   assert.equal(mutations.length, 3)
   assert.equal(mutations[1].body.auto, false)

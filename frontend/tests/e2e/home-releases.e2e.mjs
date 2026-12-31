@@ -33,7 +33,7 @@ try {
   assert.equal(await home.locator('.ag-sample').count(), 0)
   assert.deepEqual(await queue(), [])
 
-  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('public/studio/' + file + '.jpg')).toString('base64')
+  const photo = async file => 'data:image/jpeg;base64,' + (await readFile('../assets/builtin/images/studio/' + file + '.jpg')).toString('base64')
   const images = await Promise.all(['hero','audio','veil'].map(photo))
   const titles = ['Coastal Forms', 'Sound in focus', 'Summer collection']
   const year = new Date().getUTCFullYear() + 2
@@ -88,8 +88,10 @@ try {
   const moved = await queue()
   const replacement = moved.find(d => d.id === 'release-15').replacedBy
   assert.equal(moved.find(d => d.id === replacement).localTime, newTime)
+  await button('Filters').click()
   await select('Delivery status','scheduled')
   await select('Channel','linkedin')
+  await button('Apply filters',dialog).click()
   assert.equal(await jobs.count(), 8)
   await page.setViewportSize({width:320,height:680})
   await page.evaluate(() => document.querySelector('.ss-body').scrollTo(0,0))
@@ -101,7 +103,9 @@ try {
   await button('Confirm cancellation',dialog).tap()
   await home.getByText('Delivery cancelled.').waitFor()
   assert.equal((await queue()).find(d => d.id === replacement).status, 'cancelled')
+  await button('Filters (1)').click()
   await select('Delivery status','cancelled')
+  await button('Apply filters',dialog).click()
   await page.waitForFunction(() => document.querySelectorAll('.ag-job').length === 2)
   await button('Calendar').tap()
   await home.getByLabel('Go to date',{exact:true}).fill(year + '-04-07')

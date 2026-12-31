@@ -60,3 +60,9 @@ One active request per mounted workspace, up to 1,500 characters, 10 minutes and
 The online search tab includes **Images**, **Video** and **Audio**. Video and audio search send the query to Wikimedia Commons on explicit submission. Selecting a recording requests one original up to 16 MiB for review. Review attribution and licence links, then save to local History or start a video. No search automatically invokes a model.
 
 Run `go test -race ./internal/infrastructure/generation ./internal/adapters/media`, `npm --prefix frontend test`, `npm --prefix frontend run build` and the private server build. Run `bash packaging/checks/acceptance.sh generation` plus the existing media, video and audio suites. Automated tests use local fixtures for Commons and model responses. They do not certify a particular model, voice licence, production provider or device.
+
+## Installed assets and project copies
+
+Open **Media library → Assets / Packs** to install or inspect a collection. Search by bilingual name, source, tag or license. Use the relevant editor for motion, sound and 3D. Expand an installed starter to check its provenance and preview, then choose **Use starter** to create a separate document. Opening a starter is not an edit to the pack.
+
+For eligible personal uploads, include the original only if you may share the file **and its metadata**. Otherwise the design carries a working image and may require relinking for original quality. Changing a caption does not grant permission. Transfer confirmed photo originals via .verso rather than Drive. Keep your original media and project files: folder mirroring retains a device copy, and export of eligible packs is not a workspace backup. If an import was interrupted, keep the source and import a new copy instead of overwriting the old project.

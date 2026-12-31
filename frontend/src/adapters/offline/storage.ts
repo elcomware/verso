@@ -1,15 +1,16 @@
 import { projectCategory } from '../../features/projects/category.ts'
 import { profileKeys } from '../profileKeys.ts'
-import { importProject, type Project, type Summary } from '../../features/projects/model.ts'
+import { importProject, privateDesign, type Project, type Summary } from '../../features/projects/model.ts'
 
 const database = profileKeys.guestDrafts
 const drafts = 'drafts'
 const metadata = 'metadata'
+const versions = 'versions'
 export const conflict = 'This copy changed in another tab. Keep both drafts or download a backup.'
 const full = 'Browser storage is full. Free space and retry, or download a backup.'
 
 export function browserDraftAllowed(doc: Project) {
-  return doc.pages.every((page) => page.edition !== 'account-brand')
+  return !privateDesign(doc)
 }
 
 function validate(doc: Project) {
@@ -30,16 +31,21 @@ async function access<T>(
   action: (tx: IDBTransaction, result: (value: T) => void, fail: (error: unknown) => void) => void,
 ) {
   const connection = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(database, 1)
+    const request = indexedDB.open(database, 2)
     request.onupgradeneeded = () => {
-      for (const name of [drafts, metadata]) request.result.createObjectStore(name, { keyPath: 'id' })
+      const db = request.result
+      for (const name of [drafts, metadata])
+        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' })
+      const records = db.createObjectStore(versions, { keyPath: ['id', 'revision'] })
+      // Read only keys for listing and pruning. A document can be 16 MiB.
+      records.createIndex('summary', ['id', 'revision', 'updated', 'bytes'])
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => resolve(request.result)
   })
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = connection.transaction([drafts, metadata], write ? 'readwrite' : 'readonly')
+      const tx = connection.transaction([drafts, metadata, versions], write ? 'readwrite' : 'readonly')
       let result: T
       let error: unknown
       tx.oncomplete = () => resolve(result)
@@ -75,6 +81,51 @@ export async function readBrowserDraft(id: string): Promise<Project> {
   return doc
 }
 
+const versionRange = (id: string) => IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])
+
+// Match the device store's per-project limit. All previous versions, the head
+// and its summary participate in the same transaction, including on quota errors.
+function remember(records: IDBObjectStore, previous: Project) {
+  const {id, revision, updated} = previous
+  const text = JSON.stringify(previous)
+  records.add({ id, revision, updated, bytes: new Blob([text]).size, text })
+  const scan = records.index('summary').openKeyCursor(versionRange(id), 'prev')
+  let total = 0, count = 0
+  scan.onsuccess = () => {
+    const cursor = scan.result
+    if (!cursor) return
+    total += (cursor.key as [string, number, string, number])[3]
+    if (++count > 20 || (count > 1 && total > (32 << 20))) records.delete(cursor.primaryKey)
+    cursor.continue()
+  }
+}
+
+function browserVersions(id: string) {
+  return access<Pick<Summary,'revision'|'updated'>[]>(false, (tx, done) => {
+    const records = tx.objectStore(versions)
+    const scan = records.index('summary').openKeyCursor(versionRange(id), 'prev')
+    const rows: Pick<Summary,'revision'|'updated'>[] = []
+    scan.onsuccess = () => {
+      const cursor = scan.result
+      if (!cursor) return done(rows)
+      const [,revision,updated] = cursor.key as [string, number, string, number]
+      rows.push({revision,updated})
+      cursor.continue()
+    }
+  })
+}
+
+async function browserVersion(id: string, revision: number) {
+  const text = await access<string>(false, (tx, done) => {
+    const row = tx.objectStore(versions).get([id, revision])
+    row.onsuccess = () => done(row.result?.text)
+  })
+  const doc: Project = text && JSON.parse(text)
+  if (doc?.id !== id || doc.revision !== revision) throw Error('This version is unavailable.')
+  validate(doc)
+  return doc
+}
+
 export async function saveBrowserDraft(doc: Project) {
   validate(doc)
   return access<Summary>(true, (tx, done, fail) => {
@@ -90,8 +141,21 @@ export async function saveBrowserDraft(doc: Project) {
           updated: new Date().toISOString(),
         }
         const store = tx.objectStore(drafts)
-        if (current.result) store.put({ ...doc, ...next })
-        else store.add({ ...doc, ...next })
+        if (current.result) {
+          const previous = store.get(doc.id)
+          previous.onsuccess = () => {
+            try {
+              const old = previous.result
+              if (old?.id !== doc.id || old.revision !== doc.revision) throw Error(conflict)
+              remember(tx.objectStore(versions), old)
+              store.put({ ...doc, ...next })
+            } catch (e) { fail(e) }
+          }
+        } else {
+          // Never inherit historical saves when an identifier is reused.
+          tx.objectStore(versions).delete(versionRange(doc.id))
+          store.add({ ...doc, ...next })
+        }
         const summary = { ...next, format: doc.format, contentType: projectCategory(doc) }
         index.put(summary)
         done(summary)
@@ -109,8 +173,8 @@ export function storageMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to open browser storage.'
 }
 
-// Enrich only pre-category metadata, a single draft at a time. Old versions
-// can still open the database and new versions never rewrite the user's draft.
+// Enrich only pre-category metadata, a single draft at a time. The v2 upgrade
+// preserves drafts. Clients that request IndexedDB v1 cannot reopen a v2 store.
 function browserSummaries(cache = true): Promise<Summary[]> {
   return access<Summary[]>(cache, (tx, done, fail) => {
     const index = tx.objectStore(metadata)
@@ -162,6 +226,11 @@ export async function browserRequest(path: string, init: RequestInit = {}) {
       return Response.json(list.sort((a, b) => b.updated.localeCompare(a.updated)))
     }
     if (id && method === 'GET') return Response.json(await readBrowserDraft(id))
+    const history = path.match(/^\/api\/projects\/([\w-]{1,64})\/history(?:\/([1-9]\d{0,15}))?$/)
+    if (history && method === 'GET') {
+      const [, project, revision] = history
+      return Response.json(revision ? await browserVersion(project, Number(revision)) : await browserVersions(project))
+    }
     if (id && method === 'PUT' && typeof init.body === 'string') {
       const doc = JSON.parse(init.body)
       if (doc.id !== id) throw Error('Wrong draft identifier.')

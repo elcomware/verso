@@ -1,3 +1,5 @@
+import { chooseCarouselZip } from '../helpers/poster-export.mjs'
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
@@ -44,8 +46,7 @@ async function headline(current, replacement) {
 }
 async function exportZip(caption, alt) {
   const preview = await board.evaluate((c) => c.toDataURL())
-  await page.getByTitle('Export', { exact: true }).first().tap()
-  await at('.types button').nth(4).tap()
+  await chooseCarouselZip(page, 'fr')
   const download = page.waitForEvent('download')
   await at('.dialog .gold').tap()
   const entries = unzipSync(await readFile(await (await download).path()))
@@ -84,11 +85,7 @@ try {
   p.fr.title = 'Portes ouvertes'
   p.fr.caption = 'Légende partagée'
   p.fr.alt = 'Texte partagé'
-  await at('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'campaign.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await board.waitFor()
   await headline('Portes ouvertes', 'Les ateliers')
   await format('story')
@@ -97,7 +94,7 @@ try {
   await scope.tap()
   assert.equal(await scope.getAttribute('data-local'), 'true')
   await headline('Les ateliers', 'Atelier court')
-  await tap('Project options')
+  await tap('Options du projet')
   await tap('Edit caption')
   await at('.tool-sheet .copy-scope').first().tap()
   await field('Post caption').fill('Légende courte')
@@ -118,10 +115,10 @@ try {
   await headline('Atelier court')
   await at('.sv-modes [data-stage=video]').tap()
   await at('.pm-clip').first().tap()
-  await tap('Text settings')
+  await tap('Réglages du texte')
   await openVideoGroups(page, 'Contenu du texte')
-  assert.equal(await field('Scene text').inputValue(), 'Atelier court')
-  await field('Scene text').fill('À demain')
+  assert.equal(await field('Texte de la scène').inputValue(), 'Atelier court')
+  await field('Texte de la scène').fill('À demain')
   await at('.sv-modes [data-stage=design]').tap()
   await headline('À demain')
   await saveLocal(page)
@@ -156,7 +153,7 @@ try {
     assert.fail('Story headline was not saved')
   }
   const resetRevision = await storedTitle(undefined)
-  await tap('Undo')
+  await tap('Annuler')
   await headline('À demain')
   assert.ok(await storedTitle('À demain') > resetRevision)
   await page.setViewportSize({ width: 320, height: 640 })

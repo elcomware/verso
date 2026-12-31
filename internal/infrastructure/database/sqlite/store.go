@@ -91,3 +91,21 @@ func put(ctx context.Context, db writer, v project.Project, expected int64) erro
 func (s Store) Remove(ctx context.Context, id string, v int64) error {
 	return check(s.DB.ExecContext(ctx, "DELETE FROM projects WHERE id=? AND revision=?", id, v))
 }
+
+// RestrictedIDs avoids materializing full design documents for library lists.
+func (s Store) RestrictedIDs(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id FROM projects WHERE instr(CAST(document AS TEXT),'"ownerRestricted":true')>0`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids[id] = true
+	}
+	return ids, rows.Err()
+}

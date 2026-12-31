@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-room-to-work",
+  "format": "posters",
+  "revision": 2,
+  "names": {
+    "en": "Room to Work",
+    "fr": "Un lieu pour créer"
+  },
+  "industry": "culture",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

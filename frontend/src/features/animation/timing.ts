@@ -1,3 +1,5 @@
+import {validModel,type Model3D} from '../video/models/model.ts'
+import {posed} from './poses.ts'
 import { validWheel, wheelSegment, type Wheel } from '../video/wheel/model.ts'
 import { validLesson, type Lesson } from '../video/guide/lesson.ts'
 import { validStage, type Stage } from '../video/stage3d/validateStage.ts'
@@ -9,6 +11,7 @@ import type { Page, Project } from '../projects/model.ts'
 
 export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
+  model?: Model3D
   stage?: Stage
   lesson?: Lesson
   wheel?: Wheel
@@ -53,7 +56,7 @@ export function validTiming(t: Timing, duration: number) {
     typeof t !== 'object' ||
     Object.keys(t).some(
       (k) =>
-        !['roll', 'stage', 'lesson', 'wheel', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
+        !['model', 'roll', 'stage', 'lesson', 'wheel', 'source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
         !Object.hasOwn(defaults, k),
     )
   )
@@ -80,6 +83,7 @@ export function validTiming(t: Timing, duration: number) {
     )
   )
     return false
+  if(t.model!==undefined&&(!validModel(t.model)||t.model.asset===t.source?.asset))return false
   if(t.roll!==undefined&&typeof t.roll!=='boolean')return false
   if (t.wheel !== undefined && (!validWheel(t.wheel) || t.stage !== undefined || t.lesson !== undefined || t.source !== undefined)) return false
   if (t.lesson !== undefined && (!validLesson(t.lesson) || t.stage !== undefined || t.source !== undefined)) return false
@@ -201,6 +205,7 @@ export function splitTiming(t: Timing, span: number, total: number) {
       timing: {
         ...t,
         keys: right,
+        ...(t.model?{model:{...t.model,offset:t.model.offset+span}}:{}),
         // The second half continues the cut instead of starting another transition.
         dissolve: undefined,
         ...(t.wheel ? {wheel:wheelSegment(t.wheel,span,total)} : {}),
@@ -295,7 +300,7 @@ export function layersAt(page: Page, time: number, project?: Project): Page {
       const clip=clips.get(l.id)
       if (clip&&l.motion) {
         const phase=sample(clip,l.motion,time*1000)
-        return {...l,hidden:!!hidden||!phase.visible,[objectFrame]:phase}
+        return {...posed(l,time*1000),hidden:!!hidden||!phase.visible,[objectFrame]:phase}
       }
       return hidden ? { ...l, hidden: true } : entering(l,time,page.duration)
     }),

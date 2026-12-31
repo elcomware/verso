@@ -58,7 +58,14 @@ try {
   await click('Open in editor')
   await page.locator('.pe-board canvas').first().waitFor()
   await click('Canvas view')
-  await menu.getByTitle('Rulers',{exact:true}).click()
+  // A new carousel now opens with rulers. Verify both transitions
+  // before measuring the visible ruler against the moving artboard.
+  const rulers=menu.getByTitle('Rulers',{exact:true})
+  assert.equal(await rulers.getAttribute('aria-pressed'),'true')
+  await rulers.click()
+  await page.locator('.sv-rulers').waitFor({state:'hidden'})
+  await rulers.click()
+  await page.locator('.sv-rulers').waitFor()
   await page.keyboard.press('Escape')
   await menu.waitFor({state:'hidden'})
   await edges()

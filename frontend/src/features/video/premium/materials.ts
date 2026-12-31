@@ -3,11 +3,11 @@ import {surface, type Pen} from './surface'
 import type { Edition } from './motion'
 
 const sources={
-  ada:new URL('./art/ada.webp',import.meta.url).href,
-  eli:new URL('./art/eli.webp',import.meta.url).href,
-  grip:new URL('./art/grip.webp',import.meta.url).href,
-  adaRoom:new URL('./art/ada-room.webp',import.meta.url).href,
-  eliRoom:new URL('./art/eli-room.webp',import.meta.url).href,
+  ada:new URL('../../../../../assets/builtin/animations/2d/art/ada.webp',import.meta.url).href,
+  eli:new URL('../../../../../assets/builtin/animations/2d/art/eli.webp',import.meta.url).href,
+  grip:new URL('../../../../../assets/builtin/animations/2d/art/grip.webp',import.meta.url).href,
+  adaRoom:new URL('../../../../../assets/builtin/animations/2d/art/ada-room.webp',import.meta.url).href,
+  eliRoom:new URL('../../../../../assets/builtin/animations/2d/art/eli-room.webp',import.meta.url).href,
 }
 const images=new Map<string,Promise<HTMLImageElement>>()
 function load(url:string){

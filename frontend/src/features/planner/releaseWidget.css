@@ -1,0 +1,160 @@
+/* Keep the reference's monthly schedule compact while retaining channel badges
+   and the selected dates' full list on smaller screens. */
+.ss .agenda .ag-week.monthly button.ag-day em {display:none}
+@container list (min-width:620px) {
+  .ss.folio .agenda .ag-week.monthly {
+    gap:0;
+    margin-top:10px;
+    border-inline-start:1px solid var(--f-line);
+    border-block-start:1px solid var(--f-line);
+  }
+  .ss.folio .agenda .ag-week.monthly .ag-weekday {
+    padding:6px 8px;
+    font-size:12px;
+    text-align:left;
+    color:var(--f-muted);
+    border-bottom:1px solid var(--f-line);
+    background:var(--sv-bg);
+  }
+  .ss.folio .agenda .ag-week.monthly button.ag-day {
+    height:48px;
+    gap:2px;
+    padding:4px 7px;
+    background:var(--f-paper);
+    color:var(--f-ink);
+    border:0;
+    border-radius:0;
+    border-inline-end:1px solid var(--f-line);
+    border-bottom:1px solid var(--f-line);
+  }
+  .ss.folio .agenda .ag-week.monthly button.ag-day:is(:hover,[aria-pressed=true]) {background:var(--sv-soft)}
+  .ss.folio .agenda .ag-week.monthly button.ag-day:focus-visible {outline-offset:-3px}
+  .ss.folio .agenda .ag-week.monthly button.ag-day b {
+    display:grid;
+    place-items:center;
+    font:550 12px/1 var(--f-font);
+    width:20px;
+    height:20px;
+    color:var(--f-ink);
+    border-radius:50%;
+  }
+  .ss.folio .agenda .ag-week.monthly button.ag-day[aria-current=date] b {color:var(--sv-on-accent);background:var(--f-green)}
+  .ss.folio .agenda .ag-week.monthly button.ag-day span:last-child > :not(em) {display:none}
+  .ss.folio .agenda .ag-week.monthly button.ag-day em {
+    display:block;
+    flex:1;
+    padding:2px 5px;
+    font:600 11px/1.3 var(--f-font);
+    color:var(--f-green);
+    border-radius:3px;
+    background:color-mix(in srgb,var(--f-green) 13%,var(--f-paper));
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    overflow:hidden;
+  }
+}
+.ss.folio .agenda dialog:has(.ag-filter-form)::backdrop {background:transparent;backdrop-filter:none}
+.ss.folio .agenda dialog:has(.ag-filter-form) {
+  padding:18px;
+  box-shadow:0 12px 34px #0002;
+  border:1px solid var(--f-line);
+  border-radius:12px;
+}
+.ss.folio .agenda dialog:has(.ag-filter-form) .sdhead {margin:0 0 12px;padding:0;gap:8px;border:0}
+.ss.folio .agenda dialog:has(.ag-filter-form) .sdhead h2 {font-size:16px;letter-spacing:-.02em}
+.ss.folio .agenda .ag-reset {color:var(--f-green);font-size:13px;font-weight:600}
+.ss.folio .agenda .ag-filter-form {display:grid;gap:14px}
+.ss.folio .agenda .ag-filter-form>div {
+  display:grid;
+  gap:10px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.ss.folio .agenda .ag-filter-form label,
+.ss.folio .agenda .ag-release .ag-change label {
+  display:block;
+  font:550 13px/1.35 var(--f-font);
+  min-width:0;
+}
+.ss.folio .agenda .ag-filter-form :is(input,select),
+.ss.folio .agenda .ag-release .ag-change :is(input:not([type=checkbox]),select) {
+  display:block;
+  font:450 13px/1.35 var(--f-font);
+  width:100%;
+  min-width:0;
+  margin:6px 0 0;
+  min-height:40px;
+  padding:5px 8px;
+  color:var(--f-ink);
+  background:var(--f-paper);
+  border:1px solid var(--f-line);
+  border-radius:7px;
+}
+.ss .ag-release {font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ss .ag-release .ag-summary {
+  border:1px solid var(--sv-line);
+  border-radius:9px;
+  padding:12px;
+  margin:0 0 18px;
+  gap:12px;
+}
+.ss .agenda .ag-release .ag-thumb {flex:0 0 54px;width:54px;height:54px;border-radius:6px;overflow:hidden}
+.ss .agenda .ag-release .ag-summary strong {font-size:15px;display:block}
+.ss .agenda .ag-release small {display:block;color:var(--sv-muted);font:450 13px/1.45 var(--f-font)}
+.ss .ag-release .ag-when {display:flex;align-items:center;gap:9px;font-weight:550}
+.ss .ag-release time {font-size:13px}
+.ss .ag-release .ag-caption {max-height:22vh;overflow:auto;white-space:pre-wrap}
+.ss .ag-release .ag-release-menu:not(:empty) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  margin:18px 0;
+  border:1px solid var(--sv-line);
+  border-radius:10px;
+}
+.ss .agenda .ag-release-menu .sb {
+  display:flex;
+  gap:10px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  min-height:46px;
+  justify-content:start;
+  text-align:left;
+}
+.ss .agenda .ag-release-menu .sb:hover {background:var(--sv-soft)}
+.ss .agenda .ag-release-menu .sb+.sb {border-top:1px solid var(--sv-line)}
+.ss .agenda .ag-release-menu .sb:after {content:"";width:6px;height:6px;border:solid var(--sv-muted);border-width:1px 1px 0 0;transform:rotate(45deg);margin-left:auto}
+.ss .ag-filter-form footer,
+.ss .ag-release footer {
+  border-top:1px solid var(--sv-line);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  padding-top:15px;
+  margin-top:19px;
+}
+.ss .ag-filter-form footer {margin-top:2px;padding-top:0;border:0}
+.ss .ag-filter-form footer .sb:first-child,
+.ss .ag-release[data-view=preview] footer .sb:not(.dark) {margin-inline-end:auto}
+.ss .agenda .ag-release .ag-destructive.sb.dark {background:#af352b;color:#fff;border-color:transparent}
+.ss .agenda .ag-release .sb.ag-cancel {color:var(--sv-danger,#c5483f);background:transparent;border:0;margin-inline-end:auto;padding-inline:0}
+.ss .ag-release .ag-bottom {justify-content:space-between}
+.ss .ag-release .ag-bottom .ag-badge {flex:none;flex-direction:row}
+@media (max-width:500px) {
+  .ss .ag-release footer .sb {flex:1 1 auto;white-space:normal;text-align:center;min-height:44px}
+  .ss .agenda .ag-release .ag-summary {gap:8px;padding:9px}
+  .ss .agenda .ag-release .ag-summary .ag-badge {margin-inline-start:auto}
+}
+.ss.folio .agenda .ag-release .ag-large .ag-network-preview [data-vertical=false] .svp-media>.ag-picture img {
+  max-height:clamp(148px,calc(100dvh - 525px),400px);
+}
+@container ag (min-width:866px) {
+  .ss.folio .agenda[data-home=true] .ag-preview .ag-network-preview [data-vertical=false] .svp-media>.ag-picture img {
+    max-height:clamp(146px,calc(100dvh - 794px),246px);
+  }
+  .ss.folio .agenda[data-home=true] .ag-preview .ag-network-preview [data-vertical=false] .svp-actions {display:none}
+}
+.ss.folio .agenda dialog:has(.ag-release)::backdrop {background:rgb(13 31 29 / 34%);backdrop-filter:blur(3px)}
+[data-theme=dark] .ss.folio .agenda dialog:has(.ag-release)::backdrop {background:rgb(3 8 9 / 58%)}
+[data-theme=dark] .ss .agenda .ag-release .sb.ag-cancel {color:#ffaaa2}

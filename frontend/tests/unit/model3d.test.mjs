@@ -1,0 +1,131 @@
+import { poseDelta } from '../../src/features/animation/poses.ts'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { defaults, splitTiming, validTiming } from '../../src/features/animation/timing.ts'
+import { getSceneAccess } from '../../src/features/animation/motionAccess.ts'
+import { initialMode } from '../../src/features/video/modePolicy.ts'
+const model = {
+  asset: 'a'.repeat(64),
+  version: 1,
+  x: 50,
+  y: 50,
+  size: 80,
+  yaw: 20,
+  pitch: 5,
+  orbit: 30,
+  light: 1,
+  clip: 0,
+  offset: 0,
+}
+test('model is a gated timed overlay; cuts continue orbit and performance', () => {
+  const t = { ...defaults, model, source: { asset: 'film', seconds: 6 } }
+  assert.ok(validTiming(t, 6))
+  assert.equal(initialMode({ timing: t }), '3d')
+  assert.ok(getSceneAccess(t).includes('video.stage'))
+  const right = splitTiming(t, 2, 6)[1].timing
+  assert.deepEqual(right.model, { ...model, offset: 2 })
+  assert.ok(validTiming(right, 4))
+  for (const bad of [
+    { version: 2 },
+    { asset: '../bad' },
+    { clip: 1.5 },
+    { pitch: 91 },
+    { offset: -1 },
+    { size: 0 },
+    { url: 'https://example.com' },
+  ])
+    assert.equal(validTiming({ ...t, model: { ...model, ...bad } }, 6), false)
+})
+import { cutLayers, layersAt } from '../../src/features/animation/timing.ts'
+import { validObjectMotion } from '../../src/features/animation/objectMotion.ts'
+test('pose path samples without mutating artwork and survives a cut', () => {
+  const poses = [
+    { ms: 0, x: 0, y: 0, angle: 0, scale: 1, opacity: 1 },
+    { ms: 2000, x: 50, y: 20, angle: 90, scale: 2, opacity: 0 },
+  ]
+  const motion = { poses, interactionType: 'show', easingCurve: 'easeInOutQuad' }
+  const layers = [{ kind: 'box', id: 'test', x: 0.1, y: 0.2, motion }]
+  assert.ok(validObjectMotion(motion, 'box'))
+  assert.ok(!validObjectMotion({ ...motion, poses: poses.toReversed() }, 'box'))
+  const frame = layersAt({ layers, duration: 4 }, 1).layers[0]
+  assert.equal(frame[poseDelta].x, 0.25)
+  assert.equal(frame.angle, 45)
+  assert.equal(frame.opacity, 0.5)
+  assert.equal(frame.motion.scaleX, 1.5)
+  assert.equal(
+    layersAt({ layers: cutLayers(layers, 0.25, 1, 1000), duration: 3 }, 0).layers[0][poseDelta].x,
+    frame[poseDelta].x,
+  )
+  assert.equal(layers[0].x, 0.1)
+})
+import { readFileSync } from 'node:fs'
+import { inspect } from '../../src/features/video/models/source.ts'
+test('static object and animated skin are different; external resources and invalid bounds fail closed', () => {
+  const data = (name) =>
+    new Uint8Array(readFileSync(new URL('../fixtures/' + name + '.glb', import.meta.url))).buffer
+  assert.equal(inspect(data('growth')).rig, false)
+  const bytes = data('greeter')
+  assert.deepEqual(inspect(bytes).clips, ['Greeting'])
+  assert.equal(inspect(bytes).rig, true)
+  assert.throws(() => inspect(bytes.slice(0, -1)))
+  const v = new DataView(bytes),
+    end = 20 + v.getUint32(12, true)
+  const doc = JSON.parse(new TextDecoder().decode(bytes.slice(20, end)))
+  doc.buffers[0].uri =
+    'data:application/octet-stream;base64,' + Buffer.from(bytes.slice(end + 8)).toString('base64')
+  const json = () => new TextEncoder().encode(JSON.stringify(doc)).buffer
+  assert.equal(inspect(json()).binary, false)
+  doc.extensionsRequired = ['KHR_draco_mesh_compression']
+  assert.throws(() => inspect(json()), /KHR_draco/)
+  delete doc.extensionsRequired
+  doc.nodes[0].children = [0]
+  assert.throws(() => inspect(json()))
+  delete doc.nodes[0].children
+  doc.buffers[0].uri = 'https://example.org/remote.bin'
+  assert.throws(() => inspect(json()))
+})
+
+test('stage panels are optional and only reserve the requested side', () => {
+  for (const frame of ['left', 'right', 'center']) {
+    assert.equal(validTiming({ ...defaults, stage: { setting: 'studio', frame } }, 4), frame !== 'center')
+  }
+})
+
+test('triangle index values, stream semantics, transforms and animation references are validated', () => {
+  function triangle(change=()=>{}) {
+    const bytes=Buffer.alloc(42)
+    bytes.writeFloatLE(1,12);bytes.writeFloatLE(1,28);bytes.writeUInt16LE(1,38);bytes.writeUInt16LE(2,40)
+    const d={asset:{version:'2.0'},scenes:[{nodes:[0]}],nodes:[{mesh:0}],
+      meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],
+      bufferViews:[{buffer:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:6}],
+      accessors:[{bufferView:0,type:'VEC3',componentType:5126,count:3},{bufferView:1,type:'SCALAR',componentType:5123,count:3}]}
+    change(d,bytes)
+    d.buffers=[{byteLength:42,uri:'data:application/octet-stream;base64,'+bytes.toString('base64')}]
+    return inspect(new TextEncoder().encode(JSON.stringify(d)).buffer)
+  }
+  assert.equal(triangle().triangles,1)
+  for (const change of [
+    (_,b)=>b.writeUInt16LE(999,40),
+    d=>d.animations=[{name:'Broken',samplers:[],channels:[{sampler:99,target:{node:999,path:'rotation'}}]}],
+    (_,b)=>b.writeFloatLE(NaN,0),d=>d.nodes[0].skin=4,d=>d.nodes[0].scale=[1,2],
+    d=>d.accessors[1].componentType=5122,d=>d.bufferViews[1].byteOffset=35,
+    d=>d.meshes[0].primitives[0].attributes.NORMAL=1,
+  ]) assert.throws(()=>triangle(change))
+})
+
+test('out-of-order models and disposed frames cannot render; final GPU loss is explicit',async t=>{
+  const {modelPlayer}=await import('../../src/features/video/models/render.ts')
+  const previous=globalThis.document
+  globalThis.document={createElement:()=>({getContext:()=>null})}
+  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document})
+  const file=new File([readFileSync(new URL('../fixtures/greeter.glb',import.meta.url))],'greeter.glb')
+  const p=modelPlayer(),wait=Promise.withResolvers()
+  const late=p.frame('old',()=>wait.promise,model,0,1,true)
+  const current=await p.frame('current',async()=>file,model,0,1,false)
+  wait.resolve(file)
+  await assert.rejects(late,/Closed/)
+  assert.throws(()=>current({},32,32),/WebGL 2/)
+  p.dispose()
+  assert.throws(()=>current({},32,32),/Model changed/)
+  await assert.rejects(p.frame('current',async()=>file,model,0,1,true),/Closed/)
+})

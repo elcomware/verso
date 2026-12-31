@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "cast",
+  "format": "animation-2d",
+  "revision": 1,
+  "names": {
+    "en": "Character Studio",
+    "fr": "Studio de personnages"
+  },
+  "industry": "culture",
+  "style": "illustrated",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 3,
+  "dependencies": [
+    {
+      "id": "animations.2d.art.ada",
+      "revision": "03e2cc8bdc3bfdd9f9ae5f3fe3e191f2636ebb5c56c841b58e8ea54c3839e77b"
+    },
+    {
+      "id": "animations.2d.art.ada-room",
+      "revision": "4e89f1b8c9cb5b424be5b80cceb1d75bdb833aaef71bded1ac1b27c6a91c7e2a"
+    }
+  ],
+  "gate": "template.characters",
+  "capability": "video",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

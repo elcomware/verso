@@ -128,6 +128,7 @@ try {
   await visit('home', '.ws-dock')
   await absent('Mobile shortcuts', nav)
   await button('New content', page.locator('.ws-dock')).click()
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await page.locator('.new-modes').waitFor()
   await absent('Mobile creation', [...nav, 'Video', 'Blank video'])
   await shot('mobile')

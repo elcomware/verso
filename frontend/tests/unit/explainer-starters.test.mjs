@@ -8,8 +8,8 @@ import {importProject} from '../../src/features/projects/model.ts'
 import {audioIssues,extendVideo} from '../../src/features/video/timelineSafety.ts'
 import {audioAssets} from '../../tooling/audioAssets.mjs'
 
-const source=file=>readFileSync(new URL('../../src/features/video/moon/'+file,import.meta.url))
-const subtitle=source('en.srt').toString()
+const source=file=>readFileSync(new URL('../../../assets/builtin/audio/moon/'+file,import.meta.url))
+const subtitle=readFileSync(new URL('../../../assets/builtin/videos/moon/en.srt',import.meta.url)).toString()
 const fromCopy=doc=>importProject(JSON.stringify(doc))
 test('Both language variants are editable and all 13 drawings resolve through the shared library',()=>{
   for(const language of ['en','fr']){

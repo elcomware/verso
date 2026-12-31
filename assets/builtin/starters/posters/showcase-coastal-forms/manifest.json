@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-coastal-forms",
+  "format": "posters",
+  "revision": 2,
+  "names": {
+    "en": "Coastal Forms",
+    "fr": "Formes du littoral"
+  },
+  "industry": "culture",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

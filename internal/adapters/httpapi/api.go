@@ -87,6 +87,21 @@ func Mount(mux *http.ServeMux, service ports.Projects, syncer projectsync.Synchr
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, map[string]string{"version": project.Version}, nil)
 	})
+	if history, ok := service.(projectsync.History); ok {
+		mux.HandleFunc("GET /api/projects/{id}/history", func(w http.ResponseWriter, r *http.Request) {
+			items, err := history.Versions(r.Context(), r.PathValue("id"))
+			reply(w, items, err)
+		})
+		mux.HandleFunc("GET /api/projects/{id}/history/{revision}", func(w http.ResponseWriter, r *http.Request) {
+			n, err := strconv.ParseInt(r.PathValue("revision"), 10, 64)
+			if err != nil || n <= 0 {
+				reply(w, nil, project.ErrInvalid)
+				return
+			}
+			doc, err := history.Version(r.Context(), r.PathValue("id"), n)
+			reply(w, doc, err)
+		})
+	}
 	mux.HandleFunc("GET /api/projects", func(w http.ResponseWriter, r *http.Request) {
 		sync(w, r, "")
 		items, e := service.List(r.Context())

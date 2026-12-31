@@ -1,0 +1,138 @@
+.pe-root.sv-publish .wr-caption-studio {
+  display: grid;
+  grid-template-columns: minmax(164px, 17%) minmax(360px, 1.4fr) minmax(300px, 1fr);
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  > * {
+    min-width: 0;
+    padding: clamp(16px, 2vw, 34px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  nav {
+    padding: 18px 12px;
+    border-right: 1px solid var(--sv-line);
+  }
+  h2,
+  h3 {
+    margin: 0 0 20px;
+    font:
+      650 16px Inter,
+      sans-serif;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  nav button,
+  .lineBtn {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border: 0;
+    border-radius: 7px;
+    padding: 10px 12px;
+    color: inherit;
+    font:
+      500 13px Inter,
+      sans-serif;
+    background: transparent;
+  }
+  nav button {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  nav button:hover,
+  .lineBtn:hover {
+    background: var(--sv-hover);
+  }
+  nav button[aria-pressed='true'] {
+    background: var(--sv-soft);
+    color: var(--sv-accent);
+  }
+  nav button svg,
+  .lineBtn svg {
+    width: 18px;
+    height: 18px;
+  }
+  nav button svg:nth-child(2) {
+    margin-left: auto;
+  }
+  .wr-caption-post {
+    border-left: 1px solid var(--sv-line);
+    background: var(--sv-bg);
+  }
+  .wr-caption-post > .pe-btn {
+    margin-top: 16px;
+  }
+  .wr-caption-actions {
+    border-block: 1px solid var(--sv-line);
+    padding-block: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .lineBtn {
+    border: 1px solid var(--sv-line);
+    margin-right: auto;
+  }
+  .field {
+    display: grid;
+    gap: 7px;
+    font-weight: 550;
+  }
+  textarea,
+  select {
+    color: inherit;
+    background: var(--sv-field);
+    border: 1px solid var(--sv-line);
+    border-radius: 8px;
+    padding: 10px;
+    max-width: 100%;
+    width: 100%;
+    font:
+      14px/1.55 Inter,
+      sans-serif;
+  }
+  textarea[aria-label='Post caption'] {
+    min-height: 200px;
+    padding: 18px;
+    font-size: 16px;
+  }
+  .post-copy {
+    min-width: 0;
+  }
+  @media (max-width: 950px) {
+    display: block;
+    > * {
+      overflow: visible;
+    }
+    nav {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 8px;
+    }
+    nav h3 {
+      display: none;
+    }
+    nav button {
+      width: auto;
+      flex: none;
+      margin: 0;
+    }
+    .wr-caption-post {
+      border: 0;
+    }
+    .wr-caption-actions button {
+      white-space: normal;
+    }
+  }
+}

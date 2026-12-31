@@ -1,0 +1,9 @@
+.canvas-guides {position:absolute;inset:0;pointer-events:none;z-index:8}
+.canvas-guides i {position:absolute;background:#05a7bf}
+.canvas-guides i.horizontal {width:100%;height:1px;left:0}
+.canvas-guides i.vertical {height:100%;width:1px;top:0}
+.pe-root .ss-view .canvas-guide-panel {display:grid;gap:5px;margin-block:4px;padding:7px;background:var(--ef);border-radius:6px;font:500 12px Inter}
+.pe-root .ss-view .canvas-guide-panel>div {display:flex;gap:5px;align-items:center}
+.pe-root .ss-view .canvas-guide-panel :is(select,input) {width:100%;min-width:0;height:32px;background:var(--ep);color:var(--ei);border:1px solid var(--el);border-radius:4px;padding-inline:5px}
+.pe-root .ss-view .canvas-guide-panel button {width:32px;min-height:32px;flex:none;margin-left:auto}
+.pe-root .ss-view .canvas-guide-panel small {line-height:1.45;color:var(--em)}

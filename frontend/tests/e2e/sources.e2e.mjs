@@ -16,7 +16,7 @@ const sources = [
   { id: 'pixabay', name: 'Pixabay', enabled: false, licenses: ['stock'] },
 ]
 async function image(id, source, sourceUrl) {
-  const bytes = await readFile(new URL('../../src/features/media/photographs/' + id + '.jpg', import.meta.url))
+  const bytes = await readFile(new URL('../../../assets/builtin/images/photographs/' + id + '.jpg', import.meta.url))
   return {
     id,
     source,
@@ -53,7 +53,7 @@ await page.route('**/api/media/**', async (route) => {
     imports.push(body)
     const item = items.find((i) => i.id === body.id)
     if (!item) return route.fulfill({ status: 404, json: { error: 'Missing test image' } })
-    return route.fulfill({ json: { ...item, dataUrl: item.thumbnail } })
+    return route.fulfill({ json: { ...item, dataUrl: item.thumbnail, originalData:item.thumbnail.split(',')[1] } })
   }
   if (pathname !== '/api/media/search') return route.abort()
   const params = Object.fromEntries(searchParams)
@@ -226,6 +226,29 @@ try {
   await shot('02-editor')
 
   await page.goto(url + '/#media')
+  await page.getByLabel('Search media').fill('studio')
+  await click('Find media')
+  await box('Openverse').waitFor()
+  await click('Search')
+  await results.first().waitFor()
+  const switchSources = page.locator('.sk-inline .sk-toggle')
+  await box('Openverse').waitFor({state:'hidden'})
+  await switchSources.click()
+  await box('Openverse').waitFor()
+  await switchSources.click()
+  await box('Openverse').waitFor({state:'hidden'})
+  await page.getByText('Saved locally',{exact:true}).waitFor({state:'hidden'})
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('[data-theme="'+colorScheme+'"]').first().waitFor({state:'attached'})
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+    })
+    await page.screenshot({path:out+'/media-find-'+colorScheme+'.png',animations:'disabled'})
+  }
+  await click('Back to library')
+  assert.equal(await page.getByLabel('Search media').inputValue(),'studio')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByLabel('Search media').fill('flowers')
   await click('Find “flowers” online')
@@ -253,6 +276,19 @@ try {
   await page.reload()
   await click('My uploads')
   await click('Preview chair')
+  const stored = await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).find(d=>d.name.startsWith('studio-media-')).name
+    const read = req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+    const db = await read(indexedDB.open(name))
+    const [entry] = await read(db.transaction('media').objectStore('media').getAll())
+    db.close()
+    return [entry.provider,entry.original.size,entry.digest]
+  })
+  assert.equal(stored[0].licenseUrl,items[2].licenseUrl)
+  assert.equal(stored[0].author,items[2].author)
+  assert.equal(stored[0].redistribution,'verify')
+  assert.equal(stored[1],Buffer.from(items[2].thumbnail.split(',')[1],'base64').length)
+  assert.equal(stored[2].length,64)
   await page.locator('.ml-credit').filter({ hasText: items[2].attribution }).first().waitFor()
   await click('Use as background')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()

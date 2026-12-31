@@ -1,3 +1,4 @@
+import { reviewDesktop } from '../helpers/review-viewport.mjs'
 import { googleHost, registerInstallation, googleLogin } from '../fixtures/google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -54,9 +55,9 @@ async function launch(bin, name, origin) {
   throw Error('Failed to start ' + name)
 }
 
-async function signIn(url, email, width) {
+async function signIn(url, email, context) {
   const page = await browser.newPage({
-    viewport: { width, height: 820 },
+    ...context,
     hasTouch: true,
     isMobile: true,
     timezoneId: 'Africa/Lome',
@@ -92,7 +93,7 @@ const list = async (page) => {
   const toggle = button(page, 'Switch workspace')
   if (!(await toggle.isVisible())) await page.getByTitle('Toggle sidebar').click()
   await toggle.click()
-  const dialog = page.getByRole('dialog', { name: 'Workspaces' })
+  const dialog = page.getByRole('dialog', { name: 'Switch workspace' })
   await dialog.locator('fieldset:enabled').waitFor()
   return dialog
 }
@@ -104,6 +105,79 @@ const credentials = async (page, url) => {
 async function enter(page, button) {
   await Promise.all([page.waitForEvent('load'), button.click()])
   await page.locator('.ss-home').waitFor()
+}
+// Invitations are written only to the disposable loopback directory. The test
+// publisher never connects to an SMTP service or a production account.
+async function workspaceSettings(page,url,guest,organisationId){
+  await page.goto(url+'/#settings')
+  await click(page.locator('.ws-sections'),'Workspace')
+  const members=page.locator('.ws-members')
+  const dialog=page.getByRole('dialog')
+  const change=async name=>{
+    await click(members,'Rename workspace')
+    await dialog.getByLabel('Workspace name').fill(name)
+    await click(dialog,'Rename')
+  }
+  const current=async()=>(await credentials(page,url)).profile.workspace.organisation
+  await change('  XYZ ')
+  await dialog.getByRole('alert').waitFor()
+  await click(dialog,'Cancel')
+  assert.equal((await current()).name,'123')
+  for(const theme of ['light','dark']){
+    const shot=async id=>{
+      await page.evaluate(()=>document.fonts.ready)
+      await page.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,id)
+    }
+    await page.emulateMedia({colorScheme:theme})
+    await click(members,'Rename workspace')
+    const workspace=dialog.getByLabel('Workspace name')
+    await workspace.fill('    ')
+    assert.ok(await button(dialog,'Rename').isDisabled())
+    const name='Elm Studio '+theme
+    await workspace.fill(name)
+    await shot('renameorg')
+    await click(dialog,'Rename')
+    await members.getByText(name,{exact:true}).waitFor()
+    assert.equal((await current()).id,organisationId)
+    await click(members,'Invite member')
+    const address=dialog.getByLabel('Email address')
+    for(const value of ['invalid',author]){
+      await address.fill(value)
+      assert.ok(await button(dialog,'Send invitation').isDisabled())
+    }
+    await address.fill(guest)
+    await dialog.getByLabel(/Reviewer/).check()
+    await shot('settings-invite')
+    await click(dialog,'Cancel')
+    assert.equal(await members.getByText(guest).count(),0)
+    await click(members,'Invite member')
+    await address.fill('unknown@example.test')
+    await click(dialog,'Send invitation')
+    await dialog.getByRole('alert').waitFor()
+    await address.fill(guest)
+    await click(dialog,'Send invitation')
+    await members.getByText('Invitation pending').waitFor()
+    await shot('settings-org')
+    const role=members.getByRole('combobox',{name:'Role for '+guest})
+    await role.selectOption('reviewer')
+    await click(dialog,'Cancel')
+    assert.equal(await role.inputValue(),'editor')
+    await role.selectOption('reviewer')
+    await click(dialog,'Change role')
+    await members.getByText('Membership updated.').waitFor()
+    await page.waitForFunction(()=>document.querySelector('.ws-members select')?.value==='reviewer')
+    await click(members,'Cancel invitation')
+    await click(dialog,'Cancel')
+    await members.getByText('Invitation pending').waitFor()
+    await click(members,'Cancel invitation')
+    await click(dialog,'Cancel invitation')
+    await members.getByText('Invitation pending').waitFor({state:'hidden'})
+  }
+  await change('123')
+  await members.getByText('123',{exact:true}).waitFor()
+  assert.equal((await current()).id,organisationId)
+  await page.goto(url+'/#home')
 }
 try {
   const service = build('accounts', './internal/adapters/accounthost')
@@ -117,19 +191,19 @@ try {
   const welcome = await browser.newPage({ viewport: { width: 360, height: 790 } })
   await welcome.goto(url)
   await welcome.locator('.launch-head').getByRole('button',{name:'Sign in',exact:true}).click()
-  await welcome.getByRole('heading', { name: 'Sign in or sign up' }).waitFor()
+  await welcome.getByRole('heading', { name: 'Welcome to Verso' }).waitFor()
   await welcome.getByRole('button', { name: 'Sign in with Google' }).waitFor()
   await welcome.getByRole('button', { name: /as a guest/ }).waitFor()
   await welcome.screenshot({ path: out + '/account.png' })
   await welcome.close()
-  const { page, api } = await signIn(url, author, 1366)
+  const { page, api } = await signIn(url, author, reviewDesktop)
   const guest = 'editor@example.test'
-  const { page: mobile } = await signIn(other, guest, 360)
+  const { page: mobile } = await signIn(other, guest, { viewport: { width: 360, height: 820 } })
   const create = async (name) => {
     const dialog = await list(page)
-    await click(dialog, 'Create organisation')
+    await click(dialog, 'Add a client')
     await page.getByLabel('Organisation name').fill(name)
-    await enter(page, button(page, 'Create and open'))
+    await enter(page, button(page, 'Create workspace'))
     const info = await credentials(page, url)
     assert.equal(info.profile.workspace.organisation.name, name)
     assert.notEqual(info.profile.accountId, info.profile.workspace.id)
@@ -181,6 +255,7 @@ try {
   })
   assert.equal((await optin.json()).state, 'synced')
   const second = await create('123')
+  await workspaceSettings(page,url,guest,second.profile.organisationId)
   await writingSettings()
   assert.equal(await page.locator('.vs-writing li').count(), 0)
   await page.goto(url + '/#home')
@@ -205,6 +280,14 @@ try {
   await enter(mobile, mobileDialog.getByRole('button', { name: /XYZ/ }))
   const member = await credentials(mobile, other)
   assert.equal(member.profile.workspace.role, 'editor')
+  await mobile.goto(other+'/#settings')
+  await click(mobile.locator('.ws-sections'),'Workspace')
+  const restricted=mobile.locator('.ws-members')
+  await restricted.getByText(/Only the workspace owner/).waitFor()
+  assert.equal(await button(restricted,'Rename workspace').count(),0)
+  assert.equal(await button(restricted,'Invite member').count(),0)
+  assert.equal(await restricted.getByText(author).count(),0)
+  await mobile.goto(other+'/#home')
   assert.equal(member.profile.organisationId, first.profile.organisationId)
   const shared = await mobile.request.get(other + '/api/projects', { headers: member.headers })
   assert.deepEqual(

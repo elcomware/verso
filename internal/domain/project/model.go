@@ -29,6 +29,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	Frame           *Frame          `json:"frame,omitempty"`
 	ChannelCaptions ChannelCaptions `json:"channelCaptions,omitempty"`
 
 	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
@@ -59,24 +60,29 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
-	ContentType    string         `json:"contentType,omitempty"`
-	ReviewComments ReviewComments `json:"reviewComments,omitempty"`
-	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
-	Characters     Characters     `json:"characters,omitzero"`
+	Mockup          *Prototype     `json:"mockup,omitempty"`
+	ImageSources    []ImageSource  `json:"imageSources,omitempty"`
+	OwnerRestricted bool           `json:"ownerRestricted,omitempty"`
+	ContentType     string         `json:"contentType,omitempty"`
+	ReviewComments  ReviewComments `json:"reviewComments,omitempty"`
+	ApprovedCopy    ApprovedCopy   `json:"approvedCopy,omitempty"`
+	Characters      Characters     `json:"characters,omitzero"`
 
-	Schema        int       `json:"schema"`
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	Revision      int64     `json:"revision"`
-	Updated       time.Time `json:"updated"`
-	Locale        string    `json:"locale"`
-	Format        string    `json:"format"`
-	Platform      string    `json:"platform,omitempty"`
-	PresetVersion *int      `json:"presetVersion,omitempty"`
-	Captions      *Captions `json:"captions,omitempty"`
-	CaptionsFr    *Captions `json:"captionsFr,omitempty"`
-	VideoProject  bool      `json:"videoProject,omitempty"`
-	Pages         []Page    `json:"pages"`
+	Schema          int                 `json:"schema"`
+	ID              string              `json:"id"`
+	Name            string              `json:"name"`
+	Revision        int64               `json:"revision"`
+	Updated         time.Time           `json:"updated"`
+	Locale          string              `json:"locale"`
+	Format          string              `json:"format"`
+	Platform        string              `json:"platform,omitempty"`
+	PresetVersion   *int                `json:"presetVersion,omitempty"`
+	Captions        *Captions           `json:"captions,omitempty"`
+	CaptionsFr      *Captions           `json:"captionsFr,omitempty"`
+	CreativeMode    string              `json:"creativeMode,omitempty"`
+	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
+	VideoProject    bool                `json:"videoProject,omitempty"`
+	Pages           []Page              `json:"pages"`
 }
 type Summary struct {
 	ContentType string    `json:"contentType,omitempty"`
@@ -90,9 +96,28 @@ type Summary struct {
 func ValidID(id string) bool { return validID.MatchString(id) }
 
 // IsVideo checks explicit project metadata, independent of display labels.
-func (p Project) IsVideo() bool { return p.VideoProject || p.ContentType == "video" }
+var ownerTitle = regexp.MustCompile(`(?i)^elcomware\s+[—–-]\s+`)
+
+func (p Project) PrivateOwner() bool { return p.OwnerRestricted || ownerTitle.MatchString(p.Name) }
+func (p Project) IsVideo() bool      { return p.VideoProject || p.ContentType == "video" }
 
 func (p Project) Validate() error {
+	if !validImages(p.ImageSources) || len(p.Pages) == 0 {
+		return ErrInvalid
+	}
+	if p.CreativeMode != "" && (p.Category() != "video" || p.CreativeMode != "video" && p.CreativeMode != "whiteboard" && p.CreativeMode != "2d" && p.CreativeMode != "3d") {
+		return ErrInvalid
+	}
+	for locale, lines := range p.NarrationScript {
+		if p.Category() != "video" || locale != "en" && locale != "fr" || len(lines) > video.MaxScenes {
+			return ErrInvalid
+		}
+		for _, line := range lines {
+			if len(line) > 10000 {
+				return ErrInvalid
+			}
+		}
+	}
 	maxPages := 20
 	if p.IsVideo() {
 		maxPages = video.MaxScenes
@@ -117,7 +142,7 @@ func (p Project) Validate() error {
 	default:
 		return ErrInvalid
 	}
-	if !validContentType(p.ContentType) || !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
+	if !p.validPrototype() || !validContentType(p.ContentType) || !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}

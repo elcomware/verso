@@ -56,6 +56,8 @@ try {
     ['Night Current','carousel',5,undefined],
     ['Fieldwork Atlas','carousel',5,undefined],
     ['Dusk Sessions','carousel',5,undefined],
+    ['Night market','poster',1,undefined],
+    ['Open studio','poster',1,undefined],
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
@@ -136,7 +138,8 @@ try {
   assert.equal(await parts.count(),7)
   await parts.filter({hasText:'Discount seal'}).click()
   const detail=page.locator('.pk-item-detail')
-  assert.equal(await detail.locator('h3').textContent(),'Discount seal')
+  assert.equal(await detail.locator('h3').textContent(),'Coral Noir')
+  assert.equal(await detail.locator(':scope > strong').textContent(),'Discount seal')
   const badge=await saved(()=>detail.getByRole('button',{name:'Open a copy'}).click())
   assert.equal(badge.pages.length,1)
   assert.equal(badge.pages[0].layers.length,4)
@@ -146,7 +149,8 @@ try {
   await button('Preview Coral Noir').click()
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
   await parts.filter({hasText:'Fragrance portrait'}).click()
-  await detail.locator('img').waitFor()
+  assert.equal(await detail.locator(':scope > strong').textContent(),'Fragrance portrait')
+  await page.locator('.pk-artwork img').waitFor()
   const photo=await saved(()=>detail.getByRole('button',{name:'Open a copy'}).click())
   assert.equal(photo.pages[0].layers.length,1)
   assert.ok(photo.pages[0].layers[0].photo.startsWith('data:image/jpeg'))
@@ -168,7 +172,7 @@ try {
   await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Nineteen templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
+  console.log('Creative library passed. Twenty-one templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

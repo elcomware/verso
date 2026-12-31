@@ -18,7 +18,7 @@ const gen=page.locator('.gen')
 const action=name=>button(name,gen).click()
 const shot=name=>page.screenshot({path:out+'/'+name+'.png'})
 const review=()=>gen.getByRole('checkbox',{name:/I checked the rights/}).check()
-const imageData=(await readFile(new URL('../../src/features/media/photographs/clay.jpg',import.meta.url))).toString('base64')
+const imageData=(await readFile(new URL('../../../assets/builtin/images/photographs/clay.jpg',import.meta.url))).toString('base64')
 try{
  await page.goto(url+'/#media')
  await button('Generate').click()

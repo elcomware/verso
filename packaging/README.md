@@ -16,6 +16,7 @@ npm --prefix frontend run test:e2e -- editor-fit
 | [mobile](mobile/) | Android and iOS build preparation, native account integration and Android verification | [Platform setup](../docs/native.md) |
 | [linux](linux/) | Debian packages, upgrade rehearsals, desktop editing and video tests | [Linux checks](../docs/linux-upgrade.md) |
 | [accounts](accounts/) | Disposable local sign-in fixtures and the shared-account launcher | [Account testing](../docs/google-account.md) |
+| [ci](ci/) | Set up the owner's GitHub Actions server | [Running Actions on the owner's server](../docs/ci-runner.md) |
 | [checks](checks/) | Browser acceptance, native startup, link validation and SQLite recovery | [Recovery rehearsal](../docs/restore-rehearsal.md) |
 | [release](release/) | Release holds, checkout targets, private merchant artwork and authorised draft uploads | [Release register](../docs/launch-review.md) |
 | [owner-linux](owner-linux/) | Reproducible historical Linux owner packages with pinned sources and guides | [Owner reference](../docs/HANDOVER.md) |

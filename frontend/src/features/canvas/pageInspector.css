@@ -1,0 +1,32 @@
+.pe-root .pe-work .pe-inspect.design-page .pe-heading small {font-weight:450;color:var(--em);font-size:12px}
+.pe-root .pe-work .pe-inspect.design-page .page-spec {
+  display:flex;gap:12px;justify-content:space-between;
+  align-items:center;font-size:12px;min-height:24px;color:var(--em)
+}
+.pe-root .pe-work .pe-inspect.design-page .page-spec b {font-weight:550;color:var(--ei)}
+.pe-root .pe-work .pe-inspect.design-page .pe-btn.dimensions {
+  display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px;
+  padding:0;min-height:34px;
+}
+.pe-root .pe-inspect.design-page .dimensions span {
+  background:var(--ef);color:var(--ei);text-align:left;
+  padding:8px 10px;border-radius:6px;font:500 12px Inter,sans-serif
+}
+.pe-root .pe-inspect.design-page .dimensions:hover span {box-shadow:inset 0 0 0 1px var(--sv-accent)}
+.pe-root .pe-work .pe-inspect.design-page label.page-check {
+  display:flex;align-items:center;min-height:32px;gap:9px;
+  font:450 12px Inter,sans-serif;color:var(--ei);cursor:pointer;
+}
+.pe-root .pe-work .pe-inspect.design-page label.page-check input[type=checkbox] {
+  width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--sv-accent);
+}
+.pe-root.sv-workspace .pe-work .ss-page-list[data-cards=true]:not(.pm-assets)>button {
+  min-height:68px;height:auto;gap:10px;padding:6px;border-radius:7px;
+}
+.pe-root.sv-workspace .pe-work .ss-page-list[data-cards=true] button img {
+  width:45px;height:56px;flex:none;object-fit:contain;border-radius:4px;
+  box-shadow:inset 0 0 0 1px var(--el);background:var(--ea);
+}
+.pe-root.sv-workspace .pe-work .ss-pages[data-split=true][data-fill=false] .ss-page-list[data-cards=true] {
+  max-height:var(--ss-list-size,min(26vh,245px));
+}

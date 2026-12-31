@@ -148,7 +148,7 @@ function FontUpload({ fr, choose, busy, wait, expected }: {
 
 // Reattach by exact content ID, even when the other device renamed the file.
 // The document, selection and history remain intact.
-export function ReattachFont({ face, done }: { face: Face; done?: () => void }) {
+export function ReattachFont({ face, done, label }: { face: Face; label?: string; done?: () => void }) {
   const { can, fr } = usePolicy()
   const [open, show] = useState(false)
   const [busy, wait] = useState(false)
@@ -157,7 +157,7 @@ export function ReattachFont({ face, done }: { face: Face; done?: () => void }) 
   if (!can('assets.write')) return <span>{fontLabel(face, fr)}</span>
   const title = (fr ? 'Rétablir la police' : 'Reattach font') + ' · ' + face.slice(-6)
   return <>
-    <button type="button" className="sf-restore" onClick={() => show(true)}>{title}</button>
+    <button type="button" className="sf-restore" onClick={() => show(true)}>{label ? <><Upload size={16} aria-hidden/>{label}</> : title}</button>
     {open && createPortal(<div onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
       onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
       <Dialog width={460} title={title} close={() => show(false)} closeLabel={fr ? 'Fermer' : 'Close'}>

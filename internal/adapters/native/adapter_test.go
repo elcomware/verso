@@ -233,3 +233,15 @@ func TestDismissedHandoffClearsTemporaryFileAndAllowsRetry(t *testing.T) {
 		})
 	}
 }
+
+func TestDigitalBookExport(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reading.epub")
+	out := Exporter{Choose: func(name string) (string, error) { return path, nil }}
+	if formats[".epub"] != "application/epub+zip" {
+		t.Fatal("missing EPUB media type")
+	}
+	if ok, err := out.Begin("reading.epub", 3); err != nil || !ok {
+		t.Fatalf("begin: %v", err)
+	}
+	out.Abort()
+}

@@ -12,16 +12,19 @@ import { Review,type Handoff } from './Review'
 import { read,storeDraft,imageStore,storageKey } from './storage'
 import { versoAgent, approvalIssue, formats, type Campaign } from '../../verso-agent/index.ts'
 import { useChecking } from '../spelling/preferences'
+import { GuidedWizard } from './GuidedWizard'
+import type { Modes } from '../creation/CreationModes'
 import './wizard.css'
 
-type Props={x:WorkProps;team:string;zone:string;close:()=>void}
+type Props={guided?:Modes;x:WorkProps;team:string;zone:string;close:()=>void}
 export default function Wizard(props:Props){
   const {x,team,zone}=props
   const rights=usePolicy()
   const [doc,edit]=useState<{doc:Pick;kind:'article'|'book'}>()
   if (!rights.enabled('wizard')) return null
   return doc?<Board key={doc.kind} workspace={team} zone={zone} fr={rights.fr}
-    initial={doc.doc} kind={doc.kind} onMotion={rights.enabled('video')?x.newVideo:undefined} close={()=>edit(undefined)}/>:
+    initial={doc.doc} kind={doc.kind} onMotion={rights.enabled('video')?x.newVideo:undefined} close={props.guided?props.close:()=>edit(undefined)}/>:
+    props.guided?<GuidedWizard {...props} modes={props.guided} edit={edit}/>:
     createPortal(<WorkspaceWizard {...props} edit={edit}/>,document.body)
 }
 

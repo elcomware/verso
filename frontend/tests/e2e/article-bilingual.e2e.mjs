@@ -33,7 +33,7 @@ const add = async kind => {
   await field('New block type').selectOption(kind)
   await click('Add block')
 }
-const photo = fileURLToPath(new URL('../../src/features/media/photographs/clay.jpg', import.meta.url))
+const photo = fileURLToPath(new URL('../../../assets/builtin/images/photographs/clay.jpg', import.meta.url))
 const imageURL = 'https://example.org/media/lome.jpg'
 const link = 'https://example.org/atelier?a=1&b=2'
 const editions = [
@@ -135,7 +135,7 @@ async function checkBooks() {
   await openDocumentGroups(page, 'Editable archive')
   await click('Export book ZIP')
   const zip = unzipSync(await readFile(await (await pending).path()))
-  const doc = readArticleFile(strFromU8(zip['article.json']))
+  const doc = readArticleFile(strFromU8(unzipSync(zip['draft.verso'])['article.json']))
   assert.equal(doc.kind, 'book')
   assert.equal(doc.locale, 'fr')
   assert.equal(doc.site, '')
@@ -157,7 +157,7 @@ async function checkBooks() {
   const pdf = await PDFDocument.load(await reader.pdf({ preferCSSPageSize: true }))
   assert.equal(pdf.getPageCount(), 2)
   await reader.close()
-  const file = { name: 'article.json', mimeType: 'application/json', buffer: Buffer.from(zip['article.json']) }
+  const file = {name:'draft.verso',mimeType:'application/vnd.verso.project+zip',buffer:Buffer.from(zip['draft.verso'])}
   await click('All books')
   await dialog.locator('.ar-scroll[aria-busy="false"] .ar-import').waitFor()
   await field('Book file').setInputFiles(file)
@@ -181,7 +181,7 @@ async function checkBooks() {
   await importDocument(page, 'article')
   await dialog.locator('.ar-scroll[aria-busy="false"] .ar-import').waitFor()
   await field('Article file').setInputFiles(file)
-  await dialog.getByRole('alert').getByText(/Choose article.json from a Verso article ZIP/).waitFor()
+  await dialog.getByRole('alert').getByText(/Choose a valid .verso/).waitFor()
   assert.equal(await dialog.locator('.ar-row').count(), 2)
   await click('Close articles')
   console.log('Created, saved, reopened and printed a 2-chapter French book. Separate New content galleries, outline, inspector, HTML contents and ZIP passed.')
@@ -219,6 +219,7 @@ try {
     await field('Image 3 · Alt').fill(alt)
     await field('Image URL 3').fill(imageURL)
     await field('Caption 3').fill(caption)
+    await click('Insert image')
     await add('list')
     await field('Bulleted list 4').fill(list[0])
     await field('Bulleted list 4').press('End')
@@ -262,6 +263,7 @@ try {
     await dialog.locator('.ar-scroll').evaluate(el => { el.scrollTop = 0 })
     await page.screenshot({ path: out + '/article-' + locale + '.png', animations: 'disabled' })
 
+    await click('Publishing tools')
     await dialog.getByRole('tab',{name:'Files'}).click()
     await openDocumentGroups(page, 'Copy to your CMS')
     await field('Copy format').selectOption('html')
@@ -276,7 +278,7 @@ try {
     await openDocumentGroups(page, 'Editable archive')
     await click('Export article ZIP')
     const archive = unzipSync(await readFile(await (await pending).path()))
-    const portable = readArticleFile(strFromU8(archive['article.json']))
+    const portable = readArticleFile(strFromU8(unzipSync(archive['draft.verso'])['article.json']))
     assert.equal(portable.locale, locale)
     assert.equal(portable.kind, 'article')
     assert.equal(portable.status, 'draft')

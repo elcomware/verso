@@ -1,0 +1,63 @@
+:root[data-theme] .ss dialog.verso-dialog[open]:has(.page-order) {
+  --pad:26px;
+  padding:0;
+  border-radius:16px;
+  background:var(--sv-panel);
+  color:var(--sv-ink);
+  max-height:94dvh;
+}
+.ss dialog:has(.page-order)::backdrop {background:#14221d60;backdrop-filter:blur(3px)}
+.ss dialog.verso-dialog:has(.page-order) .sdhead {
+  padding:19px var(--pad);
+  margin:0;
+}
+.ss .page-order {
+  font:450 15px/1.45 DM,sans-serif;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.ss .page-order p {margin:22px var(--pad) 16px}
+.ss .order-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(166px,1fr));
+  gap:14px;
+  overflow-y:auto;overscroll-behavior:contain;
+  max-height:calc(94dvh - 288px);min-height:135px;
+  padding:6px var(--pad);
+}
+.ss .order-list button {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  padding:0;
+  gap:8px;
+  border:0;cursor:grab;background:transparent;color:inherit;
+}
+.ss .order-list button:active {cursor:grabbing}
+.ss .order-list button > span {
+  display:grid;place-items:center;
+  min-width:0;
+  aspect-ratio:4/5;
+  overflow:hidden;
+  border-radius:8px;background:var(--sv-bg);
+  border:1px solid var(--sv-line);
+}
+.ss .order-list button > span img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.ss .order-list button[aria-pressed=true] > span {
+  outline:2px solid var(--sv-accent);outline-offset:1px;
+}
+.ss .order-list button small {display:flex;text-align:left;gap:5px;align-items:center;font:550 13px DM,sans-serif}
+.ss .order-list button small svg {color:var(--sv-muted);flex:none}
+.ss .order-list button small span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss .page-order footer,.ss .page-order .order-controls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ss .page-order .order-controls {margin:8px var(--pad) 16px;font-size:13px}
+.ss .page-order .order-controls button {padding:5px 9px}
+.ss .page-order footer {
+  justify-content:flex-end;border-top:1px solid var(--sv-line);background:var(--sv-bg);
+  padding:16px var(--pad);
+}
+.ss .page-order footer button {min-height:42px}
+@media(max-width:540px){
+  :root[data-theme] .ss dialog.verso-dialog[open]:has(.page-order) {--pad:14px}
+  .ss .order-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}

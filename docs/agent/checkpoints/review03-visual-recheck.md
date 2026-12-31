@@ -28,6 +28,10 @@ First [build](../../../.local/recheck/checked/provenance.txt): 32 suites passed.
 
 [Build](../../../.local/recheck/contrast/provenance.txt) and [eight pairs](../../../.local/recheck/contrast/comparison.tsv). Shared frame sampling with Trim; bounded decoding to visible cuts. Corrected duration label contrast. Seven suites passed, including distinct frame sampling, missing originals, relink, trim, timeline resize, undo and MP4 inspection. The two-cut fixture lacks the reference audio tracks.
 
+## Desktop toolbars
+
+[Plan](review03-closure-plan.md) · [Measurements](../../../.local/recheck/fold/measurements) · [36 pairs](../../../.local/recheck/fold/comparison.tsv). Restored inline captions and usable collapse (22px poster, 15px video). Eight suites passed after separating desktop, search and phone order expectations. GitHub main unchanged.
+
 ## Open
 
-Resolve toolbar density, panel content, title and audio lanes, waveforms and dialog differences against matching fixtures. Verify narrow variants and remaining workflows individually; regenerate affected captures and record acceptance per state. No visual sign-off or J01 restart.
+Resolve toolbar density, panel content, title and audio lanes, waveforms and dialog differences against matching fixtures. No visual sign-off or J01 restart.

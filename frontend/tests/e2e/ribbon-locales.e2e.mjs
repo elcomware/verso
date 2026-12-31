@@ -61,9 +61,26 @@ async function inspect(stage){
   const rows=await record(stage,'.sv-ribbon .sv-band button:visible,.sv-ribbon .sv-end button:visible')
   assert.deepEqual(rows.map(r=>r.caption),labels[stage],stage+' French captions')
   assert.equal(new Set(rows.map(r=>r.label)).size,rows.length,stage+' duplicate command')
+  const visual=stage==='design'||stage==='video'
+  const work=loc('.pe-work')
+  const before=visual?(await work.boundingBox()).y:0
+  if(visual){
+    const text=bar.locator('button[title="Text"]').first()
+    const icon=await text.locator('svg').first().boundingBox()
+    const label=await text.locator('.sv-long-name').boundingBox()
+    assert.ok(label.x>=icon.x+icon.width && Math.abs(label.y+label.height/2-icon.y-icon.height/2)<2,
+      stage+' desktop caption sits beside its icon')
+  }
   await tool('Réduire le ruban').press('Enter')
   assert.equal(await bar.locator('.sv-band').isVisible(),false)
+  if(visual){
+    const top=(await work.boundingBox()).y
+    const dock=await loc('.sv-stage').boundingBox()
+    assert.ok(top<=before-12 && dock.y+dock.height<=top,stage+' folded ribbon returns space without covering work')
+    assert.ok(await tool('Développer le ruban').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
   await tool('Développer le ruban').press('Enter')
+  if(visual)assert.equal((await work.boundingBox()).y,before)
   assert.equal(await bar.locator('.sv-band').isVisible(),true)
 }
 async function compact(stage,expected){

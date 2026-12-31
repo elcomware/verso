@@ -23,8 +23,8 @@ const press=key=>page.keyboard.press(key)
 const labels={
   write:['Build from text','New page','Paragraph','Insert block','Bold','Italic','Underline','Strike','Highlight',
     'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
-  design:['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
-    'Media','Backgrounds','Draw','Brand','Layers',
+  design:['Text','Text styles','Elements','Media','Draw','Brand','Templates','Shapes','Layouts','Graphics',
+    'Creative library','Reuse','Backgrounds','Layers',
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
     'Import footage','Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
@@ -236,8 +236,12 @@ async function tools() {
     'Animate layers','Voiceover','Captions','Import video','Upload audio','Project uploads','Safe area','Change platform and size']:
     ['New page','Copy this page','See all pages','Find free images','Media library','Used in this design','My elements',
       'Change platform and size','Safe area','Rulers','Grid','Fit canvas','Focus canvas','Inspector']
-  const firstShortcut=labels[mode].indexOf(mode==='design'?'New page':'Import footage')
-  assert.deepEqual(entries,[...labels[mode].slice(0,firstShortcut),...paletteOnly,'Help & shortcuts'])
+  // Search retains its category order independently of the desktop toolbar.
+  const commands=mode==='design'?
+    ['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
+      'Media','Backgrounds','Draw','Brand','Layers']:
+    labels.video.slice(0,labels.video.indexOf('Import footage'))
+  assert.deepEqual(entries,[...commands,...paletteOnly,'Help & shortcuts'])
   await search.fill('unknown operation')
   assert.equal(await finder.getByRole('status').innerText(),'No matching tools')
   await search.fill('safe area')

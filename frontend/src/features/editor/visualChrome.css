@@ -59,6 +59,17 @@
     flex-direction:row; font:500 13px/1.2 DM,sans-serif; gap:6px; padding-inline:8px;
   }
   .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg {color:currentColor}
+  /* A collapsed strip and its dock still share the same row. Preserve the
+     mode targets, not a vacant toolbar above the document. */
+  .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true]) {
+    --tool-height:32px;
+  }
+  .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true])>.sv-stage[data-dock=left] .sv-modes button[data-stage] {
+    height:30px; width:32px; font-size:0; gap:0;
+  }
+  .pe-root.sv-visual>.sv-tools .sv-ribbon[data-folded=true] button.sv-fold {
+    width:auto; padding-inline:10px; height:28px;
+  }
   .pe-root.sv-visual .pe-work .ss-grip:not(.ss-grip-pages)::after {
     inset:50% auto auto 50%; transform:translate(-50%,-50%); width:10px; height:48px;
     background:radial-gradient(circle,var(--sv-muted) 1px,transparent 1.5px) center/6px 6px repeat-y,var(--sv-panel);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
 import { seedDesign } from '../helpers/bundled-design.mjs'
@@ -42,6 +42,7 @@ try {
         await btn(name).click()
         name = 'Choose file'
         await btn(name, dialog).waitFor()
+        await dialog.locator('.small-cover img[data-rendered]').first().waitFor()
         await shot('file')
       }
       const wait = page.waitForEvent('filechooser')
@@ -49,6 +50,18 @@ try {
       const picker = await wait
       assert.match(await picker.element().getAttribute('accept'), /\.verso,\.versopack/)
       await picker.setFiles(file)
+    }
+    const drop = async (target, file, extra=false) => {
+      const transfer = await page.evaluateHandle(({name, bytes, type, extra}) => {
+        const data = new DataTransfer()
+        if (extra) data.items.add(new File(["unsupported"],"first.txt"))
+        data.items.add(new File([Uint8Array.from(atob(bytes), c=>c.charCodeAt(0))],name,{type}))
+        return data
+      }, {name:file.name, bytes:file.buffer.toString('base64'),type:file.mimeType, extra})
+      try {
+        await target.dispatchEvent('dragover', {dataTransfer:transfer})
+        await target.dispatchEvent('drop', {dataTransfer:transfer})
+      } finally { await transfer.dispose() }
     }
     const shot = async (id) => {
       await page.evaluate(() => document.fonts.ready)
@@ -69,7 +82,8 @@ try {
     await shot('duplicate')
     await btn('Cancel', dialog).click()
     assert.deepEqual(await load(), initial)
-    await choose(input)
+    await btn('Open file').click()
+    await drop(dialog.locator('.file-target'),input)
     await btn('Import a copy', dialog).click()
     await page.locator('.pe-board canvas').first().waitFor()
     const next = await load()
@@ -96,16 +110,25 @@ try {
       ),
     })
     const pack = edition(1)
+    // Disposable fixtures for repeating the same checks in the native OS picker.
+    await writeFile(out+'/sample-'+theme+'.verso',input.buffer)
+    await writeFile(out+'/sample-'+theme+'.versopack',pack.buffer)
     await choose(pack)
     await dialog.getByText('CC0-1.0', { exact: true }).waitFor()
     await shot('pack')
     await btn('Cancel', dialog).click()
     await dialog.waitFor({ state: 'hidden' })
-    await choose(pack)
+    await drop(page.locator('.s-shell'),pack,true)
+    await dialog.getByRole('alert').filter({hasText:'Open one file at a time.'}).waitFor()
+    await btn('Cancel',dialog).click()
+    await drop(page.locator('.s-shell'), pack)
+    await dialog.getByText(/· Installed packs/).waitFor()
     await btn('Install pack', dialog).click()
     await page.waitForURL('**/#packs')
     const rows = page.locator('.pack-row')
     await rows.getByText('Version 1').waitFor()
+    await rows.getByText('1 asset · 0 starters').waitFor()
+    await page.getByText('1 pack on this device').waitFor()
     await shot('packs-installed')
     await rows.getByRole('button', { name: /Original/ }).click()
     await dialog.locator('summary').click()
@@ -179,6 +202,19 @@ try {
     await rows.getByText('Version 1').waitFor()
     assert.equal((await load()).length, next.length)
     assert.deepEqual(await load('/' + doc.id), original)
+    await page.setViewportSize({width:320,height:680})
+    await page.goto(root+'/#home')
+    await btn('Open file').click()
+    await dialog.locator('.small-cover img[data-rendered]').first().waitFor()
+    assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+    assert.ok(await dialog.locator('.file-recent button').evaluateAll(rows => rows.every(row => {
+      const name = row.querySelector(':scope > span:last-of-type')
+      const date = row.querySelector('small')
+      return name && date && name.getBoundingClientRect().bottom <= date.getBoundingClientRect().top
+    })))
+    await shot('file-phone')
+    await dialog.locator('.file-recent button').first().click()
+    await page.locator('.pe-board canvas').first().waitFor()
     assert.deepEqual(errors, [])
     await page.close()
   }

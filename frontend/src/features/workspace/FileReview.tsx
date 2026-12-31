@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { CheckCircle, FileWarning, FolderOpen, PackageOpen, UploadCloud } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
 import { FileLocationHelp } from '../../ui/FileLocationHelp'
+import { SmallCover } from './ProjectCover'
+import type { PreviewLookup } from '../projects/project'
 import type { Summary } from '../projects/model'
 import './fileReview.css'
 
@@ -28,16 +30,18 @@ export function FileReview({
   recent,
   show,
   workspace,
+  scope,
+  previewOf,
 }: (
   | {
       step: Exclude<FileStep, PackReviewStep>
       pick: (copy: boolean) => void
-      drop: (file: File) => void
+      drop: (files: FileList) => void
       recent: Summary[]
       show: (id: string) => void
     }
   | { step: PackReviewStep; pick?: never; drop?: never; recent?: never; show?: never }
-) & { workspace: string; fr: boolean; close: () => void }) {
+) & { workspace: string; fr: boolean; scope?: string; previewOf?: PreviewLookup; close: () => void }) {
   const [busy, wait] = useState(false)
   const t = (en: string, french: string) => (fr ? french : en)
   const packs = step.kind === 'pack' ? step.packs : []
@@ -91,8 +95,7 @@ export function FileReview({
               onDrop={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
-                const f = e.dataTransfer.files[0]
-                if (f) drop?.(f)
+                drop?.(e.dataTransfer.files)
               }}
             >
               <UploadCloud size={32} />
@@ -120,6 +123,7 @@ export function FileReview({
                       show?.(v.id)
                     }}
                   >
+                    {scope && <SmallCover item={v} workspace={scope} previewOf={previewOf}/>}
                     <span>{v.name}</span>
                     <small>{new Date(v.updated).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')}</small>
                   </button>
@@ -198,9 +202,7 @@ export function FileReview({
               <dt>{t('Destination', 'Destination')}</dt>
               <dd>
                 {workspace} ·{' '}
-                {starters
-                  ? t('Installed starters', 'Modèles installés')
-                  : t('Media library', 'Médiathèque')}
+                {t('Installed packs', 'Packs installés')}
               </dd>
               <dt>{t('Size', 'Taille')}</dt>
               <dd>

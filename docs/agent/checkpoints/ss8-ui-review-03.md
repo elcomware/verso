@@ -460,3 +460,18 @@ isolation and revocation. Older servers still show the count without a list.
 Passed account-menu, plan-dialog, plan-routes, home-search, welcome-states,
 TypeScript and production builds. Rebuilt during the first welcome test and
 interrupted asset reads. The complete rerun on a stable build passed.
+
+## File and pack intake · 02.11 and 02.14
+
+Compared both themes against the file and pack references. Browser file-intake
+covers picker retry, drag-in on the dialog and shell, rejection of multiple
+files, original preservation, review, cancellation, installation and shelf
+navigation, update, rollback, removal and starter installation. Reopened
+recent projects at 320px and checked that dates stay below long titles.
+GTK 3 under Xvfb opened the browser-generated sample project and pack via
+Ctrl+L, installed the pack in a disposable store and cancelled a duplicate.
+The project file checksum was unchanged across cancellation. Local evidence
+in tests/file-native. OS picker on Linux, simulated drag events in Chromium.
+TypeScript, Vite, server, native and purego host/native/accounts/accountbridge
+checks passed. The stale host fixture now verifies offline rejection, then
+simulates only the unauthenticated readiness check and restarts offline.

@@ -161,9 +161,9 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
   )
   const counts = ({ manifest: m, assets }: Installed) =>
     assets.length +
-    t(' assets · ', ' ressources · ') +
+    (assets.length === 1 ? t(' asset · ', ' ressource · ') : t(' assets · ', ' ressources · ')) +
     (m.starters?.length ?? 0) +
-    t(' starters', ' modèles')
+    (m.starters?.length === 1 ? t(' starter', ' modèle') : t(' starters', ' modèles'))
   const active = review?.pack.manifest
   return (
     <>
@@ -196,7 +196,7 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
           <option value="starters">{t('Starters', 'Modèles')}</option>
         </select>
         <small aria-live="polite">
-          {rows?.length} {t('packs on this device', 'packs sur cet appareil')}
+          {rows && (rows.length === 1 ? t('1 pack on this device', '1 pack sur cet appareil') : rows.length + t(' packs on this device', ' packs sur cet appareil'))}
         </small>
       </div>
       {error && !review && (

@@ -98,3 +98,22 @@
     margin-right: auto;
   }
 }
+.ss.folio .file-review .file-recent button {
+  padding: 8px;
+  gap: 12px;
+}
+.ss.folio .file-recent .small-cover {
+  flex: none;
+  display: grid;
+  width: 46px;
+  height: 54px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ss.folio .file-recent .small-cover :is(img,canvas) { width: 100%; height: 100%; object-fit: cover }
+.ss.folio .file-recent button > span:last-of-type { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere }
+.ss.folio .file-recent small { white-space: nowrap }
+@media (max-width: 440px) {
+  .ss.folio .file-review .file-recent button { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 4px 10px }
+  .ss.folio .file-recent button .small-cover { grid-row: span 2; width: 38px; height: 46px }
+}

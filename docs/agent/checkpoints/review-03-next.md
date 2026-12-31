@@ -99,7 +99,22 @@ Passed account-menu, plan-dialog, plan-routes, home-search, welcome-states,
 TypeScript and production builds. Rebuilt during the first welcome test and
 interrupted asset reads. The complete rerun on a stable build passed.
 
-Continue 02.11 and 02.14 file intake, then 02.15 project actions.
+## File and pack intake · 02.11 and 02.14
+
+Compared both themes against the file and pack references. Browser file-intake
+covers picker retry, drag-in on the dialog and shell, rejection of multiple
+files, original preservation, review, cancellation, installation and shelf
+navigation, update, rollback, removal and starter installation. Reopened
+recent projects at 320px and checked that dates stay below long titles.
+GTK 3 under Xvfb opened the browser-generated sample project and pack via
+Ctrl+L, installed the pack in a disposable store and cancelled a duplicate.
+The project file checksum was unchanged across cancellation. Local evidence
+in tests/file-native. OS picker on Linux, simulated drag events in Chromium.
+TypeScript, Vite, server, native and purego host/native/accounts/accountbridge
+checks passed. The stale host fixture now verifies offline rejection, then
+simulates only the unauthenticated readiness check and restarts offline.
+
+Continue 02.15 project actions including writing and export.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -168,8 +183,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   80 verified, 57 implemented/partial, 10 existing needing checks, 81 blocked
-   or unverified. All 148 nonverified rows still need work. Audit prior evidence
+   82 verified, 55 implemented/partial, 10 existing needing checks, 81 blocked
+   or unverified. All 146 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

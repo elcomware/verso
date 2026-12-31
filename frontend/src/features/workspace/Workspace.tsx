@@ -317,6 +317,15 @@ export function Workspace(x: WorkProps) {
     intent.current=copy?'copy':'open'
     file.current?.click()
   }
+  function dropFiles(files:FileList){
+    if(!files.length)return
+    if(files.length>1){
+      beginFile()
+      fileProblem(Error(rights.fr?'Ouvrez un seul fichier à la fois.':'Open one file at a time.'))
+      return
+    }
+    void receive(files[0],'open')
+  }
   function duplicate(input:File,name:string){
     reviewFile({kind:'duplicate',name,copy:()=>receive(input,'copy')})
   }
@@ -750,7 +759,14 @@ export function Workspace(x: WorkProps) {
             />
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
-      onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
+      onDrop={e=>{
+        const files=e.dataTransfer.files
+        if(!files.length)return
+        const nativeFile=Array.from(files).some(f=>[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext)))
+        const handled=e.defaultPrevented
+        e.preventDefault()
+        if(nativeFile || (!handled && view==='home'))dropFiles(files)
+      }}
       style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
@@ -790,7 +806,7 @@ export function Workspace(x: WorkProps) {
             void receive(f,'open',false,pickerCheck.current,updateTarget.current)
           }}/>
           {fileStep?.kind==='pack'?<FileReview step={fileStep} fr={rights.fr} workspace={teamName} close={()=>{beginFile();reviewFile(undefined)}}/>:fileStep&&<FileReview step={fileStep} fr={rights.fr} workspace={teamName} recent={projects.slice(0,3)}
-            pick={pickFile} show={show} drop={f=>void receive(f,'open')} close={()=>{beginFile();reviewFile(undefined)}}/>}
+            scope={workspace} previewOf={x.previewOf} pick={pickFile} show={show} drop={dropFiles} close={()=>{beginFile();reviewFile(undefined)}}/>}
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}

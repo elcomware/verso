@@ -1,5 +1,15 @@
+import { ConfirmSignOut } from './ConfirmSignOut'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, LogOut, Settings, UserRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  LogOut,
+  Settings,
+  UserRound,
+  Sun,
+  CircleHelp,
+  Layers2,
+  MonitorSmartphone,
+} from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
 import type { Status } from '../plans/Billing'
 import { returnToStart } from './returnToStart'
@@ -14,6 +24,9 @@ export function AccountMenu({
   save,
   manage,
   settings,
+  appearance,
+  help,
+  plans,
   keep,
 }: {
   fr: boolean
@@ -23,10 +36,14 @@ export function AccountMenu({
   save: () => Promise<void>
   manage?: () => void
   settings: () => void
+  appearance: () => void
+  help: () => void
+  plans?: () => void
   keep?: (name: string) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const [confirming, ask] = useState(false)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -127,7 +144,7 @@ export function AccountMenu({
         ref={root}
         className="ws-account-menu"
         onKeyDown={(e) => {
-          if (open && e.key === 'Escape') {
+          if (open && !confirming && e.key === 'Escape') {
             e.stopPropagation()
             if (!busy) {
               setOpen(false)
@@ -152,6 +169,9 @@ export function AccountMenu({
         >
           <span className="ws-account-picture">{picture}</span>
         </button>
+        {confirming && (
+          <ConfirmSignOut status={status} close={() => ask(false)} confirm={() => void leave()} />
+        )}
         {open && (
           <div id="ws-account-options" role="group" aria-label={label}>
             <div className="ws-account-id">
@@ -185,6 +205,55 @@ export function AccountMenu({
                 {fr ? 'Enregistrer dans un profil' : 'Save to a profile'}
               </button>
             )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false)
+                appearance()
+              }}
+            >
+              <Sun size={16} />
+              {fr ? 'Apparence' : 'Appearance'}
+            </button>
+            {plans && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false)
+                  plans()
+                }}
+              >
+                <Layers2 size={16} />
+                {fr ? 'Mon offre' : 'View plan'}
+              </button>
+            )}
+            {signed && status.deviceLimit && plans ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false)
+                  plans()
+                }}
+              >
+                <MonitorSmartphone size={16} />
+                {fr ? 'Appareils connectés' : 'Signed-in devices'} · {status.devicesUsed} /{' '}
+                {status.deviceLimit}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false)
+                help()
+              }}
+            >
+              <CircleHelp size={16} />
+              {fr ? 'Aide et assistance' : 'Help & support'}
+            </button>
             {manage && (
               <button
                 type="button"
@@ -205,7 +274,8 @@ export function AccountMenu({
                 if (keep && !signed) {
                   setOpen(false)
                   retain(true)
-                } else void leave()
+                } else if (signed) ask(true)
+                else void leave()
               }}
             >
               {signed ? <LogOut size={16} /> : <ArrowLeft size={16} />}

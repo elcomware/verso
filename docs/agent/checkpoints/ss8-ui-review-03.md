@@ -104,3 +104,16 @@ Quick: 608 JS tests and Go domain passed. Production frontend and server built.
 Welcome-states, welcome-web (including corrected OTP paste), Google account,
 Google settings, installed/web Google, window, folio, local-spaces passed.
 Next: account navigation and sign-out guard, then remaining Home flows.
+
+## Navigation and session safety
+
+The desktop rail folds to icons without losing route, names or shortcuts.
+Appearance routes to Preferences. A shared sign-out prompt checks permitted
+automatic deliveries before the existing save/logout transactions. Cancellation,
+failed saves and logout denial retain the session. Signed-in device links still
+lead to plan usage and bulk release, not an individual session list.
+Verified light/dark rail and sign-out captures. Frontend/server builds, folio,
+account-menu, installed-google, web-google, google-settings, preferences and
+private-reviews passed. The accounts suite found a fourth-device retry regression:
+restored inline Billing login separately from full-screen recovery and reran the
+loopback suite including slot release, replacement, isolation and revocation.

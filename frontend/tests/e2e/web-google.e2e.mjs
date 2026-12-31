@@ -162,6 +162,7 @@ async function check(phone) {
       await clean(account)
       await button(account, 'Sign out on this device').click()
     }
+    await page.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()
     await button(page.locator('.launch-head'), 'Sign in').click()
     await signIn(welcome).waitFor()
     await clean(welcome)

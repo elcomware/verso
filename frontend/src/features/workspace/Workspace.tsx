@@ -496,7 +496,7 @@ export function Workspace(x: WorkProps) {
   }
   const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
     <button
-      key={v} data-access={routeKey(v)}
+      key={v} data-access={routeKey(v)} title={collapsed && !overlay ? navLabel(n) : undefined}
       aria-current={v === activeView ? 'page' : undefined}
       className={'snav ' + (v === activeView ? 'on' : '')}
       onClick={() => visit(v)}
@@ -537,14 +537,14 @@ export function Workspace(x: WorkProps) {
         {navItem(navs[2])}
         <div className="slabel">{view==='home'?(rights.fr?'Bibliothèque':'Library'):navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
-        {canPlan && <button data-access="publish.profiles" className="snav" onClick={() => {D(false); S('connections')}}>
+        {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
           <>
             <div className="slabel">{navLabel("Favourites")}</div>
             {favouriteProjects.map((entry) => (
-              <button key={entry.id} className="snav" onClick={() => show(entry.id)}>
+              <button key={entry.id} title={entry.name} aria-label={entry.name} className="snav" onClick={() => show(entry.id)}>
                 <Bookmark size={15} />
                 <span>{entry.name}</span>
               </button>
@@ -602,7 +602,8 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
-      <AccountMenu fr={rights.fr} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
+      <AccountMenu fr={rights.fr} appearance={()=>visit('settings','Preferences')}
+        plans={plans?x.account:undefined} help={()=>visit('help')} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
         localStorage.setItem(identity+'.profile',JSON.stringify(name))
         U(name)
       }:undefined} profile={profile} picture={picture} status={x.accountStatus}

@@ -1,3 +1,4 @@
+import { ConfirmSignOut } from '../accounts/ConfirmSignOut'
 import { afterWelcome } from '../accounts/welcomeRoute'
 import { returnToStart } from '../accounts/returnToStart'
 import { usePolicy } from '../../app/Policy'
@@ -57,6 +58,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
   const tr=(en:string,french:string)=>fr?french:en
   const local = status.localGoogle === true
   const configured=local||!!status.accountEnabled
+  const [confirming,ask]=useState(false)
   const [retry,again]=useState(0)
   const [address,editAddress]=useState('')
   const [setup,editServer]=useState(false)
@@ -364,6 +366,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     disabled={busy} onClick={()=>void call('start',action)}>
     <img src={google} width={20} height={20} alt="" />{welcome?tr('Continue with Google','Continuer avec Google'):action==='login'?t('signInGoogle'):t('linkGoogle')}
   </button>
+  // Billing embeds the compact sign-in control without a full-screen flow.
+  // A denied device must be able to retry after the owner releases a slot.
+  if (welcome && !onFlow) return <div className="google-control google-welcome">
+    {consent || (info?.enabled ? <div className="google-actions">{login}</div> : !error && info && <p>{t(disabled)}</p>)}
+    {problem}
+  </div>
   if(welcome){
     const retry=()=>{warn('');if(info?.enabled)void call('start','login');else again(v=>v+1)}
     const back=<button type="button" className="sb wel-quiet" disabled={busy} onClick={()=>{
@@ -426,7 +434,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         <div className="google-actions">
           {info?.enabled&&action!=='drive'&&!challenge&&login}
           {googleOnly&&signed&&<button type="button" className="sb" disabled={busy||!!challenge}
-            onClick={()=>void call('logout')}>{t('signOut')}</button>}
+            onClick={()=>ask(true)}>{t('signOut')}</button>}
+          {confirming&&<ConfirmSignOut status={status} close={()=>ask(false)} confirm={()=>void call('logout')}/>}
           {!configured&&status.editableServer&&<button type="button" className="sb" aria-expanded={setup}
             onClick={()=>editServer(!setup)}><Server size={16}/>{t('configure')}</button>}
           {!info&&error&&<button className="sb" type="button" onClick={()=>again(v=>v+1)}>{tr('Try again','Réessayer')}</button>}

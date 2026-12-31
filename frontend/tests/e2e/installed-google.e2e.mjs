@@ -163,6 +163,7 @@ async function check(mobile) {
     await button('Confirm disconnect').click()
     await button('Connect Google Drive').waitFor()
     await google.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await page.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()
     await button('Continue on this device as a guest').waitFor()
     await button('Continue on this device as a guest').click()
     await settings()

@@ -51,6 +51,29 @@ try {
         assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme)
         assert.ok(await page.locator(selector).evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
         await page.screenshot({ path: out + '/' + route + '-' + suffix + '.png' })
+        if (route === 'home' && width === 1480 && lang === 'en') {
+          const side = page.locator('#studio-navigation')
+          const toggle = (name) => page.getByRole('button', { name, exact: true }).click()
+          const expanded = await side.boundingBox()
+          const selected = side
+            .getByRole('button', { name: 'Home', exact: true })
+            .and(side.locator('[aria-current=page]'))
+          await selected.waitFor()
+          await page.screenshot({ path: out + '/empty-' + colorScheme + '.png' })
+          await toggle('Collapse navigation')
+          await selected.waitFor({ timeout: 3000 })
+          const compact = await side.boundingBox()
+          assert.ok(compact.width >= 44 && compact.width < expanded.width / 2)
+          for (const label of ['My projects', 'New content', 'Settings']) {
+            const nav = side.getByRole('button', { name: label, exact: true })
+            assert.ok(await nav.isVisible(), label)
+            assert.ok(await nav.locator('svg').first().isVisible())
+          }
+          await page.screenshot({ path: out + '/fold-' + colorScheme + '.png' })
+          await toggle('Expand navigation')
+          assert.equal((await side.boundingBox()).width, expanded.width)
+          await selected.waitFor()
+        }
         if (route === 'welcome') {
           await page.locator('.wel-local-start').click()
           await page.locator('.wel-local input').waitFor()

@@ -21,13 +21,13 @@ ref	state	status	feature	scenario	evidence or remaining checks
 01.20	denied	implemented	accounts	welcome-states	tests/welcome-states/denied-{theme}.png; Check Back and local path; refusal copy
 01.21	localname	verified	accounts	welcome-states	tests/welcome-states/localname-{theme}.png
 02.01	home	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
-02.02	empty	implemented	workspace	folio	tests/final/home-{theme}1480.png; entry/layout tested; transitions and parity pending
+02.02	empty	implemented	workspace	folio	tests/folio/empty-{theme}.png; Check browse, chooser and schedule launch from an empty store
 02.03	limited	blocked	workspace	-	real transition and both themes not yet verified
-02.04	fold	blocked	workspace	-	real transition and both themes not yet verified
+02.04	fold	verified	workspace	folio	tests/folio/fold-{theme}.png
 02.05	workspace	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
 02.06	newclient	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
 02.07	search	blocked	workspace	-	real transition and both themes not yet verified
-02.08	account	blocked	workspace	-	real transition and both themes not yet verified
+02.08	account	implemented	accounts	account-menu	tests/account-menu/account-{theme}.png; Session list is still a plan summary; dedicated devices view pending
 02.09	guestaccount	implemented	workspace	welcome-states	tests/welcome-states/guestaccount-{theme}.png; Check sign-in and help routes
 02.10	plans	blocked	workspace	-	real transition and both themes not yet verified
 02.11	file	blocked	workspace	-	real transition and both themes not yet verified
@@ -196,7 +196,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.15	renameorg	blocked	workspace	-	real transition and both themes not yet verified
 09.16	devices	blocked	workspace	-	real transition and both themes not yet verified
 09.17	removedevice	blocked	workspace	-	real transition and both themes not yet verified
-09.18	signout	blocked	workspace	-	real transition and both themes not yet verified
+09.18	signout	verified	accounts	account-menu	tests/account-menu/signout-{theme}.png
 09.19	plansadmin	blocked	workspace	-	real transition and both themes not yet verified
 09.20	adminconfirm	blocked	workspace	-	real transition and both themes not yet verified
 09.21	switchdrive	blocked	workspace	-	real transition and both themes not yet verified

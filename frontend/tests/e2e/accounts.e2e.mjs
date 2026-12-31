@@ -54,7 +54,7 @@ async function checkIdentity(page, workspace, profile, rename = false) {
     await page.getByLabel('Display name', { exact: true }).fill(profile)
     await button(page, 'Save changes').click()
   }
-  await settings.getByText(profile, { exact: true }).waitFor()
+  await settings.locator('.ws-identity').getByText(profile, { exact: true }).waitFor()
   await plan(page)
 }
 

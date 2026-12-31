@@ -179,8 +179,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 08.13	brand-new	verified	media	brand-library	tests/brand-library/brand-new-{theme}.png
 08.14	brand-palette	verified	media	brand-library	tests/brand-library/brand-palette-{theme}.png
 08.15	brand-apply	verified	media	brand-library	tests/brand-library/brand-apply-{theme}.png
-09.01	settings	blocked	workspace	-	real transition and both themes not yet verified
-09.02	settings-theme	blocked	workspace	-	real transition and both themes not yet verified
+09.01	settings	verified	workspace	settings-design	tests/settings-design/settings-{theme}.png
+09.02	settings-theme	verified	workspace	settings-design	tests/settings-design/settings-theme-{theme}.png
 09.03	settings-org	blocked	workspace	-	real transition and both themes not yet verified
 09.04	settings-invite	blocked	workspace	-	real transition and both themes not yet verified
 09.05	settings-drive	blocked	workspace	-	real transition and both themes not yet verified
@@ -192,8 +192,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.11	settings-access	blocked	workspace	-	real transition and both themes not yet verified
 09.12	settings-diagnostics	blocked	workspace	-	real transition and both themes not yet verified
 09.13	settings-recovery	blocked	workspace	-	real transition and both themes not yet verified
-09.14	editprofile	blocked	workspace	-	real transition and both themes not yet verified
-09.15	renameorg	blocked	workspace	-	real transition and both themes not yet verified
+09.14	editprofile	verified	workspace	settings-design	tests/settings-design/editprofile-{theme}.png
+09.15	renameorg	implemented	workspace	settings-design	Personal name only. Role and organisation rename pending.
 09.16	devices	blocked	workspace	-	real transition and both themes not yet verified
 09.17	removedevice	blocked	workspace	-	real transition and both themes not yet verified
 09.18	signout	verified	accounts	account-menu	tests/account-menu/signout-{theme}.png
@@ -220,7 +220,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.13	output-mobile	blocked	export	-	real transition and both themes not yet verified
 10.14	planner-mobile	verified	planner	planner-views	tests/planner-views/planner-mobile-{theme}.png
 10.15	packs-mobile	verified	packs	file-intake	tests/file-intake/packs-mobile-{theme}.png
-10.16	settings-mobile	blocked	workspace	-	real transition and both themes not yet verified
+10.16	settings-mobile	verified	workspace	settings-design	tests/settings-design/settings-mobile-{theme}.png
 11.01	login-laptop	verified	accounts	welcome-states	tests/welcome-states/login-laptop-{theme}.png
 11.02	home-laptop	verified	workspace	home-routes	tests/home-routes/home-laptop-{theme}.png
 11.03	editor-laptop	verified	canvas	canvas-review	tests/canvas-review/editor-laptop-{theme}.png

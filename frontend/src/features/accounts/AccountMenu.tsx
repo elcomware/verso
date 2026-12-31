@@ -1,5 +1,5 @@
 import { ConfirmSignOut } from './ConfirmSignOut'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useImperativeHandle, type Ref, type ReactNode } from 'react'
 import {
   ArrowLeft,
   LogOut,
@@ -18,6 +18,7 @@ import { GuestExit } from './GuestExit'
 import './accountMenu.css'
 
 export function AccountMenu({
+  requestExit,
   fr,
   profile,
   picture,
@@ -33,6 +34,7 @@ export function AccountMenu({
   keep,
   plannerRestricted,
 }: {
+  requestExit?: Ref<()=>void>
   plannerRestricted: boolean
   fr: boolean
   profile: string
@@ -56,6 +58,7 @@ export function AccountMenu({
   const [error, setError] = useState('')
   const [retaining, retain] = useState(false)
   const signed = !!(status.signedIn || status.localProfile)
+  useImperativeHandle(requestExit,()=>()=>{if(signed&&!busy){setError('');setOpen(true);ask(true)}},[busy,signed])
   const email = status.localProfile?.email || status.email
   const label = fr ? 'Menu du compte' : 'Account menu'
   const identity = !signed

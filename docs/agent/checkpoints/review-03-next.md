@@ -267,7 +267,11 @@ Both themes compared using local fixtures. A three-scene project retained charac
 
 Planner-views exercised calendar reschedule proposal and cancel, monthly totals by channel and delivery type, filtered CSV, phone calendar, filters, queue, preview and project opening. Workspace-actions, planner, planner-fr, schedule-browser, agenda-review, release-setup and TypeScript passed on its isolated build. Queue status flows remain open.
 
-Continue with the remaining design, video, account and publishing states. Keep the merge and scenario gates closed until UI verification finishes.
+## Settings and profile · 09.01–02, 09.14 and 10.16
+
+Compared both themes on desktop and phone. Verified category navigation, Back, profile edit and cancel, photo validation, locale, region, theme, contrast, motion and interface scale. The signed account view uses a controlled session. Changing a personal workspace label covers only part of 09.15. Settings-design and account-menu passed with type and build checks. The existing account and plan details extend beyond the first screen.
+
+Continue delivery review, data graphics and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -336,8 +340,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   164 verified, 8 implemented/partial, 2 existing needing checks, 54 blocked
-   or unverified. All 64 nonverified rows still need work. Audit prior evidence
+   168 verified, 9 implemented/partial, 2 existing needing checks, 49 blocked
+   or unverified. All 60 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

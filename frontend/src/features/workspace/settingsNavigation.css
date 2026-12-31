@@ -1,0 +1,116 @@
+.ss .ws-config .ws-config-grid {
+  display:grid;grid-template-columns:clamp(166px,22%,245px) minmax(0,1fr);
+  gap:clamp(20px,4cqw,62px);border-top:1px solid var(--ws-edge);margin-top:18px;padding-top:20px
+}
+.ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections.s-tabs {
+  margin:0;border:0;padding:0;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;background:none
+}
+.ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections.s-tabs[hidden] {display:none}
+.ss .ws-config-grid .ws-sections>div>small {
+  font:600 11px/1.4 DM,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--sv-muted);margin:20px 0 6px 9px;display:block
+}
+.ss .ws-config-grid .ws-sections>div:first-child>small {margin-top:2px}
+.ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections button {
+  width:100%;justify-content:flex-start;text-align:left;white-space:normal;min-height:39px;
+  height:auto;padding:8px 10px;border-radius:7px;font:500 14px/1.25 DM,sans-serif;box-shadow:none
+}
+.ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections button[aria-pressed=true] {
+  font-weight:700;background:var(--sv-soft)
+}
+.ss .ws-config-grid .ws-sections button svg {flex-shrink:0}
+.ss .ws-config-current {min-width:0;max-width:920px}
+.ss .ws-config .ws-config-current>h2:first-child {font-size:23px;margin:0 0 16px}
+.ss .ws-config .ws-config-current :is(.ws-account,.ws-preferences) {grid-template-columns:minmax(0,1fr)}
+.ss .ws-config .ws-config-current :is(.ws-account,.ws-preferences,.ws-heading) {max-width:810px}
+.ss .ws-config-current :is(.ws-config-row,.ws-login,.ws-display-prefs label) {
+  min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  justify-content:space-between;padding:10px 0
+}
+.ss .ws-config-current :is(.ws-config-row,.ws-login) span {min-width:0;overflow-wrap:anywhere}
+.ss .ws-config-current .ws-login>span[data-signed=true] {color:var(--sv-accent)}
+.ss .ws-config .ws-profile :is(.ws-config-row+.ws-config-row,.ws-login),
+.ss .ws-display-prefs label+label {border-top:1px solid var(--ws-edge);margin-top:0}
+.ss .ws-config-current .ws-display-prefs h2 {margin:18px 0 4px}
+.ss .ws-config-current .ws-display-prefs select {width:clamp(148px,23cqw,240px)}
+.ss .ws-config-current .ws-preferences .ws-region {grid-template-columns:repeat(auto-fit,minmax(min(100%,203px),1fr))}
+.ss .ws-config-current .ws-preferences .ws-region select {width:100%;min-width:0}
+.ss .ws-config-current .studio-mode[data-visual=true]>div {
+  background:none;padding:0;gap:10px;max-width:none;border:none
+}
+.ss .ws-config-current .studio-mode[data-visual=true]>div button {
+  display:flex;flex-direction:column;padding:5px;gap:8px;font-weight:500;color:var(--sv-ink);
+  min-width:0;border:1px solid transparent;background:none;border-radius:9px
+}
+.ss .ws-config-current .studio-mode[data-visual=true]>div button:is(:hover,[aria-pressed=true]) {
+  border-color:var(--sv-accent);background:var(--sv-soft);color:var(--sv-accent)
+}
+.ss .ws-config-current [data-preview] {
+  display:grid;place-items:center;width:100%;height:clamp(52px,11cqw,106px);border-radius:5px;
+  color:#285147;background:#e8e9e5
+}
+.ss .ws-config-current [data-preview=dark] {background:rgb(47 54 53);color:rgb(206 225 214)}
+.ss .ws-config-current [data-preview=system] {background:linear-gradient(90deg,#e8e9e5 50%,#292d2c 50%)}
+.ss .ws-config-current [data-preview]::before {
+  content:"Aa";font:600 clamp(16px,2cqw,24px)/1.3 DM,sans-serif;letter-spacing:-.06em;
+  box-sizing:border-box;text-align:left;padding:3% 0 0 7%;width:60%;height:73%;border-radius:3px;
+  background:linear-gradient(#b8c4be,#b8c4be) 18% 71% / 62% 3% no-repeat,
+    linear-gradient(#b8c4be,#b8c4be) 14% 81% / 48% 3% no-repeat,#fafbf9
+}
+.ss .ws-config-current [data-preview=dark]::before {
+  background:linear-gradient(#8a9792,#8a9792) 18% 71% / 62% 3% no-repeat,
+    linear-gradient(#8a9792,#8a9792) 14% 81% / 48% 3% no-repeat,rgb(23 29 26)
+}
+.ss .ws-config-current [data-preview=system]::before {
+  background:linear-gradient(#94a49c,#94a49c) 18% 71% / 62% 3% no-repeat,
+    linear-gradient(#94a49c,#94a49c) 14% 81% / 48% 3% no-repeat,linear-gradient(90deg,#fafbf9 50%,#161b19 50%)
+}
+.ws-edit-identity .ws-identity {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:0}
+.ws-edit-identity .ws-identity span {flex:auto;overflow-wrap:anywhere;min-width:0}
+.ws-edit-identity .ws-identity b,.ws-config .ws-account-picture {
+  display:grid;place-items:center;overflow:hidden;width:40px;height:40px;border-radius:50%;background:var(--sv-soft);flex:none
+}
+.ws-edit-identity .ws-avatar,.ws-config .ws-account-picture img {width:100%;height:100%;object-fit:cover}
+.ws-edit-identity :is(input:not([type=file]),select) {width:100%;min-height:40px}
+.ws-edit-identity>small {display:flex;gap:10px;padding:12px;background:var(--sv-soft);border-radius:8px}
+.ws-edit-identity>small svg {flex:none}
+.ws-edit-identity footer {border-top:1px solid var(--sv-line);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-top:14px}
+.ss .ws-config .ws-config-back {display:flex;align-items:center;gap:6px;min-height:40px;color:var(--sv-accent);font-weight:600}
+@media(max-width:760px) {
+  .ss .ws-config .ws-config-grid {grid-template-columns:minmax(0,1fr);border:0;margin-top:12px;padding:0}
+  .ss .ws-config-grid .ws-sections>div>small {font-size:17px;font-weight:700;letter-spacing:-.02em;text-transform:none;color:var(--sv-ink);margin:14px 0 10px}
+  .ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections button {
+    min-height:48px;color:var(--sv-ink);background:var(--sv-field);border:1px solid var(--ws-edge);gap:10px;padding:10px 13px
+  }
+  .ss.s-shell .ss-body .ws-config .ws-config-grid .ws-sections>div:first-child button {background:var(--sv-soft);min-height:72px}
+  .ss .ws-config-grid .ws-sections button span {overflow-wrap:anywhere;min-width:0}
+  .ss .ws-config-grid .ws-sections button small {display:block;color:var(--sv-muted);margin-top:5px}
+  .ss .ws-config-grid .ws-sections button svg:last-child {margin-left:auto}
+}
+:root[data-reduce-motion] :is(.ss,.studio,.tool-sheet,.pe-root,.ew-planner) :is(button,nav,aside,[role=dialog],[role=menu],[role=tooltip]) {
+  transition:none!important;animation:none!important;scroll-behavior:auto!important
+}
+:root[data-increase-contrast] :is(.ss,.studio,.tool-sheet,.pe-root,.ew-planner) {
+  --sv-muted:#243d35;--sv-line:#74857c;--sub:var(--sv-muted);--line:var(--sv-line)
+}
+:root[data-theme=dark][data-increase-contrast] :is(.ss,.studio,.tool-sheet,.pe-root,.ew-planner) {
+  --sv-muted:#f6faf7;--sv-line:#8fa29a
+}
+/* Zoom conventional controls, never the viewport, document, artwork or timeline.
+   A scaled viewport breaks 100dvh layouts and canvas pointer coordinates. */
+:root[data-control-scale] :is(.ss,.studio,.tool-sheet,.pe-root,.ew-planner,[role=dialog],dialog)
+:is(.sb,.snav,.ws-sections button,.ws-config-back,.studio-mode button,select,input:not([type=range],[type=color],[type=file]),[role=menuitem]) {
+  zoom:var(--verso-control-scale)
+}
+.ss .ws-config .ws-display-prefs input[type=checkbox] {
+  appearance:none;border:1px solid var(--sv-line);width:36px;height:20px;padding:2px;
+  display:grid;grid-template-columns:14px;justify-content:start;border-radius:12px;
+  background:var(--sv-muted);cursor:pointer;flex:none
+}
+.ss .ws-config .ws-display-prefs input[type=checkbox]::before {
+  content:"";background:white;width:14px;height:14px;border-radius:50%
+}
+.ss .ws-config .ws-display-prefs input[type=checkbox]:checked {
+  justify-content:end;background:var(--sv-accent)
+}
+:root[data-theme=dark] .ss .ws-config .ws-display-prefs input[type=checkbox]::before {background:#132120}

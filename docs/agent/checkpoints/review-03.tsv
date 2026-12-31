@@ -51,7 +51,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.08	projectInfo	verified	workspace	device-history	tests/device-history/projectInfo-{theme}.png
 03.09	projectHistory	verified	workspace	device-history	tests/device-history/projectHistory-{theme}.png
 03.10	projectRevert	verified	workspace	device-history	tests/device-history/projectRevert-{theme}.png
-03.11	projectBin	implemented	workspace	trash-confirm	tests/trash-confirm/projectBin-{theme}.png; Deletion time unavailable for legacy entries; no automatic expiry policy
+03.11	projectBin	verified	workspace	trash-confirm	tests/trash-confirm/projectBin-{theme}.png
 03.12	projectPurge	verified	workspace	trash-confirm	tests/trash-confirm/projectPurge-{theme}.png
 03.13	projectRecover	verified	workspace	trash-confirm	tests/trash-confirm/projectRecover-{theme}.png
 03.14	projectResults	verified	workspace	project-library	tests/project-library/projectResults-{theme}.png

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FolderClosed, RotateCcw, Trash2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Summary } from '../projects/model'
-import { readTrash, updateTrash } from '../projects/projectTrash'
+import { readTrash, updateTrash, trashedAt, trashTimeKey } from '../projects/projectTrash'
 import './workspaceTrash.css'
 
 export function useTrash(workspace: string, notify: (message: string) => void) {
@@ -18,7 +18,7 @@ export function useTrash(workspace: string, notify: (message: string) => void) {
   const [ids, set] = useState(() => readTrash(workspace))
   useEffect(() => {
     const refresh = (e: StorageEvent) => {
-      if (!e.key || e.key === workspace + '.trash') set(readTrash(workspace))
+      if (!e.key || e.key === workspace + '.trash' || e.key.startsWith(trashTimeKey(workspace,''))) set(readTrash(workspace))
     }
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
@@ -86,11 +86,15 @@ export function WorkspaceTrash({
   const inspect = features.planner && can('jobs.read')
   const canPurge = deleting && (!features.planner || inspect)
   const begin = useOperation(workspace, deleting, inspect)
+  const stamp = (iso:string) => new Date(iso).toLocaleString(language, {
+    dateStyle:'medium', timeStyle:'short', timeZone:zone,
+  })
   const visible = items.filter(
     (p) =>
       (!format || p.contentType === format) &&
       p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  )
+  ).map(item=>({...item,moved:trashedAt(workspace,item.id)}))
+   .sort((a,b)=>(b.moved??'').localeCompare(a.moved??''))
   const ask = (kind: 'restore' | 'purge', rows: Summary[]) => {
     warn('')
     prompt({ kind, items: rows })
@@ -198,8 +202,8 @@ export function WorkspaceTrash({
         <>
           <p>
             {t(
-              'Restoring a project returns it to its original folder when available. Scheduled posts are unchanged.',
-              'Les projets restaurés retrouvent leur dossier s’il existe encore. Les publications planifiées restent inchangées.',
+              'Projects stay here until you restore or permanently delete them. Restoring returns them to their original folder when available. Scheduled posts are unchanged.',
+              'Les projets restent ici jusqu’à leur restauration ou suppression définitive. Les projets restaurés retrouvent leur dossier s’il existe encore. Les publications planifiées restent inchangées.',
             )}
           </p>
           <div className="trash-filter">
@@ -246,15 +250,14 @@ export function WorkspaceTrash({
                     {v.contentType && categoryNames[v.contentType][Number(fr)]} · {folder(v.id)}
                   </small>
                 </div>
-                <small>
-                  {t('Last edited', 'Dernière modification')} ·{' '}
-                  <time dateTime={v.updated}>
-                    {new Date(v.updated).toLocaleString(language, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                      timeZone: zone,
-                    })}
-                  </time>
+                <small className="trash-times">
+                  <span>{t('Moved to trash', 'Mis à la corbeille')} ·{' '}
+                    {v.moved ? <time className="trashed-at" dateTime={v.moved}>{stamp(v.moved)}</time>
+                      : t('Date unavailable','Date indisponible')}
+                  </span>
+                  <span>{t('Last edited', 'Dernière modification')} ·{' '}
+                    <time className="last-edited" dateTime={v.updated}>{stamp(v.updated)}</time>
+                  </span>
                 </small>
                 {deleting && (
                   <div className="trash-tools">

@@ -534,3 +534,10 @@ identity. There is no automatic image placeholder substitution.
 Starter-access, account-menu and plan-dialog checked all four configured
 tiers, mobile width, return focus and navigation to the provider UI.
 No live subscription action was taken.
+
+## Trash dates and recovery · 03.11
+
+Compared Trash in both themes. Trash and trash-confirm passed on desktop
+and phone, including pending posts, stale confirmation, storage failure
+and restore. Timestamps reflect moves to Trash. Older undated records
+remain undated. Retention is manual, with explicit permanent deletion.

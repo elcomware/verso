@@ -173,6 +173,13 @@ Starter-access, account-menu and plan-dialog checked all four configured
 tiers, mobile width, return focus and navigation to the provider UI.
 No live subscription action was taken.
 
+## Trash dates and recovery · 03.11
+
+Compared Trash in both themes. Trash and trash-confirm passed on desktop
+and phone, including pending posts, stale confirmation, storage failure
+and restore. Timestamps reflect moves to Trash. Older undated records
+remain undated. Retention is manual, with explicit permanent deletion.
+
 Continue 03.17 document import and remaining library views.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
@@ -242,8 +249,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   102 verified, 40 implemented/partial, 10 existing needing checks, 76 blocked
-   or unverified. All 126 nonverified rows still need work. Audit prior evidence
+   103 verified, 39 implemented/partial, 10 existing needing checks, 76 blocked
+   or unverified. All 125 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

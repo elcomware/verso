@@ -85,6 +85,13 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+.ss.folio .ws-trash .trash-times {
+  display: grid;
+  gap: 2px;
+  color: var(--f-text);
+  margin-top: 0;
+}
+.ss.folio .ws-trash .trash-times span:first-child { color: var(--f-ink); font-weight: 550 }
 .ss.folio .trash-filter {
   margin-bottom: 16px;
 }

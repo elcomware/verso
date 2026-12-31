@@ -82,7 +82,7 @@ try {
   await openTrash()
   await item(latest.name).waitFor()
   assert.equal(await item(older.name).count(), 0)
-  assert.equal(Date.parse(await page.locator('.ws-trash li time').getAttribute('datetime')), Date.parse(before.updated))
+  assert.equal(Date.parse(await page.locator('.ws-trash li time.last-edited').getAttribute('datetime')), Date.parse(before.updated))
   await page.screenshot({ path: out + '/desktop.png' })
   await home(older.name)
   assert.equal(await page.locator('.ws-designs').getByText(latest.name).count(), 0)

@@ -562,7 +562,11 @@ export function Workspace(x: WorkProps) {
   function openGenerated(doc: Project) {
     open(org ? { ...doc, locale: org.locale } : doc)
   }
-  function show(id: string) {
+  function show(id: string, kind?:ArticleKind) {
+    if (kind && id.startsWith('document:')) {
+      readDocument({id:id.slice('document:'.length),kind})
+      return
+    }
     if(id.startsWith('document:')){
       const doc=documents.items.find(item=>item.id===id)?.document
       if(doc){
@@ -1500,7 +1504,11 @@ function Projects({
       {writing&&writingAllowed&&<Board fr={fr} workspace={team} zone={prefs.zone} kind={writing.kind}
         onMotion={onMotion} initial={{row:writing.row}} close={()=>write(undefined)}/>}
       {operation&&targetProject&&<RecentActions item={targetProject} workspace={workspace} save={flush} renamed={renamed}
-        starred={stars.includes(target)} bookmark={bookmark} notify={notify} show={id=>{void request<Project>('/'+encodeURIComponent(id)).then(open).catch(e=>notify(e.message))}}
+        starred={stars.includes(target)} bookmark={bookmark} notify={notify} show={(id,kind)=>{
+          if(kind && id.startsWith('document:'))write({kind,row:id.slice('document:'.length)})
+          else if(targetProject.id===id)openDoc(targetProject)
+          else void request<Project>('/'+encodeURIComponent(id)).then(open).catch(e=>notify(e.message))
+        }}
         historyOf={historyOf} locate={dest=>reset('All projects',dest)} toggle={toggle} initial={operation} done={close}
         cover={<RecentCover item={targetProject} workspace={workspace} previewOf={previewOf}/>}/>}
       {modal && !operation && (
@@ -1545,7 +1553,11 @@ function Projects({
               <button className="sb dark" onClick={() => openDoc(targetProject)}>
                 {t('Open project','Ouvrir le projet')}
               </button>
-              {!targetProject.document&&<button className="sb" onClick={()=>act('details')}>{t('Project details','Détails du projet')}</button>}
+              <button className="sb" onClick={()=>act('details')}>{t('Project details','Détails du projet')}</button>
+              {targetProject.document && writableDocument && <>
+                {targetProject.document.status==='draft' && <button className="sb" onClick={()=>act('rename')}>{t('Rename','Renommer')}</button>}
+                {can('assets.read') && <button className="sb" onClick={()=>act('copy')}>{t('Duplicate project','Dupliquer le projet')}</button>}
+              </>}
               {!targetProject.document && targetProject.updated && can('projects.write') && <>
                 <button className="sb" onClick={()=>act('rename')}>{t('Rename','Renommer')}</button>
                 {can('assets.read')&&enabled('tool.templates')&&<button className="sb" onClick={()=>act('starter')}>{t('Save as starter','Créer un modèle indépendant')}</button>}

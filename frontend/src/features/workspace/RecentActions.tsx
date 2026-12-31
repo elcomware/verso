@@ -32,7 +32,7 @@ export type ProjectOperations = {
   renamed: (row: Summary) => void
   notify: (message: string) => void
   remove?: (id: string) => void
-  show: (id: string) => void
+  show: (id: string, kind?: NonNullable<LibraryItem['document']>['kind']) => void
   toggle: (id: string) => void
 }
 export function RecentActions({
@@ -82,8 +82,11 @@ export function RecentActions({
     rights.can('projects.read'),
     rights.can('projects.delete'),
     rights.can('assets.read'),
+    rights.can('articles.write'), rights.can('jobs.write'),
   )
-  const writable = !item.document && rights.can('projects.write')
+  const writable = item.document
+    ? rights.can('articles.write') || rights.can('jobs.write')
+    : rights.can('projects.write')
   const copyable = writable && rights.can('assets.read')
   const title = {
     rename: t('Rename project', 'Renommer le projet'),
@@ -134,6 +137,27 @@ export function RecentActions({
     choose(next)
   }
   const invalid = !name.trim() || /[\u0000-\u001f\u007f]/.test(name)
+  function saveFolder(id:string) {
+    if (!destination) return
+    try {
+      if (
+        !storeFolders(
+          workspace,
+          folders,
+          folders.map((f) => (f.id === destination ? { ...f, items: [...f.items, id] } : f)),
+        )
+      )
+        throw Error()
+      window.dispatchEvent(new Event('studio:folderschange'))
+    } catch {
+      notify(
+        t(
+          'Copy saved in My projects. Folder unavailable.',
+          'Copie dans Mes projets. Dossier indisponible.',
+        ),
+      )
+    }
+  }
   async function run(intent: Action | 'export') {
     if (busy) return
     if (intent === 'details') {
@@ -151,6 +175,18 @@ export function RecentActions({
       if (intent === 'trash') {
         remove?.(item.id)
         dismiss()
+        return
+      }
+      if (intent === 'copy' && destination && !folders.some((f) => f.id === destination)) return
+      if (item.document) {
+        if (intent==='starter' || !rights.can('projects.read') || (intent==='copy' && !copyable)
+          || (intent==='rename' && !writable)) return
+        const { writingAction } = await import('./writingActions')
+        guard()
+        const id = await writingAction(item,intent,name,guard,fr)
+        if (id && intent==='copy') saveFolder(id)
+        dismiss()
+        if (id && openAfter && intent==='copy') show(id,item.document.kind)
         return
       }
       const source = await request<Project>('/' + encodeURIComponent(item.id))
@@ -175,7 +211,6 @@ export function RecentActions({
       const doc = await prepareProject(source, workspace, rights, intent)
       guard()
       if (intent === 'starter') doc.locale = language === 'fr' ? 'fr' : 'en'
-      if (intent === 'copy' && destination && !folders.some((f) => f.id === destination)) return
       const row = await request<Summary>('/' + encodeURIComponent(doc.id), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -188,26 +223,7 @@ export function RecentActions({
       if (row.id !== doc.id) throw Error(t('Unexpected save response.', 'Réponse inattendue.'))
       if (intent === 'rename') renamed(row)
       if (intent === 'starter') bookmark(row.id)
-      if (intent === 'copy' && destination) {
-        try {
-          if (
-            !storeFolders(
-              workspace,
-              folders,
-              folders.map((f) => (f.id === destination ? { ...f, items: [...f.items, row.id] } : f)),
-            )
-          )
-            throw Error()
-          window.dispatchEvent(new Event('studio:folderschange'))
-        } catch {
-          notify(
-            t(
-              'Copy saved in My projects. Folder unavailable.',
-              'Copie dans Mes projets. Dossier indisponible.',
-            ),
-          )
-        }
-      }
+      if (intent === 'copy') saveFolder(row.id)
       window.dispatchEvent(new Event('studio:projectschange'))
       dismiss()
       if (intent === 'copy' && openAfter) show(row.id)
@@ -254,7 +270,7 @@ export function RecentActions({
             <FolderOpen />
             {submit.details}
           </button>
-          {writable && (
+          {writable && (!item.document || item.document.status === 'draft') && (
             <button onClick={() => open('rename')}>
               <Pencil />
               {t('Rename', 'Renommer')}
@@ -277,13 +293,13 @@ export function RecentActions({
               ? t('Remove favourite', 'Retirer des favoris')
               : t('Add favourite', 'Ajouter aux favoris')}
           </button>
-          {copyable && rights.enabled('tool.templates') && (
+          {!item.document && copyable && rights.enabled('tool.templates') && (
             <button onClick={() => open('starter')}>
               <LayoutTemplate />
               {t('Save as starter', 'Enregistrer comme modèle')}
             </button>
           )}
-          {!item.document && (
+          {rights.can('projects.read') && (
             <button disabled={busy} onClick={() => void run('export')}>
               <Download />
               {t('Export .verso', 'Exporter .verso')}
@@ -352,7 +368,7 @@ export function RecentActions({
                       {folders.find((f) => f.items.includes(item.id))?.name ??
                         t('My projects', 'Mes projets')}
                     </p>
-                    {!browserDrafts && rights.can('revisions.read') && (
+                    {!item.document && !browserDrafts && rights.can('revisions.read') && (
                       <button
                         type="button"
                         className="sb"
@@ -376,7 +392,7 @@ export function RecentActions({
                   <input
                     autoFocus
                     required
-                    maxLength={78}
+                    maxLength={item.document ? 300 : 78}
                     value={name}
                     onFocus={(e) => e.target.select()}
                     onChange={(e) => setName(e.target.value)}

@@ -475,3 +475,13 @@ in tests/file-native. OS picker on Linux, simulated drag events in Chromium.
 TypeScript, Vite, server, native and purego host/native/accounts/accountbridge
 checks passed. The stale host fixture now verifies offline rejection, then
 simulates only the unauthenticated readiness check and restarts offline.
+
+## Recent project actions · 02.15
+
+Compared Home menus against both references. Home-projects now downloads
+the visual project and checks its manifest. Writing-actions opens articles
+and books in both themes, verifies export content, renames drafts, creates
+independent copies with fresh IDs and no approval or schedule, and rejects
+renaming after another editor saved a newer revision. Document details
+no longer point at visual history. The seven-category project-library test,
+TypeScript and builds passed. Writing and visual storage remain separate.

@@ -1,7 +1,7 @@
 import {BookOutput,type BookAction} from "./BookOutput"
 import {projectExtension} from '../../ports/nativeFiles'
-import {writingFile,readProject} from '../projects/verso'
-import {saveBlob} from '../../adapters/files'
+import {readProject} from '../projects/verso'
+import {downloadWriting} from '../workspace/writingActions'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { EditorTheme } from '../workspace/EditorTheme'
 import { wizardDocument } from './wizardDocument.ts'
@@ -726,7 +726,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           )}
           <EditorTheme fr={fr}/>
           {a&&<button disabled={busy} onClick={()=>void run(async()=>{
-            await saveBlob(await writingFile(a),(a.slug||a.kind||'article').replace(/[^a-z0-9_-]+/gi,'-').slice(0,80)+projectExtension)
+            await downloadWriting(a)
           })}>{t('Save .verso','Enregistrer .verso')}</button>}
           {a && draft && write && (
             <button className="ar-save" disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>

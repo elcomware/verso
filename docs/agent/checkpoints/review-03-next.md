@@ -114,7 +114,17 @@ TypeScript, Vite, server, native and purego host/native/accounts/accountbridge
 checks passed. The stale host fixture now verifies offline rejection, then
 simulates only the unauthenticated readiness check and restarts offline.
 
-Continue 02.15 project actions including writing and export.
+## Recent project actions · 02.15
+
+Compared Home menus against both references. Home-projects now downloads
+the visual project and checks its manifest. Writing-actions opens articles
+and books in both themes, verifies export content, renames drafts, creates
+independent copies with fresh IDs and no approval or schedule, and rejects
+renaming after another editor saved a newer revision. Document details
+no longer point at visual history. The seven-category project-library test,
+TypeScript and builds passed. Writing and visual storage remain separate.
+
+Continue 02.19–21 help, close and save failure.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -183,8 +193,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   82 verified, 55 implemented/partial, 10 existing needing checks, 81 blocked
-   or unverified. All 146 nonverified rows still need work. Audit prior evidence
+   83 verified, 54 implemented/partial, 10 existing needing checks, 81 blocked
+   or unverified. All 145 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

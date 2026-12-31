@@ -1,6 +1,7 @@
 // Run only against the temporary loopback store provided by acceptance.sh.
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { unzipSync } from 'fflate'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
@@ -22,6 +23,14 @@ try {
       new URL(r.request().url()).origin === root ? r.continue() : r.abort(),
     )
     const click = (name, scope = page) => scope.getByRole('button', { name, exact: true }).click()
+    const exported = async name => {
+      const download = page.waitForEvent('download',{timeout:12000})
+      await open(name,'Export .verso')
+      const file = await download
+      assert.ok(file.suggestedFilename().endsWith('.verso'))
+      const zip = unzipSync(await readFile(await file.path()))
+      return JSON.parse(new TextDecoder().decode(zip['manifest.json']))
+    }
     const shot = async (id) => {
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
@@ -59,6 +68,7 @@ try {
     await shot('project')
     await page.keyboard.press('Escape')
     assert.ok(await more.evaluate((el) => el === document.activeElement))
+    assert.equal((await exported(source.name)).projectId,source.id)
     await open(source.name, 'Rename')
     const field = dialog.getByLabel('Project name')
     await field.fill('   ')

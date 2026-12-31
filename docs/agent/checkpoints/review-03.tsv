@@ -69,7 +69,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.02	starterpreview	verified	canvas	starter-shelf	tests/starter-shelf/starterpreview-{theme}.png
 04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
 04.04	image	verified	canvas	canvas-review	tests/canvas-review/image-{theme}.png
-04.05	export	existing	canvas	official	Starter and export checks; interaction parity not verified
+04.05	export	verified	canvas	poster-output	tests/poster-output/export-{theme}.png
 04.06	blank	verified	canvas	blank-design	tests/blank-design/blank-{theme}.png
 04.07	canvas	verified	canvas	canvas-review	tests/canvas-review/canvas-{theme}.png
 04.08	arrange	blocked	canvas	-	real transition and both themes not yet verified
@@ -103,7 +103,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.36	autosave	blocked	canvas	-	real transition and both themes not yet verified
 04.37	missingfont	blocked	canvas	-	real transition and both themes not yet verified
 04.38	permission	blocked	canvas	-	real transition and both themes not yet verified
-04.39	share	blocked	canvas	-	real transition and both themes not yet verified
+04.39	share	verified	canvas	poster-output	tests/poster-output/share-{theme}.png
 05.01	article	verified	articles	writing-review	tests/writing-review/article-{theme}.png
 05.02	wrProof	verified	articles	writing-proof	tests/writing-proof/wrProof-{theme}.png
 05.03	wrLanguage	verified	articles	writing-language	tests/writing-language/wrLanguage-{theme}.png
@@ -217,7 +217,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.10	layers-mobile	verified	layers	canvas-phone	tests/canvas-phone/layers-mobile-{theme}.png
 10.11	picker-mobile	verified	media	canvas-sources	tests/canvas-sources/picker-mobile-{theme}.png
 10.12	timeline-mobile	verified	video	timeline-review	tests/timeline-review/timeline-mobile-{theme}.png
-10.13	output-mobile	blocked	export	-	real transition and both themes not yet verified
+10.13	output-mobile	verified	export	poster-output	tests/poster-output/output-mobile-{theme}.png
 10.14	planner-mobile	verified	planner	planner-views	tests/planner-views/planner-mobile-{theme}.png
 10.15	packs-mobile	verified	packs	file-intake	tests/file-intake/packs-mobile-{theme}.png
 10.16	settings-mobile	verified	workspace	settings-design	tests/settings-design/settings-mobile-{theme}.png

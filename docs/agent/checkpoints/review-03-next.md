@@ -291,7 +291,11 @@ Compared both themes using Coastal Forms. Canvas-sources and canvas-phone cover 
 
 Verified both themes with channel-center and settings-health. Compared authorisation UI with controlled browser responses, including cancellation, stale, denied, revoked and wrong identities, and an independent host refresh. A trusted portal and approved grants are external dependencies. Native sessions use administrator setup. No live posts or account changes. Browser permission states and OS instructions only, hardware permissions pending. Diagnostics cover a redacted report, history and a 3D frame check. Update source checks use a local HTTPS test service and controlled browser outcomes. Production feed unconfigured. Type, build, settings-design, social-profiles, home-routes, release-setup and focused Go service, host, publishing and HTTP tests passed.
 
-Continue remaining canvas, settings and planner work.
+## Poster output and portable copies · 04.05, 04.39 and 10.13
+
+Verified both themes with the editable Coastal Forms starter on desktop and a 390 × 844 touch viewport. The compact export dialog retains access to advanced formats and watermark controls. Read back the PDF page count, half-scale PNG dimensions and the editable layers in the .verso archive. Confirmation is required for the sharing route. A copy is saved locally with eligible dependencies, without sending to anyone. Cancel and Escape preserve source pages. The test uses the browser download adapter. Phone hardware is pending. Vite, server, typecheck and poster-output passed. Updated drag and geometry tests use the mobile crop sheet and rekeyed .verso copies. Geometry, drag-preview, viewport-rulers and folders passed.
+
+Continue resize, preview, shortcuts and outstanding ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -360,8 +364,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   196 verified, 7 implemented/partial, 2 existing needing checks, 23 blocked
-   or unverified. All 32 nonverified rows still need work. Audit prior evidence
+   199 verified, 7 implemented/partial, 1 existing needing checks, 21 blocked
+   or unverified. All 29 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

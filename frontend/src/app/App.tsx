@@ -61,6 +61,7 @@ import {
 import { photo } from '../features/rendering/render'
 import { Watermarks } from '../features/export/Watermarks'
 import { deliver, jpeg } from '../features/export/export'
+import { PosterOutput } from '../features/export/PosterOutput'
 import { ExportFormats, hasFormat, runtime } from '../features/export/ExportFormats'
 import { WebHint } from '../features/export/ExportQueue'
 import { request, useProjects, type EditTarget } from '../features/projects/project'
@@ -1027,8 +1028,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
     exportAs: format => {
       if (rendering) {videoJob.minimize(false); show('export'); return}
       if (videoJob.job) videoJob.minimize(true)
+      if(format==='share')return show('share')
       if (!hasFormat(format)) return
       if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
+      if(p.contentType==='poster'&&p.pages.length===1&&view!=='motion'&&['png','jpg','webp','pdf'].includes(format)){
+        kind(format)
+        return show('poster')
+      }
       kind(format)
       warn('')
       output.reset()
@@ -1054,6 +1060,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
     exportDesign: () => {
       if (rendering) {videoJob.minimize(false); show('export'); return}
       if (videoJob.job) videoJob.minimize(true)
+      if(p.contentType==='poster'&&p.pages.length===1&&view!=='motion'){
+        kind('png')
+        return show('poster')
+      }
       if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
       else if (mode === 'mp4') kind('png')
       warn('')
@@ -1203,6 +1213,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
           image={() => jpeg(p, i, rights.plan)}
         />
       )}
+      {(modal==='poster'||modal==='share')&&<PosterOutput key={p.id} p={p} i={i} initial={modal==='share'?'share':mode}
+        close={()=>show('')} notify={notify} advanced={()=>{warn('');show('export')}}/>}
       {modal === 'export' && (
         <dialog
           ref={exportPanel}

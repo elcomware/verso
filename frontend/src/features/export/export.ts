@@ -7,13 +7,18 @@ import { ruleFor, targetOf } from '../publishing/placement'
 import { features } from '../../app/release'
 import { prepareMarks } from '../brand/legacyMarks'
 import { paintSize } from '../rendering/fitArtwork'
-import type { Project, Format } from '../projects/model'
+import { formatInfo,type Project,type Format } from '../projects/model'
 import { renderBlob } from '../rendering/render'
 import { saveBlob } from '../../adapters/platform'
 
-async function frame(project: Project, i: number, mark: PaintMark, fitFrom?: Format) {
+export type ImageSettings = {scale: number;transparent:boolean}
+export function allowedScale(format:Format,scale:number){
+  const [w,h]=formatInfo(format)
+  return [.5,1,2].includes(scale)&&w*h*scale*scale<=16777216&&Math.max(w,h)*scale<=8192
+}
+async function frame(project: Project, i: number, mark: PaintMark, fitFrom?: Format, settings?:ImageSettings) {
   const canvas = document.createElement('canvas')
-  if (await paintSize(canvas, project.pages[i], project.format, project.locale, 1, fitFrom))
+  if (await paintSize(canvas, project.pages[i], project.format, project.locale, settings?.scale??1, fitFrom, settings?.transparent))
     throw Error('Adjust text size or position on page ' + (i + 1) + ' before exporting.')
   mark(canvas)
   return canvas
@@ -26,9 +31,11 @@ export function fileStem(p: Project) {
   return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
 }
 
-export async function imageFile(p: Project, selected: number, kind: string, plan: Plan = 'Free', fitFrom?: Format) {
+export async function imageFile(p: Project, selected: number, kind: string, plan: Plan = 'Free', fitFrom?: Format, settings?:ImageSettings) {
   if (!['png', 'jpg', 'webp'].includes(kind)) throw Error('Unsupported image format.')
-  const cv = await frame(await prepareMarks(p, selected), selected, await prepareWatermark(plan, p.id), fitFrom)
+  if(settings&&(!allowedScale(p.format,settings.scale)||(settings.transparent&&(!!fitFrom||kind==='jpg'))))
+    throw Error('Unsupported size or transparency.')
+  const cv = await frame(await prepareMarks(p, selected), selected, await prepareWatermark(plan, p.id), fitFrom,settings)
   const blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
   const filename = fileStem(p) + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
   return { blob, filename }

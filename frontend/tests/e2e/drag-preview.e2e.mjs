@@ -13,9 +13,9 @@ page.setDefaultTimeout(5500)
 const errors = []
 page.on('pageerror', e=>errors.push(e.message))
 const project = createProject()
-const rect = {id:'moving',kind:'box',x:.14,y:.26,w:.16,h:.10,angle:31,ink:'#9c4d2d'}
+const rect = {id:'moving',name:'Moving rectangle',kind:'box',x:.14,y:.26,w:.16,h:.10,angle:31,ink:'#9c4d2d'}
 project.pages = [{ ...blankPage(), layers:[rect] }]
-const layer = page.locator('.pe-board [data-layer="moving"]')
+const layer = page.locator('.pe-board [aria-label="Moving rectangle"]')
 const canvas = page.locator('.pe-board canvas').first()
 async function full() {
   await page.locator('.pe-board canvas[width="1080"][height="1350"]').first().waitFor()

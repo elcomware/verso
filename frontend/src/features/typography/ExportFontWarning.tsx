@@ -9,7 +9,7 @@ import { ReattachFont, useLocalFaces } from './FontPicker'
 
 // Scan only the text in this export, including size-specific replacements.
 // Do not measure every glyph or render video frames when switching formats.
-function unavailable(project: Project, page: number, mode: string) {
+export function unavailable(project: Project, page: number, mode: string) {
   const faces = new Set<Face>()
   if (mode === 'verso') return []
   const { locale, format } = project

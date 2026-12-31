@@ -53,7 +53,7 @@ try {
   await click('Open in editor')
   await page.locator('.pe-board canvas').first().waitFor()
   if(fr) await page.locator('.pe-lang select').selectOption('fr')
-  await click('Save project')
+  await click(t('Save project','Enregistrer le projet'))
   await page.waitForFunction(async locale=>{
     const list=await (await fetch('/api/projects')).json()
     return list.length===1 && (await (await fetch('/api/projects/'+list[0].id)).json()).locale===locale
@@ -67,18 +67,18 @@ try {
     assert.equal(doc.pages[i+1][doc.locale].title,headline)
     assert.ok(JSON.stringify(doc.pages[i+1][doc.locale]).includes(detail))
   }
-  await click('My projects')
+  await click(t('My projects','Mes projets'))
   await page.getByText(title,{exact:true}).first().click()
   await page.locator('.pe-board canvas').first().waitFor()
   assert.equal(await page.locator('.pe-lang select').inputValue(),doc.locale)
-  await click('Export')
+  await click(t('Export','Exporter'))
   await page.getByRole('button',{name:/^PDF document/}).click()
   const pdf=await downloads('Save PDF')
   assert.equal((await PDFDocument.load(pdf)).getPageCount(),5)
   await writeFile(out+'/brief.pdf',pdf)
   console.log('Five pages saved, reopened and exported.')
   await page.keyboard.press('Escape')
-  await click('Project options')
+  await click(t('Project options','Options du projet'))
   await click('Schedule post')
   await click(t('Connected accounts','Comptes associés'),planner)
   for(const [display,handle] of profiles) {

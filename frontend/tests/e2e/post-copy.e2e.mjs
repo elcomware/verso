@@ -21,8 +21,8 @@ const api = async (path) => (await page.request.get(url + '/api/' + path)).json(
 const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
 const field = (name) => page.getByLabel(name, { exact: true })
 const at = (s) => page.locator(s)
-const open = async () => {
-  await tap('Project options')
+const open = async (lang = 'en') => {
+  await tap(lang === 'fr' ? 'Options du projet' : 'Project options')
   await tap('Edit caption')
   await at('.post-copy').waitFor()
 }
@@ -145,7 +145,7 @@ try {
   assert.equal(jobs.find((j) => j.channel === 'facebook').caption, 'Shared delivery')
   await tap('Close planner')
   await field('Language').selectOption('fr')
-  await open()
+  await open('fr')
   await version('linkedin')
   assert.equal(await caption.inputValue(), 'Rendez-vous à Lomé')
   await page.setViewportSize({ width: 320, height: 650 })

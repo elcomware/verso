@@ -46,7 +46,7 @@ async function headline(current, replacement) {
 }
 async function exportZip(caption, alt) {
   const preview = await board.evaluate((c) => c.toDataURL())
-  await chooseCarouselZip(page)
+  await chooseCarouselZip(page, 'fr')
   const download = page.waitForEvent('download')
   await at('.dialog .gold').tap()
   const entries = unzipSync(await readFile(await (await download).path()))
@@ -94,7 +94,7 @@ try {
   await scope.tap()
   assert.equal(await scope.getAttribute('data-local'), 'true')
   await headline('Les ateliers', 'Atelier court')
-  await tap('Project options')
+  await tap('Options du projet')
   await tap('Edit caption')
   await at('.tool-sheet .copy-scope').first().tap()
   await field('Post caption').fill('Légende courte')
@@ -153,7 +153,7 @@ try {
     assert.fail('Story headline was not saved')
   }
   const resetRevision = await storedTitle(undefined)
-  await tap('Undo')
+  await tap('Annuler')
   await headline('À demain')
   assert.ok(await storedTitle('À demain') > resetRevision)
   await page.setViewportSize({ width: 320, height: 640 })

@@ -376,7 +376,11 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
   }
   const hints=useHints()
   const french=p.locale==='fr'
-  const notesTitle = p.locale === 'fr' ? 'Notes du projet' : 'Project notes'
+  const workspaceTitle = french ? 'Retour à l’espace de travail' : 'Return to workspace'
+  const projectsTitle = french ? 'Mes projets' : 'My projects'
+  const optionsTitle = french ? 'Options du projet' : 'Project options'
+  const notesTitle = french ? 'Notes du projet' : 'Project notes'
+  const exportTitle = french ? 'Exporter' : 'Export'
   const openNotes = () => {
     pauseNotes?.()
     open('Project notes')
@@ -385,28 +389,28 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
     <>
       <div className="pe-head" {...hints.events}>
         {hints.tooltip}
-        <button className="pe-product" aria-label="Return to workspace" title={french?'Retour à l’espace de travail':'Return to workspace'} onClick={x.home}>
+        <button className="pe-product" aria-label={workspaceTitle} title={workspaceTitle} onClick={x.home}>
           <img alt="Verso" src="/verso.svg" />
         </button>
-        <Tool title="My projects" hint={french?'Mes projets':undefined} icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
-          <b>{p.locale==='fr'?'Mes projets':'My projects'}</b>
+        <Tool title={projectsTitle} icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
+          <b>{projectsTitle}</b>
         </Tool>
         <ChevronRight aria-hidden className="sv-breadcrumb-arrow" />
         {pg.brand?.name && (
-          <span className="pe-breadcrumb" title="Project brand">
+          <span className="pe-breadcrumb" title={french ? 'Marque du projet' : 'Project brand'}>
             {pg.brand.name}
             <ChevronRight />
           </span>
         )}
         <div className="pe-title">
           <b title={p.name}>{browserDrafts && (p.locale === 'fr' ? 'Hors ligne · ' : 'Offline · ')}{p.name}</b>
-          <button className="pe-options" data-hint={french?'Options du projet':undefined} title="Project options" aria-label="Project options"
+          <button className="pe-options" title={optionsTitle} aria-label={optionsTitle}
             aria-haspopup="dialog" onClick={() => open('Project options')}>
             <ChevronDown />
           </button>
         </div>
         <Tool
-          title="Save project" hint={french?'Enregistrer le projet':undefined}
+          title={french ? 'Enregistrer le projet' : 'Save project'}
           icon={pending ? CloudOff : CloudCheck}
           run={() =>
             void x
@@ -416,22 +420,22 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
           }
         />
         <i className="pe-sep" />
-        <Tool title="Undo" hint={french?'Annuler':undefined} icon={Undo2} run={undo} disabled={!canUndo} />
-        <Tool title="Redo" hint={french?'Rétablir':undefined} icon={Redo2} run={redo} disabled={!canRedo} />
+        <Tool title={french ? 'Annuler' : 'Undo'} icon={Undo2} run={undo} disabled={!canUndo} />
+        <Tool title={french ? 'Rétablir' : 'Redo'} icon={Redo2} run={redo} disabled={!canRedo} />
         <span className="pe-drag" />
         {features.planner && x.dueCount > 0 && (
-          <Tool title="Open due reminders" kind="pe-due" hint={x.dueCount+(french?" rappels":" due")} icon={CalendarClock} run={x.schedule}>
+          <Tool title={french ? 'Ouvrir les rappels échus' : 'Open due reminders'} kind="pe-due" hint={x.dueCount+(french?" rappels":" due")} icon={CalendarClock} run={x.schedule}>
             <sup>{x.dueCount>99?'99+':x.dueCount}</sup>
           </Tool>
         )}
         {features.teams && x.signedIn && x.projectSync && (
-          <Tool access="sync.projects" title="Project sync settings" icon={Cloud} run={() => open('Sync project')}/>
+          <Tool access="sync.projects" title={french ? 'Paramètres de synchronisation du projet' : 'Project sync settings'} icon={Cloud} run={() => open('Sync project')}/>
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"/>
-        <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={p.mockup?()=>mode('export'):x.exportDesign} kind="black">
-          <b>{mediaBusy?(french?'Chargement…':'Loading…'):(french?'Exporter':'Export')}</b>
+        <Tool access="tool.preview" title={french ? 'Aperçu' : 'Preview'} disabled={mediaBusy} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"/>
+        <Tool title={exportTitle} disabled={mediaBusy} icon={Download} run={p.mockup?()=>mode('export'):x.exportDesign} kind="black">
+          <b>{mediaBusy?(french?'Chargement…':'Loading…'):exportTitle}</b>
         </Tool>
         {x.windows}
       </div>

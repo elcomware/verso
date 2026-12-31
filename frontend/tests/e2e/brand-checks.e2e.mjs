@@ -102,7 +102,7 @@ try {
   assert.equal(corrected.brand.logo, design.brand.logo)
   await button('Undo').click()
   await page.getByLabel('Language', { exact: true }).selectOption('fr')
-  await button('Preview').click()
+  await button('Aperçu').click()
   await dialog.locator('details summary').click()
   await checks.getByText(/Contraste faible · 1∶1/).waitFor()
   await checks.getByText(/Logo complet · 120 px/).waitFor()

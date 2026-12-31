@@ -40,8 +40,22 @@ async function launch(){
   const {id}=await response.json()
   return (await page.request.get(url+'/api/projects/'+id)).json()
 }
-async function exportPNG(name,w,h){
-  await page.getByTitle('Export',{exact:true}).first().click()
+async function exportPNG(name,w,h,lang){
+  const command=lang==='fr'?'Exporter':'Export'
+  const trigger=page.locator('.pe-head').getByRole('button',{name:command,exact:true})
+  assert.equal(await trigger.getAttribute('title'),command)
+  if(name==='posters'){
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme})
+      await page.mouse.move(0,0)
+      await trigger.hover()
+      const hint=page.getByRole('tooltip').filter({hasText:/^Exporter$/})
+      await hint.waitFor()
+      await shot('poster-export-fr-'+colorScheme)
+    }
+    await page.emulateMedia({colorScheme:'light'})
+  }
+  await trigger.click()
   const sheet=page.locator('dialog.poster-output')
   await sheet.or(page.locator('.types')).first().waitFor()
   const quick=await sheet.isVisible()
@@ -71,7 +85,7 @@ try{
     const copy=await launch()
     assert.equal(copy.locale,lang)
     await page.locator('.pe-board canvas').first().waitFor()
-    await exportPNG(format,w,h)
+    await exportPNG(format,w,h,lang)
     console.log(format,lang,'saved and exported')
   }
   await select('posters','fr')
@@ -86,7 +100,7 @@ try{
   assert.notEqual(a.id,b.id)
   assert.notEqual(a.pages[0].id,b.pages[0].id);assert.deepEqual(content(a.pages),content(b.pages))
   await page.locator('.pe-board canvas').first().waitFor()
-  await page.getByTitle('Export',{exact:true}).first().click()
+  await page.getByTitle('Exporter',{exact:true}).first().click()
   await button('Copie .verso').click()
   const saveCopy=button('Enregistrer la copie')
   assert.ok(await saveCopy.isDisabled())
@@ -101,7 +115,7 @@ try{
   await picker.setFiles(path)
   await button('Import a copy').click()
   await page.locator('.pe-board canvas').first().waitFor()
-  await exportPNG('restored',1080,1350)
+  await exportPNG('restored',1080,1350,'fr')
   assert.deepEqual(await readFile(out+'/restored.png'),await readFile(out+'/posters.png'))
   for(const format of ['articles','books']){
     await select(format,'fr')

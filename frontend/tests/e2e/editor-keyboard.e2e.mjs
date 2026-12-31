@@ -29,7 +29,7 @@ const counter = async (number, fr = false) => {
   await preview.getByRole('status', { name: label, exact: true }).waitFor()
 }
 const save = async (language, touch = false) => {
-  const trigger = button('Export')
+  const trigger = button(language === 'fr' ? 'Exporter' : 'Export')
   if (touch) await trigger.tap()
   else await trigger.press('Enter')
   const sheet = dialog('Export design')
@@ -123,18 +123,25 @@ try {
   await preview.waitFor({ state: 'detached' })
   const en = await save('en')
   await page.getByLabel('Language', { exact: true }).selectOption('fr')
+  const header = page.locator('.pe-head')
+  for (const name of ['Mes projets', 'Options du projet', 'Enregistrer le projet', 'Annuler',
+    'Rétablir', 'Notes du projet', 'Aperçu', 'Exporter']) {
+    assert.equal(await button(name, header).getAttribute('title'), name)
+  }
+  await button('Exporter', header).hover()
+  await page.getByRole('tooltip').filter({ hasText: /^Exporter$/ }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   await title.tap()
   if (!(await editing.isVisible())) await title.tap()
   await editing.waitFor()
   await page.keyboard.insertText('Édition de Lomé')
   await button('Finish editing').tap()
-  await button('Project options').tap()
+  await button('Options du projet').tap()
   await button('Edit caption', dialog('Project options')).tap()
   const description = 'Édition de Lomé, ciel et mer'
   await alt.fill(description)
   await button('Close tools', copy).tap()
-  await trigger.tap()
+  await button('Aperçu').tap()
   await counter(1, true)
   assert.equal(await image.getAttribute('lang'), 'fr')
   assert.equal(await image.getAttribute('aria-label'), description)
@@ -146,7 +153,7 @@ try {
   await preview.waitFor({ state: 'detached' })
   const fr = await save('fr', true)
   assert.ok(!fr.equals(en))
-  await button('My projects').tap()
+  await button('Mes projets').tap()
   await page.locator('.ss-projects').waitFor()
   assert.deepEqual(errors, [])
   console.log('Keyboard editing and cancellation, focus restoration, accessible EN/FR previews, touch navigation, PNG exports and return to Projects passed.')

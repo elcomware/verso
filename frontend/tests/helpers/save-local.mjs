@@ -4,6 +4,6 @@ export async function saveLocal(page, shortcut = true) {
   const saved = page.getByText('Saved locally', { exact: true })
   await saved.waitFor({ state: 'hidden' })
   if (shortcut) await page.keyboard.press('Control+s')
-  else await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  else await page.getByRole('button', { name: /^(Save project|Enregistrer le projet)$/ }).click()
   await saved.waitFor()
 }

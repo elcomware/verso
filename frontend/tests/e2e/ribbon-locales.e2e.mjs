@@ -186,7 +186,7 @@ try {
   const mask=labelled('Masque de l’image')
   await mask.selectOption('diamond')
   assert.equal(await mask.inputValue(),'diamond')
-  await button('Undo').click()
+  await button('Annuler',loc('.pe-head')).click()
   assert.equal(await mask.inputValue(),'')
   await bar.locator('[data-gallery=layouts]').click()
   const layouts=page.getByRole('dialog',{name:'Disposition',exact:true})

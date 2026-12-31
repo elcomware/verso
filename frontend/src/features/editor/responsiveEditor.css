@@ -317,7 +317,7 @@
   }
   .pe-root.pe-root
     .pe-head
-    button.pe-btn:is([title='Projects'], [title='Back to canvas'], [title='Preview'], [title='Export']) {
+    button.pe-btn:is([title='Projects'], [title='Back to canvas'], .pe-preview-play, .black) {
     width: auto;
     padding: 0 11px;
   }
@@ -393,7 +393,7 @@
   .pe-root.pe-root .pe-head .pe-title b {
     font-size: 13px;
   }
-  .pe-root.pe-root .pe-head .pe-btn[title='Project sync settings'] {
+  .pe-root.pe-root .pe-head .pe-btn[data-access='sync.projects'] {
     display: none;
   }
   .pe-root.pe-root .pe-work .pe-tools {

@@ -44,7 +44,7 @@ try {
   const { editions } = await import('data:text/javascript;base64,' +
     Buffer.from(fixtures.outputFiles[0].contents).toString('base64'))
   const newDesign = async (name) => {
-    if (!await $('.ss-projects').isVisible()) await button('My projects').click()
+    if (!await $('.ss-projects').isVisible()) await $('.pe-head').getByRole('button', { name: /^(My projects|Mes projets)$/ }).click()
     const project = createProject()
     project.name = name
     project.pages = [editions.find(e => e.name === name)?.page ??
@@ -132,11 +132,11 @@ try {
     await page.getByLabel('Add a photo', { exact: true }).setInputFiles('../assets/builtin/images/photographs/facade.jpg')
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()
-    await tool('Undo').tap()
+    await tool('Annuler').tap()
     await photos()
     assert.equal(await $('img.photoPreview').count(), 0)
     await button('Close tools').tap()
-    await tool('Redo').tap()
+    await tool('Rétablir').tap()
     await photos()
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()

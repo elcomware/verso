@@ -167,7 +167,7 @@ const width = 1080, height = 1350, frameSize = width * height * 3
 const frames = [14, 15, 44, 45]
 
 async function download(lang, kind) {
-  await button('Export').click()
+  await button(lang === 'fr' ? 'Exporter' : 'Export').click()
   const formats = area('.types')
   await formats.getByRole('button', { name: kind === 'png' ? /^PNG Current page/ : /^MP4 motion/ }).click()
   const pending = page.waitForEvent('download', { timeout: 90000 })

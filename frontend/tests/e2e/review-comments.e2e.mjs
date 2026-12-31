@@ -133,7 +133,7 @@ try {
   await byText('Back to canvas').click()
   await page.locator('.pe-lang select').selectOption('fr')
   await page.setViewportSize({ width: 320, height: 640 })
-  await title('Project options').tap()
+  await title('Options du projet').tap()
   await byText('Notes du projet').tap()
   await dialog.waitFor()
   await dialog.getByRole('button', { name: 'Commenter' }).waitFor()

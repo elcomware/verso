@@ -78,8 +78,11 @@ try {
       }
       case 'TakeVideoReceipt':
         assert.ok(finishes)
+        if(mode==='missing') throw Error('No receipt')
+        if(mode==='invalid') return {id:'/private/file',name:'../bad.mp4',size:0}
         return {id:'picker-'+finishes,name:'Selected output.mp4',size:4711}
       case 'OpenSavedVideo':
+        if(mode==='moved') throw Error('Moved')
         destinations.push(args)
         return
       case 'FinishVideo':
@@ -120,6 +123,12 @@ try {
   await alert.filter({hasText:'Export cancelled'}).waitFor()
   assert.equal(aborts,1)
   assert.equal(finishes,0)
+  for (mode of ['missing','invalid']) {
+    await click('Save MP4')
+    await alert.filter({hasText:'Could not confirm the saved video'}).waitFor()
+    assert.equal(await page.getByRole('dialog',{name:'Video exported'}).count(),0)
+  }
+  assert.equal(finishes,2)
   mode='save'
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
@@ -127,9 +136,14 @@ try {
   await ready.getByText('Selected output.mp4').waitFor()
   await ready.getByRole('button',{name:'Play video'}).click()
   await ready.getByRole('button',{name:'Open folder'}).click()
+  await ready.getByText('4,711 bytes').waitFor()
+  mode='moved'
+  await ready.getByRole('button',{name:'Play video'}).click()
+  await ready.getByRole('alert').filter({hasText:/Cannot open/}).waitFor()
+  mode='save'
   await ready.getByRole('button',{name:'Done'}).click()
-  assert.deepEqual(destinations,[['picker-1',false],['picker-1',true]])
-  assert.equal(finishes,1)
+  assert.deepEqual(destinations,[['picker-3',false],['picker-3',true]])
+  assert.equal(finishes,3)
   assert.equal(aborts,1)
   // No browser codec. Require approval for each source before opening
   // the native picker, then inspect the same interleaved PCM sent to Go.
@@ -175,7 +189,7 @@ try {
   await openVideo()
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
-  assert.equal(finishes,2)
+  assert.equal(finishes,4)
   // Identical seeded recordings, panned apart and separated by 200 ms.
   // Voice gain is half the soundtrack gain throughout the same fade.
   let peak=0

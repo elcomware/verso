@@ -34,7 +34,7 @@ import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from '../features/plans/Billing'
 import { stack,type Layer } from '../features/layers/layers'
 import WindowControls from './WindowControls'
-import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
+import { browserDrafts, desktop, desktopWindow, native, takeVideoReceipt } from '../adapters/platform'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Sun,
@@ -561,8 +561,19 @@ function EditorStudio({ access, can, beforeLeaving }: {
               encoded: blob => { encoded = blob }} : undefined)
       if (controller && !controller.running()) return
       if (out === 'cancelled') return failed(cancelled)
+      let receipt
+      if (desktop && controller && out === 'saved') {
+        try {
+          receipt = await takeVideoReceipt()
+        } catch {
+          return failed(lang === 'fr'
+            ? 'Impossible de confirmer la vidéo. Vérifiez le dossier choisi.'
+            : 'Could not confirm the saved video. Check the selected folder.')
+        }
+        if (!controller.running()) return
+      }
       if (!controller || !videoJob.hidden.current) show('')
-      if (controller && out === 'saved') controller.finish(encoded)
+      if (controller && out === 'saved') controller.finish(desktop ? undefined : encoded, receipt)
       else {
         if (controller) videoJob.clear()
         notify(out === 'shared'

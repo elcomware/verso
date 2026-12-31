@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Film, Play, X } from 'lucide-react'
 import { id } from '../projects/model'
-import { native } from '../../adapters/platform'
+import { native, openSavedVideo, type VideoReceipt } from '../../adapters/platform'
 import type { VideoPreflight } from './encode'
 import './videoJob.css'
 
@@ -21,6 +21,7 @@ type Job = {
   constant: boolean
   state: 'rendering' | 'ready' | 'failed'
   blob?: Blob
+  receipt?: VideoReceipt
   error?: string
 }
 
@@ -72,8 +73,8 @@ export function useVideoJob(workspace: string) {
       signal: controller.signal,
       running: () => active.current === controller,
       frame: (frames: number, scene: number) => update({ frames, scene }),
-      finish(blob?: Blob) {
-        update({ state: 'ready', blob, frames: total })
+      finish(blob?: Blob, receipt?: VideoReceipt) {
+        update({ state: 'ready', blob, receipt, filename: receipt?.name ?? filename, frames: total })
       },
       fail(error: string) {
         if (hidden.current) update({ state: 'failed', error })
@@ -226,6 +227,19 @@ function VideoResult({
   const [url, set] = useState('')
   const [playing, play] = useState(false)
   const [error, warn] = useState(false)
+  const [opening, setOpening] = useState(false)
+  async function open(folder: boolean) {
+    if (!job.receipt || opening) return
+    setOpening(true)
+    warn(false)
+    try {
+      await openSavedVideo(job.receipt.id, folder)
+    } catch {
+      warn(true)
+    } finally {
+      setOpening(false)
+    }
+  }
   const panel = useRef<HTMLDialogElement>(null)
   const t = (en: string, french: string) => (fr ? french : en)
   useEffect(() => {
@@ -276,6 +290,18 @@ function VideoResult({
                     'Téléchargement demandé. Consultez les téléchargements du navigateur.',
                   )}
             </small>
+            {job.receipt && (
+              <div className="vm-output-meta">
+                <span>{job.receipt.size.toLocaleString(fr ? 'fr' : 'en')} {t('bytes', 'octets')}</span>
+                <button disabled={opening} onClick={() => void open(false)}>
+                  <Play aria-hidden />
+                  {t('Play video', 'Lire la vidéo')}
+                </button>
+                <button disabled={opening} onClick={() => void open(true)}>
+                  {t('Open folder', 'Ouvrir le dossier')}
+                </button>
+              </div>
+            )}
             {url && (
               <div className="vm-output-meta">
                 <span>{(job.blob!.size / 1048576).toFixed(2)} MiB</span>
@@ -292,7 +318,10 @@ function VideoResult({
             )}
             {error && (
               <p role="alert">
-                {t(
+                {job.receipt ? t(
+                  'Cannot open the saved video. Check whether it was moved or replaced.',
+                  'Ouverture impossible. Vérifiez si la vidéo a été déplacée ou remplacée.',
+                ) : t(
                   'Playback unavailable here. Open the exported MP4 in a video player.',
                   'Lecture indisponible ici. Ouvrez le MP4 dans un lecteur vidéo.',
                 )}

@@ -94,3 +94,28 @@ export async function incomingFile(pick:boolean){
   }
   return new File(parts,name)
 }
+
+export type VideoReceipt = { id: string; name: string; size: number }
+
+function checkReceiptID(id: string) {
+  if (!desktop || typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id))
+    throw Error('Invalid desktop video reference')
+}
+
+export async function takeVideoReceipt(): Promise<VideoReceipt> {
+  if (!desktop) throw Error('Desktop only')
+  const receipt = await invoke<VideoReceipt>('TakeVideoReceipt')
+  checkReceiptID(receipt?.id)
+  if (
+    typeof receipt.name !== 'string' ||
+    !/^[^/\\\x00-\x1f]+\.mp4$/i.test(receipt.name) ||
+    !Number.isSafeInteger(receipt.size) ||
+    receipt.size <= 0
+  ) throw Error('Invalid desktop video receipt')
+  return receipt
+}
+
+export async function openSavedVideo(id: string, folder: boolean) {
+  checkReceiptID(id)
+  await invoke<void>('OpenSavedVideo', id, folder)
+}

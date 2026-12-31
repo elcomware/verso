@@ -9,7 +9,7 @@ import { invoke, native } from './wails.ts'
 
 export { native }
 export { desktop, desktopWindow, openDesktopURL } from './wails.ts'
-export { saveBlob, desktopVideoAvailable, encodeDesktopVideo } from './files.ts'
+export { takeVideoReceipt, openSavedVideo, type VideoReceipt, saveBlob, desktopVideoAvailable, encodeDesktopVideo } from './files.ts'
 export { validCheckout, validSandboxCheckout, openCheckout, googleAuthAddress, openGoogle } from './links.ts'
 
 // Only the installed, separately scoped web shell uses local browser storage.

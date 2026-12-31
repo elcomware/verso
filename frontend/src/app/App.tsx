@@ -78,6 +78,8 @@ import { workspaceAccess } from '../features/accounts/workspaceAccess'
 import { MediaPicker } from '../features/media/Media'
 import { Stock } from '../features/media/Stock'
 import { presetVersion } from '../features/publishing/placement'
+import { RecoveryPrompt } from '../features/projects/RecoveryPrompt'
+import { ResizeCopy } from '../features/canvas/ResizeCopy'
 import { PlatformSettings, targetOf, type Target } from '../features/publishing/PlatformPicker'
 import { LayoutScope } from '../features/editor/workspaceLayout'
 import { ToolDrawer } from '../features/editor/ToolDrawer'
@@ -845,6 +847,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             locale={lang}
             value={target}
             set={setTarget}
+            duplicate={rights.can('projects.write')&&!p.videoProject&&!p.mockup?()=>show('resize-copy'):undefined}
             pages={p.pages.length}
             apply={() => {
               if (target.format !== p.format || p.platform !== target.platform)
@@ -1213,6 +1216,19 @@ function EditorStudio({ access, can, beforeLeaving }: {
           image={() => jpeg(p, i, rights.plan)}
         />
       )}
+      {['canvas','write','motion'].includes(view)&&!modal&&<RecoveryPrompt key={workspace+p.id} source={p} open={openPro} persist={persistCopy}/>}
+      {modal==='resize-copy'&&target&&<ResizeCopy p={candidate} source={p.format} close={()=>show('')} save={async()=>{
+        const guard=beginDestination()
+        await save()
+        guard()
+        const {independentCopy}=await import('../features/projects/independentCopy')
+        const [w,h]=formatInfo(candidate.format)
+        const doc=await independentCopy({...candidate,presetVersion},rights,w+' × '+h,guard,persistCopy)
+        guard()
+        show('')
+        open(false)
+        openPro(doc)
+      }}/>}
       {(modal==='poster'||modal==='share')&&<PosterOutput key={p.id} p={p} i={i} initial={modal==='share'?'share':mode}
         close={()=>show('')} notify={notify} advanced={()=>{warn('');show('export')}}/>}
       {modal === 'export' && (

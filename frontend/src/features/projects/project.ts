@@ -1,3 +1,4 @@
+import {stageSnapshot,forgetSnapshot} from './recovery'
 import { scheduleAutosave } from '../canvas/gestureSave'
 import { useKits, library } from '../brand/Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -63,11 +64,16 @@ export function useProjects() {
         const body = JSON.stringify({ ...doc, revision: rev.current })
         if (new Blob([body]).size > 16 * 1024 * 1024)
           throw Error('Project exceeds 16 MB. Remove a photo or export a project copy.')
+        // Store the pending payload before the PUT. A rejected save or a lost
+        // connection leaves a recoverable revision independent of the source.
+        const snapshot=rev.current>0?await stageSnapshot(workspace,doc.id,body):undefined
+        if(workspace!==localNamespace())throw Error('Workspace changed. Reopen the project.')
         const meta = await request<Summary>('/' + doc.id, {
           method: 'PUT',
           body,
           headers: { 'Content-Type': 'application/json' },
         })
+        if(snapshot&&meta.id===doc.id)void forgetSnapshot(snapshot).catch(()=>{})
         if (doc.id === current.current.id) {
           saved.current = doc
           rev.current = meta.revision

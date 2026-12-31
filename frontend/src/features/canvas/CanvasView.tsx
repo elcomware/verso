@@ -31,8 +31,10 @@ import { features } from '../../app/release'
 import { pageForSize, sharedPatch } from '../projects/copyVariants'
 import { CopyScope } from '../publishing/CopyScope'
 import {usePolicy} from '../../app/Policy'
+import { MissingFont } from '../typography/MissingFont'
 import { TypeWarning, GlyphHelp } from '../typography/TypeWarning'
-import { BrandChecks } from '../brand/BrandChecks'
+import {PreviewMode} from './PreviewMode'
+import {CanvasKeys} from './CanvasKeys'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
@@ -1359,6 +1361,12 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const width = fit * (split || x.sheetOpen ? 1 : zoom)
   const touch=phone&&!a.editing&&!a.cropping&&!drawing&&!x.sheetOpen&&!gallery&&!modal
   useCanvasTouch(stage,{enabled:touch,page:pg.id,zoom,setZoom:Z,split,inspect:id=>{
+    if(id&&inspect&&item?.l.id===id&&item.l.kind==='text'&&!item.l.locked){
+      setInspect(false)
+      setPanel('')
+      a.select(id,true,true)
+      return
+    }
     if(id)a.selectMember(id)
     else a.reset()
     details()
@@ -1389,17 +1397,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         ]),
       ]
     : ['#202124', '#c84221', '#e2c6a4', '#729db9', '#ffffff']
-  const navigatePreview: KeyboardEventHandler<HTMLDialogElement> = (event) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
-    const target = event.key === 'ArrowLeft' ? i - 1 : event.key === 'ArrowRight' ? i + 1 :
-      event.key === 'Home' ? 0 : event.key === 'End' ? p.pages.length - 1 : null
-    if (target === null) return
-    event.preventDefault()
-    if (target >= 0 && target < p.pages.length && target !== i) select(target)
-  }
-  const pageLabel = p.locale === 'fr'
-    ? `Page ${i + 1} sur ${p.pages.length}` : `Page ${i + 1} of ${p.pages.length}`
   const grid = (large = false) =>
     p.pages.map((g, n) => (
       <button
@@ -1697,7 +1694,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>
           {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} />}
           {docked && selectionTools}
-          <TypeWarning scene={scene} inspect={inspectText} />
+          <MissingFont x={x} key={p.id}><TypeWarning scene={scene} inspect={inspectText} /></MissingFont>
           <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>
             <button onClick={() => show('Pages')}>
               <GalleryHorizontalEnd />
@@ -1740,8 +1737,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           view={{rulers,grid:gridLines,toggleGrid:()=>showGrid(!gridLines),toggleRulers:()=>showRulers(!rulers)}}/>}
       </div>
       {docked && browser}
-      {modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (
-        <Popup title={modal} close={close} onKeyDown={modal === 'Preview' ? navigatePreview : undefined}>
+      {modal==='Preview'?<PreviewMode p={p} initial={i} inspect={inspectText} change={change} close={close}
+        schedule={features.planner&&rights.can('jobs.write')?x.schedule:undefined}/>:
+       modal==='Help & shortcuts'?<CanvasKeys fr={a.fr} close={close}/>:
+       modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (
+        <Popup title={modal} close={close}>
           {modal.startsWith('Delete page ') && (
             <>
               <p>This removes the page and its layers. You can undo this change.</p>
@@ -1754,40 +1754,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   Delete page
                 </Tool>
               </div>
-            </>
-          )}
-          {modal === 'Preview' && (
-            <>
-              <Preview p={pg} format={p.format} lang={p.locale} scale={1}
-                description={pg[p.locale].alt?.trim() || scene.items
-                  .filter(({ l }) => l.kind === 'text' && !l.hidden && l.opacity !== 0)
-                  .map(({ raw }) => raw.trim()).filter(Boolean).join(' · ') || pageLabel}
-              />
-              <TypeWarning scene={scene} inspect={inspectText} />
-              <div className="pe-row">
-                <Tool title="Previous" icon={ChevronLeft} disabled={!i} run={() => select(i - 1)} />
-                <div role="status" aria-live="polite" aria-atomic="true" aria-label={pageLabel} lang={p.locale}>
-                  {i + 1} / {p.pages.length}
-                </div>
-                <Tool
-                  title="Next"
-                  icon={ChevronRight}
-                  disabled={i === p.pages.length - 1}
-                  run={() => select(i + 1)}
-                />
-                <span />
-                {features.planner && rights.can('jobs.write') && <Tool access="action.canvas.schedule"
-                  title="Schedule"
-                  icon={CalendarClock}
-                  run={() => {
-                    close()
-                    x.schedule()
-                  }}
-                >
-                  Schedule
-                </Tool>}
-              </div>
-              <BrandChecks page={pg} format={p.format} locale={p.locale} inspect={inspectText} change={change} />
             </>
           )}
           {modal === 'Pages' && (
@@ -1811,18 +1777,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 />
               </div>
             </>
-          )}
-          {modal === 'Help & shortcuts' && (
-            <p>
-              Use Media for free images and uploads, or Library for built-in assets. Double-click
-              text to edit it. Drag any handle to resize. Double-tap an image to crop it. In Layers, use
-              New group to make an empty container. Drag a layer into it or use Move into. Pick a child row to edit it alone. Ctrl+C copies a layer or group, Ctrl+V pastes
-              it on this or another page, and Ctrl+D duplicates it. Ctrl+G groups the selection. In Layers, use Alt with the arrow keys to reorder, indent or outdent.
-              Ctrl+Shift+G ungroups. Use the arrow keys to nudge, or hold Shift to move ten pixels. Drag
-              pages to reorder them. Ctrl+B, Ctrl+I and Ctrl+U format selected words. On Mac, use Command
-              instead of Ctrl. Escape cancels an inline edit. Ctrl+Enter saves your text. In Preview, use
-              the left and right arrows to change pages, or Home and End for the first and last page.
-            </p>
           )}
           {modal === 'Text settings' && a.inspector}
           {modal===addLayer&&<div className="canvas-chooser">

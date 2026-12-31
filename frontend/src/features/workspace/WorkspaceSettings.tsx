@@ -223,7 +223,7 @@ export function WorkspaceSettings({
       </Suspense>}
       {tab === 'Offline access' && <Suspense fallback={<progress/>}>
         <DeviceOffline key={x.workspace} workspace={x.workspace} projects={device.projects} stars={device.stars}
-          status={status} open={device.actions.projects}/>
+          status={status} actions={device.actions} save={x.save} workspaceName={workspaceName}/>
       </Suspense>}
       {tab === 'Workspace' && (
         <>

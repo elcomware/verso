@@ -79,6 +79,8 @@ try {
   await page.screenshot({ path: out + '/desktop.png' })
   await btn('Close tools').click()
   await page.getByTitle('Export', { exact: true }).click()
+  await at("dialog.poster-output summary").click()
+  await btn("All export options").click()
   await at('.types button').nth(4).click()
   const download = page.waitForEvent('download')
   await at('.dialog .gold').click()

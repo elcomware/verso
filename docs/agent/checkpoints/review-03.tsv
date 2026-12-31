@@ -86,8 +86,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.19	draw	verified	canvas	canvas-review	tests/canvas-review/draw-{theme}.png
 04.20	grid	verified	canvas	canvas-guides	tests/canvas-guides/grid-{theme}.png
 04.21	layermenu	verified	canvas	canvas-guides	tests/canvas-guides/layermenu-{theme}.png
-04.22	resize	blocked	canvas	-	real transition and both themes not yet verified
-04.23	preview	blocked	canvas	-	real transition and both themes not yet verified
+04.22	resize	verified	canvas	canvas-dialogs	tests/canvas-dialogs/resize-{theme}.png
+04.23	preview	verified	canvas	canvas-dialogs	tests/canvas-dialogs/preview-{theme}.png
 04.24	carousel	verified	canvas	carousel-production	tests/carousel-production/carousel-{theme}.png
 04.25	sortpages	verified	canvas	carousel-production	tests/carousel-production/sortpages-{theme}.png
 04.26	carouselexport	verified	canvas	carousel-production	tests/carousel-production/carouselexport-{theme}.png
@@ -99,10 +99,10 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.32	custom	verified	canvas	format-chooser	tests/format-chooser/custom-{theme}.png
 04.33	templates	verified	canvas	starter-shelf	tests/starter-shelf/templates-{theme}.png
 04.34	templatefilter	verified	canvas	starter-shelf	tests/starter-shelf/templatefilter-{theme}.png
-04.35	shortcuts	blocked	canvas	-	real transition and both themes not yet verified
-04.36	autosave	blocked	canvas	-	real transition and both themes not yet verified
-04.37	missingfont	blocked	canvas	-	real transition and both themes not yet verified
-04.38	permission	blocked	canvas	-	real transition and both themes not yet verified
+04.35	shortcuts	verified	canvas	canvas-dialogs	tests/canvas-dialogs/shortcuts-{theme}.png
+04.36	autosave	verified	canvas	recover-project	tests/recover-project/autosave-{theme}.png
+04.37	missingfont	verified	canvas	canvas-font-copy	tests/canvas-font-copy/missingfont-{theme}.png
+04.38	permission	verified	canvas	home-projects	tests/home-projects/permission-{theme}.png
 04.39	share	verified	canvas	poster-output	tests/poster-output/share-{theme}.png
 05.01	article	verified	articles	writing-review	tests/writing-review/article-{theme}.png
 05.02	wrProof	verified	articles	writing-proof	tests/writing-proof/wrProof-{theme}.png
@@ -188,7 +188,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.07	settings-conflict	blocked	workspace	-	real transition and both themes not yet verified
 09.08	settings-storage	implemented	workspace	device-storage	tests/device-storage/settings-storage-{theme}.png; Native storage totals and saved-project relocation pending
 09.09	settings-location	implemented	workspace	device-storage	tests/device-storage/settings-location-{theme}.png; Pack mirror tested, full workspace move pending
-09.10	settings-offline	implemented	workspace	device-storage	tests/device-storage/settings-offline-{theme}.png; Independent guest draft works offline, automatic sync, Drive pins and voice management pending
+09.10	settings-offline	verified	workspace	device-storage	tests/device-storage/settings-offline-{theme}.png
 09.11	settings-access	verified	workspace	settings-health	tests/settings-health/settings-access-{theme}.png
 09.12	settings-diagnostics	verified	workspace	settings-health	tests/settings-health/settings-diagnostics-{theme}.png
 09.13	settings-recovery	blocked	workspace	-	real transition and both themes not yet verified

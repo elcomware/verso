@@ -323,7 +323,11 @@ Compared both themes on Coastal Forms. Verified Ctrl/Cmd toggle and Ctrl+Shift r
 
 Compared light and dark galleries and checked licence inspection, Escape, focus, retry after partial results, switching to audio, actual image import and digest, offline reuse and bilingual attribution. Selection kept the current project, page and background. The optional bash packaging/checks/acceptance.sh provider-search suite uses the real Go adapters against isolated provider responses. No live service availability or account change is implied. Build, typecheck, sources, generation, unified and Go media checks passed.
 
-Continue remaining workspace and editor screens.
+## Preview, recovery, view-only mode and offline access · 04.22–23, 04.35–38, 09.10
+
+Compared fourteen references. Preview has an independent page cursor, fitted artwork and collapsible checks. Resizing retains the platform picker and confirms the copy in a dialog. Verified source preservation, page identity, keyboard focus, phone text entry, shortcut search and accessibility. A forced failed save followed by reload, cancel, reload and recovery created an independent copy. Snapshots cover save attempts on previously persisted projects and depend on IndexedDB. View-only projects use read-only controls and the existing rights checks for duplication. Review-only recipients cannot create editable copies. Tested missing-font replacement on a separate copy, rejected saves and exact reattachment. Device offline tests covered isolated guest drafts and controlled Drive responses. No real Drive or external account changes. Vite, typecheck, canvas-dialogs, editor-keyboard, brand-checks, custom-size, glyphs, fonts, canvas-font-copy, home-projects, recover-project, device-drive, device-storage and voice-review checks passed.
+
+Continue remaining settings and independent visual evidence audit.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -392,8 +396,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   214 verified, 3 implemented/partial, 0 existing needing checks, 11 blocked
-   or unverified. All 14 nonverified rows still need work. Audit prior evidence
+   221 verified, 2 implemented/partial, 0 existing needing checks, 5 blocked
+   or unverified. All 7 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

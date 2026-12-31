@@ -15,9 +15,9 @@ page.setDefaultTimeout(9000)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const button = (name) => page.getByRole('button', { name, exact: true }).first()
-const dialog = page.getByRole('dialog', { name: 'Preview' })
+const dialog = page.getByRole('dialog', { name: /^(Preview|Aperçu)$/ })
 const checks = dialog.locator('.pe-checks')
-const close = () => dialog.getByTitle('Close', { exact: true }).tap()
+const close = () => dialog.getByTitle(/^(Close|Fermer)$/).tap()
 const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
 const saved = async () => (await api('/' + (await api())[0].id)).pages[0]
 try {
@@ -72,6 +72,7 @@ try {
     .setInputFiles(projectInput(doc))
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await button('Preview').tap()
+  await dialog.locator('details summary').click()
   await checks.getByText(/120 px · 140 px minimum/).waitFor()
   await checks.getByText(/13 px clear of Accent/).waitFor()
   await checks.getByText(/Low contrast · 1∶1/).waitFor()
@@ -102,6 +103,7 @@ try {
   await button('Undo').click()
   await page.getByLabel('Language', { exact: true }).selectOption('fr')
   await button('Preview').click()
+  await dialog.locator('details summary').click()
   await checks.getByText(/Contraste faible · 1∶1/).waitFor()
   await checks.getByText(/Logo complet · 120 px/).waitFor()
   await close()

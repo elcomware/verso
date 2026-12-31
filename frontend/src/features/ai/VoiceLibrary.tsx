@@ -9,7 +9,7 @@ type Props={
   close:()=>void
   changed:()=>void
   // Selects a voice; the library stays open unless it was the person's last step.
-  choose:(engine:string,stay?:boolean)=>void
+  choose?:(engine:string,stay?:boolean)=>void
 }
 const languages={
   en:{tag:'en',name:['English','Anglais']},
@@ -56,14 +56,14 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
       const selectedVoice=next.voices.find(v=>v.id===pending.current)
       if(selectedVoice&&next.packs.some(p=>p.id===selectedVoice.pack&&p.installed)){
         announce(selectedVoice.name)
-        choose(selectedVoice.id,true)
+        choose?.(selectedVoice.id,true)
       }
     }catch{if(request.current===generation)report(failed)}
   }
   useEffect(()=>{
     let live=true
     void refresh()
-    onlineState().then(next=>{if(live)account(next)}).catch(()=>{if(live)account({connected:false,voices:[]})})
+    if(choose)onlineState().then(next=>{if(live)account(next)}).catch(()=>{if(live)account({connected:false,voices:[]})})
     return ()=>{live=false;request.current++;silence()}
   },[])
   useEffect(()=>{
@@ -135,8 +135,8 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     </Dialog>}
     <div className="gen-title"><strong>{t('Voices','Voix')}</strong><button onClick={close}><ArrowLeft/>{t('Back','Retour')}</button></div>
     {problem&&<div className="gen-error" role="alert">{problem}</div>}
-    {ready&&<div className="gen-help" role="status">{ready} {t('is ready and selected.','est prête et sélectionnée.')}
-      <div className="gen-actions"><button onClick={close}>{t('Write your script','Écrire le texte')}</button></div></div>}
+    {ready&&<div className="gen-help" role="status">{ready} {choose?t('is ready and selected.','est prête et sélectionnée.'):t('is ready.','est prête.')}
+      <div className="gen-actions"><button onClick={close}>{choose?t('Write your script','Écrire le texte'):t('Done','Terminé')}</button></div></div>}
     <div className="gen-panel">
       <h3>{t('Download for offline use','À télécharger, puis hors ligne')}</h3>
       <small>{t('Press Preview to hear a voice before downloading. Select the one you want, then download it. They speak on this computer, with no account and no fee per recording.','Écoutez une voix avant de la télécharger. Choisissez celle que vous voulez, puis téléchargez-la. Elles parlent sur cet ordinateur, sans compte ni frais par enregistrement.')}</small>
@@ -164,8 +164,8 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
             <span><strong>{v.name}</strong><small>{v.language==='en-US'?t('American','Américain'):v.language==='en-GB'?t('British','Britannique'):t('France','France')} · {v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')}</small></span>
             <div className="gen-row">
               {speaker(v.id,v.name)}
-              <button aria-pressed={selected===v.id} aria-label={(selected===v.id?t('Selected: ','Choisie : '):t('Select ','Choisir '))+v.name}
-                onClick={()=>pack.installed?choose(v.id):mark(selected===v.id?'':v.id)}>{selected===v.id?<><Check/>{t('Selected','Choisie')}</>:t('Select','Choisir')}</button>
+              {choose&&<button aria-pressed={selected===v.id} aria-label={(selected===v.id?t('Selected: ','Choisie : '):t('Select ','Choisir '))+v.name}
+                onClick={()=>pack.installed?choose(v.id):mark(selected===v.id?'':v.id)}>{selected===v.id?<><Check/>{t('Selected','Choisie')}</>:t('Select','Choisir')}</button>}
               {!pack.installed&&<button disabled={busy||running||!state!.supported} aria-label={t('Download ','Télécharger ')+v.name} onClick={()=>{silence();inspect(v.id)}}><Download/>{t('Download','Télécharger')}</button>}
             </div>
           </div>)}
@@ -175,7 +175,7 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
       })}
       {state?.supported&&<small>{t('The first download also adds the speech engine, sherpa-onnx (Apache 2.0, with GPL-3.0 pronunciation code), as a separate program.','Le premier téléchargement ajoute aussi le moteur vocal sherpa-onnx (Apache 2.0, prononciation sous GPL-3.0), un programme distinct.')}</small>}
     </div>
-    <div className="gen-panel">
+    {choose&&<div className="gen-panel">
       <h3>{t('Premium online voices · ElevenLabs','Voix premium en ligne · ElevenLabs')}</h3>
       <small>{t('Connect your own ElevenLabs account. It needs the internet, and each recording uses credits from your account. Free plan: personal use only, with credit to elevenlabs.io. Commercial work needs one of their paid plans.','Connectez votre compte ElevenLabs. Internet est nécessaire et chaque enregistrement utilise vos crédits. Offre gratuite : usage personnel, en citant elevenlabs.io. Un usage commercial exige une offre payante.')}</small>
       {online?.connected?<>
@@ -196,6 +196,6 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
         <small>{t('The key is kept in a private file on this computer and sent only to ElevenLabs. ','La clé reste dans un fichier privé sur cet ordinateur et n’est envoyée qu’à ElevenLabs. ')}<Site fr={fr} url="https://elevenlabs.io/app/settings/api-keys">{t('Get a key','Obtenir une clé')}</Site></small>
         <button className="gen-main" type="submit" disabled={busy||!key.trim()}>{busy?t('Checking…','Vérification…'):t('Connect','Connecter')}</button>
       </form>}
-    </div>
+    </div>}
   </div>
 }

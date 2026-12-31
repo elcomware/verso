@@ -379,6 +379,8 @@ function AccountReviews({email, fr}: ReviewProps) {
     {active && current && <Dialog title={active.name} close={closeProof} width={595}>
       <div className="shared-proof">
         <div>{active.owner} · #{active.revision}</div>
+        <small>{fr?'Projet en lecture seule. Les pages autorisées sont disponibles en image uniquement.':
+          'View-only project. Only approved pages can be downloaded as images.'}</small>
         <div className="sx">{active.pages.map((p,i)=>
           <button key={p.id} className={'sb'+(index===i?' dark':'')} aria-pressed={index===i} onClick={()=>{fail('');page(i)}}>Page {p.number}</button>)}
         </div>

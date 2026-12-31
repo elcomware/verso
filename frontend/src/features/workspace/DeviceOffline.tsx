@@ -9,10 +9,12 @@ import { useOperation } from '../../ui/useOperation'
 import type { Status } from '../plans/Billing'
 import type { Summary, Project } from '../projects/model'
 import { request } from '../projects/project'
+import { OfflineResources } from './OfflineResources'
+import type { DeviceActions } from './DeviceStorage'
 import { DeviceRow } from './DeviceRow'
 import './deviceStorage.css'
 
-type Props = { workspace:string; status:Status; projects:Summary[]; stars:string[]; open:()=>void }
+type Props = { workspace:string; status:Status; projects:Summary[]; stars:string[]; actions:DeviceActions; save:()=>Promise<void>; workspaceName:string }
 async function check(guest:boolean) {
   const persistent = await durableStorage()
   if (!guest) return { persistent, ready:native, count:0 }
@@ -23,7 +25,7 @@ async function check(guest:boolean) {
   const cached = await window.caches?.match('/offline/studio.html')
   return {persistent, ready:!!(registration?.active && cached && drafts.length), count:drafts.length}
 }
-export default function DeviceOffline({workspace,status,projects,stars,open}:Props) {
+export default function DeviceOffline({workspace,status,projects,stars,actions,save,workspaceName}:Props) {
   const {fr,can,plan} = usePolicy()
   const t = (en:string,french:string) => fr ? french : en
   const read = can('projects.read')
@@ -71,7 +73,7 @@ export default function DeviceOffline({workspace,status,projects,stars,open}:Pro
     (native ? t('Local workspace','Espace local') : t('Offline drafts ready','Brouillons hors ligne prêts')) :
     guest ? t('Prepare a copy for offline work','Préparer une copie hors ligne') :
       t('Connected workspace','Espace connecté')
-  return <section className="ds-settings">
+  return <section className="ds-settings ds-offline">
     <h2>{t('Offline access','Accès hors ligne')}</h2>
     <div className="ds-box">
       <DeviceRow icon={CloudOff} title={title} note={time ? t('Checked at ','Vérifié à ')+time.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'}) : ''}>
@@ -83,7 +85,7 @@ export default function DeviceOffline({workspace,status,projects,stars,open}:Pro
       <div className="ds-box">
         <DeviceRow icon={Bookmark} title={t('Favourites','Favoris')} note={String(favourites.length)}/>
         <DeviceRow icon={History} title={t('Recent projects','Projets récents')} note={recent[0]?.name ?? t('No saved designs','Aucune création')}>
-          <button className="sb" onClick={open}>{t('My projects','Mes projets')}</button>
+          <button className="sb" onClick={actions.projects}>{t('My projects','Mes projets')}</button>
         </DeviceRow>
       </div>
     </>}
@@ -107,6 +109,7 @@ export default function DeviceOffline({workspace,status,projects,stars,open}:Pro
         note={native ? t('Local saves are available without a connection.','Les sauvegardes locales restent disponibles sans connexion.') :
           t('Browser drafts are limited to guest designs.','Les brouillons du navigateur sont réservés aux créations invitées.')}/>}
     </div>
+    <OfflineResources {...{workspace,workspaceName,actions,status,checked,save}}/>
     {saving && <progress/>}
     {error && <p role="alert">{error}</p>}
     {last && <p role="status">{t('Saved offline','Copie hors ligne enregistrée')} · {last}</p>}

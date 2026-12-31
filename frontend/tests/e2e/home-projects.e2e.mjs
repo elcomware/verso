@@ -69,6 +69,17 @@ try {
     await page.keyboard.press('Escape')
     assert.ok(await more.evaluate((el) => el === document.activeElement))
     assert.equal((await exported(source.name)).projectId,source.id)
+    await open(source.name,'View only')
+    const proof=page.getByRole('dialog',{name:'View-only project'})
+    await proof.locator('.ro-paper canvas[data-rendered]').waitFor()
+    await proof.locator('.ro-overlay canvas[data-rendered]').waitFor()
+    await shot('permission')
+    await click('Keep viewing',proof)
+    assert.equal(await proof.locator('textarea,[contenteditable],input').count(),0)
+    await page.keyboard.press('Delete')
+    await click('Make a copy',proof)
+    await click('Cancel',dialog)
+    assert.deepEqual(await get(source.id),source)
     await open(source.name, 'Rename')
     const field = dialog.getByLabel('Project name')
     await field.fill('   ')
@@ -88,7 +99,11 @@ try {
       ['Duplicate', 'projectCopy', 'Create copy'],
       ['Save as starter', 'starter', 'Save starter'],
     ]) {
-      await open(title, action)
+      if(id==='projectCopy'){
+        await open(title,'View only')
+        await click('Make a copy',proof)
+        await dialog.getByRole('checkbox').uncheck()
+      }else await open(title,action)
       const name = title + ' ' + id
       await dialog.getByRole('textbox').fill(name)
       await shot(id)
@@ -114,7 +129,7 @@ try {
         )
     }
     await open(title, 'Project details')
-    await dialog.locator('.recent-summary > div').getByText(title, { exact: true }).waitFor()
+    await dialog.locator('.details-data').getByText(title, { exact: true }).waitFor()
     await shot('projectInfo')
     await page.keyboard.press('Escape')
     await open(title, 'Move to trash')

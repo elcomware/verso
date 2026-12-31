@@ -23,7 +23,7 @@ const focused = async (target) => {
 }
 const title = page.locator('[data-layer="title"]')
 const editing = page.locator('.direct-copy')
-const preview = dialog('Preview')
+const preview = page.getByRole('dialog', {name:/^(Preview|Aperçu)$/})
 const counter = async (number, fr = false) => {
   const label = fr ? 'Page ' + number + ' sur 5' : 'Page ' + number + ' of 5'
   await preview.getByRole('status', { name: label, exact: true }).waitFor()
@@ -138,11 +138,11 @@ try {
   await counter(1, true)
   assert.equal(await image.getAttribute('lang'), 'fr')
   assert.equal(await image.getAttribute('aria-label'), description)
-  await button('Next', preview).tap()
+  await button('Suivante', preview).tap()
   await counter(2, true)
-  await button('Previous', preview).tap()
+  await button('Précédente', preview).tap()
   await counter(1, true)
-  await button('Close', preview).tap()
+  await button('Fermer', preview).tap()
   await preview.waitFor({ state: 'detached' })
   const fr = await save('fr', true)
   assert.ok(!fr.equals(en))

@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   Ellipsis,
+  Eye,
   FolderOpen,
   FolderInput,
   Info,
@@ -12,6 +13,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react'
+import {ReadOnlyProject} from './ReadOnlyProject'
 import { prepareProject } from './projectReuse'
 import { ProjectDetails } from './ProjectDetails'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
@@ -65,6 +67,7 @@ export function RecentActions({
   const root = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null)
   const [menu, setMenu] = useState(false)
+  const [viewOnly,view]=useState(false)
   const [action, choose] = useState<Action>()
   const [name, setName] = useState('')
   const [language, setLanguage] = useState(fr ? 'fr' : 'en')
@@ -206,6 +209,19 @@ export function RecentActions({
         return
       }
       if (!writable) return
+      if(intent==='copy'){
+        if(!copyable)return
+        const {independentCopy}=await import('../projects/independentCopy')
+        const row=await independentCopy(source,rights,'',guard,doc=>request<Summary>('/'+encodeURIComponent(doc.id),{
+          method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,name:name.trim()})
+        }))
+        guard()
+        saveFolder(row.id)
+        window.dispatchEvent(new Event('studio:projectschange'))
+        dismiss()
+        if(openAfter)show(row.id)
+        return
+      }
       const doc = await prepareProject(source, workspace, rights, intent)
       guard()
       if (intent === 'starter') doc.locale = language === 'fr' ? 'fr' : 'en'
@@ -221,10 +237,8 @@ export function RecentActions({
       if (row.id !== doc.id) throw Error(t('Unexpected save response.', 'Réponse inattendue.'))
       if (intent === 'rename') renamed(row)
       if (intent === 'starter') bookmark(row.id)
-      if (intent === 'copy') saveFolder(row.id)
       window.dispatchEvent(new Event('studio:projectschange'))
       dismiss()
-      if (intent === 'copy' && openAfter) show(row.id)
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
         if (intent === 'export') notify((e as Error).message)
@@ -244,6 +258,9 @@ export function RecentActions({
       <FolderOpen />
       {submit.details}
     </button>
+    {!item.document&&item.updated&&rights.can('projects.read')&&<button onClick={()=>{setMenu(false);view(true)}}>
+      <Eye/>{t('View only','Lecture seule')}
+    </button>}
     {writable && (!item.document || item.document.status === 'draft') && (
       <button onClick={() => open('rename')}>
         <Pencil />
@@ -329,7 +346,10 @@ export function RecentActions({
           {commands}
         </div>
       )}
-      {shelf && !action && (
+      {viewOnly&&rights.can('projects.read')&&<ReadOnlyProject key={workspace+item.id+item.revision}
+        workspace={workspace} item={item} close={()=>{view(false);dismiss()}}
+        duplicate={()=>{view(false);open('copy');after(true)}}/>}
+      {shelf && !action && !viewOnly && (
         <Dialog title={item.name} width={480} closeLabel={t('Close','Fermer')} close={dismiss}>
           <fieldset className="library-commands" disabled={busy}>{commands}</fieldset>
         </Dialog>

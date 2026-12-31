@@ -268,3 +268,10 @@ Compared five light/dark pairs. Both EPUBs passed EPUBCheck. Chromium A5
 range proofs, book-review, book-layout (33 layouts, 92 printed pages),
 article-social, 17 focused tests, native adapter tests and TypeScript passed.
 Remaining: cover media picker, docked contents, bleed/font checks and native print.
+
+Caption workspace: per-network versions, layer picker, clipboard, live social
+preview and linked planner handoff/cancel passed in both themes; no posts sent.
+Rechecked writing-review and caption-workflow, TypeScript and 6 audio tests.
+Book checkpoint quick checks passed (614 frontend + Go domain). Native build
+flagged the static WAV URL prefix; switched to FileReader without weakening
+the audio approval check. Next: native retry and video workspace.

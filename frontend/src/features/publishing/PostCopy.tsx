@@ -19,6 +19,7 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  studio?:ReactNode
   inspector?: {source:ReactNode}
   slide?: { page: Page; number: number; change: (patch: Partial<Page>) => void }
   styles?: Piece[]
@@ -43,7 +44,7 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
+export function PostCopy({ studio, project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
@@ -134,7 +135,7 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
     )}
   </>
   const approved = (
-    <ApprovedTerms grouped={!!inspector}
+    <ApprovedTerms grouped={!!inspector||!!studio}
       terms={terms}
       fr={fr}
       insert={insert}
@@ -175,7 +176,13 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const stats=inspector && writingCount(text,channel?.id ?? project.platform)
   // The stand-alone caption sheet keeps its original linear form.
   return <div className="post-copy" lang={lang}>
-    {inspector ? <>
+    {studio ? <>
+      {caption}
+      <div className="wr-caption-actions">{copyButton}{studio}</div>
+      {versions}{scopeControls}
+      <InspectorFold title={fr?'Description de l’image':'Image description'} icon={Image}>{description}</InspectorFold>
+      {approved}
+    </> : inspector ? <>
       <InspectorFold title={fr?'Version de légende':'Caption version'} icon={Languages} summary={channel?.name ?? 'Page'}>
         {versions}
         {scopeControls}

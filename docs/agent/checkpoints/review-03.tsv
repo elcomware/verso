@@ -111,7 +111,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.05	wrVoice	implemented	articles	writing-review	tests/writing-review/wrVoice-{theme}.png; Generated voice entry tested without provider calls; generated track handoff and transcript checkbox pending
 05.06	wrBlog	verified	articles	writing-review	tests/writing-review/wrBlog-{theme}.png
 05.07	wrPhone	verified	articles	writing-review	tests/writing-review/wrPhone-{theme}.png
-05.08	wrCaption	blocked	articles	-	real transition and both themes not yet verified
+05.08	wrCaption	verified	articles	caption-review	tests/caption-review/wrCaption-{theme}.png
 05.09	wrBook	verified	articles	book-review	tests/book-review/wrBook-{theme}.png
 05.10	wrCover	implemented	articles	book-review	tests/book-review/wrCover-{theme}.png; cover editing, history and caret passed; shared media replacement pending
 05.11	wrContents	implemented	articles	book-review	tests/book-review/wrContents-{theme}.png; live editorial folios and chapter navigation; modal rather than docked spread

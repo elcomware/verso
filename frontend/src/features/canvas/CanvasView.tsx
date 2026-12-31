@@ -115,6 +115,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { type EditorProps } from '../../app/types'
+import { PageOrder } from './PageOrder'
 import { targetOf as guideTarget } from '../publishing/placement'
 import { useCanvas } from './Canvas'
 import { type Layer, update, revise } from '../layers/layers'
@@ -1671,6 +1672,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 disabled={p.pages.length < 2}
                 run={() => show('Delete page ' + (i + 1) + '?')}
               />
+              {p.contentType==='carousel'&&<Tool access="page.order"
+                title={a.fr?'Réorganiser les pages':'Reorder pages'} icon={GalleryHorizontalEnd}
+                run={()=>rights.requireAccess('page.order')&&show('Reorder pages')}/>}
               <Tool access="action.canvas.page_overview" title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
               <Tool
                 title={collapsed ? 'Expand pages' : 'Collapse pages'}
@@ -1684,7 +1688,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)} />}
       </div>
       {docked && browser}
-      {modal && (
+      {modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (
         <Popup title={modal} close={close} onKeyDown={modal === 'Preview' ? navigatePreview : undefined}>
           {modal.startsWith('Delete page ') && (
             <>

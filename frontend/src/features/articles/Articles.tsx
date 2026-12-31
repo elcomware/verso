@@ -1,3 +1,4 @@
+import { BookContents } from './BookContents'
 import {BookOutput,type BookAction} from "./BookOutput"
 import {projectExtension} from '../../ports/nativeFiles'
 import {readProject} from '../projects/verso'
@@ -164,6 +165,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const trailer=useMemo(()=>stage==='video'&&a&&canFilm ? motionFromArticle(a) : undefined,[a,stage,canFilm])
   const workflow=stage==='cover'?'design':stage==='preview'||stage==='social'?'publish':stage
   const coverMode = writing && book && stage==='cover'
+  const indexMode = writing && book && bookAction==='contents'
   const showList = !a
   const list = useMemo(() => !showList ? [] : rows
     .filter((r) =>
@@ -441,6 +443,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   }
   function go(next:Stage) {
     if(busy||discard)return
+    setBookAction(undefined)
     showTab('')
     if(book&&writing&&!coverMode&&next!=='write'&&next!=='design')setResume(body.current?.snapshot())
     const returning=book&&resume?.blocks===a?.blocks&&!!resume&&(next==='write'||next==='design')&&(!writing||coverMode)
@@ -454,6 +457,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       dialog.current?.querySelector('#wr-properties')?.scrollTo(0,0)
       if(returning)body.current?.restoreCaret()
     })
+  }
+  function closeContents(index?:number) {
+    setBookAction(undefined)
+    setPanel('')
+    requestAnimationFrame(()=>index===undefined?body.current?.restoreCaret():body.current?.jump(index))
   }
   function showInPreview(selector:string, index=0) {
     setPanel('')
@@ -620,7 +628,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       book&&a?.layout?.cover?['.bk-cover-card',t('Cover','Couverture')]:
       ['.ar-feature',book?t('Cover','Couverture'):t('Sharing','Partage')]
   if (a && !trailer) {
-    if (writing) {
+    if(indexMode)sections.push(['.wr-document',t('Contents','Sommaire')])
+    else if (writing) {
       const block:InspectorLink=['.wr-document',coverMode?t('Cover','Couverture'):t('Content','Contenu')]
       const layout:InspectorLink=['.bk-design',t('Layout','Page')]
       if (book && stage==='design') sections.push(layout,block)
@@ -661,6 +670,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         e.preventDefault()
         if (discard) ask('')
         else if (panel) switchPanel('',true)
+        else if(indexMode)closeContents()
         else leave('close')
       }}
       onKeyDown={(e) => {
@@ -677,9 +687,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           if(!write||new Blob([JSON.stringify(draft)]).size>4194304)throw Error()
           remember(await api<Article>('/'+draft.id,'PUT',draft))
         }}/>}
-      {bookAction&&book&&a&&<BookOutput key={a.id} a={a} fr={fr} mode={bookAction} close={()=>setBookAction(undefined)}
-        choose={index=>{setBookAction(undefined);requestAnimationFrame(()=>body.current?.jump(index))}}
-        update={layout=>edit({layout})}/>}
+      {bookAction&&bookAction!=='contents'&&book&&a&&<BookOutput key={a.id} a={a} fr={fr} mode={bookAction} close={()=>setBookAction(undefined)}/>}
       {webPreview&&a&&<WebPreview article={a} fr={fr} changed={changed||!a.revision}
         close={()=>showWebPreview(false)} tools={()=>{showWebPreview(false);go('preview')}}/>}
       <div className="ar-window">
@@ -747,9 +755,19 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           {mutable?<Workflow fr={fr} stage={workflow} onChange={go} video={canFilm}/>:
             <div className="wr-review"><BookMarked size={16}/>{book?t('Book preview','Aperçu du livre'):t('Publication review','Suivi de la publication')}</div>}
           <Ribbon fr={fr} name={t('Document tools','Outils du document')}>
-            {writing && <Group label={t('Document','Document')}>
+            {indexMode&&<Group label={t('Contents','Sommaire')}>
+              <Command label={t('Back to book','Retour au livre')} icon={BookOpen} onClick={()=>closeContents()}/>
+              <Command label={t('Preview','Aperçu')} access="tool.preview" icon={Eye} onClick={()=>go('preview')}/>
+            </Group>}
+            {writing&&!indexMode && <Group label={t('Document','Document')}>
               {book&&<Command access="action.articles.cover" label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
-              {book&&!coverMode&&<Command label={t("Contents","Sommaire")} icon={ListTree} onClick={()=>setBookAction("contents")}/>}
+              {book&&!coverMode&&<Command label={t("Contents","Sommaire")} icon={ListTree} onClick={()=>{
+                setBookAction('contents')
+                setPanel('')
+                showInspector(true)
+                showTab('.wr-document')
+                requestAnimationFrame(()=>inspector?.closest('#wr-properties')?.scrollTo(0,0))
+              }}/>}
               <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>book?go('preview'):showWebPreview(true)}/>
               {!coverMode&&<Command label={t('Review writing','Réviser le texte')} icon={SpellCheck}
                 active={activeTab==='.wr-proof'} onMouseDown={e=>e.preventDefault()} onClick={()=>property('.wr-proof')}/>}
@@ -757,12 +775,12 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {book&&!coverMode&&<Command label={t('Spread','Double page')} icon={BookOpen} active={spread&&!flow} onClick={()=>{setSpread(!spread||flow);setFlow(false)}}/>}
               {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
             </Group>}
-            {stage==='design'&&<Group label={t('Layout','Disposition')}>
+            {stage==='design'&&!indexMode&&<Group label={t('Layout','Disposition')}>
               {book&&<Command access="action.articles.page_setup" label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
               <Command label={t('Selection','Sélection')} icon={Type} onClick={()=>property('.wr-document')}/>
               <Command label={book?t('Cover art','Visuel'):t('Sharing','Partage')} icon={ImageIcon} onClick={()=>property(book&&a.layout?.cover?'.bk-cover-card':'.ar-feature')}/>
             </Group>}
-            {writing&&!coverMode&&<div ref={setRibbon} className="wr-ribbon-holder" />}
+            {writing&&!coverMode&&!indexMode&&<div ref={setRibbon} className="wr-ribbon-holder" />}
             {coverMode&&<Group label={t('Interior','Intérieur')}>
               <Command label={t('Edit pages','Modifier les pages')} icon={PanelsTopLeft} onClick={()=>go('design')}/>
               <Command access="action.articles.page_setup" label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>
@@ -930,10 +948,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               ))}
             </div>
           ) : (
-            <div className="ar-columns pe-work" data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow} data-spread={book&&spread&&!flow}>
+            <div className="ar-columns pe-work" data-index={indexMode} data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow} data-spread={book&&spread&&!flow&&!indexMode}>
               <Grip side="inspector" fr={fr}/>
               <div className="ar-story" data-preview={social?'social':!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
+                {indexMode&&<BookContents book={a} fr={fr} inspector={inspector} outline={outline} choose={closeContents} update={layout=>edit({layout})}/>}
                 {social?<DocumentPost article={a} workspace={workspace} fr={fr} network={network}
                   text={captions[network]??a.excerpt} switchTo={setNetwork}
                   focusCaption={()=>property('.wr-social-caption')}/>:
@@ -956,7 +975,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   inspect={()=>{if(activeTab!=='.wr-document'&&activeTab!=='.wr-proof'){
                     showTab('.wr-document')
                     inspector?.closest('#wr-properties')?.scrollTo(0,0)
-                  }}} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
+                  }}} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={indexMode?null:outline} inspector={indexMode?null:inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -1028,14 +1047,14 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </DocumentPanel>}
                 {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
                   <div ref={setInspector}/>
-                  <InspectorFold icon={Languages} title={t('Language','Langue')} summary={(a.locale||(fr?'fr':'en')).toUpperCase()}>
+                  {!indexMode&&<InspectorFold icon={Languages} title={t('Language','Langue')} summary={(a.locale||(fr?'fr':'en')).toUpperCase()}>
                     <label className="wr-language">
                       <select aria-label={t('Article language',book?'Langue du livre':'Langue de l’article')} disabled={!writing} value={a.locale||(fr?'fr':'en')}
                         onChange={e=>edit({locale:e.target.value as 'fr'|'en'})}>
                         <option value="en">English</option><option value="fr">Français</option>
                       </select>
                     </label>
-                  </InspectorFold>
+                  </InspectorFold>}
                 </section></DocumentPanel>}
                 {book&&writing&&<DocumentPanel name=".bk-design" current={activeTab}><BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/></DocumentPanel>}
                 {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption key={network} network={network} fr={fr}

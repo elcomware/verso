@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { saveBlob } from '../../adapters/files'
-import { bookStructure, defaultLayout, validBookLayout, type BookLayout } from './bookDesign'
+import { bookStructure, defaultLayout, validBookLayout } from './bookDesign'
 import { bookCoverSVG } from './bookCover'
 import { articleIssue } from './articleText'
 import { articleBook } from './articleBook'
@@ -13,13 +13,11 @@ export type BookAction = 'contents' | 'print' | 'epub'
 type Props = {
   a: Article
   fr: boolean
-  mode: BookAction
+  mode: Exclude<BookAction, 'contents'>
   close: () => void
-  choose: (i: number) => void
-  update: (layout: BookLayout) => void
 }
 
-export function BookOutput({ a, fr, mode, close, choose, update }: Props) {
+export function BookOutput({ a, fr, mode, close }: Props) {
   const ref = useModalFocus(),
     rights = usePolicy()
   const t = (en: string, french: string) => (fr ? french : en)
@@ -37,20 +35,15 @@ export function BookOutput({ a, fr, mode, close, choose, update }: Props) {
     [toc, setToc] = useState(layout.toc)
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState('')
-  const contents = mode === 'contents',
-    print = mode === 'print'
-  const title = contents
-    ? t('Contents', 'Sommaire')
-    : print
-      ? t('Print book', 'Imprimer le livre')
-      : t('Export digital book', 'Exporter le livre numérique')
+  const print = mode === 'print'
+  const title = print
+    ? t('Print book', 'Imprimer le livre')
+    : t('Export digital book', 'Exporter le livre numérique')
   const error =
     !headings.length || headings.some((h) => !h.title)
       ? t('Add a title to each chapter.', 'Ajoutez un titre à chaque chapitre.')
       : ''
-  const issue = contents
-    ? error
-    : articleIssue(a.blocks, fr, true) ||
+  const issue = articleIssue(a.blocks, fr, true) ||
       (!a.title.trim() || !validBookLayout(layout)
         ? t('Check the title and layout.', 'Vérifiez le titre et la mise en page.')
         : !rights.exportable(print ? 'pdf' : 'zip', 1)
@@ -69,11 +62,6 @@ export function BookOutput({ a, fr, mode, close, choose, update }: Props) {
                 : ''))
   async function submit() {
     if (busy || issue) return
-    if (contents) {
-      if (!layout.toc) update({ ...layout, toc: true })
-      setStatus(t('Contents up to date', 'Sommaire à jour'))
-      return
-    }
     setBusy(true)
     setStatus('')
     try {
@@ -145,17 +133,6 @@ export function BookOutput({ a, fr, mode, close, choose, update }: Props) {
             {print ? paper : a.title} · {headings.length} {t('chapters', 'chapitres')}
           </figcaption>
         </figure>
-        {contents ? (
-          <div className="wr-contents">
-            <h2>{title}</h2>
-            {headings.map((h) => (
-              <button key={h.i} onClick={() => choose(h.i)}>
-                <span>{h.title}</span>
-                <b>{h.folio}</b>
-              </button>
-            ))}
-          </div>
-        ) : (
           <div className="wr-output-fields">
             {print ? (
               <>
@@ -226,19 +203,14 @@ export function BookOutput({ a, fr, mode, close, choose, update }: Props) {
               )}
             </small>
           </div>
-        )}
       </div>
       <div className="wr-output-actions">
         <span role="status">{issue || status}</span>
         <button disabled={busy} onClick={close}>
-          {contents ? t('Back to book', 'Retour au livre') : t('Cancel', 'Annuler')}
+          {t('Cancel', 'Annuler')}
         </button>
         <button disabled={!!issue || busy} onClick={submit}>
-          {contents
-            ? t('Update contents', 'Actualiser le sommaire')
-            : print
-              ? t('Print', 'Imprimer')
-              : t('Export book', 'Exporter le livre')}
+          {print ? t('Print', 'Imprimer') : t('Export book', 'Exporter le livre')}
         </button>
       </div>
     </dialog>

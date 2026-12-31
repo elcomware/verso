@@ -16,6 +16,7 @@ import { channelFor, channels } from '../publishing/copy'
 import { ProviderMark } from '../../ui/ProviderMark'
 import { SocialPost } from '../publishing/SocialPost'
 import { PublishMovie } from '../publishing/PublishMovie'
+import { CarouselExport } from '../export/CarouselExport'
 import { prepareWatermark } from '../export/watermark'
 import { prepareMarks } from '../brand/legacyMarks'
 import { paint } from '../rendering/render'
@@ -398,6 +399,7 @@ export function Publication({x}:{x:EditorProps}) {
   const network=chosen?.target===destination?chosen.id:channelFor(destination)?.id??'linkedin'
   const [specific,customise]=useState<boolean>()
   const [captionStudio,setCaptionStudio]=useState(false)
+  const [exportPages,setExportPages]=useState(false)
   const film=useRef(p)
   if(!sameMovie(film.current,p))film.current=p
   const [fit,fitPost]=useState(true)
@@ -499,10 +501,13 @@ export function Publication({x}:{x:EditorProps}) {
     </>}/>
   return <div className="pe-root sv-workspace sv-flow sv-publish">
     <EditorHead x={x} preview={()=>review(true)}/>
+    {exportPages&&<CarouselExport notify={x.notify} p={p} current={sheet} close={()=>setExportPages(false)}/>}
     <Ribbon fr={fr} name={t('Publishing tools','Outils de publication')}>
       <Group label={t('Export','Exporter')}>
         <Command label={t('Image','Image')} icon={Image} access="export.png" onClick={()=>x.exportAs?.('png')}/>
-        <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>
+        {p.contentType==='carousel'
+          ? <Command label={t('Export pages','Exporter les pages')} icon={Images} onClick={()=>setExportPages(true)}/>
+          : <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>}
         <Command label="PDF" icon={FileText} access="export.pdf" onClick={()=>x.exportAs?.('pdf')}/>
         {video&&<Command label="MP4" icon={Film} access="export.mp4" onClick={()=>x.exportAs?.('mp4')}/>}
         <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('verso')}/>

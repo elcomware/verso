@@ -89,8 +89,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.22	resize	blocked	canvas	-	real transition and both themes not yet verified
 04.23	preview	blocked	canvas	-	real transition and both themes not yet verified
 04.24	carousel	existing	canvas	official	Starter and export checks; interaction parity not verified
-04.25	sortpages	blocked	canvas	-	real transition and both themes not yet verified
-04.26	carouselexport	blocked	canvas	-	real transition and both themes not yet verified
+04.25	sortpages	verified	canvas	carousel-production	tests/carousel-production/sortpages-{theme}.png
+04.26	carouselexport	verified	canvas	carousel-production	tests/carousel-production/carouselexport-{theme}.png
 04.27	infographic	blocked	canvas	-	real transition and both themes not yet verified
 04.28	chartdata	blocked	canvas	-	real transition and both themes not yet verified
 04.29	diagram	blocked	canvas	-	real transition and both themes not yet verified
@@ -114,7 +114,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.08	wrCaption	verified	articles	caption-review	tests/caption-review/wrCaption-{theme}.png
 05.09	wrBook	verified	articles	book-review	tests/book-review/wrBook-{theme}.png
 05.10	wrCover	verified	articles	book-review	tests/book-review/wrCover-{theme}.png
-05.11	wrContents	implemented	articles	book-review	tests/book-review/wrContents-{theme}.png; live editorial folios and chapter navigation; modal rather than docked spread
+05.11	wrContents	verified	articles	book-review	tests/book-review/wrContents-{theme}.png
 05.12	wrPrint	implemented	articles	book-review	tests/book-review/wrPrint-{theme}.png; A5 range rendered; bleed, font preflight and native print handoff pending
 05.13	wrEbook	verified	articles	book-review	tests/book-review/wrEbook-{theme}.png
 05.14	wrTransfer	implemented	articles	writing-review	tests/writing-review/wrTransfer-{theme}.png; Native print and optional byline controls still outstanding

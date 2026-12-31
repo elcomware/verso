@@ -592,3 +592,7 @@ Both themes reviewed against the contract, with different sample photography and
 ## Schedule and manual delivery · 07.01–05/07–09
 
 Light and dark references reviewed. A disposable local queue of four projects covered calendar counts, empty state, resettable filters, preview, original project, actions, time-zone aware rescheduling (including missing and ambiguous local times), cancellation without project deletion and manual completion with a timestamp. Manual completion does not claim a provider receipt. No live posts or linked account changes. Isolated TypeScript, Vite, Go server, home-releases, planner-fr, planner and agenda-review passed.
+
+## Carousel page order, output and book contents · 04.25–26/05.11
+
+Compared both themes using the real three-slide starter and book composition. Carousel-production checked pointer, touch controls, keyboard moves, cancel, undo/redo, selection, duplication, deletion and page bounds. Browser downloads included a two-page PDF with descriptions and a ZIP with checked image signatures, IDs and descriptions opt-out. The native file chooser remains a separate device check. Book-review checked spread navigation, title, included headings, links, numbering, appearance and .verso persistence. Logical page numbers are shared with HTML, independent of physical printer overflow. Go article validation and 18 combined native, mockup and book layout checks passed.

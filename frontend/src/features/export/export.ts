@@ -34,6 +34,11 @@ export async function imageFile(p: Project, selected: number, kind: string, plan
   return { blob, filename }
 }
 
+type PageDelivery = {
+  descriptions: boolean
+  save?: typeof saveBlob
+}
+
 export async function deliver(
   p: Project,
   selected: number,
@@ -42,6 +47,7 @@ export async function deliver(
   plan: Plan = 'Free',
   signal?: AbortSignal,
   movie?: {options?: RenderOptions; filename:string; scale:number; frame:(frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void; encoded:(blob:Blob)=>void},
+  delivery?: PageDelivery,
 ) {
   if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)
@@ -57,6 +63,7 @@ export async function deliver(
     const files: Record<string, Uint8Array> = {}
     const pages = []
     for (let i = 0; i < p.pages.length; i++) {
+      signal?.throwIfAborted()
       progress('Preparing page ' + (i + 1) + ' of ' + p.pages.length)
       const item = copyForSize(p.pages[i], p.format, p.locale),
         name = String(i + 1).padStart(2, '0')
@@ -69,7 +76,7 @@ export async function deliver(
       const channelCaptions = p.pages[i].channelCaptions?.[p.locale]
       const destination = channelFor(p.platform)
       const caption = (destination && channelCaptions?.[destination.id]) ?? item.caption
-      const textFile = (body: string) => strToU8(body + '\n\nAlt text\n' + item.alt)
+      const textFile = (body: string) => strToU8(delivery?.descriptions === false ? body : body + '\n\nAlt text\n' + item.alt)
       files[copy] = textFile(caption)
       const channelCopies: Record<string, string> = {}
       for (const { id } of channels) {
@@ -91,7 +98,7 @@ export async function deliver(
         pngBytes: files[png].length,
         caption,
         ...(channelCaptions && { pageCaption: item.caption, channelCaptions, channelCopies }),
-        alt: item.alt,
+        ...(delivery?.descriptions !== false && { alt: item.alt }),
       })
     }
     files['manifest.json'] = strToU8(
@@ -103,10 +110,19 @@ export async function deliver(
     const { PDFDocument } = await import('pdf-lib')
     const doc = await PDFDocument.create()
     for (let i = 0; i < p.pages.length; i++) {
+      signal?.throwIfAborted()
+      progress('Preparing page ' + (i + 1) + ' of ' + p.pages.length)
       const cv = await frame(p, i, mark)
       const page = doc.addPage([cv.width, cv.height])
       const image = await doc.embedJpg(await (await renderBlob(cv, 'image/jpeg', 0.96)).arrayBuffer())
       page.drawImage(image, { x: 0, y: 0, width: cv.width, height: cv.height })
+    }
+    if (delivery?.descriptions) {
+      const descriptions = p.pages.map((item, i) =>
+        'Page ' + (i + 1) + '\n' + copyForSize(item, p.format, p.locale).alt)
+      await doc.attach(new TextEncoder().encode(descriptions.join('\n\n')), 'descriptions.txt', {
+        mimeType: 'text/plain',
+      })
     }
     blob = new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' })
   } else {
@@ -118,5 +134,6 @@ export async function deliver(
     blob = output
     movie?.encoded(blob)
   }
-  return saveBlob(blob, filename)
+  signal?.throwIfAborted()
+  return (delivery?.save ?? saveBlob)(blob, filename)
 }

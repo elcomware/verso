@@ -104,24 +104,6 @@
     background: var(--f-primary);
     color: var(--f-on);
   }
-  .wr-contents button {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--f-line);
-    text-align: left;
-    border-radius: 0;
-    font:
-      17px Georgia,
-      serif;
-    overflow-wrap: anywhere;
-  }
-  .wr-contents button:hover {
-    background: var(--f-active);
-  }
   @media (max-width: 600px) {
     .wr-output-grid {
       grid-template-columns: 1fr;

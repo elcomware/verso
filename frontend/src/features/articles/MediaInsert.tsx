@@ -1,4 +1,4 @@
-import { base64 } from '../../adapters/blob'
+import { blobDataURL } from '../../adapters/blob'
 import { localNamespace } from '../../adapters/platform'
 import { decodeFile } from '../media/recordingLibrary'
 import { CutWave } from '../video/CutWave'
@@ -90,7 +90,7 @@ export function MediaInsert({
         2300000
       )
         throw Error()
-      const src = 'data:audio/wav;base64,' + (await base64(excerptAudio(clip.sound, from, to, fr)))
+      const src = await blobDataURL(excerptAudio(clip.sound, from, to, fr))
       if (ref.current && scope === localNamespace()) insert({ ...b, src })
     } catch {
       fail(true)

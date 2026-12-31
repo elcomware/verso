@@ -1,7 +1,7 @@
 import { PreviewActions } from '../plans/PreviewActions'
 import { useTemplateColours } from '../brand/TemplateColours'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Check, ChevronDown, ArrowUpRight, Pin, Search } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, ArrowUpRight, Pin, Search, SlidersHorizontal } from 'lucide-react'
 import { features } from '../../app/release'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
@@ -180,24 +180,33 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
   return <Dialog title={name} width={960} close={close} closeLabel={t('Close','Fermer')}>
     <section className="creative-view pk-pieces">
       <PackRecovery name={rule}/>
+      <div className="pk-browser">
+        <div className="pk-stage">
+          {choice&&<div className="pk-artwork" key={keyOf(choice)}>{preview(choice)}</div>}
+          <div className="creative-grid">
+          {[...parts,...media].map(asset=><button type="button" className="creative-tile" key={keyOf(asset)}
+            aria-pressed={asset===choice} disabled={busy} onClick={()=>{select(asset);warn('')}}>
+            {preview(asset)}<strong>{label(asset)}</strong>
+          </button>)}
+        </div>
+        </div>
+        {choice&&<aside className="pk-item-detail" aria-label={t('Item preview','Aperçu de l’élément')}>
+          <small>{t('Verso collection','Collection Verso')}</small>
+          <h3>{name}</h3>
+          <p>{item.tags[lang]}</p>
+          <dl>
+            {!!media.length&&<><dt>Photos</dt><dd>{media.length}</dd></>}
+            {!!parts.length&&<><dt>{t('Design elements','Éléments graphiques')}</dt><dd>{parts.length}</dd></>}
+          </dl>
+          <strong>{label(choice)}</strong>
+          <small>{'load' in choice?'Photo':choice.kind==='pattern'?t('Pattern','Motif'):
+            choice.kind==='component'?t('Component','Composant'):t('Graphic','Illustration')}</small>
       <div className="creative-actions">
         {allowed || active ? <button type="button" className="sb" onClick={()=>shelf.toggle(name,'install')}>
           <Pin size={16}/>{active?t('Unpin pack','Détacher'):t('Pin pack','Épingler')}</button> : null}
         <button className="sb" onClick={()=>shelf.toggle(name,'bookmark')} aria-pressed={saved}>
           <Bookmark size={16} fill={saved?'currentColor':'none'}/>{saved?t('Saved','Enregistré'):t('Save pack','Enregistrer')}</button>
       </div>
-      <div className="pk-browser">
-        <div className="creative-grid">
-          {[...parts,...media].map(asset=><button type="button" className="creative-tile" key={keyOf(asset)}
-            aria-pressed={asset===choice} disabled={busy} onClick={()=>{select(asset);warn('')}}>
-            {preview(asset)}<strong>{label(asset)}</strong>
-          </button>)}
-        </div>
-        {choice&&<aside className="pk-item-detail" aria-label={t('Item preview','Aperçu de l’élément')}>
-          <div className="pk-artwork" key={keyOf(choice)}>{preview(choice)}</div>
-          <h3>{label(choice)}</h3>
-          <small>{name} · {'load' in choice?'Photo':choice.kind==='pattern'?t('Pattern','Motif'):
-            choice.kind==='component'?t('Component','Composant'):t('Graphic','Illustration')}</small>
           <PreviewActions access={[keyOf(choice),rule,'tool.graphics']}>
             <button type="button" className="sb dark" disabled={busy||!rights.can('projects.write')}
               onClick={()=>void usePart(choice)}>
@@ -221,6 +230,7 @@ function Catalogue(props:Props) {
   const [section,go]=useState<(typeof shelves)[number]>('All packs')
   const [tier,plan]=useState('All plans'),[sector,industry]=useState('All industries')
   const [query,search]=useState(''),[sort,order]=useState('Featured')
+  const [expanded,expand]=useState(false)
   const [view,choose]=useState('All items')
   const [item,show]=useState<Row>()
   const selected=section==='Installed'?shelf.installed:section==='Saved'?shelf.saved:null
@@ -251,7 +261,7 @@ function Catalogue(props:Props) {
   if(mode!=='bundled')return <section className="pack-store">
     <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect}/>
   </section>
-  return <section className="pack-store">
+  return <section className="pack-store" data-filters={expanded}>
     {featured&&section==='All packs'&&!filtered&&<section className="pack-hero">
       <img src={featured.media[0].preview} alt=""/>
       <small>{t('Verso collection','Collection Verso')}</small>
@@ -260,32 +270,40 @@ function Catalogue(props:Props) {
       <button className="sb" onClick={()=>show(featured)}>{t('Explore pack','Explorer le pack')} →</button>
     </section>}
     <div className="pk-head">
-      <h2>{t('Curated collections','Collections choisies')}</h2>
+      <div className="pk-browse">
+        <h2>{t('Curated collections','Collections choisies')}</h2>
+        <button type="button" className="pk-toggle" aria-expanded={expanded}
+          aria-label={t('Pack filters','Filtres de packs')} onClick={()=>expand(!expanded)}>
+          <SlidersHorizontal/>
+        </button>
+      </div>
+      <PackNavigation mode={mode} chooseMode={chooseMode}/>
       <div className="pk-shelves" role="group" aria-label={t('Pack library','Packs')}>
         {shelves.map(tab=><button key={tab} aria-pressed={section===tab} onClick={()=>{go(tab);clear()}}>
           {display(tab)}<span>{(tab==='Installed'?shelf.installed:tab==='Saved'?shelf.saved:lines).length}</span>
         </button>)}
       </div>
     </div>
-    <PackNavigation mode={mode} chooseMode={chooseMode}/>
     {features.teams&&rights.enabled('packs')&&rights.signedIn&&<Organisation open={props.open} shelf={section} query={query}
       hidden={tier!=='All plans'||sector!=='All industries'||view!=='All items'}/>}
     {features.plans&&section==='All packs'&&!filtered&&<PackOffers inspect={inspect}/>}
+    <div className="pk-facet-bar">
     <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')}>
       {[...categories,['Components','Components','Composants']].map(([key,en,french])=>
         <button key={key} aria-pressed={sector===key} onClick={()=>industry(key)}>{t(en,french)}</button>)}
     </div>
+    <div className="pk-summary">
+      <b aria-live="polite">{results.length} {results.length===1?'pack':'packs'}</b>
+      {filtered&&<button onClick={clear}>{t('Clear filters','Effacer les filtres')}</button>}
+    </div>
+    </div>
     <div className="pk-filters">
-      <label className="pk-search"><Search/><input type="search" aria-label={t('Search packs','Rechercher des packs')}
+      <label className="pk-search"><Search/><input type="search" onFocus={()=>expand(true)} aria-label={t('Search packs','Rechercher des packs')}
         placeholder={t('Search packs or parts','Rechercher un pack ou un élément')} value={query} onChange={e=>search(e.target.value)}/></label>
       <Filter display={display} label={t('Industry','Secteur')} value={sector} options={['All industries',...industries]} pick={industry}/>
       {features.plans&&<Filter display={display} label={t('Plan','Offre')} value={tier} options={['All plans',...plans]} pick={plan}/>}
       <Filter display={display} label={t('Sort packs','Trier')} value={sort} options={['Featured','Included first','A to Z']} pick={order}/>
       <Filter display={display} label={t('Contents','Contenu')} value={view} options={['All items','component','pattern','Photos']} pick={choose}/>
-    </div>
-    <div className="pk-summary">
-      <b aria-live="polite">{results.length} {results.length===1?'pack':'packs'}</b>
-      {filtered&&<button onClick={clear}>{t('Clear filters','Effacer les filtres')}</button>}
     </div>
     <div className="pk-grid">
       {results.map(p=>{

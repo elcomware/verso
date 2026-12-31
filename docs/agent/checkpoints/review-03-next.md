@@ -144,6 +144,15 @@ Opt-in text scanning reads up to 24 saved records at a time, includes EN/FR
 text and shows skipped records. Verified a body-only hit opens its source.
 Actual names, artwork and folder contents depend on the local collection.
 
+## Pack library, usage and starter installs · 03.23, 08.07–09, 08.11, 10.15
+
+Compared both themes of six states and reran pack import. File-intake
+and pack-store passed with an isolated build. Previews use real catalogue
+media. Built-ins open as copies. The removal summary counts linked image
+originals in saved projects and reports incomplete scans. Removing a pack
+retains originals. The test collection has one starter and a fixed destination.
+The phone view preserves search and filters. TypeScript passed.
+
 Continue 03 project library and 03.17 document import.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
@@ -213,8 +222,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   90 verified, 51 implemented/partial, 10 existing needing checks, 77 blocked
-   or unverified. All 138 nonverified rows still need work. Audit prior evidence
+   96 verified, 46 implemented/partial, 10 existing needing checks, 76 blocked
+   or unverified. All 132 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

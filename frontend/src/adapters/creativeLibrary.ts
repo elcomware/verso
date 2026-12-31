@@ -76,6 +76,7 @@ async function copy(dir: FileSystemDirectoryHandle, blobs: Map<string, Blob>) {
 }
 export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): LibraryPort & {
   usage():Promise<{bytes:number;retained:number}>
+  packSizes():Promise<Map<string,number>>
   external(): Promise<boolean>
   relocate(dir?: FileSystemDirectoryHandle): Promise<void>
 } {
@@ -97,6 +98,27 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
   }
   return {
     list: async () => (await read((tx) => request<Installed[]>(tx.objectStore('packs').getAll()))).filter(p=>allowed(p.manifest)),
+    // Count logical files once per active revision, even when thumbnails share an
+    // original. Reading Blob.size requires neither file decoding nor drive access.
+    packSizes: () => read(async tx => {
+      const packs: Installed[] = await request(tx.objectStore('packs').getAll())
+      const sizes = new Map<string,number>()
+      const store = tx.objectStore('blobs')
+      for (const {manifest:m} of packs) {
+        if (!allowed(m)) continue
+        const files = new Set<string>()
+        for (const row of [...m.assets.flatMap(a=>[a,a.thumbnail,a.preview]),...(m.resources??[]),...(m.starters??[])])
+          if (row) files.add(row.sha256)
+        let size = 0
+        for (const digest of files) {
+          const file: Blob|undefined = await request(store.get(digest))
+          if (!file) { size = -1; break }
+          size += file.size
+        }
+        if (size >= 0) sizes.set(m.id+'@'+m.version,size)
+      }
+      return sizes
+    }),
     usage:()=>read(async tx=>{
       const referenced=new Set<string>()
       const packs:Installed[]=await request(tx.objectStore('packs').getAll())

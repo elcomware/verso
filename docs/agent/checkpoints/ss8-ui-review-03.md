@@ -505,3 +505,12 @@ reloading, opening an article and returning. Checked the dialog at 320px.
 Opt-in text scanning reads up to 24 saved records at a time, includes EN/FR
 text and shows skipped records. Verified a body-only hit opens its source.
 Actual names, artwork and folder contents depend on the local collection.
+
+## Pack library, usage and starter installs · 03.23, 08.07–09, 08.11, 10.15
+
+Compared both themes of six states and reran pack import. File-intake
+and pack-store passed with an isolated build. Previews use real catalogue
+media. Built-ins open as copies. The removal summary counts linked image
+originals in saved projects and reports incomplete scans. Removing a pack
+retains originals. The test collection has one starter and a fixed destination.
+The phone view preserves search and filters. TypeScript passed.

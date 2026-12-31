@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { CheckCircle, FileWarning, FolderOpen, PackageOpen, UploadCloud } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
 import { FileLocationHelp } from '../../ui/FileLocationHelp'
+import { StarterCover } from '../packs/StarterCover'
 import { SmallCover } from './ProjectCover'
 import type { PreviewLookup } from '../projects/project'
 import type { Summary } from '../projects/model'
@@ -83,7 +84,7 @@ export function FileReview({
       title={title[step.kind]}
       close={cancel}
       onEscape={cancel}
-      width={step.kind === 'picker' ? 555 : 490}
+      width={step.kind === 'picker' || starters ? 555 : 490}
       closeLabel={t('Close', 'Fermer')}
     >
       <div className="file-review" aria-busy={busy}>
@@ -177,11 +178,12 @@ export function FileReview({
             )}
             {!!starters && (
               <div className="pack-starters">
-                {manifests
-                  .flatMap((m) => m.starters ?? [])
+                {packs
+                  .flatMap(p => (p.manifest.starters ?? []).slice(0,3).map(s=>({s,file:p.blobs.get(s.sha256)})))
                   .slice(0, 3)
-                  .map((s) => (
+                  .map(({s,file}) => (
                     <strong key={s.starterId}>
+                      <span className="starter-cover"><StarterCover file={file} fr={fr}/></span>
                       {s.name}
                       <small>
                         {s.projectType} · {s.locales.join(', ')}

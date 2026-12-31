@@ -7,6 +7,7 @@ import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
 import { PackContents } from '../media/PackContents'
 import { StarterButtons } from '../media/InstalledStarters'
+import { PackUsage } from './PackUsage'
 import './packHub.css'
 
 export type PackTab = 'discover' | 'installed' | 'updates'
@@ -69,6 +70,15 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
   const write = policy.can('assets.write')
   const begin = useOperation(workspace, privateWorkspace, tab, policy.plan, write)
   const [packs, setPacks] = useState<Installed[]>()
+  const [sizes, setSizes] = useState<Map<string,number>>()
+  useEffect(() => {
+    let current = true
+    setSizes(undefined)
+    if (packs?.length) void creativeLibrary(workspace).packSizes()
+      .then(bytes => { if (current) setSizes(bytes) })
+      .catch(() => { /* Show an unknown size without hiding the catalogue. */ })
+    return () => { current = false }
+  }, [packs,workspace])
   const [query, search] = useState('')
   const [filter, choose] = useState('')
   const [review, show] = useState<Review>()
@@ -165,6 +175,11 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
     (m.starters?.length ?? 0) +
     (m.starters?.length === 1 ? t(' starter', ' modèle') : t(' starters', ' modèles'))
   const active = review?.pack.manifest
+  const size = (bytes?:number) => {
+    if (bytes===undefined) return '—'
+    const unit = bytes < 1024 ? 0 : bytes < 1048576 ? 1 : 2
+    return (bytes/1024**unit).toLocaleString(fr?'fr':'en',{maximumFractionDigits:1})+' '+(fr?['o','Kio','Mio']:['B','KiB','MiB'])[unit]
+  }
   return (
     <>
       {tab === 'updates' && (
@@ -218,17 +233,22 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
       {rows?.map((pack) => {
         const { manifest: m, previous } = pack
         const image = pack.assets.find((a) => a.preview)?.preview
+        const recipe = pack.assets.find(a=>a.recipe?.ink && a.recipe?.paper)?.recipe
         return (
           <article key={m.id} className="pack-row">
             <button onClick={() => inspect(pack)}>
-              {image ? <img alt="" src={image} /> : <PackageOpen />}
+              {image ? <img alt="" src={image} /> : recipe ?
+                <span aria-hidden="true" className="pack-palette">
+                  {[recipe.ink,recipe.paper,recipe.accent].map((color,i)=><i key={i} style={{backgroundColor:color}}/>)}
+                </span> : <PackageOpen />}
               <span>
                 <strong>{m.source}</strong>
                 <small>{counts(pack)}</small>
               </span>
             </button>
             <span>Version {m.version}</span>
-            <small>{m.license}</small>
+            <small title={t('Files in this version','Fichiers de cette version')}>{size(sizes?.get(m.id+'@'+m.version))}</small>
+            <small className="pack-status">{previous ? t('Updated','Mis à jour') : t('Installed','Installé')}</small>
             {write && (
               <div>
                 <button className="sb" onClick={() => pick(pack)}>
@@ -265,7 +285,7 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
           <div className="file-review pack-review">
             <strong className="file-note">
               <PackageOpen />
-              {active.source} · v{active.version}
+              {active.source} · v{active.version} · {size(sizes?.get(active.id+'@'+active.version))}
             </strong>
             <span>
               {counts(review.pack)} · {active.license}
@@ -284,18 +304,24 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
                     {review.bytes.toLocaleString(fr ? 'fr' : 'en')} {t('bytes', 'octets')}
                   </p>
                 )}
+                {review.pack.assets.some(a=>a.preview) &&
+                  <div className="pack-samples">{review.pack.assets.filter(a=>a.preview).slice(0,3)
+                    .map(a=><img key={a.meta.id} src={a.preview} alt={a.meta.names[fr?'fr':'en']}/>)}</div>}
                 <PackContents pack={review.pack} fr={fr} />
                 <StarterButtons
                   {...{ workspace, privateWorkspace, fr, pack: review.pack, useStarter }}
                 />
               </>
             ) : review.action === 'remove' ? (
+              <>
+              <PackUsage pack={review.pack} workspace={workspace}/>
               <p>
                 {t(
                   'Only the library entry will be removed. Saved projects and all original files stay on this device, including files used by other packs.',
                   'Seule l’entrée de bibliothèque sera retirée. Les projets et tous les fichiers d’origine restent sur cet appareil, y compris les fichiers partagés.',
                 )}
               </p>
+              </>
             ) : (
               <p>
                 {t('Replace this version with', 'Remplacer cette version par')} v

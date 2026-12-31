@@ -93,6 +93,21 @@ try {
     assert.deepEqual(await load('/' + doc.id), original)
     await page.goto(root + '/#home')
     await page.reload()
+    const photo = Buffer.from(await page.evaluate(() => {
+      const canvas=document.createElement('canvas')
+      canvas.width=160
+      canvas.height=100
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='#185d55'
+      ctx.fillRect(0,0,160,100)
+      ctx.fillStyle='#e1bc77'
+      ctx.beginPath();ctx.arc(120,36,23,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle='#103a32'
+      ctx.beginPath();ctx.moveTo(0,78);ctx.lineTo(52,22);ctx.lineTo(160,94);ctx.lineTo(160,100);ctx.lineTo(0,100);ctx.fill()
+      return canvas.toDataURL('image/jpeg').split(',')[1]
+    }), 'base64')
+    const picture = {...asset,id:'landscape',type:'image',file:'landscape.jpg',mime:'image/jpeg',
+      names:{en:'Hills',fr:'Collines'}, sha256:createHash('sha256').update(photo).digest('hex')}
     const edition = (version) => ({
       name: 'Editorial.versopack',
       mimeType: 'application/vnd.verso.pack+zip',
@@ -104,9 +119,9 @@ try {
           source: 'Original',
           license: 'CC0-1.0',
           plan: 'free',
-          assets: [asset],
+          assets: [asset,picture],
         },
-        { 'colors.json': palette },
+        { 'colors.json': palette,'landscape.jpg':photo },
       ),
     })
     const pack = edition(1)
@@ -127,17 +142,38 @@ try {
     await page.waitForURL('**/#packs')
     const rows = page.locator('.pack-row')
     await rows.getByText('Version 1').waitFor()
-    await rows.getByText('1 asset · 0 starters').waitFor()
+    await rows.getByText('2 assets · 0 starters').waitFor()
+    const size = ((palette.length+photo.length)/1024).toLocaleString('en',{maximumFractionDigits:1})
+    await rows.getByText(size+' KiB').waitFor()
+    await rows.getByText('Installed', {exact:true}).waitFor()
     await page.getByText('1 pack on this device').waitFor()
+    await page.getByText('Pack installed',{exact:true}).waitFor({state:'hidden'})
     await shot('packs-installed')
     await rows.getByRole('button', { name: /Original/ }).click()
     await dialog.locator('summary').click()
     await dialog.getByText(/Ink ·/).waitFor()
-    await shot('packs-detail')
+    await shot('packs-inventory')
     await btn('Close preview', dialog).click()
     await btn('Discover').click()
     await page.locator('.g-pack').first().waitFor()
     await shot('packs')
+    await page.getByRole('button',{name:/^Explore pack/}).click()
+    await dialog.locator('.pk-artwork :is(canvas,img)').waitFor()
+    await dialog.locator('.creative-tile:has(img)').first().click()
+    await dialog.locator('.pk-artwork img').waitFor()
+    await shot('packs-detail')
+    await btn('Close',dialog).click()
+    await page.setViewportSize({width:390,height:844})
+    const filters = btn('Pack filters')
+    await shot('packs-mobile')
+    await filters.click()
+    await page.getByLabel('Contents',{exact:true}).selectOption('Photos')
+    await filters.click()
+    await btn('Clear filters').click()
+    await page.getByLabel('Search packs',{exact:true}).click()
+    await page.getByLabel('Plan',{exact:true}).waitFor()
+    await filters.click()
+    await page.setViewportSize({width:1480,height:960})
     const fromDisk = async (file, action = 'Install from file') => {
       const wait = page.waitForEvent('filechooser')
       await btn(action).click()
@@ -159,13 +195,27 @@ try {
     await btn('Restore version', dialog).click()
     await rows.getByText('Version 1').waitFor()
     await btn('Installed packs').click()
+    const saved = await load('/'+copy.id)
+    const url='data:image/jpeg;base64,'+photo.toString('base64')
+    saved.pages[0].picture=url
+    saved.imageSources=[{working:createHash('sha256').update(url).digest('hex'),digest:picture.sha256,
+      size:photo.length,mime:'image/jpeg',revision:1,source:'Original',author:'Test',
+      license:'CC0-1.0',attribution:'Fixture',clearance:'relink'}]
+    const written=await page.request.put(root+'/api/projects/'+copy.id,{data:saved})
+    assert.ok(written.ok(),(await written.text()).slice(0,160))
     await btn('Remove', rows).click()
     await dialog.getByText(/original files/).waitFor()
+    // Both themes use the same original image in independent projects.
+    const linked=theme==='light'?1:2
+    await dialog.getByText(new RegExp('Linked images · 1.*Projects · '+linked)).waitFor()
+    await dialog.locator('.pack-usage summary').click()
+    await dialog.locator('.pack-usage li').filter({hasText:saved.name}).waitFor()
     await shot('packs-remove')
     await btn('Cancel', dialog).click()
     await btn('Remove', rows).click()
     await btn('Remove pack', dialog).click()
     await rows.waitFor({ state: 'detached' })
+    assert.equal((await load('/'+copy.id)).pages[0].picture,url)
     await btn('Discover').click()
     const path = 'projects/starter.verso'
     await fromDisk({
@@ -194,6 +244,7 @@ try {
       ),
     })
     await btn('Install starters', dialog).waitFor()
+    await dialog.locator('.starter-cover img[data-rendered]').waitFor()
     await shot('starterinstall')
     await btn('Install starters', dialog).click()
     await rows.getByText('Version 1').waitFor()

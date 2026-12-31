@@ -166,7 +166,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 07.24	pubInsights	verified	planner	planner-views	tests/planner-views/pubInsights-{theme}.png
 08.01	media	verified	media	media-details	tests/media-details/media-{theme}.png
 08.02	media-inspect	verified	media	media-details	tests/media-details/media-inspect-{theme}.png
-08.03	media-find	implemented	media	sources	tests/sources/media-find-{theme}.png; Filters and search checked with simulated success, partial and full failures. Live providers pending.
+08.03	media-find	verified	media	provider-search	tests/provider-search/media-find-{theme}.png
 08.04	media-generate	verified	media	media-intake	tests/media-intake/media-generate-{theme}.png
 08.05	media-upload	verified	media	media-intake	tests/media-intake/media-upload-{theme}.png
 08.06	media-relink	verified	media	media-intake	tests/media-intake/media-relink-{theme}.png

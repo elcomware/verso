@@ -680,3 +680,7 @@ Verified the UI against both themes. Fixed registration after short and resumed 
 ## Arrange and multiple selection · 04.08
 
 Compared both themes on Coastal Forms. Verified Ctrl/Cmd toggle and Ctrl+Shift ranges on canvas and in Layers, six alignments relative to the page and to a selection, both distribution axes, grouped edits, movement, locking, deletion, undo and duplicate. Additional evidence uses arrange-multiple. Build, typecheck and canvas-arrange passed.
+
+## Media provider gallery · 08.03
+
+Compared light and dark galleries and checked licence inspection, Escape, focus, retry after partial results, switching to audio, actual image import and digest, offline reuse and bilingual attribution. Selection kept the current project, page and background. The optional bash packaging/checks/acceptance.sh provider-search suite uses the real Go adapters against isolated provider responses. No live service availability or account change is implied. Build, typecheck, sources, generation, unified and Go media checks passed.

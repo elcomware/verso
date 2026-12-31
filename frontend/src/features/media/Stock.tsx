@@ -322,8 +322,8 @@ function ImageSearch({
     controller.current = abort
     setQuery(q)
     setError('')
-    inspect(false)
     if (!retry) {
+      inspect(false)
       setFailures([])
       setResult(undefined)
       setSelected(undefined)
@@ -451,7 +451,7 @@ function ImageSearch({
       }}
     >
       <HardDrive size={16} />
-      Browse on device
+      {t('Browse on device','Parcourir cet appareil')}
     </button>
   )
 
@@ -470,37 +470,45 @@ function ImageSearch({
     inspect(true)
     requestAnimationFrame(() => {
       const box = inspector.current
-      if (box && (box.parentElement?.offsetWidth ?? 0) <= 665) {
-        box.scrollIntoView({ block: 'start' })
+      if (box && (inline || (box.parentElement?.offsetWidth ?? 0) <= 665)) {
+        box.scrollIntoView({ block: (box.parentElement?.offsetWidth ?? 0) > 665 ? 'nearest' : 'start' })
         box.focus({ preventScroll: true })
       }
     })
   }
+  function backToResults(){
+    inspect(false)
+    const card = top.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+    requestAnimationFrame(() => {
+      card?.scrollIntoView({ block: 'center' })
+      card?.focus({ preventScroll: true })
+    })
+  }
   const back = (
-    <button type="button" className="sk-back" onClick={() => {
-      inspect(false)
-      const card = top.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-      requestAnimationFrame(() => {
-        card?.scrollIntoView({ block: 'center' })
-        card?.focus({ preventScroll: true })
-      })
-    }}>
+    <button type="button" className="sk-back" onClick={backToResults}>
       <ChevronLeft size={15} /> {t('Back to results','Retour aux résultats')}
     </button>
   )
   const readyLabel = loading
-    ? 'Getting image sources…'
+    ? t('Getting image sources…','Chargement des sources…')
     : !available.length
-      ? 'Image sources unavailable'
+      ? t('Image sources unavailable','Sources indisponibles')
       : !enabled.length
-        ? 'Choose at least one available source.'
-        : enabled.length + ' of ' + available.length + ' available sources selected'
+        ? t('Choose at least one available source.','Sélectionnez au moins une source.')
+        : enabled.length + t(' of ',' sur ') + available.length + t(' available sources selected',' sources sélectionnées')
   const body = (
-    <div className={'stock-picker' + (inline ? ' sk-inline' : '')}>
-      <div className="sk-heading">
+    <div className={'stock-picker' + (inline ? ' sk-inline' : '')}
+      onKeyDown={event=>{
+        if(inline&&detail&&event.key==='Escape'){
+          event.stopPropagation()
+          event.preventDefault()
+          backToResults()
+        }
+      }}>
+      <div className="sk-heading" data-loaded={!!result?.items.length&&!notes.length&&!error}>
         <div>
           <h3>
-            <Globe size={17} /> Search online
+            <Globe size={17} />{' '}{t('Search online','Recherche en ligne')}
           </h3>
           <small role="status">{readyLabel}</small>
         </div>
@@ -580,7 +588,7 @@ function ImageSearch({
                 Searching…
               </>
             ) : (
-              'Search'
+              t('Search','Rechercher')
             )}
           </button>
           <div className="sk-options">
@@ -592,10 +600,10 @@ function ImageSearch({
                 reset()
               }}
             >
-              <option value="any">Any orientation</option>
-              <option value="landscape">Landscape</option>
+              <option value="any">{t('Any orientation','Toute orientation')}</option>
+              <option value="landscape">{t('Landscape','Paysage')}</option>
               <option value="portrait">Portrait</option>
-              <option value="square">Square</option>
+              <option value="square">{t('Square','Carré')}</option>
             </select>
             <select
               aria-label="Licence"
@@ -617,8 +625,8 @@ function ImageSearch({
         </fieldset>
       </form>
       <div className="sk-meta">
-        <small>Search sends your words and filters to selected sources.</small>
-        {onGenerate&&query.trim()&&<button data-access="ai" className="sb small" type="button" onClick={()=>onGenerate(query)}>Generate from this search</button>}
+        <small>{t('Search sends your words and filters to selected sources.','La recherche envoie vos mots et filtres aux sources sélectionnées.')}</small>
+        {onGenerate&&query.trim()&&<button data-access="ai" className="sb small" type="button" onClick={()=>onGenerate(query)}>{t('Generate from this search','Générer à partir de cette recherche')}</button>}
         {result && (
           <small role="status">
             {result.items.length} {result.items.length === 1 ? 'image' : 'images'} on page {result.page}
@@ -653,7 +661,7 @@ function ImageSearch({
           )}
           <button type="button" className="sb small" disabled={!!busy || !canSearch}
             onClick={() => find(query, result?.page || 1, true)}>
-            {busy === 'search' ? 'Retrying…' : 'Retry failed sources'}
+            {busy === 'search' ? t('Retrying…','Nouvel essai…') : t('Retry failed sources','Réessayer les sources indisponibles')}
           </button>
         </div>
       )}
@@ -726,7 +734,7 @@ function ImageSearch({
                         {item.author || t('Creator unknown','Auteur inconnu')} · {item.license}
                       </small>
                     </div>
-                    {selected?.id === item.id && (
+                    {selected?.id === item.id && (!inline||detail) && (
                       <span>
                         <Check size={13} />
                       </span>
@@ -739,7 +747,7 @@ function ImageSearch({
                 No usable matches. Try another subject, a different source or fewer filters.
               </p>
             )}
-            {selected && (
+            {selected && (!inline||detail) && (
               <div
                 className="sk-inspect"
                 ref={inspector}

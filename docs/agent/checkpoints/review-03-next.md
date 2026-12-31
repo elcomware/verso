@@ -319,7 +319,11 @@ Verified the UI against both themes. Fixed registration after short and resumed 
 
 Compared both themes on Coastal Forms. Verified Ctrl/Cmd toggle and Ctrl+Shift ranges on canvas and in Layers, six alignments relative to the page and to a selection, both distribution axes, grouped edits, movement, locking, deletion, undo and duplicate. Additional evidence uses arrange-multiple. Build, typecheck and canvas-arrange passed.
 
-Continue preview, shortcuts, resize, recovery and remaining settings.
+## Media provider gallery · 08.03
+
+Compared light and dark galleries and checked licence inspection, Escape, focus, retry after partial results, switching to audio, actual image import and digest, offline reuse and bilingual attribution. Selection kept the current project, page and background. The optional bash packaging/checks/acceptance.sh provider-search suite uses the real Go adapters against isolated provider responses. No live service availability or account change is implied. Build, typecheck, sources, generation, unified and Go media checks passed.
+
+Continue remaining workspace and editor screens.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -388,8 +392,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   213 verified, 4 implemented/partial, 0 existing needing checks, 11 blocked
-   or unverified. All 15 nonverified rows still need work. Audit prior evidence
+   214 verified, 3 implemented/partial, 0 existing needing checks, 11 blocked
+   or unverified. All 14 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

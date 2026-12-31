@@ -944,7 +944,7 @@ function Browser({
   }
   return (
     <section
-      className={'ml' + (picker ? ' ml-picker' : '')}
+      className={'ml' + (picker ? ' ml-picker' : '')} data-search={online}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
       }}
@@ -986,9 +986,10 @@ function Browser({
       {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
         {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}
-        {online&&<button className="sb" aria-label={t('Back to library','Retour à la médiathèque')} onClick={()=>setOnline(false)}>← <span>{t('Back to library','Retour à la médiathèque')}</span></button>}
         {gap}
-        {!online && !mode && groupButton}
+        {online&&<button className="sb" aria-label={t('Back to library','Retour à la médiathèque')} onClick={()=>setOnline(false)}>← <span>{t('Back to library','Retour à la médiathèque')}</span></button>}
+        {!online&&<>
+        {!mode && groupButton}
         <button data-access="action.media.take_photo" className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
           <Camera />
           {fr ? 'Prendre une photo' : 'Take photo'}
@@ -996,6 +997,7 @@ function Browser({
         {!picker&&canWrite&&<button className="sb ml-pattern" disabled={busy} onClick={()=>stageMedia({kind:'pattern'})}><Component size={16}/>{t('Generate a pattern','Générer un motif')}</button>}
         {uploadButton}
         {rights.enabled('packs') && <button data-access="action.media.manage_packs" className="sb small" onClick={()=>launch('packs')}><Layers3/>{titles.packs}</button>}
+        </>}
       </div>
       <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
         <button
@@ -1057,7 +1059,8 @@ function Browser({
             {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
           </button>)}
         </div></div></div>}
-        {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
+        {medium!=='image'&&<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>}
+        <div hidden={medium!=='image'}><Stock
           inline
           initialQuery={query}
           onGenerate={rights.enabled('ai') ? generateFrom : undefined}
@@ -1066,7 +1069,7 @@ function Browser({
           onPick={stockPhoto}
           close={() => setOnline(false)}
           onOffline={() => reset('On device')}
-        />}
+        /></div>
       </>
       ) : tab === 'Photos' ? (
         <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>

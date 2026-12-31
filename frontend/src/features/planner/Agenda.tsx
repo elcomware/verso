@@ -1,9 +1,11 @@
-import { agendaMessages, type AgendaKey, type AgendaText } from './agendaMessages'
+import { ChannelFilters, DateNavigation, ReleasePages } from './AgendaControls'
+import { type Job, socialNames, articleJobs, phase, label, endpoint, key, wall, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
+import { examples } from './agendaExamples'
+import { Badge, JobImage, Post } from './AgendaPreview'
+import { agendaMessages } from './agendaMessages'
 import { queueRequest as read } from './queueRequest'
-import { queueThumbnail } from './queueThumbnail'
 import { queueMessage } from './queueMessages'
 import { features } from '../../app/release'
-import { SocialPost } from '../publishing/SocialPost'
 import { StyledCaption } from '../publishing/StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -12,17 +14,12 @@ import {
   ArrowDownUp,
   Newspaper,
   CalendarCheck,
-  CalendarDays,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Clock3,
   Download,
   Ellipsis,
-  FilePenLine,
-  Image as ImageIcon,
   List,
   ListFilter,
   Maximize2,
@@ -33,18 +30,18 @@ import {
   X,
 } from 'lucide-react'
 import { id as newId, type Summary, type Locale } from '../projects/model'
-import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
+import { ConnectedAccounts, identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
-import { DeliveryApproval, type Approval } from './DeliveryApproval'
+import { DeliveryApproval } from './DeliveryApproval'
 import { PlannerReview } from './PlannerReview'
-import { Art, covers } from '../catalog/Art'
 import { Dialog, Network } from '../../ui/UI'
 import { StudioHelp } from '../workspace/StudioHelp'
 import { usePolicy } from '../../app/Policy'
 import { Board } from '../articles/Articles'
 import type { ArticleRow } from '../articles/articlePlan'
 import { ReviewInbox } from '../review/ReviewInbox'
+import { ScheduleViews } from './ScheduleViews'
 import './agenda.css'
 
 type Props = {
@@ -59,321 +56,6 @@ type Props = {
   allowAutomatic: boolean
 }
 type Channel = SocialNetwork
-type Job = {
-  article?: string
-  styles?:import('./socialSchedule').Piece[]
-  target?: Target
-  seriesId?: string
-  id: string
-  project: string
-  channel: string
-  account: string
-  scheduledAt: string
-  caption: string
-  alt: string
-  approval?: Approval
-  status:
-    | 'awaiting'
-    | 'held'
-    | 'queued'
-    | 'sending'
-    | 'manual'
-    | 'confirmed'
-    | 'cancelled'
-    | 'published'
-    | 'unknown'
-    | 'failed'
-    | 'draft'
-  auto: boolean
-  error?: string
-  replacedBy?: string
-  receipt?: string
-  verifiedAt?: string
-  retryAt?: string
-  checkedAt?: string
-  confirmedAt?: string
-  example?: string
-  format?: string
-}
-const socialNames: Record<string, string> = {
-  instagram: 'Instagram',
-  linkedin: 'LinkedIn',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  mastodon: 'Mastodon',
-  bluesky: 'Bluesky',
-  youtube: 'YouTube',
-  pinterest: 'Pinterest',
-  x: 'X',
-  threads: 'Threads',
-  whatsapp: 'WhatsApp',
-}
-const statusFilters: Record<string, AgendaKey> = {
-  scheduled: 'filterScheduled',
-  ready: 'filterReady',
-  attention: 'filterAttention',
-  completed: 'filterCompleted',
-  cancelled: 'filterCancelled',
-}
-// Articles share the schedule and filters with social deliveries. They always
-// keep their own review state and never use a social delivery endpoint.
-function articleJobs(rows:ArticleRow[], now:number): Job[] {
-  return rows.flatMap(a=>{
-    if(a.kind==='book' || a.status==='draft' || !Number.isFinite(Date.parse(a.scheduledAt))) return []
-    const site = a.site.split('/')[2]
-    return [{id:'article:'+a.id,article:a.id,project:a.title,channel:'article',format:'Article',
-      account:site||a.cms,scheduledAt:a.scheduledAt,caption:a.excerpt,alt:'',auto:false,
-      status:a.status==='queued' && Date.parse(a.scheduledAt)<=now?'manual':a.status}]
-  })
-}
-function phase(row: Job) {
-  if (row.replacedBy || row.status === 'cancelled') return 'cancelled'
-  if (row.status === 'queued' || row.status === 'sending') return 'scheduled'
-  if (row.status === 'manual') return 'ready'
-  if (row.status === 'confirmed' || row.status === 'published') return 'completed'
-  return 'attention'
-}
-function label(row: Job, t: AgendaText) {
-  if (row.replacedBy) return t('rescheduled')
-  return row.status === 'queued' ? t(row.auto ? 'auto' : 'reminder') : t(row.status)
-}
-const endpoint = (entry: Job) => '/api/deliveries/' + encodeURIComponent(entry.id)
-const pad = (n: number) => String(n).padStart(2, '0')
-const key = (d: Date) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-')
-const wall = (d: Date) => key(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes())
-const add = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12)
-const first = (d: Date) => add(d, -((d.getDay() + 6) % 7))
-const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-function zoned(date: Date, zone: string) {
-  if (zone === localZone) return date
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: zone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(date)
-      .map((p) => [p.type, p.value]),
-  )
-  return new Date(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute)
-}
-const dateOf = (row: Job, zone: string) => zoned(new Date(row.scheduledAt), zone)
-const clock = (row: Job, zone: string) => wall(dateOf(row, zone)).slice(-5)
-function examples(today: Date, zone: string, t: AgendaText): Job[] {
-  function sample(
-    example: string,
-    project: string,
-    channel: string,
-    account: string,
-    format: string,
-    caption: string,
-    day: number,
-    hh: number,
-    mm: number,
-    auto = false,
-  ): Job {
-    const d = add(today, day)
-    d.setHours(hh, mm)
-    const offset = zoned(d, zone).getTime() - d.getTime()
-    return {
-      id: 'sample-' + example,
-      example,
-      project,
-      format,
-      channel,
-      account,
-      caption,
-      alt: project,
-      scheduledAt: new Date(d.getTime() - offset).toISOString(),
-      status: example === 'forma' ? 'draft' : 'queued',
-      auto,
-    }
-  }
-  const upcoming = [
-    sample(
-      'coast',
-      t('coastProject'),
-      'instagram',
-      '@maisonora',
-      t('coastFormat'),
-      t('coastCaption'),
-      0,
-      10,
-      30,
-      true,
-    ),
-    sample(
-      'sound',
-      t('soundProject'),
-      'linkedin',
-      'Aural Studio',
-      t('image'),
-      t('soundCaption'),
-      0,
-      14,
-      0,
-      true,
-    ),
-    sample(
-      'film',
-      t('filmProject'),
-      'tiktok',
-      '@maisonora',
-      t('filmFormat'),
-      t('filmCaption'),
-      1,
-      9,
-      0,
-    ),
-    sample(
-      'forma',
-      t('chairProject'),
-      'instagram',
-      '@atelierforma',
-      t('image'),
-      t('chairCaption'),
-      1,
-      17,
-      30,
-    ),
-  ]
-  const past: [number, string, number][] = [
-    [-5, 'linkedin', 1],
-    [-5, 'instagram', 0],
-    [-4, 'tiktok', 2],
-    [-3, 'instagram', 3],
-    [-3, 'facebook', 0],
-    [-2, 'linkedin', 1],
-  ]
-  const history = past.map(([day, channel, index], i): Job => {
-    const row = upcoming[index]
-    const date = add(today, day)
-    date.setHours(10 + (i % 2) * 4, 30)
-    return {
-      ...row,
-      id: 'past-' + i,
-      channel,
-      scheduledAt: new Date(2 * date.getTime() - zoned(date, zone).getTime()).toISOString(),
-      status: 'published',
-    }
-  })
-  return [...upcoming, ...history]
-}
-function Badge({ row, t }: { row: Job; t: AgendaText }) {
-  const kind = row.status === 'queued' ? (row.auto ? 'auto' : 'remind') : row.status
-  const Icon =
-    kind === 'remind' || kind === 'manual'
-      ? Bell
-      : kind === 'draft'
-        ? FilePenLine
-        : kind === 'published' || kind === 'confirmed'
-          ? Check
-          : Clock
-  return (
-    <span className={'ag-badge ag-' + kind}>
-      <Icon size={13} />
-      {label(row, t)}
-    </span>
-  )
-}
-function JobImage({ row, t, page = 0, thumbnail = false }: { row: Job; t: AgendaText; page?: number; thumbnail?: boolean }) {
-  const [url, setUrl] = useState('')
-  const [failed, setFailed] = useState(false)
-  const [ready, setReady] = useState(false)
-  const el = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (row.article || row.example || !el.current) return
-    if (typeof IntersectionObserver === 'undefined') {
-      setReady(true)
-      return
-    }
-    const observer = new IntersectionObserver(([v]) => {
-      if (v.isIntersecting) {
-        setReady(true)
-        observer.disconnect()
-      }
-    })
-    observer.observe(el.current)
-    return () => observer.disconnect()
-  }, [row.id, row.example])
-  useEffect(() => {
-    if (!ready || row.article || row.example || row.status === 'held') return
-    const controller = new AbortController()
-    const { signal } = controller
-    const path = endpoint(row) + '/media'
-    const task = thumbnail
-      ? queueThumbnail(path, signal)
-      : read<{ image: string }>(path, { signal }).then(v => v.image)
-    task.then(image => {
-      if (signal.aborted) return
-      if (!/^data:image\/(jpeg|png);base64,/.test(image)) setFailed(true)
-      else setUrl(image)
-    }).catch(() => {
-      if (!signal.aborted) setFailed(true)
-    })
-    return () => controller.abort()
-  }, [row.id, row.example, ready, row.status, thumbnail])
-  if (row.article) return <Newspaper size={20} aria-label="Article" />
-  if (row.status === 'held') return <span aria-label={t('held')}><Clock3 size={16} /></span>
-  if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
-  return (
-    <div ref={el} className="ag-picture">
-      {url ? (
-        <img src={url} alt={row.alt || row.project} />
-      ) : failed ? (
-        <span title={t('missingImage')}>{t('unavailable')}</span>
-      ) : (
-        <ImageIcon size={19} />
-      )}
-    </div>
-  )
-}
-function Post({ row, workspace, t, fr, compact }: { row: Job; workspace: string; t: AgendaText; fr:boolean; compact?:boolean }) {
-  const [page, setPage] = useState(0)
-  if(row.article) return <article className="ar-planner-preview">
-    <small><Newspaper size={15}/> {row.account}</small>
-    <h2>{row.project}</h2>
-    <p>{row.caption}</p>
-  </article>
-  const multi = row.example === 'coast'
-  const author = row.target?.name || row.account || workspace || socialNames[row.channel]
-  const handle = row.target?.handle || (row.account?.startsWith('@') ? row.account : undefined)
-  const media = row.example ? (
-      <div className="ag-frame">
-        <JobImage t={t} row={row} page={page} />
-        {multi && (
-          <>
-            <span className="ag-counter">{page + 1} / 5</span>
-            {page > 0 && (
-              <button className="ag-prev" aria-label={t('previousPage')} onClick={() => setPage(page - 1)}>
-                <ChevronLeft size={15} />
-              </button>
-            )}
-            {page < 4 && (
-              <button className="ag-next" aria-label={t('nextPage')} onClick={() => setPage(page + 1)}>
-                <ChevronRight size={15} />
-              </button>
-            )}
-          </>
-        )}
-      </div>
-  ) : <JobImage row={row} t={t}/>
-  return (
-    <div className="ag-post ag-network-preview">
-      <SocialPost network={row.channel} author={author?.replace(/^@/,'')} handle={handle}
-        title={row.project} text={row.caption} media={media} compact={compact} fr={fr} individual={row.target?.kind==='profile'}/>
-      {multi && <div className="ag-sample-pages">
-        {covers.map((id,i)=><button type="button" key={id} aria-label={t('previewPage')+' '+(i+1)}
-          aria-pressed={page===i} onClick={()=>setPage(i)}>{i+1}</button>)}
-      </div>}
-    </div>
-  )
-}
-
 export function Agenda(props: Props) {
   return features.planner ? <ActiveAgenda {...props} /> : null
 }
@@ -415,6 +97,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [error, setError] = useState('')
   const [demo, setDemo] = useState(!home && showSamples)
   const example = editable && queue?.length === 0 && demo && !error && !articleError
+  const [filtersOpen, showFilters] = useState(false)
   const [expanded, expand] = useState(false)
   const empty = home && queue?.length === 0 && !example && !error && !articleError
   const allDates = view === 'all' && !empty
@@ -818,6 +501,20 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       )}
     </div>
   )
+  const compact = home && !empty
+  const showSearch = !compact || filtersOpen
+  const filterCount = [filter, status, term, order !== 'priority'].filter(Boolean).length
+  const views = (
+    <ScheduleViews
+      t={t} fr={fr} compact={compact} empty={!!empty}
+      view={calendar ? 'calendar' : allDates ? 'all' : 'agenda'}
+      onChange={next => {
+        if (next === 'all') resetView()
+        else setPage(0)
+        setView(next)
+      }}
+    />
+  )
   return (
     <div className="agenda" ref={agenda} lang={lang} data-home={home} data-empty={empty} data-expanded={expanded}>
       <div className="ag-head" data-live={!!queue?.length}>
@@ -839,55 +536,22 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </button>
         )}
         <div className="spacer" />
-        {!empty && <label className="ag-filter">
-          <ListFilter size={16} />
-          <span title={filterName}>{filterName}</span>
-          <ChevronDown size={15} />
-          <select
-            aria-label={t('channel')}
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value)
-              resetView()
-            }}
-          >
-            <option value="">{t('allChannels')}</option>
-            {accounts.size > 0 && (
-              <optgroup label={t('accounts')}>
-                {[...accounts].map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {Object.entries(names).map(([c, name]) => (
-              <option key={c} value={c}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>}
-        {!!queue?.length && (
-          <label className="ag-filter ag-status">
-            <span>{t(statusFilters[status] || 'allStatuses')}</span>
-            <ChevronDown size={15} />
-            <select
-              aria-label={t('deliveryStatus')}
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value)
-                resetView()
-              }}
-            >
-              <option value="">{t('allStatuses')}</option>
-              {Object.entries(statusFilters).map(([id, key]) => (
-                <option key={id} value={id}>
-                  {t(key)}
-                </option>
-              ))}
-            </select>
-          </label>
+        {compact && <>
+          {views}
+          <button type="button" className="sb ag-filter-toggle" aria-expanded={filtersOpen}
+            onClick={() => showFilters(!filtersOpen)}>
+            <ListFilter size={16} />{fr ? 'Filtres' : 'Filters'}{filterCount > 0 && ' (' + filterCount + ')'}
+          </button>
+        </>}
+        {showSearch && !empty && (
+          <ChannelFilters t={t} filterName={filterName} accounts={accounts} names={names}
+            filter={filter} status={status} hasQueue={!!queue?.length}
+            onFilter={v => {setFilter(v);resetView()}} onStatus={v => {setStatus(v);resetView()}} />
+        )}
+        {empty && scheduling && (
+          <button className="iconbtn" aria-label={t('settings')} title={t('settings')} onClick={() => setSettings(true)}>
+            <Settings2 size={17} />
+          </button>
         )}
         {empty && <button className="sb" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{fr?"Calendrier":"Calendar"}</button>}
         {scheduling && <button className="sb dark" onClick={schedule}>
@@ -919,55 +583,14 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       {editable && <ReviewInbox rows={(queue||[]).filter(r=>!r.article)} now={now} lang={lang}/>}
       <div className="ag-layout">
         <div className="ag-main">
-          <div className="ag-tools">
+          {(!compact || !allDates) && <div className="ag-tools">
             {allDates ? <strong className="ag-total">{queue && messages.posts(items.length)}</strong> : <>
-              <label className="ag-date">
-                <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
-                <ChevronDown size={16} />
-                <input
-                  aria-label={t('goToDate')}
-                  type="date"
-                  value={key(start)}
-                  onChange={(e) => {
-                    const date = new Date(e.target.value + 'T12:00')
-                    if (Number.isFinite(+date)) go(date)
-                  }}
-                />
-              </label>
-              <button
-                aria-label={calendar ? t('previousMonth') : t('previousWeek')}
-                className="iconbtn"
-                onClick={() => move(-1)}
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <button
-                aria-label={calendar ? t('nextMonth') : t('nextWeek')}
-                className="iconbtn"
-                onClick={() => move(1)}
-              >
-                <ChevronRight size={15} />
-              </button>
-              <button className="sb small" onClick={() => go(today)}>
-                {t('today')}
-              </button>
+              <DateNavigation t={t} start={start} when={when} go={go} today={today} calendar={calendar} move={move} />
             </>}
             <span className="spacer" />
-            <div className="ag-switch">
-              {!empty && <button aria-pressed={allDates} onClick={() => {setView('all');resetView()}}>
-                <ListFilter size={16} />{fr?'Toutes les dates':'All dates'}
-              </button>}
-              <button aria-pressed={!allDates && !calendar} onClick={() => {setPage(0);setView('agenda')}}>
-                <List size={16} />
-                {t('agenda')}
-              </button>
-              <button aria-pressed={calendar} onClick={() => {setPage(0);setView('calendar')}}>
-                <CalendarDays size={15} />
-                {t('calendar')}
-              </button>
-            </div>
-          </div>
-          {!empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
+            {!compact && views}
+          </div>}
+          {showSearch && !empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
             <label className="ag-find"><Search size={15}/>
               <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'}
                 placeholder={fr?'Projet ou légende':'Project or caption'} value={search}
@@ -991,30 +614,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               ))}
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
           </div>}
-          {results.length>6&&<nav className="ag-pages" data-jump={pageCount>5} aria-label={fr?'Pages du calendrier':'Release pages'}>
-            <span aria-live="polite">{offset+1}–{offset+visible.length} {fr?'sur':'of'} {results.length}</span>
-            <label><select data-access="action.planner.releases_per_page" aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
-              onChange={e=>{setPerPage(+e.target.value);setPage(0);setSelected('')}}>
-              {[6,12,24,48].map(size=><option key={size} value={size}>{size} / page</option>)}
-            </select></label>
-            {pageCount>1&&<div className="ag-turn">
-              <button className="iconbtn" aria-label={t('earlier')} disabled={!position}
-                onClick={()=>{setPage(position-1);setSelected('')}}><ChevronLeft size={16}/></button>
-              {Array.from({length:Math.min(5,pageCount)},(_,i)=>Math.max(0,Math.min(pageCount-5,position-2))+i)
-                .map(i=><button key={i} aria-current={i===position?'page':undefined}
-                  aria-label={'Page '+(i+1)} onClick={()=>{setPage(i);setSelected('')}}>{i+1}</button>)}
-              <button className="iconbtn" aria-label={t('later')} disabled={position>=pageCount-1}
-                onClick={()=>{setPage(position+1);setSelected('')}}><ChevronRight size={16}/></button>
-            </div>}
-            {pageCount>5&&<label>Page <input type="number" min={1} max={pageCount} key={position}
-              aria-label={fr?'Aller à la page':'Go to page'} defaultValue={position+1}
-              onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
-              onBlur={e=>{
-                const n=e.target.valueAsNumber
-                if(Number.isInteger(n)&&n>=1&&n<=pageCount){setPage(n-1);setSelected('')}
-                else e.target.value=String(position+1)
-              }}/> / {pageCount}</label>}
-          </nav>}
+          {results.length > 6 && <ReleasePages t={t} fr={fr} position={position} perPage={perPage} total={results.length}
+            pageCount={pageCount} offset={offset} shown={visible.length}
+            onPage={n => {setPage(n);setSelected('')}} onSize={n => {setPerPage(n);setPage(0);setSelected('')}} />}
           {queue === null ? (
             !error && <p aria-live="polite">{t('loading')}</p>
           ) : !items.length && (status || filter || term) ? (

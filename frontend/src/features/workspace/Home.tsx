@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, FolderOpen, Plus } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
@@ -10,6 +10,7 @@ import { categoryNames, type LibraryItem } from './projectLibrary'
 import type { WorkProps } from './Workspace'
 import { RecentActions, type ProjectOperations } from './RecentActions'
 import { useSaved } from '../creation/savedTemplates'
+import { routeKey } from '../plans/catalogue'
 import './home.css'
 
 type Props = Omit<ProjectOperations, 'bookmark'> &
@@ -196,5 +197,30 @@ export function Home({
       )}
       {children}
     </div>
+  )
+}
+
+export function WorkspaceLinks({go}: Pick<WorkProps, 'go'>) {
+  const {fr, can} = usePolicy()
+  const links = [
+    ['media', Images, fr ? 'Bibliothèque multimédia' : 'Media library'],
+    ['brand', SwatchBook, fr ? 'Kits de marque' : 'Brand kits'],
+    ['projects', FolderClosed, fr ? 'Mes projets' : 'My projects'],
+    ['settings', Settings2, fr ? 'Paramètres de l’espace' : 'Workspace settings'],
+  ] as const
+  return (
+    <section aria-labelledby="home-workspace-title">
+      <div className="home-section">
+        <h2 id="home-workspace-title">{fr ? 'Votre espace' : 'Your workspace'}</h2>
+      </div>
+      <div className="home-links">
+        {links.map(([route, Icon, label]) => (
+          route === 'media' && !can('assets.read') ? null :
+          <button type="button" key={route} data-access={routeKey(route)} onClick={() => go(route)}>
+            <Icon size={18} /><span>{label}</span><ChevronRight size={15} />
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

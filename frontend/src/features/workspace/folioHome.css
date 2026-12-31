@@ -370,3 +370,48 @@
 .ss.s-shell.folio .ss-header .ws-current-client strong{font:500 14px var(--f-font)}
 .ss.s-shell.folio .ss-header .mobile-client{display:flex;align-items:center;gap:3px;min-width:0;max-width:32vw;color:var(--f-ink);background:none}
 .ss.s-shell.folio .ss-header .mobile-client svg{flex:none}
+
+.ss.s-shell.folio .home-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 12px;
+}
+.ss.s-shell.folio .home-links button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--f-paper);
+  border: 1px solid var(--f-line);
+  border-radius: 10px;
+  color: var(--f-ink);
+  font: 550 15px/1.4 var(--f-font);
+  text-align: start;
+}
+.ss.s-shell.folio .home-links button:hover {
+  background: var(--f-hover);
+}
+.ss.s-shell.folio .home-links span {
+  flex: 1;
+}
+
+.ss.s-shell.folio .sv-home .ag-head .ag-filter {
+  order: 4;
+}
+.ss.s-shell.folio .sv-home .ag-head .ag-switch {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.ss.s-shell.folio .sv-home .ag-filter-toggle[aria-expanded='true'] {
+  background: var(--f-active);
+  color: var(--f-green);
+}
+@container ag (max-width: 760px) {
+  .ss.s-shell.folio .sv-home .ag-head .ag-switch {
+    order: 2;
+    flex: 1 1 100%;
+  }
+  .ss.s-shell.folio .sv-home .ag-filter-toggle {
+    order: 3;
+  }
+}

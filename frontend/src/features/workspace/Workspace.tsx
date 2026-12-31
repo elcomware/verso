@@ -93,7 +93,7 @@ import { Preview } from '../rendering/Preview'
 import { Agenda } from '../planner/Agenda'
 import { useSaved } from '../creation/savedTemplates'
 import { GalleryContext, SourceSwitch } from '../creation/GalleryControls'
-import { Home } from './Home'
+import { Home, WorkspaceLinks } from './Home'
 import { PersonalTemplatePreview } from '../catalog/PersonalTemplatePreview'
 import { Guided } from '../creation/Guided'
 import { BrandView } from '../brand/BrandView'
@@ -671,7 +671,7 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
-      <AccountMenu fr={rights.fr} appearance={()=>visit('settings','Preferences')}
+      <AccountMenu plannerRestricted={features.planner && !canPlan} fr={rights.fr} appearance={()=>visit('settings','Preferences')}
         plans={plans?x.account:undefined} help={()=>visit('help')} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
         localStorage.setItem(identity+'.profile',JSON.stringify(name))
         U(name)
@@ -790,7 +790,7 @@ export function Workspace(x: WorkProps) {
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
-            show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{scheduleView(true)}</Home>}
+            show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}

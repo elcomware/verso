@@ -68,6 +68,7 @@ try {
     await field('Go to page').fill('7')
     await field('Go to page').press('Enter')
     assert.equal(await rows.count(),2)
+    if (route === 'home') await tap('Filters')
     await field('Sort releases').selectOption('latest')
     assert.match(await rows.first().innerText(),/Sound in focus · 38/)
     await shot(route+'-sorted')

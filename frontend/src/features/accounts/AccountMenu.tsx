@@ -28,7 +28,9 @@ export function AccountMenu({
   help,
   plans,
   keep,
+  plannerRestricted,
 }: {
+  plannerRestricted: boolean
   fr: boolean
   profile: string
   picture: ReactNode
@@ -181,6 +183,12 @@ export function AccountMenu({
                 <strong>{signed && email ? email : profile}</strong>
               </div>
             </div>
+            {plannerRestricted && (
+              <p className="ws-account-access">
+                {fr ? 'Votre rôle dans cet espace ne donne pas accès au calendrier de publication.'
+                    : 'Your role in this workspace does not include the publishing schedule.'}
+              </p>
+            )}
             <button
               type="button"
               disabled={busy}

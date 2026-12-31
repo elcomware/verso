@@ -412,3 +412,17 @@ passed. Run guest-project as well. It uses real loopback project storage across
 both themes, deleting a layer, leaving without naming, returning and saving
 under a local name. The same project reopened with seven then six layers.
 Naming retains the same local storage. Leaving does not erase unnamed work.
+
+## Home · 02.01–03
+
+Compared empty, populated and limited Home against both reference themes.
+home-routes uses four editable starter copies and four manual posts in a
+disposable loopback store. Membership for the planner restriction is simulated.
+Tested the chooser, starters, scheduling dialog, sidebar destinations, recent
+poster reopening, restricted access explanation and all four workspace links.
+The actual project thumbnails, roles, status and timing reflect the test data.
+Home groups filters and restores settings on empty queues. Split presentation,
+date controls, sample data and queue helpers out of Agenda. TypeScript, Vite,
+server build, schedule-browser (38 posts), home-routes, home-releases, planner
+and account-menu passed. No real delivery. The separate local-spaces scenario
+needs its media import and video helper brought up to date.

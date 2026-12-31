@@ -88,6 +88,7 @@ try {
   const moved = await queue()
   const replacement = moved.find(d => d.id === 'release-15').replacedBy
   assert.equal(moved.find(d => d.id === replacement).localTime, newTime)
+  await button('Filters').click()
   await select('Delivery status','scheduled')
   await select('Channel','linkedin')
   assert.equal(await jobs.count(), 8)

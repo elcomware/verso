@@ -20,9 +20,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 01.19	signinbusy	verified	accounts	welcome-web	tests/welcome-web/signinbusy-{theme}.png
 01.20	denied	verified	accounts	welcome-states	tests/welcome-states/denied-{theme}.png
 01.21	localname	verified	accounts	welcome-states	tests/welcome-states/localname-{theme}.png
-02.01	home	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
-02.02	empty	implemented	workspace	folio	tests/folio/empty-{theme}.png; Check browse, chooser and schedule launch from an empty store
-02.03	limited	blocked	workspace	-	real transition and both themes not yet verified
+02.01	home	verified	workspace	home-routes	tests/home-routes/home-{theme}.png
+02.02	empty	verified	workspace	home-routes	tests/home-routes/empty-{theme}.png
+02.03	limited	verified	workspace	home-routes	tests/home-routes/limited-{theme}.png
 02.04	fold	verified	workspace	folio	tests/folio/fold-{theme}.png
 02.05	workspace	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
 02.06	newclient	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state

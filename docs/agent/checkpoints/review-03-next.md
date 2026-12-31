@@ -52,7 +52,21 @@ both themes, deleting a layer, leaving without naming, returning and saving
 under a local name. The same project reopened with seven then six layers.
 Naming retains the same local storage. Leaving does not erase unnamed work.
 
-Continue Home 02.01–03 with populated, empty and planner-restricted workspaces.
+## Home · 02.01–03
+
+Compared empty, populated and limited Home against both reference themes.
+home-routes uses four editable starter copies and four manual posts in a
+disposable loopback store. Membership for the planner restriction is simulated.
+Tested the chooser, starters, scheduling dialog, sidebar destinations, recent
+poster reopening, restricted access explanation and all four workspace links.
+The actual project thumbnails, roles, status and timing reflect the test data.
+Home groups filters and restores settings on empty queues. Split presentation,
+date controls, sample data and queue helpers out of Agenda. TypeScript, Vite,
+server build, schedule-browser (38 posts), home-routes, home-releases, planner
+and account-menu passed. No real delivery. The separate local-spaces scenario
+needs its media import and video helper brought up to date.
+
+Continue 02.05–06 workspace switching and client creation, then Home search.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -121,8 +135,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   71 verified, 61 implemented/partial, 12 existing needing checks, 84 blocked
-   or unverified. All 157 nonverified rows still need work. Audit prior evidence
+   74 verified, 59 implemented/partial, 12 existing needing checks, 83 blocked
+   or unverified. All 154 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

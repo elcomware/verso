@@ -7,24 +7,27 @@ The owner authorises main integration only after UI completion, before story tes
 Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
 
-## Resume here after the MP4 controls batch
+## Video export, progress and result · 06.15–17
 
-During UI work keep main, releases, deployments and live accounts untouched. Commit and confirm
-the remote tip after each coherent batch. Preserve concurrent work.
+Compared all six dialog references against video-output in both themes. The shared
+summary uses the source project's thumbnail and name even when another project
+opens during rendering. Checked backgrounding, cancellation, playback, focus
+and dismissal. Browser uses Downloads and bitrate presets. Desktop uses the OS
+picker and FFmpeg's fixed quality where available on Linux to avoid a WebKit
+encoder failure. Only the receipt identifies the output to the webview.
 
-The desktop regression below is fixed. TypeScript, native/host Go checks,
-desktop-video (simulated bridge) and video-output passed. Both browser themes
-produced H.264 at 540 × 960, 24 fps and 120 frames with playback. The test holds
-the encoder after a real flush during screenshot capture to allow a deterministic
-background action. This affects tests only. Reference comparison still shows gaps
-in the export controls and dialog layout. A real first-frame thumbnail, time
-estimate, result focus and per-export caption switch are now implemented.
-Browser encoding now offers high, standard and compact bitrate targets.
-Native FFmpeg uses its device default. Per-export audio exclusion is wired
-through preflight and both encoder paths. Pixel and stream checks passed.
-Continue dialog layout and destination handling for
-06.15–17, test focus and workspace isolation, and verify a real Linux picker.
-Keep these rows partial. All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
+The updated GTK 3 native build ran in a disposable virtual display. Saved A drop
+of rain through the real picker in light (960 × 540) and dark (480 × 270).
+FFprobe decoded 330 frames each at 30 fps over 11 seconds. Open folder launched
+Thunar. Play video launched FFplay registered in the test profile. Done returned
+to the editor. Physical devices and GTK 4 runtime still require testing.
+TypeScript, production build, desktop-video, video-output, mp4-preflight,
+subtitle-review, video-relink, ribbon-actions and caption-review passed.
+
+Continue account recovery and guest flows in 01.04–13 and 01.18–20.
+Save verified increments on the review branch. Keep main unchanged until UI completion.
+
+All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
 including two consecutive starter-shelf reruns after fixing lazy image timing.
 The coverage script passed with the regenerated local evidence. This is not
 a new visual sign-off. On clean machines rebuild the frontend and server,
@@ -42,7 +45,7 @@ through Continue as guest in a disposable virtual display. This predates the
 export-only caption switch. For a GTK 3 + WebKit 4.1 desktop use
 VERSO_LINUX_GTK=3 bash packaging/build/review-linux.sh ui03-editor
 then bin/verso-ui03-editor-gtk3-preview. GTK 4 remains the default.
-Native picker, physical devices and OS playback remain open.
+See the newer GTK 3 export checks above.
 J01–J15 stay queued until UI completion and the main integration check pass.
 
 ## Historical handoff at 8e8d791 (superseded)
@@ -90,8 +93,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   55 verified, 77 implemented/partial, 12 existing needing checks, 84 blocked
-   or unverified. All 173 nonverified rows still need work. Audit prior evidence
+   58 verified, 74 implemented/partial, 12 existing needing checks, 84 blocked
+   or unverified. All 170 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

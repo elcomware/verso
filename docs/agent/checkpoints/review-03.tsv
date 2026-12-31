@@ -136,9 +136,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.12	video-voices	verified	video	voice-review	tests/voice-review/video-voices-{theme}.png
 06.13	video-install	implemented	video	voice-review	tests/voice-review/video-install-{theme}.png; download review and cancel passed; simulated install only, no external download
 06.14	video-preview	verified	video	subtitle-review	tests/subtitle-review/video-preview-{theme}.png
-06.15	video-export	implemented	video	video-output	tests/video-output/video-export-{theme}.png; Real filename, size, fps and cancellation tested. Caption inclusion resets on reopen. Burned pixels, audio exclusion and browser bitrate presets checked. Finish layout and real native destination.
-06.16	video-render	implemented	video	video-output	tests/video-output/video-render-{theme}.png; Cancel, retry, restore and background progress passed. First frame and time estimate added. Check long renders and layout.
-06.17	video-ready	implemented	video	video-output	tests/video-output/video-ready-{theme}.png; Browser playback and desktop bridge receipt tests passed. Check real desktop, keyboard and layout.
+06.15	video-export	verified	video	video-output	tests/video-output/video-export-{theme}.png
+06.16	video-render	verified	video	video-output	tests/video-output/video-render-{theme}.png
+06.17	video-ready	verified	video	video-output	tests/video-output/video-ready-{theme}.png
 06.18	video-error	verified	video	video-relink	tests/video-relink/video-error-{theme}.png
 07.01	calendar	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
 07.02	nothing	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state

@@ -118,3 +118,106 @@ dialog.export-video .vm-video-output {
   input, select {width:100%;min-width:0;padding:8px;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-field);color:var(--sv-ink);font:400 13px Inter,sans-serif}
   small {color:var(--sv-muted)}
 }
+
+dialog.export-design.export-video[open]:has(.vm-video-output) {
+  width: min(592px, 95vw);
+  padding: 0 clamp(16px, 3vw, 28px);
+  gap: 14px;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  border: 1px solid var(--sv-line);
+  border-radius: 14px;
+  > .section {
+    border-bottom: 1px solid var(--sv-line);
+    padding: 12px 0;
+    margin: 0;
+  }
+  .vm-project-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    canvas {
+      width: min(26%, 108px);
+      height: auto;
+      border-radius: 7px;
+      background: var(--sv-bg);
+    }
+    small {display: block; color: var(--sv-muted); margin-top: 4px; font-size: 13px}
+  }
+  .vm-video-output {min-width: 0; gap: 16px 12px}
+  .vm-video-output :is(select, input:not([type=checkbox])),
+  .vm-format > button.chosen {
+    min-height: 40px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    border-radius: 7px;
+    border: 1px solid var(--sv-line);
+    background: var(--sv-field);
+    color: var(--sv-ink);
+    font: 400 14px/1.4 Inter,sans-serif;
+  }
+  .vm-format.types {
+    font: 600 13px Inter,sans-serif;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 5px;
+    margin: 0;
+    overflow: visible;
+    min-width: 0;
+    > button.chosen {display: flex; justify-content: space-between; align-items: center}
+  }
+  .vm-video-output:has(.vm-options) .vm-format {grid-column: 1/-1}
+  .vm-options .types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(135px,100%),1fr));
+    gap: 6px;
+    button {background: var(--sv-bg);color: var(--sv-ink);border: 1px solid var(--sv-line)}
+    small {display: block;color: var(--sv-muted)}
+  }
+  .vm-inclusions, .vm-destination {
+    grid-column: 1/-1;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+  }
+  label.vm-include {font-weight: 400}
+  .vm-destination span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border-radius: 7px;
+    border: 1px solid var(--sv-line);
+    padding: 10px;
+    svg {flex: none}
+  }
+  .vm-export-footer {
+    border-top: 1px solid var(--sv-line);
+    padding: 16px 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    small {margin-inline-end: auto; color: var(--sv-muted)}
+    button {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      border: 1px solid var(--sv-line);
+      color: var(--sv-ink);
+      background: var(--sv-panel);
+      border-radius: 7px;
+      font-weight: 600;
+    }
+    button.vm-primary {background: var(--sv-accent); color: var(--sv-on-accent)}
+    button:disabled {opacity: .55}
+  }
+}
+@media(max-width: 420px) {
+  dialog.export-video[open] .vm-video-output {grid-template-columns: minmax(0,1fr)}
+}

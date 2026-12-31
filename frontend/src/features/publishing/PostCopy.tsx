@@ -2,7 +2,7 @@ import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { CaptionField } from './CaptionField'
 import { reviseCaption } from './captionEdit'
 import type { Piece } from '../planner/socialSchedule'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Plus, RotateCcw, Trash2, Image, MessageSquareText, ListChecks, Languages } from 'lucide-react'
 import { copyForSize, sharedPatch } from '../projects/copyVariants'
 import {
@@ -52,6 +52,10 @@ export function PostCopy({ studio, project, page, change, edit, notify, version,
   const selected = version ?? local
   const select = onVersion ?? setLocal
   const input = useRef<HTMLTextAreaElement>(null)
+  const inStudio = Boolean(studio)
+  useEffect(() => {
+    if (inStudio) input.current?.focus()
+  }, [inStudio])
   const channel = channelFor(selected)
   const copy = copyForSize(page, format, lang)
   const altPage = slide?.page ?? page

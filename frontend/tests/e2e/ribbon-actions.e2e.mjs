@@ -24,10 +24,10 @@ const labels={
   write:['Build from text','New page','Paragraph','Insert block','Bold','Italic','Underline','Strike','Highlight',
     'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
   design:['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
-    'Media','Backgrounds','Brand','Layers',
+    'Media','Backgrounds','Draw','Brand','Layers',
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
-    'Import footage','Browse sample clips','Animate layers','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
+    'Import footage','Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
   publish:['Image','Carousel','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
@@ -104,7 +104,7 @@ async function inventory(stage) {
     const visible=await bar.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))
     if(stage==='design'){
       assert.deepEqual(await strip.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),
-        ['Text','Shapes','Elements','Layouts','Media','Layers','Open inspector','More'])
+        ['Text','Shapes','Elements','Layouts','Media','Draw','Layers','Open inspector','More'])
       await command('Shapes').click()
       await gallery('shapes').waitFor()
       await button('Rectangle',gallery('shapes')).waitFor()
@@ -407,7 +407,14 @@ try {
   assert.deepEqual(await library.getByRole('group',{name:'Library sections'}).getByRole('button').allInnerTexts(),
     ['Components','Elements','Patterns','Photos'])
   await dismiss(library)
-  await opens('Backgrounds','Backgrounds')
+  await click('Backgrounds')
+  const backgrounds=page.getByRole('region',{name:'Backgrounds',exact:true})
+  await backgrounds.waitFor()
+  await click('Draw')
+  await loc('.canvas-brushes').first().waitFor()
+  await backgrounds.waitFor({state:'hidden'})
+  await click('Draw')
+  await loc('.canvas-brushes').first().waitFor({state:'hidden'})
   assert.equal(await command('More').count(),0)
   await galleries()
   await click('Layers')
@@ -442,6 +449,8 @@ try {
   await page.setViewportSize(desktop)
 
   await edit('video')
+  await click('Mixer')
+  await button('Close mixer',loc('.vm-mixer')).click()
   await tools()
   await opens('Templates','Scene templates')
   assert.equal(await command('More').count(),0)
@@ -489,7 +498,7 @@ try {
   await inventory('publish')
   await opens('Platform & size','Platform and size')
   for(const [name,expected] of [['Image','PNG'],['Carousel','PNG + JPEG carousel'],['PDF','PDF document'],
-    ['MP4','MP4 motion'],['Backup','Portable backup']]) {
+    ['MP4','MP4 · H.264'],['Backup','Portable backup']]) {
     await click(name)
     const exportPanel=dialog('Export design')
     await exportPanel.waitFor()

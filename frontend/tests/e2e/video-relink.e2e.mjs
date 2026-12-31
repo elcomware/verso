@@ -99,7 +99,7 @@ try {
     const panel = page.locator('dialog.export-design')
     await panel.getByRole('button', { name: 'Save MP4' }).waitFor()
     await page.waitForFunction(
-      () => !document.querySelector('dialog.export-design .gold.lineBtn')?.disabled,
+      () => document.querySelector('dialog.export-design .vm-export-footer .vm-primary:enabled') !== null,
     )
     await panel.getByTitle('Close export').click()
     await absent.waitFor({ state: 'hidden' })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Film, Play, X } from 'lucide-react'
+import { CheckCircle2, Film, FolderOpen, Play, X } from 'lucide-react'
 import { id } from '../projects/model'
 import { native, openSavedVideo, type VideoReceipt } from '../../adapters/platform'
 import type { VideoPreflight } from './encode'
@@ -9,6 +9,7 @@ type Job = {
   id: string
   workspace: string
   project: string
+  projectName: string
   filename: string
   total: number
   frames: number
@@ -46,7 +47,7 @@ export function useVideoJob(workspace: string) {
     hidden.current = value
     collapse(value)
   }
-  function start(project: string, filename: string, scenes: number, plan: VideoPreflight) {
+  function start(project: string, projectName: string, filename: string, scenes: number, plan: VideoPreflight) {
     const { frames: total, width, height, rate, duration, constant } = plan
     const controller = new AbortController()
     active.current = controller
@@ -56,6 +57,7 @@ export function useVideoJob(workspace: string) {
     set({
       id: key,
       project,
+      projectName,
       workspace,
       filename,
       scenes,
@@ -126,6 +128,7 @@ function Summary({ job, fr }: { job: Job; fr: boolean }) {
       {job.thumbnail ? <img src={job.thumbnail} alt="" /> : <Film aria-hidden />}
       <div>
         <strong>{job.filename}</strong>
+        <small>{job.projectName}</small>
         <small>
           {job.width} × {job.height} · {!job.constant && (fr ? 'jusqu’à ' : 'up to ')}
           {job.rate} {fr ? 'i/s' : 'fps'} · H.264 · {job.duration} s
@@ -153,7 +156,10 @@ export function RenderProgress({
   const [stopping, stop] = useState(false)
   return (
     <section data-job={job.id} className="vm-render">
-      <h2>{t('Exporting video', 'Exportation de la vidéo')}</h2>
+      <header>
+        <h2>{t('Exporting video', 'Exportation de la vidéo')}</h2>
+        <button onClick={background} aria-label={t('Minimise', 'Réduire')}><X /></button>
+      </header>
       <Summary job={job} fr={fr} />
       <div className="vm-progress-label">
         <strong>
@@ -219,13 +225,14 @@ export function VideoJobStatus({
       <button
         className="vm-job-chip"
         data-job={job.id}
+        data-project={job.project}
         onClick={() => {
           minimize(false)
           if (job.state === 'rendering') reopen()
         }}
       >
         {ready ? <CheckCircle2 /> : <Film />}
-        {title}
+        <span>{title} · {job.filename}</span>
         {job.state === 'rendering'
           ? ' · ' + Math.min(99, Math.floor((job.frames * 100) / job.total)) + '%'
           : ''}
@@ -275,10 +282,13 @@ function VideoResult({
   useEffect(() => {
     const dialog = panel.current!
     const previous = document.activeElement
-    dialog.show()
-    dialog.querySelector<HTMLButtonElement>('.vm-primary')?.focus({ preventScroll: true })
+    dialog.showModal()
+    dialog.querySelector<HTMLButtonElement>('[data-done]')?.focus({ preventScroll: true })
     const away = (event: PointerEvent) => {
-      if (!dialog.contains(event.target as Node)) minimize()
+      if (event.target !== dialog) return
+      const rect = dialog.getBoundingClientRect()
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) minimize()
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -326,9 +336,6 @@ function VideoResult({
                   <Play aria-hidden />
                   {t('Play video', 'Lire la vidéo')}
                 </button>
-                <button disabled={opening} onClick={() => void open(true)}>
-                  {t('Open folder', 'Ouvrir le dossier')}
-                </button>
               </div>
             )}
             {url && (
@@ -360,9 +367,15 @@ function VideoResult({
         )}
         <footer>
           <button onClick={clear}>{t('Dismiss', 'Fermer')}</button>
-          <button className="vm-primary" onClick={minimize}>
+          <button data-done className={job.receipt ? undefined : 'vm-primary'} onClick={minimize}>
             {t('Done', 'Terminé')}
           </button>
+          {job.receipt && (
+            <button className="vm-primary" disabled={opening} onClick={() => void open(true)}>
+              <FolderOpen aria-hidden />
+              {t('Open folder', 'Ouvrir le dossier')}
+            </button>
+          )}
         </footer>
       </dialog>
     </div>

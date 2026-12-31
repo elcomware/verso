@@ -34,6 +34,8 @@ try {
     return route.fulfill({path:'dist'+(pathname==='/'?'/index.html':pathname)})
   })
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator, 'platform', { value:'Linux x86_64' })
+    if (location.hash === '#motion') return
     for (const key of ['VideoEncoder','AudioEncoder']) Object.defineProperty(window,key,{value:undefined})
   })
   let pcm = Buffer.alloc(0), frames = 3, size = [1080,1350]
@@ -41,6 +43,8 @@ try {
   let mode = 'cancel-picker', index=0, buffers=[], begins=0, aborts=0, finishes=0
   await page.exposeFunction('video',async(method,...args)=>{
     switch(method) {
+      case 'DesktopVideoAvailable':
+        return mode !== 'absent'
       case 'BeginVideo':
         assert.match(args[0],/\.mp4$/)
         assert.deepEqual(args.slice(1),[...size,frames,30])
@@ -218,5 +222,5 @@ try {
   }
   assert.ok(peak>1000)
   assert.deepEqual(errors,[])
-  console.log('Desktop renderer without WebCodecs passed cancellation, missing encoder, retry, track permissions and stereo PCM checks.')
+  console.log('Desktop renderer with and without WebCodecs passed cancellation, missing encoder, retry, track permissions and stereo PCM checks.')
 } finally {await browser.close()}

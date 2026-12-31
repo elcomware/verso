@@ -141,3 +141,37 @@ button.vm-job-chip {
   height: 17px;
   color: var(--sv-accent);
 }
+
+dialog.export-design.export-video[open]:has(.vm-render),
+dialog.vm-result[open] {
+  width: min(510px, 94vw);
+  padding: 0 clamp(16px, 3vw, 28px);
+  background: var(--sv-panel);
+  max-height: 94dvh;
+  overflow: auto;
+  border-radius: 14px;
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--sv-line);
+  }
+  footer {padding: 16px 0; flex-wrap: wrap}
+  footer button:first-child:not(:last-child) {margin-inline-end: auto}
+  .vm-render-info img {width: 64px;height: 52px}
+  .vm-render-info strong {font-size: 14px}
+  .vm-output-meta {border-top: 1px solid var(--sv-line);padding-top: 12px}
+  .vm-output-meta button {color: var(--sv-accent)}
+  .vm-render, .vm-result {gap: 19px}
+  .vm-render progress {appearance: none; border: 0; border-radius: 5px; overflow: hidden}
+  .vm-render progress::-webkit-progress-bar {background: var(--sv-line)}
+  .vm-render progress::-webkit-progress-value {background: var(--sv-accent)}
+}
+dialog.vm-result::backdrop {background: #0a23294f}
+.vm-result-layer {background: transparent}
+button.vm-job-chip {
+  max-width: calc(100vw - 28px);
+  span {overflow: hidden;text-overflow: ellipsis;white-space: nowrap}
+  svg {flex-shrink: 0}
+}

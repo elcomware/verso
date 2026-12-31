@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { desktop, native } from '../../adapters/platform'
+import { useMemo, useState, useRef, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { SaveLocation } from './VideoSummary'
 import { frameRates, defaults, type Timing } from '../animation/timing'
 import { formatInfo, type Project } from '../projects/model'
 import { fileStem } from '../export/export'
@@ -72,11 +73,15 @@ export function VideoOutput({
   output,
   busy,
   encoder,
+  formats,
 }: {
+  formats: ReactNode
   encoder?: 'browser' | 'desktop'
   output: ReturnType<typeof useVideoOutput>
   busy: boolean
 }) {
+  const [choosing, choose] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const { film, name, valid, rename, scale, resize, fps, rate } = output
   const [w, h] = formatInfo(film.format)
   const t = (en: string, fr: string) => (film.locale === 'fr' ? fr : en)
@@ -94,6 +99,23 @@ export function VideoOutput({
           )}
         </small>
       )}
+      <div className="vm-format types" onKeyDown={e => {
+        if (choosing && e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          choose(false)
+          toggle.current?.focus()
+        }
+      }}>
+        <span>Format</span>
+        <button ref={toggle} aria-expanded={choosing} aria-pressed="true"
+          className="chosen" data-access="export.mp4"
+          aria-label={t('MP4 motion · Format', 'MP4 vidéo · Format')}
+          onClick={() => choose(!choosing)}>
+          MP4 · H.264 <ChevronDown aria-hidden size={15} />
+        </button>
+        {choosing && <div className="vm-options" onClick={() => choose(false)}>{formats}</div>}
+      </div>
       <label>
         {t('Resolution', 'Résolution')}
         <select
@@ -140,6 +162,7 @@ export function VideoOutput({
           </>}
         </select>
       </label>
+      <div className="vm-inclusions">
       <label className="vm-include">
         <input type="checkbox" checked={output.options.includeAudio} onChange={e => output.setAudio(e.target.checked)} />
         {t('Include audio', 'Inclure le son')}
@@ -150,22 +173,8 @@ export function VideoOutput({
           {t('Include captions in this MP4', 'Incruster les sous-titres dans ce MP4')}
         </label>
       )}
-      <small>
-        {desktop
-          ? t(
-              'Choose the MP4 location in the system save dialog.',
-              'Choisissez le dossier du MP4 dans la boîte de dialogue système.',
-            )
-          : native
-            ? t(
-                'Choose a destination in the share sheet.',
-                'Choisissez la destination dans le menu de partage.',
-              )
-            : t(
-                'MP4 · Your browser controls the download location.',
-                'MP4 · Votre navigateur gère le dossier de téléchargement.',
-              )}
-      </small>
+      </div>
+      <SaveLocation fr={film.locale === 'fr'} />
     </fieldset>
   )
 }

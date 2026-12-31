@@ -1685,7 +1685,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           )}
           <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
-              <canvas ref={canvas} aria-label="Video preview" />
+              <canvas ref={canvas} data-project={p.id} aria-label="Video preview" />
               {safe && !cinema && <div />}
             </div>
               {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}

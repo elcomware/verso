@@ -8,7 +8,7 @@ import { frameClock, layersAt } from '../animation/timing'
 import { captionProblem, drawCaptions } from '../animation/captions'
 import { formatInfo, type Project } from '../projects/model'
 import { paint, renderBlob } from '../rendering/render'
-import { desktop, encodeDesktopVideo } from '../../adapters/platform'
+import { desktop, desktopVideoAvailable, encodeDesktopVideo } from '../../adapters/platform'
 
 const messages = {
   en: {
@@ -77,8 +77,12 @@ async function videoPlan(p: Project, signal?: AbortSignal, scale = 1, options?: 
     const error = captionProblem(captions.cues, seconds, width, height)
     if (error) throw Error(error + text.captions)
   }
-  const config = await probeH264(width, height, rate, signal, options?.quality)
   const nativeVideo = desktop && constant && width % 2 === 0 && height % 2 === 0
+  // WebKitGTK can pass the keyframe probe then lose frames in a full render.
+  // Prefer the host for constant-rate Linux video when its encoder is installed.
+  const host = nativeVideo && /linux/i.test(navigator.platform) && await desktopVideoAvailable()
+  signal?.throwIfAborted()
+  const config = host ? undefined : await probeH264(width, height, rate, signal, options?.quality)
   if (!config && !nativeVideo) throw await unsupported(p, width, height, rate, signal)
   const { prepareTrack, encodeTrack } = await import('./motionAudio')
   const tracks: VideoPreflight['tracks'] = {}

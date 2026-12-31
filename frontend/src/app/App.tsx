@@ -22,6 +22,7 @@ import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTe
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
 import { RenderProgress, VideoJobStatus, useVideoJob } from '../features/video/VideoJob'
+import { Estimate, VideoSummary } from '../features/video/VideoSummary'
 import { VideoOutput, useVideoOutput } from '../features/video/VideoOutput'
 import { MissingMedia } from '../features/video/MissingMedia'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
@@ -60,7 +61,8 @@ import {
 import { photo } from '../features/rendering/render'
 import { Watermarks } from '../features/export/Watermarks'
 import { deliver, jpeg } from '../features/export/export'
-import { ExportQueue, WebHint } from '../features/export/ExportQueue'
+import { ExportFormats, hasFormat, runtime } from '../features/export/ExportFormats'
+import { WebHint } from '../features/export/ExportQueue'
 import { request, useProjects, type EditTarget } from '../features/projects/project'
 import Planner, { useDueReminders } from '../features/planner/Planner'
 import '../style.css'
@@ -96,27 +98,6 @@ import { Manuscript, Publication } from '../features/editor/ProjectFlow'
 import { Spellcheck } from '../features/spelling/Spellcheck'
 
 const PageLayouts = React.lazy(()=>import('../features/catalog/PageLayouts').then(m=>({default:m.PageLayouts})))
-const types = [
-  ['png', 'PNG', 'Current page'],
-  ['jpg', 'JPEG', 'Current page'],
-  ['webp', 'WebP', 'Current page'],
-  ['pdf', 'PDF document', 'All pages'],
-  ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
-  ...(features.video ? [['mp4', 'MP4 motion', 'All pages · optional audio']] : []),
-  ['verso', 'Portable backup', 'Design + original clips and audio'],
-]
-const movieTypes = [...types].sort(([a], [b]) => Number(b === 'mp4') - Number(a === 'mp4'))
-const videoDetails: Record<string, [string, string]> = {
-  mp4: ['All scenes · optional audio', 'Toutes les scènes · audio facultatif'],
-  pdf: ['All scenes', 'Toutes les scènes'],
-  zip: ['ZIP · stills and copy', 'ZIP · images et textes'],
-  verso: ['Project, clips and audio', 'Projet, vidéos et audio'],
-}
-function runtime(project: Project) {
-  const ms = Math.round(project.pages.reduce((sum, scene) => sum + scene.duration, 0) * 1000)
-  return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
-    (ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '')
-}
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
 export function Verso() {
   const access = useAccess()
@@ -545,7 +526,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     warn('')
     loading('Preparing…')
     const controller = mode === 'mp4' && mp4.check?.plan
-      ? videoJob.start(p.id, output.filename, p.pages.length, mp4.check.plan.result) : null
+      ? videoJob.start(p.id, p.name, output.filename, p.pages.length, mp4.check.plan.result) : null
     let encoded: Blob | undefined
     const cancelled = lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
     function failed(reason: string) {
@@ -1045,7 +1026,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     exportAs: format => {
       if (rendering) {videoJob.minimize(false); show('export'); return}
       if (videoJob.job) videoJob.minimize(true)
-      if(!types.some(([t])=>t===format)) return
+      if (!hasFormat(format)) return
       if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
       kind(format)
       warn('')
@@ -1092,6 +1073,19 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const inlineTool = view === 'canvas' && wideEditor && drawer && !pick &&
     (tool === 'Backgrounds' || tool === 'Photo' || tool === 'Packs')
   if (!ready) return <div className="boot">Opening Verso…</div>
+  const videoSettings = mode === 'mp4' && !restricted('mp4')
+  const exportSummary = modal === 'export' && (
+    <small>
+      {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
+      {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
+    </small>
+  )
+  const exportFormats = (
+    <ExportFormats project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow}
+      motion={view === 'motion'} restricted={restricted} explain={plan}
+      select={next => { kind(next); warn('') }} />
+  )
+
   return (
     <PolicyContext.Provider value={rights}>
       <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
@@ -1208,14 +1202,15 @@ function EditorStudio({ access, can, beforeLeaving }: {
       {modal === 'export' && (
         <dialog
           ref={exportPanel}
-          className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
+          className={'dialog export-design' + (mode === 'mp4' || rendering ? ' export-video' : '')}
           aria-labelledby={mp4.check?.missing ? 'video-source-title' : undefined}
           aria-label={rendering ? (lang === 'fr' ? 'Exportation de la vidéo' : 'Exporting video') : exportHeading}
           aria-busy={!!busy}
           onCancel={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            if (!busy) show('')
+            if (rendering) { videoJob.minimize(true); show('') }
+            else if (!busy) show('')
           }}
           onClick={(e) => {
             if (busy || e.target !== e.currentTarget) return
@@ -1234,43 +1229,12 @@ function EditorStudio({ access, can, beforeLeaving }: {
               <X />
             </button>
           </div>
-          <small>
-            {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
-            {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
-          </small>
+          {videoSettings ? <VideoSummary id={p.id} name={p.name}>{exportSummary}</VideoSummary> : exportSummary}
           <ExportFontWarning project={p} page={i} mode={mode} busy={!!busy} />
-          <div className="types" role="group" aria-label="Export format">
-            {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
-              <button
-                disabled={!!busy}
-                key={t} data-access={t==='verso'?undefined:'export.'+t}
-                aria-pressed={t === mode}
-                className={t === mode ? 'chosen' : ''}
-                onClick={() => {
-                  if (restricted(t))
-                    return plan(
-                      rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
-                        ? 'Motion export requires Max or Ultimate. You can export still images for free.'
-                        : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
-                    )
-                  kind(t)
-                  warn('')
-                }}
-              >
-                {t === 'verso' && lang === 'fr' ? 'Sauvegarde portable'
-                  : view === 'motion' && t === 'zip' ? 'PNG + JPEG' : title}
-                <small>
-                  {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
-                  {videoDialog ? (videoDetails[t] ?? ['Current scene', 'Scène actuelle'])[lang === 'fr' ? 1 : 0]
-                    : t === 'verso' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
-                </small>
-              </button>
-            ))}
-            <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
-          </div>
+          {!videoSettings && exportFormats}
           {mode === 'mp4' && !restricted('mp4') && (
             <>
-            <VideoOutput encoder={mp4.check?.plan?.result.encoder} output={output} busy={!!busy} />
+            <VideoOutput formats={exportFormats} encoder={mp4.check?.plan?.result.encoder} output={output} busy={!!busy} />
             <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
               if (scene) select(scene - 1)
               go('motion')
@@ -1290,10 +1254,20 @@ function EditorStudio({ access, can, beforeLeaving }: {
               : 'Private .verso file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
           </small>}
           {error && <p role="alert">{error}</p>}
-          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && (!mp4.ready || !output.valid))} onClick={download}>
+          {videoSettings ? (
+            <footer className="vm-export-footer">
+              <Estimate plan={mp4.check?.plan?.result} fr={lang === 'fr'} />
+              <button disabled={!!busy} onClick={() => show('')}>{lang === 'fr' ? 'Annuler' : 'Cancel'}</button>
+              <button className="vm-primary" disabled={!!busy || !mp4.ready || !output.valid} onClick={download}>
+                <FileDown aria-hidden size={16} />{lang === 'fr' ? 'Enregistrer le MP4' : 'Save MP4'}
+              </button>
+            </footer>
+          ) : (
+            <button className="gold lineBtn" disabled={!!busy || mode === 'mp4'} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>
+          )}
           </>}
         </dialog>
       )}

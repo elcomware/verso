@@ -367,3 +367,20 @@ passed. Two consecutive video-output runs passed in both themes after fixing
 a race when backgrounding the cancellation test. Checked H.264 stream size,
 rate and frame count, audio presence, decoded caption pixels during and after
 the cue, and playback. Native picker and dialog fidelity remain open.
+
+## Video export, progress and result · 06.15–17
+
+Compared all six dialog references against video-output in both themes. The shared
+summary uses the source project's thumbnail and name even when another project
+opens during rendering. Checked backgrounding, cancellation, playback, focus
+and dismissal. Browser uses Downloads and bitrate presets. Desktop uses the OS
+picker and FFmpeg's fixed quality where available on Linux to avoid a WebKit
+encoder failure. Only the receipt identifies the output to the webview.
+
+The updated GTK 3 native build ran in a disposable virtual display. Saved A drop
+of rain through the real picker in light (960 × 540) and dark (480 × 270).
+FFprobe decoded 330 frames each at 30 fps over 11 seconds. Open folder launched
+Thunar. Play video launched FFplay registered in the test profile. Done returned
+to the editor. Physical devices and GTK 4 runtime still require testing.
+TypeScript, production build, desktop-video, video-output, mp4-preflight,
+subtitle-review, video-relink, ribbon-actions and caption-review passed.

@@ -153,7 +153,16 @@ originals in saved projects and reports incomplete scans. Removing a pack
 retains originals. The test collection has one starter and a fixed destination.
 The phone view preserves search and filters. TypeScript passed.
 
-Continue 03 project library and 03.17 document import.
+## Details and local history · 03.08–09
+
+Compared details and history in both themes. Device-history passed with
+file size, available author information, cancel, rename, lazy thumbnails,
+320px layout, copy, restore and stale-write rejection. Browser-drafts
+tested upgrading a populated v1 IndexedDB to v2, offline restore, quota
+rollback and competing tabs. The browser keeps up to 20 prior versions
+per project within 32 MiB. This does not create cloud history.
+
+Continue 03.17 document import and remaining library views.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -222,8 +231,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   96 verified, 46 implemented/partial, 10 existing needing checks, 76 blocked
-   or unverified. All 132 nonverified rows still need work. Audit prior evidence
+   98 verified, 44 implemented/partial, 10 existing needing checks, 76 blocked
+   or unverified. All 130 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

@@ -73,6 +73,15 @@ async function localDraft() {
 try {
   assert.deepEqual(await api(), [])
   await page.goto(url + '/?start=post#canvas')
+  // Simulate the old browser profile before the first history-aware save.
+  await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('social-studio:guest-drafts:v1',1)
+    request.onupgradeneeded=()=>{
+      for(const name of ['drafts','metadata'])request.result.createObjectStore(name,{keyPath:'id'})
+    }
+    request.onsuccess=()=>{request.result.close();resolve()}
+    request.onerror=()=>reject(request.error)
+  }))
   await board()
   await title(null, 'Before leaving')
   await saveLocal(page)
@@ -101,7 +110,7 @@ try {
   assert.ok(cache.paths.includes('/offline/studio.html'))
   assert.ok(
     cache.paths.every((path) =>
-      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css|woff2|webp)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|spelling\/(en\.bin|fr\.bin|notices\.txt|sources\.zip)|icon\.png|(studio|verso|verso-inverse)\.svg)$/.test(
+      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css|woff2|ttf|webp)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|spelling\/(en\.bin|fr\.bin|notices\.txt|sources\.zip)|icon\.png|(studio|verso|verso-inverse)\.svg)$/.test(
         path,
       ),
     ),
@@ -196,6 +205,36 @@ try {
   console.log('Conflicting tab was stopped before replacing the latest draft.')
   assert.deepEqual(await api(original.id), before)
   assert.deepEqual(network, [])
+  // Reopen the disconnected library. Restoring a version must not replace
+  // the host project, lose either branch, or send an API request.
+  await context.setOffline(true)
+  const editor=page
+  page=await context.newPage()
+  await page.goto(bookmark.replace('#canvas','#projects'))
+  await click('Continue editing')
+  const shelf=page.locator('.ws-project')
+  const listing=shelf.locator('.ws-designs .ws-open')
+  await listing.nth(1).waitFor()
+  await shelf.getByRole('button',{name:'Options for '+draft.name,exact:true}).click()
+  await click('Project details')
+  await click('Version history')
+  const rows=page.locator('.history-rows')
+  await rows.locator('.history-thumb img[data-rendered]').nth(2).waitFor()
+  await click('Version '+draft.revision)
+  await page.locator('.history-proof canvas[data-rendered]').waitFor()
+  await click('Restore this version')
+  await click('Restore version')
+  await page.locator('.device-history').waitFor({state:'detached'})
+  const [restored]=await localDraft()
+  assert.equal(restored.length,2)
+  assert.equal(restored.find(d=>d.id===draft.id).pages[0].en.title,'Before leaving')
+  assert.equal(restored.find(d=>d.id!==draft.id).pages[0].en.title,'My own version')
+  assert.deepEqual(network, [])
+  await page.close()
+  page=editor
+  await context.setOffline(false)
+  assert.deepEqual(await api(original.id), before)
+  console.log('Offline version rail, restore and host isolation passed.')
   await click('Project options')
   await click('Offline drafts')
   await click('Return to connected projects')

@@ -514,3 +514,12 @@ media. Built-ins open as copies. The removal summary counts linked image
 originals in saved projects and reports incomplete scans. Removing a pack
 retains originals. The test collection has one starter and a fixed destination.
 The phone view preserves search and filters. TypeScript passed.
+
+## Details and local history · 03.08–09
+
+Compared details and history in both themes. Device-history passed with
+file size, available author information, cancel, rename, lazy thumbnails,
+320px layout, copy, restore and stale-write rejection. Browser-drafts
+tested upgrading a populated v1 IndexedDB to v2, offline restore, quota
+rollback and competing tabs. The browser keeps up to 20 prior versions
+per project within 32 MiB. This does not create cloud history.

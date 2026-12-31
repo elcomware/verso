@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { prepareProject } from './projectReuse'
-import { browserDrafts } from '../../adapters/platform'
+import { ProjectDetails } from './ProjectDetails'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
@@ -337,7 +337,7 @@ export function RecentActions({
               void run(action)
             }}
           >
-            {action !== 'rename' && (
+            {action !== 'rename' && action !== 'details' && (
               <div className="recent-summary">
                 <span className="recent-cover">{cover}</span>
                 <div>
@@ -359,28 +359,12 @@ export function RecentActions({
                     )}
                   </p>
                 ) : (
-                  <div className="details-data">
-                    {t('Revision', 'Révision')} {item.revision}
-                    <br />
-                    {new Date(item.updated).toLocaleString(fr ? 'fr-FR' : 'en-GB')}
-                    <p>
-                      {t('Folder', 'Dossier')} ·{' '}
-                      {folders.find((f) => f.items.includes(item.id))?.name ??
-                        t('My projects', 'Mes projets')}
-                    </p>
-                    {!item.document && !browserDrafts && rights.can('revisions.read') && (
-                      <button
-                        type="button"
-                        className="sb"
-                        onClick={() => {
-                          dismiss()
-                          historyOf(item)
-                        }}
-                      >
-                        {t('Version history', 'Historique des versions')}
-                      </button>
-                    )}
-                  </div>
+                  <ProjectDetails key={workspace+':'+item.id+':'+item.revision}
+                    item={item} cover={cover} fr={fr}
+                    folder={folders.find((f) => f.items.includes(item.id))?.name ?? t('My projects', 'Mes projets')}
+                    rename={writable&&(!item.document||item.document.status==='draft')?()=>open('rename'):undefined}
+                    history={!item.document&&rights.can('revisions.read')?()=>{dismiss();historyOf(item)}:undefined}
+                  />
                 )}
               </>
             ) : (

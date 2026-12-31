@@ -48,8 +48,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.05	projectMove	verified	workspace	project-library	tests/project-library/projectMove-{theme}.png
 03.06	projectNewFolder	verified	workspace	project-library	tests/project-library/projectNewFolder-{theme}.png
 03.07	projectCopy	verified	workspace	device-history	tests/device-history/projectCopy-{theme}.png
-03.08	projectInfo	implemented	workspace	device-history	tests/device-history/projectInfo-{theme}.png; Real dimensions, date, folder, history and duplicate; add creator when available and saved size
-03.09	projectHistory	implemented	workspace	device-history	tests/device-history/projectHistory-{theme}.png; Verified local versions, copying and stale rejection; thumbnail rail and other host parity pending
+03.08	projectInfo	verified	workspace	device-history	tests/device-history/projectInfo-{theme}.png
+03.09	projectHistory	verified	workspace	device-history	tests/device-history/projectHistory-{theme}.png
 03.10	projectRevert	verified	workspace	device-history	tests/device-history/projectRevert-{theme}.png
 03.11	projectBin	implemented	workspace	trash-confirm	tests/trash-confirm/projectBin-{theme}.png; Deletion time unavailable for legacy entries; no automatic expiry policy
 03.12	projectPurge	verified	workspace	trash-confirm	tests/trash-confirm/projectPurge-{theme}.png

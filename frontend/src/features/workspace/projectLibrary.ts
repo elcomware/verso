@@ -7,6 +7,7 @@ import type { ProjectContentType, Summary } from '../projects/model'
 export type LibraryCategory = ProjectContentType | ArticleKind
 export type LibraryItem = Omit<Summary,'contentType'> & {
   contentType: LibraryCategory
+  author?: string
   document?: {id:string;kind:ArticleKind;status:ArticleRow['status'];locale?:string;excerpt:string}
 }
 export const categoryNames:Record<LibraryCategory,readonly [string,string]> = {
@@ -81,6 +82,7 @@ export function useDocuments(workspace: string, requested:boolean, stars:string[
         if(kind==='book'?!books:kind!=='article'||!articles)return []
         return [{
           id:'document:'+row.id, contentType:kind,
+          author:row.layout?.author?.trim(),
           name:row.title.trim()||(fr?'Sans titre':'Untitled'), revision:row.revision, updated:row.updated,
           document:{id:row.id,kind,status:row.status,locale:row.locale,excerpt:requested?row.excerpt:''},
         }]

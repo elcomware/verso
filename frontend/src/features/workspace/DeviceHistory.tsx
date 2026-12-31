@@ -7,6 +7,7 @@ import { Preview } from '../rendering/Preview'
 import { request } from '../projects/project'
 import type { Project, Summary } from '../projects/model'
 import { prepareProject } from './projectReuse'
+import { HistoryThumbnail } from './HistoryThumbnail'
 import './deviceHistory.css'
 
 type Version = Pick<Summary, 'revision' | 'updated'>
@@ -139,7 +140,7 @@ export function DeviceHistory({
         </button>
       </header>
       <div className="history-stage">
-        <figure>
+        <figure aria-busy={!preview && !error}>
           {preview && (
             <>
               <strong>{preview.name}</strong>
@@ -190,6 +191,9 @@ export function DeviceHistory({
                   }
                 }}
               >
+                <HistoryThumbnail id={item.id} revision={v.revision}
+                  url={v.revision===item.revision?url:url+'/history/'+v.revision}
+                  active={v.revision===selected} preview={v.revision===selected?preview:undefined}/>
                 <strong>
                   {new Date(v.updated).toLocaleString(rights.fr ? 'fr-FR' : 'en-GB', {
                     dateStyle: 'medium',

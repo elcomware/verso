@@ -1,3 +1,4 @@
+import { withCorrection } from '../spelling/correction'
 import { usePolicy } from '../../app/Policy'
 import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spacing } from './BlockProperties'
 import { InspectorFold } from '../editor/InspectorFold'
@@ -25,7 +26,12 @@ import { cursor, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../workspace/StudioHelp'
 import './articleBody.css'
 
-export type BodyCommands = { insertImage:()=>void }
+import type { Correction } from './WritingProof'
+export type BodyCommands = {
+  insertImage:()=>void
+  active:number
+  correct:(item:Correction,replacement:string)=>void
+}
 type Props = {
   commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
   header?:{title:string;excerpt:string;edit:(props:{title?:string;excerpt?:string})=>void}
@@ -312,6 +318,19 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     update({blocks:next,index})
   }
   useImperativeHandle(commands,()=>({
+    active,
+    correct:({index,id,from,to,original},replacement)=>{
+      const old=blocks[index]
+      if(readOnly||old?.id!==id||old.text.slice(from,to)!==original)return
+      const value=old.text.slice(0,from)+replacement+old.text.slice(to)
+      const runs=withCorrection({before:old.text,after:value,from,to},()=>reviseRichText(old.runs||[],old.text,value))
+      if(value.length>16000||runs.length>1000){say(t('Split this block before applying.','Scindez ce bloc avant la correction.'));return}
+      const adjust=(n:number)=>n<=from?n:n<to?from+replacement.length:n+replacement.length-(to-from)
+      const caret=from+replacement.length
+      pending.current={index,r:active===index?{from:adjust(range.from),to:adjust(range.to)}:{from:caret,to:caret}}
+      act(old)
+      patch(old,{text:value,runs})
+    },
     insertImage:()=>{if(!readOnly)requestMedia('image')},
   }))
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>

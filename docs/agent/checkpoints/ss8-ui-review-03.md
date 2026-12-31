@@ -250,3 +250,8 @@ Both themes compared; brief-review, format-chooser, wizard-documents and
 TypeScript passed. Cancel wrote nothing; returning retained edits and saving
 created one article with the expected media, headings and text. The original
 multi-format wizard remains available. Other guided output types need sampling.
+
+Review writing: inspector uses the real workspace lexicon and grammar engine,
+12 blocks at a time. EN/light and FR/dark accepted corrections, ignore, caret,
+undo/redo, save and reopening passed. Compared screenshots; TypeScript passed.
+The first dev dictionary request builds both lexicons; tested after warmup.

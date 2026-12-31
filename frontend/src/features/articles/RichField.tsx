@@ -17,7 +17,7 @@ export function cursor(el:HTMLElement): SelectionRange | undefined {
   const from=pre.toString().length
   return {from,to:from+r.toString().length}
 }
-export function selectText(el:HTMLElement, {from,to}:SelectionRange) {
+export function textRange(el:HTMLElement, {from,to}:SelectionRange) {
   const point=(n:number):[Node,number]=>{
     const nodes=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
     for (let a=nodes.nextNode();a;a=nodes.nextNode()) {
@@ -29,6 +29,10 @@ export function selectText(el:HTMLElement, {from,to}:SelectionRange) {
   }
   const range=document.createRange()
   range.setStart(...point(from));range.setEnd(...point(to))
+  return range
+}
+export function selectText(el:HTMLElement, selection:SelectionRange) {
+  const range=textRange(el,selection)
   const sel=window.getSelection()
   sel?.removeAllRanges()
   sel?.addRange(range)

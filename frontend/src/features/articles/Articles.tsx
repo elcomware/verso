@@ -22,7 +22,7 @@ import { features } from '../../app/release'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowLeft, Share2, Languages, ImagePlus, FilePenLine,
+  SpellCheck, ArrowLeft, Share2, Languages, ImagePlus, FilePenLine,
   Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, ChevronsLeft, ChevronsRight,
   BookOpen,
   ImageIcon,
@@ -47,6 +47,7 @@ import { DocumentInspector, DocumentPanel, type InspectorLink } from './Document
 import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
+import { WritingProof } from './WritingProof'
 import { WebPreview } from './WebPreview'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
@@ -617,7 +618,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         sections.push(block)
         if(book) sections.push(layout)
       }
-      if (!coverMode) sections.push(preview)
+      if (!coverMode) sections.push(preview,['.wr-proof',t('Review','Révision')])
     } else if (publishing) {
       sections.push(preview)
       if(!book) {
@@ -730,6 +731,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             {writing && <Group label={t('Document','Document')}>
               {book&&<Command access="action.articles.cover" label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
               <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>book?go('preview'):showWebPreview(true)}/>
+              {!coverMode&&<Command label={t('Review writing','Réviser le texte')} icon={SpellCheck}
+                active={activeTab==='.wr-proof'} onMouseDown={e=>e.preventDefault()} onClick={()=>property('.wr-proof')}/>}
               {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
             </Group>}
             {stage==='design'&&<Group label={t('Layout','Disposition')}>
@@ -926,7 +929,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 !writing&&book?<BookPreview a={a} fr={fr} actions={previewActions}/>:
                 <ArticleBody commands={body}
                   header={{title:a.title,excerpt:a.excerpt,edit}}
-                  inspect={()=>{if(activeTab!=='.wr-document'){
+                  inspect={()=>{if(activeTab!=='.wr-document'&&activeTab!=='.wr-proof'){
                     showTab('.wr-document')
                     inspector?.closest('#wr-properties')?.scrollTo(0,0)
                   }}} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
@@ -995,6 +998,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     </button>
                   </InspectorFold>
                 </section>:<>
+                {writing&&!coverMode&&<DocumentPanel name=".wr-proof" current={activeTab}>
+                  {activeTab==='.wr-proof'&&<WritingProof key={a.id+':'+a.locale} fr={fr} lang={a.locale||(fr?'fr':'en')}
+                    blocks={a.blocks} start={body.current?.active??0} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>}
+                </DocumentPanel>}
                 {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
                   <div ref={setInspector}/>
                   <InspectorFold icon={Languages} title={t('Language','Langue')} summary={(a.locale||(fr?'fr':'en')).toUpperCase()}>

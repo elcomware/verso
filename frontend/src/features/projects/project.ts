@@ -13,6 +13,8 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
 // duplicating a design always goes back through the project endpoint.
 export type PreviewLookup = (row: Summary, workspace: string) => Project | undefined
 
+export type EditTarget=(doc:Project,index:number,guard:()=>void,
+  change:(current:Project)=>Pick<Project,'pages'|'imageSources'>)=>Promise<void>
 export function useProjects() {
   const kits = useKits()
   const [p, set] = useState<Project>(() => ({...createProject(),pages:[blankPage()]}))

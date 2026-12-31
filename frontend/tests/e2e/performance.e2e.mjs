@@ -129,7 +129,7 @@ await measure(async (page, browser) => {
   await activate(button('Save watermarks'))
   await page.locator('dialog.wm-panel').waitFor({ state: 'detached' })
   await page.goto(url + '/#projects')
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(campaign))
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(campaign))
   const canvas = page.locator('.pe-board canvas[width="1080"][height="1350"]')
   await canvas.waitFor()
   await page.evaluate(() => document.fonts.ready)

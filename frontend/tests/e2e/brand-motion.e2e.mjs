@@ -75,7 +75,7 @@ try {
     }
     return pg
   })
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await tap('Video editor')
   await tap('Motion settings')
   await openVideoGroups(page, 'Brand motion')

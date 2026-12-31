@@ -48,7 +48,7 @@ try {
     project.name = name
     project.pages = [editions.find(e => e.name === name)?.page ??
       makePage(templates.findIndex(t => t.name === name))]
-    await $('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(project))
+    await $('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(project))
     await save()
   }
   async function copyField(id, value) {

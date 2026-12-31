@@ -68,7 +68,7 @@ try {
   ]
   doc.pages = [design]
   await page
-    .locator('.ss-projects input[accept*=".verso"]')
+    .locator('.ss-projects input[accept*=".verso,"]')
     .setInputFiles(projectInput(doc))
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await button('Preview').tap()

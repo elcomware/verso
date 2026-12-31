@@ -86,7 +86,7 @@ try{
   await archive.saveAs(path)
   await page.goto('about:blank')
   await page.goto(url+'/#projects')
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(path)
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(path)
   await page.locator('.pe-board canvas').first().waitFor()
   await exportPNG('restored',1080,1350)
   assert.deepEqual(await readFile(out+'/restored.png'),await readFile(out+'/posters.png'))

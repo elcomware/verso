@@ -85,7 +85,7 @@ try {
   p.fr.title = 'Portes ouvertes'
   p.fr.caption = 'Légende partagée'
   p.fr.alt = 'Texte partagé'
-  await at('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await board.waitFor()
   await headline('Portes ouvertes', 'Les ateliers')
   await format('story')

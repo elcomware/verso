@@ -15,7 +15,7 @@ export async function importFilm(page, host, use) {
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), use()])
   const buffer = await readFile(await file.path())
   await page.goto(host + '/#projects')
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles({
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles({
     name: file.suggestedFilename(), mimeType: 'application/zip', buffer,
   })
   await page.locator('.pm-root').waitFor({ timeout: 20000 })

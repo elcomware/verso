@@ -58,7 +58,7 @@ import { photo } from '../features/rendering/render'
 import { Watermarks } from '../features/export/Watermarks'
 import { deliver, jpeg } from '../features/export/export'
 import { ExportQueue, WebHint } from '../features/export/ExportQueue'
-import { request, useProjects } from '../features/projects/project'
+import { request, useProjects, type EditTarget } from '../features/projects/project'
 import Planner, { useDueReminders } from '../features/planner/Planner'
 import '../style.css'
 import './shell.css'
@@ -865,27 +865,37 @@ function EditorStudio({ access, can, beforeLeaving }: {
     }
     selectTool(t)
   }
-  async function placeImage({doc,index,layer,source,credit}:Placement,guard:()=>void){
+  const beginDestination=useOperation(workspace,route,rights.plan,rights.can('projects.read'),rights.can('projects.write'),rights.can('assets.read'),JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
+  const editTarget:EditTarget=async(doc,index,guard,change)=>{
+    const active=beginDestination()
     if(!rights.can('projects.write')||!rights.can('projects.read')||!rights.can('assets.read'))throw Error()
-    const denied=blockedLayerKey([layer],rights)
-    if(denied&&!rights.requireAccess(denied))return
     await save()
-    guard()
+    active();guard()
     const base=await request<Project>('/'+encodeURIComponent(doc.id))
-    guard()
+    active();guard()
     const page=base.pages[index]
     if(localNamespace()!==workspace||readTrash(workspace)?.includes(doc.id)!==false||
        base.id!==doc.id||base.revision!==doc.revision||base.videoProject||base.contentType==='video'||
-       !page||page.id!==doc.pages[index]?.id||stack(page).length>=64||base.pages.length>rights.projectLimit(base))throw Error()
-    const credited=credit?addCredit(page,text=>text.includes(credit)?text:[text,credit].filter(Boolean).join('\n\n')):page
-    const pages=base.pages.map((old,n)=>n===index?{...credited,layers:[layer,...stack(page)]}:old)
-    const imageSources=source?[...(base.imageSources??[]).filter(s=>s.working!==source.working),source]:base.imageSources
-    if((imageSources?.length??0)>128||new Blob([JSON.stringify({...base,pages,imageSources})]).size>16*1024*1024)throw Error()
+       !page||page.id!==doc.pages[index]?.id||base.pages.length>rights.projectLimit(base))throw Error()
+    const {pages,imageSources}=change(base)
+    if(pages.some(pg=>stack(pg).length>64)||(imageSources?.length??0)>128||
+       new Blob([JSON.stringify({...base,pages,imageSources})]).size>16*1024*1024)throw Error()
     openWithEdit(base,{pages,imageSources})
     opened.current=base.id
     select(index)
     go('canvas')
     open(false)
+  }
+  async function placeImage({doc,index,layer,source,credit}:Placement,guard:()=>void){
+    const denied=blockedLayerKey([layer],rights)
+    if(denied&&!rights.requireAccess(denied))return
+    await editTarget(doc,index,guard,base=>{
+      const page=base.pages[index]
+      const credited=credit?addCredit(page,text=>text.includes(credit)?text:[text,credit].filter(Boolean).join('\n\n')):page
+      const pages=base.pages.map((old,n)=>n===index?{...credited,layers:[layer,...stack(page)]}:old)
+      const imageSources=source?[...(base.imageSources??[]).filter(s=>s.working!==source.working),source]:base.imageSources
+      return {pages,imageSources}
+    })
   }
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || doc.contentType==='video' || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
@@ -1092,6 +1102,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           importFile={importFile}
           open={openPro}
           placeImage={placeImage}
+          editTarget={editTarget}
           createStarter={(doc,available)=>switchTo(doc,doc.videoProject?'motion':'canvas',true,available)}
           openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={doc => { void switchTo(doc, 'write') }}

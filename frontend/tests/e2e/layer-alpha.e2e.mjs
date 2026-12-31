@@ -106,7 +106,7 @@ try {
   const archived = JSON.parse(Buffer.from(unzipSync(bytes)['project.json']))
   assert.deepEqual(images(archived), images(doc))
   await page.goto(url + '/#projects')
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles({
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles({
     name:'layers.verso', mimeType:'application/zip', buffer:bytes,
   })
   await board.waitFor()

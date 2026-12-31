@@ -49,7 +49,7 @@ try {
   p.copyOverrides = { 'custom-800x600': { en: { title: { value: 'Flyer' } } } }
   p.en.label = 'Workshop'
   p.en.footer = 'Reserve now'
-  await at('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await board.waitFor()
   await showLayers()
   await tool('Lock Workshop').click()

@@ -50,7 +50,7 @@ try {
   p.copyOverrides = { portrait: { en: { caption: { value: 'Portrait caption' } } } }
   p.channelCaptions = { fr: { linkedin: 'Rendez-vous à Lomé' } }
   await page.goto(url + '/#projects')
-  await at('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
+  await at('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await at('.pe-board canvas').first().waitFor()
   await open()
   assert.equal(await caption.inputValue(), 'Portrait caption')

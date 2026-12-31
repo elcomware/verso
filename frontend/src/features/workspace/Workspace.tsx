@@ -143,6 +143,7 @@ export type WorkProps = {
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
   importFile: (file: File,result?:Extract<Awaited<ReturnType<typeof readProject>>,{kind:'visual'}>,privateCopy?:boolean,guard?:()=>void) => void
+  editTarget?:import('../projects/project').EditTarget
   placeImage?:(placement:Placement,guard:()=>void)=>Promise<void>
   mediaProjects?:Summary[]
   incomingPack?:File
@@ -746,7 +747,7 @@ export function Workspace(x: WorkProps) {
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||view==='media'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
@@ -822,7 +823,7 @@ export function Workspace(x: WorkProps) {
             </Suspense>}
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
-          {view === 'brand' && <BrandView {...x} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
+          {view === 'brand' && <BrandView {...x} rows={rights.can('projects.read')?projects:[]} teamName={teamName} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
             tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}

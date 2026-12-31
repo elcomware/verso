@@ -271,7 +271,7 @@ try {
   await page.goto(base + '/#projects')
   const french = createProject()
   french.locale = 'fr'
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(french))
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(french))
   await page.locator('.pe-board canvas').first().waitFor()
   await open()
   await click('Nouvel article')

@@ -200,7 +200,7 @@ try {
   await click('Offline drafts')
   await click('Return to connected projects')
   await page
-    .locator('.ss-projects input[accept*=".verso"]')
+    .locator('.ss-projects input[accept*=".verso,"]')
     .setInputFiles({ name: 'rescue.verso', mimeType: 'application/zip', buffer: bytes })
   await board()
   await title('Work during outage')

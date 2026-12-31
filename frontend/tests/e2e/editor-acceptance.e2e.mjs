@@ -51,7 +51,7 @@ const output = async (ext) => {
   return readFile(f)
 }
 const importFile = async (doc) => {
-  await $('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(doc))
+  await $('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
 }
 try {
   assert.deepEqual(await api(), [], 'Start with an empty data directory')

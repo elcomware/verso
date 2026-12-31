@@ -61,7 +61,7 @@ try {
   await page.addScriptTag({url:url+'/collection.js'})
   const importDesign = async id => {
     const json = await page.evaluate(async id=>JSON.stringify(await collection.buildDesign(id)),id)
-    await page.locator('.ss-body input[accept*=".verso"]').setInputFiles(projectInput(JSON.parse(json)))
+    await page.locator('.ss-body input[accept*=".verso,"]').setInputFiles(projectInput(JSON.parse(json)))
   }
   await importDesign('coast')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()

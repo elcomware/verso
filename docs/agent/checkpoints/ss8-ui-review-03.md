@@ -224,3 +224,10 @@ Both themes compared; media-details, sources (simulated providers), media-librar
 media-intake, phone-image, media-preview, tsc and Vite/server passed. Includes
 cancel/reopen, save, undo/redo, plan gates, asset replacement and query return.
 This increment is newer than the native preview. Next: workspace brand kits.
+
+Brand kits: workspace-scoped versioned entries, staged palette and undoable
+application to an existing project. Compared four paired captures. TypeScript,
+brand-library, media-details, brand-selection and 360px brand-guards passed
+on isolated local data. Pickers distinguish .verso from .versopack; verify
+the protected logo against its imported ID, not the source archive ID.
+Scoped fonts/photography and inline RGB still need work. Next: Writing.

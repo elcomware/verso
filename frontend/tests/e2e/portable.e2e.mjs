@@ -58,7 +58,7 @@ async function backup(page) {
   return new Uint8Array(await readFile(await download.path()))
 }
 const upload = (page, bytes) =>
-  page.locator('.ss-projects input[accept*=".verso"]').setInputFiles({
+  page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles({
     name: 'campaign.verso',
     mimeType: 'application/zip',
     buffer: Buffer.from(bytes),

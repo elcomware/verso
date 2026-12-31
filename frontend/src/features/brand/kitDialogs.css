@@ -1,0 +1,170 @@
+.ss.folio .ss-body.ss-brand {
+  padding: clamp(16px, 2.4vw, 42px);
+  background: var(--f-bg);
+}
+.ss.folio .bv {
+  font-family: var(--f-font);
+  color: var(--f-ink);
+  max-width: 1550px;
+  margin: auto;
+}
+.ss.folio .kit-heading,
+.ss.folio .kit-list {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.ss.folio .kit-heading {
+  justify-content: space-between;
+}
+.ss.folio .kit-heading h1 {
+  font: 700 28px var(--f-font);
+  letter-spacing: -0.04em;
+}
+.ss.folio .kit-list {
+  border-bottom: 1px solid var(--f-line);
+  margin: 18px 0;
+}
+.ss.folio .kit-list button {
+  font: 600 14px var(--f-font);
+  color: var(--f-text);
+  padding: 12px 0;
+  border-bottom: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+.ss.folio .kit-list button[aria-pressed='true'] {
+  color: var(--f-green);
+  border-color: currentColor;
+}
+.ss.folio .bv .bv-name h1 {
+  font: 650 19px var(--f-font);
+}
+.ss.folio .bv .bv-link {
+  color: var(--f-green);
+}
+.ss.folio .bv .kit-apply {
+  width: 100%;
+  margin-top: 14px;
+  justify-content: center;
+}
+.ss.folio .kit-editor {
+  & label,
+  & .kit-edit-grid section,
+  & fieldset {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+  }
+  & fieldset {
+    padding: 14px;
+    border-radius: 9px;
+    border: 1px solid var(--f-border);
+  }
+  & label:has(input[type='radio']),
+  & label:has(input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+  }
+  & input[type='radio'],
+  & input[type='checkbox'] {
+    accent-color: var(--f-green);
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  & label strong {
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--f-fill);
+  }
+  & .kit-upload {
+    justify-items: center;
+    position: relative;
+    padding: 20px;
+    border: 1px dashed var(--f-border);
+    background: var(--f-fill);
+    border-radius: 10px;
+  }
+  & .kit-upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  & .kit-upload:focus-within {
+    outline: 2px solid var(--f-green);
+  }
+  & .kit-upload img {
+    width: 92px;
+    height: 58px;
+    object-fit: contain;
+  }
+  & input:not([type='checkbox'], [type='radio'], [type='file']),
+  & select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--f-paper);
+    border: 1px solid var(--f-border);
+    border-radius: 8px;
+    color: var(--f-ink);
+    height: 40px;
+    padding: 0 12px;
+  }
+  & .kit-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  & .kit-edit-grid section {
+    gap: 14px;
+  }
+  & .kit-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+    gap: 9px;
+  }
+  & .kit-chips button {
+    min-width: 0;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--f-border);
+    border-radius: 8px;
+  }
+  & .kit-chips button[aria-pressed='true'] {
+    outline: 2px solid var(--f-green);
+    outline-offset: 2px;
+  }
+  & .kit-edit-grid input.kit-sample {
+    height: 122px;
+    padding: 4px;
+  }
+  & .kit-preview {
+    background: var(--f-fill);
+    border-radius: 12px;
+    min-height: 240px;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    overflow: hidden;
+    padding: 8px;
+  }
+  & .kit-preview canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 400px;
+  }
+}
+@media (max-width: 560px) {
+  .ss.folio .kit-editor .kit-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ss.folio .kit-editor .kit-preview canvas {
+    max-height: 210px;
+  }
+}

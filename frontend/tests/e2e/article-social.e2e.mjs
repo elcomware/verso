@@ -115,7 +115,7 @@ try {
   await page.setViewportSize({width:1280,height:810})
   await page.goto(url+'/#projects')
   const french={...createProject(),locale:'fr'}
-  await page.locator('.ss-projects input[accept*=".verso"]').setInputFiles(projectInput(french))
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(french))
   await page.locator('.pe-board canvas').first().waitFor()
   await page.goto(url+'/#articles')
   await button('Nouvel article',page).click()

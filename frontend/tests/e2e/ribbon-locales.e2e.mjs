@@ -172,7 +172,7 @@ try {
   await button('Images libres',media).waitFor()
   const choosing=page.waitForEvent('filechooser')
   await button('Importer une image',media).click()
-  await (await choosing).setFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg',import.meta.url)))
+  await (await choosing).setFiles(fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg',import.meta.url)))
   await media.waitFor({state:'hidden'})
   await designFolds(page,'Forme et cadrage')
   const photos=loc('.photo-sizing')

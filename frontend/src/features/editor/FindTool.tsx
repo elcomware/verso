@@ -33,15 +33,24 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { SmallCover } from '../workspace/ProjectCover'
+import type { PreviewLookup } from '../projects/project'
 import type { Summary } from '../projects/model'
 import type { LibraryItem } from '../workspace/projectLibrary'
 import { browserDrafts } from '../../adapters/platform'
 import type { View } from '../../app/types'
 import { componentPacks } from '../plans/buildAccess'
 import { Dialog } from '../../ui/UI'
+import { useAssetSearch } from './useAssetSearch'
+import type { Pack } from '../brand/brand'
+import { installed, mediaRule, photoAccess } from '../media/mediaStore'
 import './findTool.css'
 
 type Props = {
+  previewOf?: PreviewLookup
+  packs: Pack[]
+  workspace: string
+  asset: (id: string) => void
   close: () => void
   go: (v: View) => void
   account: () => void
@@ -64,6 +73,8 @@ type Item = {
   icon: LucideIcon
   aliases: string
   run: () => void
+  cover?: Summary
+  assetId?: string
   id?: string
   detail?: string
 }
@@ -80,6 +91,7 @@ const clean = (s: string) =>
     .toLowerCase()
     .trim()
 export default function FindTool({
+  workspace, asset, packs, previewOf,
   close,
   go,
   account,
@@ -99,10 +111,12 @@ export default function FindTool({
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const name = useId()
-  const { can, fr, requireAccess } = usePolicy()
+  const { can, fr, requireAccess, enabled, label: assetLabel } = usePolicy()
   const label=(text:string)=>workspaceLabel(text,fr)
   const q = clean(query)
   const words = q.split(/\s+/)
+  const media = can('assets.read')
+  const assets = useAssetSearch(workspace, media && enabled("menu.media") && !!q)
   const entries: Item[] = []
   function tool(
     title: string,
@@ -111,8 +125,9 @@ export default function FindTool({
     aliases: string,
     detail?: string,
   ) {
+    if (!media && (to === 'media' || title === 'Find free images')) return
     entries.push({
-      group: 'Tools',
+      group: title === 'Find free images' ? 'Image sources' : 'Tools',
       access:to===wizard?'wizard':typeof to==='string'?routeKey(to):title==='Find free images'?'assets.online':undefined,
       title:label(title),
       icon,
@@ -128,6 +143,7 @@ export default function FindTool({
     'stock online media photos pictures photography backgrounds search api open source public domain cc0 free photos free images online images',
     'Online',
   )
+  tool('New content', Plus, 'create', 'create new design templates starters post graphic ' + Object.keys(componentPacks).join(' '))
   tool(
     'Media library',
     Images,
@@ -135,8 +151,7 @@ export default function FindTool({
     'images uploads offline built-in backgrounds saved photos collections',
     'On device',
   )
-  tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
-  tool('New content', Plus, 'create', 'create new design templates starters post graphic ' + Object.keys(componentPacks).join(' '))
+  tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp verso versopack')
   if(features.agent) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
@@ -153,7 +168,7 @@ export default function FindTool({
   if (features.video) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
   if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
-  if (features.planner) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
+  if (features.planner && can('jobs.read')) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
   tool('My projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
   tool('Home', House, 'home', 'workspace dashboard studio')
   tool('Settings', Settings2, 'settings', 'workspace preferences profile appearance rename')
@@ -167,6 +182,8 @@ export default function FindTool({
     entries.push({
       group: saved ? 'Favourites' : 'My projects',
       id: project.id,
+      cover: saved && type !== 'book' && type !== 'article' ? {...project, contentType:type} : undefined,
+      detail: type ? type[0].toUpperCase()+type.slice(1) : 'Poster',
       title: project.name,
       icon: type==='book' ? BookOpen : type==='article' ? Newspaper : FileImage,
       aliases: (saved ? 'favourite favorite saved ' : '') +
@@ -174,7 +191,18 @@ export default function FindTool({
       run: () => show(project.id),
     })
   }
-  for (const [title, source, synonyms] of sources) {
+  for (const a of (media && q && enabled('menu.media') && enabled('packs') ? [...assets, ...installed(packs)] : assets)) {
+    const rule = mediaRule(a)
+    if (rule && !photoAccess(rule).every(k => enabled(k))) continue
+    const title = fr && rule && assetLabel(rule) !== rule ? assetLabel(rule) : a.name
+    entries.push({
+      group:'Media library', title, assetId:a.id, access:routeKey('media'), icon:Images,
+      aliases:[a.name,a.tags,a.kind,a.category,a.source].join(' '),
+      detail: a.kind === 'Background' ? (fr ? 'Arrière-plan' : 'Background') : 'Photo',
+      run: () => asset(a.id),
+    })
+  }
+  for (const [title, source, synonyms] of media ? sources : []) {
     const subject = query
       .trim()
       .replace(
@@ -185,7 +213,7 @@ export default function FindTool({
         '',
       )
     entries.push({
-      group: 'Image sources',
+      group: 'Image sources', access:'assets.online',
       title,
       icon: Globe2,
       aliases: 'stock free images photos api online ' + source + ' ' + synonyms,
@@ -195,9 +223,13 @@ export default function FindTool({
   }
   function rank(e: Item) {
     const title = clean(e.title)
-    if (!q && entries.slice(0, 4).includes(e)) return 0
-    if (!q)
-      return e.group === 'Favourites' ? 1 : e.group === 'My projects' ? 2 : e.group === 'Tools' ? 3 : 4
+    if (!q) {
+      if (e.group === 'Favourites') return 0
+      if (e.group === 'My projects') return 1
+      if (e.title === label('Find free images')) return 3
+      if (['New content','Media library','Brand kits','Planner'].some(s => label(s) === e.title)) return 2
+      return e.group === 'Tools' ? 4 : 5
+    }
     if (title === q) return 0
     if (title.startsWith(q)) return 1
     if (title.includes(q)) return 2
@@ -217,11 +249,11 @@ export default function FindTool({
     .sort((a, b) => a.n - b.n)
     .map(({ e }) => e)
   if (
-    q &&
+    media && q &&
     !/^(api|stock|wiki|free photos|free images|openverse|artic|wikimedia)$/.test(q)
   )
     found.push({
-      group: 'Online',
+      group: 'Online', access:'assets.online',
       title: fr?'Trouver des photos de « '+query.trim()+' »':'Find photos of “' + query.trim() + '”',
       aliases: '',
       icon: Globe2,
@@ -248,11 +280,12 @@ export default function FindTool({
     if (e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
+      if (!found.length) return
       input.current?.focus()
       move((at + (e.key === 'ArrowUp' ? -1 : 1) + found.length) % found.length)
     } else if (e.key === 'Enter' && e.target === input.current) {
       e.preventDefault()
-      run(found[at])
+      if (found[at]) run(found[at])
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -260,7 +293,7 @@ export default function FindTool({
     }
   }
   return (
-    <Dialog title={label("Search Verso")} close={close} width={620}>
+    <Dialog title={label("Search Verso")} close={close} closeLabel={fr ? "Fermer" : "Close"} width={630}>
       <div className="ft" onKeyDown={key}>
         <div className="ft-search">
           <Search size={18} />
@@ -269,7 +302,7 @@ export default function FindTool({
             aria-label={fr?"Rechercher des outils, projets et modèles":"Search tools, projects and templates"}
             aria-controls={name}
             autoComplete="off"
-            placeholder={fr?"Images libres, logigramme ou nom de projet":"Try free photos, flowchart or a project name"}
+            placeholder={fr?"Rechercher des projets, médias et outils":"Find projects, media and tools"}
             value={query}
             maxLength={100}
             onChange={(e) => search(e.target.value)}
@@ -285,28 +318,35 @@ export default function FindTool({
               <X size={16} />
             </button>
           )}
+          <button className="ft-close" aria-label={fr?'Fermer':'Close'} onClick={close}>Esc</button>
         </div>
         <div className="ft-list" ref={list} id={name}>
+          {!found.length && <p>{fr ? 'Aucun résultat' : 'No results'}</p>}
           {found.map((entry, i) => {
             const Icon = entry.icon
             return (
               <div
-                key={entry.group + '-' + (entry.id || entry.title)}
+                key={entry.group + '-' + (entry.id || entry.assetId || entry.title)}
                 className="ft-option"
                 data-current={i === at}
               >
+                {!q && (i === 0 || found[i-1].group !== entry.group) && (
+                  <strong className="ft-heading">{label(entry.group)}</strong>
+                )}
                 <button
                   className="ft-run" data-access={entry.access}
                   aria-label={entry.title}
                   onFocus={() => move(i)}
                   onClick={() => run(entry)}
                 >
-                  <Icon size={18} />
+                  {entry.cover && i < 4
+                    ? <SmallCover item={entry.cover} workspace={workspace} previewOf={previewOf} />
+                    : <Icon size={18} />}
                   <span>
                     <b>{entry.title}</b>
                     <small>
-                      {label(entry.group)}
-                      {entry.detail ? ' · ' + label(entry.detail) : ''}
+                      {q ? label(entry.group) : ''}
+                      {entry.detail && (q || entry.id) ? (q ? ' · ' : '') + label(entry.detail) : ''}
                     </small>
                   </span>
                   {!entry.id && <ArrowRight size={15} />}
@@ -326,9 +366,9 @@ export default function FindTool({
           })}
         </div>
         <span role="status" className="ft-live">
-          {found[at].title}, {label(found[at].group)}, {at + 1} {fr?'sur':'of'} {found.length}
+          {found[at] && [found[at].title, label(found[at].group), (at+1) + (fr?' sur ':' of ') + found.length].join(', ')}
         </span>
-        <div className="ft-hint">↑ ↓ Navigate　 Enter Open　 Esc Close</div>
+        <div className="ft-hint"><kbd>↑</kbd> <kbd>↓</kbd> {fr?'Naviguer':'Navigate'}　<kbd>{fr?'Entrée':'Enter'}</kbd> {fr?'Ouvrir':'Open'}　<kbd>Esc</kbd> {fr?'Fermer':'Close'}</div>
       </div>
     </Dialog>
   )

@@ -46,7 +46,7 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
   } catch {}
   return frameSettings
 }
-export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
+export function saveClip(id: string, file?: File | null, onlyIfMissing = false, guard:()=>void=()=>{}): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(profileKeys.clips, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
@@ -56,9 +56,10 @@ export function saveClip(id: string, file?: File | null, onlyIfMissing = false):
         tx = db.transaction('clips', file === undefined ? 'readonly' : 'readwrite'),
         s = tx.objectStore('clips')
       let result: File | undefined
+      try{guard()}catch(e){tx.abort();db.close();reject(e);return}
       if (file === null) s.delete(id)
       else if (file) {
-        if (onlyIfMissing) s.add(file, id)
+        if (onlyIfMissing) s.add(file, id).onsuccess=()=>{try{guard()}catch{tx.abort()}}
         else s.put(file, id)
       } else {
         const get = s.get(id)
@@ -94,6 +95,8 @@ export function effectAt(m: Motion, time: number, d: number) {
 
 // The same frame operation is used for scrubbing, playback and MP4 encoding.
 export function renderer(sequential = false) {
+  let models: ReturnType<typeof import('./models/render').modelPlayer> | undefined
+  let panel: HTMLCanvasElement | undefined
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
   const originals = new WeakMap<HTMLVideoElement, File>()
@@ -202,6 +205,12 @@ export function renderer(sequential = false) {
     const title = isPreset(m.effect) && m.effect !== 'Still'
       ? { timing: m, time, duration: g.duration }
       : undefined
+    let modelFrame
+    if(m.model){
+      models??=(await import('./models/render')).modelPlayer()
+      const address=clipKey(p.id,m.model.asset)
+      modelFrame=await models.frame(address,()=>saveClip(address),m.model,time,stageScale,cpuPreview)
+    }
     g = layersAt(g, time, p)
     const e = effectAt(m, time, g.duration)
     // An opaque 3D export without a whole-frame transform can be composed in
@@ -214,18 +223,35 @@ export function renderer(sequential = false) {
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
+        const frame=m.stage.frame
+        const surface=frame?(panel??=document.createElement('canvas')):target
+        if(frame)resetFrame(surface,target.width/2,target.height)
         if (m.stage.castStyle==='body'||m.stage.pipLook?.edition) {
           const {renderPremium}=await import('./premium/render')
-          await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,
+          await renderPremium(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration,
             false,Math.min(1,stageScale/factor),cpuPreview)
         } else if (m.stage.setting==='illustrated') {
           const {drawCast}=await import('./guide/drawCast')
-          drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+          drawCast(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration)
         } else {
           const {renderStage}=await import('./stage3d')
-          renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+          renderStage(surface.getContext('2d')!,surface.width,surface.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
+        }
+        if(frame){
+          const ctx=target.getContext('2d')!
+          ctx.save()
+          ctx.fillStyle=g.fill??'#ffffff'
+          ctx.fillRect(0,0,target.width,target.height)
+          ctx.drawImage(surface,frame==='left'?0:target.width-surface.width,0)
+          ctx.restore()
         }
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
+      if(modelFrame){
+        const ctx=target.getContext('2d')!,w=1080,h=w*target.height/target.width
+        ctx.save();ctx.scale(target.width/w,target.width/w)
+        modelFrame(ctx,w,h)
+        ctx.restore()
+      }
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = target.getContext('2d')!
@@ -241,7 +267,7 @@ export function renderer(sequential = false) {
     } else {
       // A scrub may supply a newer diagram than the last saved page.
       const scene = (m.wheel || g.timing?.wheel) && m !== g.timing ? {...g, timing:m} : g
-      overflow = await paint(raw, scene, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time)
+      overflow = await paint(raw, scene, p.format, p.locale, factor, 0, '', false, title, undefined, undefined, m.roll ? 1-2*time/g.duration : 0, time, modelFrame)
     }
     if (direct) return overflow
     resetFrame(dst,raw.width,raw.height)
@@ -328,6 +354,7 @@ export function renderer(sequential = false) {
       active?.decoder?.close()
       active = undefined
       videos.forEach((v) => void v.then(releaseVideo, () => {}))
+      models?.dispose()
       videos.clear()
       images.clear()
       cached = undefined

@@ -22,20 +22,20 @@ export function SourceSwitch({value, change, ideas}: {
   </div>
 }
 
-export function GalleryPager({index,count,browse}:{
-  index:number; count:number; browse:(page:number)=>void
+export function GalleryPager({index,count,browse,perPage=pageSize}:{
+  index:number; count:number; perPage?:number; browse:(page:number)=>void
 }) {
   const {fr}=usePolicy()
-  const total=Math.ceil(count/pageSize)
+  const total=Math.ceil(count/perPage)
   if(!count)return null
-  const first=index*pageSize
+  const first=index*perPage
   function go(button:HTMLButtonElement,next:number){
     browse(next)
     const grid=button.closest('.sh-results')?.querySelector<HTMLElement>('.sh-grid')
     if(grid && grid.getBoundingClientRect().top<0) grid.scrollIntoView({block:'start'})
   }
   return <nav className="sx sh-pagination" aria-label={fr?'Pages de modèles':'Template pages'}>
-    <small aria-live="polite">{first+1}–{Math.min(count,first+pageSize)} {fr?'sur':'of'} {count} {fr?'modèle':'template'}{count>1?'s':''}</small>
+    <small aria-live="polite">{first+1}–{Math.min(count,first+perPage)} {fr?'sur':'of'} {count} {fr?'modèle':'template'}{count>1?'s':''}</small>
     <span className="spacer"/>
     <button type="button" aria-label={fr?'Résultats précédents':'Previous results'} className="iconbtn"
       disabled={!index} onClick={e=>go(e.currentTarget,index-1)}><ChevronLeft/></button>

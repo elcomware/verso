@@ -1,3 +1,4 @@
+import {brandCatalog} from '../helpers/native.mjs'
 // Run after the frontend build. This launches two isolated Studio installations
 // and one real account service. The Google exchange stays on loopback.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
@@ -29,7 +30,7 @@ const route = async (page, name) => {
 async function plan(page) {
   await route(page, 'settings')
   const settings = page.locator('.ws-settings')
-  await button(settings, 'Account').click()
+  if(await button(settings,'Account').isVisible())await button(settings,'Account').click()
   await settings.getByRole('button', { name: /^(Sign in|Manage account)$/ }).click()
   await page.getByRole('dialog', { name: 'Verso plan' }).waitFor()
 }
@@ -53,7 +54,7 @@ async function checkIdentity(page, workspace, profile, rename = false) {
     await page.getByLabel('Display name', { exact: true }).fill(profile)
     await button(page, 'Save changes').click()
   }
-  await settings.getByText(profile, { exact: true }).waitFor()
+  await settings.locator('.ws-identity').getByText(profile, { exact: true }).waitFor()
   await plan(page)
 }
 
@@ -192,7 +193,7 @@ async function testKitTransfer(desktop, other) {
   const next = desktop.waitForEvent('download')
   await button(desktop, 'Export kit').click()
   const buffer = await readFile(await (await next).path())
-  const brand = JSON.parse(buffer).brand
+  const brand = brandCatalog(buffer).brand
   assert.ok(brand.logo)
   await desktop.reload()
   await desktop.locator('.pe-board').waitFor()
@@ -204,7 +205,7 @@ async function testKitTransfer(desktop, other) {
   await newBrandedDesign(other)
   await other
     .getByLabel('Import brand kit')
-    .setInputFiles({ name: 'kit.json', mimeType: 'application/json', buffer })
+    .setInputFiles({ name: 'kit.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer })
   await other
     .locator('.tool-sheet')
     .getByText(/Preview loaded/)
@@ -994,9 +995,10 @@ async function testGuestClientAudio(accounts, studio) {
   const saved = () => page.getByText('Saved locally', { exact: true }).waitFor()
   await closePlan()
   await route(page, 'home')
-  await first('Add client').click()
+  await page.locator('.ws-current-client').click()
+  await first('Add a client').click()
   await label('Organisation name').fill('Guest client')
-  await first('Create and open').click()
+  await first('Create workspace').click()
   await page.locator('.ws-current-client').getByText('Guest client').waitFor()
   await route(page, 'create')
   await first('Blank post').click()
@@ -1059,7 +1061,8 @@ async function testGuestClientAudio(accounts, studio) {
   await save(account)
   await verify(account)
   await plan(page)
-  await Promise.all([page.waitForEvent('load'), first('Sign out on this device').click()])
+  await first('Sign out on this device').click()
+  await Promise.all([page.waitForEvent('load'), page.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()])
   await page.locator('.launch-head').waitFor()
   await page.goto(url + '/#settings')
   await verify(guest)
@@ -1076,6 +1079,77 @@ async function testGuestClientAudio(accounts, studio) {
   await Promise.all([page.waitForEvent('load'), first('Refresh plan').click()])
   await verify(guest)
   console.log('Guest client and signed-in account retained distinct audio, mix, timing and selected pages after logout, sign-in and revocation.')
+}
+
+// Three isolated, same-name installations with one loopback account.
+// Compare sessions at the account service as well as in the rendered dialog.
+async function testDeviceSettings(accounts,studio){
+  const out=process.env.STUDIO_RESULTS||'test-results/accounts'
+  await mkdir(out,{recursive:true})
+  for(const theme of ['light','dark']){
+    const start=children.length
+    const host=await launch(accounts,'device-service-'+theme)
+    const owner=await open(await launch(studio,'owner-'+theme,host),1440)
+    const first=await open(await launch(studio,'first-device-'+theme,host))
+    const second=await open(await launch(studio,'second-device-'+theme,host))
+    await owner.emulateMedia({colorScheme:theme})
+    await signIn(owner)
+    await signIn(first)
+    await signIn(second)
+    await owner.reload()
+    const profile=owner.locator('.ws-profile')
+    const menu=owner.locator('.device-sessions')
+    const select=label=>button(menu,label).click()
+    const rows=menu.locator('.po-row')
+    const choose=()=>button(rows,'Sign out').first().click()
+    const shot=async id=>{
+      await owner.evaluate(()=>document.fonts.ready)
+      await owner.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+    }
+    const state=async page=>(await page.request.get(new URL('/api/billing',page.url()).href)).json()
+    await button(profile,'Manage devices').click()
+    await menu.getByText(/Active sessions 3 \/ 3/).waitFor()
+    assert.equal(await rows.count(),3)
+    assert.equal(await button(rows.first(),'Sign out').count(),0)
+    const original=(await state(owner)).sessions
+    assert.ok(original[0].current&&!original[0].ref)
+    assert.ok(original[1].ref&&original[2].ref&&original[1].ref!==original[2].ref)
+    await shot('devices')
+    await choose()
+    await shot('removedevice')
+    await select('Cancel')
+    assert.deepEqual((await state(owner)).sessions,original)
+    await choose()
+    await owner.route('**/api/account/logout-device',r=>r.fulfill({status:503,json:{ok:false}}),{times:1})
+    await select('Confirm sign-out')
+    await menu.getByRole('alert').waitFor()
+    assert.deepEqual((await state(owner)).sessions,original)
+    await select('Cancel')
+    await select('Refresh')
+    await menu.getByText('List refreshed.').waitFor()
+    await choose()
+    await select('Confirm sign-out')
+    await menu.getByText(/Active sessions 2 \/ 3/).waitFor()
+    assert.deepEqual((await state(owner)).sessions,[original[0],original[2]])
+    assert.equal((await Promise.all([state(first),state(second)])).filter(v=>v.signedIn).length,1)
+    await select('Sign out all other devices')
+    await owner.keyboard.press('Escape')
+    await menu.getByText(/Active sessions 2 \/ 3/).waitFor()
+    assert.equal((await state(owner)).devicesUsed,2)
+    await select('Sign out all other devices')
+    await select('Confirm sign-out')
+    await menu.getByText(/Active sessions 1 \/ 3/).waitFor()
+    assert.deepEqual((await state(owner)).sessions,[original[0]])
+    assert.equal((await state(first)).signedIn,false)
+    assert.equal((await state(second)).signedIn,false)
+    await select('Done')
+    await menu.waitFor({state:'hidden'})
+    await button(profile,'Manage devices').waitFor()
+    for(const page of [owner,first,second])await page.close()
+    await stopServers(children.slice(start))
+    children.length=start
+    console.log('Isolated session revocation, rejection, Cancel and all-other sign-out passed in '+theme)
+  }
 }
 
 async function testDevices(accounts, studio) {
@@ -1145,7 +1219,8 @@ async function testAccounts(accounts, studio, origin, first, second) {
   await stale.goto(first + '/#settings')
   await plan(stale)
   await planEmail(stale, address)
-  await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
+  await button(desktop, 'Sign out on this device').click()
+  await Promise.all([desktop.waitForEvent('load'), desktop.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()])
   await desktop.locator('.launch-head').waitFor()
   await desktop.goto(first + '/#settings')
   await plan(desktop)
@@ -1170,7 +1245,8 @@ async function testAccounts(accounts, studio, origin, first, second) {
   await checkIdentity(desktop, 'My workspace', 'Your profile')
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
   assert.deepEqual(await snapshot(desktop, 'projects'), [])
-  await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
+  await button(desktop, 'Sign out on this device').click()
+  await Promise.all([desktop.waitForEvent('load'), desktop.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()])
   await desktop.locator('.launch-head').waitFor()
   await desktop.goto(first + '/#settings')
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
@@ -1201,25 +1277,115 @@ async function testAccounts(accounts, studio, origin, first, second) {
   )
 }
 
-let browser
-try {
-  const accounts = build('accounts', './internal/adapters/accounthost')
-  const studio = build('studio', '-tags', 'server', '.')
-  const origin = await launch(accounts, 'central')
-  const first = await launch(studio, 'first', origin)
-  const second = await launch(studio, 'second', origin)
-  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-  await testAccounts(accounts, studio, origin, first, second)
-  assert.deepEqual(errors, [])
-} finally {
-  await browser?.close()
+// This entire policy store belongs to a temporary loopback test host, including
+// the administrator role, ordinary subscriber and audit history.
+async function testAdminSettings(accounts,studio){
+  const out=process.env.STUDIO_RESULTS||'test-results/accounts'
+  await mkdir(out,{recursive:true})
+  const start=children.length
+  const original=await launch(accounts,'plan-directory')
+  const owner=await open(await launch(studio,'plan-owner',original),1440)
+  const subscriber=await open(await launch(studio,'plan-subscriber',original))
+  const ownerID=await signIn(owner,'administrator@example.test')
+  await signIn(subscriber,'subscriber@example.test')
+  const service=children[start]
+  const stopped=once(service,'exit')
+  service.kill('SIGINT')
+  await stopped
+  await launch(accounts,'plan-directory',undefined,ownerID,new URL(original).port)
+  const action='Manage plan settings'
+  await subscriber.reload()
+  await subscriber.locator('.ws-membership').waitFor()
+  assert.equal(await button(subscriber,action).count(),0)
+  const response=await subscriber.request.get(new URL('/api/billing',subscriber.url()).href)
+  const denied=await subscriber.request.get(new URL('/api/account/policy',subscriber.url()).href,{headers:{[header]:response.headers()[header]}})
+  assert.equal(denied.status(),403)
+  await owner.reload()
+  const profile=owner.locator('.ws-membership')
+  const settings=owner.locator('.pa-simple:not(.pa-confirm)')
+  const confirm=owner.locator('.pa-confirm')
+  const openAdmin=async()=>{
+    await button(profile,action).click()
+    await settings.getByLabel('Articles',{exact:true}).waitFor()
+  }
+  const state=()=>snapshot(owner,'account/policy')
+  const toggle=settings.getByLabel('Articles',{exact:true})
+  for(const theme of ['light','dark']){
+    const shot=async id=>{
+      await owner.evaluate(()=>document.fonts.ready)
+      await owner.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,id)
+    }
+    await owner.emulateMedia({colorScheme:theme})
+    const before=await state()
+    await openAdmin()
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles===1)
+    await toggle.click()
+    await button(settings,'Cancel').click()
+    assert.equal((await state()).version,before.version)
+    await openAdmin()
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles===1)
+    await toggle.click()
+    await shot('plansadmin')
+    await button(settings,'Review changes').click()
+    await confirm.getByText(/Mini · Articles/).waitFor()
+    await shot('adminconfirm')
+    assert.ok(await button(confirm,'Save changes').isDisabled())
+    assert.equal((await state()).version,before.version)
+    await button(confirm,'Back').click()
+    await confirm.waitFor({state:'hidden'})
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles!==1)
+    await owner.setViewportSize({width:320,height:640})
+    assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await button(settings,'Review changes').click()
+    await confirm.getByRole('checkbox').check()
+    assert.ok(await confirm.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await owner.setViewportSize({width:1440,height:850})
+    await button(confirm,'Save changes').click()
+    await settings.getByText('Published version '+(before.version+1)).waitFor()
+    const after=await state()
+    assert.equal(after.version,before.version+1)
+    assert.equal(after.current.matrix.mini.articles,1-before.current.matrix.mini.articles)
+    assert.equal(after.history[0].actor,ownerID)
+    assert.deepEqual(after.history[0].changes,['mini · articles  '+before.current.matrix.mini.articles+' → '+after.current.matrix.mini.articles])
+    await button(settings,'Cancel').click()
+  }
+  await owner.close()
+  await subscriber.close()
+  await stopServers(children.slice(start))
+  children.length=start
+  console.log('Disposable admin and subscriber, explicit confirmation, audit and reversible draft checks passed.')
+}
+
+async function stopServers(servers){
   await Promise.all(
-    children.map(async (server) => {
+    servers.map(async (server) => {
       if (server.exitCode !== null || server.signalCode !== null) return
       const stopped = once(server, 'exit')
       server.kill('SIGINT')
       await stopped
     }),
   )
+}
+
+let browser
+try {
+  const accounts = build('accounts', './internal/adapters/accounthost')
+  const studio = build('studio', '-tags', 'server', '.')
+  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+  const deviceCheck=process.argv.includes('--devices-only')
+  const adminCheck=process.argv.includes('--admin-only')
+  if(!adminCheck)await testDeviceSettings(accounts,studio)
+  if(!deviceCheck)await testAdminSettings(accounts,studio)
+  if(!deviceCheck&&!adminCheck){
+    const origin = await launch(accounts, 'central')
+    const first = await launch(studio, 'first', origin)
+    const second = await launch(studio, 'second', origin)
+    await testAccounts(accounts, studio, origin, first, second)
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser?.close()
+  await stopServers(children)
   await rm(home, { recursive: true, force: true })
 }

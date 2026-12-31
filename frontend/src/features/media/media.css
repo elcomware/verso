@@ -598,3 +598,17 @@
     }
   }
 }
+
+.ss .ml-portable {
+  min-width: 0;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.ss .ml-portable legend { font-weight: 700; padding: 0 6px; }
+.ss .ml-portable div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ss .ml-portable section { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.ss .ml-portable summary { cursor: pointer; margin-top: 12px; }
+.ss .ml-portable small { color: var(--sub); }

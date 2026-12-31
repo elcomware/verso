@@ -161,7 +161,7 @@ try {
   // New installations have no sample projects. Seed a private five-page
   // fixture with a photo large enough to exercise multiple bridge chunks.
   const fixture = { ...createProject(), name: 'Phone transfer', pages: Array.from({length: 5}, (_, i) => makePage(i)) }
-  const photo = await readFile(new URL('../../public/studio/hero.jpg', import.meta.url))
+  const photo = await readFile(new URL('../../../assets/builtin/images/studio/hero.jpg', import.meta.url))
   fixture.pages[0].picture = 'data:image/jpeg;base64,' + photo.toString('base64')
   const seeded = await fetch(origin + '/api/projects/' + fixture.id, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fixture),

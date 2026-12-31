@@ -106,8 +106,8 @@ try {
   const archived = JSON.parse(Buffer.from(unzipSync(bytes)['project.json']))
   assert.deepEqual(images(archived), images(doc))
   await page.goto(url + '/#projects')
-  await page.locator('.ss-projects input[accept*=".ewstudio"]').setInputFiles({
-    name:'layers.ewstudio', mimeType:'application/zip', buffer:bytes,
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles({
+    name:'layers.verso', mimeType:'application/zip', buffer:bytes,
   })
   await board.waitFor()
   const imported = (await (await page.request.get(url+'/api/projects')).json()).find(r=>r.id!==row.id)

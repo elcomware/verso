@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "quay-example",
+  "version": 1,
+  "plan": "free",
+  "source": "Original example; references built-in typefaces only",
+  "license": "Local evaluation only",
+  "assets": [
+    {
+      "id": "palette",
+      "category": "Print",
+      "type": "palette",
+      "file": "palette.json",
+      "mime": "application/json",
+      "sha256": "07693a9cbdd62dfcfe6d8335e258502c7ac0e2d8a2eb354a1ee57ebcadb11407",
+      "dependencies": [],
+      "names": {
+        "en": "Quay · palette",
+        "fr": "Quai · Palette"
+      },
+      "keywords": {
+        "en": [
+          "night",
+          "print"
+        ],
+        "fr": [
+          "nuit",
+          "impression"
+        ]
+      }
+    },
+    {
+      "id": "typography",
+      "category": "Print",
+      "type": "typography",
+      "file": "typography.json",
+      "mime": "application/json",
+      "sha256": "7f4ad27d47e04c54b1c344523294ad3e10365e6b010149d42c485f42f52fd5aa",
+      "dependencies": [],
+      "names": {
+        "en": "Quay · typography",
+        "fr": "Quai · Typographie"
+      },
+      "keywords": {
+        "en": [
+          "night",
+          "print"
+        ],
+        "fr": [
+          "nuit",
+          "impression"
+        ]
+      }
+    }
+  ]
+}

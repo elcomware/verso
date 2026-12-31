@@ -1,4 +1,5 @@
-import { articleFile } from '../../src/features/articles/articlePlan.ts'
+import { writingFile } from '../../src/features/projects/verso.ts'
+import { projectMime } from '../../src/ports/nativeFiles.ts'
 import { writingDraft, writingStarters } from '../../src/features/articles/writingStarters.ts'
 import { importDocument } from './writing-gallery.mjs'
 
@@ -19,7 +20,7 @@ export async function importBookFixture(page, name) {
   const book = writingDraft('book', 'UTC', 'en', index + 1)
   await importDocument(page, 'book')
   await page.getByLabel('Book file', { exact: true }).setInputFiles({
-    name: 'article.json', mimeType: 'application/json', buffer: Buffer.from(articleFile(book)),
+    name: 'book.verso', mimeType: projectMime, buffer: Buffer.from(await (await writingFile(book)).arrayBuffer()),
   })
   await page.locator('.studio-articles .wr-project-title').waitFor()
 }

@@ -3,7 +3,7 @@ export type MaskPoint = {x:number;y:number}
 
 // Preserve corners while reducing freehand samples to the motion path budget.
 // An iterative stack avoids recursion on long or highly angular gestures.
-function simplify(points: MaskPoint[], tolerance: number) {
+export function simplify(points: MaskPoint[], tolerance: number) {
   const keep = new Set([0,points.length-1])
   const stack = [[0,points.length-1]]
   while (stack.length) {

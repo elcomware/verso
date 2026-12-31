@@ -1,0 +1,19 @@
+.pe-root .pe-work .ss-layer-outline .pe-layer:has(.layer-menu-button) {grid-template-columns:minmax(0,1fr) repeat(3,var(--row-action))}
+.pe-root .pe-work .ss-layer-outline dialog.layer-actions {
+  position:fixed;inset:auto;margin:0;padding:0;width:min(225px,calc(100vw - 12px));
+  max-height:calc(100dvh - 12px);overflow:auto;background:var(--ep);color:var(--ei);
+  border:1px solid var(--el);border-radius:10px;box-shadow:0 7px 25px #0e1e242b
+}
+dialog.layer-actions::backdrop {background:transparent}
+dialog.layer-actions>div {padding:5px}
+dialog.layer-actions strong {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:8px;font-size:12px;color:var(--em)}
+dialog.layer-actions hr {margin:4px 0;border:0;border-top:1px solid var(--el)}
+.pe-root .pe-work .ss-layer-outline dialog.layer-actions button {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 10px;min-height:36px;
+  width:100%;font:500 13px Inter;white-space:nowrap;color:inherit;background:transparent;border:0;border-radius:5px
+}
+.pe-root .pe-work .ss-layer-outline dialog.layer-actions button:is(:hover,:focus-visible):enabled {background:var(--ef);color:var(--sv-accent)}
+dialog.layer-actions button:disabled {opacity:.45}
+dialog.layer-actions button svg {width:16px;height:16px}
+dialog.layer-actions kbd {margin-left:auto}
+dialog.layer-actions input {width:100%;height:34px;padding-inline:7px;border-radius:5px;border:1px solid var(--el);background:var(--ef);color:var(--ei)}

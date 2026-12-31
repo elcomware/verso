@@ -3,8 +3,8 @@ import { localNamespace } from '../../adapters/platform'
 
 // Only the application can create a bundled reference. Projects cannot supply URLs.
 export const studioSounds = {
-  'moon.voice.1': { slot:'voice', name:'Moon · English narration', url:new URL('./moon/voice.mp3', import.meta.url).href },
-  'moon.score.1': { slot:'soundtrack', name:'Moon · Instrumental', url:new URL('./moon/score.mp3', import.meta.url).href },
+  'moon.voice.1': { slot:'voice', name:'Moon · English narration', url:new URL('../../../../assets/builtin/audio/moon/voice.mp3', import.meta.url).href },
+  'moon.score.1': { slot:'soundtrack', name:'Moon · Instrumental', url:new URL('../../../../assets/builtin/audio/moon/score.mp3', import.meta.url).href },
 } as const
 export type Recording = keyof typeof studioSounds
 export const builtinIDs: Record<PrimarySlot,Recording> = {voice:'moon.voice.1',soundtrack:'moon.score.1'}

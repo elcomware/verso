@@ -1,0 +1,64 @@
+{
+  "format": "verso.article.v1",
+  "kind": "article",
+  "locale": "fr",
+  "title": "À l’écoute de la terre",
+  "excerpt": "Une potière raconte ses premiers bols et les traces qu’elle conserve.",
+  "slug": "",
+  "site": "",
+  "cms": "wordpress",
+  "zone": "UTC",
+  "scheduledAt": "",
+  "blocks": [
+    {
+      "id": "7b7d803f60e74d26a53c51e797f746af",
+      "kind": "paragraph",
+      "text": "À sept heures, le four a assez refroidi pour être ouvert. Douze tasses forment un cercle, les anses vers le centre. Sur l’une, une traînée claire marque l’endroit où l’émail a coulé. La potière la garde pour elle."
+    },
+    {
+      "id": "de90041ef5c24629ab242384432fa45d",
+      "kind": "h2",
+      "text": "Qu’est-ce qui vous a attirée dans ce métier ?"
+    },
+    {
+      "id": "2837a6180a78b6e42de4e2853342f617",
+      "kind": "paragraph",
+      "text": "Le bruit du tour. Je l’entendais tous les matins à travers le mur de la cuisine."
+    },
+    {
+      "id": "e61182017836d8c29383ac0c416b4151",
+      "kind": "h2",
+      "text": "Qu’est-ce qui a changé votre façon de faire ?"
+    },
+    {
+      "id": "e0d501b980e02246015cf1f25e5e6a3a",
+      "kind": "paragraph",
+      "text": "Une amie a choisi un bol que je voulais jeter. Son pouce épousait le creux du rebord."
+    },
+    {
+      "id": "fae5e3190af9943aeb52d4a6e8f96104",
+      "kind": "quote",
+      "text": "Depuis, je prends chaque bol en main avant d’en lisser les bords."
+    },
+    {
+      "id": "8481f0d68665cfe677be042b9531b98f",
+      "kind": "h2",
+      "text": "Et maintenant ?"
+    },
+    {
+      "id": "4ae5477c835f50643e20efcd5400cb53",
+      "kind": "paragraph",
+      "text": "Une série de tasses pour le café voisin."
+    },
+    {
+      "id": "78d999645f09416e8270348b7d970116",
+      "kind": "h2",
+      "text": "Comment saurez-vous si elles conviennent ?"
+    },
+    {
+      "id": "80d462164a3f4a8e9f4452f3eec66431",
+      "kind": "paragraph",
+      "text": "Je passerai une matinée au comptoir. Si les clients tournent les tasses dans leurs mains avant de boire, je saurai où déplacer les anses."
+    }
+  ]
+}

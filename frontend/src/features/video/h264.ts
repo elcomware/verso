@@ -69,10 +69,14 @@ async function testFrame(config: VideoEncoderConfig, signal?: AbortSignal) {
   }
 }
 
-export async function probeH264(width: number, height: number, fps: number, signal?: AbortSignal) {
+export async function probeH264(width: number, height: number, fps: number, signal?: AbortSignal, quality: 'high' | 'standard' | 'compact' = 'high') {
   signal?.throwIfAborted()
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return
   for (const config of h264Configs(width, height, fps)) {
+    if (config.bitrate) {
+      const factor = quality === 'compact' ? 0.4 : quality === 'standard' ? 0.7 : 1
+      config.bitrate = Math.round(config.bitrate * factor)
+    }
     try {
       const { supported } = await VideoEncoder.isConfigSupported(config)
       signal?.throwIfAborted()

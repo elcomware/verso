@@ -1,0 +1,60 @@
+::highlight(wr-spelling) {
+  text-decoration: underline wavy #d44f43;
+}
+::highlight(wr-grammar) {
+  text-decoration: underline wavy #c48d22;
+}
+.studio-articles.ss.sv-workspace #wr-properties .wr-proof {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  color: var(--f-ink);
+  background: var(--f-bg);
+  font: 450 14px/1.45 var(--f-font);
+}
+#wr-properties .wr-proof :is(header, footer, nav) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#wr-properties .wr-proof [data-issue] {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--f-line);
+  border-radius: 10px;
+  background: var(--f-paper);
+  padding: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#wr-properties .wr-proof [data-issue] :is(ins, del, select) {
+  display: inline-block;
+  padding: 4px;
+  color: var(--f-ink);
+  background: var(--f-active);
+  border: none;
+  border-radius: 5px;
+  text-decoration: none;
+  max-width: 100%;
+}
+#wr-properties .wr-proof [data-issue] del {
+  background: color-mix(in srgb, #ec6055 20%, var(--f-paper));
+  text-decoration: line-through;
+}
+#wr-properties .wr-proof [data-issue] footer {
+  justify-content: flex-start;
+}
+.studio-articles.ss.sv-workspace #wr-properties .wr-proof button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: 600 13px var(--f-font);
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.studio-articles.ss.sv-workspace #wr-properties .wr-proof footer button:not(:last-child) {
+  background: var(--f-primary);
+  color: var(--f-on);
+}

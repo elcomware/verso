@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "trail",
+  "format": "books",
+  "revision": 1,
+  "names": {
+    "en": "Reading a trail",
+    "fr": "Au fil du sentier"
+  },
+  "industry": "environment",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "fr.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.book.1",
+  "capability": "writing",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

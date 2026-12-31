@@ -12,4 +12,6 @@ export async function documentProjects(page, kind) {
 export async function importDocument(page, kind) {
   await documentProjects(page, kind)
   await page.getByRole('button', { name: /^(Import document|Importer un document)$/ }).click()
+  const choice = kind==='book' ? /^(Import book|Importer un livre)$/ : /^(Import article|Importer un article)$/
+  await page.locator('.document-import').getByRole('button',{name:choice}).click()
 }

@@ -46,6 +46,11 @@ try{
   await el('.video-check strong').waitFor()
   await shot('export')
   assert.ok(await button('Save MP4').isEnabled())
+  if(process.env.SS8_LONG_EXPORT==='1'){
+    const download=page.waitForEvent('download',{timeout:3600000})
+    await button('Save MP4').click()
+    await (await download).saveAs(out+'/documentary.mp4')
+  }
   assert.deepEqual(errors,[])
   console.log('Documentary, 78 scenes, 4 audio tracks, reload and 21600 frame export preflight verified.')
 }catch(e){

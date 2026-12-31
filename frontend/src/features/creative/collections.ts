@@ -32,9 +32,9 @@ export type CarouselKey=keyof typeof carousels
 export const carouselKeys=Object.keys(carousels) as CarouselKey[]
 async function loadPages(key:CarouselKey,fr:boolean) {
   switch(key){
-    case 'violet':return (await import('./assets/violet.json')).default
-    case 'coral':return (await import('./assets/coral.json')).default
-    case 'indigo':return (await import('./assets/indigo.json')).default
+    case 'violet':return (await import('../../../../assets/builtin/templates/violet.json')).default
+    case 'coral':return (await import('../../../../assets/builtin/templates/coral.json')).default
+    case 'indigo':return (await import('../../../../assets/builtin/templates/indigo.json')).default
     default:{
       const {editionPages}=await import('./editions')
       if(typeof document!=='undefined'&&document.fonts)await (await import('../rendering/render')).fonts

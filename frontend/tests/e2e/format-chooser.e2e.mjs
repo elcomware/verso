@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const url = 'http://127.0.0.1:' + process.env.STUDIO_PORT + '/'
+const out = process.env.STUDIO_RESULTS
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+try {
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      colorScheme,
+    })
+    // Each new profile can inherit the prior French project's locale in Auto.
+    await page.addInitScript(()=> {
+      const key='social-studio.account-language'
+      if(!localStorage.getItem(key)) localStorage.setItem(key,'en')
+    })
+    page.setDefaultTimeout(12000)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const open = async () => {
+      await page.goto(url + '#home')
+      await page.locator('.home-primary:visible, .ws-dock .ws-to-create:visible').click()
+      await page.locator('.format-chooser').waitFor()
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        await Promise.all([...document.querySelectorAll('.format-cards img')].map((i) => i.decode()))
+      })
+    }
+    const choose = (id) => page.locator('[data-format="' + id + '"]').click()
+    const shot = (id) => page.screenshot({ path: out + '/' + id + '-' + colorScheme + '.png' })
+    await open()
+    const themeGroup = page.getByRole('group', { name: 'App appearance' })
+    for (const mode of ['Dark', 'Light', 'System']) {
+      const toggle = themeGroup.getByRole('button', { name: mode, exact: true })
+      await toggle.click()
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+      assert.equal(
+        await page.locator('html').getAttribute('data-theme'),
+        mode === 'System' ? colorScheme : mode.toLowerCase(),
+      )
+    }
+    const graph = await page.locator('[data-format=diagrams] svg').boundingBox()
+    assert.ok(graph.width > 90 && graph.height > 60)
+    await page.mouse.move(1,1)
+    await shot('quicknew')
+    const button=(scope,name)=>scope.getByRole('button',{name,exact:true})
+    const chooser=page.locator('.format-chooser')
+    const custom=page.locator('.custom-canvas')
+    const customOpen=button(chooser,'Custom size')
+    await customOpen.click()
+    await custom.waitFor()
+    await shot('custom')
+    const width=custom.getByLabel('Width (px)')
+    const height=custom.getByLabel('Height (px)')
+    const name=custom.getByLabel('Project name')
+    const submit=button(custom,'Create poster')
+    await custom.getByLabel('Preset').selectOption('square')
+    assert.equal(await height.inputValue(),'1080')
+    await custom.getByLabel('Preset').selectOption('portrait')
+    await button(custom,'Lock aspect ratio').click()
+    await width.fill('800')
+    assert.equal(await height.inputValue(),'1000')
+    await height.fill('500')
+    assert.equal(await width.inputValue(),'400')
+    await button(custom,'Lock aspect ratio').click()
+    for (const invalid of ['','900.2','4097','127','2100']) {
+      await width.fill(invalid)
+      assert.ok(await submit.isDisabled())
+    }
+    await width.fill('400')
+    await name.fill('   ')
+    assert.ok(await submit.isDisabled())
+    await button(custom,'Cancel').click()
+    await custom.waitFor({state:'hidden'})
+    assert.ok(await customOpen.evaluate(el=>el===document.activeElement))
+    await choose('videos')
+    await page.locator('[data-format=whiteboard]').waitFor()
+    assert.ok(await chooser.locator('[data-format=video]').evaluate(el=>el===document.activeElement))
+    await shot('video-choices')
+    await themeGroup.getByRole('button', { name: 'System' }).focus()
+    await page.keyboard.press('Escape')
+    await page.locator('[data-format=posters]').waitFor()
+    assert.ok(await chooser.locator('[data-format=videos]').evaluate(el=>el===document.activeElement))
+    await choose('videos')
+    await page.getByRole('button', { name: 'All formats' }).click()
+    await choose('posters')
+    await page.locator('.new-title').getByRole('button', { name: 'Blank poster' }).waitFor()
+    for (const [key,title] of Object.entries({quick:'Blank carousel',info:'Blank infographic',diagrams:'Blank diagram',articles:'New article',books:'New book'})) {
+      await open()
+      await choose(key)
+      await page.waitForURL(url+'#'+key)
+      await button(page.locator('.new-title'),title).waitFor()
+    }
+    await open()
+    await button(chooser,'Open wizard').click()
+    await page.locator('dialog.guided-flow[open]').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('dialog.guided-flow[open]').waitFor({state:'hidden'})
+    await open()
+    await button(chooser,'Browse templates').click()
+    await page.waitForURL(url+'#create')
+    await button(page.locator('.new-title'),'Blank post').waitFor()
+    for (const kind of ['video', 'whiteboard', 'animation-2d', 'animation-3d']) {
+      await open()
+      await choose('videos')
+      await choose(kind)
+      await page.locator('.official .starter-proof').waitFor()
+      assert.equal(await page.getByLabel('Format', { exact: true }).first().inputValue(), kind)
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open()
+    await shot('new-mobile')
+    assert.ok(await page.locator('.format-chooser').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+    await page.keyboard.press('Escape')
+    await page.locator('.format-chooser').waitFor({ state: 'detached' })
+    assert.equal((await (await page.request.get(url + 'api/projects')).json()).length, colorScheme==='light' ? 0 : 1)
+    await page.setViewportSize({width:1480,height:960})
+    await button(page,'Account menu').click()
+    await page.locator('#ws-account-options select').selectOption('fr')
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({width:320,height:680})
+    await open()
+    await button(chooser,'Sur mesure').click()
+    await custom.waitFor()
+    await shot('custom-phone-fr')
+    assert.ok(await custom.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await custom.getByLabel('Largeur (px)').fill('900')
+    await custom.getByLabel('Hauteur (px)').fill('1600')
+    await custom.getByLabel('Nom du projet').fill('Cours de sciences · '+colorScheme)
+    await button(custom,'Créer l’affiche').click()
+    const board=page.locator('.pe-board canvas[width="900"][height="1600"]').first()
+    await board.waitFor()
+    await page.setViewportSize({width:1480,height:960})
+    const saved=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/projects/'))
+    await page.keyboard.press('Control+s')
+    assert.ok((await saved).ok())
+    const rows=await (await page.request.get(url+'api/projects')).json()
+    const row=rows.find(r=>r.name==='Cours de sciences · '+colorScheme)
+    const project=await (await page.request.get(url+'api/projects/'+row.id)).json()
+    assert.deepEqual([project.contentType,project.format,project.platform],['poster','custom-900x1600','Other'])
+    await page.reload()
+    await board.waitFor()
+    await page.goto(url+'#home')
+    await button(page,'Menu du compte').click()
+    await page.locator('#ws-account-options select').selectOption('en')
+    await button(page,'Account menu').waitFor()
+    await page.keyboard.press('Escape')
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+  console.log(
+    'Chooser, 6 starter galleries, wizard, 4 video modes, custom dimensions and mobile persistence passed in both themes',
+  )
+} finally {
+  await browser.close()
+}

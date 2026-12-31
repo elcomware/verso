@@ -238,3 +238,11 @@ test('Repositioning an entire part preserves its order and the selected page',()
   assert.deepEqual(after.map(p=>p.title),['Welcome','Ink','Characters','Continued.','Notes'])
   assert.equal(change.blocks[change.index].id,before[6].id)
 })
+
+test('a print range retains original folios and omits preceding material',()=>{
+  const blocks=sample()
+  const result=designedPages({blocks},false,{first:3,last:3})
+  assert.match(result,/Continued/)
+  assert.match(result,/class="folio"[^>]*>.*2/)
+  assert.doesNotMatch(result,/Welcome|Preface|Letters|Notes|class="sheet"/)
+})

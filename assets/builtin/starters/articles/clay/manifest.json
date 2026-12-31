@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "clay",
+  "format": "articles",
+  "revision": 1,
+  "names": {
+    "en": "Listening to clay",
+    "fr": "À l’écoute de la terre"
+  },
+  "industry": "culture",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "fr.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.article.3",
+  "capability": "writing",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

@@ -1,0 +1,43 @@
+.ss.folio .document-import {
+  font: 450 15px/1.45 var(--f-font);
+  color: var(--f-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  & section { padding: 24px 27px; display: grid; gap: 18px; grid-template-columns: minmax(0,1fr) }
+  & p { margin: 0 }
+  & .sx { flex-wrap: wrap; gap: 10px }
+  & footer { justify-content: flex-end; padding: 17px 26px; background: var(--f-bg); border-top: 1px solid var(--f-line) }
+  & strong { display: block; color: var(--f-ink); font-weight: 650 }
+  & small { display: block; font-size: 13px; margin-top: 2px }
+  & fieldset { padding: 0; margin: 0; border: none; min-width: 0 }
+  & legend { padding: 0; margin-bottom: 14px }
+  & label, & .doc-source, & .doc-note {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-height: 70px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--f-text);
+    font: inherit;
+  }
+  & :is(label,.doc-source) :is(span,strong,small) { min-width:0; white-space:normal; overflow-wrap:anywhere }
+  & .doc-source { justify-content:flex-start }
+  & label input { margin: 0; width: 16px; height: 16px; accent-color: var(--f-green); flex: none }
+  & .doc-source, & .doc-note { padding:14px; border:1px solid var(--f-line); border-radius:10px }
+  & .doc-source svg { flex:none; width:44px; height:44px; padding:11px; color:var(--f-green); background:var(--f-hover); border-radius:12px }
+  & .doc-source:hover { border-color:var(--f-green) }
+  & .doc-note { background:var(--f-fill); min-height:52px; cursor:default; font-size:14px; gap:10px }
+  & .doc-note svg { flex:none }
+  & summary { cursor:pointer; color:var(--f-green); font-size:14px }
+  & details[open] { max-height:200px; overflow:auto; white-space:pre-line }
+  & details img { max-width:100%; max-height:135px }
+  & [role=alert] { color:var(--danger,inherit); font-weight:600 }
+  @media(max-width:500px) {
+    & section { padding:16px; gap:12px }
+    & footer { padding:12px; gap:6px }
+    & .sb { padding-inline:10px }
+    & label { min-height:74px; gap:10px }
+  }
+}

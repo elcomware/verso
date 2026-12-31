@@ -84,7 +84,7 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		var p project.Project
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, project.MaxBytes))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&p) != nil || decoder.Decode(new(any)) != io.EOF || p.ID != id || p.Validate() != nil {
+		if decoder.Decode(&p) != nil || decoder.Decode(new(any)) != io.EOF || p.ID != id || p.PrivateOwner() || p.Validate() != nil {
 			invalid()
 			return
 		}

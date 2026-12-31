@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/ports"
 	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
@@ -54,6 +55,7 @@ type result struct {
 	GoogleSubject   string                   `json:"subject,omitempty"`
 	Workspace       projectsync.Workspace    `json:"workspace"`
 	DeviceLimit     int                      `json:"deviceLimit"`
+	Sessions        []ports.DeviceSession    `json:"sessions,omitempty"`
 	DevicesUsed     int                      `json:"devicesUsed"`
 	ProjectSync     bool                     `json:"projectSync"`
 	PackIssues      map[string]string        `json:"packIssues,omitempty"`

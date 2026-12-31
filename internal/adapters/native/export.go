@@ -17,6 +17,7 @@ type Destination func(filename string) (path string, err error)
 type Notify func(path string, mime string) error
 
 type Exporter struct {
+	saved             savedVideo
 	Choose            Destination
 	Share             Notify
 	mu                sync.Mutex
@@ -26,10 +27,17 @@ type Exporter struct {
 	expected, written int64
 }
 
+const (
+	ProjectExtension = ".verso"
+	PackExtension    = ".versopack"
+	ProjectMIME      = "application/vnd.verso.project+zip"
+	PackMIME         = "application/vnd.verso.pack+zip"
+)
+
 var formats = map[string]string{
 	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
-	".pdf": "application/pdf", ".zip": "application/zip", ".json": "application/json",
-	".ewstudio": "application/zip", ".txt": "text/plain", ".webm": "video/webm",
+	".pdf": "application/pdf", ".epub": "application/epub+zip", ".zip": "application/zip", ".json": "application/json",
+	PackExtension: PackMIME, ProjectExtension: ProjectMIME, ".txt": "text/plain", ".webm": "video/webm",
 	".mp4": "video/mp4", ".ics": "text/calendar", ".srt": "application/x-subrip", ".vtt": "text/vtt", ".gif": "image/gif",
 	".mov": "video/quicktime", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
 	".aac": "audio/aac", ".ogg": "audio/ogg", ".flac": "audio/flac",
@@ -127,6 +135,7 @@ func (e *Exporter) Finish() (string, error) {
 		}
 		return "shared", nil
 	}
+	e.rememberVideo(e.target)
 	return "saved", nil
 }
 

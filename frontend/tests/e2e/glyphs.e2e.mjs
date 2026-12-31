@@ -16,7 +16,7 @@ page.on('pageerror', (error) => errors.push(error.message))
 const field = (name) => page.getByLabel(name, { exact: true })
 const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
 const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' })
-const preview = page.getByRole('dialog', { name: 'Preview' })
+const preview = page.getByRole('dialog', { name: /^(Preview|Aperçu)$/ })
 const notice = page.locator('.pe-centre .type-warning')
 const board = page.locator('.pe-board canvas[width="1080"]')
 async function type(value) {
@@ -99,7 +99,7 @@ try {
   }
   await notice.tap()
   await tap('Utiliser Inter')
-  await tap('Close inspector')
+  await page.getByTitle('Close inspector',{exact:true}).tap()
   await notice.waitFor({ state: 'detached' })
   await page.setViewportSize(desktop)
   await field('Font family').waitFor()

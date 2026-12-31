@@ -7,12 +7,18 @@ import type { ProjectContentType, Summary } from '../projects/model'
 export type LibraryCategory = ProjectContentType | ArticleKind
 export type LibraryItem = Omit<Summary,'contentType'> & {
   contentType: LibraryCategory
-  document?: {id:string;kind:ArticleKind;locale?:string;excerpt:string}
+  author?: string
+  document?: {id:string;kind:ArticleKind;status:ArticleRow['status'];locale?:string;excerpt:string}
 }
 export const categoryNames:Record<LibraryCategory,readonly [string,string]> = {
   poster:['Posters','Affiches'], carousel:['Carousels','Carrousels'],
   infographic:['Infographics','Infographies'], diagram:['Diagrams','Diagrammes'],
   video:['Videos','Vidéos'], article:['Articles','Articles'], book:['Books','Livres'],
+  mockup:['Mockups','Maquettes'],
+}
+
+export function categoryName(kind:LibraryCategory,fr:boolean) {
+  return categoryNames[kind][Number(fr)].replace(/s$/,'')
 }
 
 // Home and Planner already read this endpoint for the release schedule.
@@ -81,8 +87,9 @@ export function useDocuments(workspace: string, requested:boolean, stars:string[
         if(kind==='book'?!books:kind!=='article'||!articles)return []
         return [{
           id:'document:'+row.id, contentType:kind,
+          author:row.layout?.author?.trim(),
           name:row.title.trim()||(fr?'Sans titre':'Untitled'), revision:row.revision, updated:row.updated,
-          document:{id:row.id,kind,locale:row.locale,excerpt:requested?row.excerpt:''},
+          document:{id:row.id,kind,status:row.status,locale:row.locale,excerpt:requested?row.excerpt:''},
         }]
       })
       set({source,version,items,state:'ready'})

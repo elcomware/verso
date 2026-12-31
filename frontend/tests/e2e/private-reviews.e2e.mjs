@@ -397,9 +397,10 @@ try {
   // request sees a stale workspace and reloads the signed-out guest profile.
   const guest = reader.page.waitForResponse(async r => r.url().endsWith('/api/billing') &&
     r.ok() && (await r.json().catch(() => null))?.signedIn === false)
+  await click(settings,'Sign out on this device')
   const [logout]=await Promise.all([
     settings.waitForResponse(r=>r.url().endsWith('/api/account/logout')),
-    click(settings,'Sign out on this device'),
+    settings.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click(),
   ])
   assert.equal(logout.status(),200)
   await preview.waitFor({state:'detached'})

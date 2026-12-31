@@ -46,7 +46,7 @@ func (previewStore) Preview(_ context.Context, c Candidate) (string, error) {
 	}
 	return "preview", nil
 }
-func (previewStore) Import(context.Context, Candidate) (string, int, int, error) {
+func (previewStore) Import(context.Context, Candidate) (Rendition, error) {
 	panic("unrequested import")
 }
 func (previewStore) Remember(c Candidate) string     { return c.Title }

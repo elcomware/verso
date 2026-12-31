@@ -205,11 +205,43 @@
   padding: 4px 16px 14px;
 }
 @media (min-width: 951px) {
-  .s-collapse .ss-side {
+  /* A folded desktop sidebar is still navigation, not a closed phone drawer.
+     Keep the text nodes for screen readers and the current route in the DOM. */
+  :root .ss.s-shell.s-collapse {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  :root .ss.s-shell.s-collapse .ss-side .slogo,
+  :root .ss.s-shell.s-collapse .studio-menu .steam,
+  :root .ss.s-shell.s-collapse .studio-menu .snav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-inline: auto;
+    padding-inline: 0 !important;
+    gap: 0;
+    width: 48px;
+    min-height: 40px;
+    font-size: 0;
+  }
+  :root .ss.s-shell.s-collapse .ss-side .smark {
+    gap: 0;
+    font-size: 0 !important;
+  }
+  :root .ss.s-shell.s-collapse .studio-menu {
+    padding-inline: 0;
+    scrollbar-gutter: auto;
+  }
+  :root .ss.s-shell.s-collapse .studio-menu .steam > :is(span, svg),
+  :root .ss.s-shell.s-collapse .studio-menu .snav > span {
     display: none;
   }
-  .s-collapse {
-    grid-template-columns: minmax(0, 1fr);
+  :root .ss.s-shell.s-collapse .studio-menu .slabel {
+    min-height: 0;
+    margin: 11px 0 4px;
+    font-size: 0;
+  }
+  :root .ss.s-shell.s-collapse .studio-utilities {
+    padding-inline: 0;
   }
 }
 @media (max-width: 1200px) {

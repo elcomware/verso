@@ -1,3 +1,4 @@
+import {projectInput,readVisual} from '../helpers/native.mjs'
 import { designFolds } from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // EW-093–098. Use the production editor on a new local profile.
@@ -40,9 +41,9 @@ const editor = $('.direct-copy')
 const press = (k) => page.keyboard.press(k)
 const output = async (ext) => {
   await tool('Export').click()
-  await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'json'].indexOf(ext)).click()
+  await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'verso'].indexOf(ext)).click()
   const pending = page.waitForEvent('download', { timeout: 90000 })
-  await page.getByRole('button', { name: 'Save ' + ext.toUpperCase(), exact: true }).click()
+  await page.getByRole('button', { name: ext==='verso'?'Save backup':'Save ' + ext.toUpperCase(), exact: true }).click()
   const d = await pending
   assert.ok(d.suggestedFilename().endsWith('.' + ext))
   const f = work + '/formatted.' + ext
@@ -50,11 +51,7 @@ const output = async (ext) => {
   return readFile(f)
 }
 const importFile = async (doc) => {
-  await $('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'post.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await $('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
 }
 try {
   assert.deepEqual(await api(), [], 'Start with an empty data directory')
@@ -251,7 +248,7 @@ try {
     await tool(name==='text'?'Text':name==='image'?'Media':'Shapes').click()
     if (name === 'image') {
       await $('.object-panel input[type=file]').setInputFiles(
-        fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)),
+        fileURLToPath(new URL('../../../assets/builtin/images/photographs/chair.jpg', import.meta.url)),
       )
     } else if(name!=='text') await tool('Add ' + name).click()
     await $(
@@ -335,7 +332,7 @@ try {
     'EW-098 passed: select covered shape, raise, hide, lock, reload, show, protected edits and unlock',
   )
   const doc = await current()
-  const backup = JSON.parse(await output('json'))
+  const backup = readVisual(await output('verso'))
   await tool('My projects').click()
   const invalid = structuredClone(backup)
   invalid.pages[0].layers[1].id = invalid.pages[0].layers[0].id

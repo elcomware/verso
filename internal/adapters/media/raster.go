@@ -32,21 +32,21 @@ func (i *images) Preview(ctx context.Context, c core.Candidate) (string, error) 
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	data, w, h, err := i.rendition(ctx, c.Preview, c.PreviewFallback, 2<<20, 3_000_000, 300, 74)
+	data, err := i.rendition(ctx, c.Preview, c.PreviewFallback, 2<<20, 3_000_000, 300, 74)
 	if err != nil {
 		return "", err
 	}
-	if w < 16 || h < 16 {
+	if data.Width < 16 || data.Height < 16 {
 		return "", unavailable
 	}
-	return data, nil
+	return data.JPEG, nil
 }
-func (i *images) Import(ctx context.Context, c core.Candidate) (string, int, int, error) {
+func (i *images) Import(ctx context.Context, c core.Candidate) (core.Rendition, error) {
 	select {
 	case i.imports <- struct{}{}:
 		defer func() { <-i.imports }()
 	case <-ctx.Done():
-		return "", 0, 0, ctx.Err()
+		return core.Rendition{}, ctx.Err()
 	}
 	return i.rendition(ctx, c.Original, c.ImportFallback, 12<<20, 16_000_000, 1920, 89)
 }
@@ -54,44 +54,44 @@ func (i *images) Import(ctx context.Context, c core.Candidate) (string, int, int
 // Give an approved alternative a chance on slow connections. Both reads
 // share one slot and deadline. Never follow redirects or use an original
 // as a search thumbnail.
-func (i *images) rendition(ctx context.Context, primary, fallback string, maxBytes int64, maxPixels, longest, quality int) (string, int, int, error) {
+func (i *images) rendition(ctx context.Context, primary, fallback string, maxBytes int64, maxPixels, longest, quality int) (core.Rendition, error) {
 	if fallback == "" || primary == fallback {
 		return i.read(ctx, primary, maxBytes, maxPixels, longest, quality)
 	}
 	budget, cancel := context.WithTimeout(ctx, 7*time.Second)
-	data, w, h, err := i.read(budget, primary, maxBytes, maxPixels, longest, quality)
+	data, err := i.read(budget, primary, maxBytes, maxPixels, longest, quality)
 	cancel()
 	if err == nil || ctx.Err() != nil || errors.Is(err, core.ErrDenied) || errors.Is(err, core.ErrLimited) || errors.Is(err, core.ErrBusy) {
-		return data, w, h, err
+		return data, err
 	}
 	return i.read(ctx, fallback, maxBytes, maxPixels, longest, quality)
 }
 
 // No browser-supplied URLs, bearer tokens, cookies or headers are forwarded.
 // Restrict the fetch even if a provider returns an unexpected image host.
-func (i *images) read(ctx context.Context, endpoint string, maxBytes int64, maxPixels, longest, quality int) (string, int, int, error) {
+func (i *images) read(ctx context.Context, endpoint string, maxBytes int64, maxPixels, longest, quality int) (core.Rendition, error) {
 	if !trusted(endpoint, "api.openverse.org", "cdn.stocksnap.io", "pd.w.org", "live.staticflickr.com", "upload.wikimedia.org", "thumb.wikimedia.org", "images.pexels.com", "www.artic.edu") && !pixabayImage(endpoint) {
-		return "", 0, 0, unavailable
+		return core.Rendition{}, unavailable
 	}
 	data, err := get(ctx, i.client, endpoint, "image/jpeg, image/png", "", maxBytes)
 	if err != nil {
-		return "", 0, 0, err
+		return core.Rendition{}, err
 	}
 	cfg, kind, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || (kind != "jpeg" && kind != "png") || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 16384 || cfg.Height > 16384 || cfg.Width*cfg.Height > maxPixels {
-		return "", 0, 0, unavailable
+		return core.Rendition{}, unavailable
 	}
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil || ctx.Err() != nil {
-		return "", 0, 0, unavailable
+		return core.Rendition{}, unavailable
 	}
 	result := shrink(src, longest)
 	var buf bytes.Buffer
 	if jpeg.Encode(&buf, result, &jpeg.Options{Quality: quality}) != nil {
-		return "", 0, 0, unavailable
+		return core.Rendition{}, unavailable
 	}
 	b := result.Bounds()
-	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes()), b.Dx(), b.Dy(), nil
+	return core.Rendition{JPEG: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes()), Width: b.Dx(), Height: b.Dy(), Original: data}, nil
 }
 
 // Downsample with a box filter rather than discarding alternating rows.

@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true})
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
 const media=[['arch',5],['hero',7],['veil',4],['petal',18]].map(([name,seconds])=>{
   const file=out+'/'+name+'.webm'
-  execFileSync('ffmpeg',['-v','error','-loop','1','-framerate','12','-i','public/studio/'+name+'.jpg',
+  execFileSync('ffmpeg',['-v','error','-loop','1','-framerate','12','-i','../assets/builtin/images/studio/'+name+'.jpg',
     '-vf','scale=640:-2','-t',String(seconds),'-c:v','libvpx','-threads','2','-pix_fmt','yuv420p','-deadline','realtime','-y',file])
   return file
 })
@@ -59,13 +59,14 @@ try{
   await el('.wel-guest').click()
   await el('.sh-home').waitFor()
   assert.equal(await el('.ss-side .sprofile').count(),0)
-  assert.equal(await button('Settings',el('.ss-side')).count(),0)
+  await button('Settings',el('.ss-side')).waitFor()
   await shot('home')
   await click('Account menu')
   await button('Account settings').waitFor()
   await shot('account')
   await page.keyboard.press('Escape')
   await click('New content')
+  await page.getByRole('dialog').getByRole('button',{name:'Browse templates',exact:true}).click()
   await click('Video',page.getByRole('navigation',{name:'Start with'}))
   await click('Blank video')
   await pick('Import clip',media.slice(0,3))

@@ -67,7 +67,7 @@ for (const engine of [firefox, chromium]) {
       assert.ok(left + width <= 1080 && top + height <= 1350)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
       await button('Preview').click()
-      const preview = page.getByRole('dialog', { name: 'Preview' })
+      const preview = page.getByRole('dialog', { name: /^(Preview|Aperçu)$/ })
       await preview.locator('canvas[lang="' + lang + '"][data-rendered$=":' + lang + '"]').first().waitFor()
       await button('Close').last().click()
       await preview.waitFor({ state: 'detached' })

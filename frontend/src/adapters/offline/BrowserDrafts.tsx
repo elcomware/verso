@@ -93,8 +93,8 @@ export function BrowserDrafts({ project, replace, save, status, opened, close }:
       await (await import('../../features/projects/portable')).downloadBackup(project)
       report(
         t(
-          'Backup prepared. Check your downloads for the .ewstudio file.',
-          'Sauvegarde prête. Vérifiez le fichier .ewstudio dans vos téléchargements.',
+          'Backup prepared. Check your downloads for the .verso file.',
+          'Sauvegarde prête. Vérifiez le fichier .verso dans vos téléchargements.',
         ),
       )
     })

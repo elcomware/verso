@@ -93,3 +93,24 @@
 }
 /* On tablets the inspector header stays above the scrolling properties. */
 .pe-root[data-layout=split] .pe-work .pe-inspect {scroll-padding-top:50px}
+.sv-workspace dialog.sv-layout-menu {
+ margin:auto;max-height:85dvh;overflow:auto;min-width:min(265px,90vw);padding:10px;
+ border:1px solid var(--el);border-radius:12px;background:var(--ep);color:var(--ei)
+}
+.sv-workspace dialog.sv-layout-menu::backdrop {background:#10262242}
+@media(min-width:811px) and (min-height:520px){
+ .sv-workspace .sv-stage[data-edge=bottom]:not([data-moving=true]),
+ .sv-workspace .sv-stage[data-edge=top]:not([data-moving=true]){
+   transform:translateX(-50%);left:50%;top:var(--dock-top);border-radius:8px
+ }
+ .sv-workspace .sv-stage[data-edge=bottom]:not([data-moving=true]){top:auto;bottom:0}
+ .sv-workspace.pe-root:has(>.sv-stage[data-edge=bottom]),
+ .sv-workspace .ar-window:has(.sv-stage[data-edge=bottom]){box-sizing:border-box;padding-bottom:62px}
+ .sv-workspace.pe-root:has(>.sv-stage[data-edge=top])>.pe-head,
+ .sv-workspace .ar-window:has(.sv-stage[data-edge=top])>.ar-top{margin-bottom:62px}
+ .sv-workspace .sv-stage[data-reduced=true] > :not(.sv-grab){display:none!important}
+ .sv-workspace .sv-stage[data-reduced=true] .sv-grab{min-width:28px;min-height:30px}
+}
+@media(min-width:811px) and (min-height:520px){
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row][data-maximised=true]{width:calc(100% - 12px);justify-content:center}
+}

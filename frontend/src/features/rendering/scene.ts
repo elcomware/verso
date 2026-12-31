@@ -1,3 +1,7 @@
+import {routeConnectors,type Point} from '../datagraphics/route.ts'
+import {drawGraphic} from '../datagraphics/draw.ts'
+import { applyPhotoTone } from './photoTone'
+import {poseDelta,type TranslatedLayer} from '../animation/poses'
 import { wheelLabel } from '../video/wheel/labels'
 import {objectFrame, type FrameLayer} from '../animation/engine'
 import {handTransitMs} from '../animation/handMotion'
@@ -17,6 +21,8 @@ type Ctx = CanvasRenderingContext2D
 type Part = Emphasis & { value: string; width: number; size: number; offset: number }
 type Row = { parts: Part[]; width: number; top: number; size: number }
 export type Item = {
+  route?:Point[]
+  language?:Locale
   l: Layer
   x: number
   y: number
@@ -194,6 +200,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
         ? bw * (p.brand?.logo ? 0.36 : p.logo === 'mark' ? 226 / 445 : 250 / 1573)
         : (l.h ?? 0.14) * h
     const item: Item = {
+      language:lang,
       l,
       x,
       y: l.y !== undefined ? l.y * h : l.kind === 'brand' ? h * 0.075 : h * 0.893,
@@ -254,6 +261,13 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
           hasFooter &&
           it.y + it.h > h * 0.893 - 7)),
   )
+  // Translate after responsive text flow. A moving caption must not rewrap
+  // or change other slots as it crosses the frame edge.
+  for(const item of items){
+    const delta=(item.l as TranslatedLayer)[poseDelta]
+    if(delta){item.x+=delta.x*w;item.y+=delta.y*h}
+  }
+  routeConnectors(items)
   return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 
@@ -309,7 +323,8 @@ export async function drawScene(
     const c=layer?.c??target
     startFrame(c,l,w,h)
     c.fillStyle = item.ink
-    if (l.kind === 'brand') {
+    if(l.visual)drawGraphic(c,item)
+    else if (l.kind === 'brand') {
       if (logo && p.brand?.logo) {
         const scale = Math.min(w / logo.width, h / logo.height)
         c.drawImage(logo, 0, (h - logo.height * scale) / 2, logo.width * scale, logo.height * scale)
@@ -425,7 +440,7 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
     target.restore()
   }
   const f = l.feather
-  if (!f?.strength) {
+  if (!f?.strength && !l.tone) {
     draw(c)
     return
   }
@@ -447,15 +462,18 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   mask.save()
   mask.setTransform(a, b, skew, d, e - x, ty - y)
   draw(mask)
-  const fade = mask.createLinearGradient(
-    f.x * frame.width - frame.x, f.y * frame.height - frame.y,
-    f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,
-  )
-  fade.addColorStop(0, 'rgba(0,0,0,' + (1 - f.strength) + ')')
-  fade.addColorStop(1, '#000')
-  mask.globalCompositeOperation = 'destination-in'
-  mask.fillStyle = fade
-  mask.fillRect(0, 0, w, h)
+  if (l.tone) applyPhotoTone(mask,l.tone)
+  if (f?.strength) {
+    const fade = mask.createLinearGradient(
+      f.x * frame.width - frame.x, f.y * frame.height - frame.y,
+      f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,
+    )
+    fade.addColorStop(0, 'rgba(0,0,0,' + (1 - f.strength) + ')')
+    fade.addColorStop(1, '#000')
+    mask.globalCompositeOperation = 'destination-in'
+    mask.fillStyle = fade
+    mask.fillRect(0, 0, w, h)
+  }
   mask.restore()
   c.save()
   c.resetTransform()

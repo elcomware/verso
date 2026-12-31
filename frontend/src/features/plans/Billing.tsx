@@ -1,3 +1,4 @@
+import { ConfirmSignOut } from '../accounts/ConfirmSignOut'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { accountText } from '../accounts/accountMessages'
 import { features } from '../../app/release'
@@ -25,6 +26,7 @@ export type Status = {
   accountId?: string
   deviceLimit?: number
   devicesUsed?: number
+  sessions?: {ref?:string; device: string; current: boolean; expiresAt: string}[]
   projectSync?: boolean
   packs?: Record<string, string>
   packIssues?: Record<string, Issue>
@@ -320,6 +322,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
     .filter((k) => (!k.startsWith('pack.') || (enabled('packs') && inBuild(plan,k))) && !owned[k] && !packIssues[k] && (!s.activated || k.startsWith('pack.')))
     .sort()
   const target = eligible.includes(offer) ? offer : ''
+  const [confirming,ask]=useState(false)
   const [release, confirmRelease] = useState(false)
   const [unlink, confirmUnlink] = useState(false)
   const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
@@ -515,11 +518,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 <button
                   className="lineBtn"
                   disabled={pending || busy}
-                  onClick={() => void check('logout', {}, save)}
+                  onClick={() => ask(true)}
                 >
                   {fr ? 'Déconnecter cet appareil' : 'Sign out on this device'}
                 </button>
               </div>
+              {confirming&&<ConfirmSignOut status={s} close={()=>ask(false)} save={save} confirm={persist=>check('logout',{},persist)}/>}
               {s.deviceLimit && (
                 <div className="account-identity">
                   <strong>

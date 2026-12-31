@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react'
+import { Download, FileClock, FolderOpen, History, RotateCcw } from 'lucide-react'
+import { saveBlob } from '../../adapters/files'
+import { localNamespace } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
+import { Dialog } from '../../ui/UI'
+import { useOperation } from '../../ui/useOperation'
+import { projectExtension } from '../../ports/nativeFiles'
+import { changed, historyEntries, readSchedule, setSchedule, type Entry, type Schedule } from './backupStore'
+import { allowed, backUp, canRestore, readBackup, recover } from './workspaceBackup'
+import { formatSize } from './deviceUsage'
+import { DeviceRow } from './DeviceRow'
+import './deviceStorage.css'
+import './backupHistory.css'
+
+type Props={fr:boolean;save:()=>Promise<void>}
+export function BackupHistory({fr,save}:Props){
+  const t=(en:string,french:string)=>fr?french:en
+  const rights=usePolicy()
+  const workspace=localNamespace()
+  const read=allowed(rights)
+  const [schedule,update]=useState<Schedule>()
+  const [rows,list]=useState<Entry[]>([])
+  const [status,note]=useState('')
+  const [error,warn]=useState('')
+  const [busy,wait]=useState(false)
+  const [selected,choose]=useState<Entry>()
+  const [name,rename]=useState('')
+  const [folder,browse]=useState(false)
+  const writable=selected&&canRestore(selected.kind,rights)
+  const begin=useOperation(workspace,read,rights.plan,rights.matrix,JSON.stringify(rights.licences),
+    rights.can('projects.write'),rights.can('articles.write'),rights.can('jobs.write'))
+  const unavailable=t('Backup storage unavailable. Check device storage and reopen Settings.',
+    'Stockage indisponible. Vérifiez l’espace libre et rouvrez les paramètres.')
+  const date=(ms:number)=>new Date(ms).toLocaleString(fr?'fr-FR':'en-GB',{dateStyle:'medium',timeStyle:'short'})
+  const source=(r:Entry)=>r.automatic?t('Automatic','Automatique'):t('Manual','Manuelle')
+  const details=(r:Entry)=>date(r.time)+' · '+source(r)+' · v'+r.revision+' · '+formatSize(r.size,fr)
+  useEffect(()=>{
+    if(!read)return
+    let live=true,generation=0
+    async function reload(){
+      const token=++generation
+      try{
+        const value=readSchedule(workspace)
+        const entries=await historyEntries(workspace)
+        if(!live||generation!==token)return
+        update(value)
+        list(entries.filter(e=>e.kind==='visual'||rights.enabled(e.kind==='book'?'books':'articles')))
+      }catch{if(live)warn(unavailable)}
+    }
+    void reload()
+    window.addEventListener(changed,reload)
+    window.addEventListener('storage',reload)
+    return ()=>{
+      live=false
+      window.removeEventListener(changed,reload)
+      window.removeEventListener('storage',reload)
+    }
+  },[workspace,read,rights.enabled('books'),rights.enabled('articles')])
+  const close=()=>{
+    if(busy)return
+    browse(false);choose(undefined);warn('')
+  }
+  function configure(patch:Partial<Schedule>){
+    if(!schedule||!read||busy)return
+    const next={...schedule,...patch}
+    next.next=next.enabled?Date.now()+next.hours*3600000:0
+    warn('')
+    try{setSchedule(workspace,next);update(next)}catch{warn(unavailable)}
+  }
+  async function run(action:'save'|'restore'|'download',row?:Entry){
+    if(!read||busy)return
+    const guard=begin()
+    wait(true);note('');warn('')
+    try{
+      if(action==='save'){
+        await save()
+        guard()
+        const result=await backUp(workspace,rights,guard)
+        guard()
+        note(t('Backups saved','Sauvegardes créées')+' · '+result.count)
+        if(result.failed.length)warn(t('Skipped. Check media, fonts and permissions for ','Ignorés. Vérifiez les médias, polices et droits de ')+result.failed.join(', '))
+        window.dispatchEvent(new Event(changed))
+      }else if(action==='download'&&row){
+        const {file}=await readBackup(workspace,row,rights,guard)
+        guard()
+        await saveBlob(file,(row.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,64)||'Verso')+'-v'+row.revision+projectExtension)
+      }else if(action==='restore'&&selected&&writable){
+        await save()
+        guard()
+        await recover(workspace,selected,name,rights,guard)
+        guard()
+        choose(undefined)
+        note(t('Recovered copy saved in My projects.','Copie restaurée dans Mes projets.'))
+      }
+    }catch{
+      warn(action==='save'?unavailable:t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
+        'Ouverture impossible. Vérifiez le fichier, les polices, les droits et l’espace libre. L’original reste inchangé.'))
+    }finally{wait(false)}
+  }
+  if(!read)return <p>{t('You need access to projects, history and assets.','Accès requis aux projets, aux versions et aux médias.')}</p>
+  const report=error&&<p role="alert">{error}</p>
+  if(!schedule)return report||<progress/>
+  const folderTitle=t('Backup folder','Dossier de sauvegarde')
+  const closeLabel=t('Close','Fermer')
+  const restoreTitle=t('Restore backup','Restaurer la sauvegarde')
+  const nameLabel=t('Recovered project name','Nom de la copie restaurée')
+  return <section className="ds-settings bh-settings" aria-busy={busy}>
+    <h3>{t('Automatic backups','Sauvegardes automatiques')}</h3>
+    <div className="ds-box">
+      <DeviceRow title={t('Back up saved projects','Sauvegarder les projets enregistrés')}
+        note={t('Eligible designs, videos, articles and books, while Verso is open.','Créations, vidéos, articles et livres admissibles, lorsque Verso est ouvert.')}>
+        <button className="bh-switch" type="button" disabled={busy} role="switch" aria-checked={schedule.enabled}
+          aria-label={t('Automatic backups','Sauvegardes automatiques')} onClick={()=>configure({enabled:!schedule.enabled})}/>
+      </DeviceRow>
+      <DeviceRow title={t('Schedule','Fréquence')} note={schedule.enabled?t('Next','Prochaine')+' · '+date(schedule.next):t('Device time','Heure de l’appareil')}>
+        <select disabled={busy} aria-label={t('Schedule','Fréquence')} value={schedule.hours} onChange={e=>configure({hours:+e.target.value})}>
+          <option value={1}>{t('Hourly','Toutes les heures')}</option>
+          <option value={24}>{t('Daily','Chaque jour')}</option>
+          <option value={168}>{t('Weekly','Chaque semaine')}</option>
+        </select>
+      </DeviceRow>
+      <DeviceRow title={t('Keep automatic backups for','Conserver les sauvegardes automatiques')}
+        note={t('Manual copies and the last snapshot of each project stay available.','Les copies manuelles et la dernière version de chaque projet sont conservées.')}>
+        <select aria-label={t('Retention','Conservation')} disabled={busy} value={schedule.days} onChange={e=>configure({days:+e.target.value})}>
+          {[7,30,90].map(days=><option key={days} value={days}>{days} {t('days','jours')}</option>)}
+        </select>
+      </DeviceRow>
+      <DeviceRow title={folderTitle} note={t('Verso on this device · Download important copies before clearing app data.',
+        'Verso sur cet appareil · Téléchargez les copies importantes avant tout effacement des données.')}>
+        <button className="sb" disabled={busy} onClick={()=>{warn('');browse(true)}}><FolderOpen size={16}/>{t('Open folder','Ouvrir le dossier')}</button>
+      </DeviceRow>
+    </div>
+    <h3>{t('Backup history','Historique des sauvegardes')}</h3>
+    {schedule.enabled&&!!schedule.missed&&<p role="alert">{t('Some scheduled backups failed. Run a manual backup to review.','Certaines copies ont échoué. Faites une sauvegarde manuelle pour vérifier.')}</p>}
+    {rows.length?<div className="ds-box bh-history">
+      {rows.map(row=><DeviceRow key={row.key} icon={FileClock} title={row.name} note={details(row)}>
+        <button className="sb" disabled={busy||!canRestore(row.kind,rights)} onClick={()=>{
+          warn('');note('');choose(row)
+          rename(Array.from(row.name).slice(0,60).join('')+t(' (recovered)',' (restauré)'))
+        }}>{t('Restore','Restaurer')}</button>
+      </DeviceRow>)}
+    </div>:<p>{t('No local backups yet.','Aucune sauvegarde locale.')}</p>}
+    {!folder&&!selected&&report}
+    <div className="bh-actions">
+      <small role="status">{busy?t('Working…','En cours…'):status||t('Separate .verso files. Private packs, accounts and unused library files are excluded.',
+        'Fichiers .verso distincts. Packs privés, comptes et fichiers inutilisés exclus.')}</small>
+      <button type="button" className="sb dark" disabled={busy} onClick={()=>run('save')}><History size={16}/>{t('Back up now','Sauvegarder')}</button>
+    </div>
+    {folder&&<Dialog title={folderTitle} width={570} close={close} closeLabel={closeLabel} onEscape={close}>
+      <div className="ds-dialog">
+        {rows.length?rows.map(row=><DeviceRow key={row.key} title={row.name+projectExtension} note={details(row)}>
+          <button type="button" disabled={busy} className="sb" onClick={()=>run('download',row)}>
+            <Download size={16}/>{t('Download','Télécharger')}</button>
+        </DeviceRow>):<p>{t('This folder is empty.','Ce dossier est vide.')}</p>}
+        {report}
+      </div>
+    </Dialog>}
+    {selected&&<Dialog title={restoreTitle} width={514} closeLabel={closeLabel} close={close} onEscape={close}>
+      <div className="ds-dialog bh-recover" aria-busy={busy}>
+        <DeviceRow icon={FileClock} title={selected.name} note={details(selected)}/>
+        <dl>
+          <dt>{selected.kind==='visual'?t('Pages or scenes','Pages ou scènes'):t('Writing blocks','Blocs de texte')}</dt><dd>{selected.count}</dd>
+          {selected.kind==='visual'&&<><dt>{t('Media attachments','Fichiers joints')}</dt><dd>{selected.media}</dd></>}
+        </dl>
+        <div className="bh-note"><RotateCcw size={17}/>{t('Restore as a new editable copy. The current version stays in place. Nothing will be published.',
+          'Restauration dans une copie modifiable. La version actuelle sera conservée. Aucune publication.')}</div>
+        <label>{nameLabel}<input maxLength={80} value={name} disabled={busy} onChange={e=>rename(e.target.value)}/></label>
+        {report}
+        <footer>
+          <button className="sb" disabled={busy} onClick={close}>{t('Cancel','Annuler')}</button>
+          <button className="sb dark" disabled={!writable||busy||!name.trim()} onClick={()=>run('restore')}>{restoreTitle}</button>
+        </footer>
+      </div>
+    </Dialog>}
+  </section>
+}

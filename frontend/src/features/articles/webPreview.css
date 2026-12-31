@@ -1,0 +1,262 @@
+.studio-articles.ss dialog.wr-web {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  color: var(--wr-text);
+  background: var(--wr-bg);
+  border: 0;
+  border-radius: 0;
+}
+.studio-articles.ss dialog.wr-web[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.wr-web > header,
+.wr-web [role='group'],
+.wr-web footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wr-web > header {
+  padding: 12px 20px;
+  background: var(--wr-ctrl);
+  border-bottom: 1px solid var(--wr-edge);
+}
+.wr-web [role='group'] {
+  padding: 3px;
+  background: var(--wr-bg);
+  margin-inline: auto;
+  gap: 2px;
+  border-radius: 9px;
+}
+.studio-articles.ss .wr-web button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  font:
+    600 13px/1.3 DM,
+    system-ui;
+  cursor: pointer;
+}
+.studio-articles.ss .wr-web button:hover {
+  background: var(--sv-hover);
+}
+.studio-articles.ss .wr-web button[aria-pressed='true'] {
+  background: var(--wr-ctrl);
+  box-shadow: 0 1px 4px #0002;
+}
+.studio-articles.ss .wr-web button.wr-export {
+  background: var(--sv-accent);
+  color: var(--sv-on-accent);
+}
+.studio-articles.ss .wr-web button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.wr-web-scroll {
+  overflow: auto;
+  padding: clamp(8px, 3vw, 46px);
+  overscroll-behavior: contain;
+}
+.studio-articles.ss .wr-web article {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: auto;
+  min-height: 100%;
+  background: var(--wr-ctrl);
+  color: var(--wr-text);
+  box-shadow: 0 18px 52px #0002;
+  container-type: inline-size;
+  padding: clamp(16px, 4vw, 68px);
+  overflow-wrap: anywhere;
+  display: flow-root;
+}
+.studio-articles.ss .wr-web article[data-phone='true'] {
+  padding: 24px;
+  border: 5px solid var(--wr-edge);
+  border-radius: 32px;
+}
+.studio-articles.ss .wr-web article h1 {
+  font:
+    400 clamp(32px, 7cqw, 74px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  text-align: center;
+  margin: 4cqw auto 18px;
+  text-wrap: balance;
+  color: inherit;
+}
+.studio-articles.ss .wr-web article > p {
+  text-align: center;
+  font:
+    400 clamp(15px, 2cqw, 21px)/1.5 DM,
+    system-ui;
+  margin: 0 auto 36px;
+  text-wrap: balance;
+}
+.studio-articles.ss .wr-web article .ab-preview {
+  color: inherit;
+  font:
+    400 clamp(17px, 2cqw, 22px)/1.65 Georgia,
+    serif;
+}
+.wr-web .ab-preview > p {
+  max-width: 68ch;
+  margin-inline: auto;
+}
+.studio-articles.ss .wr-transfer-dialog {
+  box-sizing: border-box;
+  width: min(480px, 94vw);
+  margin: auto;
+  padding: 26px;
+  border-radius: 16px;
+  color: var(--wr-text);
+  background: var(--wr-ctrl);
+  border: 1px solid var(--wr-edge);
+  box-shadow: 0 24px 70px #0003;
+}
+.wr-transfer-dialog::backdrop {
+  background: #0a18185c;
+}
+.wr-transfer-dialog p {
+  margin: 18px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.wr-transfer-dialog footer {
+  justify-content: flex-end;
+}
+@media (max-width: 800px) {
+  .wr-web > header {
+    padding: 7px;
+    gap: 4px;
+    justify-content: center;
+  }
+  .wr-web > header .smark,
+  .wr-web [role='group'] span {
+    display: none;
+  }
+  .studio-articles.ss .wr-web header button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .wr-web [role='group'] {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+.studio-articles.ss .wr-web article .ab-preview > p {
+  font-family: Georgia, serif;
+  font-size: clamp(17px, 2cqw, 22px);
+  margin-inline: auto;
+}
+.studio-articles.ss .wr-web article .ab-preview figure[data-layout='wide'] img {
+  max-height: 52vh;
+  object-fit: contain;
+}
+.studio-articles.ss .ar-columns[data-kind='article'] .wr-sheet .ar-headline textarea {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.wr-transfer-dialog header,
+.wr-transfer-dialog label[data-active] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wr-transfer-dialog header {
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--wr-edge);
+}
+.wr-transfer-dialog fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.wr-transfer-dialog label[data-active],
+.wr-transfer-dialog fieldset input:not([type]) {
+  padding: 14px;
+  border: 1px solid var(--wr-edge);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.wr-transfer-dialog label[data-active='true'] {
+  background: var(--sv-soft);
+  border-color: var(--sv-accent);
+}
+.wr-transfer-dialog input[type='radio'] {
+  width: 16px;
+  accent-color: var(--sv-accent);
+}
+.wr-transfer-dialog label span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.wr-transfer-dialog label small {
+  color: var(--sv-muted);
+}
+.wr-transfer-dialog fieldset input:not([type]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  color: inherit;
+  background: var(--wr-bg);
+  cursor: text;
+}
+dialog.studio-articles.ss.sv-workspace .wr-web {
+  --wr-bg: var(--f-side);
+  --wr-ctrl: var(--f-bg);
+  --wr-text: var(--f-ink);
+  --wr-edge: var(--f-line);
+  --sv-accent: var(--f-primary);
+  --sv-on-accent: var(--f-on);
+  --sv-hover: var(--f-hover);
+  --sv-soft: var(--f-active);
+  --sv-muted: var(--f-muted);
+  font-family: var(--f-font);
+}
+.wr-transfer-dialog .wr-signature,
+.wr-transfer-dialog .wr-byline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  accent-color: var(--f-green);
+}
+.wr-transfer-dialog .wr-byline {
+  flex-wrap: wrap;
+}
+.wr-transfer-dialog .wr-byline label {
+  flex: 1 0 140px;
+  min-width: 0;
+}
+.wr-transfer-dialog .wr-byline input[type=date] {
+  display: block;
+  background: var(--wr-ctrl);
+  color: inherit;
+  border: 1px solid var(--wr-edge);
+  font: inherit;
+  border-radius: 7px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}

@@ -172,6 +172,11 @@ try {
     await adjust('Fade out', 0.5)
     if (i) await adjust('Start at', 0.5)
   }
+  // Balance the voice away from its only active channel. Its original
+  // right-channel signal should now be halved in both MP4 encoders.
+  await click('Mixer')
+  await adjust('Pan · Voiceover',-50)
+  await click('Close mixer')
   await saveLocal(page, false)
   await page.reload()
   await click('Audio settings')
@@ -183,16 +188,20 @@ try {
   await openVideoGroups(page, 'Volume & playback', 'Track timing')
   assert.equal(await field('Volume').inputValue(), '40')
   assert.equal(await field('Start at').inputValue(), '0.5')
+  await click('Mixer')
+  assert.equal(await field('Pan · Voiceover').inputValue(),'-50')
+  await click('Close mixer')
   await click('Play')
   await click('Pause')
   await chooseFormat(/Portable backup/)
-  const archive = out + '/pair.ewstudio'
+  const archive = out + '/pair.verso'
   await download('Save backup', archive)
   const files = unzipSync(new Uint8Array(await readFile(archive)))
   const info = JSON.parse(Buffer.from(files['manifest.json']))
   for (const [i, slot] of ['mix', 'voice'].entries()) {
     assert.deepEqual(info[slot], {
       gain: i ? 0.4 : 0.8,
+      ...(i ? {pan:-.5} : {}),
       muted: false,
       approved: true,
       start: i ? 0.5 : 0,
@@ -223,7 +232,7 @@ try {
     return sum / 2400
   }
   const both = [energy(0, 1.2), energy(1, 1.2)]
-  assert.ok(both[0] > both[1] * 1.6 && both[0] < both[1] * 2.6, JSON.stringify(both))
+  assert.ok(both[0] > both[1] * 3.2 && both[0] < both[1] * 5.2, JSON.stringify(both))
   for (let ch = 0; ch < 2; ch++) {
     const start = ch * 0.5
     const full = both[ch]

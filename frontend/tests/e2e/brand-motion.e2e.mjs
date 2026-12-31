@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 // EW-033. Synthetic marks only. The loopback fixture never requests private artwork.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
@@ -74,11 +75,7 @@ try {
     }
     return pg
   })
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'sequence.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(doc)),
-  })
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(doc))
   await tap('Video editor')
   await tap('Motion settings')
   await openVideoGroups(page, 'Brand motion')

@@ -51,7 +51,7 @@ function ChapterPreview({index,fr}:{index:number;fr:boolean}){
   return src?<video controls muted playsInline preload="metadata" className="cg-film" src={src}
     aria-label={chapters[index][Number(fr)]} onError={()=>fail(true)}/>:<p role="status">{fr?'Chargement…':'Loading…'}</p>
 }
-function Film({project,scene,still=false}:{project:Project;scene:number;still?:boolean}) {
+export function Film({project,scene,still=false}:{project:Project;scene:number;still?:boolean}) {
   const ref=useRef<HTMLCanvasElement>(null),[running,play]=useState(false)
   const fr=project.locale==='fr'
   useEffect(()=>{
@@ -124,7 +124,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const album=choice?.key
   const samples=useMemo(()=>{
     const make=(key:Parameters<typeof templateSample>[0])=>templateColours(templateSample(key,fr?'fr':'en',count),palette)
-    return {characters:make('characters'),wheel:make('wheel'),firstline:make('firstline'),beam:make('beam'),doodle:make('doodle'),moon:make('moon'),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
+    return {'poster.market':make('poster.market'),'poster.atelier':make('poster.atelier'),characters:make('characters'),wheel:make('wheel'),firstline:make('firstline'),beam:make('beam'),doodle:make('doodle'),moon:make('moon'),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
   },[fr,count,palette])
   function sample(e:Template,large=false){
     const key=e.key
@@ -258,7 +258,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
             t('Your copy includes the English voiceover and music on separate tracks.','Votre copie inclut la voix anglaise et la musique sur deux pistes.'):
             t('Audio is unavailable on this plan. Your copy will be silent.','Cette offre ouvre une copie sans audio.')}</p>
           {!locked(choice)&&choice.pages>(choice.kind==='video'?rights.videoScenes:rights.pages)&&<p role="status">{t('This film needs 12 scenes. Try the one-scene Doodle animation starter.','Ce film exige 12 scènes. Essayez Animation dessinée avec une scène.')}</p>}
-        </>:choice.key==='doodle'?<p>{t('Change the illustration and words, then press Play to see the hand draw them.','Modifiez le dessin et le texte, puis lancez la lecture pour les voir se dessiner.')}</p>:isCarousel(album)?<div className="cg-slides">
+        </>:choice.key==='doodle'?<p>{t('Change the illustration and words, then press Play to see the hand draw them.','Modifiez le dessin et le texte, puis lancez la lecture pour les voir se dessiner.')}</p>:choice.kind==='poster'?null:isCarousel(album)?<div className="cg-slides">
           {Array.from({length:choice.pages},(_,n)=><button key={n} aria-label={'Page '+(n+1)} aria-pressed={slide===n}
             onClick={()=>go(n)}>{cover(album,n,.1)}</button>)}
         </div>:<div className="cg-steps"><button className="sb" aria-label={t('Remove a step','Retirer une étape')} disabled={count===2} onClick={()=>setCount(count-1)}><Minus size={16}/></button>

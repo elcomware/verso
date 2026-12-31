@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 
 root = Path(__file__).resolve().parents[2]
 output = root / "src/features/typography/fontCoverage.ts"
-fonts = root / "public/fonts"
+fonts = root / "../assets/builtin/fonts"
 families = {
     "Inter": "Inter_*",
     "Montserrat": "Montserrat_*",

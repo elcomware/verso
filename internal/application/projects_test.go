@@ -80,3 +80,29 @@ func TestVersionedRoundTrip(t *testing.T) {
 		t.Fatalf("read unknown schema: %v", err)
 	}
 }
+
+func TestPrivateProjectRevocation(t *testing.T) {
+	ctx := context.Background()
+	s := application.ProjectService{Repo: &memoryStore{}, Now: time.Now}
+	p := project.Project{Schema: 2, ID: "private", Name: "Elcomware — Test", Locale: "fr", Format: "portrait", Pages: []project.Page{{ID: "a", Zoom: 100, Size: 60, Align: "left", Logo: "none", Accent: "silver", Duration: 5}}}
+	if _, err := s.Save(ctx, p); err == nil {
+		t.Fatal("name granted access")
+	}
+	s.Owner = true
+	if _, err := s.Save(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	p.Name = "Renamed"
+	p.Revision = 1
+	if _, err := s.Save(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	s.Owner = false
+	if _, err := s.Load(ctx, p.ID); err == nil {
+		t.Fatal("visible after revocation")
+	}
+	p.Revision++
+	if _, err := s.Save(ctx, p); err == nil {
+		t.Fatal("downgrade allowed")
+	}
+}

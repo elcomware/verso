@@ -17,7 +17,7 @@ await measure(async (page) => {
   }
   assert.deepEqual(await (await page.request.get(projects)).json(), [])
   // Bundled examples are retired, so save the five-page project first.
-  const jpg = async name => 'data:image/jpeg;base64,' + await readFile('public/studio/' + name + '.jpg', 'base64')
+  const jpg = async name => 'data:image/jpeg;base64,' + await readFile('../assets/builtin/images/studio/' + name + '.jpg', 'base64')
   const sources = await Promise.all(['hero', 'audio', 'veil'].map(jpg))
   const seed = createProject()
   seed.pages = Array.from({ length:5 }, (_, i) => {

@@ -1,3 +1,4 @@
+import {readVisual} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against an isolated local server with no account credentials.
@@ -69,7 +70,7 @@ try {
     await click('Export')
     await $('.types').getByRole('button', { name: option }).click()
     const event = page.waitForEvent('download', { timeout: 90000 })
-    await click('Save ' + ext.toUpperCase())
+    await click(ext==='verso'?'Save backup':'Save ' + ext.toUpperCase())
     const download = await Promise.race([
       event,
       $('.dialog [role=alert]')
@@ -115,7 +116,7 @@ try {
     '02.txt',
     'manifest.json',
   ])
-  assert.deepEqual(JSON.parse((await output('Editable project', 'json')).toString()).pages, stored.pages)
+  assert.deepEqual(readVisual(await output('Portable backup', 'verso')).pages, stored.pages)
   if (
     await page.evaluate(
       async () =>

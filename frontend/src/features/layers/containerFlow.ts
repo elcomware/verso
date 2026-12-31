@@ -1,3 +1,4 @@
+import {pruneLinks} from '../datagraphics/model.ts'
 import type { Format, Locale, Page } from '../projects/model.ts'
 import { compose } from '../rendering/scene.ts'
 import { pathOf } from './folderTree.ts'
@@ -20,6 +21,10 @@ function membership(page: Page, id: string) {
 // Apply the structural edit and all its reflows in a single undoable patch.
 export function flowPatch(page: Page, patch: Partial<Page>, format: Format, lang: Locale): Partial<Page> {
   if (!('layers' in patch || 'containers' in patch)) return patch
+  if (patch.layers) {
+    const layers=pruneLinks(patch.layers)
+    if(layers.length!==patch.layers.length)patch={...patch,layers}
+  }
   const next = { ...page, ...patch }
   if (!next.containers?.some(c => c.layout)) return patch
   const paths = stack(next).map(pathOf)

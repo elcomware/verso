@@ -1,0 +1,73 @@
+.ss .sv-help { color:var(--f-ink); font:450 14px/1.45 var(--f-font); overflow-wrap:anywhere }
+.ss .sv-help :is(.guide-label,.guide-search,summary,footer,header,dl>div),
+.ss .sv-help :is(a,button:not(.sb)) { display:flex;align-items:center;gap:10px }
+.ss .sv-help :is(.guide-label,footer,header,dl>div) {justify-content:space-between;flex-wrap:wrap}
+.ss .sv-help :is(a,button:not(.sb)) {font:inherit;color:var(--f-green);font-weight:600;text-decoration:none}
+.ss .sv-help :is(a,button:not(.sb)):hover {text-decoration:underline}
+.ss .sv-help svg {flex:none}
+:root[data-theme] .ss dialog.verso-dialog:has(.guide-quick) {
+  padding:0;background:var(--f-paper);color:var(--f-ink);border-radius:16px;border-color:var(--f-line)
+}
+.ss dialog:has(.guide-quick)::backdrop {backdrop-filter:blur(3px)}
+.ss dialog:has(.guide-quick) .sdhead {padding:21px 26px;margin:0;border-bottom:1px solid var(--f-line)}
+.ss .guide-quick {padding:21px 27px 0}
+.ss .guide-quick .guide-label {margin-bottom:8px}
+.ss .guide-quick .guide-label button {font-size:13px;gap:5px}
+.ss .sv-help .guide-search {width:min(462px,100%);background:var(--f-paper);color:var(--f-muted);border:1px solid var(--f-border);border-radius:8px;padding:0 13px;height:45px}
+.ss .sv-help .guide-search:focus-within {outline:2px solid var(--f-green);outline-offset:1px}
+.ss .sv-help .guide-search input[type=search] {padding:0;min-width:0;flex:auto;border:0;background:none;color:var(--f-ink);outline:none;font:450 15px var(--f-font)}
+.ss .sv-help .guide-topics {margin:20px 0 26px;border-radius:10px;border:1px solid var(--f-line);padding:6px}
+.ss .sv-help .guide-topics details+details {border-top:1px solid var(--f-line)}
+.ss .sv-help summary {cursor:pointer;min-height:45px;padding:8px 12px;font-weight:550;list-style:none}
+.ss .sv-help summary::-webkit-details-marker {display:none}
+.ss .sv-help summary:hover {background:var(--f-hover);border-radius:6px}
+.ss .sv-help summary svg:last-child {margin-left:auto;color:var(--f-muted)}
+.ss .sv-help details[open]>summary svg:last-child {transform:rotate(90deg)}
+.ss .sv-help .guide-content {padding:4px 12px 12px}
+.ss .sv-help .guide-content p {color:var(--f-text);margin:0 0 12px}
+.ss .sv-help .guide-content .sb {margin:0 6px 6px 0;max-width:100%;height:auto;white-space:normal}
+.ss .sv-help dl {margin:0}
+.ss .sv-help dl>div {padding:9px 0}
+.ss .sv-help dl>div+div {border-top:1px solid var(--f-line)}
+.ss .sv-help dd {display:flex;gap:4px;margin:0}
+.ss .sv-help kbd {background:var(--f-fill);border:1px solid var(--f-border);border-bottom-width:2px;border-radius:5px;font:550 12px var(--f-font);padding:4px 6px}
+.ss .guide-quick footer {margin:0 -27px;padding:17px 27px;background:var(--f-bg);border-top:1px solid var(--f-line)}
+.ss .guide-quick footer .sb {min-height:40px}
+.ss .guide-centre {max-width:1330px;margin:auto;container:help-centre / inline-size}
+.ss .guide-centre header {margin:0 0 25px}
+.ss .guide-centre .guide-banner {
+  border-radius:13px;background:linear-gradient(90deg,#eef0e6 30%,#eef0e6bd 49%,transparent 81%),center/cover url('../../ui/folio/day.webp');
+  padding:clamp(24px,4.4cqw,56px) clamp(20px,4cqw,46px);
+}
+:root[data-theme=dark] .ss .guide-centre .guide-banner {
+  background:linear-gradient(90deg,#202925 30%,#202925bf 49%,transparent 81%),center/cover url('../../ui/folio/night.webp')
+}
+.ss .guide-centre .guide-banner h2 {margin:0 0 22px;font:600 clamp(25px,3.3cqw,38px)/1.2 var(--f-font);letter-spacing:-.045em}
+.ss .guide-centre .guide-banner em {font:italic 400 1.12em VersoSerif,serif;color:var(--f-green)}
+.ss .guide-centre .guide-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 30px}
+.ss .guide-centre .guide-cards button {
+  position:relative;align-items:start;flex-direction:column;text-align:left;gap:6px;min-width:0;
+  padding:22px 24px;background:var(--f-paper);border:1px solid var(--f-line);border-radius:11px
+}
+.ss .guide-centre .guide-cards button:hover {border-color:var(--f-green);text-decoration:none}
+.ss .guide-centre .guide-cards svg+svg {position:absolute;right:20px;top:22px;color:var(--f-muted)}
+.ss .guide-centre .guide-cards strong {color:var(--f-ink);font-size:17px;margin-top:15px}
+.ss .guide-centre .guide-cards span {color:var(--f-text);font-weight:450}
+.ss .guide-about {margin-top:18px}
+.ss .guide-about summary {padding-left:0}
+.ss .guide-about th,.ss .guide-about td {text-align:left;vertical-align:top;padding:9px}
+@container help-centre (max-width:800px) {
+ .ss .guide-centre .guide-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container help-centre (max-width:510px) {
+ .ss .guide-centre .guide-cards {grid-template-columns:minmax(0,1fr);gap:10px}
+ .ss .guide-centre .guide-cards button {padding:14px 18px}
+ .ss .guide-centre .guide-cards strong {margin-top:3px}
+ .ss .guide-centre .guide-banner h2 {max-width:70%}
+}
+@media (max-width:490px) {
+ .ss .guide-quick {padding:14px 16px 0}
+ .ss .guide-quick footer {margin:0 -16px;padding:12px 16px}
+ .ss .sv-help .guide-search input[type=search] {font-size:16px}
+ .ss .sv-help summary {padding:8px}
+}

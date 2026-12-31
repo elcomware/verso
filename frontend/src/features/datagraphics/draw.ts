@@ -1,0 +1,100 @@
+import type {Item} from '../rendering/scene.ts'
+import type {Chart,Block,Connector} from './model.ts'
+import type {Point} from './route.ts'
+
+type Pen=CanvasRenderingContext2D
+function chart(c:Pen,g:Chart,w:number,h:number,ink:string,fr:boolean){
+  const column=g.layout==='columns'
+  const max=Math.max(1,...g.rows.map(r=>r.value))
+  const fmt=new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:3})
+  const step=(column?w:h)/g.rows.length
+  const font=Math.min(28,step*.35,w*.038,h*.105)
+  c.font='500 '+font+'px Inter,sans-serif'
+  c.textBaseline='middle'
+  const left=column?0:w*.25
+  const length=column?h-font*3:w-left-(g.values?w*.16:0)
+  if(g.grid){
+    c.save()
+    c.fillStyle=ink
+    c.globalAlpha*=.19
+    for(let i=0;i<=4;i++){
+      if(column)c.fillRect(0,h-font*1.5-length*i/4,w,1.5)
+      else c.fillRect(left+length*i/4,0,1.5,h)
+    }
+    c.restore()
+  }
+  g.rows.forEach(({label,value,colour},i)=>{
+    const middle=(i+.5)*step
+    const bar=length*value/max
+    c.fillStyle=colour
+    if(column){
+      const bottom=h-font*1.5
+      c.fillRect(middle-step*.32,bottom-bar,step*.64,bar)
+      c.fillStyle=ink
+      c.textAlign='center'
+      c.fillText(label,middle,h-font*.65,step*.92)
+      if(g.values)c.fillText(fmt.format(value),middle,bottom-bar-font*.72,step*.94)
+    }else{
+      c.fillRect(left,middle-step*.33,bar,step*.66)
+      c.fillStyle=ink
+      c.textAlign='left'
+      c.fillText(label,0,middle,left-font*.4)
+      if(g.values)c.fillText(fmt.format(value),left+bar+font*.35,middle,w*.15)
+    }
+  })
+}
+function block(c:Pen,g:Block,w:number,h:number,ink:string){
+  c.beginPath()
+  if(g.shape==='decision'){
+    c.moveTo(w/2,0);c.lineTo(w,h/2);c.lineTo(w/2,h);c.lineTo(0,h/2)
+  }else if(g.shape==='data'){
+    c.moveTo(.12*w,0);c.lineTo(w,0);c.lineTo(.88*w,h);c.lineTo(0,h)
+  }else c.roundRect(0,0,w,h,g.shape==='terminal'?h/2:Math.min(9,h/5))
+  c.closePath()
+  c.fillStyle=ink
+  c.fill()
+  const rgb=parseInt(ink.slice(1),16)
+  c.fillStyle=.299*(rgb>>16)+.587*(rgb>>8&255)+.114*(rgb&255)>147?'#10271f':'#ffffff'
+  c.textBaseline='middle'
+  c.textAlign='center'
+  c.font='600 '+Math.min(32,h*.36,w*.17)+'px Inter,sans-serif'
+  c.fillText(g.label,w/2,h/2,w*(g.shape==='decision'?.62:.75))
+}
+
+function edge(c:Pen,g:Connector,points:Point[],ink:string){
+  if(points.length<2)return
+  c.lineWidth=4
+  c.strokeStyle=c.fillStyle=ink
+  c.lineJoin='round'
+  c.beginPath()
+  points.forEach(p=>c.lineTo(p.x,p.y))
+  c.stroke()
+  const arrow=(p:Point,other:Point)=>{
+    c.save()
+    c.translate(p.x,p.y)
+    c.rotate(Math.atan2(p.y-other.y,p.x-other.x))
+    c.beginPath()
+    c.moveTo(0,0);c.lineTo(-15,-8);c.lineTo(-15,8)
+    c.fill()
+    c.restore()
+  }
+  if(g.arrow!=='none')arrow(points.at(-1)!,points.at(-2)!)
+  if(g.arrow==='both')arrow(points[0],points[1])
+  if(g.label){
+    const x=(points[0].x+points.at(-1)!.x)/2,y=(points[0].y+points.at(-1)!.y)/2
+    c.font='600 22px Inter,sans-serif'
+    c.textAlign='center'
+    c.textBaseline='middle'
+    const size=Math.min(160,c.measureText(g.label).width+16)
+    c.fillStyle='#ffffff'
+    c.fillRect(x-size/2,y-15,size,30)
+    c.fillStyle='#10271f'
+    c.fillText(g.label,x,y,size-12)
+  }
+}
+export function drawGraphic(c:Pen,item:Item){
+  const {l,w,h,ink}=item,g=l.visual!
+  if(g.kind==='chart')chart(c,g,w,h,ink,item.language==='fr')
+  else if(g.kind==='block')block(c,g,w,h,ink)
+  else edge(c,g,item.route??[],ink)
+}

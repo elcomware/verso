@@ -66,6 +66,7 @@ export function PlatformSettings({
   value,
   set,
   apply,
+  duplicate,
   pages,
   locale,
 }: {
@@ -73,6 +74,7 @@ export function PlatformSettings({
   value: Target
   set: (v: Target) => void
   apply: () => void
+  duplicate?:()=>void
   pages: number
 }) {
   const { platform, format } = value
@@ -250,6 +252,9 @@ export function PlatformSettings({
           ? 'Seul le visuel change. Choisissez les comptes dans le calendrier.'
           : 'Changes the design only. Choose publishing accounts in Planner.'}
       </p>
+      {duplicate&&<button className="cv-resize-copy" data-access="control.size" type="button" disabled={!!invalid} onClick={duplicate}>
+        {fr?'Redimensionner une copie':'Resize a copy'}
+      </button>}
       <footer>
         <button className="gold" type="button" disabled={!!invalid} onClick={apply}>
           {fr

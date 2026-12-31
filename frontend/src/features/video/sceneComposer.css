@@ -1,0 +1,76 @@
+.pm-root dialog.pe-popup > div:has(.vm-compose) {
+  width: min(600px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.pm-root .vm-compose {
+  display: grid;
+  gap: 18px;
+  padding: 14px;
+  color: var(--sv-ink);
+  font:
+    550 13px Inter,
+    sans-serif;
+  label {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  input,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    background: var(--sv-field);
+    color: inherit;
+    border: 1px solid var(--sv-line);
+    border-radius: 7px;
+  }
+  .vm-choices,
+  .vm-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .vm-choices button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    text-align: left;
+    border-radius: 9px;
+    background: var(--sv-bg);
+    color: inherit;
+    border: 1px solid var(--sv-line);
+    font: inherit;
+  }
+  .vm-choices button[aria-pressed='true'] {
+    background: var(--sv-soft);
+    border-color: var(--sv-accent);
+    color: var(--sv-accent);
+  }
+  svg {
+    flex: none;
+  }
+  small {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .vm-confirm {
+    display: flex;
+    gap: 10px;
+    justify-content: end;
+    border-top: 1px solid var(--sv-line);
+    padding-top: 14px;
+  }
+  @media (max-width: 540px) {
+    .vm-choices,
+    .vm-values {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

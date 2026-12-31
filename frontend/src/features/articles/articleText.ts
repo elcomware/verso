@@ -1,3 +1,4 @@
+import { validRecording } from './recording.ts'
 import type { PrintBlock } from './bookDesign.ts'
 import { validRichStyle, type RichRun } from '../typography/richStyle.ts'
 import { displayMath } from './articleMath.ts'
@@ -111,7 +112,7 @@ export function articleIssue(blocks: Block[], fr: boolean, book=false): string {
     if (Array.from(block.text).length > 16000)
       return prefix + t('Split this text into shorter blocks.', 'Répartissez ce texte en blocs plus courts.')
     if (['image', 'video', 'audio', 'button'].includes(block.kind) &&
-        !(block.kind === 'image' && block.src && !block.url) && !articleURL(block.url))
+        !(block.src && !block.url) && !articleURL(block.url))
       return prefix + t('Enter a public HTTPS address.', 'Saisissez une adresse HTTPS publique.')
     if (block.kind === 'video' || block.kind === 'audio') {
       if (!block.alt?.trim()) return prefix + t('Add a media title.', 'Ajoutez un titre au média.')
@@ -131,7 +132,7 @@ function escape(value: string) {
     .replaceAll('"', '&#34;').replaceAll("'", '&#39;')
 }
 
-function markdown(value: string) {
+export function markdown(value: string) {
   // Escape author-supplied markup before adding the supported formatting.
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replace(/[\\\u0060*_[\]~|]/g, '\\$&')
@@ -192,8 +193,8 @@ export function validLayout(b: Block) {
       (b.tone !== undefined && b.kind !== 'callout') ||
       (b.featured !== undefined && typeof b.featured !== 'boolean') ||
       (b.rich !== undefined && typeof b.rich !== 'boolean') ||
-      (b.kind !== 'image' && [b.placement,b.featured,b.src].some(k => k !== undefined)) ||
-      (b.src !== undefined && !validPhoto(b.src)) ||
+      (b.kind !== 'image' && [b.placement,b.featured].some(k => k !== undefined)) ||
+      (b.src !== undefined && !(b.kind === 'image' ? validPhoto(b.src) : validRecording(b.kind,b.src))) ||
       (!isText && (b.rich || b.runs !== undefined))) return false
   if (b.kind === 'table') {
     if (!Array.isArray(b.cells) || !b.cells.length || b.cells.length > 20) return false
@@ -246,7 +247,8 @@ function formatted(b: Block, format: Format, start: number, end: number) {
     return m.href ? '<a href="'+escape(m.href.trim())+'">'+content+'</a>' : content
   }).join('')
 }
-export const photoName = (b:Block) => (b.featured ? 'featured-' : 'image-') + b.id + '.jpg'
+export const photoName = (b:Block) => b.kind === 'audio' ? 'audio-'+b.id+'.wav' :
+  b.kind === 'video' ? 'video-'+b.id+'.mp4' : (b.featured ? 'featured-' : 'image-') + b.id + '.jpg'
 type Output = 'site' | 'package' | 'book'
 function render(b: Block, format: Format, output:Output): string {
   if (!validLayout(b)) return ''
@@ -270,10 +272,10 @@ function render(b: Block, format: Format, output:Output): string {
   if (b.kind === 'equation') return html ? displayMath(raw) : md ? '$$\n'+markdown(raw).replaceAll('\\\\','\\')+'\n$$' : raw
   if (mediaKinds.includes(b.kind)) {
     const photo = b.kind === 'image'
-    const src = photo && b.src && output!=='site' ? (output==='book' ? b.src : photoName(b)) : articleURL(url) ? url : ''
+    const src = b.src && output!=='site' ? (output==='book' ? b.src : photoName(b)) : articleURL(url) ? url : ''
     const alt=b.alt?.trim() || '', caption=b.caption?.trim() || ''
     if (!src && !b.src) return ''
-    if (!src || (output==='book' && (!b.src || !photo))) {
+    if (!src || (output==='book' && !b.src)) {
       const label = [alt, src || photoName(b), caption].filter(Boolean).join(' · ')
       return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
     }

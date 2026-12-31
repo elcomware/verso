@@ -104,3 +104,30 @@
 @media(max-width:810px) {
   .pe-root.sv-workspace.sv-visual:not(.pm-root) .sv-ribbon.sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg.sv-menu-chevron {display:none}
 }
+/* Wide editors borrow the outline slot; compact hosts retain the popover. */
+.sv-workspace .pe-layers > :is(.canvas-browser,.sv-gallery) {
+ position:relative;inset:auto;width:100%;height:100%;max-width:100%;min-width:0;
+ margin:0;border:0;border-radius:0;box-shadow:none;flex:1;z-index:auto
+}
+.sv-workspace .pe-layers .canvas-browser {overflow:auto;color:var(--ei);background:var(--ep)}
+.sv-workspace .pe-layers .canvas-browser > header {background:var(--ep);color:var(--ei);padding:10px}
+.sv-workspace .canvas-browser nav {display:flex;flex-wrap:wrap;gap:4px;padding:7px}
+.sv-workspace .canvas-browser nav button {background:none;color:inherit;border:0;padding:6px;font-size:12px;border-radius:6px}
+.sv-workspace .canvas-browser nav button[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent)}
+.sv-workspace .canvas-browser .tool-body {padding:10px}
+.sv-workspace .pe-layers .sv-gallery .sv-options {min-width:0;overflow:auto}
+.sv-workspace .canvas-pen {position:absolute;inset:0;width:100%;height:100%;z-index:9;touch-action:none;cursor:crosshair}
+.sv-workspace .canvas-browser .bg-studio .bg-switch {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sv-workspace .canvas-browser .bg-studio .bg-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sv-workspace .canvas-browser .bg-grid .tile {min-width:0;display:flex;flex-direction:column;white-space:normal}
+.sv-workspace .canvas-browser .bg-grid .tile canvas{width:100%;height:auto}
+.sv-workspace .sv-gallery .gallery-back {
+  display:flex;gap:8px;justify-content:center;align-items:center;flex:none;
+  min-height:42px;width:100%;font:550 13px Inter,sans-serif;
+  border-top:1px solid var(--sv-line);border-radius:0;color:var(--sv-accent);
+}
+.sv-workspace .sv-gallery .ss-block-type>:is(input,small) {grid-column:1/-1;min-width:0;width:100%}
+.sv-workspace .sv-gallery .ss-block-type input {
+  height:36px;background:var(--ef);color:var(--ei);border:1px solid var(--el);
+  border-radius:7px;padding:0 10px;font:450 13px Inter,sans-serif;
+}

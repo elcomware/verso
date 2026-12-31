@@ -1,10 +1,12 @@
+import {kitFile,kitCatalog} from './portableKit'
+import {packExtension,seal,jsonBytes} from '../../ports/nativeFiles'
 import { useTemplateColours } from './TemplateColours'
 import { backgroundFormat, backgroundVersion, brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { ColourSpectrum } from '../../ui/ColourSpectrum'
 import { usePolicy } from '../../app/Policy'
 import { renderFace } from '../typography/localFonts'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucide-react'
 import { studioFetch, saveBlob } from '../../adapters/platform'
 import { photo } from '../rendering/render'
@@ -114,10 +116,8 @@ export function BrandPanel({
   async function exportKit() {
     try {
       await saveBlob(
-        new Blob([JSON.stringify({ format: brandFormat, brand: patch })], {
-          type: 'application/json',
-        }),
-        'verso-brand.json',
+        await kitFile({format:brandFormat,brand:patch}),
+        'verso-brand'+packExtension,
       )
     } catch (e) {
       notify(message(e))
@@ -127,7 +127,7 @@ export function BrandPanel({
     wait(true)
     try {
       if (file.size > 700000) throw Error('Choose a brand file under 700 kB.')
-      const input = JSON.parse(await file.text())
+      const input = await kitCatalog(file,'brand')
       if (!isBrandFormat(input?.format) || !validBrand(input.brand))
         throw Error('Choose a valid Verso brand file.')
       const { name, logo, ink, paper, accent, font, heading } = input.brand as Brand
@@ -318,7 +318,7 @@ export function BrandPanel({
             aria-label="Import brand kit"
             hidden
             type="file"
-            accept=".json"
+            accept={packExtension}
             disabled={loading}
             onChange={(e) => {
               const file = e.target.files?.[0]
@@ -336,13 +336,20 @@ export function BrandPanel({
   )
 }
 
-export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => void } & Props) {
+export function PackPanel({ kits, notify, apply, incoming }: { incoming?: File; apply: (bg: Background) => void } & Props) {
   const [name, rename] = useState('')
   const [busy, wait] = useState(false)
   const packs = kits.data.packs
   const [candidate, preview] = useState<Pack>()
   const [problem, explain] = useState('')
   const locked = busy || kits.busy || !!candidate
+  const seen=useRef<File|undefined>(undefined)
+  useEffect(()=>{
+    if(incoming&&!locked&&incoming!==seen.current){
+      seen.current=incoming
+      void install([incoming],true)
+    }
+  },[incoming,locked])
   async function commit(pack: Pack) {
     try {
       const existing = packs.find((p) => p.id === pack.id)
@@ -385,15 +392,15 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       explain(message(e))
     }
   }
-  async function install(files: File[], json = false, replace?: Pack) {
+  async function install(files: File[], fromPack = false, replace?: Pack) {
     if (!files.length || locked) return
     explain('')
     wait(true)
     try {
       let pack: Pack
-      if (json) {
+      if (fromPack) {
         if (files[0].size > max) throw Error('Select a pack under 14 MiB.')
-        const input = JSON.parse(await files[0].text())
+        const input=await kitCatalog(files[0],'backgrounds')
         const bgs = input?.backgrounds
         const version = backgroundVersion(input?.format)
         if (
@@ -445,7 +452,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       const existing = packs.find((p) => p.id === pack.id)
       if (existing && (existing.version ?? 1) >= (pack.version ?? 1))
         throw Error('This version or a newer one is already installed.')
-      if (json || replace) {
+      if (fromPack || replace) {
         const validated = await library({ brand: null, packs: [pack] }, true)
         preview(validated.packs[0])
       } else await commit(pack)
@@ -467,8 +474,8 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         backgrounds: p.backgrounds,
       }
       await saveBlob(
-        new Blob([JSON.stringify(data)], { type: 'application/json' }),
-        'verso-pack-' + p.id.slice(0, 10) + '.json',
+        await seal('pack',{packKind:'assets',packId:p.id,name:p.name,visibility:'local',releaseStatus:'local',catalogs:['backgrounds.json'],projects:[]},{'backgrounds.json':jsonBytes(data)}),
+        'verso-pack-' + p.id.slice(0, 10) + packExtension,
       )
     } catch (e) {
       notify(message(e))
@@ -521,7 +528,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
             aria-label="Import background pack"
             hidden
             disabled={locked}
-            accept=".json"
+            accept={packExtension}
             onChange={(e) => {
               void install(Array.from(e.target.files ?? []), true)
               e.target.value = ''

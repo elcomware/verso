@@ -1,0 +1,180 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  for(const theme of ['light','dark']){
+    const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,
+      hasTouch:true,colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.setDefaultTimeout(12000)
+    await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+    const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).first()
+    const title=name=>page.getByTitle(name,{exact:true}).first()
+    const tool=name=>page.locator('.sv-tools').getByTitle(name,{exact:true}).first()
+    const board=page.locator('.pe-board')
+    const shot=async name=>{
+      await page.mouse.move(1,1)
+      await page.locator(".toast").waitFor({state:"hidden"})
+      await page.evaluate(()=>document.fonts.ready)
+      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,name)
+    }
+    await page.goto(root+'/#create')
+    await button('Official projects').click()
+    await page.locator('.official [data-starter="official:showcase-coastal-forms"] .sh-open').click()
+    const [response]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/projects/')),
+      button('Use starter').click()
+    ])
+    assert.ok(response.ok(),await response.text())
+    const {id}=await response.json()
+    const api=root+'/api/projects/'+id
+    const read=async()=> (await page.request.get(api)).json()
+    // Waiting for actual saved values also covers autosaves that preceded Ctrl+S.
+    const save=async check=>{
+      await page.keyboard.press('Control+s')
+      const end=Date.now()+12000
+      do{
+        const p=await read()
+        if(check(p.pages[0]))return p.pages[0]
+        await new Promise(resolve=>setTimeout(resolve,100))
+      }while(Date.now()<end)
+      assert.fail(check.toString())
+    }
+    await board.locator('canvas').first().waitFor()
+    const original=(await read()).pages[0]
+    const text=original.layers.find(l=>l.en==='Coastal')
+    const layer=pg=>pg.layers.find(l=>l.id===text.id)
+    const hit=board.locator('.hit[data-layer="'+text.id+'"]')
+    const inspector=page.locator('.pe-inspect')
+    const tab=name=>button(name,inspector.locator('.ss-tabs'))
+    const field=name=>inspector.getByLabel(name,{exact:true})
+    const number=async(name,value)=>{
+      await field(name).fill(String(value))
+      await field(name).press('Enter')
+    }
+    const art=board.locator('.artboard > canvas')
+    const image=()=>art.evaluate(canvas=>canvas.toDataURL())
+    await hit.click()
+    assert.equal(await tab('Type').getAttribute('aria-pressed'),'true')
+    await field('Layer type size').waitFor()
+    await shot('editor')
+    await tab('Content').click()
+    await field('Selected text').fill('Atlantic')
+    await save(pg=>layer(pg).en==='Atlantic')
+    await title('Undo').click()
+    await save(pg=>layer(pg).en==='Coastal')
+    await tab('Type').click()
+    await number('Layer type size',181)
+    await save(pg=>layer(pg).size===181)
+    await button('Browse fonts',inspector).click()
+    const library=page.getByRole('dialog',{name:'Font library'})
+    await library.getByLabel('Search fonts').fill('Playfair')
+    await library.getByLabel('Preview text').fill('Coastal Forms')
+    await shot('typeface')
+    await page.keyboard.press('Escape')
+    await library.waitFor({state:'hidden'})
+    assert.equal(layer((await read()).pages[0]).face,text.face)
+    await button('Browse fonts',inspector).click()
+    await library.getByLabel('Search fonts').fill('Playfair')
+    await button('Playfair Display',library).click()
+    const styled=await save(pg=>layer(pg).face==='PlayfairDisplay')
+    const swatch=inspector.locator('.ss-colour-list button').first()
+    await swatch.click()
+    const sampler=inspector.locator('.canvas-sampler')
+    const pick=button('Eyedropper',sampler)
+    const source=await art.evaluate(c=>{
+      const r=c.getBoundingClientRect()
+      const x=Math.round(r.x+r.width*.52),y=Math.round(r.y+r.height*.25)
+      const data=c.getContext('2d').getImageData(Math.floor((x-r.x)*c.width/r.width),Math.floor((y-r.y)*c.height/r.height),1,1).data
+      return {x,y,hex:'#'+[...data.slice(0,3)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}
+    })
+    await pick.click()
+    await page.mouse.click(source.x,source.y)
+    const preview=sampler.locator('.canvas-sample-preview output')
+    assert.equal(await preview.textContent(),source.hex)
+    await field('Selection opacity').fill('74')
+    await shot('colour')
+    await page.keyboard.press('Escape')
+    await preview.waitFor({state:'hidden'})
+    assert.deepEqual((await read()).pages[0].layers,styled.layers)
+    await pick.click()
+    await page.mouse.click(source.x,source.y)
+    await field('Selection opacity').fill('74')
+    await button('Apply',sampler).click()
+    await save(pg=>layer(pg).ink===source.hex&&layer(pg).opacity===.74)
+    await title('Undo').click()
+    await save(pg=>layer(pg).ink===text.ink&&layer(pg).opacity===text.opacity)
+    await field('Text hex').fill('#205040')
+    await field('Text hex').press('Enter')
+    await save(pg=>layer(pg).ink==='#205040')
+    await button('Close colours',inspector).click()
+    await title('Undo').click()
+    await tab('Effects').click()
+    await button('Custom shadow',inspector).click()
+    await number('Shadow blur',28)
+    await number('Shadow opacity',32)
+    await save(pg=>layer(pg).shadowBlur===28&&layer(pg).shadowOpacity===.32)
+    await shot('effects')
+    const withShadow=await image()
+    await title('Undo').click()
+    await save(pg=>layer(pg).shadowOpacity!==.32)
+    assert.notEqual((await image())===withShadow,true)
+    await button('Layer animation',inspector).click()
+    await button('Animate object',inspector).click()
+    await field('Effect').selectOption('rise')
+    const fold=name=>inspector.locator('summary[aria-label="'+name+'"]').click()
+    await fold('Timing')
+    await field('Start').selectOption('time')
+    await number('Start time',.2)
+    await number('Animation duration',.65)
+    await fold('Pacing')
+    await field('Easing').selectOption('easeInOutQuad')
+    await fold('Exit')
+    await field('Exit effect').selectOption('fade_out')
+    await number('Exit duration',.35)
+    const animated=await save(pg=>layer(pg).motion?.exitDuration===350)
+    const motion=layer(animated).motion
+    assert.equal(motion.startTime,200)
+    assert.equal(motion.drawDuration,650)
+    assert.equal(motion.interactionType,'rise')
+    assert.equal(motion.exitEffect,'fade_out')
+    assert.equal(motion.easingCurve,'easeInOutQuad')
+    assert.deepEqual(animated.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
+    const staticArtwork=await image()
+    await button('Preview animation',inspector).click()
+    const player=page.locator('.va-preview')
+    const seek=async frame=>{
+      await player.getByLabel('Animation playhead').fill(String(frame))
+      return player.locator('canvas[data-frame="'+frame+'"]').evaluate(c=>c.toDataURL())
+    }
+    const start=await seek(0)
+    const mid=await seek(14)
+    await shot('animtext')
+    // At 30 fps, frame 25 is just before the configured exit. By frame
+    // 75 the selected layer has fully disappeared again.
+    const finish=await seek(25)
+    assert.equal((await seek(75))===start,true)
+    assert.equal(new Set([start,mid,finish]).size,3)
+    await button('Play',player).click()
+    await button('Pause',player).click()
+    await button('Close preview',player).click()
+    assert.equal((await image())===staticArtwork,true)
+    const stage=page.locator('.pe-stage')
+    await stage.click({position:{x:12,y:245}})
+    await page.locator('.design-page').waitFor()
+    await title('Select Coastal').click()
+    assert.equal(await field('Layer type size').inputValue(),'181')
+    assert.deepEqual(errors,[])
+    console.log(theme,'text, font filter, eyedropper, custom shadow, animation timing and preview passed')
+    await page.close()
+  }
+}finally{
+  await browser.close()
+}

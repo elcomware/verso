@@ -41,7 +41,7 @@ try {
   // A fresh installation has no saved projects. Use a real two-page cover.
   const project = createProject()
   const cover = project.pages[0]
-  const image = await readFile('src/features/media/photographs/facade.jpg')
+  const image = await readFile('../assets/builtin/images/photographs/facade.jpg')
   cover.layers = [
     { id: 'photograph', kind: 'image', x: 0, y: 0, w: 1, h: 1, photo: 'data:image/jpeg;base64,' + image.toString('base64') },
     { id: 'title', kind: 'text', field: 'title', x: 0.1, y: 0.3, w: 0.8, size: 72, ink: '#223344' },

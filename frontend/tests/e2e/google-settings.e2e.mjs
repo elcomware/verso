@@ -102,6 +102,7 @@ try {
   assert.deepEqual(calls,['login','drive'])
   await button('Manage account').click()
   await page.locator('dialog.billing').getByRole('button',{name:'Sign out on this device',exact:true}).click()
+  await page.locator('.sign-out-prompt').getByRole('button',{name:'Sign out',exact:true}).click()
   await page.waitForFunction(()=>!document.body.innerText.includes('designer@example.test'))
   assert.equal(signedIn,false)
   assert.deepEqual(errors,[])

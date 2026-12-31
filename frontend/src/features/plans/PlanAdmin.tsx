@@ -1,3 +1,4 @@
+import { PlanAccess } from './PlanAccess'
 import { catalogue, pathTo } from './catalogue'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
@@ -76,9 +77,9 @@ async function request(body?: object): Promise<State> {
   if (!res.ok) throw new Error(data.error || 'Plan settings unavailable.')
   return data
 }
-export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () => Promise<boolean> }) {
+export function PlanAdmin({ close, refresh, quick }: { quick?:{fr:boolean}; close: () => void; refresh: () => Promise<boolean> }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [fr, language] = useState(navigator.language.startsWith('fr'))
+  const [fr, language] = useState(quick?.fr??navigator.language.startsWith('fr'))
   const t = (en: string, french: string) => (fr ? french : en)
   const [state, setState] = useState<State>()
   const [draft, setDraft] = useState<Policy>()
@@ -118,10 +119,10 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
     reset()
   }
   useEffect(() => {
-    const node = dialog.current!
-    node.showModal()
+    const node = dialog.current
+    node?.showModal()
     void run(load)
-    return () => node.close()
+    return () => node?.close()
   }, [])
   function review(version = 0) {
     void run(async () => {
@@ -208,6 +209,12 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
     else delete offers[offer]
     setDraft({ ...draft!, offers })
   }
+  if(quick)return <PlanAccess
+    fr={quick.fr} version={state?.version} original={state?.current.matrix} draft={draft?.matrix}
+    update={matrix=>{if(draft){notify('');setDraft({...draft,matrix})}}}
+    changes={preview?.changes.map(describe)} busy={busy} error={error} notice={notice} close={close}
+    reload={()=>void run(load)} review={()=>review()} back={reset} confirmed={confirmed} confirm={confirm} save={publish}
+  />
   return createPortal(
     <dialog
       className="policy-admin"

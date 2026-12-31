@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-open-air-cover",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Open Air · Cover",
+    "fr": "Plein air · Couverture"
+  },
+  "industry": "culture",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

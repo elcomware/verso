@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+
+export async function homeViewports({browser,root,out,theme,errors}){
+  for(const [id,width,height,lang] of [['home-mobile',390,844,'en'],['home-laptop',1366,768,'en'],['home-fr',1480,960,'fr']]){
+    const mobile=width===390
+    const page=await browser.newPage({viewport:{width,height},locale:lang==='fr'?'fr-FR':'en-GB',
+      colorScheme:theme,serviceWorkers:'block',hasTouch:mobile})
+    page.setDefaultTimeout(10000)
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.addInitScript(lang=>localStorage.setItem('social-studio.account-language',lang),lang)
+    await page.route('**/*',route=>route.request().url().startsWith(root)?route.continue():route.abort())
+    const shot=async name=>{
+      await page.evaluate(async()=>{
+        await document.fonts.ready
+        await Promise.all([...document.querySelectorAll('.home-record img')].map(img=>img.decode()))
+      })
+      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,name)
+    }
+    await page.goto(root+'#home')
+    const home=page.locator('.folio-home')
+    const menu=page.locator('.ss-header [aria-controls=studio-navigation]')
+    const side=page.locator('#studio-navigation')
+    const dock=page.locator('.ws-dock')
+    const tile=home.locator('.home-record .home-tile').first()
+    await tile.waitFor()
+    await page.locator('.ag-job').first().waitFor()
+    await page.waitForFunction(()=>[...document.querySelectorAll('.home-record img')].every(img=>img.hasAttribute('data-rendered')))
+    await shot(id)
+    assert.equal(await page.locator('html').getAttribute('data-theme'),theme)
+    assert.equal(await home.locator('.agenda').getAttribute('lang'),lang)
+    assert.ok(await home.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    const chooser=page.locator('.format-chooser')
+    const action=(scope,name)=>scope.getByRole('button',{name,exact:true})
+    if(mobile){
+      const drawer=async()=>{
+        await menu.tap()
+        await page.locator('.ws-dismiss').waitFor()
+        assert.ok(await page.locator('.ws-stage').evaluate(n=>n.inert))
+      }
+      const dismissed=async()=>{
+        await side.waitFor({state:'hidden'})
+        await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-controls')==='studio-navigation')
+        assert.equal(new URL(page.url()).hash,'#home')
+      }
+      await drawer()
+      await shot('drawer-mobile')
+      await page.keyboard.press('Escape')
+      await dismissed()
+      const size=await page.evaluate(()=>history.length)
+      await drawer()
+      await page.touchscreen.tap(370,320)
+      await dismissed()
+      await drawer()
+      await page.goBack()
+      await dismissed()
+      assert.equal(await page.evaluate(()=>history.length),size)
+      await drawer()
+      await action(side,'Media library').tap()
+      await page.waitForURL(root+'#media')
+      await side.waitFor({state:'hidden'})
+      await page.goBack()
+      await home.waitFor()
+      assert.equal(new URL(page.url()).hash,'#home')
+      for(const route of ['projects','packs','planner']){
+        await dock.locator('.ws-to-'+route).tap()
+        await page.waitForURL(root+'#'+route)
+        await dock.locator('.ws-to-home').tap()
+        await home.waitFor()
+      }
+      await dock.locator('.ws-to-create').tap()
+    } else {
+      if(lang==='fr'){
+        assert.equal(await home.locator('.ag-head h2').textContent(),'Calendrier de publication')
+        assert.ok(await home.getByText('Projets récents').isVisible())
+        assert.ok(await action(side,'Mes projets').isVisible())
+      }
+      await home.locator('.home-primary').click()
+    }
+    await chooser.waitFor()
+    if(lang==='fr')assert.match(await chooser.locator('[data-format=posters]').innerText(),/Affiche/)
+    await page.keyboard.press('Escape')
+    await chooser.waitFor({state:'hidden'})
+    await action(home,lang==='fr'?'Calendrier':'Calendar').click()
+    await home.locator('.ag-week.monthly').waitFor()
+    await action(home,'Agenda').click()
+    await home.locator('.ag-week.monthly').waitFor({state:'hidden'})
+    if(mobile){
+      await home.locator('.home-open-planner').tap()
+      await page.waitForURL(root+'#planner')
+      await dock.locator('.ws-to-home').tap()
+    }
+    await tile.click()
+    await page.locator('.pe-board canvas').first().waitFor()
+    await page.close()
+  }
+}

@@ -1,0 +1,24 @@
+.pe-stage[data-viewport-touch] {touch-action:none;overscroll-behavior:contain}
+.pe-root .canvas-chooser {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pe-root .canvas-chooser button {display:flex;align-items:center;gap:10px;min-height:52px;padding:10px;color:var(--sv-ink);background:var(--sv-field);border:1px solid var(--sv-line);border-radius:8px;font:550 13px Inter;text-align:start}
+.pe-root .canvas-chooser button svg {color:var(--sv-accent);flex:none}
+@media(max-width:680px) {
+  .pe-root.sv-workspace:not(.pm-root) .pe-work button:is(.canvas-done,.canvas-add) {
+    color:var(--sv-accent);font:650 12px Inter;display:inline-flex;align-items:center;gap:4px;
+    height:36px;width:auto;flex:none;justify-content:center;padding:0 7px;background:transparent;border:0;
+  }
+  .pe-root.sv-workspace .pe-work .canvas-add svg {width:15px;height:15px}
+  .pe-root.sv-workspace .pe-work .ss-settings .ss-tabs {overflow-x:auto;scrollbar-width:none}
+  .pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button {min-height:36px;flex:1 0 auto}
+  .pe-root.sv-workspace .pe-work .ss-outline-foot:has(.canvas-add) .ss-brand-dots {flex:1;min-width:0;overflow-x:auto}
+  .pe-root.sv-workspace .pe-work .ss-outline-foot:has(.canvas-add) .ss-brand-dots button {flex:none}
+}
+@media(max-width:680px) and (min-height:531px) {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band:not([hidden]) {
+    grid-template-columns:repeat(9,minmax(0,1fr))
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band .sv-mini-name {letter-spacing:-.2px}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-end {gap:0}
+
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail {order:2;border-top:1px solid var(--el)}
+}

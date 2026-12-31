@@ -1,3 +1,4 @@
+import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -47,9 +48,7 @@ try {
     project.name = name
     project.pages = [editions.find(e => e.name === name)?.page ??
       makePage(templates.findIndex(t => t.name === name))]
-    await $('.ss-projects input[accept*=".json"]').setInputFiles({
-      name: name + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
-    })
+    await $('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(project))
     await save()
   }
   async function copyField(id, value) {
@@ -126,7 +125,7 @@ try {
       await button('Photo backgrounds').tap()
     }
     await photos()
-    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('src/features/media/photographs/facade.jpg')
+    await page.getByLabel('Add a photo', { exact: true }).setInputFiles('../assets/builtin/images/photographs/facade.jpg')
     await $('img.photoPreview').waitFor()
     await button('Close tools').tap()
     await tool('Undo').tap()
@@ -165,7 +164,7 @@ try {
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).tap()
   await designFolds(page,'Content')
   await button('Replace image').tap()
-  await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
+  await label('Upload images').setInputFiles('../assets/builtin/images/photographs/facade.jpg')
   await button('Preview facade').tap()
   await button('Choose image').tap()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })

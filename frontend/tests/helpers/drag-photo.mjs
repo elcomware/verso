@@ -1,3 +1,4 @@
+import {projectInput} from './native.mjs'
 // EW-041. A large imported JPEG can exceed the shared image cache budget.
 // Count decodes and restored pixels during movement, excluding committed renders.
 import assert from 'node:assert/strict'
@@ -19,7 +20,7 @@ export async function dragPhoto(page, base) {
   project.format = 'custom-4096x4096'
   project.pages = [{ ...blankPage(), layers: [
     { id: 'paper', kind: 'box', x: 0, y: 0, w: 1, h: 1, ink: '#175486' },
-    { id: 'photo', kind: 'image', x: .14, y: .26, w: .16, h: .1, angle: 23, photo,
+    { id: 'photo', name:'Oversized photo', kind: 'image', x: .14, y: .26, w: .16, h: .1, angle: 23, photo,
       mask: 'ellipse', feather: { x: 0, y: 0, toX: .4, toY: 0, strength: 1 } },
   ] }]
   await page.evaluate(() => {
@@ -57,10 +58,8 @@ export async function dragPhoto(page, base) {
       return { copies, peak, decodes, retained }
     }
   })
-  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
-    name: 'photo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
-  })
-  const layer = page.locator('.pe-board [data-layer="photo"]')
+  await page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles(projectInput(project))
+  const layer = page.locator('.pe-board [aria-label="Oversized photo"]')
   const canvas = page.locator('.pe-board canvas').first()
   const full = () => page.locator('.pe-board canvas[width="4096"][height="4096"]').first().waitFor()
   const sample = async () => canvas.evaluate(c => [.22, .54].map(x => {

@@ -1,0 +1,62 @@
+.ss .home-open-planner { display:none }
+.ss.s-shell.ws-compact {
+  & .ss-header .show-plans { width:40px; min-height:40px; padding:0; justify-content:center; background:transparent; border-color:transparent }
+  & .ss-header .show-plans span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  & .ss-header .mobile-client { display:flex; align-items:center; min-height:44px; padding:0; gap:3px }
+  & .ss-header .mobile-client .smark { gap:7px; white-space:nowrap }
+  & .ss-header .mobile-client svg { width:14px }
+  & .ss-header button.ssearch { background:transparent }
+  & .ss-header .ws-drag { min-width:0 }
+  & .ws-dock .ws-to-create svg { width:40px; height:40px; padding:9px; border-radius:13px; margin-top:-12px }
+  & .ws-dock button[aria-current]::before { display:none }
+  &.s-drawer .s-backdrop { backdrop-filter:blur(3px) }
+  &.s-drawer .ss-side { width:min(300px,86vw) }
+  &.s-drawer .ss-side .steam { padding:10px; border-radius:11px; background:var(--f-paper); border:1px solid var(--f-line) }
+  &.s-drawer .ss-side .slabel { font-size:11px; font-weight:650; letter-spacing:.1em; text-transform:uppercase }
+}
+@media (max-width:700px) {
+  .ss.s-shell.folio.ws-compact {
+    & .ss-body.ss-home { padding:20px 18px 24px }
+    & .folio-home .home-intro { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end }
+    & .folio-home .home-intro h1 { font-size:clamp(23px,7.1vw,30px); line-height:1.15 }
+    & .folio-home .home-intro time { font-size:13px }
+    & .folio-home .home-actions .home-primary,
+    & .folio-home .home-actions span { display:none }
+    & .folio-home .home-actions button:first-child { width:40px; height:40px; padding:0; justify-content:center; border:1px solid var(--f-line); border-radius:7px; background:var(--f-paper) }
+    & .folio-home .home-section { align-items:center; gap:8px; margin-bottom:10px }
+    & .folio-home .home-section button { font-size:12px; text-align:right; white-space:normal }
+    & .folio-home .home-section h2 { font-size:18px }
+    & .folio-home .home-tiles { gap:12px }
+    & .folio-home .home-record:nth-child(n+3) { display:none }
+    & .folio-home .home-tile b { margin:6px 0 1px }
+    & .folio-home .home-tile small { font-size:12px }
+    & .folio-home .home-open-planner { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; gap:8px; font-weight:600; color:var(--f-green) }
+& .folio-home .agenda[data-home=true][data-empty=false] .ag-head {
+      display:flex;
+      flex-wrap:wrap;
+      gap:9px;
+      & h2 { flex:1 1 60%; font-size:18px }
+      & .spacer { display:none }
+      & .sb.dark { width:40px; height:40px; flex:none; padding:0; font-size:0; gap:0; justify-content:center }
+      & .ag-switch { flex:1 1 60%; width:auto; order:2; min-width:0 }
+      & .ag-switch button { flex:1; padding-inline:4px; font-size:13px }
+      & .ag-filter-toggle { flex:0 1 auto; order:3; padding-inline:12px; font-size:13px }
+    }
+  }
+}
+@media(max-width:370px){
+  .ss.s-shell.ws-compact .ss-header .mobile-client svg { display:none }
+  .ss.s-shell.ws-compact .ss-header .smark img { width:23px; height:23px }
+  .ss.s-shell.folio.ws-compact .folio-home .agenda .ag-switch button svg { display:none }
+}
+
+@media (min-width:1050px) and (max-height:815px) {
+  .ss.s-shell.folio .ss-body.ss-home { padding-block-start:16px }
+  .ss.s-shell.folio .folio-home {
+    & .home-intro { margin-bottom:14px }
+    & .home-intro h1 { font-size:34px }
+    & .home-section { margin-bottom:10px }
+    & .agenda { margin-top:20px; padding-top:16px }
+  }
+}
+.ss.s-shell.ws-compact .ss-header button { -webkit-tap-highlight-color:transparent }

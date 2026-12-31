@@ -54,6 +54,9 @@ func ResourceAction(method, target string) string {
 	post := method == "POST"
 	switch p[0] {
 	case "projects":
+		if get && len(p) >= 3 && p[2] == "history" {
+			return "revisions.read"
+		}
 		if get {
 			return "projects.read"
 		}
@@ -74,7 +77,7 @@ func ResourceAction(method, target string) string {
 		if get || post {
 			return "projects.sync"
 		}
-	case "project-sources":
+	case "project-sources", "device-library":
 		if get {
 			return "assets.read"
 		}
@@ -103,6 +106,9 @@ func ResourceAction(method, target string) string {
 			return "projects.write"
 		}
 	case "channels":
+		if get && len(p) == 3 && p[1] == "authorization" {
+			return "channels.manage"
+		}
 		if post && len(p) == 2 && p[1] == "disconnect" {
 			return "channels.manage"
 		}

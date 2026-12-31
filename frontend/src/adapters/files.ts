@@ -78,3 +78,44 @@ export async function encodeDesktopVideo(
     if (!finished) await invoke<void>('AbortVideo').catch(() => undefined)
   }
 }
+
+export async function incomingFile(pick:boolean){
+  const name=await invoke<string>('IncomingFile',pick)
+  if(!name)return
+  const parts:BlobPart[]=[]
+  let total=0
+  while(true){
+    const data=await invoke<string>('IncomingChunk')
+    if(!data)break
+    const part=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+    total+=part.length
+    if(total>256<<20)throw Error('Verso file exceeds 256 MiB')
+    parts.push(part)
+  }
+  return new File(parts,name)
+}
+
+export type VideoReceipt = { id: string; name: string; size: number }
+
+function checkReceiptID(id: string) {
+  if (!desktop || typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id))
+    throw Error('Invalid desktop video reference')
+}
+
+export async function takeVideoReceipt(): Promise<VideoReceipt> {
+  if (!desktop) throw Error('Desktop only')
+  const receipt = await invoke<VideoReceipt>('TakeVideoReceipt')
+  checkReceiptID(receipt?.id)
+  if (
+    typeof receipt.name !== 'string' ||
+    !/^[^/\\\x00-\x1f]+\.mp4$/i.test(receipt.name) ||
+    !Number.isSafeInteger(receipt.size) ||
+    receipt.size <= 0
+  ) throw Error('Invalid desktop video receipt')
+  return receipt
+}
+
+export async function openSavedVideo(id: string, folder: boolean) {
+  checkReceiptID(id)
+  await invoke<void>('OpenSavedVideo', id, folder)
+}

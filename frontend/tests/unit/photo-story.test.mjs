@@ -5,7 +5,7 @@ import { createProject, importProject } from '../../src/features/projects/model.
 import { photoSamples, reposition, reorder, storyPage } from '../../src/features/video/guide/photoStory.ts'
 import { getSceneAccess } from '../../src/features/animation/motionAccess.ts'
 
-const image='data:image/jpeg;base64,'+readFileSync(new URL('../../public/studio/arch.jpg',import.meta.url)).toString('base64')
+const image='data:image/jpeg;base64,'+readFileSync(new URL('../../../assets/builtin/images/studio/arch.jpg',import.meta.url)).toString('base64')
 const local={id:'sample',src:image,thumb:'thumbnail only',name:'private-file.jpg',ratio:2,x:.5,y:.5,fit:false,caption:'One step at a time'}
 const gentle={duration:4,camera:'gentle',blend:true}
 

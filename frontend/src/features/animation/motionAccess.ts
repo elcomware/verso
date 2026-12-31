@@ -22,6 +22,7 @@ export function getMotionAccess(l:Layer):string[] {
   if(!m)return l.entrance?['motion.entrance.'+l.entrance]:[]
   const kind=motionKind(l)
   const keys=['motion.enabled','motion.effect.'+kind]
+  if(m.poses)keys.push('motion.keyframe','video.animation')
   if(m.exitEffect&&m.exitEffect!=='none'){
     keys.push('motion.exit.'+m.exitEffect)
     if(m.exitStart!==undefined)keys.push('motion.when.time')
@@ -66,6 +67,7 @@ export function getSceneAccess(t?:Timing):string[] {
   }
   if(t.keys.length)keys.push('motion.keyframe')
   if(t.roll)keys.push('video.roll')
+  if(t.model)keys.push('video.stage')
   if(t.stage)keys.push(t.stage.setting==='illustrated'?'video.cast2d':'video.stage')
   if(t.wheel)keys.push('video.lesson')
   if(t.lesson)keys.push('video.lesson.'+t.lesson.topic)

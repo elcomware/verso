@@ -53,3 +53,29 @@ test('Book values stay inside the design model and author text remains literal',
     assert.throws(()=>readArticleFile(JSON.stringify(next)))
   }
 })
+
+test('The editable index follows real page starts, escapes custom labels and excludes front matter',()=>{
+  const a=newArticle('UTC','en','book')
+  const contents={title:'Reference <&>',include:'pages',front:false,numbers:true,links:true,list:'numbered',font:'sans',leader:'dots'}
+  a.layout={...defaultLayout,contents}
+  a.blocks=[
+    {...makeBlock('h2'),text:'Before',print:{part:'front'}},
+    {...makeBlock('h2'),text:'Opening & shade',print:{part:'body'}},
+    {...makeBlock('pagebreak')},
+    {...makeBlock('paragraph'),text:'The page body',print:{pageTitle:'Reading room'}},
+    {...makeBlock('h3'),text:'A short section'},
+  ]
+  const restored=readArticleFile(articleFile(a))
+  assert.deepEqual(restored.layout.contents,contents)
+  const navigation=articleBook(restored,false).match(/<nav aria-labelledby="contents"[^]*?<\/nav>/)[0]
+  assert.match(navigation,/Reference &lt;&amp;&gt;/)
+  assert.match(navigation,/Opening &amp; shade<\/a><i><\/i><b>1<\/b>/)
+  assert.match(navigation,/Reading room<\/a><i><\/i><b>2<\/b>/)
+  assert.doesNotMatch(navigation,/Before|A short section/)
+  a.layout.contents={...contents,links:false,numbers:false,include:'sections'}
+  const plain=articleBook(a,false).match(/<nav aria-labelledby="contents"[^]*?<\/nav>/)[0]
+  assert.match(plain,/<strong>A short section<\/strong>/)
+  assert.doesNotMatch(plain,/<a |<b>/)
+  a.layout.contents={...contents,leader:'unknown'}
+  assert.throws(()=>articleBook(a,false))
+})

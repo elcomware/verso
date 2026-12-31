@@ -34,15 +34,20 @@ try {
     return route.fulfill({path:'dist'+(pathname==='/'?'/index.html':pathname)})
   })
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator, 'platform', { value:'Linux x86_64' })
+    if (location.hash === '#motion') return
     for (const key of ['VideoEncoder','AudioEncoder']) Object.defineProperty(window,key,{value:undefined})
   })
   let pcm = Buffer.alloc(0), frames = 3, size = [1080,1350]
+  const destinations=[]
   let mode = 'cancel-picker', index=0, buffers=[], begins=0, aborts=0, finishes=0
   await page.exposeFunction('video',async(method,...args)=>{
     switch(method) {
+      case 'DesktopVideoAvailable':
+        return mode !== 'absent'
       case 'BeginVideo':
         assert.match(args[0],/\.mp4$/)
-        assert.deepEqual(args.slice(1),[1080,1350,3,30])
+        assert.deepEqual(args.slice(1),[...size,frames,30])
         begins++
         index=0
         buffers=[]
@@ -75,6 +80,15 @@ try {
         buffers=[]
         return
       }
+      case 'TakeVideoReceipt':
+        assert.ok(finishes)
+        if(mode==='missing') throw Error('No receipt')
+        if(mode==='invalid') return {id:'/private/file',name:'../bad.mp4',size:0}
+        return {id:'picker-'+finishes,name:'Selected output.mp4',size:4711}
+      case 'OpenSavedVideo':
+        if(mode==='moved') throw Error('Moved')
+        destinations.push(args)
+        return
       case 'FinishVideo':
         assert.equal(index,frames)
         finishes++
@@ -113,10 +127,27 @@ try {
   await alert.filter({hasText:'Export cancelled'}).waitFor()
   assert.equal(aborts,1)
   assert.equal(finishes,0)
+  for (mode of ['missing','invalid']) {
+    await click('Save MP4')
+    await alert.filter({hasText:'Could not confirm the saved video'}).waitFor()
+    assert.equal(await page.getByRole('dialog',{name:'Video exported'}).count(),0)
+  }
+  assert.equal(finishes,2)
   mode='save'
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
-  assert.equal(finishes,1)
+  const ready=page.getByRole('dialog',{name:'Video exported'})
+  await ready.getByText('Selected output.mp4').waitFor()
+  await ready.getByRole('button',{name:'Play video'}).click()
+  await ready.getByRole('button',{name:'Open folder'}).click()
+  await ready.getByText('4,711 bytes').waitFor()
+  mode='moved'
+  await ready.getByRole('button',{name:'Play video'}).click()
+  await ready.getByRole('alert').filter({hasText:/Cannot open/}).waitFor()
+  mode='save'
+  await ready.getByRole('button',{name:'Done'}).click()
+  assert.deepEqual(destinations,[['picker-3',false],['picker-3',true]])
+  assert.equal(finishes,3)
   assert.equal(aborts,1)
   // No browser codec. Require approval for each source before opening
   // the native picker, then inspect the same interleaved PCM sent to Go.
@@ -147,6 +178,13 @@ try {
     await openVideo()
     await alert.filter({hasText:'Confirm permission in Audio → '+title}).waitFor()
     assert.ok(await dialog.getByRole('button',{name:'Save MP4'}).isDisabled())
+    const include=dialog.getByLabel('Include audio')
+    await include.uncheck()
+    await dialog.getByText(/H.264 · 30 fps · No audio/).waitFor()
+    assert.equal(await dialog.getByLabel('Quality').inputValue(),'native')
+    assert.ok(await dialog.getByLabel('Quality').isDisabled())
+    await include.check()
+    await alert.filter({hasText:'Confirm permission in Audio → '+title}).waitFor()
     await page.getByTitle('Close export').click()
     assert.equal(pcm.length,0)
     await rights.check()
@@ -158,11 +196,20 @@ try {
     await field('Fade out').fill('0.2')
     if (i) await field('Start at').fill('0.2')
   }
+  mode='silent'
+  await openVideo()
+  await dialog.getByLabel('Include audio').uncheck()
+  await dialog.getByText(/H.264 · 30 fps · No audio/).waitFor()
+  await click('Save MP4')
+  await ready.waitFor()
+  assert.equal(pcm.length,0)
+  await ready.getByRole('button',{name:'Dismiss'}).click()
   mode='mix'
   await openVideo()
+  assert.ok(await dialog.getByLabel('Include audio').isChecked())
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
-  assert.equal(finishes,2)
+  assert.equal(finishes,5)
   // Identical seeded recordings, panned apart and separated by 200 ms.
   // Voice gain is half the soundtrack gain throughout the same fade.
   let peak=0
@@ -175,5 +222,5 @@ try {
   }
   assert.ok(peak>1000)
   assert.deepEqual(errors,[])
-  console.log('Desktop renderer without WebCodecs passed cancellation, missing encoder, retry, track permissions and stereo PCM checks.')
+  console.log('Desktop renderer with and without WebCodecs passed cancellation, missing encoder, retry, track permissions and stereo PCM checks.')
 } finally {await browser.close()}

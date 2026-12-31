@@ -19,14 +19,14 @@ export const defaultFontSize=(k?:Block['kind'])=>k==='h2'?30:k==='h3'||k==='quot
 export const choices=(presets:number[],value?:number)=>value&&!presets.includes(value)?[...presets,value].sort((a,b)=>a-b):presets
 
 type Props={
-  b:Block; fr:boolean; n:number; patch:(values:Partial<Block>)=>void
+  replace:()=>void; b:Block; fr:boolean; n:number; patch:(values:Partial<Block>)=>void
   source:boolean; run?:RichRun; selection:boolean; mark:(change:RichStyle)=>void
 }
-export function BlockProperties({b,fr,n,patch,source,run,selection,mark}:Props) {
+export function BlockProperties({b,fr,n,patch,source,run,selection,mark,replace}:Props) {
   const t=(en:string,f:string)=>fr?f:en
   const kind=b.kind
   if(mediaKinds.includes(kind)||kind==='button')
-    return <MediaEdit key={b.id} inspector b={b} fr={fr} n={n} patch={patch}/>
+    return <MediaEdit replace={replace} key={b.id} inspector b={b} fr={fr} n={n} patch={patch}/>
   if(kind==='table'&&b.cells)return <InspectorFold icon={Table2} title={t('Rows and columns','Lignes et colonnes')}
     summary={b.cells.length+' × '+b.cells[0].length}>
     <TableControls b={b} fr={fr} patch={patch} inspector/>

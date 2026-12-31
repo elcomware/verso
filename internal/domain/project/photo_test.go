@@ -51,6 +51,7 @@ func TestPhotoTrimAndFeather(t *testing.T) {
 	doc := designFixture(t)
 	photo := Layer{
 		ID: "portrait", Kind: "image", Photo: "data:image/jpeg;base64,AAAA",
+		Tone:     &PhotoTone{Exposure: -100, Contrast: 12, Highlights: 100, Shadows: -10, Warmth: 50},
 		PhotoFit: "fit", Mask: "round", FlipX: true, FlipY: true,
 		Trim:    &PhotoTrim{Top: .12, Right: .25, Bottom: .07, Left: .18},
 		Feather: &PhotoFeather{X: 0, Y: .15, ToX: .9, ToY: .7, Strength: .6},
@@ -80,6 +81,9 @@ func TestPhotoTrimAndFeather(t *testing.T) {
 		"collapsed width":  func(l *Layer) { l.Trim = &PhotoTrim{Left: .45, Right: .55} },
 		"collapsed height": func(l *Layer) { l.Trim = &PhotoTrim{Bottom: .5, Top: .49} },
 		"negative trim":    func(l *Layer) { l.Trim = &PhotoTrim{Bottom: -.1} },
+		"tone on shape":    func(l *Layer) { *l = Layer{ID: "box", Kind: "box", Tone: &PhotoTone{Exposure: 1}} },
+		"excess contrast":  func(l *Layer) { l.Tone = &PhotoTone{Contrast: 101} },
+		"invalid shadows":  func(l *Layer) { l.Tone = &PhotoTone{Shadows: -101} },
 		"zero length":      func(l *Layer) { l.Feather = &PhotoFeather{Strength: .9} },
 		"off image":        func(l *Layer) { l.Feather = &PhotoFeather{ToY: 1.1} },
 		"excess strength":  func(l *Layer) { l.Feather = &PhotoFeather{Strength: 1.1, ToX: .4} },

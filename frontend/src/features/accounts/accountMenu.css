@@ -78,3 +78,39 @@
   /* Small phones do not need a reserved window-drag area. */
   .ss.s-shell.ws-compact .ss-header > .spacer.ws-drag { min-width: 0 }
 }
+
+.ss dialog.guest-retain-dialog[open] {
+  position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
+  width:100vw;height:100dvh;max-width:none;max-height:none;
+}
+.guest-retain-dialog .guest-retain, .guest-retain-dialog .guest-retain label {display:grid;gap:12px;min-width:0}
+.guest-retain-dialog .guest-retain input {padding:11px;border-radius:7px;border:1px solid var(--f-border);background:var(--f-paper);color:inherit}
+.ws-account-access {
+  margin: 8px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--f-muted, inherit);
+}
+.ss-header #ws-account-options .ws-menu-language {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  min-height: 40px;
+}
+.ss-header #ws-account-options .ws-menu-language select {
+  min-width: 0;
+  margin-left: auto;
+  max-width: 58%;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  border: 1px solid var(--sv-line);
+  border-radius: 6px;
+  padding: 6px;
+  font: inherit;
+}
+.ss-header #ws-account-options > button:last-of-type {
+  margin-top: 5px;
+  border-top: 1px solid var(--sv-line);
+  border-radius: 0 0 8px 8px;
+}

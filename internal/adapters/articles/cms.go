@@ -31,7 +31,7 @@ func requestPreview(a articles.Article, cms string, now time.Time) (request, err
 	var feature *articles.Block
 	for i := range a.Blocks {
 		b := &a.Blocks[i]
-		if b.Kind == "image" && strings.TrimSpace(b.URL) == "" {
+		if b.Src != "" && strings.TrimSpace(b.URL) == "" {
 			return request{}, imageURLError
 		}
 		if b.Featured {

@@ -1,3 +1,4 @@
+import {stageSnapshot,forgetSnapshot} from './recovery'
 import { scheduleAutosave } from '../canvas/gestureSave'
 import { useKits, library } from '../brand/Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,6 +14,8 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
 // duplicating a design always goes back through the project endpoint.
 export type PreviewLookup = (row: Summary, workspace: string) => Project | undefined
 
+export type EditTarget=(doc:Project,index:number,guard:()=>void,
+  change:(current:Project)=>Pick<Project,'pages'|'imageSources'>)=>Promise<void>
 export function useProjects() {
   const kits = useKits()
   const [p, set] = useState<Project>(() => ({...createProject(),pages:[blankPage()]}))
@@ -61,11 +64,16 @@ export function useProjects() {
         const body = JSON.stringify({ ...doc, revision: rev.current })
         if (new Blob([body]).size > 16 * 1024 * 1024)
           throw Error('Project exceeds 16 MB. Remove a photo or export a project copy.')
+        // Store the pending payload before the PUT. A rejected save or a lost
+        // connection leaves a recoverable revision independent of the source.
+        const snapshot=rev.current>0?await stageSnapshot(workspace,doc.id,body):undefined
+        if(workspace!==localNamespace())throw Error('Workspace changed. Reopen the project.')
         const meta = await request<Summary>('/' + doc.id, {
           method: 'PUT',
           body,
           headers: { 'Content-Type': 'application/json' },
         })
+        if(snapshot&&meta.id===doc.id)void forgetSnapshot(snapshot).catch(()=>{})
         if (doc.id === current.current.id) {
           saved.current = doc
           rev.current = meta.revision
@@ -126,6 +134,20 @@ export function useProjects() {
       document.removeEventListener('visibilitychange', persist)
     }
   }, [ready, save])
+  // Adopt only the receipt for the exact clean revision renamed from Home.
+  // Keep the editor's history and selection, and never replace a newer edit.
+  const renamed = useCallback((row: Summary) => {
+    const doc = current.current
+    if (doc !== saved.current || row.id !== doc.id || row.revision !== rev.current + 1) return
+    const next = { ...doc, name:row.name, revision:row.revision, updated:row.updated }
+    rev.current = row.revision
+    stamp.current = {workspace:localNamespace(),updated:row.updated}
+    saved.current = next
+    editGroup.current = undefined
+    H(previous=>[...previous.slice(-39),doc])
+    F([])
+    update(next)
+  }, [])
   const previewOf = useCallback<PreviewLookup>((row, workspace) => {
     const doc = current.current
     // SQLite list timestamps have millisecond precision, PUT receipts can include nanoseconds.
@@ -145,6 +167,19 @@ export function useProjects() {
     editGroup.current = group
     update({ ...p, ...patch, schema: 2 })
     show('Unsaved')
+  }
+  // A library insertion may target a different saved document. Start its
+  // history with the exact unmodified revision, never the previous editor.
+  function openWithEdit(base:Project, patch:Pick<Project,'pages'|'imageSources'>) {
+    if(current.current!==saved.current)throw Error('Unsaved changes')
+    if(current.current.id===base.id){
+      if(rev.current!==base.revision||current.current!==p)throw Error('Project changed')
+      edit(patch)
+      return
+    }
+    replace(base)
+    H([base])
+    update({...base,...patch,schema:2})
   }
   function cancelEdit(group: symbol) {
     if (editGroup.current !== group || !history.length) return
@@ -173,6 +208,7 @@ export function useProjects() {
     p,
     edit,
     cancelEdit,
+    openWithEdit,
     undo,
     redo,
     save,
@@ -180,6 +216,7 @@ export function useProjects() {
     ready,
     status,
     dirty: () => saved.current !== current.current,
+    renamed,
     lastRevision: () => rev.current,
     previewOf,
     canUndo: !!history.length,

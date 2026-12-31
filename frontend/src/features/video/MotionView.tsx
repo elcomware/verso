@@ -1,3 +1,4 @@
+import {ClipActions} from './ClipActions'
 import './characters/characters.css'
 import { BookOpen, PersonStanding, CircleDot } from 'lucide-react'
 import { newWheel, wheelViews, withWheelRadius, type Wheel } from './wheel/model'
@@ -5,6 +6,12 @@ import { PhotoStory } from './guide/PhotoStory.tsx'
 import { LessonMaker } from './guide/LessonMaker'
 import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
+import {PackActions} from './PackActions'
+import {ModelControls} from './models/ModelControls'
+import {Mixer} from './Mixer'
+import {VoiceStudio} from './VoiceStudio'
+import {ClipTrim} from './ClipTrim'
+import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { useVideoDevice } from './performance/VideoDevice'
@@ -177,7 +184,7 @@ function Slider({
     </div>
   )
 }
-export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
+export function MotionView(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   return usePolicy().enabled('video') ? <VideoStudio key={x.p.id} {...x} /> : null
 }
 
@@ -187,16 +194,17 @@ const tabAccess=(name:string):string|undefined=>({
   Cast:'video.cast2d', Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
 } as Record<string,string>)[name]
 
-function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
+function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   const rights=usePolicy()
   const [generation,setGeneration]=useState<Mode>('generate')
   const { p, notify, select } = x
+  const packWorkspace=rights.enabled('packs')?x.workspaceKey:undefined
   const edit:EditorProps['edit']=(change,remember,group)=>{
     if(change.pages&&change.pages.reduce((sum,v)=>sum+v.duration,0)>maxVideoSeconds+.0001){
       notify(p.locale==='fr'?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
       return
     }
-    x.edit(change.pages&&change.pages.length>20?{...change,videoProject:true}:change,remember,group)
+    x.edit(change.pages&&(change.pages.length>20||change.pages.some(g=>g.timing?.model))?{...change,videoProject:true}:change,remember,group)
   }
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formatInfo(p.format),
@@ -208,7 +216,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   })
   const [playing, play] = useState(false),
     [safe, guide] = useState(true),
-    [full, expand] = useState(false),
+    [full, expand] = useState<boolean | 'preview'>(false),
     [repeat, loop] = useState(false),
     [tab, setTab] = useState<string>(()=>firstTab(mode)),
     [panelOpen, showOptions] = useState(false),
@@ -217,6 +225,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     [dialog, show] = useState(''),
     [zoom, Z] = useState(1),
     [scale, setScale] = useState(1)
+  const cinema = full === 'preview'
+  function exitPlayback() {
+    play(false)
+    expand(false)
+    requestAnimationFrame(() => screen.current?.closest('.pm-root')?.querySelector<HTMLElement>('.pe-preview-play')?.focus())
+  }
   const options = useRef<HTMLDivElement>(null)
   function open(label: string, group?: string) {
     const key=tabAccess(label)
@@ -281,14 +295,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const m = retrieve(p.id, pg) || defaults
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
-  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage && !m.lesson && !m.wheel &&
+  const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.model && !m.source && !m.stage && !m.lesson && !m.wheel &&
     !pg.en.caption && !pg.fr.caption && !pg.en.alt && !pg.fr.alt &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
   const useEmptyScene = emptyScene && !m.keys.length && (m.effect === defaults.effect || m.effect === 'None') &&
     !m.overlay && m.speed === 1 && m.start === 0
   const [missing, setMissing] = useState('')
-  const [revision, reloaded] = useState(0)
+  const [localRevision, reloaded] = useState(0)
+  const revision = localRevision + (x.mediaRevision ?? 0)
   useEffect(() => {
     const changed = (event: Event) => {
       if ((event as CustomEvent).detail?.id !== p.id) return
@@ -501,7 +516,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   // following title or diagram. The audio clock and exporter never use these.
   const flatBudget = useMemo(()=>stagePlaybackBudget(3), [p.id, p.format, mode])
   const previousStage = m.dissolve && offset<m.dissolve ? p.pages[i-1]?.timing?.stage : undefined
-  const stageVisible = [m.stage,previousStage].some(s=>s&&(s.castStyle==='body'||s.setting!=='illustrated'))
+  const stageVisible = !!m.model || [m.stage,previousStage].some(s=>s&&(s.castStyle==='body'||s.setting!=='illustrated'))
   const stagePlaying = stageVisible && playing
   const frameSize = Math.max(h,w*9/16)
   const monitorScale = stageVisible
@@ -575,6 +590,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
+      if (cinema && e.key === 'Escape' && !dialog && !x.sheetOpen && !document.querySelector('dialog[open]')) {
+        e.preventDefault()
+        exitPlayback()
+        return
+      }
       if (
         dialog ||
         x.sheetOpen ||
@@ -599,15 +619,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   function sceneLimit() {
     notify((p.locale === 'fr' ? 'Limite de scènes · ' : 'Scene limit · ') + rights.videoScenes)
   }
-  function insert(g: Page, option: Motion = defaults) {
+  function insert(g: Page, option: Motion = defaults, at=i+1) {
     if (p.pages.length >= rights.videoScenes) return sceneLimit()
     if(duration+g.duration>maxVideoSeconds+.0001)return notify(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, { ...g, timing: option })
+    pages.splice(at, 0, { ...g, timing: option })
     edit({ pages })
     play(false)
-    select(i + 1)
-    T(starts[i] + pg.duration)
+    select(at)
+    T(starts[at]??duration)
   }
   function chooseMode(next:VideoMode){
     if(!rights.requireAccess(modeAccess[next]))return
@@ -780,6 +800,21 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const removeStage=<button className="vm-remove" onClick={()=>{play(false);patch({stage:undefined})}}>
     {illustrated?(fr?'Retirer les personnages':'Remove characters'):(fr?'Retirer la scène 3D':'Remove 3D stage')}</button>
+  function composeScene({at,title,duration:seconds,mode:next}:NewScene){
+    if(!rights.requireAccess('video.new')||!rights.requireAccess(modeAccess[next]))return
+    if(next==='animate'&&!rights.requireAccess('video.cast2d'))return
+    if(at<0||at>p.pages.length||seconds<1||seconds>15||duration+seconds>maxVideoSeconds+.0001)return
+    const scene=blankPage(pg.brand)
+    scene.duration=seconds
+    scene[p.locale].title=title
+    const timing:Motion={...defaults,fps}
+    if(next==='3d'||next==='animate'){
+      timing.effect='None'
+      timing.stage=next==='3d'?{...studioStarters.presenter}:{...studioStarters.presenter,setting:'illustrated'}
+    }
+    insert(scene,timing,at)
+    chooseMode(next)
+  }
   const newSceneLabel = fr ? 'Nouvelle scène' : 'New scene'
   function newScene() {
     if(!rights.requireAccess('video.new'))return
@@ -1063,6 +1098,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     fr, active:activeTracks, selected:slot, tracks, edit:editTrack, add:()=>addTrack(),
     busy, full:activeTracks.length===slots.length,
   }
+  const [mixing,setMixing]=useState(false)
+  function closeMixer(){
+    soundtrack.setSolo(undefined)
+    setMixing(false)
+  }
+  useEffect(()=>{if(dialog==='Project media')closeMixer()},[dialog])
   const narrationLabel = fr ? 'Voix off' : 'Voiceover'
   const animateLabel = fr ? 'Animer les calques' : 'Animate layers'
   const editNarration = () => {
@@ -1276,6 +1317,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   useEffect(()=>{
     function keys(e:KeyboardEvent){
+      if (cinema) return
       const el=e.target
       if(e.defaultPrevented||dialog||x.sheetOpen||deleting||busy||importing||!(el instanceof HTMLElement)||
           el.isContentEditable||el.closest('input,select,textarea,dialog,[role=textbox]')||document.querySelector('dialog[open]'))return
@@ -1341,9 +1383,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   return (
     <div
       data-video-mode={mode}
+      data-playback={cinema || undefined}
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
+      {cinema && <header className="vm-playback-title">
+        <strong>{p.name}</strong>
+        <button className="pe-btn outline" autoFocus onClick={exitPlayback}>
+          <ChevronLeft/>{fr ? 'Retour à l’éditeur' : 'Back to editor'}
+        </button>
+      </header>}
       <EditorHead mediaBusy={busy||importing}
         playhead={time}
         seekNote={seek}
@@ -1374,7 +1423,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             return
           }
           if(!rights.requireAccess('video.focus'))return
-          expand(true)
+          if (device.blocked || clipFailure || anyFailure) return notify(clipFailure || anyFailure || unavailable)
+          expand('preview')
           showOptions(false)
           if (!playing) toggle()
         }}
@@ -1477,6 +1527,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               {addElement&&<Tool title={addLabel} icon={Component} access="tool.graphics" run={addElement}>{addLabel}</Tool>}
               <Tool title={fr?'Images clés':'Keyframes'} icon={DiamondPlus} access="motion.scene" run={()=>open('Motion','vm-keys')}>{fr?'Images clés':'Keyframes'}</Tool>
             </>}
+            <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
+              run={()=>{if(mixing)closeMixer();else{show('');setMixing(true)}}}>{fr?'Mixeur':'Mixer'}</Tool>
             <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
               run={editNarration}>{narrationLabel}</Tool>
             <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>
@@ -1486,7 +1538,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           help={() => show('Help & shortcuts')}
         />
       <div className="pe-work">
-        <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
+        <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}>
+          {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
+            toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}/>:<>
           <div className="pe-row">
             {dialog === 'Project media' && (
               <Tool title="Close project media" icon={ChevronRight} run={() => show('')}>
@@ -1582,6 +1636,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             {activeTracks.length?<ChevronLeft/>:<Plus/>}
           </button>
           </>}
+          </>}
         </div>
         <Grip side="outline" fr={fr}/>
         <div className="pm-monitor">
@@ -1631,8 +1686,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           )}
           <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
-              <canvas ref={canvas} aria-label="Video preview" />
-              {safe && <div />}
+              <canvas ref={canvas} data-project={p.id} aria-label="Video preview" />
+              {safe && !cinema && <div />}
             </div>
               {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}
               {!device.blocked && useEmptyScene && !playing && !full && !panelOpen && !track?.cues.length &&
@@ -1661,7 +1716,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {illustrated?'2D':m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
+                {illustrated?'2D':m.model||m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
@@ -1692,6 +1747,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
+            {tab==='Stage'&&rights.enabled('video.stage')&&<ModelControls time={offset} duration={pg.duration} key={pg.id + ':' + revision} workspace={packWorkspace} fr={fr} project={p.id} model={m.model}
+              change={model=>{if(latest.current===p&&rights.requireAccess('video.stage')){play(false);patch({model})}}}/>}
+            {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
+          {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>
+            <label key={lang+n}>{lang.toUpperCase()} · {n+1}
+              <textarea value={line} onChange={e=>{
+                const lines=[...p.narrationScript![lang]!]
+                if(new TextEncoder().encode(e.target.value).length>10000)return
+                lines[n]=e.target.value
+                edit({narrationScript:{...p.narrationScript,[lang]:lines}})
+              }}/>
+            </label>))}
+        </details>}
+        <PackActions workspace={packWorkspace} fr={fr} stage={addStage} transition={dissolve=>patch({dissolve})}/>
             {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={illustrated?castLabel:fr?'Scène 3D':'3D stage'}
                 summary={illustrated?'':m.stage.setting}>
               {rights.enabled(stageKey)&&m.stage.setting!=='coast'&&
@@ -1705,7 +1774,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               {removeStage}
             </InspectorFold>:device.blocked?<p className="vm-notice">{unavailable}</p>:
               <StageStart fr={fr} blank={useEmptyScene} insert={addStage}/>}
-          </div> : tab==='Animate' ? <ObjectTimeline key={pg.id} page={scenePage} project={p} selected={windowID}
+          </div> : tab==='Animate' ? <ObjectTimeline workspaceKey={packWorkspace} key={pg.id} page={scenePage} project={p} selected={windowID}
             mode={mode==='doodle'||mode==='animate'?mode:undefined} addElement={addElement}
             draw={mode==='animate'?undefined:draw} folderId={artwork.group?.layer.folderId}
             choose={chooseTarget} change={changeArtwork} time={offset*1000}
@@ -1919,6 +1988,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                   <input type="checkbox" data-access="audio.start" checked={atCursor} onChange={e=>fromCursor(e.target.checked)}/>
                   {fr?'Démarrer au curseur':'Start at playhead'} · {timer(time)}
                 </label>}
+                {voice&&<button type="button" data-access="audio.voice" disabled={busy||!!failure}
+                  onClick={()=>{if(audioAllowed(slot,!!sound)){play(false);show('Voice studio')}}}>
+                  <Mic/>{fr?'Studio vocal':'Voice studio'}</button>}
                 <AudioLibrary key={slot} slot={slot} busy={busy} sound={sound} choose={chooseAudio}
                   pick={()=>audioInput.current?.click()} stop={()=>play(false)} playing={playing} fr={fr}/>
                 {voice&&!sound&&!failure&&!!track?.cues.length&&<>
@@ -2013,7 +2085,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 </div>
               )}
               {m.source && cutTool === 'Crop' ? (
-                <InspectorFold icon={Crop} title={fr?'Cadrage':'Framing'} summary={Math.round(crop.zoom*100)+'%'}>
+                <InspectorFold icon={Crop} className="pm-frame-clip" title={fr?'Cadrage':'Framing'} summary={Math.round(crop.zoom*100)+'%'}>
                   <Slider access="video.zoom"
                     label="Zoom"
                     min={100}
@@ -2112,7 +2184,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               ) : (
                 <>
                   {wheel&&wheelControls}
-                  <InspectorFold icon={Timer} title={fr?'Durée du clip':'Clip timing'}
+                  <InspectorFold icon={Timer} className="pm-timing-clip" title={fr?'Durée du clip':'Clip timing'}
                     summary={pg.duration.toFixed(1)+' s'}>
                     {m.source && (
                       <>
@@ -2246,6 +2318,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           )}
         </div>
       </div>
+      {cinema && <div className="vm-playback">
+        <Tool title={playing ? 'Pause' : fr ? 'Lire' : 'Play'} icon={playing ? Pause : Play} run={() => toggle()} />
+        <time>{timer(time)}</time>
+        <input type="range" aria-label={fr ? 'Position de lecture' : 'Playback position'}
+          min={0} max={duration} step="any" value={time} onChange={e => seek(e.target.valueAsNumber)} />
+        <time>{timer(duration)}</time>
+      </div>}
       <div className="pm-timeline">
         {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
@@ -2265,6 +2344,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <Tool access="video.duplicate" title="Duplicate clip" kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
               <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):'Delete clip'} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
+              {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
+                run={()=>{play(false);show('Trim clip')}}><span>{fr?'Rogner':'Trim'}</span></Tool>}
+              <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
+                <span>{fr?'Ajouter une scène':'Add scene'}</span>
+              </Tool>
               <Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{newSceneLabel}</span>
               </Tool>
@@ -2424,6 +2508,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
         </div>
       </div>
+      {!full&&!audioSelected&&!marks&&<ClipActions fr={fr} footage={!!m.source}
+        busy={busy||importing} atLimit={p.pages.length>=rights.videoScenes}
+        lastBlank={useEmptyScene&&p.pages.length===1} split={splitSelected}
+        copy={()=>insert(clonePage(pg),m)} remove={deleteSelected} audio={audio}
+        inspect={part=>{
+          editCut(part==='crop'?'Crop':'Cut')
+          open('Video',part==='crop'?'pm-frame-clip':part==='speed'?'pm-timing-clip':'pm-clip-audio')
+        }}/>}
       {deleting&&<Popup title={fr?'Retirer la piste ?':'Remove track?'} close={()=>confirmRemove(undefined)}>
         <div className="pm-remove-audio">
           <b>{slotName(deleting)} · {tracks[deleting]?.file.name}</b>
@@ -2438,6 +2530,18 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
       </Popup>}
       {dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
+        {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
+          {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>
+            <label key={lang+n}>{lang.toUpperCase()} · {n+1}
+              <textarea value={line} onChange={e=>{
+                const lines=[...p.narrationScript![lang]!]
+                if(new TextEncoder().encode(e.target.value).length>10000)return
+                lines[n]=e.target.value
+                edit({narrationScript:{...p.narrationScript,[lang]:lines}})
+              }}/>
+            </label>))}
+        </details>}
+        <PackActions workspace={packWorkspace} fr={fr} sound={file=>void importFiles([{file}])}/>
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
           select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>
@@ -2480,8 +2584,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               }}/>
           </div>
         </Popup>
-      ):dialog === 'Timed captions' && rights.enabled('video.captions') ? (
-        <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}
+      ):dialog==='Voice studio'&&voice?<VoiceStudio fr={fr} key={slot} initial={title(pg)} replace={!!sound}
+        close={()=>show('')} insert={file=>chooseAudio(file,slot)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
+        remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
+          if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
+          cut({start,duration});show('')
+        }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
+        names={p.pages.map((g,n)=>title(g)||describe(g,n))} remaining={maxVideoSeconds-duration}
+        close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
+        <CaptionEditor project={p} total={duration} width={w} height={h} track={track} language={p.locale}
           close={() => show('')} save={captions => { if(!rights.requireAccess('video.captions'))return; edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
       ) : (
         dialog &&

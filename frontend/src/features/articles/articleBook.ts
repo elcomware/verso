@@ -1,13 +1,13 @@
 import { bookCoverHTML } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
-import { designedPages, bookStyles } from './bookPages.ts'
+import { designedPages, bookStyles, type SheetRange } from './bookPages.ts'
 import { articleIssue, articleSpans, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
 import { articleFile, type Article } from './articlePlan.ts'
 
 const escapeText = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 // All fonts live on the reader's device. Public media becomes descriptive
-// text in book mode. Only JPEGs already in this document are loaded.
+// text in book mode. Only local files already in this document are loaded.
 const bookStyle = `
   @page { size: A4; margin: 20mm 19mm 21mm }
   * { box-sizing: border-box }
@@ -28,7 +28,7 @@ const bookStyle = `
   hr { clear: both; border: none; border-top: 1px solid #bfcdd3; margin: 2em 0 }
   hr[style*="break-after"] { border-top-style: dashed }
   figure { margin: 1em 0 }
-  img { display: block; max-width: 100%; height: auto; margin: auto }
+  img, video, audio { display: block; max-width: 100%; height: auto; margin: auto }
   figcaption { font: .84em/1.45 system-ui, sans-serif; color: #435963; padding-top: .6em }
   figure, aside, tr, math { break-inside: avoid }
   table { clear: both; table-layout: fixed; width: 100%; border-collapse: collapse; margin: 1.5em 0 }
@@ -65,18 +65,20 @@ function readingBody(a: Article, french: boolean) {
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean) {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='') {
+  const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
   const french = a.locale ? a.locale === 'fr' : fr
   const title = escapeText(a.title.trim() || (french ? 'Sans titre' : 'Untitled'))
   const excerpt = a.excerpt.trim()
+  const signature = a.kind==='book' ? a.layout?.author : byline.trim()
   const design = a.kind==='book' && (a.layout||a.blocks.some(b=>b.print)) ? (a.layout||defaultLayout) : undefined
   return `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${sources}; media-src ${sources}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,8 +87,8 @@ export function articleBook(a: Article, fr: boolean) {
 </head>
 <body>
 <article>
-<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>
-${readingBody(a, french)}
+${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${signature?'<span class="byline">'+escapeText(signature)+'</span>':''}</header>`}
+${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range) : readingBody(a, french)}
 </article>
 </body>
 </html>`
@@ -95,24 +97,24 @@ ${readingBody(a, french)}
 export function articleBundle(a: Article, fr: boolean) {
   const t = (en: string, f: string) => fr ? f : en
   const utf8 = new TextEncoder()
-  const photos = a.blocks.filter(b => b.kind === 'image' && b.src)
+  const media = a.blocks.filter(b => b.src)
   const cover = a.blocks.find(b => b.kind === 'image' && b.featured)
   const guide = (a.kind === 'book' ? [
     a.layout?.cover && t('Print cover.html separately at actual size. Confirm the paper, spine and trim dimensions with your printer.',
       'Imprimez cover.html séparément à taille réelle. Confirmez le papier, le dos et le format avec votre imprimeur.'),
     t('Open book.html offline to read or print. Linked media appears as text.',
       'Ouvrez book.html hors ligne pour lire ou imprimer. Les médias en ligne apparaissent sous forme de texte.'),
-    t('Import article.json in Books to edit a new copy. The chapter list comes from the main headings.',
-      'Importez article.json dans Livres pour modifier une copie. Les titres principaux composent le sommaire.'),
-    t('The body files include the text and references to any local photos. Keep the JPEGs beside them.',
-      'Les fichiers body contiennent le texte et les références aux éventuelles photos locales. Conservez les JPEG à côté.'),
+    t('Import draft.verso in Books to edit a new copy. The chapter list comes from the main headings.',
+      'Importez draft.verso dans Livres pour modifier une copie. Les titres principaux composent le sommaire.'),
+    t('The body files include the text and references to local media. Keep the files beside them.',
+      'Les fichiers body contiennent le texte et les références aux médias locaux. Conservez les fichiers à côté.'),
   ] : [
     a.layout?.cover && t('Print cover.html separately at actual size. Confirm the paper, spine and trim dimensions with your printer.',
       'Imprimez cover.html séparément à taille réelle. Confirmez le papier, le dos et le format avec votre imprimeur.'),
     t('Open book.html offline to read the article or print it on A4 paper. Linked media appears as text.',
       'Ouvrez book.html hors ligne pour lire l’article ou l’imprimer au format A4. Les médias en ligne apparaissent sous forme de texte.'),
-    t('Import article.json in Verso to review a new draft. No approval transfers.',
-      'Importez article.json dans Verso pour relire une nouvelle copie sans validation.'),
+    t('Import draft.verso in Verso to review a new draft. No approval transfers.',
+      'Importez draft.verso dans Verso pour relire une nouvelle copie sans validation.'),
     t('Open the intended site and create a draft.', 'Ouvrez le site et créez un brouillon.'),
     a.site,
     t('Title', 'Titre'), a.title,
@@ -120,9 +122,9 @@ export function articleBundle(a: Article, fr: boolean) {
     t('Slug', 'Identifiant'), a.slug,
     ...(a.scheduledAt ? [t('Target time in UTC', 'Heure prévue en UTC'), a.scheduledAt, a.zone] : []),
     t('Use body.html, body.md or body.txt.', 'Utilisez body.html, body.md ou body.txt.'),
-    photos.length > 0 && t(
-      'Upload the included JPEGs and replace the filenames with their public URLs.',
-      'Importez les JPEG fournis et remplacez leurs noms par leurs URL publiques.',
+    media.length > 0 && t(
+      'Upload the included media files and replace the filenames with their public URLs.',
+      'Importez les médias fournis et remplacez leurs noms par leurs URL publiques.',
     ),
     cover && t('Featured image', 'Image à la une'),
     cover && (cover.src ? photoName(cover) : cover.url),
@@ -141,11 +143,11 @@ export function articleBundle(a: Article, fr: boolean) {
   if (a.kind==='book' && a.layout?.cover) {
     files['cover.html']=utf8.encode(bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper))
   }
-  // articleBook validates all block IDs, unique filenames and JPEG data URLs
+  // articleBook validates all block IDs, unique filenames and local data URLs
   // before a user-supplied value can be used as an archive entry.
-  for (const block of photos) {
+  for (const block of media) {
     if (!block.src) continue
-    const bytes = atob(block.src.slice('data:image/jpeg;base64,'.length))
+    const bytes = atob(block.src.split(',')[1])
     files[photoName(block)] = Uint8Array.from(bytes, c => c.charCodeAt(0))
   }
   return files

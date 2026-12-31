@@ -1,5 +1,5 @@
 import { PreviewActions } from '../plans/PreviewActions'
-import { useContext, useState, type ReactNode } from 'react'
+import { useEffect, useContext, useState, type ReactNode } from 'react'
 import { Bookmark, Maximize2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
@@ -10,12 +10,15 @@ import './starterGallery.css'
 
 type Props<T> = {
   className?: string
+  modalPreview?:boolean
+  shelf?:{featured:number;more:number;heading:string}
   title: string
-  search: {label:string;term:string;set:(value:string)=>void}
+  search: {label:string;term:string;set:(value:string)=>void;external?:boolean}
   filters?: ReactNode
   clear: ()=>void
   items: readonly T[]
   access?: (item:T)=>string|readonly string[]
+  unavailableAction?: (item:T,close:()=>void)=>ReactNode
   previewAction?: (item:T)=>ReactNode
   identify: (item:T)=>string
   name: (item:T)=>string
@@ -24,6 +27,7 @@ type Props<T> = {
   preview: (item:T, expanded:boolean)=>ReactNode
   details: (item:T)=>ReactNode
   actions: (item:T, close:()=>void)=>ReactNode
+  onCurrent?: (item:T)=>void
   onExpand?: (item:T)=>void
 }
 
@@ -40,8 +44,11 @@ export function StarterGallery<T>(props:Props<T>) {
   const [position,move]=useState({key:'',page:0,id:''})
   if(position.key!==resultKey)move({key:resultKey,page:0,id:''})
   const index=resultKey===position.key ? position.page : 0
-  const shown=visible.slice(index*pageSize,(index+1)*pageSize)
+  const perPage=props.shelf?props.shelf.featured+props.shelf.more:pageSize
+  const shown=visible.slice(index*perPage,(index+1)*perPage)
   const current=(position.key===resultKey&&shown.find(s=>identify(s)===position.id))||shown[0]
+  const activeID=current?identify(current):''
+  useEffect(()=>{if(current)props.onCurrent?.(current)},[activeID])
   const [expanded,expand]=useState(false)
   const close=()=>expand(false)
   const open=(item:T)=>props.onExpand?props.onExpand(item):expand(true)
@@ -52,10 +59,26 @@ export function StarterGallery<T>(props:Props<T>) {
     <div className="starter-proof">{props.preview(s,large)}</div>
     <div className="starter-details">{props.details(s)}</div>
     {props.previewAction?.(s)}
-    <PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>
+    {props.unavailableAction?.(s,close)??<PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>}
   </div>
+  const tile=(s:T)=>{
+    const id=identify(s),marked=saved.includes(id)
+    return <div className="sh-tile" key={id} data-starter={id}>
+      <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
+        aria-pressed={s===current} onClick={()=>{
+          move({key:resultKey,page:index,id})
+          if(props.modalPreview||window.innerWidth<=1100)open(s)
+        }}>
+        <div className="sh-cover">{thumbnail(s)}</div>
+        <b>{name(s)}</b><small>{summary(s)}</small>
+      </button>
+      <button type="button" className="iconbtn" aria-pressed={marked}
+        aria-label={(marked ? fr?'Désenregistrer ':'Unsave ':fr?'Enregistrer ':'Save ')+name(s)}
+        onClick={()=>toggle(id)}><Bookmark size={16} fill={marked?'currentColor':'none'}/></button>
+    </div>
+  }
   return <div className={'sh-templates starter-gallery '+(props.className??'')}>
-    <GalleryBar title={title} search={search}>
+    <GalleryBar title={title} search={search.external?undefined:search}>
       {filters}
       <button type="button" className="sb sh-bookmarks" aria-pressed={only}
         title={fr?'Modèles enregistrés':'Saved templates'} aria-label={fr?'Enregistrés':'Saved'}
@@ -68,29 +91,18 @@ export function StarterGallery<T>(props:Props<T>) {
         <div className="sh-find" data-compact="true">
           <SourceSwitch value="visual" ideas={ideas} change={switchSource}/>
         </div>
-        <div className="sh-grid">
-          {shown.map(s=>{
-            const id=identify(s),marked=saved.includes(id)
-            return <div className="sh-tile" key={id} data-starter={id}>
-              <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
-                aria-pressed={s===current} onClick={()=>{
-                  move({key:resultKey,page:index,id})
-                  if(window.innerWidth<=1100)open(s)
-                }}>
-                <div className="sh-cover">{thumbnail(s)}</div>
-                <b>{name(s)}</b><small>{summary(s)}</small>
-              </button>
-              <button type="button" className="iconbtn" aria-pressed={marked}
-                aria-label={(marked ? fr?'Désenregistrer ':'Unsave ':fr?'Enregistrer ':'Save ')+name(s)}
-                onClick={()=>toggle(id)}><Bookmark size={16} fill={marked?'currentColor':'none'}/></button>
-            </div>
-          })}
-        </div>
+        {props.shelf ? <>
+          <div className="sh-grid sh-featured">{shown.slice(0,props.shelf.featured).map(tile)}</div>
+          {shown.length>props.shelf.featured && <>
+            <h2 className="sh-more-title">{props.shelf.heading}</h2>
+            <div className="sh-grid sh-more">{shown.slice(props.shelf.featured).map(tile)}</div>
+          </>}
+        </> : <div className="sh-grid">{shown.map(tile)}</div>}
         {emptySaved ? <div className="sv-gallery-empty" role="status">
           <span>{fr?'Aucun modèle enregistré.':'No saved templates yet.'}</span>
           <button type="button" className="sb" onClick={reset}>{fr?'Tous les modèles':'Explore templates'}</button>
         </div> : !visible.length ? <GalleryReset fr={fr} clear={reset}/> :
-          <GalleryPager index={index} count={visible.length} browse={page=>move({key:resultKey,page,id:''})}/>}
+          <GalleryPager perPage={perPage} index={index} count={visible.length} browse={page=>move({key:resultKey,page,id:''})}/>}
       </div>
       {current&&<aside className="sh-details">
         <div className="sx">
@@ -102,7 +114,7 @@ export function StarterGallery<T>(props:Props<T>) {
         {!expanded&&panel(current,false)}
       </aside>}
     </div>
-    {current&&expanded&&<Dialog title={name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={740}>
+    {current&&expanded&&<Dialog title={name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={props.modalPreview?840:740}>
       <small>{summary(current)}</small>
       {panel(current,true)}
     </Dialog>}

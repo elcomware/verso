@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "walk",
+  "format": "infographics",
+  "revision": 1,
+  "names": {
+    "en": "A day on foot",
+    "fr": "Une journée à pied"
+  },
+  "industry": "community",
+  "style": "technical",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.infographic",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

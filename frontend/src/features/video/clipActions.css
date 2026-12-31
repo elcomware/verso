@@ -1,0 +1,16 @@
+.pm-root .vm-clip-actions {display:none}
+@media(max-width:810px) and (min-height:560px){
+  .pm-root:not(.pm-sheet-open):not(.pm-full) .vm-clip-actions {
+    display:flex;flex:none;align-items:stretch;min-width:0;gap:2px;
+    padding:6px 4px max(6px,env(safe-area-inset-bottom));
+    background:var(--sv-panel);border-top:1px solid var(--sv-line)
+  }
+  .pm-root .vm-clip-actions button {
+    min-height:48px;flex:1;min-width:0;border:0;background:transparent;
+    color:var(--sv-ink);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:5px;font:550 11px/1.1 Inter,sans-serif;border-radius:6px;padding:3px 0;
+  }
+  .pm-root .vm-clip-actions button:disabled {opacity:.47}
+  .pm-root .vm-clip-actions button:active {background:var(--sv-soft)}
+  .pm-root .vm-clip-actions button:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+}

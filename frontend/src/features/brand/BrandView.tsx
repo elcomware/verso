@@ -1,3 +1,9 @@
+import { KitFonts, KitPhotography } from './KitMedia'
+import {useOperation} from '../../ui/useOperation'
+import {kitShelf,type KitEntry} from './kitShelf'
+import {NewKit,Palette,ApplyKit} from './KitDialogs'
+import {kitFile,kitCatalog} from './portableKit'
+import {packExtension} from '../../ports/nativeFiles'
 import { useTemplateColours } from './TemplateColours'
 import { pageColours } from './templatePalette'
 import { brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
@@ -40,6 +46,10 @@ import { maison } from '../catalog/catalog'
 import './brandview.css'
 
 type Props = {
+  rows?: import('../projects/model').Summary[]
+  teamName?:string
+  editTarget?:import('../projects/project').EditTarget
+  incoming?:File
   kits: KitData
   open: (p: Project) => void
   p: Project
@@ -64,7 +74,8 @@ type Modal =
   | null
 type Swatch = { name: string; hex: string; role?: 'accent' | 'ink' | 'paper' }
 type TypeStyle = { name: string; face: Face; bold: boolean; example: string }
-type Kit = {
+export type Kit = {
+  photos?: string[]
   brand: Brand
   series?: Series[]
   wordmark: string
@@ -119,6 +130,8 @@ function validProfile(k: Kit) {
   return (
     k &&
     validBrand(k.brand) &&
+    (k.photos===undefined || (Array.isArray(k.photos) && k.photos.length<=12 &&
+      new Set(k.photos).size===k.photos.length && k.photos.every(id=>typeof id==='string' && id.length<=160))) &&
     (k.series === undefined || validSeries(k.series)) &&
     k.brand.logo.length <= 600000 &&
     [k.wordmark, k.rules, k.tone, k.rights].every((v) => typeof v === 'string' && v.length <= 3000) &&
@@ -353,7 +366,7 @@ function PagePicker({
 export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
 }
-function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
+function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, workspace, notify, openTool }: Props) {
   const rights = usePolicy()
   const defaults=useTemplateColours()
   const {fr} = rights
@@ -374,15 +387,55 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     [colour, inputColour] = useState<Swatch>({ name: '', hex: '#000000' }),
     [font, inputFont] = useState<TypeStyle>(kit.styles[0])
   const b = kit.brand
+  const t=(en:string,french:string)=>fr?french:en
+  const [entry,chooseEntry]=useState<KitEntry>()
+  const [shelf,updateShelf]=useState<KitEntry[]>([])
+  const [editor,editKit]=useState<'new'|'palette'|'target'>()
+  const [kitError,kitWarning]=useState('')
+  const canSave=rights.can('assets.write')&&rights.can('assets.read')
+  const beginKit=useOperation(workspace,canSave)
+  useEffect(()=>{
+    const guard=beginKit()
+    if(!workspace||!rights.can('assets.read'))return
+    kitShelf(workspace,validProfile).then(rows=>{guard();updateShelf(rows)}).catch(e=>{
+      if(e?.name!=='AbortError')report(t('Cannot read saved kits.','Lecture des kits impossible.'))
+    })
+  },[workspace,canSave,rights.can('assets.read')])
+  function selectEntry(next?:KitEntry){
+    if(dirty||busy)return
+    chooseEntry(next)
+    set(next?.kit??retrieve(key,kits.data.brand))
+    markSample(!next&&!kits.data.brand)
+    select(0);tab('Brand assets');report('')
+  }
+  function manage(view?:typeof editor){
+    if(!busy){kitWarning('');editKit(view)}
+  }
+  async function saveEntry(next:Kit,previous?:KitEntry){
+    if(busy||!canSave)return
+    const guard=beginKit()
+    wait(true)
+    try{
+      const rows=await kitShelf(workspace,validProfile,{kit:next,previous,guard})
+      guard()
+      updateShelf(rows);chooseEntry(rows[0]);set(next);markDirty(false);markSample(false)
+      select(0);tab('Brand assets');editKit(undefined);kitWarning('');report('')
+    }catch(e){
+      if((e as Error)?.name==='AbortError')return
+      const message=(e as Error)?.message==='Duplicate'?t('Choose another kit name.','Choisissez un autre nom.'):t('Kit not saved. Check storage and reopen the latest version.','Kit non enregistré. Vérifiez le stockage et rouvrez la dernière version.')
+      if(editor)kitWarning(message);else report(message)
+    }finally{wait(false)}
+  }
   useLocalFaces()
   const missingFonts = [...new Set([b.font, b.heading ?? b.font, ...kit.styles.map(s => s.face)])]
     .filter(face => !fontAvailable(face))
   useEffect(() => {
-    if (!dirty) {
+    if (!dirty&&!entry) {
       set(retrieve(key, kits.data.brand))
       markSample(!kits.data.brand)
     }
   }, [kits.data.brand, key])
+  useEffect(()=>{if(incoming)void importFile(incoming)},[incoming])
   const campaign = useMemo(() => brandProof(kit,fr),[kit,fr])
   const preview = useMemo(() => apply(kit, campaign, false), [campaign,kit])
   const canUseProof = rights.can('projects.write') && rights.can('assets.read') &&
@@ -432,6 +485,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       await kits.save({ brand: null })
       defaults.setEnabled(false)
       if (key) localStorage.removeItem(key)
+      chooseEntry(undefined)
       set(fromBrand())
       markSample(true)
       markDirty(false)
@@ -445,12 +499,12 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   }
   async function download(full: boolean) {
     const data = full
-      ? { format: brandFormat, brand: b, profile: { ...kit, rights: allowNotes ? kit.rights : '' } }
+      ? { format: brandFormat, brand: b, profile: { ...kit, photos:undefined, rights: allowNotes ? kit.rights : '' } }
       : { format: brandFormat, brand: b }
     try {
       const status = await saveBlob(
-        new Blob([JSON.stringify(data)], { type: 'application/json' }),
-        full ? 'verso-kit.json' : 'verso-brand.json',
+        await kitFile(data),
+        (full?'verso-kit':'verso-brand')+packExtension,
       )
       close()
       if (full) includeNotes(false)
@@ -464,11 +518,11 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     wait(true)
     try {
       if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
-      const data = JSON.parse(await file.text())
+      const data = await kitCatalog(file,'brand')
       if (!isBrandFormat(data?.format) || !validBrand(data.brand))
         throw Error('Select a valid Verso brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
-      if (!validProfile(k) || !k.wordmark.trim() ||
+      if (!validProfile(k) || k.photos!==undefined || !k.wordmark.trim() ||
           !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
         throw Error('The brand file contains unsupported values.')
       for (const logo of [k.brand.logo, ...k.variations]) {
@@ -479,6 +533,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         if (img.width > 640 || img.height > 640) throw Error('Logo dimensions exceed 640 pixels.')
       }
       // A new kit replaces the entire profile, including any previous local templates.
+      chooseEntry(undefined)
       set(k)
       markDirty(true)
       markSample(false)
@@ -590,8 +645,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       </div>
       <div className="sx bv-actions">
         {rights.can('assets.write')&&<button className="sb" onClick={() => launch('theme')}>
-          {dirty ? (fr?'Enregistrer le kit':'Save kit') : (fr?'Définir par défaut':'Make default')}
+          {dirty&&!entry ? (fr?'Enregistrer le kit':'Save kit') : (fr?'Définir par défaut':'Make default')}
         </button>}
+        {canSave&&entry&&dirty&&<button className="sb" onClick={()=>void saveEntry(kit,entry)}>{t('Save kit','Enregistrer le kit')}</button>}
         <button data-access="action.brand.preview_the_kit" className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
           <Eye />
         </button>
@@ -661,8 +717,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       </section>
       <section>
         <div className="sx">
-          <h2>Colour palette</h2>
+          <h2>{t('Colour palette','Palette')}</h2>
           {spacer}
+          {canSave&&<button className="bv-link" onClick={()=>manage('palette')}>{t('Edit palette','Modifier la palette')}</button>}
           <button data-access="action.brand.add_colour"
             className="bv-link"
             onClick={() => editColour(kit.colors.length)}
@@ -672,7 +729,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             <Plus />
           </button>
         </div>
-        {kits.data.brand&&!dirty&&<label className="kit-check">
+        {kits.data.brand&&!entry&&!dirty&&<label className="kit-check">
           <input data-access="tool.brandColours" type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
           {fr?'Utiliser les couleurs de marque par défaut':'Use brand colours by default'}
         </label>}
@@ -697,8 +754,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       </section>
       <section>
         <div className="sx">
-          <h2>Typography</h2>
+          <h2>{t('Typography','Typographie')}</h2>
           {spacer}
+          {canSave&&<KitFonts key={entry?.id??'default'} kit={kit} patch={patch}/>}
           <button data-access="action.brand.add_style"
             className="bv-link"
             onClick={() => editType(kit.styles.length)}
@@ -735,6 +793,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
           ))}
         </div>
       </section>
+      {rights.can('assets.read')&&<KitPhotography key={entry?.id??'default'} kit={kit} patch={patch} workspace={workspace}/>}
     </div>
   )
   const notes = panel === 'Usage rules' ? 'rules' : panel === 'Voice & copy' ? 'tone' : 'rights'
@@ -818,6 +877,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         </button>
       </div>
       {proofView}
+      {editTarget&&rights.can('projects.write')&&rights.can('projects.read')&&<button className="sb dark kit-apply" disabled={busy||!!missingFonts.length} onClick={()=>manage('target')}>{t('Apply to project','Appliquer au projet')}</button>}
       {thumbs}
       <div className="sx bv-match">
         <ShieldCheck />
@@ -849,6 +909,14 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   }
   return (
     <div className="bv">
+      <div className="kit-heading"><h1>{t('Brand kits','Kits de marque')}</h1>{canSave&&<button className="sb" disabled={busy} onClick={()=>manage('new')}><Plus size={17}/>{t('New kit','Nouveau kit')}</button>}</div>
+      <nav className="kit-list" aria-label={t('Saved kits','Kits enregistrés')}>
+        <button aria-pressed={!entry} disabled={dirty||busy} onClick={()=>selectEntry()}>{t('Workspace default','Par défaut')}</button>
+        {shelf.map(row=><button key={row.id} aria-pressed={entry?.id===row.id} disabled={dirty||busy} onClick={()=>selectEntry(row)}>{row.kit.brand.name}</button>)}
+      </nav>
+      {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={fromBrand(neutral)} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
+      {editor==='palette'&&canSave&&<Palette {...{kit,fr,busy}} close={()=>manage()} error={kitError} save={next=>void saveEntry(next,entry)}/>}
+      {editor==='target'&&editTarget&&<ApplyKit {...{kit,fr,rows}} close={()=>manage()} apply={editTarget}/>}
       {header}
       <div className="bv-tabs">
         {panels.map((s) => (
@@ -893,8 +961,8 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 <button
                   className="sb"
                   onClick={() => {
-                    set(retrieve(key, kits.data.brand))
-                    markSample(!kits.data.brand)
+                    set(entry?.kit??retrieve(key, kits.data.brand))
+                    markSample(!entry&&!kits.data.brand)
                     markDirty(false)
                     close()
                   }}
@@ -996,11 +1064,11 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             )}
             {modal === 'import' && (
               <>
-                <p>Import a Verso brand JSON file. Review changes before saving your default.</p>
+                <p>Import a Verso brand pack (.versopack). Review changes before saving your default.</p>
                 <input data-access="action.brand.import_kit"
                   aria-label="Import kit"
                   type="file"
-                  accept=".json,application/json"
+                  accept={packExtension}
                   disabled={busy}
                   onChange={(e) => importFile(e.target.files?.[0])}
                 />

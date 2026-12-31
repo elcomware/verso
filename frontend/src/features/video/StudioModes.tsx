@@ -1,11 +1,11 @@
 import { Box, Clapperboard, PenLine, Shapes, User, Users, Bot, ArrowRight } from 'lucide-react'
 import { VideoDevice } from './performance/VideoDevice'
 import type { VideoMode } from './performance/check'
-import { modeAccess, studioStarters } from './modePolicy'
+import { modeFeatures, modeAccess, studioStarters } from './modePolicy'
 import type { Stage } from './stage3d/validateStage'
 import './studioModes.css'
 
-const modes=[
+export const modes=[
   ['edit',Clapperboard,'Edit','Montage','Edit','Montage'],
   ['doodle',PenLine,'Doodle','Dessin','Doodle','Dessin'],
   ['animate',Shapes,'2D animation','Animation 2D','2D','2D'],
@@ -19,7 +19,7 @@ export function StudioModes({fr,mode,select,device}:{
     <div className="vm-modes" role="group" aria-label={fr?'Mode vidéo':'Video mode'}>
       {modes.map(([key,Icon,en,frName,short,frShort])=>
         <button key={key} type="button" data-access={modeAccess[key]} data-mode={key}
-          aria-label={fr?frName:en} title={fr?frName:en} aria-pressed={mode===key} onClick={()=>select(key)}>
+          aria-label={fr?frName:en} title={modeFeatures[key][fr?1:0]} aria-description={modeFeatures[key][fr?1:0]} aria-pressed={mode===key} onClick={()=>select(key)}>
           <Icon aria-hidden/><span>{fr?frName:en}</span><small>{fr?frShort:short}</small>
         </button>)}
     </div>

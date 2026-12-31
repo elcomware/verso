@@ -349,3 +349,25 @@
 @media (pointer:coarse) {
   .pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {min-height:42px}
 }
+
+/* Playback uses the editor's mounted monitor, clock, and decoded media. */
+.pe-root.sv-workspace.pm-root.pm-full[data-playback] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--sv-ink);
+  background: var(--sv-bg);
+  > .pe-head, > .pm-timeline, .pm-monitor > .pe-tools { display: none; }
+  > .pe-work, .pm-monitor { display: flex; min-width: 0; min-height: 0; width: 100%; }
+  .pm-screen { flex: 1; margin: 0; }
+  .vm-playback-title, .vm-playback {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px clamp(10px, 3vw, 48px);
+    font: 13px Inter, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .vm-playback-title strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vm-playback input { flex: 1; min-width: 0; accent-color: var(--sv-accent); }
+}

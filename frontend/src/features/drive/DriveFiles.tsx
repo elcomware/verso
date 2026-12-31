@@ -748,7 +748,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                 )}
                 {visible.map((v) => {
                   const syncVersion = parent?.name === syncFolder ? parseVersion(v) : undefined
-                  const managed = !!syncVersion || (v.folder && path.length === 1 && v.name === syncFolder)
+                  const managed = !!syncVersion || (v.folder && v.name === syncFolder)
                   const Icon = v.folder
                     ? Folder
                     : projectMime(v.mime)

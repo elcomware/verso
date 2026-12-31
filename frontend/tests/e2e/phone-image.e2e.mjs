@@ -23,7 +23,13 @@ page.on('request', (req) => {
 })
 const button = (name) => page.getByRole('button', { name, exact: true })
 const tool = (title) => page.getByTitle(title, { exact: true })
-const upload = (files) => page.getByLabel('Upload images', { exact: true }).setInputFiles(files)
+const upload = async (files) => {
+  await page.getByLabel('Upload images', { exact: true }).setInputFiles(files)
+  if (Array.isArray(files)) {
+    await page.getByRole('dialog').getByRole('checkbox').check()
+    await button('Import '+files.length+' files').tap()
+  }
+}
 const selected = page.locator('.ml-selected')
 const alert = (text) => page.getByRole('alert').filter({ hasText: text }).waitFor()
 const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' })

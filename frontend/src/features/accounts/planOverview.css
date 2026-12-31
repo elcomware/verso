@@ -1,0 +1,45 @@
+.ss .plan-overview {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ss .plan-overview .po-row,
+.ss .plan-overview section > div,
+.ss .plan-overview footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss .plan-overview .po-row {
+  padding: 16px 12px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--f-border, #83958e55);
+  border-radius: 10px;
+  color: inherit;
+}
+.ss .plan-overview button.po-row:hover { background: #54857219 }
+.ss .plan-overview .po-row span { flex: 1; min-width: 0 }
+.ss .plan-overview small { display: block; margin-top: 4px; font-size: 12px }
+.ss .plan-overview em {
+  font-style: normal;
+  font-size: 12px;
+  background: #458b7220;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.ss .plan-overview section > div { margin-top: 7px }
+.ss .plan-overview svg { flex: none; color: var(--f-green, #237458) }
+.ss .plan-overview footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--f-border, #83958e55);
+  padding-top: 16px;
+}
+@media (max-width: 480px) {
+  .ss .plan-overview footer button { width: 100%; justify-content: center }
+  .ss .plan-overview .po-row { flex-wrap: wrap }
+  .ss .plan-overview .po-row span { min-width: 105px }
+}

@@ -1,3 +1,8 @@
+import {BackupTimer} from '../features/workspace/BackupTimer'
+import {readTrash} from '../features/projects/projectTrash'
+import type {Placement} from '../features/media/MediaDestination'
+import type {ImageSource} from '../ports/imageSource'
+import {useOperation} from '../ui/useOperation'
 import { blockedEditKey } from '../features/layers/access'
 import { getMotionAccess, getSceneAccess } from '../features/animation/motionAccess'
 import { PlanLocks } from '../features/plans/PlanLocks'
@@ -17,6 +22,10 @@ import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialD
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { RenderProgress, VideoJobStatus, useVideoJob } from '../features/video/VideoJob'
+import { Estimate, VideoSummary } from '../features/video/VideoSummary'
+import { VideoOutput, useVideoOutput } from '../features/video/VideoOutput'
+import { MissingMedia } from '../features/video/MissingMedia'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
 import { RenderedVideo } from '../features/video/RenderedVideo'
 import { BrandPanel, PackPanel } from '../features/brand/Kits'
@@ -25,9 +34,9 @@ import { PaintField } from '../ui/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from '../features/brand/brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from '../features/plans/Billing'
-import { stack, type Layer } from '../features/layers/layers'
+import { stack,type Layer } from '../features/layers/layers'
 import WindowControls from './WindowControls'
-import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
+import { browserDrafts, desktop, desktopWindow, native, takeVideoReceipt } from '../adapters/platform'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Sun,
@@ -44,7 +53,6 @@ import {
 import {
   blankPage,
   createProject,
-  importProject,
   formatInfo,
   accents,
   type Project,
@@ -54,8 +62,10 @@ import {
 import { photo } from '../features/rendering/render'
 import { Watermarks } from '../features/export/Watermarks'
 import { deliver, jpeg } from '../features/export/export'
-import { ExportQueue, WebHint } from '../features/export/ExportQueue'
-import { request, useProjects } from '../features/projects/project'
+import { PosterOutput } from '../features/export/PosterOutput'
+import { ExportFormats, hasFormat, runtime } from '../features/export/ExportFormats'
+import { WebHint } from '../features/export/ExportQueue'
+import { request, useProjects, type EditTarget } from '../features/projects/project'
 import Planner, { useDueReminders } from '../features/planner/Planner'
 import '../style.css'
 import './shell.css'
@@ -64,12 +74,15 @@ import { Landing } from '../features/workspace/Landing'
 import { Workspace } from '../features/workspace/Workspace'
 import { LimitedWorkspace } from '../features/accounts/LimitedWorkspace'
 import { afterWelcome } from '../features/accounts/welcomeRoute'
-import { AccountWelcome } from '../features/accounts/AccountWelcome'
+import { AccountWelcome, OpeningWorkspace } from '../features/accounts/AccountWelcome'
 import { workspaceAccess } from '../features/accounts/workspaceAccess'
 import { MediaPicker } from '../features/media/Media'
 import { Stock } from '../features/media/Stock'
 import { presetVersion } from '../features/publishing/placement'
+import { RecoveryPrompt } from '../features/projects/RecoveryPrompt'
+import { ResizeCopy } from '../features/canvas/ResizeCopy'
 import { PlatformSettings, targetOf, type Target } from '../features/publishing/PlatformPicker'
+import { LayoutScope } from '../features/editor/workspaceLayout'
 import { ToolDrawer } from '../features/editor/ToolDrawer'
 import { CanvasView } from '../features/canvas/CanvasView'
 import { MotionView } from '../features/video/MotionView'
@@ -89,29 +102,6 @@ import { Manuscript, Publication } from '../features/editor/ProjectFlow'
 import { Spellcheck } from '../features/spelling/Spellcheck'
 
 const PageLayouts = React.lazy(()=>import('../features/catalog/PageLayouts').then(m=>({default:m.PageLayouts})))
-const types = [
-  ['png', 'PNG', 'Current page'],
-  ['jpg', 'JPEG', 'Current page'],
-  ['webp', 'WebP', 'Current page'],
-  ['pdf', 'PDF document', 'All pages'],
-  ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
-  ...(features.video ? [['mp4', 'MP4 motion', 'All pages · optional audio']] : []),
-  ['json', 'Editable project', 'JSON · all pages'],
-  ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
-]
-const movieTypes = [...types].sort(([a], [b]) => Number(b === 'mp4') - Number(a === 'mp4'))
-const videoDetails: Record<string, [string, string]> = {
-  mp4: ['All scenes · optional audio', 'Toutes les scènes · audio facultatif'],
-  pdf: ['All scenes', 'Toutes les scènes'],
-  zip: ['ZIP · stills and copy', 'ZIP · images et textes'],
-  json: ['JSON · all scenes', 'JSON · toutes les scènes'],
-  ewstudio: ['Project, clips and audio', 'Projet, vidéos et audio'],
-}
-function runtime(project: Project) {
-  const ms = Math.round(project.pages.reduce((sum, scene) => sum + scene.duration, 0) * 1000)
-  return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
-    (ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '')
-}
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
 export function Verso() {
   const access = useAccess()
@@ -138,6 +128,16 @@ export function Verso() {
     window.addEventListener('hashchange', route)
     return () => window.removeEventListener('hashchange', route)
   }, [])
+  const opening=!!history.state?.versoOpening
+  useEffect(()=>{
+    if(opening&&access.loaded&&(access.status.signedIn||access.status.localProfile)){
+      const {versoOpening,...rest}=history.state
+      history.replaceState(rest,'')
+    }
+  },[opening,access.loaded,access.status.signedIn,access.status.localProfile])
+  if(opening&&(!access.loaded||(!access.status.signedIn&&!access.status.localProfile))){
+    return <OpeningWorkspace language={access.language} error={access.loaded?access.status.error||'Could not open the signed-in workspace.':undefined}/>
+  }
   if (!access.loaded) return <div className="boot">Opening Verso…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
   const web = !native && !browserDrafts && !localGoogle
@@ -210,7 +210,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo, redo, replace, openWithEdit } = useProjects()
   useEffect(() => {
     if (!ready) return
     beforeLeaving.current = save
@@ -220,6 +220,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
+  const [wideEditor, setWideEditor] = useState(() => innerWidth > 1100)
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 1101px)')
+    const sync = () => setWideEditor(wide.matches)
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
   const [preferredNetwork, preferNetwork] = useState('')
   const [previewProfile, setPreviewProfile] = useState<string>()
   const [manualCopy, setManualCopy] = useState<import('../features/planner/socialSchedule').Piece[]>()
@@ -228,7 +235,6 @@ function EditorStudio({ access, can, beforeLeaving }: {
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
     [note, tell] = useState('')
-  const videoExport = useRef<AbortController | null>(null)
   const editorTarget = useRef<import('../features/editor/SidePanels').EditorMemory | null>(null)
   const exportPanel = useRef<HTMLDialogElement>(null)
   React.useLayoutEffect(() => {
@@ -271,6 +277,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if(routeRestriction&&!rights.enabled(routeRestriction))lock(routeRestriction)
   },[routeRestriction,rights.plan,access.status.matrix])
   function allowedView(target:View):View {
+    if(p.mockup && ['publish','write','motion'].includes(target))return 'canvas'
     if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
     if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
     if (target === 'packs' && !features.packs) return 'home'
@@ -280,12 +287,16 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const view = allowedView(route)
   const templateKind=pageTemplateKind(p,view==='motion',rights.enabled('video'))
   const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
-  const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
+  const restricted = (format:string)=>!rights.exportable(format === 'verso' ? 'json' : format,p.pages.length)
   const workspace = localNamespace()
   const videoDialog = view === 'motion' || mode === 'mp4'
   const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
+  const [mediaRevision, refreshMedia] = useState(0)
+  const output = useVideoOutput(p)
+  const videoJob = useVideoJob(workspace)
+  const rendering = videoJob.job?.state === 'rendering' ? videoJob.job : undefined
   const mp4 = useVideoCheck(
-    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace,
+    modal === 'export' && !rendering && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale, output.options,
   )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -391,7 +402,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
     choose(t)
     open(true)
   }
-  async function switchTo(doc: Project, next?: View, wizard=false) {
+  const persistCopy = (doc:Project) => request<Summary>('/'+doc.id,{
+    method:'PUT',body:JSON.stringify(doc),headers:{'Content-Type':'application/json'},
+  })
+  async function switchTo(doc: Project, next?: View, wizard=false, create?:()=>boolean) {
     if(!doc.revision){
       const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
       if(key&&!rights.requireAccess(key))return
@@ -401,6 +415,12 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if(!doc.revision && doc.pages.length>projectLimit && rights.matrix) return plan('Page limit · '+projectLimit)
     try {
       await save()
+      if(create){
+        if(!create() || workspace!==localNamespace() || doc.revision)throw Error('Starter no longer available')
+        const meta=await persistCopy(doc)
+        if(workspace!==localNamespace())return
+        doc={...doc,...meta}
+      }
       // The same project can be reopened from Home without a document reload.
       // Restore its last page before the initial selection can replace it.
       opened.current = ''
@@ -506,30 +526,51 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('keydown', key)
   })
   async function download() {
-    if (busy || (mode === 'mp4' && !mp4.ready)) return
+    if (busy || (mode === 'mp4' && (!mp4.ready || !output.valid))) return
     if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
-    const controller = mode === 'mp4' ? new AbortController() : null
-    videoExport.current = controller
+    const controller = mode === 'mp4' && mp4.check?.plan
+      ? videoJob.start(p.id, p.name, output.filename, p.pages.length, mp4.check.plan.result) : null
+    let encoded: Blob | undefined
+    const cancelled = lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
+    function failed(reason: string) {
+      if (controller && !controller.running()) return
+      controller?.fail(reason)
+      if (!controller || !videoJob.hidden.current) warn(reason)
+    }
     try {
-      const out = mode === 'ewstudio'
+      const out = mode === 'verso'
         ? await (await import('../features/projects/portable')).downloadBackup(p)
-        : await deliver(p, i, mode, loading, rights.plan, controller?.signal)
-      if (out !== 'cancelled') {
-        show('')
+        : await deliver(controller ? output.film : p, i, mode, loading, rights.plan, controller?.signal,
+            controller ? {filename: output.filename, options: output.options, scale: output.scale, frame: controller.frame,
+              encoded: blob => { encoded = blob }} : undefined)
+      if (controller && !controller.running()) return
+      if (out === 'cancelled') return failed(cancelled)
+      let receipt
+      if (desktop && controller && out === 'saved') {
+        try {
+          receipt = await takeVideoReceipt()
+        } catch {
+          return failed(lang === 'fr'
+            ? 'Impossible de confirmer la vidéo. Vérifiez le dossier choisi.'
+            : 'Could not confirm the saved video. Check the selected folder.')
+        }
+        if (!controller.running()) return
+      }
+      if (!controller || !videoJob.hidden.current) show('')
+      if (controller && out === 'saved') controller.finish(desktop ? undefined : encoded, receipt)
+      else {
+        if (controller) videoJob.clear()
         notify(out === 'shared'
           ? lang === 'fr' ? 'Partage demandé' : 'Share requested'
           : lang === 'fr' ? 'Export prêt' : 'Export ready')
-      } else {
-        warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
       }
     } catch (e) {
-      warn(controller?.signal.aborted
-        ? lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
-        : errMsg(e))
+      if (controller?.running() && !controller.signal.aborted) refreshMedia(n => n + 1)
+      failed(controller?.signal.aborted ? cancelled : errMsg(e))
     } finally {
-      videoExport.current = null
+      controller?.release()
       loading('')
     }
   }
@@ -807,6 +848,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             locale={lang}
             value={target}
             set={setTarget}
+            duplicate={rights.can('projects.write')&&!p.videoProject&&!p.mockup?()=>show('resize-copy'):undefined}
             pages={p.pages.length}
             apply={() => {
               if (target.format !== p.format || p.platform !== target.platform)
@@ -837,6 +879,38 @@ function EditorStudio({ access, can, beforeLeaving }: {
     }
     selectTool(t)
   }
+  const beginDestination=useOperation(workspace,route,rights.plan,rights.can('projects.read'),rights.can('projects.write'),rights.can('assets.read'),JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
+  const editTarget:EditTarget=async(doc,index,guard,change)=>{
+    const active=beginDestination()
+    if(!rights.can('projects.write')||!rights.can('projects.read')||!rights.can('assets.read'))throw Error()
+    await save()
+    active();guard()
+    const base=await request<Project>('/'+encodeURIComponent(doc.id))
+    active();guard()
+    const page=base.pages[index]
+    if(localNamespace()!==workspace||readTrash(workspace)?.includes(doc.id)!==false||
+       base.id!==doc.id||base.revision!==doc.revision||base.videoProject||base.contentType==='video'||
+       !page||page.id!==doc.pages[index]?.id||base.pages.length>rights.projectLimit(base))throw Error()
+    const {pages,imageSources}=change(base)
+    if(pages.some(pg=>stack(pg).length>64)||(imageSources?.length??0)>128||
+       new Blob([JSON.stringify({...base,pages,imageSources})]).size>16*1024*1024)throw Error()
+    openWithEdit(base,{pages,imageSources})
+    opened.current=base.id
+    select(index)
+    go('canvas')
+    open(false)
+  }
+  async function placeImage({doc,index,layer,source,credit}:Placement,guard:()=>void){
+    const denied=blockedLayerKey([layer],rights)
+    if(denied&&!rights.requireAccess(denied))return
+    await editTarget(doc,index,guard,base=>{
+      const page=base.pages[index]
+      const credited=credit?addCredit(page,text=>text.includes(credit)?text:[text,credit].filter(Boolean).join('\n\n')):page
+      const pages=base.pages.map((old,n)=>n===index?{...credited,layers:[layer,...stack(page)]}:old)
+      const imageSources=source?[...(base.imageSources??[]).filter(s=>s.working!==source.working),source]:base.imageSources
+      return {pages,imageSources}
+    })
+  }
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || doc.contentType==='video' || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const windows = desktop ? (
@@ -844,12 +918,16 @@ function EditorStudio({ access, can, beforeLeaving }: {
   ) : null
   const media = (choose?: (url: string) => void, target?: 'Saved' | 'Layer') =>
     setPick({ choose, tab: target === 'Saved' ? target : undefined, layer: target === 'Layer' })
-  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
-  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string) => {
+  const pickedPhoto = useRef<{ sourceImage?:ImageSource;url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
+  const beginPhoto=useOperation(workspace,p.id,p.pages[selected]?.id,route,rights.plan,rights.can('assets.read'),rights.can('projects.write'))
+  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string,sourceImage?:ImageSource) => {
     try {
+      const guard=beginPhoto()
       const url = (pick?.layer || !pick?.choose) && validLayerPhoto(source) ? source : await jpegSource(source)
+      if(sourceImage&&url!==source)sourceImage={...sourceImage,working:await (await import('../features/projects/dependencies')).workingHash(url)}
+      guard()
       if (pick?.choose) {
-        pickedPhoto.current = credit || libraryPack || libraryItem ? { url, credit, libraryPack, libraryItem } : null
+        pickedPhoto.current = credit || libraryPack || libraryItem || sourceImage ? { sourceImage,url, credit, libraryPack, libraryItem } : null
         pick.choose(url)
       } else {
         const page = blankPage(kits.data.brand ?? neutral)
@@ -860,52 +938,37 @@ function EditorStudio({ access, can, beforeLeaving }: {
         openPro({
           ...createProject(),
           locale: access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale ?? 'en',
-          pages: [page], name: 'Photo post',
+          pages: [page], name: 'Photo post',...(sourceImage?{imageSources:[sourceImage]}:{}),
         })
       }
     } catch (e) {
       notify(errMsg(e))
     }
   }
-  const importFile = async (file: File) => {
+  const beginImport=useOperation(workspace,p.id,route,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
+  const importFile = async (file:File, result?:Extract<Awaited<ReturnType<typeof import('../features/projects/verso').readProject>>,{kind:'visual'}>, privateCopy=false, parentGuard?:()=>void) => {
+    const active=beginImport()
+    const guard=()=>{active();parentGuard?.();if(workspace!==localNamespace())throw Error("Workspace changed")}
     try {
-      const archive = file.name.toLowerCase().endsWith('.ewstudio')
-      if (archive || file.name.toLowerCase().endsWith('.json')) {
-        if (!archive && file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
-        const backup = archive ? await (await import('../features/projects/portable')).openBackup(file) : undefined
-        const copy = backup?.project ?? importProject(await file.text())
+      if(result){
+        const backup=await (await import('../features/projects/portable')).prepareRestore(result)
+        guard()
+        const copy=backup.project
+        if(privateCopy){copy.ownerRestricted=true;for(const page of copy.pages)page.edition='account-brand'}
+        const key=blockedLayerKey(copy.pages.flatMap(pg=>pg.layers??[]),rights)??copy.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
         if (rights.matrix && copy.pages.length > rights.projectLimit(copy)) return plan('Page limit · '+rights.projectLimit(copy))
-        // Decode each distinct embedded image before saving or leaving the current design.
-        const sources = new Set(
-          copy.pages.flatMap((page) => [
-            page.picture,
-            page.brand?.logo,
-            page.background?.src,
-            ...stack(page).map((layer) => layer.photo),
-          ]),
-        )
-        for (const src of sources) {
-          if (!src) continue
-          if (typeof src !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(src))
-            throw Error('This project contains unsupported media.')
-          const image = new Image()
-          image.src = src
-          try {
-            await image.decode()
-          } catch {
-            throw Error('The project contains a damaged image.')
-          }
-        }
+        await (await import('../features/projects/portable')).checkPictures(copy)
+        guard()
         await save()
-        const persist = () => request<Summary>('/' + copy.id, {
-          method: 'PUT',
-          body: JSON.stringify(copy),
-          headers: { 'Content-Type': 'application/json' },
-        })
-        const meta = backup ? await backup.restore(persist) : await persist()
+        const persist = () => persistCopy(copy)
+        if(workspace!==localNamespace())throw Error('Workspace changed')
+        const meta = await backup.restore(persist,guard)
+        guard()
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file, 'layer'))
     } catch (e) {
+      if(parentGuard)throw e
       notify(errMsg(e))
     }
   }
@@ -938,6 +1001,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
         }),
       }
     }
+    if(selected?.sourceImage&&!pickedPhoto.current){
+      const entry=selected.sourceImage
+      patch={...patch,imageSources:[...(p.imageSources??[]).filter(s=>s.working!==entry.working),entry].slice(-128)}
+    }
     edit(patch, remember, group)
   }
   const common: EditorProps = {
@@ -963,10 +1030,18 @@ function EditorStudio({ access, can, beforeLeaving }: {
     publish: () => go('publish'),
     queueAvailable: features.planner && can('jobs.write'),
     exportAs: format => {
-      if(!types.some(([t])=>t===format)) return
+      if (rendering) {videoJob.minimize(false); show('export'); return}
+      if (videoJob.job) videoJob.minimize(true)
+      if(format==='share')return show('share')
+      if (!hasFormat(format)) return
       if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
+      if(p.contentType==='poster'&&p.pages.length===1&&view!=='motion'&&['png','jpg','webp','pdf'].includes(format)){
+        kind(format)
+        return show('poster')
+      }
       kind(format)
       warn('')
+      output.reset()
       show('export')
     },
     inVideo: view === 'motion',
@@ -987,9 +1062,16 @@ function EditorStudio({ access, can, beforeLeaving }: {
     },
     openTool,
     exportDesign: () => {
+      if (rendering) {videoJob.minimize(false); show('export'); return}
+      if (videoJob.job) videoJob.minimize(true)
+      if(p.contentType==='poster'&&p.pages.length===1&&view!=='motion'){
+        kind('png')
+        return show('poster')
+      }
       if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
       else if (mode === 'mp4') kind('png')
       warn('')
+      output.reset()
       show('export')
     },
     dueCount,
@@ -1003,42 +1085,81 @@ function EditorStudio({ access, can, beforeLeaving }: {
     motion: () => go('motion'),
     canvas: () => go('canvas'),
   }
+  const inlineTool = view === 'canvas' && wideEditor && drawer && !pick &&
+    (tool === 'Backgrounds' || tool === 'Photo' || tool === 'Packs' || tool === 'Brand')
   if (!ready) return <div className="boot">Opening Verso…</div>
+  const videoSettings = mode === 'mp4' && !restricted('mp4')
+  const exportSummary = modal === 'export' && (
+    <small>
+      {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
+      {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
+    </small>
+  )
+  const exportFormats = (
+    <ExportFormats project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow}
+      motion={view === 'motion'} restricted={restricted} explain={plan}
+      select={next => { kind(next); warn('') }} />
+  )
+
   return (
     <PolicyContext.Provider value={rights}>
+      <BackupTimer workspace={workspace}/>
       <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
-      <TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
+      <LayoutScope.Provider value={workspace}><TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
       <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
       {view === 'write' ? (
         <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
       ) : view === 'publish' ? (
         <Publication key={p.id} x={common} />
       ) : view === 'canvas' ? (
-        <CanvasView {...common} sheetOpen={drawer && !pick} sizing={drawer && tool === 'Resize'} />
+        <CanvasView {...common} sheetOpen={drawer && !pick && !inlineTool} sizing={drawer && tool === 'Resize'}
+          closeBrowser={() => open(false)}
+          brandBrowser={inlineTool && tool==='Brand'}
+          browser={inlineTool && (tool==='Brand'?panel():<section className="tool-sheet canvas-browser" aria-label={rights.fr?'Arrière-plans':'Backgrounds'}>
+            <header>
+              <button type="button" title={rights.fr?'Retour aux calques':'Back to layers'} onClick={()=>open(false)}>←</button>
+              <h2>{rights.fr?'Arrière-plans':'Backgrounds'}</h2>
+              <button type="button" aria-label={rights.fr?'Fermer':'Close tools'} onClick={()=>open(false)}>×</button>
+            </header>
+            <nav aria-label={rights.fr?'Source':'Source'}>
+              {(['Backgrounds','Photo','Packs'] as const).map((id,n)=>
+                (id!=='Packs'||rights.enabled('packs'))&&<button type="button" key={id} aria-pressed={tool===id} onClick={()=>selectTool(id)}>
+                  {(rights.fr?['Couleur et motifs','Photos','Packs']:['Colour & patterns','Photos','Packs'])[n]}
+                </button>)}
+            </nav>
+            <div className="tool-body">{panel()}</div>
+            {note&&<div role="status" className="tool-feedback">{note}</div>}
+          </section>)} />
       ) : view === 'motion' ? (
-        <MotionView {...common} sheetOpen={drawer && !pick} />
+        <MotionView {...common} mediaRevision={mediaRevision} sheetOpen={drawer && !pick} />
       ) : (
         <Workspace
           key={workspace}
           {...common}
           media={media}
           workspace={workspace}
+          renamed={renamed}
           previewOf={rights.can('projects.read') ? previewOf : undefined}
           kits={kits}
           account={() => plan()}
           go={go}
           importFile={importFile}
           open={openPro}
+          placeImage={placeImage}
+          editTarget={editTarget}
+          createStarter={(doc,available)=>switchTo(doc,doc.videoProject?'motion':'canvas',true,available)}
           openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
+          accountLanguage={{value:access.language, change:access.changeLanguage}}
           accountStatus={access.status}
+          refreshAccount={access.check}
           previewPlan={access.preview}
           stockSearch={(query, source) => setPick({ online: true, query, source })}
         />
       )}
-      {drawer && !pick && (
+      {drawer && !pick && !inlineTool && (
         <ToolDrawer
           tool={tool}
           scene={templateKind==='video'}
@@ -1097,16 +1218,33 @@ function EditorStudio({ access, can, beforeLeaving }: {
           image={() => jpeg(p, i, rights.plan)}
         />
       )}
+      {['canvas','write','motion'].includes(view)&&!modal&&<RecoveryPrompt key={workspace+p.id} source={p} open={openPro} persist={persistCopy}/>}
+      {modal==='resize-copy'&&target&&<ResizeCopy p={candidate} source={p.format} close={()=>show('')} save={async()=>{
+        const guard=beginDestination()
+        await save()
+        guard()
+        const {independentCopy}=await import('../features/projects/independentCopy')
+        const [w,h]=formatInfo(candidate.format)
+        const doc=await independentCopy({...candidate,presetVersion},rights,w+' × '+h,guard,persistCopy)
+        guard()
+        show('')
+        open(false)
+        openPro(doc)
+      }}/>}
+      {(modal==='poster'||modal==='share')&&<PosterOutput key={p.id} p={p} i={i} initial={modal==='share'?'share':mode}
+        close={()=>show('')} notify={notify} advanced={()=>{warn('');show('export')}}/>}
       {modal === 'export' && (
         <dialog
           ref={exportPanel}
-          className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
-          aria-label={exportHeading}
+          className={'dialog export-design' + (mode === 'mp4' || rendering ? ' export-video' : '')}
+          aria-labelledby={mp4.check?.missing ? 'video-source-title' : undefined}
+          aria-label={rendering ? (lang === 'fr' ? 'Exportation de la vidéo' : 'Exporting video') : exportHeading}
           aria-busy={!!busy}
           onCancel={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            if (!busy) show('')
+            if (rendering) { videoJob.minimize(true); show('') }
+            else if (!busy) show('')
           }}
           onClick={(e) => {
             if (busy || e.target !== e.currentTarget) return
@@ -1115,82 +1253,65 @@ function EditorStudio({ access, can, beforeLeaving }: {
               show('')
           }}
         >
+          {rendering ? <RenderProgress job={rendering} fr={lang === 'fr'} message={busy} cancel={videoJob.cancel}
+            background={() => {videoJob.minimize(true); show('')}} /> :
+            mp4.check?.missing ? <MissingMedia project={p} source={mp4.check.missing} workspace={workspace}
+            formats={() => {warn(''); kind('png')}} back={() => show('')} restored={() => {warn(''); refreshMedia(n => n + 1)}} /> : <>
           <div className="section">
             <h2>{exportHeading}</h2>
             <button disabled={!!busy} title="Close export" onClick={() => show('')}>
               <X />
             </button>
           </div>
-          <small>
-            {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
-            {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
-          </small>
+          {videoSettings ? <VideoSummary id={p.id} name={p.name}>{exportSummary}</VideoSummary> : exportSummary}
           <ExportFontWarning project={p} page={i} mode={mode} busy={!!busy} />
-          <div className="types" role="group" aria-label="Export format">
-            {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
-              <button
-                disabled={!!busy}
-                key={t} data-access={t==='ewstudio'||t==='json'?undefined:'export.'+t}
-                aria-pressed={t === mode}
-                className={t === mode ? 'chosen' : ''}
-                onClick={() => {
-                  if (restricted(t))
-                    return plan(
-                      rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
-                        ? 'Motion export requires Max or Ultimate. You can export still images for free.'
-                        : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
-                    )
-                  kind(t)
-                  warn('')
-                }}
-              >
-                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable'
-                  : view === 'motion' && t === 'zip' ? 'PNG + JPEG' : title}
-                <small>
-                  {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
-                  {videoDialog ? (videoDetails[t] ?? ['Current scene', 'Scène actuelle'])[lang === 'fr' ? 1 : 0]
-                    : t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
-                </small>
-              </button>
-            ))}
-            <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
-          </div>
+          {!videoSettings && exportFormats}
           {mode === 'mp4' && !restricted('mp4') && (
+            <>
+            <VideoOutput formats={exportFormats} encoder={mp4.check?.plan?.result.encoder} output={output} busy={!!busy} />
             <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
               if (scene) select(scene - 1)
               go('motion')
             }} />
+            </>
           )}
-          {mode !== 'json' && mode !== 'ewstudio' && (
+          {mode !== 'verso' && (
             <Watermarks project={p} page={i} current disabled={!!busy} />
           )}
           {mode === 'webp' && <WebHint project={p} />}
           {native && !desktop && mode === 'mp4' && !restricted('mp4') &&
             <RenderedVideo key={p.id} fr={lang === 'fr'} busy={!!busy} loading={loading}
               done={message => {show('');notify(message)}} />}
-          {mode === 'ewstudio' && <small className="eq-hint">
+          {mode === 'verso' && <small className="eq-hint">
             {lang === 'fr'
-              ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
-              : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
+              ? 'Fichier .verso privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
+              : 'Private .verso file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
           </small>}
           {error && <p role="alert">{error}</p>}
-          {busy && videoExport.current && (
-            <button className="lineBtn" type="button" onClick={() => videoExport.current?.abort()}>
-              {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
-            </button>
-          )}
-          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && !mp4.ready)} onClick={download}>
+          {videoSettings ? (
+            <footer className="vm-export-footer">
+              <Estimate plan={mp4.check?.plan?.result} fr={lang === 'fr'} />
+              <button disabled={!!busy} onClick={() => show('')}>{lang === 'fr' ? 'Annuler' : 'Cancel'}</button>
+              <button className="vm-primary" disabled={!!busy || !mp4.ready || !output.valid} onClick={download}>
+                <FileDown aria-hidden size={16} />{lang === 'fr' ? 'Enregistrer le MP4' : 'Save MP4'}
+              </button>
+            </footer>
+          ) : (
+            <button className="gold lineBtn" disabled={!!busy || mode === 'mp4'} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
-            {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
+            {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>
+          )}
+          </>}
         </dialog>
       )}
+      {!modal && <VideoJobStatus session={videoJob} fr={lang === 'fr'} reopen={() => show('export')}/>}
       {note && (
         <div role="status" className="toast">
           {note}
         </div>
       )}
-      </TemplateColourProvider>
+      </TemplateColourProvider></LayoutScope.Provider>
     </PolicyContext.Provider>
   )
 }

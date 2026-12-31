@@ -10,7 +10,7 @@ import { importProject, createProject } from '../../src/features/projects/model.
 const garden={...neutral,name:'Garden',ink:'#103e31',paper:'#fffaf1',accent:'#a22b3d'}
 const studio={...neutral,name:'Studio',ink:'#15141b',paper:'#f8f7fa',accent:'#f9d743'}
 const violet=()=> {
-  const pages=JSON.parse(readFileSync(new URL('../../src/features/creative/assets/violet.json',import.meta.url),'utf8'))
+  const pages=JSON.parse(readFileSync(new URL('../../../assets/builtin/templates/violet.json',import.meta.url),'utf8'))
   for (const p of pages) for(const layer of p.layers){
     layer.libraryPack='Violet Grid'
     if(layer.photo)layer.photo='data:image/jpeg;base64,AA=='

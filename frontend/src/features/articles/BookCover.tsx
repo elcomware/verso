@@ -9,9 +9,12 @@ import { faces, type Piece, type Bounds } from './coverLayout'
 import { CoverSurface } from './CoverSurface'
 import { AddCoverElement, CoverLayers, coverKinds } from './CoverLayers'
 import { maxCoverElements, type CoverElement } from './bookCover'
+import { MediaInsert } from './MediaInsert'
+import type { Block } from './articleText'
 import './bookCover.css'
 
 type Props = {
+  blocks: Block[]
   value?: BookCover
   onChange: (next: BookCover | undefined) => void
   title: string
@@ -32,9 +35,10 @@ function picture(c:BookCover, title:string, author:string, paper:CoverPaper, fac
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bookCoverSVG(c, title, author, paper, face))
 }
 
-export function BookCoverEditor({openTools,inspector,outline,value, onChange, title, author, fr, paper='A4'}: Props) {
+export function BookCoverEditor({blocks,openTools,inspector,outline,value, onChange, title, author, fr, paper='A4'}: Props) {
   const [panel, setPanel] = useState<typeof panels[number]>('design')
   const [selected,select]=useState(-1)
+  const [editingPhoto,stage]=useState(false)
   const [current,setCurrent]=useState<Piece>()
   const [past,undo]=useState<(BookCover|undefined)[]>([])
   const [future,redo]=useState<(BookCover|undefined)[]>([])
@@ -167,6 +171,12 @@ export function BookCoverEditor({openTools,inspector,outline,value, onChange, ti
     </label>
   const colourLabels = [t('Paper','Fond'),t('Text','Texte')]
   return <section className="book-cover" aria-label={t('Cover design','Création de la couverture')}>
+    {editingPhoto&&active?.kind==='photo'&&<MediaInsert mode="cover" fr={fr} blocks={blocks} position={selected+1}
+      initial={{kind:'image',src:active.src,alt:active.text,text:'',id:'cover-'+selected}}
+      insert={b=>{
+        change(selected,{src:b.src,text:[b.alt?.trim(),b.caption?.trim()].filter(Boolean).join(' · ')})
+        stage(false)
+      }} close={()=>stage(false)}/>}
     {outline&&createPortal(<PreviewOutline fr={fr} label={t('Cover faces','Faces')} pages={
       (['front','spine','back'] as const).map(face=>({
         name:labels[face],selected:face===target,choose:()=>{side(face);openTools()},
@@ -201,6 +211,8 @@ export function BookCoverEditor({openTools,inspector,outline,value, onChange, ti
             <Palette size={15}/>{t('Style','Style')}</button>
           {active&&<button data-access="action.articles.edit_element" type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={editElement}>
             <Settings2 size={15}/>{t('Edit element','Modifier l’élément')}</button>}
+          {active?.kind==='photo'&&<button type="button" className="bc-edit" onClick={()=>stage(true)}>
+            {t('Replace image','Remplacer l’image')}</button>}
           <div className="bc-history">
             <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
             <button type="button" aria-label={t('Redo cover edit','Rétablir la modification')} title={t('Redo cover edit','Rétablir la modification')} disabled={!future.length} onClick={()=>history(true)}><Redo2 size={16}/></button>

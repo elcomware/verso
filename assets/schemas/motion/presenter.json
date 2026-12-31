@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "parts": [
+    {
+      "kind": "stage",
+      "stage": {
+        "setting": "studio", "camera": "pair", "frame": "left", "move": "still",
+        "pipModel": "maya", "pip": "wave", "pipOutfit": "teal", "pipSkin": "deep",
+        "noriModel": "hidden", "nori": "hide", "speaker": "none", "palette": "day"
+      }
+    },
+    { "kind": "transition", "dissolve": 0.35 }
+  ]
+}

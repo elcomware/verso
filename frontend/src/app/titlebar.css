@@ -172,23 +172,3 @@
   [data-host=desktop] .pe-root .pe-head button.pe-btn {min-width:0;width:32px;padding:0;justify-content:center}
   [data-host=desktop] .pe-root .pe-head .pe-btn svg.lucide-chevron-down {display:none}
 }
-
-/* This native dialog is opened from a compact header, including in dark video mode. */
-[data-host=desktop] .win-confirm {
-  --wails-draggable:no-drag;
-  background:#fff;
-  color:#202124;
-  text-align:left;
-  white-space:normal;
-  max-height:calc(100dvh - 32px);
-  overflow:auto;
-}
-[data-host=desktop] .win-confirm h2 {font:700 21px/1.2 DM,sans-serif;letter-spacing:-.025em;margin:0}
-[data-host=desktop] .win-confirm p {font:400 14px/1.5 Inter,sans-serif;color:#4e565d}
-[data-host=desktop] .win-confirm .win-actions {display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-[data-host=desktop] .win-actions button {
-  color:#202124;background:#f0f1f1;min-height:42px;padding:8px 12px;
-  border:0;border-radius:7px;font:600 14px DM,sans-serif;height:auto;width:auto;
-}
-[data-host=desktop] .win-actions .gold {background:#202124;color:white}
-[data-host=desktop] .win-actions button:focus-visible {outline:2px solid #236bb6;outline-offset:2px}

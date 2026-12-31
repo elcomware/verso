@@ -106,6 +106,7 @@ export async function accountList() {
 }
 
 export function ConnectedAccounts({
+  initialChannel='linkedin',
   close,
   fr = false,
   workspace,
@@ -113,6 +114,7 @@ export function ConnectedAccounts({
   close: () => void
   fr?: boolean
   workspace?: string
+  initialChannel?:string
 }) {
   const { can, enabled, requireAccess } = usePolicy()
   const manage = can('channels.manage')
@@ -120,10 +122,10 @@ export function ConnectedAccounts({
   const ref = useRef<HTMLDialogElement>(null)
   const [channels, networks] = useState<SocialNetwork[]>([])
   const [profiles, list] = useState<Target[]>([])
-  const [selected, select] = useState('linkedin')
+  const [selected, select] = useState(initialChannel)
   const [query, search] = useState('')
   const info = useRef<HTMLDivElement>(null)
-  const [kind, change] = useState('organisation')
+  const [kind, change] = useState(kinds[initialChannel]?.[0]??'profile')
   const [name, rename] = useState('')
   const [handle, edit] = useState('')
   const [add, form] = useState(false)

@@ -1,3 +1,4 @@
+import { plannerFilters } from '../helpers/planner-filters.mjs'
 // EW-048 and EW-085. Real loopback services and private roles. No email,
 // social connection, automatic delivery or payment provider is configured.
 import { googleHost, registerInstallation, googleLogin } from '../fixtures/google-fixture.mjs'
@@ -109,7 +110,7 @@ try {
   }
   const tap = (name, root = page) => button(root, name).tap()
   const visible = (text) => page.getByText(text, { exact: true }).first().waitFor()
-  const choose = (label, value) => page.getByLabel(label, { exact: true }).selectOption(value)
+  const choose = plannerFilters(page)
   const sheet = page.getByRole('dialog')
   const rows = () => api('deliveries')
   const row = async (id) => (await rows()).find((d) => d.id === id)
@@ -343,9 +344,9 @@ try {
   await tap('Details for ' + project.name)
   await visible('Waiting for an authorised approver.')
   await hidden('Approve delivery', 'Review saved output', 'Cancel delivery', 'Open project')
-  await tap('Comment on this delivery', sheet)
+  await tap('Request changes', sheet)
   await sheet.locator('textarea').fill('Check the workshop title')
-  await tap('Save comment', sheet)
+  await tap('Save request', sheet)
   await visible('Check the workshop title')
   const thread = await api('deliveries/proof/comments')
   assert.equal(thread.notes.length, 1)

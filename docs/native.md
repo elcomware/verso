@@ -81,7 +81,7 @@ wails3 task ios:deploy-device
 
 ## Storage, export and checks
 
-- For a fresh install, the OS user configuration directory contains `Elcomware/Verso/studio.db` on desktop and `Elcomware/VersoWeb/studio.db` for the local web host. Existing profiles continue opening in place under `Elcomware/SocialStudio` or `Elcomware/SocialStudioWeb` if the new directory is absent. If both exist, the Verso directory takes precedence. Set `STUDIO_DATA_DIR` to a fresh folder to isolate testing. Mobile uses Wails' private app storage. Browser and native databases are independent. Transfer designs with project JSON.
+- For a fresh install, the OS user configuration directory contains `Elcomware/Verso/studio.db` on desktop and `Elcomware/VersoWeb/studio.db` for the local web host. Existing profiles continue opening in place under `Elcomware/SocialStudio` or `Elcomware/SocialStudioWeb` if the new directory is absent. If both exist, the Verso directory takes precedence. Set `STUDIO_DATA_DIR` to a fresh folder to isolate testing. Mobile uses Wails' private app storage. Browser and native databases are independent. Transfer editable projects with .verso and collections with .versopack.
 - The Wails bridge sends same-device project and publishing requests to the Go handlers in process. Mutation bodies are limited to 16 MiB. Existing API-specific limits also apply. The browser uses the same routes directly.
 - Desktop export asks for a destination. The bridge streams chunks to a temporary file alongside the chosen destination and replaces it only after every byte arrives. Mobile prepares a private file and opens the share sheet. A share result records the handoff attempt only. It cannot confirm delivery or distinguish cancellation inside the receiving app. The next launch or export cleans private handoff folders older than 24 hours.
 - Test a new design, photo import, a second page, changing languages, editing offline, closing and reopening, exporting, cancelling the file picker and reimporting a project. Verify dimensions and page order on each supported OS. Keep the app open when testing a scheduled delivery. Mobile background execution is outside this alpha.
@@ -146,3 +146,15 @@ printf '%s\n' "$STUDIO_RESULTS/engine-rehearsal"
 To use a separately installed Chromium executable, set `STUDIO_BROWSER` to its absolute path. Firefox always uses the Playwright build. Both launches are mandatory. Each run saves editor screenshots, PNG downloads and `comparison.json` outside the source checkout.
 
 The rehearsal covers bilingual content in the desktop portrait editor. Some surrounding controls still display English when the design is in French. The checks leave missing-font behaviour, other layouts and physical-device rendering unverified. EW-049 remains open until the same actions and exported results have been checked in actual Safari. Record the operating system, Safari version, layout differences and any export or font problems.
+
+### Editable files and collections
+
+Use **Open .verso / install .versopack** in My projects for native files. Import project creates a separate copy. Open does not overwrite a matching local project. In Writing, use Save .verso; the book/CMS ZIP is for delivery and contains a separate editable draft. Rendered media, calendar exports and Drive synchronization remain separate.
+
+The Debian launcher and Apple bundles advertise the two Verso file types. The portable Windows build includes an optional [Open With registration script](../packaging/build/register-verso.ps1) beside the executable. Run it only if you want per-user registration; it does not change your default applications. Mobile pickers and share targets use the native filenames and MIME labels. See the [container and storage guide](../assets/schemas/versopack.md).
+
+### Linux owner review (#13)
+
+On the review branch run `bash packaging/build/review-linux.sh` with dependencies installed, then `./bin/verso-issue13-preview`. This builds committed HEAD, not local edits; the identifier appears in Help → About Verso. The launcher uses a separate review profile, not the installed workspace. It adds a **Verso – Packs** shortcut when the ignored local assets folder exists. It never installs a collection automatically. This is a neutral build: restricted files require a separately provisioned owner workspace.
+
+**My projects → Open .verso / install .versopack** starts at that folder or your home directory and remembers a successful selection for this session. Use Ctrl+L to paste a path or Ctrl+H to toggle hidden folders in GTK. Choose All files to inspect other filenames; the native importer still checks file types. Portal and browser pickers may use different locations and shortcuts.

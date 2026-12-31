@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "seeds",
+  "format": "carousels",
+  "revision": 1,
+  "names": {
+    "en": "Save seeds",
+    "fr": "Garder les graines"
+  },
+  "industry": "environment",
+  "style": "graphic",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.signal",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

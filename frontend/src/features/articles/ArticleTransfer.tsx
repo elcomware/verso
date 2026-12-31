@@ -1,3 +1,5 @@
+import {writingFile} from '../projects/verso'
+import {projectExtension} from '../../ports/nativeFiles'
 import { InspectorFold } from '../editor/InspectorFold'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
@@ -41,8 +43,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           : mode === 'excerpt'
             ? a.excerpt
             : plain
-  const hasLocalPhotos = a.blocks.some(b => b.kind === 'image' && b.src && !b.url)
-  const previewEligible = !book && !hasLocalPhotos &&
+  const hasLocalMedia = a.blocks.some(b => b.src && !b.url)
+  const previewEligible = !book && !hasLocalMedia &&
     a.status === 'queued' && a.cms !== 'manual' && Date.parse(a.scheduledAt) - now >= 120000 && canPublish
   async function copy() {
     say('')
@@ -94,6 +96,10 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         // The native picker supports ZIP. Keep its existing file allowlist.
         const { zipSync, strToU8 } = await import('fflate')
         const entries:Record<string,Uint8Array> = kind === 'book' ? { 'book.html': strToU8(articleBook(a, fr)) } : articleBundle(a, fr)
+        if(kind==='zip'){
+          delete entries['article.json']
+          entries['draft'+projectExtension]=new Uint8Array(await (await writingFile(a)).arrayBuffer())
+        }
         if (kind==='book'&&a.layout?.cover)
           entries['cover.html']=strToU8(bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper))
         blob = new Blob([new Uint8Array(zipSync(entries))], { type: 'application/zip' })
@@ -111,14 +117,14 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         say(native
           ? t('Extract book.html and open it in a browser to read or print.', 'Extrayez book.html et ouvrez-le dans un navigateur pour lire ou imprimer.')
           : t('Open the HTML file in a browser to read or print.', 'Ouvrez le fichier HTML dans un navigateur pour lire ou imprimer.'))
-      else if (book && !a.layout?.cover) say(t('Extract book.html to read and print. Use article.json to edit a copy.', 'Extraire book.html pour lire et imprimer. Utilisez article.json pour modifier une copie.'))
+      else if (book && !a.layout?.cover) say(t('Extract book.html to read and print. Use Save .verso to edit a copy.', 'Extraire book.html pour lire et imprimer. Utilisez Enregistrer .verso pour modifier une copie.'))
       else if (book) say(t(
         'Open book.html to print the pages. A designed cover prints separately from cover.html.',
         'Imprimez les pages depuis book.html. La couverture personnalisée se trouve dans cover.html.',
       ))
       else say(t(
-        'The ZIP includes an offline book, editable draft, CMS files and any local photos.',
-        'Le ZIP contient le livre hors ligne, le brouillon, les fichiers CMS et les éventuelles photos locales.',
+        'The ZIP includes an offline book, editable draft, CMS files and any local media.',
+        'Le ZIP contient le livre hors ligne, le brouillon, les fichiers CMS et les éventuels médias locaux.',
       ))
     } catch {
       say(kind==='print'?t('Download the offline book and print it from a browser.','Téléchargez le livre hors ligne et imprimez-le depuis un navigateur.'):
@@ -176,7 +182,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           <h3>
             {t('Copy format', 'Format de copie')}
             <StudioHelp fr={fr} icon={Clipboard} tone="blue" title={t('How to paste an article', 'Comment coller un article')}
-              footer={t('Copy uses public links. The ZIP includes local photos.', 'La copie utilise les liens publics. Le ZIP contient les photos locales.')}>
+              footer={t('Copy uses public links. The ZIP includes local media.', 'La copie utilise les liens publics. Le ZIP contient les médias locaux.')}>
               {t(
                 'Create a draft on your site. Paste the title and formatted body separately. If formatting changes, try HTML in the source editor. Check images, links and spacing before publishing.',
                 'Créez un brouillon sur le site. Collez séparément le titre et le contenu enrichi. Si le rendu change, essayez le mode HTML. Vérifiez les images, les liens et les espaces avant publication.',
@@ -219,10 +225,10 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
             'Les formats texte simplifient la mise en page et les styles. Choisissez HTML pour conserver les couleurs, l’alignement et les sauts de page.',
           )}</p>}
           {error && body && <p>{error}</p>}
-          {hasLocalPhotos && (
+          {hasLocalMedia && (
             <p>{t(
-              'Upload local photos to your CMS and add their public links for the CMS preview. You can export the photos in the article ZIP.',
-              'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
+              'Upload local media to your CMS and add their public links for the CMS preview. You can export the media in the article ZIP.',
+              'Importez les médias locaux dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les médias.',
             )}</p>
           )}
         </InspectorFold>
@@ -248,8 +254,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
             </button>
             <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
               {t(
-                'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print or save as PDF.',
-                'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
+                'Download the current draft without a website. The book includes local media and shows online media as text. Open it in a browser to print or save as PDF.',
+                'Téléchargez le brouillon sans site web. Le livre intègre les médias locaux et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
               )}
             </StudioHelp>
           </div>

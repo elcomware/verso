@@ -2,12 +2,26 @@ import { isBookCover, type BookCover } from './bookCover.ts'
 import type { Block } from './articleText.ts'
 
 export type Columns = 1 | 2 | 3
+export type ContentsOptions = {
+  title: string
+  include: 'pages'|'chapters'|'sections'
+  front: boolean
+  numbers: boolean
+  links: boolean
+  list: 'numbered'|'plain'
+  font: 'serif'|'sans'
+  leader: 'none'|'dots'|'rule'
+}
+export const defaultContents:ContentsOptions = {
+  title:'',include:'pages',front:true,numbers:true,links:true,list:'plain',font:'serif',leader:'none',
+}
 export type BookLayout = {
   columns: Columns
   accent: string
   author: string
   style: 'classic' | 'journal' | 'modern'
   toc: boolean
+  contents?: ContentsOptions
   paper?: 'A4'|'A5'|'Letter'
   cover?: BookCover
 }
@@ -27,7 +41,12 @@ const short=(v:unknown,n:number)=>typeof v==='string'&&[...v].length<=n&&!/[\p{C
 const color=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
 const fields=(v:object, keys:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k))
 export function validBookLayout(v:BookLayout):boolean {
-  return fields(v,['columns','accent','author','style','toc','paper','cover']) &&
+  const c=v?.contents
+  return fields(v,['columns','accent','author','style','toc','paper','cover','contents']) &&
+    (c===undefined || (fields(c,Object.keys(defaultContents)) && short(c.title,100) &&
+      ['pages','chapters','sections'].includes(c.include) && ['plain','numbered'].includes(c.list) &&
+      ['sans','serif'].includes(c.font) && ['none','dots','rule'].includes(c.leader) &&
+      [c.front,c.numbers,c.links].every(x=>typeof x==='boolean'))) &&
     [1,2,3].includes(v.columns) && color(v.accent) && short(v.author,160) &&
     ['classic','journal','modern'].includes(v.style) && typeof v.toc==='boolean' &&
     [undefined,'A4','A5','Letter'].includes(v.paper) && (v.cover===undefined||isBookCover(v.cover))

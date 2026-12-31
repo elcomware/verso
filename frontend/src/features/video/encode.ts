@@ -8,7 +8,7 @@ import { frameClock, layersAt } from '../animation/timing'
 import { captionProblem, drawCaptions } from '../animation/captions'
 import { formatInfo, type Project } from '../projects/model'
 import { paint, renderBlob } from '../rendering/render'
-import { desktop, encodeDesktopVideo } from '../../adapters/platform'
+import { desktop, desktopVideoAvailable, encodeDesktopVideo } from '../../adapters/platform'
 
 const messages = {
   en: {
@@ -53,10 +53,15 @@ async function unsupported(p: Project, width: number, height: number, rate: numb
   return Error(messages[p.locale].unavailable)
 }
 
-async function videoPlan(p: Project, signal?: AbortSignal) {
+export type RenderOptions = { includeAudio: boolean; quality: 'high' | 'standard' | 'compact' }
+
+async function videoPlan(p: Project, signal?: AbortSignal, scale = 1, options?: RenderOptions) {
   signal?.throwIfAborted()
   const text = messages[p.locale]
-  const [width, height] = formatInfo(p.format)
+  const [w, h] = formatInfo(p.format)
+  const width = w * scale, height = h * scale
+  if (scale !== 1 && (!(scale > 0 && scale < 1) || [width, height].some(side => side < 128 || side % 2 !== 0)))
+    throw Error(text.unavailable)
   const clock = frameClock(p.pages)
   if (clock.duration > maxVideoSeconds || p.pages.length > maxVideoScenes)
     throw Error(p.locale === 'fr'
@@ -72,12 +77,16 @@ async function videoPlan(p: Project, signal?: AbortSignal) {
     const error = captionProblem(captions.cues, seconds, width, height)
     if (error) throw Error(error + text.captions)
   }
-  const config = await probeH264(width, height, rate, signal)
   const nativeVideo = desktop && constant && width % 2 === 0 && height % 2 === 0
+  // WebKitGTK can pass the keyframe probe then lose frames in a full render.
+  // Prefer the host for constant-rate Linux video when its encoder is installed.
+  const host = nativeVideo && /linux/i.test(navigator.platform) && await desktopVideoAvailable()
+  signal?.throwIfAborted()
+  const config = host ? undefined : await probeH264(width, height, rate, signal, options?.quality)
   if (!config && !nativeVideo) throw await unsupported(p, width, height, rate, signal)
   const { prepareTrack, encodeTrack } = await import('./motionAudio')
   const tracks: VideoPreflight['tracks'] = {}
-  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
+  const audio = options?.includeAudio === false ? undefined : await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
     (slot, { start, trimStart, trimEnd, muted, gain, buffer, file }) => {
       tracks[slot] = { start, trimStart, trimEnd, muted, gain, duration: buffer.duration, name: file.name }
     },
@@ -94,12 +103,12 @@ async function videoPlan(p: Project, signal?: AbortSignal) {
 }
 
 // Do not retain decoded audio or the PCM generator in the export dialog.
-export async function videoPreflight(p: Project, signal?: AbortSignal): Promise<VideoPreflight> {
-  return (await videoPlan(p, signal)).summary
+export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1, options?: RenderOptions): Promise<VideoPreflight> {
+  return (await videoPlan(p, signal, scale, options)).summary
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
-  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal)
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void, options?: RenderOptions) {
+  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale, options)
   const { width, height, rate, constant } = summary
   const text = messages[p.locale]
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
@@ -107,6 +116,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     const motion = renderer(true)
     try {
       const canvas = document.createElement('canvas')
+      let lastUpdate = -Infinity
       for (const [i, page] of p.pages.entries()) {
         const settings = retrieve(p.id, page)
         const { fps, count, first } = clock.cuts[i]
@@ -116,8 +126,8 @@ export async function video(p: Project, progress: (t: string) => void, filename:
             progress([text.rendering, i + 1, '·', j / fps + 1, text.of, page.duration, 's'].join(' '))
           if (
             settings
-              ? await motion.draw(canvas, p, page, j / fps, settings)
-              : await paint(canvas, layersAt(page, j / fps, p), p.format, p.locale, 1, j / (fps * page.duration))
+              ? await motion.draw(canvas, p, page, j / fps, settings, scale)
+              : await paint(canvas, layersAt(page, j / fps, p), p.format, p.locale, scale, j / (fps * page.duration))
           )
             throw Error(text.adjust + ' ' + (i + 1))
           const at = clock.timeAt(first + j)
@@ -125,6 +135,10 @@ export async function video(p: Project, progress: (t: string) => void, filename:
           if (!settings) drawCaptions(canvas, captions, at)
           mark(canvas)
           await send(canvas, first + j, timestamp, j % (2 * fps) === 0)
+          if (onFrame && (!j || j + 1 === count || performance.now() - lastUpdate >= 100)) {
+            lastUpdate = performance.now()
+            onFrame(first + j + 1, i + 1, first + j === 0 ? canvas : undefined)
+          }
         }
       }
     } finally {

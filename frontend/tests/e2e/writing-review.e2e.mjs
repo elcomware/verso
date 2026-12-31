@@ -1,0 +1,283 @@
+import { execFileSync } from 'node:child_process'
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir, readFile } from 'node:fs/promises'
+import { unzipSync, strFromU8 } from 'fflate'
+const url = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+const out = process.env.STUDIO_RESULTS
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      colorScheme: theme,
+      serviceWorkers: 'block',
+    })
+    const errors = []
+    page.setDefaultTimeout(8000)
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(url + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({
+        path: out + '/' + id + '-' + theme + '.png',
+        animations: 'disabled',
+        caret: 'hide',
+      })
+      console.log(theme, id)
+    }
+    await page.goto(url + '/#articles')
+    await button('New article').click()
+    const field = (name) => page.getByLabel(name, { exact: true })
+    const title = 'The art of making shade'
+    const sentence =
+      'At noon, a courtyard becomes a place to meet. A canopy of leaves filters the sunlight.'
+    await field('Headline').fill(title)
+    await field('Excerpt').fill('What can a school courtyard teach us about living with the heat?')
+    await field('Paragraph 1').fill(sentence)
+    const insert = page.locator('.wr-media-insert')
+    const action = (name) => insert.getByRole('button', { name, exact: true })
+    await field('Paragraph 1').press('Home')
+    await field('Paragraph 1').press('Control+Home')
+    await button('Insert Image').click()
+    await insert
+      .locator('input[type=file]')
+      .setInputFiles('../assets/builtin/images/photographs/facade.jpg')
+    await action('Replace photo').waitFor()
+    await insert.getByLabel(/· Alt/).fill('Sunlight on a building façade')
+    await insert.getByLabel(/^Caption /).fill('Light and shade in the city')
+    await insert.getByLabel('Framing').selectOption(String(16/9))
+    await insert.getByRole('slider').fill('36')
+    await shot('wrMedia')
+    await action('Insert image').click()
+    await field('Paragraph 2').waitFor()
+    await button('Undo body edit').click()
+    assert.equal(await field('Paragraph 1').innerText(), sentence)
+    await button('Redo body edit').click()
+    const figure = page.locator('.ab-block figure img').first()
+    const original = await figure.evaluate(async el=>{await el.decode();return el.src})
+    assert.ok(Math.abs(await figure.evaluate(el=>el.naturalWidth/el.naturalHeight)-16/9)<.01)
+    await figure.click()
+    await button('Design image').click()
+    await insert.getByLabel('Framing').selectOption('1')
+    await action('Cancel').click()
+    assert.equal(await figure.getAttribute('src'),original)
+    await button('Replace photo').click()
+    await insert.locator('input[type=file]').setInputFiles('../assets/builtin/images/photographs/clay.jpg')
+    await action('Replace photo').waitFor()
+    assert.equal(await insert.getByLabel(/· Alt/).inputValue(),'Sunlight on a building façade')
+    assert.equal(await insert.getByLabel(/^Caption /).inputValue(),'Light and shade in the city')
+    await insert.getByLabel('Framing').selectOption('1')
+    await action('Apply image').click()
+    await page.waitForFunction(old=>document.querySelector('.ab-block figure img').src!==old,original)
+    assert.equal(await figure.evaluate(async el=>{await el.decode();return el.naturalWidth/el.naturalHeight}),1)
+    assert.equal(await page.locator('.ab-block').count(),2)
+    await button('Undo body edit').click()
+    assert.equal(await figure.getAttribute('src'),original)
+    await field('Paragraph 2').press('Control+End')
+    await button('Insert Image').click()
+    await insert.locator('.wr-project-clips button').first().click()
+    assert.equal(await insert.locator('.wr-frame-view img').getAttribute('src'),original)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Paragraph 2')
+    assert.equal(await page.evaluate(()=>getSelection().focusOffset),sentence.length)
+    await field('Paragraph 2').press('Control+Home')
+    await field('Paragraph 2').press('ArrowRight')
+    await button('Insert voice excerpt').click()
+    await action('Generate voice').click()
+    const voices = page.getByRole('dialog', { name: 'Generate voice', exact: true })
+    await voices.getByRole('button', { name: 'Voice', exact: true }).waitFor()
+    assert.equal(await voices.locator('.gen-types button').count(), 1)
+    await voices.getByRole('button', { name: 'Back to excerpt' }).click()
+    await action('Cancel').click()
+    assert.equal(await field('Paragraph 2').innerText(), sentence)
+    await button('Insert voice excerpt').click()
+    const clip = out + '/clip.wav'
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'anoisesrc=sample_rate=16000:color=pink:seed=2024',
+      '-t',
+      '0.5',
+      clip,
+    ])
+    // Exercise real consent, history and insertion, replacing only the local engine endpoint.
+    const rendered=[]
+    const wav = (await readFile(clip)).toString('base64')
+    await page.route('**/api/media/generation/**',async route=>{
+      const req=route.request()
+      if (req.url().endsWith('/engines')) return route.fulfill({json:{engines:[
+        {id:'reviewvoice',provider:'Piper',model:'Review',kind:'voice',format:'WAV',licence:'Local test'}
+      ]}})
+      if(req.url().endsWith('/render')) {
+        rendered.push(req.postDataJSON())
+        return route.fulfill({status:202,json:{id:'review'}})
+      }
+      if(req.url().endsWith('/render/review')) return route.fulfill({json:{state:'ready',type:'audio/wav',data:wav}})
+      return route.abort()
+    })
+    await action('Generate voice').click()
+    await voices.getByRole('combobox',{name:'Provider & model'}).selectOption('reviewvoice')
+    await voices.getByLabel('Voice-over script').fill('Test of offline insertion')
+    const generate=voices.locator('.gen-controls').getByRole('button',{name:'Generate',exact:true})
+    assert.ok(await generate.isDisabled())
+    await voices.getByLabel(/Send only the text/).check()
+    await generate.click()
+    const use=voices.getByRole('button',{name:'Use excerpt'})
+    await use.waitFor()
+    assert.ok(await use.isDisabled())
+    await voices.getByLabel(/I checked the rights/).check()
+    await use.click()
+    await insert.getByLabel('Start (s)').waitFor()
+    assert.equal(rendered.length,1)
+    assert.equal(rendered[0].prompt,'Test of offline insertion')
+    assert.equal(await insert.getByLabel(/^Caption /).inputValue(),'AI · Piper · Review')
+    await action('Remove clip').click()
+    await action('From History').click()
+    await insert.getByRole('button',{name:/AI · Piper/}).click()
+    await insert.getByLabel('Start (s)').waitFor()
+    await action('Cancel').click()
+    await button('Insert voice excerpt').click()
+    await insert.locator('input[type=file]').setInputFiles(clip)
+    await insert.locator('audio').waitFor()
+    await insert.getByLabel(/· Title/).fill('Courtyard field note')
+    await insert.getByLabel(/^Caption /).fill('A quiet corner at midday')
+    await insert.getByLabel('Start (s)').fill('0.4')
+    await insert.getByLabel('End (s)').fill('0.3')
+    assert.ok(await action('Insert excerpt').isDisabled())
+    await insert.getByLabel('Start (s)').fill('0.1')
+    await insert.getByLabel(/Include transcript/).check()
+    assert.ok(await action('Insert excerpt').isDisabled())
+    await insert.getByLabel('Transcript of selected range').fill('No speech. A quiet courtyard.')
+    await shot('wrVoice')
+    await action('Insert excerpt').click()
+    const player = page.locator('.ab-block audio').first()
+    await player.waitFor()
+    const duration = await player.evaluate(async (el) => {
+      el.preload = 'metadata'
+      if (!el.readyState)
+        await new Promise((resolve) => el.addEventListener('loadedmetadata', resolve, { once: true }))
+      return el.duration
+    })
+    assert.ok(Math.abs(duration - 0.2) < 0.002, duration)
+    assert.equal(await field('Paragraph 2').innerText(), 'A')
+    assert.equal(await field('Paragraph 4').innerText(), 'No speech. A quiet courtyard.')
+    assert.equal(await field('Paragraph 5').innerText(), sentence.slice(1))
+    await button('Undo body edit').click()
+    assert.equal(await field('Paragraph 2').innerText(), sentence)
+    await field('Paragraph 2').waitFor()
+    await button('Save draft').click()
+    await page.getByText(/Draft saved/).waitFor()
+    await page.locator('.ar-story').evaluate((el) => (el.scrollTop = 0))
+    await figure.click()
+    await page.locator('.wr-design-image img').waitFor()
+    await shot('article')
+    await button('Preview').click()
+    const preview = page.locator('.wr-web')
+    for (const [name, width] of [
+      ['Desktop', 1200],
+      ['Tablet', 768],
+      ['Mobile', 390],
+    ]) {
+      await button(name).click()
+      assert.equal(await preview.locator('article').evaluate((el) => el.offsetWidth), width)
+      assert.equal(await preview.locator('h1').textContent(), title)
+      await preview.getByRole('img', { name: 'Sunlight on a building façade' }).waitFor()
+      assert.match(await preview.locator('.ab-preview').innerText(), /canopy of leaves/)
+      if (name !== 'Tablet') await shot(name === 'Mobile' ? 'wrPhone' : 'wrBlog')
+    }
+    await button('Export HTML').click()
+    await shot('wrTransfer')
+    await button('Cancel').click()
+    assert.equal(await button('Mobile').getAttribute('aria-pressed'), 'true')
+    await button('Export HTML').click()
+    const download = page.waitForEvent('download')
+    await page
+      .locator('.wr-transfer-dialog')
+      .getByRole('button', { name: 'Export HTML', exact: true })
+      .click()
+    const files = unzipSync(await readFile(await (await download).path()))
+    assert.ok(strFromU8(files['body.html']).includes(sentence))
+    assert.ok(!files['draft.verso'] && !files['article.json'] && !files['body.md'])
+    const media = strFromU8(files['body.html']).match(/src="([^"]+)"/)[1]
+    assert.ok(files[media]?.length > 0, media)
+    assert.ok(strFromU8(files['body.html']).includes('<h1>' + title + '</h1>'))
+    assert.ok(!strFromU8(files['body.html']).includes('class="byline"'))
+    const form = page.locator('.wr-transfer-dialog')
+    await form.getByLabel('Include byline and date').check()
+    assert.ok(await form.getByRole('button',{name:'Export HTML'}).isDisabled())
+    await form.getByLabel('Author',{exact:true}).fill('Arts & Design <editor>')
+    await form.getByLabel('Date',{exact:true}).fill('2026-05-17')
+    const signedExport=page.waitForEvent('download')
+    await form.getByRole('button',{name:'Export HTML'}).click()
+    const signed=unzipSync(await readFile(await (await signedExport).path()))
+    assert.match(strFromU8(signed['body.html']),/Arts &amp; Design &lt;editor&gt; · 2026-05-17/)
+    await form.getByRole('radio',{name:'PDF'}).check()
+    await page.evaluate(()=>{
+      const observer=new MutationObserver(()=>{
+        const frame=document.querySelector('iframe[sandbox*="allow-modals"][srcdoc]')
+        if(!frame)return
+        window.handoff=frame.srcdoc
+        observer.disconnect()
+      })
+      observer.observe(document.body,{childList:true})
+    })
+    await form.getByRole('button',{name:'Print',exact:true}).click()
+    await form.getByRole('status').filter({hasText:/Choose Save as PDF/}).waitFor()
+    const proof=await browser.newPage()
+    await proof.setContent(await page.evaluate(()=>window.handoff))
+    assert.equal(await proof.locator('.byline').innerText(),'Arts & Design <editor> · 2026-05-17')
+    const proofPDF=await proof.pdf({path:out+'/'+theme+'.pdf',preferCSSPageSize:true})
+    assert.ok(proofPDF.byteLength>2048)
+    await proof.close()
+    await form.getByRole('radio',{name:'HTML'}).check()
+    await form.getByLabel('File name').fill('../bad')
+    assert.ok(await form.getByRole('button', { name: 'Export HTML' }).isDisabled())
+    await form.getByLabel('File name').fill('Courtyard')
+    for (const format of ['Markdown', 'Verso project']) {
+      await form.getByRole('radio', { name: format }).check()
+      const pending = page.waitForEvent('download')
+      await button('Export ' + format).click()
+      const file = await pending
+      const entries = unzipSync(await readFile(await file.path()))
+      if (format === 'Markdown') {
+        assert.equal(file.suggestedFilename(), 'Courtyard.zip')
+        assert.ok(strFromU8(entries['body.md']).includes(media))
+        assert.match(strFromU8(entries['body.md']),/Arts &amp; Design &lt;editor&gt; · 2026-05-17/)
+        assert.deepEqual(Object.keys(entries).sort(), ['body.md', media].sort())
+      } else {
+        assert.equal(file.suggestedFilename(), 'Courtyard.verso')
+        assert.equal(JSON.parse(strFromU8(entries['article.json'])).title, title)
+        assert.ok(!strFromU8(entries['article.json']).includes('Arts & Design'))
+      }
+    }
+    await button('Cancel').click()
+    await page.setViewportSize({ width: 360, height: 740 })
+    await button('Desktop').click()
+    assert.ok(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await button('Back to editor').click()
+    assert.equal(await field('Paragraph 2').innerText(), sentence)
+    await page.setViewportSize({ width: 1480, height: 960 })
+    await button('Preview').click()
+    await page.keyboard.press('Escape')
+    await field('Headline').waitFor()
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

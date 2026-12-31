@@ -104,6 +104,9 @@ func TestNativeMediaSearchAndImport(t *testing.T) {
 		if json.Unmarshal([]byte(call(t, mux, "import", body, 200)), &imported) != nil || imported.ID != item.ID || imported.Width != 1920 || imported.Height != 192 {
 			t.Errorf("import %s", source)
 		}
+		if item.OriginalData != nil || !bytes.Equal(imported.OriginalData, buf.Bytes()) {
+			t.Fatal("original missing, altered or leaked in preview")
+		}
 		b, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(imported.DataURL, "data:image/jpeg;base64,"))
 		pic, e := jpeg.Decode(bytes.NewReader(b))
 		if e != nil || err != nil || pic.Bounds().Dx() != 1920 {

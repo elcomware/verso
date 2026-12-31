@@ -1,3 +1,4 @@
+import {modelIDs,verifyModel} from '../projects/dependencies'
 import { maxVideoScenes } from '../plans/plans.ts'
 import { localNamespace } from '../../adapters/platform'
 import type { Project } from '../projects/model'
@@ -11,12 +12,13 @@ import { driveDigest, originalTypes } from './driveDraft'
 
 type Original = { digest: string; type: string; size: number; name: string }
 export type DriveMedia = {
-  version: 1
+  version: 1|2
+  models?: (Original & {asset:string})[]
   clips: (Original & { asset: string })[]
   tracks: (Original & { slot: Slot; mix: Mix })[]
 }
 export function hasMedia(manifest: DriveMedia) {
-  return !!(manifest.clips.length || manifest.tracks.length)
+  return !!(manifest.models?.length || manifest.clips.length || manifest.tracks.length)
 }
 
 const assets = (p: Project) => new Set(p.pages.flatMap(page =>
@@ -35,14 +37,16 @@ function checkWorkspace(scope: string) {
 // several scenes or an original in multiple lanes needs just one download.
 export function mediaInventory(project: Project, manifest: unknown) {
   const media = manifest as DriveMedia
-  if (!exact(media, ['version', 'clips', 'tracks']) || media.version !== 1 ||
+  if (project.ownerRestricted || project.pages.some(p=>p.edition==='account-brand') ||
+    !(media?.version===2?exact(media,['version','clips','tracks','models'])&&Array.isArray(media.models)&&media.models.length<=maxVideoScenes:
+      media?.version===1&&exact(media,['version','clips','tracks'])) ||
     !Array.isArray(media.clips) || media.clips.length > maxVideoScenes ||
     !Array.isArray(media.tracks) || media.tracks.length > slots.length) throw damaged()
   const inventory = new Map<string, { size: number; type: string }>()
-  function register({ digest, type, size, name }: Original, kind: 'audio' | 'video') {
+  function register({ digest, type, size, name }: Original, kind: 'audio' | 'video' | 'model') {
     const previous = inventory.get(digest)
     if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
-      typeof type !== 'string' || !type.startsWith(kind + '/') || !Object.hasOwn(originalTypes, type) ||
+      typeof type !== 'string' || !type.startsWith(kind + '/') || (kind==='model' ? !['model/gltf-binary','model/gltf+json'].includes(type) || size>32<<20 : !Object.hasOwn(originalTypes, type)) ||
       !Number.isSafeInteger(size) || size <= 0 || size > (kind === 'audio' ? maxAudioBytes : 200e6) ||
       typeof name !== 'string' || !name || name.trim() !== name || name === '.' || name === '..' ||
       /[\/\\\p{Cc}]/u.test(name) || Array.from(name).length > 255 ||
@@ -55,10 +59,16 @@ export function mediaInventory(project: Project, manifest: unknown) {
     register(clip, 'video')
   }
   if (needed.size) throw damaged()
+  const models=modelIDs(project)
+  for(const row of media.models??[]){
+    if(!exact(row,[...originalKeys,'asset'])||!models.delete(row.asset)||row.digest!==row.asset||assets(project).has(row.asset))throw damaged()
+    register(row,'model')
+  }
+  if(models.size)throw damaged()
   const free = new Set(slots)
   for (const track of media.tracks) {
     if (!exact(track, [...originalKeys, 'slot', 'mix']) || !free.delete(track.slot) ||
-      !exact(track.mix, mixKeys) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
+      (!exact(track.mix, mixKeys) && !exact(track.mix, [...mixKeys, 'pan'])) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
     register(track, 'audio')
   }
   return inventory
@@ -77,6 +87,9 @@ function mediaName(name: string) {
 }
 
 export async function captureMedia(saved: Project) {
+  if(saved.ownerRestricted || saved.pages.some(p=>p.edition==='account-brand')) throw Error('Private project / Projet privé')
+
+  if(saved.imageSources?.some(r=>r.clearance==='confirmed'))throw Error('Use .verso to carry original photos / Utilisez .verso pour conserver les photos originales')
   const scope = localNamespace()
   // Older device drafts kept scene settings separately. Freeze those settings
   // into the outgoing document too, without changing the local saved project.
@@ -91,7 +104,7 @@ export async function captureMedia(saved: Project) {
   async function original(file: File) {
     const mime = file.type.split(';')[0].trim()
     const type = aliases.get(mime) ?? mime
-    if (!Object.hasOwn(originalTypes, type)) throw Error('Unsupported Drive original. Check ' + mediaName(file.name))
+    if (!Object.hasOwn(originalTypes,type)) throw Error('Unsupported Drive original. Check ' + mediaName(file.name))
     const digest = await driveDigest(file)
     checkWorkspace(scope)
     files.set(digest, type === file.type ? file : file.slice(0, file.size, type))
@@ -104,6 +117,19 @@ export async function captureMedia(saved: Project) {
       ? 'Une vidéo manque sur cet appareil. Restaurez-la avant l’envoi.'
       : 'A video is missing on this device. Restore the original before sending.')
     manifest.clips.push({ asset, ...await original(file) })
+  }
+  const models=modelIDs(project)
+  if(models.size){
+    manifest.version=2
+    manifest.models=[]
+    for(const asset of models){
+      checkWorkspace(scope)
+      const file=await saveClip(clipKey(project.id,asset))
+      if(!file || file.size>32<<20 || await driveDigest(file)!==asset)throw damaged()
+      const name=await verifyModel(project,asset,await file.arrayBuffer(),file.type)
+      manifest.models.push({asset,digest:asset,type:file.type,size:file.size,name})
+      files.set(asset,file)
+    }
   }
   for (const { slot, file, mix } of audio.tracks) {
     manifest.tracks.push({ slot, ...await original(file), mix })
@@ -144,6 +170,12 @@ export async function restoreMedia<T>(project: Project, manifest: unknown, files
     }
     checkWorkspace(scope)
     clips.set(clipKey(project.id, clip.asset), file)
+  }
+  for(const row of media.models??[]){
+    const file=original(row)
+    await verifyModel(project,row.asset,await file.arrayBuffer(),row.type)
+    checkWorkspace(scope)
+    clips.set(clipKey(project.id,row.asset),file)
   }
   const tracks = media.tracks.map(track => ({ slot: track.slot, file: original(track), mix: track.mix }))
   const installMix = await prepareDriveMix(project.id, tracks, scope, generation)

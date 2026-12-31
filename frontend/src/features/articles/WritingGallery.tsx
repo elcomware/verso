@@ -13,7 +13,7 @@ import './writingGallery.css'
 
 type Template = { n:number; name:string; group:string; draft:Article }
 
-function Thumbnail({item}:{item:Template}) {
+export function Thumbnail({item}:{item:Template}) {
   const {draft, name, n}=item
   const layout=draft.layout
   const cover=useMemo(()=>layout?.cover?'data:image/svg+xml;charset=utf-8,'+
@@ -30,7 +30,7 @@ function Thumbnail({item}:{item:Template}) {
   </div>
 }
 
-function ReadingCopy({draft,fr}:{draft:Article;fr:boolean}) {
+export function ReadingCopy({draft,fr}:{draft:Article;fr:boolean}) {
   return <div className="wr-reading">
     {draft.kind==='book'?<BookPreview a={draft} fr={fr}/>:
       <iframe title={fr?'Aperçu de l’article':'Article preview'} sandbox="" srcDoc={articleBook(draft,fr)}/>}

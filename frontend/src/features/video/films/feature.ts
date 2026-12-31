@@ -7,11 +7,11 @@ import { renderStage } from '../stage3d'
 export type FeatureFilm='beam'
 type LayerAudio=[Slot,string,string,number,number]
 export const soundtrack:LayerAudio[]=[
-  ['soundtrack','Clockwork',new URL('./clockwork.mp3',import.meta.url).href,0,.16],
-  ['soundtrack-2','Beacon',new URL('./beacon.mp3',import.meta.url).href,150,.17],
-  ['voice','Pip',new URL('./pip.mp3',import.meta.url).href,10,.93],
-  ['voice-2','Nori',new URL('./nori.mp3',import.meta.url).href,21,.93],
-  ['effects','Workshop',new URL('./workshop.mp3',import.meta.url).href,0,.27],
+  ['soundtrack','Clockwork',new URL('../../../../../assets/builtin/audio/films/clockwork.mp3',import.meta.url).href,0,.16],
+  ['soundtrack-2','Beacon',new URL('../../../../../assets/builtin/audio/films/beacon.mp3',import.meta.url).href,150,.17],
+  ['voice','Pip',new URL('../../../../../assets/builtin/audio/films/pip.mp3',import.meta.url).href,10,.93],
+  ['voice-2','Nori',new URL('../../../../../assets/builtin/audio/films/nori.mp3',import.meta.url).href,21,.93],
+  ['effects','Workshop',new URL('../../../../../assets/builtin/audio/films/workshop.mp3',import.meta.url).href,0,.27],
 ]
 export function featureProject(_key:FeatureFilm,locale:Locale,poster=false){
   const doc=beam(locale)

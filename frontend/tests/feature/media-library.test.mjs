@@ -43,3 +43,10 @@ test('Import rejects empty or unsupported files and bounds vector inputs before 
   await assert.rejects(prepareImage(new File([new Uint8Array(1024 * 1024 + 1)], 'shape.svg')), /1 MB/)
   assert.throws(() => staticSVG('<!DOCTYPE svg><svg/>'), /static SVG/)
 })
+
+test('same pixels with different provider terms or authors remain independent', () => {
+  const a = { ...legacy, source: 'Online stock', provider: {author:'Anne',licenseUrl:'https://example.org/v1'} }
+  for (const change of [{author:'Jim'}, {licenseUrl:'https://example.org/v2'}])
+    assert.equal(sameImage(a, {...a,provider:{...a.provider,...change}}), false)
+  assert.ok(matchesSearch(a,'Anne'))
+})

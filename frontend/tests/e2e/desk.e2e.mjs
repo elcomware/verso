@@ -61,7 +61,7 @@ try {
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).click()
   await designFolds(page,'Content')
   await tool('Replace image').click()
-  await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
+  await label('Upload images').setInputFiles('../assets/builtin/images/photographs/facade.jpg')
   await $('.ml-full img[alt="facade"]').waitFor()
   await click('Choose image')
   await page.locator('.pe-inspect .ss-tabs').getByText('Photo', {exact:true}).click()

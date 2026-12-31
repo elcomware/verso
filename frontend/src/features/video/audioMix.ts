@@ -26,6 +26,7 @@ export function slotLabel(slot: Slot, fr: boolean) {
   return labels[audioKind(slot)][fr ? 1 : 0] + (number ? ' ' + number : '')
 }
 export type Mix = {
+  pan?: number
   gain: number
   muted: boolean
   approved: boolean
@@ -49,6 +50,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     fadeOut = 0,
   } = mix
   if (
+    (mix.pan !== undefined && (!Number.isFinite(mix.pan) || Math.abs(mix.pan)>1)) ||
     !Number.isFinite(gain) ||
     gain < 0 ||
     gain > 1 ||
@@ -58,9 +60,10 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')
-  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut }
+  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}) }
 }
 export type Segment = {
+  pan?: number
   at: number
   end: number
   source: number
@@ -78,6 +81,7 @@ export function trackSegment(track: Mix & { buffer: AudioBuffer }, duration: num
   // Shortening the project must never leave overlapping ramps.
   const scale = fadeIn + fadeOut > span ? span / (fadeIn + fadeOut) : 1
   return {
+    ...(track.pan ? {pan:track.pan} : {}),
     at: start,
     end: start + span,
     source: trimStart,
@@ -99,6 +103,12 @@ export function level(segment: Segment, time: number) {
 // Both export paths use the same sample clock, fades and clipping policy.
 export const mixRate = 48000
 
+// Linear stereo balance keeps the original centre level, including mono
+// sources duplicated to both output channels. Preview and exports share it.
+export function balance(pan=0, channel:number) {
+  return 1 - Math.max(0,channel===0 ? pan : -pan)
+}
+
 export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number) {
   const rate = mixRate
   const planes = (buffer: AudioBuffer) =>
@@ -106,6 +116,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
   const audios = segments.map((s) => ({
     ...s,
     samples: planes(s.buffer),
+    levels: Array.from({length:channels},(_,ch)=>balance(s.pan,ch)),
     from: Math.round(s.at * rate),
     until: Math.round(s.end * rate),
   }))
@@ -127,7 +138,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
           const source = segment.samples[c]
           const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
           const index = c * n + j
-          plane[index] += gain * sample
+          plane[index] += gain * sample * segment.levels[c]
         }
       }
     }

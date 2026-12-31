@@ -1,0 +1,64 @@
+.vm-model-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 22px 22px;
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+  .vm-model-proof {
+    display: grid;
+    place-items: center;
+    height: min(34dvh, 280px);
+    background: linear-gradient(145deg, #888986, #ededeb);
+    border-radius: 9px;
+    color: #152422;
+  }
+  img {
+    height: min(34dvh, 280px);
+    width: 100%;
+    object-fit: contain;
+  }
+  .vm-model-file,
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .vm-model-file div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+  }
+  .vm-model-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+    gap: 12px;
+  }
+  label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+  p {
+    margin: 0;
+    background: var(--sv-soft);
+    padding: 12px;
+    border-radius: 6px;
+  }
+  button {
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+  footer {
+    justify-content: end;
+    flex-wrap: wrap;
+  }
+}

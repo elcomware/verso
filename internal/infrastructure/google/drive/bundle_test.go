@@ -52,6 +52,7 @@ func TestCompleteDriveRoundTrip(t *testing.T) {
 		}
 		tracks = append(tracks, trackRow(slot, sum, 7))
 	}
+	tracks[0] = strings.Replace(tracks[0], `"gain":0.25`, `"gain":0.25,"pan":-0.5`, 1)
 	body := bundledDraft(doc, strings.Join(tracks, ","), clip, strings.Join(parts, ","))
 	item, err := source.Upload(ctx, "", "Complete.json", projectMIME, body)
 	check(t, err)
@@ -126,4 +127,19 @@ func TestIncompleteBundles(t *testing.T) {
 	check(t, validate(partMIME, frame[:len(partHeader)+partSize]))
 	want(t, validate(partMIME, frame[:len(partHeader)+partSize+1]), ErrTooLarge)
 	want(t, validate(projectMIME, frame), ErrTooLarge)
+}
+
+func TestModelInventory(t *testing.T) {
+	id := digest([]byte("model"))
+	timing := fmt.Sprintf(`"timing":{"effect":"Zoom","phase":"In","ease":"Ease in","seconds":1,"scale":110,"brightness":100,"contrast":100,"saturation":100,"speed":1,"start":0,"keys":[],"model":{"version":1,"asset":"%s","size":80,"light":1,"clip":-1,"x":50,"y":50,"yaw":0,"pitch":0,"orbit":0,"offset":0}}`, id)
+	doc := bytes.Replace(snapshot, []byte(`"id":"cover"`), []byte(`"id":"cover",`+timing), 1)
+	if _, err := validateProject(doc); err != nil {
+		t.Fatal("document", err)
+	}
+	v1 := bundledDraft(doc, "", "", "")
+	want(t, validate(projectMIME, v1), ErrInvalid)
+	row := fmt.Sprintf(`"version":2,"models":[{"asset":"%s","digest":"%s","size":5,"type":"model/gltf-binary","name":"Model.glb"}]`, id, id)
+	v2 := bytes.Replace(bundledDraft(doc, "", "", fmt.Sprintf(`"%s":["%s"]`, id, id)), []byte(`"version":1,"clips"`), []byte(row+`,"clips"`), 1)
+	check(t, validate(projectMIME, v2))
+	want(t, validate(projectMIME, bytes.Replace(v2, []byte("model/gltf-binary"), []byte("image/png"), 1)), ErrInvalid)
 }

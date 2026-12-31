@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "moon",
+  "format": "whiteboard",
+  "revision": 1,
+  "names": {
+    "en": "The Moon That Almost Missed Class",
+    "fr": "La Lune a failli rater la classe"
+  },
+  "industry": "education",
+  "style": "illustrated",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [
+    {
+      "id": "audio.moon.voice",
+      "revision": "70edd689184a96517ab9722e126ef58617034cc298489a5173f742a8a7cf403c"
+    },
+    {
+      "id": "audio.moon.score",
+      "revision": "dd17fc5cfb3255036257666763959e5614b84360b86d8a3998094ab263253fb5"
+    },
+    {
+      "id": "animations.whiteboard.marker",
+      "revision": "d11555d251a96e4f930d861a39b5fe6f7c9a2938a0f3bf4f96e7d1e4672f3487"
+    }
+  ],
+  "gate": "template.moon",
+  "capability": "video",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

@@ -132,7 +132,7 @@ try {
     }
     if (name === 'Coral Noir') {
       for (let j=1; j<=3; j++) {
-        const path = new URL('../../src/features/creative/assets/beauty-' + j + '.jpg',import.meta.url)
+        const path = new URL('../../../assets/builtin/images/creative/beauty-' + j + '.jpg',import.meta.url)
         const originalPhoto = 'data:image/jpeg;base64,' + await readFile(path, 'base64')
         assert.ok(doc.pages[j].layers.some(l => l.photo === originalPhoto), 'Photo ' + j + ' is unchanged')
       }

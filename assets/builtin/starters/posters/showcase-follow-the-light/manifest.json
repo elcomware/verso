@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "showcase-follow-the-light",
+  "format": "posters",
+  "revision": 1,
+  "names": {
+    "en": "Follow the light.",
+    "fr": "Suivez la lumière."
+  },
+  "industry": "education",
+  "style": "editorial",
+  "documents": {
+    "en": "project.json",
+    "fr": "project.json"
+  },
+  "preview": 0,
+  "dependencies": [],
+  "gate": "template.poster.0",
+  "capability": "design",
+  "license": "Verso · editable in-app copy; no standalone media redistribution"
+}

@@ -1,3 +1,5 @@
+import {brandCatalog} from '../helpers/native.mjs'
+import {backgroundCatalog} from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // This test writes only to a disposable local Studio database.
 import { chromium } from 'playwright'
@@ -64,11 +66,11 @@ try {
   const kitDownload = page.waitForEvent('download')
   await click('Export kit')
   const kitData = await readFile(await (await kitDownload).path())
-  assert.equal(JSON.parse(kitData).brand.heading, 'LiberationSerif')
+  assert.equal(brandCatalog(kitData).brand.heading, 'LiberationSerif')
   await click('Neutral')
   await page
     .getByLabel('Import brand kit')
-    .setInputFiles({ name: 'brand.json', mimeType: 'application/json', buffer: kitData })
+    .setInputFiles({ name: 'brand.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer: kitData })
   await drawer.getByText(/Preview loaded/).waitFor()
   assert.equal(await page.getByLabel('Brand name', { exact: true }).inputValue(), 'Atelier')
   assert.equal((await api('kits')).brand, null)
@@ -131,7 +133,7 @@ try {
   const savePack = page.waitForEvent('download')
   await tool('Export Archive').click()
   const pack = await readFile(await (await savePack).path())
-  assert.equal(JSON.parse(pack).backgrounds.length, 2)
+  assert.equal(backgroundCatalog(pack).backgrounds.length, 2)
   page.once('dialog', (dialog) => dialog.accept())
   await tool('Remove Archive').click()
   await tool('Use Sample').waitFor({ state: 'detached' })
@@ -142,7 +144,7 @@ try {
   await openPacks()
   await page
     .getByLabel('Import background pack')
-    .setInputFiles({ name: 'pack.json', mimeType: 'application/json', buffer: pack })
+    .setInputFiles({ name: 'pack.versopack', mimeType: 'application/vnd.verso.pack+zip', buffer: pack })
   await click('Install pack')
   await tool('Use Sample').waitFor()
   await click('Close tools')

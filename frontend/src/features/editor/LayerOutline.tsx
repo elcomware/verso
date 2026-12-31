@@ -1,6 +1,7 @@
+import {LayerMenu,type MenuTarget} from './LayerMenu'
 import { usePolicy } from '../../app/Policy'
-import { useLayoutEffect, useMemo, useRef, type DragEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Eye, EyeOff, Group, Image, LockKeyhole, LockKeyholeOpen, Minus, ScanLine, Shapes, Square, Type } from 'lucide-react'
+import { useLayoutEffect, useMemo, useState, useRef, type DragEvent, type ReactNode } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Ellipsis, Eye, EyeOff, Group, Image, LockKeyhole, LockKeyholeOpen, Minus, ScanLine, Shapes, Square, Type } from 'lucide-react'
 import type { useCanvas } from '../canvas/Canvas'
 import { folderAt, inFolder, pathOf, withPath, type MoveSource } from '../layers/folderTree'
 import { containerPaths, moveContainer, reorderEmpty } from '../layers/containers'
@@ -61,6 +62,7 @@ type Props = {
 export function LayerTree({ a, page, change, search, done, scene }: Props) {
   const t = (en: string, fr: string) => a.fr ? fr : en
   const root = useRef<HTMLDivElement>(null)
+  const [menu,openMenu]=useState<MenuTarget>()
   const {requireAccess}=usePolicy()
   const { events: { onKeyDown: dismissHint, ...hints }, tooltip } = useHints()
   const layers = stack(page)
@@ -201,18 +203,34 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
     const layerName = l.name?.trim()
     const namedText = l.kind === 'text' && layerName && layerName !== name ? layerName : undefined
     const placeholder=scene && l.kind==='text'&&!raw?.trim()
-    const selected = !chosen && l.id === a.selection
+    const selected = !chosen && (l.id === a.selection || a.multi.some(it=>it.l.id===l.id))
+    const actions=(x:number,y:number,rename=false)=>{
+      a.selectMember(l.id)
+      openMenu({id:l.id,name,x,y,rename})
+    }
     const lock = (l.locked ? t('Unlock ', 'Déverrouiller ') : t('Lock ', 'Verrouiller ')) + name
     const hide = (l.hidden ? t('Show ', 'Afficher ') : t('Hide ', 'Masquer ')) + name
     return <div key={'item-' + l.id} className={'pe-layer ' + (selected ? 'chosen' : '')}
+      onContextMenu={e=>{e.preventDefault();actions(e.clientX,e.clientY)}}
+      onKeyDown={e=>{
+        if(e.key!=='ContextMenu'&&!(e.key==='F10'&&e.shiftKey)&&e.key!=='F2')return
+        e.preventDefault()
+        const r=e.currentTarget.getBoundingClientRect()
+        actions(r.right-10,r.top,e.key==='F2'&&!l.locked)
+      }}
       draggable={!query && !l.locked} onDragStart={e => begin(e, { layer: l.id })}
       onDragEnd={() => { drag.current = undefined }}>
       <button type="button" title={t('Select ', 'Sélectionner ') + name} data-outline-path={'item-' + l.id}
         data-hint={namedText ? namedText + ' · ' + (name.length > 72 ? name.slice(0, 71) + '…' : name) : undefined}
         aria-description={placeholder?t('Empty text layer','Calque de texte vide'):namedText}
         aria-pressed={selected} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
+        onMouseDown={e=>{if((e.ctrlKey||e.metaKey)&&a.extend)e.preventDefault()}}
         onFocus={e => { if (!selected && e.currentTarget.matches(':focus-visible')) a.selectMember(l.id) }}
         onClick={e => {
+          if((e.ctrlKey||e.metaKey)&&a.extend){
+            a.extend(l.id,e.shiftKey)
+            return
+          }
           if ((e.shiftKey || e.ctrlKey || e.metaKey) && a.item && !chosen && a.selection !== l.id && a.item.l.folderId === l.folderId) {
             a.layerTools.groupPair(a.selection, l.id)
             return
@@ -223,6 +241,11 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
         {l.photo ? <img src={l.photo} alt="" draggable={false} /> : glyph(icons[l.kind])}<span>{name}</span>
         {placeholder&&<small aria-hidden="true" className="pm-placeholder">{t('Empty','Vide')}</small>}
       </button>
+      {selected&&!a.multiple&&<button type="button" className="pe-btn layer-menu-button" aria-haspopup="dialog"
+        aria-label={t('Layer actions','Actions du calque')} onClick={e=>{
+          const rect=e.currentTarget.getBoundingClientRect()
+          actions(rect.right,rect.bottom)
+        }}>{glyph(Ellipsis)}</button>}
       <button type="button" className="pe-btn" data-access="layer.lock" title={lock} aria-label={lock} onClick={() => change(update(page, l, { locked: !l.locked }))}>
         {glyph(l.locked ? LockKeyhole : LockKeyholeOpen)}
       </button>
@@ -273,7 +296,9 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
     {tooltip}
     {!items.length && !empty.size && query && <p role="status">{t('No matching layers', 'Aucun calque trouvé')}</p>}
     {rows(items)}
-    {moving && <div className="ss-move-layer" role="group" aria-label={t('Move selection','Déplacer la sélection')}>
+    {menu&&a.item?.l.id===menu.id&&!chosen&&<LayerMenu a={a} page={page} change={change}
+      target={menu} close={()=>openMenu(undefined)}/>}
+    {moving && !a.multiple && <div className="ss-move-layer" role="group" aria-label={t('Move selection','Déplacer la sélection')}>
       {moves.map(([key,Icon,title,enabled]) => <button type="button" key={key} disabled={locked || !enabled}
         data-access="layer.order" aria-label={title} aria-keyshortcuts={'Alt+' + key} onClick={() => arrow(key)}
         title={title + ' · Alt+' + ({ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→'})[key]}>

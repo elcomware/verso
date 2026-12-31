@@ -4,7 +4,7 @@ import type {Layer,Field} from '../../layers/layers'
 import type {Cue} from '../../animation/captions'
 import type {Slot} from '../audioMix'
 
-const clips = import.meta.glob<string>('./firstline/*.mp4',{eager:true,import:'default',query:'?url'})
+const clips = import.meta.glob<string>('../../../../../assets/builtin/videos/firstline/*.mp4',{eager:true,import:'default',query:'?url'})
 export const chapters=[
   ['A fresh page','Une page blanche'],['A familiar voice','Une voix familière'],['The starting point','Le point de départ'],
   ['The promise','La promesse'],['Space to read','La lisibilité'],['Finding a face','Trouver un visage'],
@@ -12,7 +12,7 @@ export const chapters=[
   ['One last look','Un dernier regard'],['Giving a character life','Donner vie au personnage'],['Where to cut','Où couper'],
   ['Making room for a voice','La place de la voix'],['Reading the sound','Lire le son'],['The final frame','La dernière image'],
 ]
-export const chapterClip=(index:number)=>clips['./firstline/'+String(index+1).padStart(2,'0')+'.mp4']
+export const chapterClip=(index:number)=>clips['../../../../../assets/builtin/videos/firstline/'+String(index+1).padStart(2,'0')+'.mp4']
 const text=(field:Field,y:number,size:number,ink:string,face:Layer['face']='DM'):Layer=>
   ({id:field,name:field,kind:'text',field,x:.04,w:.92,y,align:'center',size,ink,face,bold:face!=='Fraunces'})
 function slate(label:string,title:string,body:string,duration:number,roll=false):Page{
@@ -48,10 +48,10 @@ export function firstLine(locale:Locale):Project{
 }
 type Stem=[Slot,string,string,number,number]
 const stems:Stem[]=[
-  ['voice','Narrator',new URL('./firstline/narrator.mp3',import.meta.url).href,0,.96],
-  ['soundtrack','First marks',new URL('./firstline/score1.mp3',import.meta.url).href,0,.14],
-  ['soundtrack-2','In colour',new URL('./firstline/score2.mp3',import.meta.url).href,300,.14],
-  ['soundtrack-3','In motion',new URL('./firstline/score3.mp3',import.meta.url).href,600,.14]
+  ['voice','Narrator',new URL('../../../../../assets/builtin/audio/films/firstline/narrator.mp3',import.meta.url).href,0,.96],
+  ['soundtrack','First marks',new URL('../../../../../assets/builtin/audio/films/firstline/score1.mp3',import.meta.url).href,0,.14],
+  ['soundtrack-2','In colour',new URL('../../../../../assets/builtin/audio/films/firstline/score2.mp3',import.meta.url).href,300,.14],
+  ['soundtrack-3','In motion',new URL('../../../../../assets/builtin/audio/films/firstline/score3.mp3',import.meta.url).href,600,.14]
 ]
 async function fileFrom(url:string,name:string,type:string,signal:AbortSignal){
   const r=await fetch(url,{signal})
@@ -60,7 +60,7 @@ async function fileFrom(url:string,name:string,type:string,signal:AbortSignal){
 }
 export async function attachFirstLine(p:Project,sound:boolean,progress:(step:number,total:number)=>void=()=>{},signal=new AbortController().signal){
   const [{saveClip,clipKey},{default:shots},{restoreTrack},{default:subtitles}]=await Promise.all([
-    import('../motion'),import('./firstline/thumbnails.json'),import('../motionAudio'),import('./firstline/captions.json')
+    import('../motion'),import('../../../../../assets/builtin/videos/firstline/thumbnails.json'),import('../motionAudio'),import('../../../../../assets/builtin/videos/firstline/captions.json')
   ])
   const undo:Array<()=>Promise<unknown>>=[]
   const rollback=()=>Promise.allSettled(undo.splice(0).reverse().map(fn=>fn()))

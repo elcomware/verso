@@ -1,0 +1,129 @@
+import { chromium } from 'playwright'
+import { mkdir,readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { unzipSync } from 'fflate'
+import { seedDesign } from '../helpers/bundled-design.mjs'
+import { writingDraft } from '../../src/features/articles/writingStarters.ts'
+
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  for(const theme of ['light','dark']){
+    const page=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,deviceScaleFactor:2,serviceWorkers:'block'})
+    const errors=[]
+    page.setDefaultTimeout(15000)
+    page.on('pageerror',e=>errors.push(e.message))
+    await page.clock.install()
+    await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+    const api=root+'/api/projects/'
+    const articles=root+'/api/articles/'
+    const model=await seedDesign(page,root,theme==='light'?'field':'clay')
+    const get=async id=>(await page.request.get(api+id)).json()
+    const name=theme==='light'?'Field Notes':'Made by Hand'
+    const doc=await get(model.id)
+    const source={...doc,name}
+    assert.ok((await page.request.put(api+doc.id,{data:source})).ok())
+    const initial=await get(doc.id)
+    const books=[]
+    for(const kind of ['book','article']){
+      const draft=writingDraft(kind,'UTC','en',1)
+      draft.title=kind==='book'?'Open air · '+theme:'The art of making shade · '+theme
+      assert.ok((await page.request.put(articles+draft.id,{data:draft})).ok())
+      books.push(draft)
+    }
+    const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true})
+    const open=()=>button('Backups',page.locator('.ws-sections')).click()
+    const pane=page.locator('.bh-settings')
+    const dialog=page.getByRole('dialog')
+    const rows=page.locator('.bh-history .ds-row')
+    const row=title=>rows.filter({has:page.getByText(title,{exact:true})})
+    const shot=async key=>{
+      await page.evaluate(()=>document.fonts.ready)
+      await page.mouse.move(1,1)
+      await page.screenshot({path:out+'/'+key+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,key)
+    }
+    await page.goto(root+'/#settings')
+    await open()
+    const toggle=pane.getByRole('switch')
+    assert.equal(await toggle.getAttribute('aria-checked'),'false')
+    await pane.getByLabel('Schedule',{exact:true}).selectOption('1')
+    await pane.getByLabel('Retention').selectOption('7')
+    await toggle.click()
+    await button('Back up now').click()
+    await pane.getByRole('status').filter({hasText:'Backups saved'}).waitFor()
+    assert.equal(await pane.getByRole('alert').count(),0,await pane.innerText())
+    await row(name).waitFor()
+    await shot('settings-versions')
+    await button('Open folder').click()
+    const download=page.waitForEvent('download')
+    await button('Download',dialog.locator('.ds-row').filter({hasText:name+'.verso'})).click()
+    const file=await download
+    assert.ok(file.suggestedFilename().endsWith('.verso'))
+    const archive=unzipSync(await readFile(await file.path()))
+    assert.equal(JSON.parse(new TextDecoder().decode(archive['project.json'])).id,source.id)
+    await button('Close',dialog).click()
+    assert.ok((await page.request.put(api+doc.id,{data:{...initial,name:name+' revised'}})).ok())
+    const latest=await get(doc.id)
+    await page.reload()
+    await open()
+    assert.equal(await toggle.getAttribute('aria-checked'),'true')
+    assert.equal(await pane.getByLabel('Schedule',{exact:true}).inputValue(),'1')
+    assert.equal(await pane.getByLabel('Retention').inputValue(),'7')
+    const restore=title=>button('Restore',row(title)).click()
+    await restore(name)
+    await shot('settings-recovery')
+    await button('Cancel',dialog).click()
+    assert.deepEqual(await get(doc.id),latest)
+    await restore(name)
+    await dialog.getByLabel('Recovered project name').fill(name+' restored')
+    await page.route('**/api/projects/*',r=>r.fulfill({status:409,json:{error:'Write failed'}}),{times:1})
+    await button('Restore backup',dialog).click()
+    await dialog.getByRole('alert').waitFor()
+    assert.deepEqual(await get(doc.id),latest)
+    const recover=async prefix=>{
+      const [response]=await Promise.all([
+        page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().startsWith(prefix)),
+        button('Restore backup',dialog).click()
+      ])
+      assert.ok(response.ok(),String(response.status()))
+      await dialog.waitFor({state:'hidden'})
+      return {id:response.url().slice(prefix.length)}
+    }
+    console.log(theme,'denied write preserved')
+    const receipt=await recover(api)
+    assert.notEqual(receipt.id,doc.id)
+    const copy=await get(receipt.id)
+    assert.equal(copy.name,name+' restored')
+    assert.notEqual(copy.pages[0].id,initial.pages[0].id)
+    assert.deepEqual(copy.pages[0].en,initial.pages[0].en)
+    assert.deepEqual(await get(doc.id),latest)
+    for(const book of books){
+      console.log(theme,'recover',book.kind)
+      await restore(book.title)
+      const saved=await recover(articles)
+      const recovered=await (await page.request.get(articles+saved.id)).json()
+      assert.notEqual(saved.id,book.id)
+      assert.equal(recovered.kind,book.kind)
+      assert.equal(recovered.status,'draft')
+      assert.ok(!recovered.scheduledAt&&!recovered.site)
+    }
+    console.log(theme,'waiting for timer')
+    await page.clock.fastForward(3660000)
+    console.log(theme,'timer fired')
+    await row(name+' revised').filter({hasText:'Automatic'}).waitFor()
+    await toggle.click()
+    assert.equal(await toggle.getAttribute('aria-checked'),'false')
+    console.log(theme,'checking mobile')
+    await page.setViewportSize({width:390,height:844})
+    if(!await pane.isVisible())await open()
+    await restore(name+' revised')
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await button('Cancel',dialog).click()
+    assert.deepEqual(errors,[])
+    console.log(theme,'manual, folder download, copy, cancel, denied save, recovery, book and article safety, persistence, schedule and mobile passed')
+    await page.close()
+  }
+}finally{await browser.close()}

@@ -35,6 +35,23 @@ type PhotoTrim struct {
 	Bottom float64 `json:"bottom"`
 }
 
+type PhotoTone struct {
+	Exposure   int `json:"exposure"`
+	Contrast   int `json:"contrast"`
+	Warmth     int `json:"warmth"`
+	Highlights int `json:"highlights"`
+	Shadows    int `json:"shadows"`
+}
+
+func (p PhotoTone) valid() bool {
+	for _, n := range [...]int{p.Exposure, p.Contrast, p.Warmth, p.Highlights, p.Shadows} {
+		if n < -100 || n > 100 {
+			return false
+		}
+	}
+	return true
+}
+
 type PhotoFeather struct {
 	X        float64 `json:"x"`
 	Y        float64 `json:"y"`
@@ -101,7 +118,17 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 
 type Palette map[string]string
 
+// PenStroke stores normalised x/y pairs, not SVG or executable path data.
+type PenStroke struct {
+	Points []float64 `json:"points"`
+	Width  float64   `json:"width"`
+}
+
 type Layer struct {
+	Visual      *DataGraphic `json:"visual,omitempty"`
+	Tone        *PhotoTone   `json:"tone,omitempty"`
+	Interaction *Interaction `json:"interaction,omitempty"`
+	Pen         *PenStroke   `json:"pen,omitempty"`
 	LayerProperties
 	Decoration     *string       `json:"decoration,omitempty"`
 	Ancestors      []LayerFolder `json:"ancestors,omitempty"`
@@ -194,8 +221,18 @@ func (p Page) validLayers() bool {
 	seen := map[string]bool{}
 	fields := map[string]bool{}
 	for _, l := range p.Layers {
-		if !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
+		if !l.validGraphic(p.Layers) || !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
 			return false
+		}
+		if pen := l.Pen; pen != nil {
+			if l.Kind != "line" || !(pen.Width > 0 && pen.Width <= 1) || len(pen.Points) < 4 || len(pen.Points) > 4096 || len(pen.Points)%2 != 0 {
+				return false
+			}
+			for _, v := range pen.Points {
+				if !fraction(v) {
+					return false
+				}
+			}
 		}
 		seen[l.ID] = true
 		if l.LibraryPack != nil && !plans.KnownPack(*l.LibraryPack) || l.LibraryItem != nil && !libraryItem.MatchString(*l.LibraryItem) {
@@ -299,6 +336,9 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		if t := l.Trim; t != nil && (l.Kind != "image" || !fraction(t.Left) || !fraction(t.Right) || !fraction(t.Top) || !fraction(t.Bottom) || t.Left+t.Right > .98 || t.Top+t.Bottom > .98) {
+			return false
+		}
+		if l.Tone != nil && (l.Kind != "image" || !l.Tone.valid()) {
 			return false
 		}
 		if f := l.Feather; f != nil && (l.Kind != "image" || !fraction(f.X) || !fraction(f.Y) || !fraction(f.ToX) || !fraction(f.ToY) || !fraction(f.Strength) || f.X == f.ToX && f.Y == f.ToY) {

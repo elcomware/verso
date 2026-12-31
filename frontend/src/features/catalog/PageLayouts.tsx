@@ -38,9 +38,9 @@ const posterNames=['Annonce','Le mot du fondateur','Liste de contrôle web','Imp
 function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean):Group[] {
   const groups:Group[]=[]
   if(kind==='poster'){
-    return [{title:'',choices:templates.map(({name},i)=>({
+    groups.push({title:'',choices:templates.map(({name},i)=>({
       rule:'template.poster.'+i,label:fr?posterNames[i]:name,keywords:name+' '+posterNames[i],page:makePage(i),format,
-    }))}]
+    }))})
   }
   for(const template of libraryTemplates){
     const {key,name,pack}=template
@@ -85,7 +85,7 @@ export function PageLayouts(props:Props) {
   const [detail,preview]=useState<{title:string;choice:Choice}>()
   const [waiting,wait]=useState(false)
   const [failed,error]=useState(false)
-  const [kind,category]=useState(props.kind)
+  const [kind,category]=useState<ProjectContentType>(props.kind==='mockup'?'poster':props.kind)
   const cover=useCovers(kind==='carousel')
   const [term,search]=useState('')
   const mounted=useRef(false)
@@ -132,7 +132,7 @@ export function PageLayouts(props:Props) {
     <div className="layout-options">
       <select aria-label={t('Template category','Catégorie de modèles')} value={kind} disabled={waiting}
         onChange={e=>{category(e.target.value as ProjectContentType);search('');error(false)}}>
-        {projectContentTypes.filter(k=>k!=='video'||rights.enabled('video')).map(k=>
+        {projectContentTypes.filter(k=>k!=='mockup').filter(k=>k!=='video'||rights.enabled('video')).map(k=>
           <option key={k} value={k}>{names[k][Number(fr)]}</option>)}
       </select>
       <button data-access="tool.blank" type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>

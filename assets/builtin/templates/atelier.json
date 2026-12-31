@@ -1,0 +1,145 @@
+{
+  "schema": 2,
+  "id": "5e83d3c3b65abaf4b5b4d3a066b6e388",
+  "name": "Open studio",
+  "revision": 0,
+  "updated": "2026-12-30T15:17:04.631Z",
+  "locale": "en",
+  "format": "portrait",
+  "pages": [
+    {
+      "id": "72ca7ccef383b152c44737048e1fcfd9",
+      "style": 12,
+      "light": true,
+      "accent": "gold",
+      "picture": "",
+      "zoom": 100,
+      "shade": 65,
+      "x": 8,
+      "y": 31,
+      "size": 98,
+      "align": "left",
+      "logo": "none",
+      "duration": 5,
+      "en": {
+        "label": "",
+        "title": "Open studio",
+        "body": "",
+        "footer": "",
+        "caption": "STUDIO     /     02\nOpen studio\nSAT    10:00–17:00\nStudio 12",
+        "alt": "STUDIO     /     02 Open studio SAT    10:00–17:00 Studio 12"
+      },
+      "fr": {
+        "label": "",
+        "title": "Portes ouvertes",
+        "body": "",
+        "footer": "",
+        "caption": "ATELIER     /     02\nPortes ouvertes\nSAM   10 H – 17 H\nAtelier 12",
+        "alt": "ATELIER     /     02 Portes ouvertes SAM   10 H – 17 H Atelier 12"
+      },
+      "brand": {
+        "name": "Personal",
+        "logo": "",
+        "accent": "#fe6739",
+        "ink": "#20215c",
+        "paper": "#ffc8cd",
+        "font": "Inter"
+      },
+      "fill": "#ffc8cd",
+      "layers": [
+        {
+          "id": "ed-onpaper-0",
+          "kind": "text",
+          "en": "STUDIO     /     02",
+          "fr": "ATELIER     /     02",
+          "x": 0.065,
+          "y": 0.055,
+          "w": 0.88,
+          "size": 27,
+          "ink": "#20215c",
+          "face": "Mono",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "b83ddc6904156a753e2859368effcdda",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.104,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#20215c",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ab2f987207b76d94529f51c508be6cb9",
+          "kind": "box",
+          "x": 0.16,
+          "y": 0.164,
+          "w": 0.68,
+          "h": 0.46,
+          "ink": "#20215c",
+          "cornerRadius": 0,
+          "decoration": "echo"
+        },
+        {
+          "id": "ed-onpaper-3",
+          "kind": "text",
+          "en": "Open studio",
+          "fr": "Portes ouvertes",
+          "x": 0.05,
+          "y": 0.66,
+          "w": 0.9,
+          "size": 101,
+          "ink": "#20215c",
+          "face": "Fraunces",
+          "align": "center",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "3ddb4876470489ac45dc47067d0d77f4",
+          "kind": "box",
+          "x": 0.065,
+          "y": 0.87,
+          "w": 0.87,
+          "h": 0.003,
+          "ink": "#20215c",
+          "cornerRadius": 0
+        },
+        {
+          "id": "ed-onpaper-5",
+          "kind": "text",
+          "en": "SAT    10:00–17:00",
+          "fr": "SAM   10 H – 17 H",
+          "x": 0.065,
+          "y": 0.91,
+          "w": 0.55,
+          "size": 33,
+          "ink": "#20215c",
+          "face": "Manrope",
+          "align": "left",
+          "bold": true,
+          "leading": 1.04
+        },
+        {
+          "id": "ed-onpaper-6",
+          "kind": "text",
+          "en": "Studio 12",
+          "fr": "Atelier 12",
+          "x": 0.56,
+          "y": 0.91,
+          "w": 0.375,
+          "size": 33,
+          "ink": "#20215c",
+          "face": "Manrope",
+          "align": "right",
+          "bold": true,
+          "leading": 1.04
+        }
+      ]
+    }
+  ],
+  "contentType": "poster"
+}

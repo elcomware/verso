@@ -318,13 +318,15 @@ export async function paint(
   scale = 1,
   t = 0,
   omit = '',
-  backgroundProof = false,
+  backgroundProof: boolean | 'transparent' = false,
   title?: TitleMotion,
   prepared?: ReturnType<typeof compose>,
   split?: { index: number; foreground: HTMLCanvasElement },
   rollOffset = 0,
   lessonTime?: number,
+  modelFrame?: (ctx:CanvasRenderingContext2D,w:number,h:number)=>void,
 ) {
+  const transparentPaper=backgroundProof==='transparent'
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
     p.logo === 'none'
@@ -332,7 +334,7 @@ export async function paint(
       : p.brand?.logo
         ? load(p.brand.logo)
         : legacyMark(p),
-    p.picture ? load(p.picture) : p.background ? load(p.background.src) : null,
+    transparentPaper ? null : p.picture ? load(p.picture) : p.background ? load(p.background.src) : null,
     fonts,
   ])
   const w = 1080,
@@ -351,7 +353,7 @@ export async function paint(
   if (p.timing?.lesson && !pic) {
     const {drawLesson} = await import('../video/guide/drawLesson')
     drawLesson(c,w,h,p.timing.lesson,lessonTime ?? p.duration*.82,p.duration,locale==='fr')
-  } else if (!pic) pattern(c, p, w, h, t, format)
+  } else if (!pic && !transparentPaper) pattern(c, p, w, h, t, format)
   if (pic) {
     const ratio = Math.max(w / pic.width, h / pic.height) * (1 + t * 0.04),
       pw = pic.width * ratio,
@@ -369,10 +371,11 @@ export async function paint(
     c.save()
     drawWheel(c, w, h, p.timing.wheel, lessonTime ?? p.duration*.82, p.duration, locale)
     c.restore()
-  } else if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
+  } else if (!transparentPaper && (pic || (p.style >= 6 && p.style !== 12))) protectCopy(c, complete, p, options.mask)
+  modelFrame?.(c,w,h)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (rollOffset) c.translate(0, h * rollOffset)
-  const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete
+  const scene = backgroundProof===true ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete
   if (split) {
     // Keep the full scene for the copy mask. Cache everything above the
     // moving item once, including logos, clipped photos and typeset text.

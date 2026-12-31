@@ -18,11 +18,25 @@ type OverlayWindow struct {
 	Start float64 `json:"start"`
 	End   float64 `json:"end"`
 }
+type Model3D struct {
+	Version int     `json:"version"`
+	Asset   string  `json:"asset"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+	Size    float64 `json:"size"`
+	Yaw     float64 `json:"yaw"`
+	Pitch   float64 `json:"pitch"`
+	Orbit   float64 `json:"orbit"`
+	Light   float64 `json:"light"`
+	Clip    int     `json:"clip"`
+	Offset  float64 `json:"offset"`
+}
 type Timing struct {
-	Wheel  Wheel  `json:"wheel,omitzero"`
-	Roll   bool   `json:"roll,omitempty"`
-	Stage  *Stage `json:"stage,omitempty"`
-	Lesson Lesson `json:"lesson,omitzero"`
+	Model  *Model3D `json:"model,omitempty"`
+	Wheel  Wheel    `json:"wheel,omitzero"`
+	Roll   bool     `json:"roll,omitempty"`
+	Stage  *Stage   `json:"stage,omitempty"`
+	Lesson Lesson   `json:"lesson,omitzero"`
 	// Omitted in older saves. The video editor and encoder use 30 fps then.
 	FPS        *int           `json:"fps,omitempty"`
 	ClipGain   *float64       `json:"clipGain,omitempty"`
@@ -79,6 +93,16 @@ func validTiming(t *Timing, duration float64) bool {
 		return false
 	}
 	in := func(n, min, max float64) bool { return n >= min && n <= max }
+	if m := t.Model; m != nil {
+		if m.Version != 1 || len(m.Asset) != 64 || (t.Source != nil && m.Asset == t.Source.Asset) || !in(m.X, 0, 100) || !in(m.Y, 0, 100) || !in(m.Size, 1, 300) || !in(m.Yaw, -360, 360) || !in(m.Pitch, -90, 90) || !in(m.Orbit, -180, 180) || !in(m.Light, 0, 4) || m.Clip < -1 || m.Clip > 63 || !in(m.Offset, 0, 86400) {
+			return false
+		}
+		for _, c := range m.Asset {
+			if !(c >= 'a' && c <= 'f' || c >= '0' && c <= '9') {
+				return false
+			}
+		}
+	}
 	if !in(t.Seconds, .1, 3) || !in(t.Scale, 100, 130) || !in(t.Brightness, 0, 200) || !in(t.Contrast, 0, 200) || !in(t.Saturation, 0, 200) || !in(t.Speed, .25, 3) || !in(t.Start, 0, 86400) || t.Keys == nil || len(t.Keys) > 128 {
 		return false
 	}

@@ -28,7 +28,7 @@ ENGLISH    Français ci-dessous
 
 2. Watch and edit the lesson
 
-   Download Verso-One-Wheel-Six-Questions.ewstudio separately.
+   Download Verso-One-Wheel-Six-Questions.verso separately.
    Choose My projects → Import project and open the file. Play the film
    with its English narration. Both English and French captions are stored.
    To change the wheel, choose scene 3, open the Video settings and
@@ -51,7 +51,7 @@ ENGLISH    Français ci-dessous
        Browser    ~/Verso-Maths-test/web/
 
    Keep using the same browser profile and address for browser media.
-   Transfer work between editions using a complete .ewstudio backup.
+   Transfer work between editions using a complete .verso backup.
    Keep the original project, and back up your test data with Verso closed.
 
    MP4 export depends on local codec support. The desktop fallback uses
@@ -93,7 +93,7 @@ FRANÇAIS   29 décembre 2026
 
 2. Regarder et modifier la leçon
 
-   Téléchargez séparément Verso-One-Wheel-Six-Questions.ewstudio.
+   Téléchargez séparément Verso-One-Wheel-Six-Questions.verso.
    Choisissez Mes projets → Importer un projet, puis ouvrez le fichier.
    La narration est en anglais. Le projet comprend les sous-titres
    anglais et français. Sélectionnez la scène 3, ouvrez les réglages
@@ -117,7 +117,7 @@ FRANÇAIS   29 décembre 2026
 
    Pour retrouver vos médias dans le navigateur, utilisez toujours le même
    profil et la même adresse. Pour passer d’une version à l’autre, exportez
-   une sauvegarde complète au format .ewstudio et importez-la dans l’autre
+   une sauvegarde complète au format .verso et importez-la dans l’autre
    version. Gardez le projet d’origine. Fermez Verso avant de sauvegarder
    vos dossiers de test.
 

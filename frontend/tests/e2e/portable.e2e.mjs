@@ -50,6 +50,9 @@ const api = async (page, id = '') =>
   (await page.request.get(url + '/api/projects' + (id ? '/' + id : ''))).json()
 async function backup(page) {
   await page.getByTitle('Export', { exact: true }).first().click()
+  const format = page.getByRole('button', { name: 'MP4 motion · Format', exact: true })
+  await format.or(page.getByRole('button', { name: /^Portable backup/ })).first().waitFor()
+  if (await format.isVisible()) await format.click()
   await page.getByRole('button', { name: /^Portable backup/ }).click()
   const event = page.waitForEvent('download', { timeout: 15000 })
   await click(page, 'Save backup')
@@ -57,12 +60,21 @@ async function backup(page) {
   assert.match(download.suggestedFilename(), /\.verso$/)
   return new Uint8Array(await readFile(await download.path()))
 }
-const upload = (page, bytes) =>
-  page.locator('.ss-projects input[accept*=".verso,"]').setInputFiles({
+async function upload(page, bytes) {
+  const choose = page.waitForEvent('filechooser')
+  await click(page, 'Import project')
+  await (await choose).setFiles({
     name: 'campaign.verso',
     mimeType: 'application/zip',
     buffer: Buffer.from(bytes),
   })
+}
+async function rejectDamaged(page) {
+  const error = page.getByRole('dialog', { name: 'Couldn’t open this file' })
+  await error.getByRole('alert').filter({ hasText: /damaged Verso/ }).waitFor()
+  await error.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await error.waitFor({ state: 'hidden' })
+}
 let page = await profile()
 try {
   await page.goto(url + '/#motion')
@@ -105,26 +117,18 @@ try {
   const bad = unzipSync(archive)
   bad[clip][10] ^= 1
   await upload(page, zipSync(bad, { level: 0 }))
-  await page
-    .getByText(/damaged Verso/)
-    .first()
-    .waitFor()
+  await rejectDamaged(page)
   assert.deepEqual(
     (await api(page)).map((d) => d.id),
     [row.id],
   )
   const attempt = zipSync({ ...files, '../outside': new Uint8Array(1) }, { level: 0 })
-  await page.locator('.toast').waitFor({ state: 'hidden' })
   await upload(page, attempt)
-  await page
-    .getByText(/damaged Verso/)
-    .first()
-    .waitFor()
+  await rejectDamaged(page)
   assert.deepEqual(
     (await api(page)).map((d) => d.id),
     [row.id],
   )
-  await page.locator('.toast').waitFor({ state: 'hidden' })
   await upload(page, archive)
   await page.locator('.pm-screen canvas,.pe-board canvas').first().waitFor({timeout:20000})
   const next = (await api(page)).find((r) => r.id !== row.id)

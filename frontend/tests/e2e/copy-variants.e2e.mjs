@@ -1,3 +1,4 @@
+import { chooseCarouselZip } from '../helpers/poster-export.mjs'
 import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
@@ -45,8 +46,7 @@ async function headline(current, replacement) {
 }
 async function exportZip(caption, alt) {
   const preview = await board.evaluate((c) => c.toDataURL())
-  await page.getByTitle('Export', { exact: true }).first().tap()
-  await at('.types button').nth(4).tap()
+  await chooseCarouselZip(page)
   const download = page.waitForEvent('download')
   await at('.dialog .gold').tap()
   const entries = unzipSync(await readFile(await (await download).path()))

@@ -155,7 +155,7 @@ async function check(phone) {
     await button(settings, 'Open Google Drive').waitFor()
     await snap('connected')
     if (phone) {
-      await button(settings, 'Sign out').click()
+      await button(settings.getByRole('region', { name: 'Google account' }), 'Sign out').click()
     } else {
       await button(page, 'Account menu').click()
       await button(page, 'Open account').click()

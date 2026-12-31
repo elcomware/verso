@@ -28,6 +28,8 @@ const options = (page) => page.getByTitle('Project options').click()
 let browser
 
 function build(name, ...args) {
+  if (process.env.STUDIO_WORKSPACE_BINS)
+    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'verso-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
   execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
   return bin
@@ -160,6 +162,10 @@ async function invite(page, number) {
 
 async function shared({ page, url }) {
   await page.goto(url + '/#projects')
+  const shelf = page.locator('.ws-project')
+  await shelf.waitFor()
+  const menu = button(shelf, 'Project actions')
+  if (await menu.isVisible()) await menu.click()
   await click(page, 'Shared with me')
 }
 

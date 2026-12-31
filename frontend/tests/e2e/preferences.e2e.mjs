@@ -163,6 +163,7 @@ try {
   await sync(b)
   await saved(b)
   assert.equal((await current()).layout, 'grid')
+  await click(b, 'Back to settings')
   await click(b, 'Writing')
   const checkEmpty = async page => {
     const pane = page.locator('.vs-writing')

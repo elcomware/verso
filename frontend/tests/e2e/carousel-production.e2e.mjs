@@ -74,13 +74,15 @@ try{
       // Wait on persisted order instead of a previous toast. An autosave
       // may have already committed this version by the time Ctrl+S runs.
       await page.keyboard.press('Control+s')
-      await page.waitForFunction(async ({url,expected})=>{
-        const response=await fetch(url,{cache:'no-store'})
-        if(!response.ok)return false
-        const {pages}=await response.json()
-        return pages.length===expected.length&&pages.every((p,n)=>p.id===expected[n])
-      },{url:root+'/api/projects/'+id,expected},{polling:100})
-      const saved=await read()
+      // An async waitForFunction predicate can resolve on the Promise
+      // itself. Poll the saved revision directly, then compare its full pages.
+      const deadline=Date.now()+10000
+      let saved=await read()
+      while(Date.now()<deadline && (saved.pages.length!==expected.length ||
+        !saved.pages.every((p,n)=>p.id===expected[n]))){
+        await page.waitForTimeout(100)
+        saved=await read()
+      }
       assert.deepEqual(saved.pages,expected.map(id=>original.pages.find(p=>p.id===id)))
     }
     await check(changed)

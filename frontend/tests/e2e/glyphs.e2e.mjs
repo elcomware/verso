@@ -43,7 +43,7 @@ try {
   await number('Line height', 125)
   await number('Tracking', 2)
   await field('Text alignment').selectOption('center')
-  const bold = page.getByTitle('Bold', { exact: true })
+  const bold = page.getByRole('button', { name:'Bold text', exact: true })
   const before = await bold.getAttribute('aria-pressed')
   await bold.tap()
   assert.notEqual(await bold.getAttribute('aria-pressed'), before)

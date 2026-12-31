@@ -1,3 +1,4 @@
+import {offlineArchive} from '../helpers/offline-archive.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -21,7 +22,7 @@ try {
       )),
     )
   })
-  await page.context().setOffline(true)
+  await offlineArchive(page)
   const result = await page.evaluate(async () => {
     const { makeBackup, openBackup, createProject, defaults, importTrack, shoreline, loadTrack } =
       window.studio

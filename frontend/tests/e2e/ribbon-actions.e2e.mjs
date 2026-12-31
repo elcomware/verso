@@ -28,7 +28,7 @@ const labels={
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
     'Import footage','Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
-  publish:['Image','Export pages','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
+  publish:['Image','Export pages','PDF','MP4','Send a copy','Backup','Platform & size','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
 // icon-only Text styles and Help controls and the full keyboard hint.
@@ -505,6 +505,12 @@ try {
   await pages.getByLabel('Output').selectOption('zip')
   await button('Export ZIP',pages).waitFor()
   await dismiss(pages)
+  await click('Send a copy')
+  const copyDialog=dialog('Send a project copy')
+  await copyDialog.waitFor()
+  assert.ok(await button('Save .verso copy',copyDialog).isDisabled())
+  assert.equal(await copyDialog.getByRole('checkbox').isChecked(),false)
+  await dismiss(copyDialog)
   for(const [name,expected] of [['Image','PNG'],['PDF','PDF document'],
     ['MP4','MP4 · H.264'],['Backup','Portable backup']]) {
     await click(name)

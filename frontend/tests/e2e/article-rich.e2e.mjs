@@ -176,6 +176,7 @@ try {
   await field('Paragraph 1').waitFor()
   assert.equal(await field('Table 9 · 2 × 1').inputValue(), 'Tea bowl')
   assert.equal(await field('Equation 11').inputValue(), equation)
+  await dialog.locator('.ab-block').nth(1).click()
   assert.equal(await button('Featured image').getAttribute('aria-pressed'), 'true')
   await field('Paragraph 1').focus()
   await top()

@@ -107,6 +107,8 @@ try {
     await button('Blank post').click()
     await loc('.sv-modes [data-stage=design]').click()
     await button('Export').click()
+    await page.getByText('Watermarks and more formats',{exact:true}).click()
+    await button('All export options').click()
     await activate(mp4,!video)
     if (video) {
       await loc('dialog.export-design.export-video').waitFor()

@@ -34,11 +34,11 @@ const labels={
   write:['Créer à partir de texte','Nouvelle page','Paragraphe','Insérer un bloc','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
   design:['Modèles','Texte','','Formes','Éléments','Disposition','Graphiques','Bibliothèque','Réutiliser',
-    'Médias','Fonds','Marque','Calques',
+    'Médias','Fonds','Dessiner','Marque','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
   video:['Modèles','Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
-    'Importer','Exemples','Animer','Voix off','Sous-titres','',''],
-  publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Plateforme et taille','Légende','Planifier'],
+    'Importer','Exemples','Animer','Mixeur','Voix off','Sous-titres','',''],
+  publish:['Image','Carrousel','PDF','MP4','Envoyer une copie','Sauvegarde','Plateforme et taille','Légende','Planifier'],
 }
 async function record(name,selector){
   const rows=await loc(selector).evaluateAll(nodes=>nodes.map(el=>({
@@ -74,7 +74,7 @@ async function compact(stage,expected){
     if(design){
       assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.getAttribute('aria-label'))),expected)
       assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.dataset.hint)),
-        ['Texte','Formes','Éléments','Disposition','Médias','Calques','Propriétés','Plus'])
+        ['Texte','Formes','Éléments','Disposition','Médias','Dessiner','Calques','Propriétés','Plus'])
       assert.ok(await controls.evaluateAll(nodes=>nodes.every(b=>b.querySelector('svg')?.getBoundingClientRect().width>0)))
     }else assert.deepEqual(await controls.allInnerTexts(),expected)
     const invalid=await controls.evaluateAll(nodes=>nodes.filter(n=>{
@@ -117,7 +117,7 @@ try {
   assert.ok(await tool('Supprimer').isDisabled())
 
   await inspect('design')
-  await compact('design',['Text','Shapes','Elements','Layouts','Media','Layers','Open inspector','More'])
+  await compact('design',['Text','Shapes','Elements','Layouts','Media','Draw','Layers','Open inspector','More'])
   // "Grille" also occurs in the aliases for layout containers.
   await page.keyboard.press('Control+/')
   const gridSearch=page.getByRole('searchbox',{name:'Rechercher un outil'})
@@ -233,14 +233,16 @@ try {
 
   await inspect('publish')
   await tool('Légende').click()
-  const caption=loc('.sv-inspector textarea').first()
+  const caption=loc('textarea[aria-label="Post caption"]')
   await settle()
   assert.ok(await caption.evaluate(el=>el===document.activeElement))
   await caption.fill('Une promenade à Lomé')
+  await tool('Retour au post').click()
   await button('Aperçu téléphone').click()
   await pressed(button('Aperçu téléphone'))
   await button('Aperçu ordinateur').click()
   await pressed(button('Aperçu téléphone'),false)
+  await tool('Légende').click()
   assert.equal(await caption.inputValue(),'Une promenade à Lomé')
 
   await page.goto(url+'/#books')

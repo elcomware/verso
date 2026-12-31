@@ -2,7 +2,6 @@ import {projectInput} from '../helpers/native.mjs'
 // Independent, in-memory captions on the article and book Publish surface.
 // All source records are disposable. Never visit a destination or send a post.
 import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
-import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -89,7 +88,12 @@ try {
   assert.equal(await field('Publication time').count(),1)
   assert.equal(await button('Save draft').isDisabled(),true)
   await button('Close articles').click()
-  await (await documentProjects(page, 'article')).filter({hasText:title}).click()
+  await page.goto(url+'/#projects')
+  await button('Search and filter projects',page).click()
+  const filters=page.getByRole('dialog')
+  await filters.locator('select[data-filter=category]').selectOption('article')
+  await button('Show projects',filters).click()
+  await page.locator('.ws-project [data-kind="article"] .ws-open').filter({hasText:title}).click()
   await social()
   assert.equal(await post.inputValue(),excerpt)
   const rows=await (await page.request.get(url+'/api/articles')).json()

@@ -1,3 +1,4 @@
+import { chooseCarouselZip } from '../helpers/poster-export.mjs'
 import {projectInput} from '../helpers/native.mjs'
 // EW-026. Run against a fresh loopback server, with no provider accounts.
 import { chromium } from 'playwright'
@@ -103,8 +104,7 @@ try {
   assert.equal(result.pages[0].copyOverrides.portrait.en.caption.value, 'Portrait caption')
   await page.reload()
   await at('.pe-board canvas').first().waitFor()
-  await page.getByTitle('Export', { exact: true }).first().tap()
-  await at('.types button').nth(4).tap()
+  await chooseCarouselZip(page)
   const downloading = page.waitForEvent('download')
   await at('.dialog .gold').tap()
   const files = unzipSync(await readFile(await (await downloading).path()))

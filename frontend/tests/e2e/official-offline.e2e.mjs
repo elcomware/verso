@@ -1,3 +1,4 @@
+import {offlineArchive} from '../helpers/offline-archive.mjs'
 import assert from 'node:assert/strict'
 import {globSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
@@ -19,15 +20,7 @@ try{
   const docs=globSync('../assets/builtin/{templates/{market,atelier}.json,starters/{posters,carousels,infographics,diagrams}/*/project.json}')
   assert.equal(docs.filter(path=>path.includes('/showcase-')).length,33)
   assert.equal(docs.filter(path=>!path.includes('/showcase-')).length,6)
-  // Vite serves source modules here. Supply the exact worker that the production
-  // service worker caches so large offline archives can still run in a worker.
-  const workers=globSync('dist/assets/archive.worker-*.js')
-  assert.equal(workers.length,1)
-  assert.ok(readFileSync('dist/offline/worker.js','utf8').includes(workers[0].slice(4)))
-  await page.context().route('**/archive.worker.ts*',route=>route.fulfill({
-    contentType:'text/javascript',path:workers[0],
-  }))
-  await page.context().setOffline(true)
+  await offlineArchive(page)
   // Layered posters use photography, gradients and roundels behind editable type.
   // Compare actual glyphs with that artwork, not the paper colour or line boxes.
   await page.evaluate(()=>{

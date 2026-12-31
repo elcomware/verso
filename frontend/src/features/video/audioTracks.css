@@ -186,3 +186,27 @@
   .pe-root.pm-root.pm-root:not(.pm-full) .pm-timeline {height:auto}
   .pm-root .pm-timeline-resizer {display:none}
 }
+
+/* The cover remains the fallback for an offline original or a very short cut. */
+.pe-root.pm-root .pm-timeline .pm-line button.pm-clip canvas.vm-filmstrip {
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;
+  object-fit:fill;opacity:0;pointer-events:none;border-radius:inherit
+}
+.pe-root.pm-root .pm-line button.pm-clip canvas.vm-filmstrip[data-ready] {opacity:1}
+.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready]) {
+  background:#172723;box-shadow:inset 0 0 0 1px #0002
+}
+.pe-root.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready]) .pm-scene-info {
+  position:absolute;bottom:2px;left:13px;max-width:calc(100% - 26px);
+  display:flex;align-items:center;gap:5px;padding:2px 5px;border-radius:3px;
+  color:white;background:#0b171bc9;pointer-events:none
+}
+.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready])>svg {
+  position:absolute;top:4px;right:14px;left:auto;color:white;filter:drop-shadow(0 1px 2px black)
+}
+.pe-root.pm-root .pm-line button.pm-clip[aria-pressed=true]:has(.vm-filmstrip[data-ready]) {
+  border-color:#50d6b1;outline:2px solid #50d6b1;outline-offset:-2px
+}
+.pe-root.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready]) .pm-scene-info small {
+  color:#f5f7f6;opacity:1
+}

@@ -10,6 +10,7 @@ import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
 import {Mixer} from './Mixer'
 import {VoiceStudio} from './VoiceStudio'
+import { Filmstrip } from './Filmstrip'
 import {ClipTrim} from './ClipTrim'
 import {videoTime as timer} from './videoTime'
 import {SceneComposer,type NewScene} from './SceneComposer'
@@ -2455,6 +2456,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   >
                     {n===i&&videoHandles}
                     <Preview p={g} format={p.format} lang={p.locale} scale={0.08} video={p} lazy defer />
+                    {g.timing?.source && <Filmstrip project={p.id} timing={g.timing} duration={g.duration}
+                      revision={revision} locale={p.locale} />}
                     {g.timing?.clipGain ? <Volume2 /> : null}
                     <span className="pm-scene-info">
                       <b className="pm-scene-title">{title(g)||(fr?'Sans titre':'No title')}</b>

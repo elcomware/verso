@@ -54,6 +54,18 @@ try{
       assert.equal(await clips.count(),2)
       await clips.first().click()
       await openVideoGroups(page,'Clip timing')
+      for(const clip of await clips.all()){
+        const strip=clip.locator('.vm-filmstrip[data-ready]')
+        await strip.waitFor()
+        const durationLabel=clip.locator('.pm-scene-info small')
+        assert.equal(await durationLabel.evaluate(el=>getComputedStyle(el).color),'rgb(245, 247, 246)',
+          'Duration remains legible on the dark filmstrip label in both themes')
+        assert.ok((await strip.boundingBox()).width>=(await clip.boundingBox()).width-6)
+        assert.ok(await strip.evaluate(c=>{
+          const ctx=c.getContext('2d')
+          return [0.05,0.5,0.95].every(x=>ctx.getImageData(x*c.width,c.height/2,1,1).data[3]===255)
+        }),'Decoded frames cover the whole cut')
+      }
       await shot('video')
       assert.equal((await page.locator('.pe-head').boundingBox()).height,62)
       assert.equal((await page.locator('.pe-work').boundingBox()).x,0)

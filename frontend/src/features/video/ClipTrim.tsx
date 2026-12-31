@@ -3,7 +3,7 @@ import { Pause, Play, RotateCcw } from 'lucide-react'
 import { videoTime } from './videoTime'
 import { Popup } from '../canvas/CanvasView'
 import { clipKey, saveClip, type Motion } from './motion'
-import { localVideo, releaseVideo, seekVideo } from './clipPreview'
+import { localVideo, releaseVideo, sampleStrip, seekVideo } from './clipPreview'
 import { trim } from '../animation/timing'
 import './clipTrim.css'
 
@@ -63,14 +63,7 @@ export function ClipTrim({ project, m, duration, remaining, fr, close, apply }: 
       video.current = el
       screen.current!.replaceChildren(el)
       if (Math.abs(el.duration - seconds) > 0.05) throw Error()
-      const context = canvas.getContext('2d')
-      if (context) {
-        for (let i = 0; i < 10; i++) {
-          await seekVideo(el, (seconds * (i + 0.5)) / 10, locale, signal)
-          context.drawImage(el, i * 100, 0, 100, 64)
-        }
-        canvas.dataset.ready = 'true'
-      }
+      await sampleStrip(el, canvas, 0, seconds, 10, locale, signal)
       await seekVideo(el, m.start, locale, signal)
       if (!signal.aborted) loaded(true)
     }

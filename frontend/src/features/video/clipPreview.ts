@@ -234,3 +234,22 @@ export async function makePreview(file: File, cut: PreviewCut, signal: AbortSign
     releaseVideo(original)
   }
 }
+
+// Sample the centres of equal time intervals, without stretching portrait footage.
+export async function sampleStrip(
+  video: HTMLVideoElement, canvas: HTMLCanvasElement, start: number, length: number,
+  cells: number, locale: Locale, signal: AbortSignal,
+) {
+  const context = canvas.getContext('2d')
+  if (!context) return
+  const w = canvas.width / cells, h = canvas.height
+  const scale = Math.max(w / video.videoWidth, h / video.videoHeight)
+  const sw = w / scale, sh = h / scale
+  for (let i = 0; i < cells; i++) {
+    await seekVideo(video, start + length * (i + .5) / cells, locale, signal)
+    if (signal.aborted) return
+    context.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2,
+      sw, sh, i * w, 0, w, h)
+  }
+  canvas.dataset.ready = 'true'
+}

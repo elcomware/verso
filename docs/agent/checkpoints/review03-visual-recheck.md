@@ -14,7 +14,7 @@ Local only, under [.local/recheck](../../../.local/recheck/). Do not ship refere
 
 Poster and Video: desktop rail, header, neutral surfaces, panel widths and handles. Poster: tool order, rulers, page strip, magnification and font chooser. Video: timeline sizing, landscape test with editable title. Preserve saved panel settings. Quick checks passed (638 frontend tests and Go domain checks). Both themes exercised for poster edits and video timing. Checked page fit across 23 viewports per editor, keyboard and pointer docking, guides and native controls with mock host.
 
-The first [working build](../../../.local/recheck/checked/provenance.txt) served the same index and 157 JS/CSS resources as the production build on disk. All 32 targeted suites passed on this build. The [priority comparison](../../../.local/recheck/checked/comparison.tsv) covers all 57 section 04/06 states in both themes. The revisions also cover 12 related states. Earlier failed attempts are retained in the retest ledger. A 12-track failure exposed overlap under the pinned scene row; corrected the lane sizing and confirmed pointer, reset, keyboard maximum and visibility of all tracks. The font picker now clears the board at the reference viewport.
+First [build](../../../.local/recheck/checked/provenance.txt): 32 suites passed. The [priority comparison](../../../.local/recheck/checked/comparison.tsv) covers all 57 section 04/06 states in both themes. Fixed 12-track overlap under the pinned scene row; verified pointer, reset, keyboard maximum and visibility of all tracks.
 
 ## Inspector and clip pass
 
@@ -24,6 +24,10 @@ The first [working build](../../../.local/recheck/checked/provenance.txt) served
 
 [Rebuilt server and asset hashes](../../../.local/recheck/spin/provenance.txt) and [32 fresh comparison pairs](../../../.local/recheck/spin/comparison.tsv). Green selection frame and rotation handle use the existing preview and undo pipeline. Reproduced the missing handle; verified 45° pointer preview, Escape, save, undo and keyboard rotation in both themes. Six suites and quick checks passed. The starter still uses two separate title layers, unlike the reference.
 
+## Video timeline
+
+[Build](../../../.local/recheck/contrast/provenance.txt) and [eight pairs](../../../.local/recheck/contrast/comparison.tsv). Shared frame sampling with Trim; bounded decoding to visible cuts. Corrected duration label contrast. Seven suites passed, including distinct frame sampling, missing originals, relink, trim, timeline resize, undo and MP4 inspection. The two-cut fixture lacks the reference audio tracks.
+
 ## Open
 
-Resolve toolbar density, panel content, track thumbnails, waveforms and dialog differences against matching fixtures. Verify narrow variants and remaining workflows individually; regenerate affected captures and record acceptance per state. No visual sign-off or J01 restart.
+Resolve toolbar density, panel content, title and audio lanes, waveforms and dialog differences against matching fixtures. Verify narrow variants and remaining workflows individually; regenerate affected captures and record acceptance per state. No visual sign-off or J01 restart.

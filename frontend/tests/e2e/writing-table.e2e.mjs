@@ -51,7 +51,7 @@ try {
   await stage('design')
   await loc('.pe-board canvas').waitFor()
   const text=page.getByLabel('Selected text',{exact:true})
-  if(!await text.isVisible())await button('Toggle Content').click()
+  if(!await text.isVisible())await button('Content',loc('.pe-inspect .ss-tabs')).click()
   assert.equal(await text.inputValue(),'Lab')
   await page.getByLabel('Layer name',{exact:true}).fill('Practical session')
   await text.fill('Fieldwork')

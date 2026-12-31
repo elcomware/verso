@@ -86,6 +86,14 @@ export async function backUp(scope:string,rights:Rights,guard:Guard,schedule?:Sc
       const file=await sealSource(item,rights,check)
       const result=await validate(item,file)
       check()
+      // Never expire a known recovery point on the strength of checksums
+      // alone. Decode the replacement without invoking its restore closure.
+      if(result.kind==='visual'){
+        await checkPictures(result.project)
+        check()
+        await prepareRestore(result)
+        check()
+      }
       const count=result.kind==='writing'?result.article.blocks.length:result.project.pages.length
       const media=result.kind==='writing'?0:Object.keys(result.files).filter(f=>f.startsWith('media/')).length
       await storeFile(scope,{...item,key:id(),time:Date.now(),automatic:!!schedule,size:file.size,count,media},file,schedule?.days??0)

@@ -103,19 +103,31 @@ export function DeviceHistory({
       const head = await request<Project>(url)
       guard()
       if (head.id !== item.id || head.revision !== item.revision) throw Error(changed)
-      const doc = await prepareProject(preview, workspace, rights, confirm)
-      guard()
       const restoring = confirm === 'restore'
-      const next = restoring ? { ...doc, revision: head.revision } : { ...doc, name: name.trim() }
-      const row = await request<Summary>('/' + encodeURIComponent(next.id), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
-      })
-      guard()
-      if (row.id !== next.id || row.revision !== next.revision + 1) throw Error(changed)
-      if (restoring)
+      const persist = async (next: Project) => {
+        guard()
+        const row = await request<Summary>('/' + encodeURIComponent(next.id), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(next),
+        })
+        if (row.id !== next.id || row.revision !== next.revision + 1) throw Error(changed)
+        return row
+      }
+      if (restoring) {
+        const doc = await prepareProject(preview, workspace, rights, 'restore')
+        guard()
+        const { checkLocalOriginals } = await import('../projects/portable')
+        await checkLocalOriginals(doc, guard)
+        const next = { ...doc, revision: head.revision }
+        const row = await persist(next)
+        guard()
         window.dispatchEvent(new CustomEvent('studio:drive-replaced', { detail: { ...next, ...row } }))
+      } else {
+        const { independentCopy } = await import('../projects/independentCopy')
+        await independentCopy(preview, rights, '', guard, doc => persist({ ...doc, name: name.trim() }))
+        guard()
+      }
       window.dispatchEvent(new Event('studio:projectschange'))
       ask(undefined)
       if (restoring) close()

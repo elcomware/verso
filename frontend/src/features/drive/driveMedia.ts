@@ -1,7 +1,7 @@
 import {modelIDs,verifyModel} from '../projects/dependencies'
 import { maxVideoScenes } from '../plans/plans.ts'
 import { localNamespace } from '../../adapters/platform'
-import type { Project } from '../projects/model'
+import { privateDesign, type Project } from '../projects/model'
 import { maxAudioBytes, maxAudioSeconds, readMix, slots, type Mix, type Slot } from '../video/audioMix'
 import { localVideo, releaseVideo } from '../video/clipPreview'
 import { clipKey, retrieve, saveClip } from '../video/motion'
@@ -37,7 +37,7 @@ function checkWorkspace(scope: string) {
 // several scenes or an original in multiple lanes needs just one download.
 export function mediaInventory(project: Project, manifest: unknown) {
   const media = manifest as DriveMedia
-  if (project.ownerRestricted || project.pages.some(p=>p.edition==='account-brand') ||
+  if (privateDesign(project) || project.imageSources?.some(r=>r.clearance==='confirmed') ||
     !(media?.version===2?exact(media,['version','clips','tracks','models'])&&Array.isArray(media.models)&&media.models.length<=maxVideoScenes:
       media?.version===1&&exact(media,['version','clips','tracks'])) ||
     !Array.isArray(media.clips) || media.clips.length > maxVideoScenes ||
@@ -87,7 +87,7 @@ function mediaName(name: string) {
 }
 
 export async function captureMedia(saved: Project) {
-  if(saved.ownerRestricted || saved.pages.some(p=>p.edition==='account-brand')) throw Error('Private project / Projet privé')
+  if(privateDesign(saved)) throw Error('Private project / Projet privé')
 
   if(saved.imageSources?.some(r=>r.clearance==='confirmed'))throw Error('Use .verso to carry original photos / Utilisez .verso pour conserver les photos originales')
   const scope = localNamespace()

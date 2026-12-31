@@ -92,3 +92,10 @@ test('Drive v2 requires one exact original per distinct model and keeps v1 clip-
    assert.throws(()=>mediaInventory(p,{...m,models}))
  assert.throws(()=>mediaInventory(p,{version:1,clips:[],tracks:[]}))
 })
+
+test('Drive packages reject private titles and photo originals the manifest cannot deliver', () => {
+  const { project, media } = sample()
+  assert.throws(() => mediaInventory({ ...project, name: 'Elcomware — internal' }, media))
+  const imageSources = [{ clearance: 'confirmed' }]
+  assert.throws(() => mediaInventory({ ...project, imageSources }, media))
+})

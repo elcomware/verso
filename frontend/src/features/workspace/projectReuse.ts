@@ -1,3 +1,5 @@
+import { getSceneAccess } from '../animation/motionAccess'
+import { isVideoProject } from '../plans/plans'
 import type { usePolicy } from '../../app/Policy'
 import type { Project } from '../projects/model'
 import { canReuseLayers, layerAccessKeys } from '../creative/access'
@@ -21,6 +23,8 @@ export async function prepareProject(
     if (
       !rights.can('assets.read') ||
       source.pages.length > rights.projectLimit(source) ||
+      (isVideoProject(source) && !rights.enabled('video')) ||
+      source.pages.some(page => getSceneAccess(page.timing).some(key => !rights.enabled(key))) ||
       !canReuseLayers(layers, rights) ||
       !layerAccessKeys(layers).every((key) => rights.enabled(key)) ||
       (intent === 'starter' && !rights.enabled('tool.templates'))

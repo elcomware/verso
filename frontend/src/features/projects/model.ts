@@ -241,6 +241,12 @@ export function clonePage(page: Page) {
   }
   return copy
 }
+export function privateDesign(project: Project) {
+  // Earlier standalone studio deliveries have a reserved brand title but no edition.
+  return project.ownerRestricted === true || /^elcomware\s+[—–-]\s+/i.test(project.name) ||
+    project.pages.some(page => page.edition === 'account-brand')
+}
+
 export function importProject(text: string): Project {
   const p = JSON.parse(text)
   if (

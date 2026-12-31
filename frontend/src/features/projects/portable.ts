@@ -313,6 +313,24 @@ export async function prepareRestore(
   return { project, restore }
 }
 
+// Check referenced clips and models before replacing an existing project.
+// A branch can also stage these originals under its new project ID.
+export async function checkLocalOriginals(
+  p: Project,
+  check: () => void,
+  stage?: (asset: string, file: File) => Promise<void>,
+) {
+  for (const asset of [...assetIDs(p), ...models(p)]) {
+    check()
+    const clip = await saveClip(clipKey(p.id, asset))
+    check()
+    if (!clip) throw Error(p.locale === 'fr'
+      ? 'Restaurez ou reliez le fichier original manquant avant de continuer.'
+      : 'Restore or relink the missing original before continuing.')
+    await stage?.(asset, clip)
+  }
+}
+
 // A local branch is not a transferable backup. Preserve pending recordings
 // without granting redistribution or changing the audio permissions.
 export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string) => Promise<T>) {
@@ -323,15 +341,11 @@ export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string)
     if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the project.')
   }
   try {
-    for (const asset of [...assetIDs(p), ...models(p)]) {
-      check()
-      const clip = await saveClip(clipKey(p.id, asset))
-      if (!clip) throw Error('Restore or relink the missing original before keeping both drafts.')
-      check()
+    await checkLocalOriginals(p, check, async (asset, clip) => {
       const key = clipKey(copyID, asset)
       await saveClip(key, clip, true)
       undo.push(() => saveClip(key, null))
-    }
+    })
     check()
     for (const slot of await storedSlots(p.id)) {
       check()

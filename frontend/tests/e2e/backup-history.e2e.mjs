@@ -116,6 +116,14 @@ try{
     await row(name+' revised').filter({hasText:'Automatic'}).waitFor()
     await toggle.click()
     assert.equal(await toggle.getAttribute('aria-checked'),'false')
+    // A sealed file with undecodable pixels must not become a new recovery point.
+    const damaged=structuredClone(latest)
+    damaged.pages[0].picture='data:image/jpeg;base64,AAAA'
+    await page.route(api+doc.id,r=>r.fulfill({status:200,json:damaged}),{times:1})
+    await button('Back up now').click()
+    await pane.getByRole('alert').filter({hasText:name+' revised'}).waitFor()
+    assert.equal(await row(name+' revised').count(),1)
+    assert.deepEqual(await get(doc.id),latest)
     console.log(theme,'checking mobile')
     await page.setViewportSize({width:390,height:844})
     if(!await pane.isVisible())await open()

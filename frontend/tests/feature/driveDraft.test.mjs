@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { browserDraftAllowed } from '../../src/adapters/offline/storage.ts'
 import { createProject } from '../../src/features/projects/model.ts'
 import {
   driveProjectBlob,
@@ -38,4 +39,17 @@ test('Media copies use safe names and known MIME extensions', () => {
     assert.equal(validDriveName(name), false)
   assert.equal(localOriginalName('Atelier.txt', 'audio/mp4'), 'Atelier.m4a')
   assert.throws(() => localOriginalName('x', 'text/html'))
+})
+
+test('Legacy reserved brand titles stay out of browser drafts and Drive in both directions', async () => {
+  for (const dash of ['—', '–', '-']) {
+    const project = { ...createProject(), name: 'ELCOMWARE ' + dash + ' Internal' }
+    assert.equal(browserDraftAllowed(project), false)
+    assert.throws(() => driveProjectBlob(project), /Private/)
+    const incoming = new Blob([JSON.stringify(project)], { type: draftMime })
+    await assert.rejects(driveDraftCopy(incoming), /Private/)
+  }
+  const publicWork = { ...createProject(), name: 'Elcomware white paper' }
+  assert.ok(browserDraftAllowed(publicWork))
+  assert.ok(await driveDraftCopy(driveProjectBlob(publicWork)))
 })

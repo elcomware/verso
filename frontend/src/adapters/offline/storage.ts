@@ -1,6 +1,6 @@
 import { projectCategory } from '../../features/projects/category.ts'
 import { profileKeys } from '../profileKeys.ts'
-import { importProject, type Project, type Summary } from '../../features/projects/model.ts'
+import { importProject, privateDesign, type Project, type Summary } from '../../features/projects/model.ts'
 
 const database = profileKeys.guestDrafts
 const drafts = 'drafts'
@@ -10,7 +10,7 @@ export const conflict = 'This copy changed in another tab. Keep both drafts or d
 const full = 'Browser storage is full. Free space and retry, or download a backup.'
 
 export function browserDraftAllowed(doc: Project) {
-  return !doc.ownerRestricted && doc.pages.every((page) => page.edition !== 'account-brand')
+  return !privateDesign(doc)
 }
 
 function validate(doc: Project) {

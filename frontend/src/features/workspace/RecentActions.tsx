@@ -209,22 +209,24 @@ export function RecentActions({
         return
       }
       if (!writable) return
-      if(intent==='copy'){
+      if(intent==='copy'||intent==='starter'){
         if(!copyable)return
         const {independentCopy}=await import('../projects/independentCopy')
         const row=await independentCopy(source,rights,'',guard,doc=>request<Summary>('/'+encodeURIComponent(doc.id),{
-          method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,name:name.trim()})
-        }))
+          method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            ...doc,name:name.trim(),locale:intent==='starter'?(language==='fr'?'fr':'en'):doc.locale,
+          })
+        }),intent)
         guard()
-        saveFolder(row.id)
+        if(intent==='starter')bookmark(row.id)
+        else saveFolder(row.id)
         window.dispatchEvent(new Event('studio:projectschange'))
         dismiss()
-        if(openAfter)show(row.id)
+        if(intent==='copy'&&openAfter)show(row.id)
         return
       }
       const doc = await prepareProject(source, workspace, rights, intent)
       guard()
-      if (intent === 'starter') doc.locale = language === 'fr' ? 'fr' : 'en'
       const row = await request<Summary>('/' + encodeURIComponent(doc.id), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -236,7 +238,6 @@ export function RecentActions({
       guard()
       if (row.id !== doc.id) throw Error(t('Unexpected save response.', 'Réponse inattendue.'))
       if (intent === 'rename') renamed(row)
-      if (intent === 'starter') bookmark(row.id)
       window.dispatchEvent(new Event('studio:projectschange'))
       dismiss()
     } catch (e) {

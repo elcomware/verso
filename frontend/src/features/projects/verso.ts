@@ -1,7 +1,7 @@
 import { ownerScope } from '../../adapters/ownerScope.ts'
 import { unpack, seal, parseJSON, type Budget } from '../../ports/nativeFiles.ts'
 import { articleFile, readArticleFile, type Article } from '../articles/articlePlan.ts'
-import { id, importProject, type Project } from './model.ts'
+import { id, importProject, privateDesign, type Project } from './model.ts'
 import { projectCategory } from './category.ts'
 import { validFace } from '../typography/faces.ts'
 import { fontAvailable } from '../typography/localFonts.ts'
@@ -24,11 +24,7 @@ export function transferRights(kind: 'writing' | 'visual') {
       ['project.json#/pages/*/en/caption', 'project.json#/pages/*/fr/caption'],
   }
 }
-export function privateDesign(project: Project) {
-  // Earlier standalone studio deliveries have a reserved brand title but no edition.
-  return project.ownerRestricted === true || /^elcomware\s+[—–-]\s+/i.test(project.name) ||
-    project.pages.some(page => page.edition === 'account-brand')
-}
+export { privateDesign } from './model.ts'
 export function writingFile(a: Article) {
   return seal(
     'project',

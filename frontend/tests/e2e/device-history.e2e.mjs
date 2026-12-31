@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { profileKeys } from '../../src/adapters/profileKeys.ts'
+import { noiseTrack } from '../helpers/local-motion.mjs'
 import { seedDesign } from '../helpers/bundled-design.mjs'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
@@ -25,6 +27,40 @@ try {
     const endpoint = root + '/api/projects/' + seeded.id
     const load = async (url = endpoint) => (await page.request.get(url)).json()
     const first = await load()
+    // A pending local voice remains unapproved. Every branch must keep its own
+    // audio pointer and mix when its document is assigned a new project ID.
+    const voice = async (project, encoded) => page.evaluate(async ({ database, project, encoded }) => {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(database, 1)
+        req.onupgradeneeded = () => req.result.createObjectStore('audio')
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+      })
+      const tx = db.transaction('audio', encoded ? 'readwrite' : 'readonly')
+      const store = tx.objectStore('audio')
+      const key = 'voice:' + project
+      if (encoded) {
+        const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0))
+        const blob = new Blob([bytes], { type: 'audio/wav' })
+        store.put({ name: 'Pending.wav', blob }, 'file:' + key)
+        store.put({ approved: false, muted: false, gain: 0.5 }, 'controls:' + key)
+      }
+      const mix = store.get('controls:' + key)
+      const ref = store.get('file:' + key)
+      let asset
+      ref.onsuccess = () => {
+        if (ref.result?.asset) asset = store.get(ref.result.asset)
+      }
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve
+        tx.onabort = () => reject(tx.error)
+      })
+      db.close()
+      const blob = (asset || ref).result.blob
+      const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+      return { hash: [...new Uint8Array(hash)], approved: mix.result.approved, gain: mix.result.gain }
+    }, { database: profileKeys.soundtracks, project, encoded })
+    const recording = await voice(first.id, noiseTrack(1).toString('base64'))
     const current = 'Editorial ' + theme
     const put = async (doc) => assert.ok((await page.request.put(endpoint, { data: doc })).ok())
     await put({ ...first, name: current })
@@ -74,6 +110,7 @@ try {
     assert.ok(starter && starter.id!==head.id)
     const source=await load(root+'/api/projects/'+starter.id)
     assert.equal(source.locale,language)
+    assert.deepEqual(await voice(starter.id),recording)
     assert.notEqual(source.pages[0].id,head.pages[0].id)
     await btn('Starters', library).click()
     await library.locator('.ws-open').filter({hasText:starterName}).click()
@@ -117,6 +154,8 @@ try {
     const rows = await load(root + '/api/projects')
     const copy = rows.find((v) => v.name === 'Copy ' + theme)
     assert.ok(copy && copy.id !== first.id)
+    assert.deepEqual(await voice(copy.id), recording)
+    assert.deepEqual(await voice(first.id), recording)
     assert.notEqual((await load(root + '/api/projects/' + copy.id)).pages[0].id, first.pages[0].id)
     assert.deepEqual(await load(), head)
     await btn('Restore this version').click()

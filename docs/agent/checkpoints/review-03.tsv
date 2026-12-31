@@ -145,13 +145,13 @@ ref	state	status	feature	scenario	evidence or remaining checks
 07.03	filters	verified	planner	agenda-review	tests/agenda-review/filters-{theme}.png
 07.04	post	verified	planner	agenda-review	tests/agenda-review/post-{theme}.png
 07.05	actions	verified	planner	agenda-review	tests/agenda-review/actions-{theme}.png
-07.06	schedule	blocked	planner	-	real transition and both themes not yet verified
+07.06	schedule	verified	planner	release-setup	tests/release-setup/schedule-{theme}.png
 07.07	reschedule	verified	planner	agenda-review	tests/agenda-review/reschedule-{theme}.png
 07.08	cancelpost	verified	planner	agenda-review	tests/agenda-review/cancelpost-{theme}.png
 07.09	manual	verified	planner	agenda-review	tests/agenda-review/manual-{theme}.png
-07.10	review	blocked	planner	-	real transition and both themes not yet verified
-07.11	releaseprefs	blocked	planner	-	real transition and both themes not yet verified
-07.12	accounts	blocked	planner	-	real transition and both themes not yet verified
+07.10	review	verified	planner	release-setup	tests/release-setup/review-{theme}.png
+07.11	releaseprefs	verified	planner	release-setup	tests/release-setup/releaseprefs-{theme}.png
+07.12	accounts	verified	planner	release-setup	tests/release-setup/accounts-{theme}.png
 07.13	pubStudio	blocked	planner	-	real transition and both themes not yet verified
 07.14	pubCalendar	blocked	planner	-	real transition and both themes not yet verified
 07.15	pubQueue	blocked	planner	-	real transition and both themes not yet verified

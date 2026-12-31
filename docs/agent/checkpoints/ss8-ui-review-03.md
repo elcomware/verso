@@ -596,3 +596,7 @@ Light and dark references reviewed. A disposable local queue of four projects co
 ## Carousel page order, output and book contents · 04.25–26/05.11
 
 Compared both themes using the real three-slide starter and book composition. Carousel-production checked pointer, touch controls, keyboard moves, cancel, undo/redo, selection, duplication, deletion and page bounds. Browser downloads included a two-page PDF with descriptions and a ZIP with checked image signatures, IDs and descriptions opt-out. The native file chooser remains a separate device check. Book-review checked spread navigation, title, included headings, links, numbering, appearance and .verso persistence. Logical page numbers are shared with HTML, independent of physical printer overflow. Go article validation and 18 combined native, mockup and book layout checks passed.
+
+## Release setup, review and account status · 07.06/10–12
+
+Both themes compared with the references. The saved project and page, channel, time zone and delivery method pass into Publish. A request for changes is bound to a revision. Stale revisions are rejected and manual approval produces only a future reminder. Schedule defaults persist, and disconnected channel summaries open the account chooser. No live connections, automatic posts or OAuth grants. Isolated Vite, server, TypeScript, release-setup, planner, planner-fr, delivery-approval and schedule-browser passed.

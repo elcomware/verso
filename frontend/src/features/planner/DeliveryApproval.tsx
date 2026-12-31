@@ -23,11 +23,12 @@ type Props = {
   item: { styles?:import('./socialSchedule').Piece[]; id: string; caption: string; alt: string; status: string; approval?: Approval }
   refresh?: () => void
   fr?: boolean
+  requestChanges?:boolean
   position?: CampaignPosition
   onApproved?: () => void
 }
 
-export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Props) {
+export function DeliveryApproval({ item, refresh, fr, position, onApproved, requestChanges }: Props) {
   const { can } = usePolicy()
   const approver = can('jobs.approve')
   const [open, show] = useState(false)
@@ -188,7 +189,8 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
         revision={a.revision}
         fr={fr}
         position={can('jobs.comment') ? position : undefined}
-        stillPageId={!can('projects.read') && can('jobs.comment') && item.status === 'awaiting' ? a.pageId : undefined}
+        requestChanges={requestChanges}
+        stillPageId={(requestChanges || !can('projects.read')) && can('jobs.comment') && item.status === 'awaiting' ? a.pageId : undefined}
         disabled={busy || position?.available === false}
         drafting={(editing) => {
           if (editing) review(false)

@@ -235,7 +235,11 @@ Light and dark references reviewed. A disposable local queue of four projects co
 
 Compared both themes using the real three-slide starter and book composition. Carousel-production checked pointer, touch controls, keyboard moves, cancel, undo/redo, selection, duplication, deletion and page bounds. Browser downloads included a two-page PDF with descriptions and a ZIP with checked image signatures, IDs and descriptions opt-out. The native file chooser remains a separate device check. Book-review checked spread navigation, title, included headings, links, numbering, appearance and .verso persistence. Logical page numbers are shared with HTML, independent of physical printer overflow. Go article validation and 18 combined native, mockup and book layout checks passed.
 
-Continue with Mockup entry, responsive previews, publishing and the remaining canvas, settings and media states.
+## Release setup, review and account status · 07.06/10–12
+
+Both themes compared with the references. The saved project and page, channel, time zone and delivery method pass into Publish. A request for changes is bound to a revision. Stale revisions are rejected and manual approval produces only a future reminder. Schedule defaults persist, and disconnected channel summaries open the account chooser. No live connections, automatic posts or OAuth grants. Isolated Vite, server, TypeScript, release-setup, planner, planner-fr, delivery-approval and schedule-browser passed.
+
+Continue with the Mockup editor, publishing workspace, video, settings and outstanding canvas and mobile checks.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -304,8 +308,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   135 verified, 25 implemented/partial, 3 existing needing checks, 65 blocked
-   or unverified. All 93 nonverified rows still need work. Audit prior evidence
+   139 verified, 25 implemented/partial, 3 existing needing checks, 61 blocked
+   or unverified. All 89 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

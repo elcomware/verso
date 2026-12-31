@@ -9,9 +9,8 @@ import { features } from '../../app/release'
 import { ReleaseDialog, type ChangeTime } from './ReleaseDialog'
 import { ReleaseFilters } from './ReleaseFilters'
 import { expandSchedule, initialRule } from './socialSchedule'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Bell,
   Search,
   ArrowDownUp,
   Newspaper,
@@ -30,11 +29,12 @@ import {
   X,
 } from 'lucide-react'
 import { id as newId, type Summary, type Locale } from '../projects/model'
-import { ConnectedAccounts, identityAvailable, type SocialNetwork } from './ConnectedAccounts'
+import { identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime } from './plannerReceipt'
-import { Dialog, Network } from '../../ui/UI'
-import { StudioHelp } from '../workspace/StudioHelp'
+import { Network } from '../../ui/UI'
+import { releaseOptions } from './releaseOptions'
+import { ReleaseSettings } from './ReleaseSettings'
 import { usePolicy } from '../../app/Policy'
 import { Board } from '../articles/Articles'
 import type { ArticleRow } from '../articles/articlePlan'
@@ -42,6 +42,8 @@ import { ReviewInbox } from '../review/ReviewInbox'
 import { ScheduleViews } from './ScheduleViews'
 import './agenda.css'
 import './releaseWidget.css'
+
+const ReleaseSetup=lazy(()=>import('./ReleaseSetup').then(module=>({default:module.ReleaseSetup})))
 
 type Props = {
   home?: boolean
@@ -69,7 +71,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const agenda = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState('')
   const [zone, setZone] = useState(() => {
-    const configured = organisationZone()
+    const configured = releaseOptions()?.zone || organisationZone()
     if(configured){
       try { zoned(new Date(),configured); return configured } catch { /* Device zone database may be older. */ }
     }
@@ -103,7 +105,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const calendar = view === 'calendar' || (view === 'all' && empty)
   const fr = lang === 'fr'
   const [closed, setClosed] = useState(false)
-  const [identities, showIdentities] = useState(false)
+  const [setup,startSetup]=useState(false)
+  const designs=projects.filter(p=>p.contentType!=='video'&&!p.id.startsWith('document:'))
+  const canSetup=scheduling && can('projects.read') && enabled('publish.schedule') && designs.length>0
+  const prepare=()=>canSetup?startSetup(true):schedule?.()
   const [settings, setSettings] = useState(false)
   const [notice, setNotice] = useState('')
   const [dialog, setDialog] = useState<'preview' | 'actions' | 'cancel' | 'confirm' | 'time' | ''>('')
@@ -551,7 +556,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </button>
         )}
         {empty && <button className="sb" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{fr?"Calendrier":"Calendar"}</button>}
-        {scheduling && <button className="sb dark" onClick={schedule}>
+        {scheduling && <button className="sb dark" onClick={prepare}>
           <Plus size={17} /> {t('schedule')}
         </button>}
       </div>
@@ -711,7 +716,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             ? (fr ? 'Choisissez un projet et une heure pour votre première publication.'
               : 'Choose a project and a time for your first post.')
             : (fr ? 'Les publications de cet espace apparaîtront ici.' : 'Releases for this workspace will appear here.')}</p>
-          {scheduling && <button className="sb" onClick={schedule}>
+          {scheduling && <button className="sb" onClick={prepare}>
             <Plus size={16}/>{t('schedule')}
           </button>}
           {showSamples && editable && <button data-access="action.planner.view_sample_schedule" className="sb" onClick={() => {resetView();setView('all');setDemo(true)}}>
@@ -739,59 +744,16 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </div>
         )}
       </div>
-      {identities && <ConnectedAccounts fr={lang==='fr'} workspace={workspace} close={()=>{
-        showIdentities(false)
-        window.dispatchEvent(new Event('studio:queuechange'))
-      }}/>}
-      {settings && scheduling && (
-        <Dialog title={t('settings')} closeLabel={t('close')} close={() => setSettings(false)}>
-          <div className="ag-summary">
-            <button type="button" className="sb" onClick={()=>{setSettings(false);showIdentities(true)}}>
-              {t('connectedAccounts')}
-            </button>
-            <StudioHelp
-              fr={lang === 'fr'}
-              title={t('helpTitle')}
-              icon={Bell}
-              tone="blue"
-            >
-              {t('help')}
-            </StudioHelp>
-          </div>
-          {!!channels.length && (
-            <p>
-              {t(allowAutomatic && channels.some((c) => c.connected) ? 'keepRunning' : 'remindersOnly')}
-            </p>
-          )}
-          {channels.length ? (
-            channels.map((c) => (
-              <div className="srow" key={c.id}>
-                <Network id={c.id} decorative />
-                <b>{c.name}</b>
-                <span className="spacer" />
-                <small>
-                  {c.connected
-                    ? c.account || t('connected')
-                    : t('manualHandoff')}
-                </small>
-              </div>
-            ))
-          ) : (
-            <p>{t('noDetails')}</p>
-          )}
-          <div className="ag-actions">
-            <button
-              className="sb dark"
-              onClick={() => {
-                setSettings(false)
-                schedule()
-              }}
-            >
-              {t('schedule')}
-            </button>
-          </div>
-        </Dialog>
-      )}
+      {settings && scheduling && <ReleaseSettings {...{fr,zone,workspace,channels,allowAutomatic}}
+        close={()=>setSettings(false)} refresh={()=>setRefresh(n=>n+1)} schedule={prepare}
+        save={next=>{
+          setZone(next);setFocus(null);setSelected('');setSettings(false)
+          setNotice(fr?'Paramètres enregistrés sur cet appareil.':'Settings saved on this device.')
+        }}/>}
+      {setup && canSetup && <Suspense fallback={<progress/>}>
+        <ReleaseSetup {...{fr,zone,workspace,allowAutomatic}} projects={designs}
+          day={focus?key(focus):undefined} close={()=>{startSetup(false);setRefresh(n=>n+1)}}/>
+      </Suspense>}
       {active && !active.article && dialog && <ReleaseDialog key={active.id + dialog}
         {...{active,lang,workspace,zone,channels,dialog,busy,notice,publish,scheduling,allowAutomatic,moveable,cancellable,setDialog,act}}
         edit={editId?()=>open?.(editId):undefined}

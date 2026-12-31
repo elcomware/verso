@@ -65,7 +65,7 @@ export function ReleaseFilters({t,fr,value,accounts,names,apply}:Props) {
         close()
       }}>
         <label>{fr?'Rechercher une publication':'Find a post'}
-          <input type="search" value={draft.search} placeholder={fr?'Projet ou légende':'Project or caption'}
+          <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'} value={draft.search} placeholder={fr?'Projet ou légende':'Project or caption'}
             onChange={e=>set({...draft,search:e.target.value})}/>
         </label>
         <label>{fr?'Réseau ou compte':'Channel or account'}
@@ -85,7 +85,7 @@ export function ReleaseFilters({t,fr,value,accounts,names,apply}:Props) {
             </select>
           </label>
           <label>{fr?'Trier par':'Sort by'}
-            <select value={draft.order} onChange={e=>set({...draft,order:e.target.value})}>
+            <select aria-label={fr?'Ordre des publications':'Sort releases'} value={draft.order} onChange={e=>set({...draft,order:e.target.value})}>
               <option value="priority">{fr?'À venir':'Upcoming first'}</option>
               <option value="earliest">{fr?'Date croissante':'Earliest first'}</option>
               <option value="latest">{fr?'Date décroissante':'Latest first'}</option>

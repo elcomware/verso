@@ -1,3 +1,4 @@
+import { destinationsFor, type Destination as Channel, type ScheduledDraft } from './releaseOptions'
 import { queueRequest as request } from './queueRequest'
 import { queueMessage } from './queueMessages'
 import { features } from '../../app/release'
@@ -48,6 +49,7 @@ import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } f
 import './planner.css'
 
 type PlannerProps = {
+  draft?:ScheduledDraft
   saveSource: () => Promise<ApprovalSource>
   editorialNote?: string
   channelCaptions?: PostCaptions
@@ -65,7 +67,6 @@ type PlannerProps = {
   image: () => Promise<string>
 }
 
-type Channel = SocialNetwork & { network?: string; profileID?: string }
 type Delivery = {
   styles?: Piece[]
   target?: Target
@@ -152,6 +153,7 @@ export default function Planner(props: PlannerProps) {
 }
 
 function PlannerDialog({
+  draft,
   saveSource,
   editorialNote,
   channelCaptions,
@@ -185,7 +187,7 @@ function PlannerDialog({
   const [viewing, view] = useState(previewProfile ?? preferredNetwork?.toLowerCase() ?? '')
   const previewPicker = useRef<HTMLSelectElement>(null)
   const customField = useRef<HTMLTextAreaElement>(null)
-  const [selection, setSelection] = useState<string[]>([])
+  const [selection, setSelection] = useState<string[]>(()=>draft?[draft.channel]:[])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
   const [namedReview, askApproval] = useState(false)
   const [audience, setAudience] = useState<Audience>('public')
@@ -194,7 +196,7 @@ function PlannerDialog({
   const [copy, setCopy] = useState(caption)
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const [postingZone, setPostingZone] = useState(() => {
-    const configured = organisationZone()
+    const configured = draft?.zone || organisationZone()
     if (configured) {
       try {
         wallInZone(new Date(), configured)
@@ -205,18 +207,18 @@ function PlannerDialog({
     }
     return zone
   })
-  const [rule, setRule] = useState(initialRule)
+  const [rule, setRule] = useState(()=>draft?{...initialRule,fold:draft.fold}:initialRule)
   const field = useRef<HTMLTextAreaElement>(null)
   const preferred=channelFor(preferredNetwork)
   const customCopy=preferred && channelCaptions?.[preferred.id]!==undefined
   const [sharedStyles,setSharedStyles]=useState<Piece[]|undefined>(()=>customCopy?undefined:matchingStyles(caption,manualCopy))
   const plain=copy
   const [description, setDescription] = useState(alt)
-  const [later, setLater] = useState(false)
+  const [later, setLater] = useState(!!draft)
   const series = later && rule.frequency !== 'once'
   const needsApproval = namedReview || series
   const [when, setWhen] = useState(() =>
-    wallInZone(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000), postingZone),
+    draft?.time ?? wallInZone(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000), postingZone),
   )
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
@@ -280,27 +282,7 @@ function PlannerDialog({
     }
   }, [loadQueue])
 
-  const destinations: Channel[] = channels.flatMap((net) => [
-    ...(net.accounts?.length && net.accounts.length > 1
-      ? net.accounts.map((c) => ({
-          ...net,
-          id: net.id + ':' + c.account,
-          network: net.id,
-          name: net.name + ' · ' + c.account,
-          account: c.account,
-        }))
-      : [net]),
-    ...profiles
-      .filter((p) => p.channel === net.id)
-      .map((p) => ({
-        id: p.id,
-        network: net.id,
-        profileID: p.id,
-        name: net.name + ' · ' + p.name + ' · ' + p.handle,
-        connected: false,
-        account: '',
-      })),
-  ])
+  const destinations=destinationsFor(channels,profiles)
   const selected = destinations.filter((channel) => selection.includes(channel.id))
   const connected = selected.filter((channel) => channel.connected && channel.account)
   const permitsAuto = (id: string) =>
@@ -449,6 +431,11 @@ function PlannerDialog({
         return
       }
     }
+    if(draft?.automatic && selected.some(c=>c.id===draft.channel) && !automatic.some(c=>c.id===draft.channel)){
+      setNotice({error:true,text:fr?'Autorisez l’envoi automatique ou recommencez avec un rappel.':
+        'Approve automatic posting for this account or start again with a reminder.'})
+      return
+    }
     if (!name.trim()) {
       setNotice({ error: true, text: 'Name your project before adding a post.' })
       return
@@ -496,6 +483,12 @@ function PlannerDialog({
         setNotice({ error: true, text: describe(error) })
         return
       }
+    }
+    if(draft && !await draft.checkSource().catch(()=>false)){
+      setBusy(false)
+      setNotice({error:true,text:fr?'Le projet a changé. Ouvrez à nouveau la planification.':
+        'The saved project changed. Close and reopen scheduling to review the latest version.'})
+      return
     }
     const failures: string[] = []
     const failedIds: string[] = []

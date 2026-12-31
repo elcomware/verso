@@ -31,7 +31,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,dialog,busy,n
   const {t,longDay,dateTime}=messages
   const txt=(en:string,french:string)=>fr?french:en
   const titles={
-    actions:scheduling?txt('Manage post','Gérer la publication'):t('details'),
+    actions:active.status==='awaiting'&&active.approval?txt('Review before posting','Vérifier avant la publication'):scheduling?txt('Manage post','Gérer la publication'):t('details'),
     preview:t('postPreview'),
     time:txt('Reschedule post','Replanifier la publication'),
     cancel:txt('Cancel this release?','Annuler cet envoi ?'),
@@ -83,7 +83,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,dialog,busy,n
               <p className="ag-caption">{active.caption||t('noCaption')}</p>}
             {active.error&&active.status!=='unknown'&&<p>{t('deliveryError')}</p>}
             {publish&&<PlannerReview lang={lang} item={active} channels={channels} onRefresh={refresh}/>}
-            {active.approval&&<DeliveryApproval key={active.approval.fingerprint} item={active} fr={fr} refresh={()=>refresh()}/>}
+            {active.approval&&<DeliveryApproval requestChanges key={active.approval.fingerprint} item={active} fr={fr} refresh={()=>refresh()}/>}
             {active.receipt&&<p>{t('receipt')} · {active.receipt}</p>}
             {active.verifiedAt&&<p>{t('verified')} · {dateTime(active.verifiedAt)}</p>}
             {active.confirmedAt&&<p>{t('confirmedByYou')} · {dateTime(active.confirmedAt)}</p>}

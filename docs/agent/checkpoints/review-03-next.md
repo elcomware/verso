@@ -327,7 +327,11 @@ Compared light and dark galleries and checked licence inspection, Escape, focus,
 
 Compared fourteen references. Preview has an independent page cursor, fitted artwork and collapsible checks. Resizing retains the platform picker and confirms the copy in a dialog. Verified source preservation, page identity, keyboard focus, phone text entry, shortcut search and accessibility. A forced failed save followed by reload, cancel, reload and recovery created an independent copy. Snapshots cover save attempts on previously persisted projects and depend on IndexedDB. View-only projects use read-only controls and the existing rights checks for duplication. Review-only recipients cannot create editable copies. Tested missing-font replacement on a separate copy, rejected saves and exact reattachment. Device offline tests covered isolated guest drafts and controlled Drive responses. No real Drive or external account changes. Vite, typecheck, canvas-dialogs, editor-keyboard, brand-checks, custom-size, glyphs, fonts, canvas-font-copy, home-projects, recover-project, device-drive, device-storage and voice-review checks passed.
 
-Continue remaining settings and independent visual evidence audit.
+## Cross-group regression checks
+
+An initial full frontend run flagged two regressions. Ordinary layer patches lost their reference identity when no links were removed. The provider-search and voice-install toolchain requirements were missing from the optional-suite registry. Fixed both issues. bash scripts/dev-check.sh quick now passes 627 frontend tests and the Go domain checks. Confirmed 442 captures across the 221 verified pairs, with differing application artwork, denser editor chrome and dedicated typography and animation dialogs. Recheck simultaneous audio and subtitles in 06.14.
+
+Continue remaining settings states and playback evidence before integration.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,

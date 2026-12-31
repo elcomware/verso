@@ -1,0 +1,180 @@
+.ss.s-shell.folio {
+  & .ss-creating {
+    background: var(--f-bg);
+    color: var(--f-ink);
+    font: 450 15px/1.4 var(--f-font);
+  }
+  & .new-title h1 {
+    font: 600 32px/1.2 var(--f-font);
+    letter-spacing: -1.1px;
+  }
+  & .new-modes {
+    border-bottom: 1px solid var(--f-line);
+    gap: 10px;
+    margin: 18px 0;
+  }
+  & .new-modes button {
+    color: var(--f-text);
+    background: none;
+    font: 550 14px/1.4 var(--f-font);
+    border-radius: 0;
+  }
+  & .new-modes button[aria-current='page'] {
+    color: var(--f-green);
+    box-shadow: inset 0 -3px var(--f-green);
+  }
+  & .starter-collection {
+    margin-block: 18px;
+  }
+  & .starter-collection > .sx {
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--f-text);
+    margin-bottom: 18px;
+  }
+  & .folio-starters .sh-body {
+    display: block;
+  }
+  & .folio-starters .sh-details,
+  & .folio-starters .sh-results > .sh-find:empty {
+    display: none;
+  }
+  & .folio-starters .sh-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  & .folio-starters .sh-tile {
+    border: none;
+    box-shadow: none;
+    background: none;
+    min-width: 0;
+  }
+  & .folio-starters .sh-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    text-align: left;
+    color: var(--f-ink);
+  }
+  & .folio-starters .sh-open b {
+    font: 600 15px/1.4 var(--f-font);
+  }
+  & .folio-starters .sh-open small {
+    font: 450 13px/1.4 var(--f-font);
+    color: var(--f-muted);
+  }
+  & .folio-starters .sh-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.4;
+    background: var(--f-fill);
+    border-radius: 12px;
+    border: 1px solid var(--f-line);
+    overflow: hidden;
+  }
+  & .folio-starters .sh-open:hover .sh-cover {
+    border-color: var(--f-green);
+  }
+  & .folio-starters .sh-cover img {
+    object-fit: cover !important;
+  }
+  & .folio-starters .sh-tile .iconbtn {
+    top: auto;
+    bottom: 6px;
+    right: 1px;
+    background: transparent;
+    color: var(--f-text);
+  }
+  & .official .sv-gallery-bar {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & .official .sv-gallery-bar h2 {
+    font: 600 20px/1.35 var(--f-font);
+  }
+  & .facet-sheet .official-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  & .facet-sheet select {
+    height: 44px;
+    width: 100%;
+    background: var(--f-paper);
+    color: var(--f-ink);
+    border: 1px solid var(--f-border);
+    border-radius: 8px;
+  }
+  & .facet-sheet footer {
+    gap: 10px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--f-line);
+    padding-top: 18px;
+    margin-top: 22px;
+  }
+  & dialog:has(.starter-expanded, .facet-sheet)::backdrop {
+    backdrop-filter: blur(4px);
+  }
+  & dialog:has(.starter-expanded, .facet-sheet) {
+    background: var(--f-paper);
+    color: var(--f-ink);
+    border-radius: 16px;
+  }
+  & .official .starter-expanded .starter-details {
+    font: 450 15px/1.6 var(--f-font);
+    color: var(--f-text);
+  }
+}
+@media (min-width: 800px) {
+  .ss.s-shell.folio .official .starter-expanded {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: start;
+  }
+  .ss.s-shell.folio .official .starter-expanded .starter-proof {
+    grid-row: 1/4;
+    --starter-h: min(50vh, 490px);
+  }
+  .ss.s-shell.folio .official .starter-expanded .starter-details {
+    align-self: end;
+  }
+  .ss.s-shell.folio .official .starter-expanded .starter-actions {
+    grid-column: 2;
+  }
+}
+@media (max-width: 1099px) {
+  .ss.s-shell.folio .folio-starters .sh-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .ss.s-shell.folio .folio-starters .sh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ss.s-shell.folio .facet-sheet .official-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ss.s-shell.folio .official .locked-starter {
+  display: grid;
+  gap: 10px;
+}
+.ss.s-shell.folio .official .locked-starter p {
+  background: var(--f-fill);
+  border: 1px solid var(--f-line);
+  padding: 13px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ss.s-shell.folio .official .starter-expanded .sb {
+  justify-content: center;
+  min-height: 42px;
+  width: 100%;
+}
+.ss.s-shell.folio .folio-starters .sh-cover img {
+  object-position: center 80%;
+}

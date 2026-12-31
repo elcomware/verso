@@ -672,14 +672,14 @@ export function Workspace(x: WorkProps) {
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)
         if(route==='create'){go('create');return}
         visit(route)
-        if(format){
+        if(format||route==='posters'){
           setPreset(format)
           setSourceMode('official:'+route)
         }
@@ -728,7 +728,7 @@ export function Workspace(x: WorkProps) {
           {galleryOpen && official && <Suspense fallback={<progress/>}>
             {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
               fr={rights.fr} kind={generatorKind} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
-            <OfficialGallery initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
+            <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
           </Suspense>}
@@ -759,7 +759,14 @@ export function Workspace(x: WorkProps) {
             />
           )}
           {view === 'projects' && (
-            <Projects key={workspace} initialFolder={initialFolder} historyOf={historyOf} documents={documents} onMotion={rights.enabled('video')?x.newVideo:undefined}
+            <Projects key={workspace} collection={<GalleryContext.Provider value={{workspace,section:'create',notify,ideas:false,switchSource}}>
+              <Suspense fallback={<progress/>}>
+                {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
+                  fr={rights.fr} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
+                <OfficialGallery compare={plans?x.account:undefined} collection writing={visible('articles')} workspace={teamName} zone={org?.zone||prefs.zone}
+                  video={x.newVideo} open={x.createStarter}/>
+              </Suspense>
+            </GalleryContext.Provider>} initialFolder={initialFolder} historyOf={historyOf} documents={documents} onMotion={rights.enabled('video')?x.newVideo:undefined}
               {...common}
               stars={stars}
               toggle={toggle}
@@ -877,7 +884,7 @@ function Tabs({
   )
 }
 function Projects({
-  save:flush,renamed,historyOf,initialFolder,
+  save:flush,renamed,historyOf,initialFolder,collection,
   documents, onMotion, accountStatus, openDraft, account,
   previewOf,
   projects,
@@ -894,6 +901,7 @@ function Projects({
   notify,
 }: Pick<WorkProps, 'workspace' | 'save' | 'renamed' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus' | 'openDraft' | 'account'> & {
   projects: Summary[]
+  collection:ReactNode
   initialFolder:string
   historyOf:(item:LibraryItem)=>void
   documents: ReturnType<typeof useDocuments>
@@ -969,6 +977,7 @@ function Projects({
     [target, A] = useState('')
   type Thumbnail = Pick<Project, 'format' | 'locale'> & { page: Project['pages'][number]; count: number }
   const [docs, D] = useState<Record<string, Thumbnail>>({})
+  const starters=tab==='Starters'||tab==='My templates'
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
   const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
@@ -979,7 +988,7 @@ function Projects({
   const rows = library.filter(v=>match(v.name) &&
     (!root || root.items.includes(v.id)) &&
     (tab!=='Favourites'||stars.includes(v.id)) &&
-    (tab!=='My templates'||(!v.document && saved.includes(v.id))) &&
+    (!starters||(!v.document && saved.includes(v.id))) &&
     (category==='all'||v.contentType===category) &&
     (format==='All formats'||(format==='custom'?v.format?.startsWith('custom-'):v.format===format)))
   rows.sort((a,b)=>{
@@ -1100,14 +1109,20 @@ function Projects({
       </div>
       <FileLocationHelp fr={fr}/>
       <Tabs
-        tabs={['All projects', 'My content', 'My templates', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
+        tabs={['All projects','Favourites',...(enabled('tool.templates')?['Starters']:[]), 'My content', 'My templates', ...(features.teams ? ['Shared with me'] : [])]}
         value={tab}
-        labels={fr?{'All projects':'Tous les projets','My content':'Mon contenu','My templates':'Mes modèles','Shared with me':'Partagés avec moi',Favourites:'Favoris'}:undefined}
+        labels={fr?{'All projects':'Tous les projets','My content':'Mon contenu','My templates':'Mes modèles',Starters:'Modèles prêts à utiliser','Shared with me':'Partagés avec moi',Favourites:'Favoris'}:undefined}
         select={(t) => reset(t)}
       />
+      {tab==='Starters'&&<section className="starter-collection">
+        <div className="sx"><p>{t('Using a starter creates a new project. The original stays in this collection.','Un modèle crée une copie. L’original reste dans la collection.')}</p>
+        <span className="spacer"/><button className="sb" onClick={openFile}><Upload size={16}/>{t('Import starter','Importer un modèle')}</button></div>
+        {collection}
+        {saved.length>0&&<h2>{t('My templates','Mes modèles')}</h2>}
+      </section>}
       {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
         <SharedReviews email={accountStatus.email} fr={fr}/>}
-      {tab === 'Shared with me' ? (
+      {tab==='Starters'&&!saved.length?null:tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
           <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
@@ -1243,7 +1258,7 @@ function Projects({
             )}
             <h2>{root?.name || (query.trim()?t('Matching projects','Projets correspondants'):category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
               tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):
-                tab==='My templates'?t(tab,'Mes modèles'):t(tab,'Favoris'))}</h2>
+                starters?t('My templates','Mes modèles'):t(tab,'Favoris'))}</h2>
             <span className="spacer" />
             <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
               aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
@@ -1264,7 +1279,7 @@ function Projects({
             {current.map((v) => {
               const d = docs[key(v)],
                 n = d?.count || 1,
-                asTemplate = tab === 'My templates'
+                asTemplate = starters
               return (
                 <div key={v.id} data-kind={v.contentType}>
                   <input type="checkbox" className="shelf-select" aria-label={t('Select ','Sélectionner ')+v.name}

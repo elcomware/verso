@@ -10,12 +10,14 @@ import './starterGallery.css'
 
 type Props<T> = {
   className?: string
+  modalPreview?:boolean
   title: string
   search: {label:string;term:string;set:(value:string)=>void}
   filters?: ReactNode
   clear: ()=>void
   items: readonly T[]
   access?: (item:T)=>string|readonly string[]
+  unavailableAction?: (item:T,close:()=>void)=>ReactNode
   previewAction?: (item:T)=>ReactNode
   identify: (item:T)=>string
   name: (item:T)=>string
@@ -55,7 +57,7 @@ export function StarterGallery<T>(props:Props<T>) {
     <div className="starter-proof">{props.preview(s,large)}</div>
     <div className="starter-details">{props.details(s)}</div>
     {props.previewAction?.(s)}
-    <PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>
+    {props.unavailableAction?.(s,close)??<PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>}
   </div>
   return <div className={'sh-templates starter-gallery '+(props.className??'')}>
     <GalleryBar title={title} search={search}>
@@ -78,7 +80,7 @@ export function StarterGallery<T>(props:Props<T>) {
               <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
                 aria-pressed={s===current} onClick={()=>{
                   move({key:resultKey,page:index,id})
-                  if(window.innerWidth<=1100)open(s)
+                  if(props.modalPreview||window.innerWidth<=1100)open(s)
                 }}>
                 <div className="sh-cover">{thumbnail(s)}</div>
                 <b>{name(s)}</b><small>{summary(s)}</small>
@@ -105,7 +107,7 @@ export function StarterGallery<T>(props:Props<T>) {
         {!expanded&&panel(current,false)}
       </aside>}
     </div>
-    {current&&expanded&&<Dialog title={name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={740}>
+    {current&&expanded&&<Dialog title={name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={props.modalPreview?840:740}>
       <small>{summary(current)}</small>
       {panel(current,true)}
     </Dialog>}

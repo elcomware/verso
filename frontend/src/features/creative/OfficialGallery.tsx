@@ -14,6 +14,11 @@ import { Film } from './CreativeGallery'
 import { formats, readStarter, type Starter } from './official'
 import { resources } from '../../../../assets/builtin/manifest.json'
 import './official.css'
+import {plans,pageLimit,videoSceneLimit} from '../plans/plans'
+import {availabilityLabel} from '../plans/previewAvailability'
+import {LockKeyhole,SlidersHorizontal} from 'lucide-react'
+import {Dialog} from '../../ui/UI'
+import './folioGallery.css'
 
 import {entries as catalog} from './starterSources'
 const entries=[...catalog].sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
@@ -52,9 +57,11 @@ export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   </>
 }
 
-type Props={initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
-export default function OfficialGallery({kind,writing,workspace,zone,open,video,initialFormat}:Props){
+type Props={compare?:()=>void;collection?:boolean;initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
+export default function OfficialGallery({compare,collection,kind,writing,workspace,zone,open,video,initialFormat}:Props){
   const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
+  const [included,include]=useState(false)
+  const [pending,stage]=useState<{locale:Locale;filters:Record<string,string>}>()
   const [locale,language]=useState<Locale>(fr?'fr':'en')
   const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
   const [term,search]=useState(''),[draft,edit]=useState<Article>()
@@ -80,23 +87,25 @@ export default function OfficialGallery({kind,writing,workspace,zone,open,video,
     }),[kind,writing,locale,loaded])
   type Row=typeof rows[number]
   const value=(row:Row,k:string)=>k==='size'?row.size:row.m[k as 'format'|'industry'|'style'|'capability']
-  const visible=rows.filter(row=>Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
-    Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
+  const featured=['showcase-coastal-forms','showcase-built-for-work','showcase-room-to-grow','showcase-flux-studio','cycle']
+  const rank=(id:string)=>featured.includes(id)?featured.indexOf(id):featured.length
+  const visible=rows.filter(row=>(!included||(row.doc&&allowed(row.m,row.doc)))&&Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
+    Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())).sort((a,b)=>rank(a.m.id)-rank(b.m.id))
   const focused=visible.find(r=>r.m.id===chosen)??visible[0]
   // Keep project JSON out of the entry chunk. Poster tiles use small rendered proofs;
   // load a full editable master only for the active preview.
   useEffect(()=>{
     let live=true
     for(const row of rows){
-      if(row.thumb&&row.m.id!==focused?.m.id)continue
+      if(!included&&row.thumb&&row.m.id!==focused?.m.id)continue
       const key=row.m.id+':'+locale
       if(loaded[key]!==undefined)continue
       const entry=entries.find(e=>e.m.id===row.m.id)!
       void entry.source(locale).catch(()=>'').then(raw=>{if(live)setLoaded(old=>({...old,[key]:raw}))})
     }
     return ()=>{live=false}
-  },[locale,kind,writing,focused?.m.id])
-  const reset=()=>{filter({});search('')}
+  },[locale,kind,writing,focused?.m.id,included])
+  const reset=()=>{filter({});search('');include(false)}
   const unavailable=t('Missing or incompatible source or asset.','Source ou ressource absente ou incompatible.')
   function allowed(m:Starter,doc:Project|Article){
     const r=current.current
@@ -123,16 +132,31 @@ export default function OfficialGallery({kind,writing,workspace,zone,open,video,
       if(active.current)warn(true)
     }finally{if(active.current)wait(false)}
   }
-  return <>
+  const facets=(draftFilters:Record<string,string>,change:(v:Record<string,string>)=>void,draftLanguage:Locale,setLanguage:(v:Locale)=>void)=>
     <div className="sh-find official-filters">
-      <GalleryFilter label={t('Language','Langue')} value={locale} set={language} options={[[ 'en','English'],['fr','Français']]}/>
+      <GalleryFilter label={t('Language','Langue')} value={draftLanguage} set={setLanguage} options={[[ 'en','English'],['fr','Français']]}/>
       {Object.entries({format:'Format',industry:t('Industry','Secteur'),style:'Style',capability:t('Editor','Éditeur'),size:t('Size or duration','Taille ou durée')}).map(([key,title])=>{
         const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
-        return values.length>1&&<GalleryFilter key={key} label={title} value={filters[key]??''}
-          set={v=>filter({...filters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
+        return values.length>1&&<GalleryFilter key={key} label={title} value={draftFilters[key]??''}
+          set={v=>change({...draftFilters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
       })}
     </div>
-    <StarterGallery key={locale} className="official" onCurrent={row=>select(row.m.id)} title={t('Official projects','Projets officiels')}
+  return <>
+    {!collection&&kind!=='poster'&&facets(filters,filter,locale,language)}
+    {pending&&<Dialog title={t('Find a starter','Trouver un modèle')} width={520} close={()=>stage(undefined)}>
+      <form className="facet-sheet" onSubmit={e=>{e.preventDefault();language(pending.locale);filter(pending.filters);stage(undefined)}}>
+        {facets(pending.filters,filters=>stage({...pending,filters}),pending.locale,locale=>stage({...pending,locale}))}
+        <footer className="sx">
+          <button type="button" className="sb" onClick={()=>stage({filters:{},locale:fr?'fr':'en'})}>{t('Reset','Réinitialiser')}</button>
+          <span className="spacer"/>
+          <button type="button" className="sb" onClick={()=>stage(undefined)}>{t('Cancel','Annuler')}</button>
+          <button className="sb dark">{t('Show starters','Afficher les modèles')}</button>
+        </footer>
+      </form>
+    </Dialog>}
+    <StarterGallery modalPreview key={locale} className={'official'+(collection||kind==='poster'?' folio-starters':'')}
+      filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
+      <button type="button" className="sb" onClick={()=>stage({locale,filters})}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Starter collection','Collection de modèles'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
       search={{label:t('Find a project','Chercher un projet'),term,set:search}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
@@ -150,6 +174,21 @@ export default function OfficialGallery({kind,writing,workspace,zone,open,video,
         {m.id==='moon'&&<div>{t('English voice and score on separate tracks','Voix anglaise et musique sur pistes séparées')}</div>}
         <small>{t(m.license,'Verso · Copie modifiable dans l’application. Redistribution des médias seuls interdite.')}</small>
       </>}
+      unavailableAction={({m,doc},close)=>{
+        if(!doc||allowed(m,doc))return null
+        const keys=requirements(m,doc)
+        const denied=keys.find(key=>!rights.enabled(key))
+        const count='pages' in doc?doc.pages.length:0
+        const capacity=keys.includes('video')?videoSceneLimit:pageLimit
+        const over=count>capacity(rights.plan,rights.base)
+        const eligible=plans.filter(plan=>count<=capacity(plan,rights.base)&&keys.every(key=>rights.eligible(key).includes(plan)))
+        return <div className="starter-actions locked-starter">
+          <p><LockKeyhole size={16}/>{denied?rights.label(denied):over?count+(keys.includes('video')?t(' scenes',' scènes'):t(' pages',' pages')):t('Check workspace permissions.','Vérifiez les autorisations de cet espace.')}
+          {(denied||over)&&' · '+availabilityLabel(eligible,fr)}</p>
+          {compare&&(denied||over)&&eligible.length>0&&<button type="button" className="sb dark" onClick={compare}>{t('Compare plans','Comparer les offres')}</button>}
+          <button type="button" className="sb" onClick={()=>{close();reset();include(true)}}>{t('Browse included starters','Parcourir les modèles inclus')}</button>
+        </div>
+      }}
       actions={(row,close)=>row.doc&&<>
         <button type="button" className="sb dark" disabled={busy||!allowed(row.m,row.doc)&&requirements(row.m,row.doc).every(k=>rights.enabled(k))}
           onClick={()=>void launch(row,close)}>{busy?t('Opening…','Ouverture…'):t('Use starter','Utiliser le projet')}</button>

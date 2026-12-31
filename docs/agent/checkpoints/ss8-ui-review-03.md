@@ -169,3 +169,14 @@ Shared rights checks, fresh identities and editor refresh; no queue duplication.
 Home-projects, project-library, trash, TypeScript, Vite/server, quick (610 JS +
 Go domain) passed. Paired references compared; remaining details and other hosts
 are in the ledger. Next: unified starters and gallery filters.
+
+## Starter collection and review build
+
+Native 303cc6ab7a79 SHA-256 196ba6f5a397e87e0436d82b4d16daf8f9c813c1acfe05d18d02d196f5458017;
+isolated native Login/Home smoke and owner launch. This preview predates this
+gallery increment. All 456 reference frames rendered locally; those are targets,
+not completed journeys. Starter-shelf and starter-access passed both themes:
+gallery/collection, filters with cancel/reset, independent editable copy, locked
+preview, compare/return, included starters only. Existing official export,
+format-chooser, plan-dialog and plan-routes passed. No live purchase or publication.
+Next: confirm file intake and verified pack installation before changing storage.

@@ -1,4 +1,6 @@
-# Review 03 — visual recheck (open)
+# Review 03 — visual recheck (paused)
+
+[Detailed continuation handoff](../REVIEW03-HANDOFF.md) · [Portable ledger](review03-recheck-status.tsv).
 
 Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8f50e2f74994. J01 and the story programme remain paused. The historical “verified” rows in [review-03.tsv](review-03.tsv) are not visual sign-off.
 

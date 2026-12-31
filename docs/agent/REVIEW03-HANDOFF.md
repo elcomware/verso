@@ -1,0 +1,108 @@
+# Review 03 — continuation handoff · 31 December 2026
+
+**Start here. Status: paused at the owner's request, not accepted.** The owner requested this handoff and publication of the working branch for another agent. No review workers or verification servers were intentionally left running. Do not infer that the historical integration or a green suite closes this review. There is no request to merge, deploy, publish to customers or change accounts.
+
+- **Repository:** elcomware/verso. Continue `review03/visual-recheck`, not an empty branch from main. Last application commit: `174fe55449fe1ad98ddede21e23196154c3f53cf`. This handoff is a documentation-only follow-up.
+- **Base:** GitHub main `fd5ddfb31e63eb553a1337a3520e8f50e2f74994` (PR #16), confirmed again at handoff. Six application/test increments are on the review branch. Check remote heads again when taking over.
+- **Priority override:** [START](START.md) points to J01 because a previous UI integration had passed. The owner reopened Review 03 after observing legacy Poster Maker and Video Editor UI. **Do not advance J01 or the 12,965-story programme until the visual gate below is closed.** Preserve [J01 progress](checkpoints/j01-local.md) and [post-UI instructions](checkpoints/review-03-after-ui.md). No J01 work was undertaken in this recheck.
+- Read [engineering instructions](../../AGENTS.md), [workflow](WORKFLOW.md), [architecture](../architecture.md), [branch checkpoint](checkpoints/review03-visual-recheck.md), [closure plan](checkpoints/review03-closure-plan.md) and [portable status ledger](checkpoints/review03-recheck-status.tsv). Do not overwrite the [historical interaction ledger](checkpoints/review-03.tsv).
+
+## What the numbers mean
+
+The unit below is a **state**, comprising two screenshots (light and dark). All 228 states have both baseline captures and corresponding approved references locally. The 65 mapped interaction suites passed on the baseline after isolated retries. These were production frontend assets served by the Go server build in Chromium, **not a full native Wails desktop sign-off**.
+
+| Section | States | Recaptured on a revision | Baseline only | Specific layout note | Accepted |
+|---|---:|---:|---:|---:|---:|
+| 04 Poster Maker/design | 39 | 39 | 0 | 16 | 0 |
+| 06 Video/animation | 18 | 18 | 0 | 1 | 0 |
+| 10 Mobile | 16 | 7 | 9 | 4 | 0 |
+| 11 Laptop | 3 | 1 | 2 | 1 | 0 |
+| 12 French | 3 | 0 | 3 | 0 | 0 |
+| 01 Sign-in/onboarding | 21 | 0 | 21 | 0 | 0 |
+| 02 Home/workspace | 21 | 5 | 16 | 0 | 0 |
+| 03 Projects/files | 24 | 4 | 20 | 3 | 0 |
+| 05 Writing/books | 18 | 0 | 18 | 0 | 0 |
+| 07 Planning/publishing | 24 | 0 | 24 | 0 | 0 |
+| 08 Media/packs/brand | 15 | 0 | 15 | 0 | 0 |
+| 09 Settings/admin | 26 | 0 | 26 | 0 | 0 |
+| **Total** | **228** | **74** | **154** | **25** | **0** |
+
+- **Capture coverage:** 456/456 baseline images. Revised captures: 148/456 (32.5%), across 29 of the 65 mapped suites. All 57 states in 04/06 have revised captures. This does **not** mean all have been corrected or that the same build produced them.
+- **Specific layout notes:** 25/228 (11.0%); 203 still need that level of documentation. These are not completed acceptance checklists. **All 456 theme decisions remain OPEN.** There is no defensible percentage of defects fixed. One shared bug can affect many states, and different content is not automatically a bug.
+- The portable TSV has one row per state, exact suite, CSS viewport and device scale, selected evidence batch, interaction result, note scope, separate theme decisions and both actual PNG SHA-256 values. All 456 selected files were checked against those hashes and required dimensions at handoff. The hashes identify historical evidence, not expected future screenshots. `triage` text may describe a group of nearby screens, old baseline behaviour or an already partially fixed issue. Verify it on the current build before editing. `layout` means a more specific observation, not a pass. Update the ledger as new evidence supersedes old evidence; split notes by theme where necessary.
+
+## What changed and what was tested
+
+| Commit | Changes and evidence |
+|---|---|
+| `28d5eac` | Wide visual editor chrome, title/rail, panel sizing, rulers, zoom/page strip, font chooser and video timeline sizing. Fixed overlap under the pinned scene row with 12 tracks. First working batch `checked`: 32 targeted suites. |
+| `b8ee878` | Font-first text properties, fill, editable opacity, visibility, blend, dock-aware colour picker, landscape monitor controls, direct trim/crop, time rounding and touch-order repair. Batch `ribbon`: 13 suites, 38 mapped captures; checked both docks, undo, mobile and MP4. |
+| `e930ee3` | Green selection frame and rotation handle using existing preview/undo. Batch `spin`: six suites, 32 mapped captures; 45° preview, Escape, save, single undo, keyboard rotation, geometry and pointer cancellation. |
+| `eef25ba` | Visible timeline cuts sample real decoded frames; Trim shares sampler. Missing originals fall back, relink refreshes, duration labels corrected. Batch `contrast`: seven suites, eight mapped captures, including changing source frames and MP4 inspection. |
+| `c4d724c` | Fixed desktop captions stacking beneath icons and folding without freeing space. Batch `fold`: eight suites after correcting separate desktop and search inventories. At 1480×960 folding returned 22px to poster and 15px to video. Tested EN/FR, dock movement and 23 viewport sizes per editor. |
+| `174fe55` | Poster starter preview now captured from New Content rather than My Projects. Dynamic dimensions, aspect ratio, editable layer count, locale, licence disclosure and full-width action. Removed empty lower grid row. Batch `facts`: starter-shelf, starter-access, official, galleries passed; included 180 gallery layouts, narrow fit and actual saved/exported projects. |
+
+The latest quick run reported 639 frontend tests and Go domain checks. The final grid change was rebuilt and exercised by the four listed suites. Do not add the batch counts: suites and screenshots overlap. Batches were built while working changes were present; manifest parent SHAs are **not** claims of clean builds at those commits. No final consolidated 65-suite replay, full branch checks, CI, native release check or visual acceptance is claimed.
+
+## First work on resumption
+
+1. **Verify the checkout and evidence before changing code.** If this branch is already checked out, preserve unrelated files. Otherwise fetch and track the remote review branch. Check new main commits and coordinate any integration without rewriting history. Rebuild a clean candidate from the checked-out source. Never assume an old executable, cached tab or the previous port 7892 is current.
+2. **Poster Maker:** open 04.03 in both themes first, then the image, crop, text, colour, background, drawing, chart, page and export states. Compare the Structure heading, Pages/Layers navigation, panel widths, inspector tabs, tool placement, extra command rows, canvas clearance and type controls. The starter uses separate “Coastal” and “Forms” layers, differing artwork and eight editable layers versus six in the reference. Do not flatten, merge or falsify project data to force a match. Check [CanvasView](../../frontend/src/features/canvas/CanvasView.tsx), [InspectorTools](../../frontend/src/features/editor/InspectorTools.tsx), [shared chrome](../../frontend/src/features/editor/visualChrome.css) and [dock logic](../../frontend/src/features/editor/StageDock.tsx). Keep the desktop command order independent from the phone grid and command search.
+3. **Video:** start with 06.01, 06.04–05 and 06.14–18. The current landscape test has two cuts and no added voice/music tracks; the reference has six scenes with titles, voice and music. Use a matching rights-cleared editable fixture if available. Exercise actual populated tracks before concluding that an empty lane is a waveform defect. Inspect [MotionView](../../frontend/src/features/video/MotionView.tsx), [timeline sizing](../../frontend/src/features/video/TimelineGrip.tsx), [filmstrip](../../frontend/src/features/video/Filmstrip.tsx), [audio tracks](../../frontend/src/features/video/AudioTracks.tsx) and [video jobs](../../frontend/src/features/video/VideoJob.tsx).
+4. **Specific video leads from the last inspection, not yet implemented:** playback has a title, Back, play and scrub times but differs in frame margins, title icon and caption/audio/fullscreen controls. Inspect the actual reference first. Keep preview-only preferences separate from exported caption burn, track gains and saved projects. Caption editing currently shows cue fields instead of the approved caption/style workspace. The subtitle and output tests intentionally use a blank portrait project, noise and a subtitle pixel probe; retain those assertions and add a representative landscape capture rather than weakening them. Check browser download receipts versus native folder actions; never display a false saved path. Trim tests use colour bars to verify frame timing.
+5. **Other sections:** address phone/laptop and French variants alongside their parent components. In 03 the plan-locked fixture opens a book via My Projects rather than the approved poster via New Content. Then cover all remaining sections using the plan. Test interrupted, empty, error, offline, permission and recovery states as real interactions, not static facsimiles.
+6. The owner authorized three parallel agents. The prior poster, export and sign-in agents were interrupted; all three isolated copies were checked at handoff: same application HEAD, no source diffs or extra commits. **Nothing to cherry-pick.** If parallelized again, isolate ownership and data, keep one integration build owner, and stagger resource-heavy runs. The original host had four CPU cores and 15 GiB RAM. Do not share writable build output during tests.
+
+## Evidence locations and clean-clone recovery
+
+**GitHub includes the source, tests, plan, checkpoint and portable TSV, not the private design pack, captured media, test profiles, temporary servers or generated bundles.** The following paths are relative to the repository root and intentionally ignored. On the original machine, do not replace them with an empty clone.
+
+- `.local/design/Verso-UI-03-Interaction-Contract.md`, `.local/design/review-03/screens.json`, `.local/design/review-03/Reference/frames/<state>-<theme>.html` plus sibling fonts, art and styles. Approved reference PNGs: `.local/design/evidence/<state>-<theme>-ref.png`. Original local archives include `Verso-UI-03.zip` and `Verso-Posters-03.zip`. On another machine obtain the owner-approved files privately; do not substitute screenshots of the application for references. Render the supplied frames at the map's width, height and scale, waiting for fonts and images.
+- `.local/recheck/status.html` is a **snapshot**, not a background service. It filters all 228 states and links to `index.html` for light/dark reference comparisons. Both require the local relative image tree. `acceptance.tsv` has 456 per-theme rows; `retests.tsv` records attempts; `base/capture-ledger.tsv` is the original baseline. Use the branch TSV if these are unavailable. Do not mix up historical group notes with current approvals.
+- Actual captures: `.local/recheck/<capture_batch>/tests/<suite>/<state>-<theme>.png`. Latest selected pairs by batch: base 154, checked 47, fold 18, facts 7, contrast 2. Batch folders also contain local manifests, logs and comparison sheets. Open full-size PNGs; thumbnails and pixel-distance scores are for navigation only.
+- Local helper scripts are experimental, not tracked dependencies. In particular, some wrap acceptance and can return zero despite a failed suite; inspect each results row and log. The local live helper points to a previous binary. Repoint to a new isolated server if reused. Prefer live frontend iteration for related fixes and a production build for evidence. The pre-existing untracked `tmp/main` is not the tested release. Leave it alone.
+
+## Reproduction from the repository root
+
+Use the project's pinned toolchain and [workflow](WORKFLOW.md). Install missing dependencies only. Frontend uses npm with a lockfile. Use Chromium supported by the installed Playwright, FFmpeg and ffprobe. This example assumes a fresh clone or an available ignored build target; preserve any other worker's binary. Run in Bash.
+
+```bash
+set -euo pipefail
+git status -sb
+git fetch origin
+git rev-parse HEAD origin/main
+git log --oneline origin/main..HEAD
+git diff --check origin/main...HEAD
+test -d frontend/node_modules || npm --prefix frontend ci
+bash scripts/dev-check.sh quick
+npm --prefix frontend run build
+mkdir -p bin
+go build -tags server -o bin/verso-server .
+mkdir -p .local/recheck
+run="$(mktemp -d "$PWD/.local/recheck/run-XXXXXX")"
+git rev-parse HEAD > "$run/commit.txt"
+git status --short > "$run/worktree.txt"
+sha256sum bin/verso-server frontend/dist/index.html > "$run/build.sha256"
+find frontend/dist -type f \( -name '*.css' -o -name '*.js' \) -print0 | sort -z | xargs -0 sha256sum >> "$run/build.sha256"
+export STUDIO_RESULTS="$run/tests"
+export STUDIO_PORT=18761  # choose an unused loopback port
+# Set STUDIO_BROWSER to the local Chromium executable if Playwright needs it.
+bash packaging/checks/acceptance.sh canvas-type canvas-review timeline-review trim-review
+bash packaging/checks/acceptance.sh subtitle-review video-output video-relink mixer-review
+```
+
+The acceptance harness creates disposable data and stops its own servers. For provenance, also launch the built binary with `-port` and a fresh `-data` directory, verify the served index and JS/CSS bytes against the on-disk build, and stop that instance. Keep the build fixed through capture. Never aim tests at the owner's profile. For the final replay in a new evidence directory, run the mapped suites once each, preserving failures and rerunning them in isolation:
+
+```bash
+mapfile -t suites < <(awk -F '\t' 'NR>1 && !seen[$5]++ {print $5}' docs/agent/checkpoints/review-03.tsv)
+printf '%s\n' "${#suites[@]}"  # currently 65
+bash packaging/checks/acceptance.sh "${suites[@]}"
+python3 scripts/review03-coverage.py --complete --evidence "$run"
+bash scripts/dev-check.sh full
+```
+
+The coverage script needs the private pack. It validates mappings, complete unique PNGs and exact dimensions, **not visual quality**. Preserve failed evidence before retries. Check host-specific prerequisites and run native desktop checks separately. Do not rebuild dist while the browser tests read it.
+
+## Closure gate
+
+For every state, compare each current app screenshot directly with its own approved reference. Record build identity, theme, dimensions, evidence, discrepancy, fix and interaction retest. Check layout, spacing, hierarchy, fonts, icons, colours, working area, panel docking/resizing/collapse, contextual tools, menus, keyboard, touch and responsiveness. Check adjacent consumers of shared changes. Keep existing engines, EN/FR, offline use, plan gates, IDs, user data, editable content and native formats intact. Invalidate superseded approvals. Report exact remaining gaps, not a generic pass. Only after both themes for all 228 states genuinely meet the owner's standard and corrections are retested should the next agent resume the story programme. Integrate via reviewed PR; do not push directly to main.

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useModalFocus } from '../../ui/useModalFocus'
+import { useState } from 'react'
 import { ArrowLeft, Download, Monitor, Smartphone, Tablet } from 'lucide-react'
 import { Mark } from '../../ui/UI'
 import { Reader } from './ArticleElements'
@@ -20,7 +21,7 @@ export function WebPreview({
   tools: () => void
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalFocus()
   const [width, setWidth] = useState(1200)
   const [exporting, transfer] = useState(false)
   const sizes = [
@@ -28,11 +29,6 @@ export function WebPreview({
     [768, Tablet, t('Tablet', 'Tablette')],
     [390, Smartphone, t('Mobile', 'Mobile')],
   ] as const
-  useLayoutEffect(() => {
-    const node = ref.current!
-    node.showModal()
-    return () => node.close()
-  }, [])
   return (
     <dialog
       className="wr-web"

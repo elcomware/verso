@@ -159,3 +159,11 @@ export function joinAudio(a: Soundtrack, b: Soundtrack, fr = false): AudioSource
   ], fr ? 'Assemblage' : 'Joined', a.start, fr)
   return { ...joined, mix: { ...joined.mix, fadeIn: first.fadeIn, fadeOut: second.fadeOut } }
 }
+
+// Unlike the timeline, an article stores a standalone playable clip, not trim metadata.
+export function excerptAudio(track: Soundtrack, from: number, to: number, fr = false): File {
+  const first = position(track, from, fr)
+  const until = position(track, to, fr)
+  if (first >= until) throw short(fr)
+  return render([{ track, from: first, until }], fr ? 'Extrait' : 'Excerpt', 0, fr).file
+}

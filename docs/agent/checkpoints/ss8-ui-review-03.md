@@ -237,3 +237,9 @@ back/Escape, 360px, local relative media, HTML/Markdown ZIP and editable
 .verso tested in both themes. Public packages exclude draft and CMS data.
 Compared four pairs. TypeScript, 14 targeted Node tests, writing-review,
 articles and article-rich passed locally. Native print not rechecked.
+
+Writing media: staged project/library/upload and voice history/generator
+entry. Shared timeline waveform and WAV renderer; inserted clips store only
+the chosen range. Paired captures, caret split, undo/redo, 200ms playback
+metadata, cancellation, bilingual and rich writing, generation, TypeScript
+and 14 audio tests passed. No live provider calls. See ledger for gaps.

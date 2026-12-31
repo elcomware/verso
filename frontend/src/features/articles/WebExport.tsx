@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useModalFocus } from '../../ui/useModalFocus'
+import { useState } from 'react'
 import { FileCode, FileText, Globe, Printer, X } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { saveBlob } from '../../adapters/platform'
@@ -21,7 +22,7 @@ export function WebExport({
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
   const rights = usePolicy()
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalFocus()
   const [name, rename] = useState(() =>
     Array.from(a.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, '-').trim() || 'Article')
       .slice(0, 56)
@@ -61,11 +62,6 @@ export function WebExport({
         : gate && !rights.exportable(gate, 1)
           ? rights.exportPlans(gate, 1)
           : '')
-  useLayoutEffect(() => {
-    const node = ref.current!
-    node.showModal()
-    return () => node.close()
-  }, [])
   async function save() {
     if (issue || busy) return
     setBusy(true)

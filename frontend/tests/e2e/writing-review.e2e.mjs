@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -43,13 +44,70 @@ try {
     await field('Headline').fill(title)
     await field('Excerpt').fill('What can a school courtyard teach us about living with the heat?')
     await field('Paragraph 1').fill(sentence)
-    await field('New block type').selectOption('image')
-    await button('Add block').click()
-    await field('Local photo 2').setInputFiles('../assets/builtin/images/photographs/facade.jpg')
-    await button('Replace photo').waitFor()
-    await field('Image 2 · Alt').fill('Sunlight on a building façade')
-    await field('Caption 2').fill('Light and shade in the city')
-    await button('Move block 2 up').click()
+    const insert = page.locator('.wr-media-insert')
+    const action = (name) => insert.getByRole('button', { name, exact: true })
+    await field('Paragraph 1').press('Home')
+    await field('Paragraph 1').press('Control+Home')
+    await button('Insert Image').click()
+    await insert
+      .locator('input[type=file]')
+      .setInputFiles('../assets/builtin/images/photographs/facade.jpg')
+    await action('Replace photo').waitFor()
+    await insert.getByLabel(/· Alt/).fill('Sunlight on a building façade')
+    await insert.getByLabel(/^Caption /).fill('Light and shade in the city')
+    await shot('wrMedia')
+    await action('Insert image').click()
+    await field('Paragraph 2').waitFor()
+    await button('Undo body edit').click()
+    assert.equal(await field('Paragraph 1').innerText(), sentence)
+    await button('Redo body edit').click()
+    await field('Paragraph 2').press('Control+Home')
+    await field('Paragraph 2').press('ArrowRight')
+    await button('Insert voice excerpt').click()
+    await action('Generate voice').click()
+    const voices = page.getByRole('dialog', { name: 'Generate voice', exact: true })
+    await voices.getByRole('button', { name: 'Voice', exact: true }).waitFor()
+    assert.equal(await voices.locator('.gen-types button').count(), 1)
+    await voices.getByRole('button', { name: 'Back to excerpt' }).click()
+    await action('Cancel').click()
+    assert.equal(await field('Paragraph 2').innerText(), sentence)
+    await button('Insert voice excerpt').click()
+    const clip = out + '/clip.wav'
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'anullsrc=r=16000:cl=mono',
+      '-t',
+      '0.5',
+      clip,
+    ])
+    await insert.locator('input[type=file]').setInputFiles(clip)
+    await insert.locator('audio').waitFor()
+    await insert.getByLabel(/· Title/).fill('Courtyard field note')
+    await insert.getByLabel(/^Caption /).fill('A quiet corner at midday')
+    await insert.getByLabel('Start (s)').fill('0.4')
+    await insert.getByLabel('End (s)').fill('0.3')
+    assert.ok(await action('Insert excerpt').isDisabled())
+    await insert.getByLabel('Start (s)').fill('0.1')
+    await shot('wrVoice')
+    await action('Insert excerpt').click()
+    const player = page.locator('.ab-block audio').first()
+    await player.waitFor()
+    const duration = await player.evaluate(async (el) => {
+      el.preload = 'metadata'
+      if (!el.readyState)
+        await new Promise((resolve) => el.addEventListener('loadedmetadata', resolve, { once: true }))
+      return el.duration
+    })
+    assert.ok(Math.abs(duration - 0.2) < 0.002, duration)
+    assert.equal(await field('Paragraph 2').innerText(), 'A')
+    assert.equal(await field('Paragraph 4').innerText(), sentence.slice(1))
+    await button('Undo body edit').click()
+    assert.equal(await field('Paragraph 2').innerText(), sentence)
     await field('Paragraph 2').waitFor()
     await button('Save draft').click()
     await page.getByText(/Draft saved/).waitFor()
@@ -84,24 +142,24 @@ try {
     assert.ok(!files['draft.verso'] && !files['article.json'] && !files['body.md'])
     const media = strFromU8(files['body.html']).match(/src="([^"]+)"/)[1]
     assert.ok(files[media]?.length > 0, media)
-    assert.ok(strFromU8(files['body.html']).includes('<h1>'+title+'</h1>'))
-    const form=page.locator('.wr-transfer-dialog')
+    assert.ok(strFromU8(files['body.html']).includes('<h1>' + title + '</h1>'))
+    const form = page.locator('.wr-transfer-dialog')
     await form.getByLabel('File name').fill('../bad')
-    assert.ok(await form.getByRole('button',{name:'Export HTML'}).isDisabled())
+    assert.ok(await form.getByRole('button', { name: 'Export HTML' }).isDisabled())
     await form.getByLabel('File name').fill('Courtyard')
-    for(const format of ['Markdown','Verso project']){
-      await form.getByRole('radio',{name:format}).check()
-      const pending=page.waitForEvent('download')
-      await button('Export '+format).click()
-      const file=await pending
-      const entries=unzipSync(await readFile(await file.path()))
-      if(format==='Markdown'){
-        assert.equal(file.suggestedFilename(),'Courtyard.zip')
+    for (const format of ['Markdown', 'Verso project']) {
+      await form.getByRole('radio', { name: format }).check()
+      const pending = page.waitForEvent('download')
+      await button('Export ' + format).click()
+      const file = await pending
+      const entries = unzipSync(await readFile(await file.path()))
+      if (format === 'Markdown') {
+        assert.equal(file.suggestedFilename(), 'Courtyard.zip')
         assert.ok(strFromU8(entries['body.md']).includes(media))
-        assert.deepEqual(Object.keys(entries).sort(),['body.md',media].sort())
-      }else{
-        assert.equal(file.suggestedFilename(),'Courtyard.verso')
-        assert.equal(JSON.parse(strFromU8(entries['article.json'])).title,title)
+        assert.deepEqual(Object.keys(entries).sort(), ['body.md', media].sort())
+      } else {
+        assert.equal(file.suggestedFilename(), 'Courtyard.verso')
+        assert.equal(JSON.parse(strFromU8(entries['article.json'])).title, title)
       }
     }
     await button('Cancel').click()

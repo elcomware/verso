@@ -219,6 +219,7 @@ try {
     await field('Image 3 · Alt').fill(alt)
     await field('Image URL 3').fill(imageURL)
     await field('Caption 3').fill(caption)
+    await click('Insert image')
     await add('list')
     await field('Bulleted list 4').fill(list[0])
     await field('Bulleted list 4').press('End')
@@ -262,6 +263,7 @@ try {
     await dialog.locator('.ar-scroll').evaluate(el => { el.scrollTop = 0 })
     await page.screenshot({ path: out + '/article-' + locale + '.png', animations: 'disabled' })
 
+    await click('Publishing tools')
     await dialog.getByRole('tab',{name:'Files'}).click()
     await openDocumentGroups(page, 'Copy to your CMS')
     await field('Copy format').selectOption('html')

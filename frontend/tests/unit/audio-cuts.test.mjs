@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio } from '../../src/features/video/audioCuts.ts'
+import { excerptAudio, cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio } from '../../src/features/video/audioCuts.ts'
 import { mixRate, readMix } from '../../src/features/video/audioMix.ts'
 
 function source(controls = {}, channels = [new Float32Array(mixRate)]) {
@@ -112,4 +112,18 @@ test('the twentieth minute remains editable, and the 20-minute stereo PCM size f
   const controls = readMix({gain: .7, muted: false, trimStart: 899, trimEnd: 300, start: 903}, 1200)
   assert.equal(controls.trimStart, 899)
   assert.throws(() => readMix({...controls, trimStart: 900}, 1200))
+})
+
+test('Writing voice excerpt renders just the selected interval without changing its source', async () => {
+  const samples=new Float32Array(mixRate)
+  samples.fill(.5,mixRate/4,mixRate/2)
+  const track=source({},[samples])
+  const audio=excerptAudio(track,.25,.5)
+  const bytes=await read(audio)
+  assert.equal(bytes.byteLength,44+mixRate/4*2)
+  assert.equal(bytes.getUint32(24,true),mixRate)
+  assert.ok(bytes.getInt16(44,true)>16000)
+  assert.ok(bytes.getInt16(bytes.byteLength-2,true)>16000)
+  assert.equal(await track.file.text(),'original')
+  for(const [a,b] of [[0,0],[.5,.1],[-1,.5],[0,2],[0,NaN]])assert.throws(()=>excerptAudio(track,a,b))
 })

@@ -20,7 +20,7 @@ type Props={
   mode:Mode
   change:(m:Mode)=>void
   insert:OnInsert
-  scope:'picker'|'home'|'motion'
+  scope:'picker'|'home'|'motion'|'excerpt'
   initial?:string
   initialKind?:Kind
   saveImage?:(item:Creation)=>Promise<void>
@@ -50,7 +50,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [warning,warn]=useState('')
   const video = usePolicy().enabled('video')
   const imageOnly = scope === 'picker' || !video
-  const [kind,type]=useState<Kind>(imageOnly ? 'image' : initialKind??'image')
+  const allowed=(k:Kind)=>scope==='excerpt'?k==='voice':!imageOnly||k==='image'
+  const [kind,type]=useState<Kind>(scope==='excerpt'?'voice':imageOnly?'image':initialKind??'image')
   const [choice,choose]=useState('')
   const [rows,show]=useState<Creation[]>([])
   const [picked,pick]=useState('')
@@ -75,7 +76,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const engine=available.find(v=>v.id===choice)??(!choice?available[0]:undefined)
   const builtin=engine?.id.startsWith('local.')
   const remote=!!engine?.id.startsWith(onlineId)
-  const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&(!imageOnly||row.engine.kind==='image'))
+  const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
   const item=shown.find(c=>c.id===picked)??shown[0]
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
@@ -178,7 +179,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     })
     return saved
   }
-  const target=scope==='motion'?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
+  const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):scope==='motion'?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
   const options=(
     <div className="gen-options">
       <div className="gen-title"><strong>{t('AI providers','Fournisseurs IA')}</strong><button onClick={()=>change('generate')}><ArrowLeft/>{t('Back','Retour')}</button></div>
@@ -187,13 +188,13 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         <small>{t('Choose a tool, copy a prompt and generate on its website. Import your download here. Free allowances can change. Check your balance and any charges on the provider’s site.',
           'Choisissez un outil, copiez une consigne et créez sur son site. Importez ensuite le résultat ici. Les offres gratuites évoluent. Vérifiez votre solde et les frais chez le fournisseur.')}</small>
         <div className="gen-directory">
-          {directory.filter(p=>!imageOnly||p.kinds.includes('image')).map(p=>
+          {directory.filter(p=>p.kinds.some(allowed)).map(p=>
             <section className="gen-provider" key={p.id}>
               <strong>{p.name}</strong>
               <span>{p.allowance}</span>
               <small>{p.guidance}</small>
               <div className="gen-row">
-                {p.kinds.filter(k=>!imageOnly||k==='image').map(k=>{
+                {p.kinds.filter(allowed).map(k=>{
                   const Icon=icons[k]
                   return <button key={k} aria-label={p.name+' · '+names[k]} onClick={()=>{
                     chooseKind(k)
@@ -209,9 +210,9 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
       <div className="gen-panel">
         <h3>{t('On this device','Sur cet appareil')}</h3>
-        {models.filter(model=>!imageOnly||model.kind==='image').map(model=><div className="gen-line" key={model.id}>
+        {models.filter(model=>allowed(model.kind)).map(model=><div className="gen-line" key={model.id}>
           <div><strong>{model.provider} · {model.model}</strong><small>{names[model.kind]} · {model.format} · {model.licence}</small></div>
-          {(!imageOnly||model.kind==='image')&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
+          {(allowed(model.kind))&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
         </div>)}
         <small>{t('Voices install from Voice → Browse and download voices. To add another local AI, install ComfyUI or Piper on the private Verso host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Verso, then refresh. Models are downloaded separately.','Les voix s’installent depuis Voix → Parcourir et télécharger des voix. Pour une autre IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Verso, puis actualisez. Les modèles sont installés séparément.')}</small>
         <button onClick={()=>refresh(reload+1)}>{t('Refresh engines','Actualiser les moteurs')}</button>
@@ -224,7 +225,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)browse(false);choose(voice);parent('');report('');say('')}}/>:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
-        {kinds.filter(k=>!imageOnly||k==='image').map(k=>{
+        {kinds.filter(allowed).map(k=>{
           const Icon=icons[k]
           return <button key={k} disabled={!!busy} aria-pressed={kind===k} onClick={()=>chooseKind(k)}><Icon/>{names[k]}</button>
         })}

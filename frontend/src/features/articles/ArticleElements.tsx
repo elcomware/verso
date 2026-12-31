@@ -155,7 +155,7 @@ export async function localPhoto(file:File) {
     URL.revokeObjectURL(url)
   }
 }
-export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boolean}) {
+export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspector?:boolean;loading?:(value:boolean)=>void}) {
   const t=(en:string,f:string)=>fr?f:en
   const file=useRef<HTMLInputElement>(null)
   const [failure,fail]=useState(false)
@@ -167,7 +167,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
   lastPatch.current=patch
   async function addPhoto(f?:File, credit?:string) {
     if (!f) return
-    fail(false);read(true)
+    fail(false);read(true);loading?.(true)
     try {
       const src=await localPhoto(f)
       if (file.current && workspace === localNamespace()) {
@@ -175,7 +175,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
         if (caption.length > 1000) throw Error()
         lastPatch.current({src, url:undefined, caption})
       }
-    } catch {fail(true)} finally { read(false) }
+    } catch {fail(true)} finally { read(false);loading?.(false) }
   }
   const photo=b.kind==='image', button=b.kind==='button', title=labels[b.kind][fr?1:0]
   const imageLayout=t('Image layout','Disposition de l’image')
@@ -221,7 +221,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
     {failure&&<small role="alert">{t('Choose a JPEG, PNG or WebP up to 16 MiB.','Choisissez un JPEG, PNG ou WebP de 16 Mio maximum.')}</small>}
   </>
   const details=<div className={inspector?'wr-media-meta':'ab-meta'}>
-    {!photo && !button && <LocalExcerpt key={b.id} b={b} fr={fr} patch={patch}/>}
+    {!photo && !button && <LocalExcerpt loading={loading} key={b.id} b={b} fr={fr} patch={patch}/>}
     <label>{button?t('Button text','Texte du bouton'):photo?t('Alternative text','Texte alternatif'):t('Media title','Titre du média')}
       <input maxLength={button?16000:1000} aria-label={inspector?undefined:title+' '+n+' · '+(button?'Label':photo?'Alt':'Title')} value={button?b.text:b.alt||''}
         onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>

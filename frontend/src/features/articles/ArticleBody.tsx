@@ -11,7 +11,7 @@ import { InlineInsert } from './InlineInsert'
 import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
+  AudioLines, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
   ListTree, Search, Type, X, CodeXml, Copy, Eraser, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
@@ -19,6 +19,7 @@ import {
 import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, textKinds, type Block } from './articleText.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../typography/richStyle.ts'
 import { ArticleBlock, type BlockActions } from './ArticleBlock'
+import { MediaInsert } from './MediaInsert'
 import { labels, Reader } from './ArticleElements'
 import { cursor, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../workspace/StudioHelp'
@@ -54,6 +55,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     if (node) node.dataset.drop='true'
     targetRow.current=node
   }
+  const [media,stageMedia]=useState<{block:Block;at:number;caret?:SelectionRange}>()
   const [removal,ask]=useState('')
   const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
   const drag=useRef('')
@@ -284,8 +286,33 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     return ()=>document.removeEventListener('selectionchange',capture)
   },[active])
   const rights=usePolicy()
+  function requestMedia(kind:'image'|'audio') {
+    if(max||!rights.requireAccess('block.'+kind))return
+    const el=field()
+    const caret=text?((el&&el===document.activeElement&&cursor(el))||range):undefined
+    stageMedia({block:makeBlock(kind),at:active,caret})
+  }
+  function placeMedia(block:Block) {
+    if(!media||!rights.requireAccess('block.'+block.kind))return
+    const {at,caret}=media
+    const current=blocks[at]
+    if(!current)return
+    const clip={...block,groups:current.groups}
+    const next=blocks.map(old=>clip.featured&&old.featured?{...old,featured:false}:old)
+    let index=at+1
+    if(caret&&caret.from===caret.to&&current.kind==='paragraph'&&current.text) {
+      if(!caret.from)index=at
+      else if(caret.from<current.text.length) {
+        const edit=splitText(blocks,at,caret)
+        next.splice(at,1,...edit.insert)
+      }
+    }
+    next.splice(index,0,clip)
+    stageMedia(undefined)
+    update({blocks:next,index})
+  }
   useImperativeHandle(commands,()=>({
-    insertImage:()=>{if(!readOnly)add(active+1,'image')},
+    insertImage:()=>{if(!readOnly)requestMedia('image')},
   }))
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
   const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean,access?:string)=>
@@ -316,6 +343,8 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
+    {media&&<MediaInsert initial={media.block} fr={fr} position={media.at+2} blocks={blocks}
+      close={()=>stageMedia(undefined)} insert={placeMedia}/>}
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
       update={update} contents={contents}/>,outline)}
@@ -431,7 +460,8 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       </div></Group>
       <Group label={t('Insert','Insertion')}><div className="ab-controls">
         {button(t('Insert a block','Insérer un bloc'),Plus,()=>item?openMenu(active):add(0,'paragraph'),max)}
-        {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
+        {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{button(t('Insert Image','Insérer Image'),ImagePlus,()=>requestMedia('image'),max,undefined,'block.image')}
+        {button(t('Insert voice excerpt','Insérer un extrait vocal'),AudioLines,()=>requestMedia('audio'),max,undefined,'block.audio')}{addIcon('table',Table2)}
         {addIcon('callout',MessageSquareQuote)}{addIcon('equation',Sigma)}{addIcon('divider',Minus)}
       </div>
       </Group>

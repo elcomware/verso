@@ -123,6 +123,7 @@ try {
   await page.waitForFunction(old => document.querySelector('.ab-media img')?.src !== old, libraryPhoto)
   assert.deepEqual(await page.evaluate(()=>window.releaseProbe()),[0,0])
   await field('Image 2 · Alt').fill(alt)
+  await click('Insert image')
   await field('Caption 2').fill('A vessel takes shape in the morning light.')
   await field('Image layout 2').selectOption('left')
   await click('Featured image')

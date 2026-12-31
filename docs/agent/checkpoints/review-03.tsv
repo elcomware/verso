@@ -152,7 +152,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 07.10	review	verified	planner	release-setup	tests/release-setup/review-{theme}.png
 07.11	releaseprefs	verified	planner	release-setup	tests/release-setup/releaseprefs-{theme}.png
 07.12	accounts	verified	planner	release-setup	tests/release-setup/accounts-{theme}.png
-07.13	pubStudio	blocked	planner	-	real transition and both themes not yet verified
+07.13	pubStudio	verified	planner	publish-studio	tests/publish-studio/pubStudio-{theme}.png
 07.14	pubCalendar	verified	planner	planner-views	tests/planner-views/pubCalendar-{theme}.png
 07.15	pubQueue	verified	planner	planner-views	tests/planner-views/pubQueue-{theme}.png
 07.16	pubReview	verified	planner	delivery-evidence	tests/delivery-evidence/pubReview-{theme}.png

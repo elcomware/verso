@@ -664,3 +664,7 @@ Compared both themes and verified a disposable directory and two isolated instal
 ## Text tools and colour sampling · 04.03 and 04.09–12
 
 Compared Coastal Forms in both themes. Verified editable text and undo, filters and font library, shadow settings, on-canvas colour sampling with preview and cancel, single-step colour commit and undo, entrance timing, easing, exit and animated pixels at 30 fps. The font library and animation player retain detailed dialogs. Type, build, canvas-type and fonts checks passed.
+
+## Publishing studio · 07.13
+
+Verified single-page composition and channel previews in both themes, drag and keyboard panel resizing, copy and export bytes, responsive widths, named review, a future local reminder, stale-source handling and source preservation. Automated confirmation uses intercepted writes. No live publication. The preview uses real uncropped media and does not imply carousel delivery. Extracted queue, channel, layout and variant controls from Planner. Build and type, publish-studio, planner-preview, planner, delivery-approval, release-setup, delivery-evidence, social-profiles, preview-delivery, caption-workflow and brief-rehearsal checks passed.

@@ -1,0 +1,123 @@
+/* The composer shares the planner dialog and its keyboard scope. The queue keeps its own size. */
+:root[data-theme='dark'] .ew-planner {color-scheme:dark}
+:root[data-theme='dark'] .ew-planner .ep-message:not(.ep-danger) {background:var(--sv-soft);color:var(--sv-accent)}
+:root[data-theme='dark'] .ew-planner .ep-danger {background:#472827;color:#ffc8bd}
+.ew-planner.ep-studio {
+  width:100%; height:100dvh; border-radius:0;
+  --ep-pad:clamp(14px,1.5vw,24px);
+  --ep-board:color-mix(in srgb,var(--sv-bg),var(--sv-ink) 4%);
+}
+.ep-studio .ep-shell {height:100%;max-height:none}
+.ep-studio .ep-body,.ep-studio .ep-compose {flex:1}
+.ep-studio .ep-head {padding-block:9px;gap:12px}
+.ep-studio .ep-head h2 {font-size:16px}
+.ep-studio .ep-head h2 svg {color:var(--sv-accent)}
+.ep-studio .ep-title {
+  color:var(--ep-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-left:1px solid var(--ep-rule);padding-inline-start:14px;min-width:0
+}
+.ep-studio .ep-export,.ep-studio .ep-primary,.ep-final .ep-primary {
+  background:var(--sv-accent); color:var(--sv-on-accent);border-radius:7px
+}
+.ep-studio .ep-export:not(:disabled):hover {background:color-mix(in srgb,var(--sv-accent),var(--sv-on-accent) 12%)}
+.ep-studio :is(.ep-head nav,.ep-segment) {border:1px solid var(--ep-rule)}
+.ep-studio .ep-sources {
+  min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:var(--ep-pad);border-inline-end:1px solid var(--ep-rule)
+}
+.ep-studio .ep-sources :is(h3,legend),.ep-studio .ep-section h3 {font-weight:650}
+.ep-studio .ep-project {
+  display:flex;align-items:center;gap:10px;font-size:13px;
+  padding-block:18px; margin-block-end:18px; border-bottom:1px solid var(--ep-rule);overflow-wrap:anywhere
+}
+.ep-studio .ep-project img {width:52px;max-height:76px;object-fit:contain;border-radius:4px}
+.ep-studio .ep-project strong {font-weight:600}
+.ep-studio .ep-sources .sp-accounts {margin-block:10px}
+.ep-studio .ep-sources .sp-accounts :is(span,button) {font-size:12px}
+.ep-studio .ep-sources .sp-accounts button {width:100%}
+.ep-studio .ep-sources .ep-note {margin-top:8px;display:block}
+.ep-studio .ep-sources .ep-channels {grid-template-columns:minmax(0,1fr);gap:3px}
+.ep-studio .ep-sources :is(.ep-channels,.sp-targets) button {
+  border:1px solid transparent;min-height:44px;gap:10px;padding:8px;font-weight:550;
+  border-radius:8px;background:transparent;font-size:13px;
+}
+.ep-studio .ep-sources :is(.ep-channels,.sp-targets) button[aria-pressed=true] {
+  background:var(--sv-soft);color:var(--sv-accent)
+}
+.ep-studio .ep-sources .ep-checkbox {order:5;margin-inline-start:auto;background:transparent}
+.ep-studio .ep-sources [aria-pressed=true] .ep-checkbox {border-color:transparent;color:var(--sv-accent)}
+.ep-studio .ep-channels small {display:block;color:var(--ep-muted);font-weight:400}
+.ep-studio .ep-grip {width:14px;margin-inline:-7px;z-index:1;display:grid;place-items:center;cursor:col-resize;touch-action:none}
+.ep-studio .ep-grip:before {
+  content:'';width:10px;height:48px;border:1px solid var(--ep-rule);border-radius:8px;
+  box-shadow:0 2px 4px #0b201a14;
+  background:radial-gradient(circle at center,var(--ep-muted) 1px,transparent 1.5px) center/6px 6px repeat-y var(--sv-panel)
+}
+.ep-studio .ep-grip:is(:focus-visible,:hover):before {border-color:var(--sv-accent)}
+.ep-studio .ep-preview {background:var(--ep-board);padding:var(--ep-pad);container:preview/inline-size}
+.ep-studio .ep-preview-tools {align-items:center;margin-bottom:clamp(16px,3vh,42px);flex-wrap:wrap}
+.ep-studio .ep-preview-tools label {display:flex;align-items:center;gap:8px;min-width:130px}
+.ep-studio .ep-preview-tools select {max-width:190px}
+.ep-studio .ep-preview-tools .ep-size button {padding-inline:10px;min-height:30px}
+.ep-studio .ep-size [aria-pressed=false] {color:var(--ep-muted)}
+.ep-studio .ep-preview .sv-social {width:min(100%,480px)}
+.ep-studio .ep-preview .svp-post {border-radius:11px;box-shadow:0 5px 23px #08150912}
+.ep-studio .ep-preview .ep-poster img {max-height:clamp(220px,51dvh,570px)}
+.ep-studio .ep-preview .ep-detail {max-width:480px;margin-inline:auto}
+.ep-studio .ep-preview[data-mobile=true] :is(.sv-social,.ep-detail) {width:min(100%,354px)}
+.ep-studio .ep-detail .ep-label {font-size:13px}
+.ep-studio .ep-options {padding:var(--ep-pad)}
+.ep-studio .ep-section {
+  display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;
+  border-bottom:1px solid var(--ep-rule);padding-bottom:16px
+}
+.ep-studio .ep-section span {font-size:12px;color:var(--sv-accent);background:var(--sv-soft);font-weight:600;padding:4px 9px;border-radius:6px}
+.ep-studio :is(.ep-timing,.ep-variants,.ep-approval) {border-top:1px solid var(--ep-rule);padding-top:14px}
+.ep-studio :is(.ep-variants,.ep-approval) legend {float:left;display:block;width:100%;margin-bottom:6px}
+.ep-studio :is(.ep-variants,.ep-approval) legend + * {clear:both}
+.ep-studio .ep-timing {flex-wrap:wrap;gap:8px}
+.ep-studio .ep-timing .ep-segment {flex:auto}
+.ep-studio .ep-timing .ep-segment button {flex:1}
+.ep-studio .ep-variants div {min-width:0;overflow-wrap:anywhere}
+.ep-studio .ep-variants input[type=file] {max-width:100%}
+.ep-studio .ep-footer {padding-block:10px}
+.ep-studio .ep-footer button.ep-primary {width:min(310px,50vw)}
+.ep-final {padding:22px;line-height:1.5;overflow-wrap:anywhere}
+.ep-final footer {display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:22px;flex-wrap:wrap}
+.ep-final ul {padding-inline-start:22px}
+@container preview (max-width:530px) {
+  .ep-studio .ep-size span {display:none}
+}
+@container preview (max-width:420px) {
+  .ep-studio .ep-preview-tools .ep-size {display:none}
+  .ep-studio .ep-preview-tools label span {display:none}
+}
+@media(min-width:981px) {
+  .ep-studio .ep-body {
+    grid-template-columns:min(26vw,var(--ep-left,clamp(214px,18vw,306px))) 0 minmax(0,1fr) 0 min(40vw,var(--ep-right,clamp(344px,25vw,432px)));
+  }
+}
+@media(max-width:980px) {
+  .ep-studio .ep-grip {display:none}
+  .ep-studio .ep-sources {grid-column:1/-1;border:0;border-bottom:1px solid var(--ep-rule)}
+  .ep-studio .ep-sources :is(.ep-project,h3,.sp-accounts span) {display:none}
+  .ep-studio .ep-sources :is(.sp-accounts,.sp-accounts button) {width:auto;margin:0}
+  .ep-studio .ep-sources legend {float:left;padding:8px 12px 0 0}
+  .ep-studio .ep-sources .ep-channels {grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+  .ep-studio .ep-sources .ep-channels button {gap:5px}
+  .ep-studio .ep-sources .ep-channels small {display:none}
+}
+@media(min-width:691px) and (max-width:980px) {
+  .ep-studio .ep-body {grid-template-columns:1fr 1fr;grid-template-rows:minmax(110px,25%) minmax(0,1fr)}
+}
+@media(max-width:690px) {
+  .ep-studio .ep-sources {overflow:visible}
+  .ep-studio .ep-head {gap:5px}
+  .ep-studio .ep-head .ep-title,.ep-studio .ep-export span {display:none}
+  .ep-studio .ep-head .ep-export {min-width:38px;min-height:40px;padding-inline:7px}
+  .ep-studio .ep-preview .ep-poster img {max-height:42dvh}
+}
+@media(max-width:510px) {
+  .ep-studio .ep-head h2 {font-size:14px;overflow-wrap:anywhere;line-height:1.15}
+  .ep-studio .ep-head nav button {padding-inline:6px}
+}

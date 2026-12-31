@@ -10,43 +10,39 @@ import {
   CalendarClock,
   Check,
   Clock3,
-  Download,
-  FileText,
   Image as ImageIcon,
-  Inbox,
   LoaderCircle,
-  RefreshCw,
   Send,
   X,
 } from 'lucide-react'
 import {
   accountList,
   ConnectedAccounts,
-  identityAvailable,
-  type SocialNetwork,
   type Target,
 } from './ConnectedAccounts'
 import { CaptionField } from '../publishing/CaptionField'
 import { matchingStyles } from '../publishing/captionEdit'
 import { issue, RepeatControls } from './ScheduleTools'
 import { SocialPost } from '../publishing/SocialPost'
-import { StyledCaption } from '../publishing/StyledCaption'
 import {
   type Piece,
   expandSchedule,
   initialRule,
   wallInZone,
 } from './socialSchedule'
-import { saveBlob, organisationZone } from '../../adapters/platform'
+import { organisationZone } from '../../adapters/platform'
 import { id as newId, type Locale } from '../projects/model'
 import { channelFor, type PostCaptions } from '../publishing/copy'
-import { WritingCount } from '../publishing/PostCopy'
+import { StudioVariants, type Preview, type Variant } from './StudioVariants'
+import { checkQueueReceipt } from './plannerReceipt'
+import type { ApprovalSource, Audience } from './DeliveryApproval'
+import { PlannerQueue, type Delivery } from './PlannerQueue'
+import { mediaBlob } from './plannerMedia'
+import { PublishChannels } from './PublishChannels'
 import { StudioHelp } from '../workspace/StudioHelp'
-import { ProviderMark } from '../../ui/ProviderMark'
-import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
-import { PlannerReview } from './PlannerReview'
-import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'
+import { PaneGrip, PreviewSize, ExportPreview, ConfirmImmediate } from './StudioPanes'
 import './planner.css'
+import './publishStudio.css'
 
 type PlannerProps = {
   draft?:ScheduledDraft
@@ -67,76 +63,7 @@ type PlannerProps = {
   image: () => Promise<string>
 }
 
-type Delivery = {
-  styles?: Piece[]
-  target?: Target
-  seriesId?: string
-  approval?: Approval
-  alt: string
-  id: string
-  channel: string
-  project: string
-  scheduledAt: string
-  timeZone: string
-  localTime: string
-  verifiedAt?: string
-  retryAt?: string
-  checkedAt?: string
-  confirmedAt?: string
-  replacedBy?: string
-  status:
-    | 'awaiting'
-    | 'held'
-    | 'confirmed'
-    | 'queued'
-    | 'sending'
-    | 'published'
-    | 'failed'
-    | 'unknown'
-    | 'cancelled'
-    | 'manual'
-  receipt: string
-  error: string
-  caption: string
-  account?: string
-  auto?: boolean
-}
-type Preview = { url: string; width: number; height: number; bytes: number }
-type Variant = { copy: string; styles?: Piece[]; alt?: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
-
-const statuses = {
-  awaiting: 'Needs approval',
-  held: 'On hold',
-  confirmed: 'Posted manually',
-  queued: 'Queued',
-  sending: 'Sending',
-  published: 'Published',
-  failed: 'Failed',
-  unknown: 'Unconfirmed',
-  cancelled: 'Cancelled',
-  manual: 'Manual handoff',
-}
-
-function localTime(date: Date) {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-
-function future(wall: string) {
-  const date = new Date(wall)
-  return Number.isFinite(date.getTime()) && localTime(date) === wall && date.getTime() > Date.now()
-    ? date
-    : null
-}
-
-function mediaBlob(url: string) {
-  const match = /^data:(image\/(?:jpeg|png));base64,/.exec(url)
-  if (!match) throw new Error('The saved media is unavailable.')
-  const raw = atob(url.slice(match[0].length))
-  const bytes = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
-  return new Blob([bytes], { type: match[1] })
-}
 
 async function prepare(image: PlannerProps['image']): Promise<Preview> {
   const url = await image()
@@ -178,10 +105,11 @@ function PlannerDialog({
   const [channels, setChannels] = useState<Channel[]>([])
   const [profiles, setProfiles] = useState<Target[]>([])
   const [showAccounts, accounts] = useState(false)
-  const [seriesCancel, confirmSeries] = useState('')
   const [channelError, setChannelError] = useState('')
   const [queue, setQueue] = useState<Delivery[] | null>(null)
   const [queueError, setQueueError] = useState('')
+  const [mobile, setMobile] = useState(false)
+  const [confirming, confirm] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
   // Preview choice is separate from delivery selection and consent.
   const [viewing, view] = useState(previewProfile ?? preferredNetwork?.toLowerCase() ?? '')
@@ -222,10 +150,8 @@ function PlannerDialog({
   )
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
-  const [confirm, setConfirm] = useState('')
   // A null override explicitly opts out of a saved destination caption.
   const [variants, setVariants] = useState<Record<string, Variant | null>>({})
-  const [change, setChange] = useState<{ id: string; when: string; approved: boolean }>()
   const refreshNumber = useRef(0)
 
   const loadQueue = useCallback(async () => {
@@ -293,14 +219,12 @@ function PlannerDialog({
   )
   const manual = selected.length - automatic.length
   const due = queue?.filter((item) => item.status === 'manual') || []
-  const counts = [automatic.length ? automatic.length + ' automatic' : '', manual ? manual + ' manual' : '']
+  const counts = [automatic.length ? automatic.length + (fr?' auto':' automatic') : '', manual ? manual + (fr?' manuel':' manual') : '']
     .filter(Boolean)
     .join(' · ')
 
   function switchView(toQueue: boolean) {
     setShowQueue(toQueue)
-    setChange(undefined)
-    setConfirm('')
     setNotice(undefined)
     if (toQueue) void loadQueue()
   }
@@ -399,7 +323,8 @@ function PlannerDialog({
     setApprovals((current) => ({ ...current, [channel.id]: '' }))
   }
 
-  async function submit() {
+  const direct = automatic.filter(c => !later && !variants[c.id]?.when)
+  async function submit(confirmed = false) {
     if (busy || !selected.length || !preview) return
     const now = new Date()
     const submissions = selected.map((channel) => {
@@ -468,6 +393,10 @@ function PlannerDialog({
         })
         return
       }
+    }
+    if (!needsApproval && direct.length && !confirmed) {
+      confirm(true)
+      return
     }
     setBusy(true)
     setNotice(undefined)
@@ -539,7 +468,6 @@ function PlannerDialog({
       return
     }
     setShowQueue(true)
-    setConfirm('')
     setNotice({
       text: needsApproval
         ? fr
@@ -549,146 +477,21 @@ function PlannerDialog({
     })
   }
 
-  async function update(item: Delivery, action: 'confirm' | 'replace') {
-    if (!rights.can(action === 'confirm' ? 'jobs.publish' : 'jobs.write')) return
-    const date = change && change.id === item.id && future(change.when)
-    if (action === 'replace' && (!date || +date < retryTime(item) || (item.auto && !change?.approved))) {
-      setNotice({ error: true, text: 'Check the time and approval for this destination.' })
-      return
-    }
-    setBusy(true)
-    try {
-      const body =
-        action === 'replace' && date
-          ? {
-              id: newId(),
-              scheduledAt: date.toISOString(),
-              localTime: localTime(date),
-              timeZone: zone,
-              account: item.account,
-              auto: item.auto,
-            }
-          : { posted: true }
-      const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id) + '/' + action, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      checkQueueReceipt(
-        receipt,
-        body.id ? { ...body, profileID: item.target?.id, channel: item.channel } : { id: item.id, status: 'confirmed' },
-      )
-      setChange(undefined)
-      setNotice({
-        text: action === 'confirm' ? 'Manual publication recorded.' : 'New delivery time saved.',
-      })
-    } catch (error) {
-      setNotice({ error: true, text: describe(error) })
-    } finally {
-      window.dispatchEvent(new Event('studio:queuechange'))
-      await loadQueue()
-      setBusy(false)
-    }
-  }
-
-  async function cancel(item: Delivery) {
-    if (!rights.can('jobs.cancel')) return
-    setBusy(true)
-    setConfirm('')
-    try {
-      const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id), {
-        method: 'DELETE',
-      })
-      checkQueueReceipt(receipt, { id: item.id, status: 'cancelled' })
-      setNotice({ text: 'Delivery cancelled.' })
-    } catch (error) {
-      setNotice({ error: true, text: describe(error) })
-    } finally {
-      window.dispatchEvent(new Event('studio:queuechange'))
-      await loadQueue()
-      setBusy(false)
-    }
-  }
-
-  async function download(item: Delivery, media: boolean) {
-    setBusy(true)
-    setNotice(undefined)
-    try {
-      const prefix = (item.project + '-' + item.channel + (item.target ? '-' + item.target.handle : ''))
-        .replace(/[^\p{L}\p{N} _-]+/gu, '')
-        .trim()
-      const file = media
-        ? mediaBlob(
-            (await request<{ image: string }>('/api/deliveries/' + encodeURIComponent(item.id) + '/media'))
-              .image,
-          )
-        : new Blob([item.caption], { type: 'text/plain;charset=utf-8' })
-      const result = await saveBlob(
-        file,
-        prefix + (media ? (file.type === 'image/png' ? '.png' : '.jpg') : '-caption.txt'),
-      )
-      // Wails requests a share sheet asynchronously. Only a separate manual
-      // confirmation can mark this reminder as posted.
-      const text =
-        result === 'cancelled'
-          ? fr
-            ? 'Export annulé.'
-            : 'Export cancelled.'
-          : result === 'shared'
-            ? fr
-              ? 'Partage demandé. Confirmez après publication.'
-              : 'Share requested. Confirm after posting.'
-            : fr
-              ? 'Téléchargement demandé.'
-              : 'File handed off for download.'
-      setNotice({ text })
-    } catch (error) {
-      setNotice({ error: true, text: describe(error) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function cancelSeries(item: Delivery) {
-    if (busy || !item.seriesId || !rights.can('jobs.cancel')) return
-    setBusy(true)
-    try {
-      const result = await request<{ seriesId: string; cancelled: number }>(
-        '/api/deliveries/' + encodeURIComponent(item.id) + '/cancel-series',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ seriesId: item.seriesId }),
-        },
-      )
-      if (result.seriesId !== item.seriesId || !(result.cancelled > 0))
-        throw Error('Check the queue before trying again.')
-      setNotice({ text: result.cancelled + (fr ? ' envois annulés.' : ' deliveries cancelled.') })
-      confirmSeries('')
-      window.dispatchEvent(new Event('studio:queuechange'))
-      await loadQueue()
-    } catch (e) {
-      setNotice({ error: true, text: describe(e) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const scheduled = later || selected.some((c) => variants[c.id]?.when)
   const buttonText = needsApproval
     ? fr
       ? 'Préparer la validation'
       : 'Prepare for review'
-    : scheduled
-      ? 'Schedule post'
-      : automatic.length
-        ? 'Publish now'
-        : 'Add to queue'
+    : direct.length
+      ? (fr ? 'Publier maintenant' : 'Publish now')
+      : scheduled
+        ? (fr ? 'Programmer la publication' : 'Schedule post')
+        : (fr ? 'Ajouter à la file' : 'Add to queue')
 
   return createPortal(
     <dialog
       ref={dialog}
-      className="ew-planner"
+      className={'ew-planner'+(showQueue?'':' ep-studio')}
       aria-labelledby="ew-planner-heading"
       onCancel={(event) => {
         event.preventDefault()
@@ -700,6 +503,8 @@ function PlannerDialog({
         if (event.target === dialog.current && !busy) close()
       }}
     >
+      {confirming && <ConfirmImmediate fr={fr} direct={direct} total={selected.length}
+        close={()=>confirm(false)} confirm={()=>{confirm(false);void submit(true)}}/>}
       {showAccounts && (
         <ConnectedAccounts
           fr={fr}
@@ -715,26 +520,29 @@ function PlannerDialog({
         <header className="ep-head">
           <h2 id="ew-planner-heading">
             <CalendarClock size={21} />
-            Post planner
+            {fr?'Planificateur':'Post planner'}
           </h2>
-          <nav aria-label="Planner views">
+          {!showQueue && <span className="ep-title">{name}</span>}
+          <nav aria-label={fr?'Vues du planificateur':'Planner views'}>
             <button data-access="action.planner.compose"
               type="button"
               disabled={busy}
               aria-pressed={!showQueue}
               onClick={() => switchView(false)}
             >
-              Compose
+              {fr?'Rédiger':'Compose'}
             </button>
             <button data-access="action.planner.queue" type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
-              Queue
+              {fr?'File':'Queue'}
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
           </nav>
+          {!showQueue && <ExportPreview fr={fr} name={name} busy={busy} setBusy={setBusy}
+            image={visual?.url} report={setNotice}/>}
           <button
             className="ep-close"
             type="button"
-            aria-label="Close planner"
+            aria-label={fr?'Fermer le planificateur':'Close planner'}
             disabled={busy}
             onClick={close}
           >
@@ -763,327 +571,7 @@ function PlannerDialog({
           </div>
         )}
         {showQueue ? (
-          <section className="ep-queue">
-            <div className="ep-queue-header">
-              <div className="sp-accounts">
-                <h3>{fr ? 'Tous les envois' : 'All deliveries'}</h3>
-                <StudioHelp
-                  fr={fr}
-                  title={fr ? 'Finaliser une publication manuelle' : 'How to finish a manual post'}
-                  icon={Send}
-                  tone="blue"
-                  footer={fr
-                    ? 'Une confirmation manuelle ne vérifie pas la publication sur le réseau.'
-                    : 'Manual confirmation does not verify the post with the network.'}
-                >
-                  {fr
-                    ? 'À l’heure du rappel, téléchargez le visuel et la légende. Vérifiez le compte et le public dans l’application du réseau, puis publiez. Revenez ensuite confirmer la publication dans cette file.'
-                    : 'When the reminder is due, download the image and caption. Check the account and audience in the social app, publish there, then return to this queue to confirm.'}
-                </StudioHelp>
-              </div>
-              <button type="button" className="ep-plain" disabled={busy} onClick={loadQueue}>
-                <RefreshCw size={14} />
-                Refresh
-              </button>
-            </div>
-            <p className="ep-note">
-              {fr ? 'Heures affichées en' : 'Times in'} {zone}.{' '}
-              {queue?.some((item) => item.auto && ['awaiting', 'queued', 'sending'].includes(item.status))
-                ? fr
-                  ? 'Pour les envois automatiques, laissez l’application ou le serveur en marche.'
-                  : 'Keep the app or server running for automatic posts.'
-                : fr
-                  ? 'Pour un rappel, publiez dans l’application du réseau.'
-                  : 'For reminders, publish in the social app.'}
-            </p>
-            {queueError && (
-              <p className="ep-error" role="alert">
-                {queueError}
-              </p>
-            )}
-            {!queue && !queueError && <p role="status">Loading deliveries…</p>}
-            {queue && !queue.length && !queueError && (
-              <div className="ep-empty">
-                <Inbox size={38} strokeWidth={1.4} />
-                <h3>Your queue is empty</h3>
-                <p>Choose destinations for this page to add your first post.</p>
-                <button data-access="action.planner.compose_a_post" type="button" className="ep-primary" onClick={() => switchView(false)}>
-                  Compose a post
-                </button>
-              </div>
-            )}
-            {queue
-              ?.slice()
-              .sort((a, b) => Number(b.status === 'manual') - Number(a.status === 'manual'))
-              .map((item) => {
-                const channel = channels.find((entry) => entry.id === item.channel)?.name || item.channel
-                const waiting = item.status === 'awaiting' || item.status === 'held'
-                const cancellable = waiting || item.status === 'manual' || item.status === 'queued'
-                const canMove =
-                  rights.can('jobs.write') &&
-                  !item.approval &&
-                  rights.enabled('publish.schedule') &&
-                  rights.enabled('network.' + item.channel) &&
-                  rights.enabled(
-                    item.auto ? 'publish.automatic' : 'publish.manual',
-                    item.auto ? 'Ultimate' : 'Free',
-                  ) &&
-                  !item.replacedBy &&
-                  (cancellable || item.status === 'failed') &&
-                  (!item.auto ||
-                    (allowAutomatic &&
-                      channels.some((c) => c.id === item.channel && identityAvailable(c, item.account))))
-                const time = new Date(item.scheduledAt)
-                return (
-                  <article
-                    key={item.id}
-                    className="ep-delivery"
-                    aria-label={channel + ' · ' + item.project}
-                  >
-                    <div className="ep-delivery-top">
-                      <h4>
-                        {channel}
-                        {item.account && <span>{item.account}</span>}
-                        {item.target && (
-                          <span>
-                            {item.target.name} · {item.target.handle}
-                          </span>
-                        )}
-                      </h4>
-                      <span className={'ep-status ep-' + item.status}>
-                        {item.status === 'queued' && item.auto === false
-                          ? 'Manual · scheduled'
-                          : fr && waiting
-                            ? item.status === 'held'
-                              ? 'Suspendu'
-                              : 'À approuver'
-                            : statuses[item.status] || item.status}
-                      </span>
-                    </div>
-                    <div className="ep-meta">
-                      <strong>{item.project}</strong>
-                      <time dateTime={item.scheduledAt}>
-                        <Clock3 size={13} />
-                        {time.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                      </time>
-                      {item.timeZone && item.timeZone !== zone && (
-                        <span>
-                          Originally {item.localTime.replace('T', ' ')} · {item.timeZone}
-                        </span>
-                      )}
-                    </div>
-                    {item.seriesId && (
-                      <div className="sp-accounts">
-                        <small>
-                          {fr ? 'Série' : 'Series'} · {item.seriesId.slice(0, 8)}
-                        </small>
-                        {cancellable &&
-                          rights.can('jobs.cancel') &&
-                          +time > Date.now() &&
-                          (seriesCancel === item.id ? (
-                            <div className="sp-confirm">
-                              <p>
-                                {fr
-                                  ? 'Annuler cet envoi et les suivants pour ce compte ?'
-                                  : 'Cancel this and later posts in this series for this account?'}
-                              </p>
-                              <button type="button" disabled={busy} onClick={() => confirmSeries('')}>
-                                {fr ? 'Conserver' : 'Keep posts'}
-                              </button>
-                              <button
-                                type="button"
-                                className="ep-cancel"
-                                disabled={busy}
-                                onClick={() => cancelSeries(item)}
-                              >
-                                {fr ? 'Confirmer la série' : 'Confirm series cancellation'}
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="ep-plain"
-                              disabled={busy}
-                              onClick={() => confirmSeries(item.id)}
-                            >
-                              {fr ? 'Annuler à partir d’ici' : 'Cancel from here'}
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                    {item.styles?.length ? (
-                      <StyledCaption
-                        parts={item.styles}
-                        fr={fr}
-                        copyLabel={
-                          rights.can('jobs.publish') && item.status === 'manual'
-                            ? fr
-                              ? 'Copier le texte enrichi'
-                              : 'Copy formatted caption'
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      item.caption && <p className="ep-snippet">{item.caption}</p>
-                    )}
-                    {item.receipt && (
-                      <p className="ep-receipt">
-                        Receipt <code>{item.receipt}</code>
-                      </p>
-                    )}
-                    {item.verifiedAt && (
-                      <p className="ep-receipt">
-                        Verified by provider · {new Date(item.verifiedAt).toLocaleString()}
-                      </p>
-                    )}
-                    {item.confirmedAt && (
-                      <p className="ep-note">
-                        Confirmed by you · {new Date(item.confirmedAt).toLocaleString()}
-                      </p>
-                    )}
-                    {item.replacedBy && <p className="ep-note">Replaced by a new delivery</p>}
-                    {item.error && <p className="ep-error">{item.error}</p>}
-                    {item.approval && (
-                      <DeliveryApproval
-                        key={item.approval.fingerprint}
-                        item={item}
-                        refresh={() => {
-                          setNotice(undefined)
-                          void loadQueue()
-                        }}
-                        fr={fr}
-                      />
-                    )}
-                    {rights.can('jobs.publish') && (
-                      <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />
-                    )}
-                    {canMove && change?.id === item.id && (
-                      <div className="ep-reschedule">
-                        <label>
-                          New time · {zone}
-                          <input
-                            type="datetime-local"
-                            value={change.when}
-                            disabled={busy}
-                            onChange={(e) =>
-                              setChange({ ...change, when: e.target.value, approved: false })
-                            }
-                          />
-                        </label>
-                        {item.auto && (
-                          <label>
-                            <input
-                              type="checkbox"
-                              disabled={busy}
-                              checked={change.approved}
-                              onChange={(e) => setChange({ ...change, approved: e.target.checked })}
-                            />{' '}
-                            Approve public posting as {item.account} at the new time
-                          </label>
-                        )}
-                        <button
-                          className="ep-primary"
-                          type="button"
-                          disabled={
-                            busy ||
-                            !future(change.when) ||
-                            Date.parse(change.when) < retryTime(item) ||
-                            (!!item.auto && !change.approved)
-                          }
-                          onClick={() => update(item, 'replace')}
-                        >
-                          Save new time
-                        </button>
-                        <button type="button" disabled={busy} onClick={() => setChange(undefined)}>
-                          Keep original
-                        </button>
-                      </div>
-                    )}
-                    {item.status !== 'cancelled' &&
-                      item.status !== 'unknown' &&
-                      item.status !== 'sending' && (
-                        <div className="ep-actions">
-                          {rights.can('jobs.publish') && item.status === 'manual' && (
-                            <button
-                              className="ep-plain"
-                              type="button"
-                              disabled={busy}
-                              onClick={() => update(item, 'confirm')}
-                            >
-                              I posted this
-                            </button>
-                          )}
-                          {canMove && change?.id !== item.id && (
-                            <button
-                              className="ep-plain"
-                              type="button"
-                              disabled={busy}
-                              onClick={() => {
-                                setConfirm('')
-                                setChange({
-                                  id: item.id,
-                                  when: localTime(suggestedTime(item)),
-                                  approved: false,
-                                })
-                              }}
-                            >
-                              {item.status === 'failed' ? 'Retry delivery' : 'Reschedule'}
-                            </button>
-                          )}
-                          {!waiting && (
-                            <button
-                              type="button"
-                              className="ep-plain"
-                              disabled={busy}
-                              onClick={() => download(item, true)}
-                            >
-                              <Download size={14} />
-                              Image
-                            </button>
-                          )}
-                          {!waiting && item.caption && (
-                            <button data-access="action.planner.caption"
-                              type="button"
-                              className="ep-plain"
-                              disabled={busy}
-                              onClick={() => download(item, false)}
-                            >
-                              <FileText size={14} />
-                              Caption
-                            </button>
-                          )}
-                          {rights.can('jobs.cancel') &&
-                            cancellable &&
-                            (confirm === item.id ? (
-                              <div className="ep-confirm">
-                                <button type="button" disabled={busy} onClick={() => setConfirm('')}>
-                                  Keep
-                                </button>
-                                <button
-                                  type="button"
-                                  className="ep-cancel"
-                                  disabled={busy}
-                                  onClick={() => cancel(item)}
-                                >
-                                  Confirm cancellation
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                className="ep-cancel"
-                                disabled={busy}
-                                onClick={() => setConfirm(item.id)}
-                              >
-                                Cancel delivery
-                              </button>
-                            ))}
-                        </div>
-                      )}
-                  </article>
-                )
-              })}
-          </section>
+          <PlannerQueue {...{queue,queueError,busy,channels,allowAutomatic,fr,zone,setBusy,setNotice,loadQueue,describe,switchView}}/>
         ) : (
           <form
             className="ep-compose"
@@ -1094,7 +582,10 @@ function PlannerDialog({
             }}
           >
             <div className="ep-body">
-              <section className="ep-preview" aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
+              <PublishChannels image={preview?.url} {...{name,fr,busy,selection,destinations,channels,channelError,profiles,
+                toggle,accounts,loadChannels,allowAutomatic}}/>
+              <PaneGrip side="left" fr={fr}/>
+              <section className="ep-preview" data-mobile={mobile} aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
                 <div className="ep-preview-tools">
                   <label>
                     <span>{fr ? 'Aperçu' : 'Preview'}</span>
@@ -1107,6 +598,7 @@ function PlannerDialog({
                   <button data-access="action.planner.edit_caption" type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
                     {fr ? 'Modifier la légende' : 'Edit caption'}
                   </button>
+                  <PreviewSize fr={fr} mobile={mobile} change={setMobile}/>
                 </div>
                 <SocialPost
                   network={network}
@@ -1115,7 +607,7 @@ function PlannerDialog({
                   handle={profile?.handle} individual={profile?.kind==='profile'}
                   fr={fr}
                   title={name}
-                  compact
+                  compact={mobile}
                   audience={needsApproval && !automatic.length && audience === 'limited'
                     ? (fr ? 'Restreint' : 'Limited') : 'Public'}
                   text={active.caption}
@@ -1149,12 +641,12 @@ function PlannerDialog({
                     </p>
                   )}
                   <label className="ep-label">
-                    {active.variant?.alt !== undefined ? (fr ? 'Texte alternatif partagé' : 'Shared alt text') : 'Alt text'}
+                    {active.variant?.alt !== undefined ? (fr ? 'Texte alternatif partagé' : 'Shared alt text') : (fr?'Texte alternatif':'Alt text')}
                     <textarea
                       value={description}
                       disabled={busy}
                       rows={3}
-                      placeholder="Describe the image for screen readers"
+                      placeholder={fr?'Décrivez l’image pour les lecteurs d’écran':'Describe the image for screen readers'}
                       onChange={(event) => {
                         setDescription(event.target.value)
                         clearApproval()
@@ -1163,85 +655,11 @@ function PlannerDialog({
                   </label>
                 </div>
               </section>
+              <PaneGrip side="right" fr={fr}/>
               <section className="ep-options">
-                <fieldset disabled={busy}>
-                  <legend>Destinations</legend>
-                  <div className="sp-accounts">
-                    <span className="ep-note">
-                      {fr ? 'Comptes de cet espace' : 'Accounts in this workspace'}
-                    </span>
-                    <button data-access="publish.profiles" className="ep-plain" type="button" onClick={() => accounts(true)}>
-                      {fr ? 'Comptes associés' : 'Connected accounts'}
-                    </button>
-                  </div>
-                  {channelError && (
-                    <p className="ep-error" role="alert">
-                      {channelError}{' '}
-                      <button type="button" className="ep-plain" onClick={loadChannels}>
-                        Retry
-                      </button>
-                    </p>
-                  )}
-                  {!channels.length && !channelError && <p className="ep-note">Loading destinations…</p>}
-                  <div className="ep-channels">
-                    {destinations
-                      .filter((c) => !c.network)
-                      .map((channel) => {
-                        const checked = selection.includes(channel.id)
-                        return (
-                          <button
-                            key={channel.id}
-                            type="button"
-                            aria-pressed={checked}
-                            data-access={'network.' + (channel.network || channel.id)}
-                            onClick={() => toggle(channel)}
-                            title={channel.connected ? channel.account : 'Manual handoff'}
-                          >
-                            <span className="ep-checkbox">
-                              {checked && <Check size={12} strokeWidth={3} />}
-                            </span>
-                            <ProviderMark id={channel.id} decorative member={profiles.some(p => p.channel === channel.id)} />
-                            {channel.name}
-                            {channel.connected && <span aria-hidden="true" className="ep-connected" />}
-                          </button>
-                        )
-                      })}
-                  </div>
-                  {destinations.some((c) => c.network) && (
-                    <div className="sp-targets">
-                      {destinations
-                        .filter((c) => c.network)
-                        .map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            data-access={'network.' + c.network}
-                            aria-pressed={selection.includes(c.id)}
-                            onClick={() => toggle(c)}
-                          >
-                            <span className="ep-checkbox">
-                              {selection.includes(c.id) && <Check size={12} />}
-                            </span>
-                            <ProviderMark id={c.network || c.id} decorative member={!!c.profileID}
-                              handle={profiles.find(p => p.id === c.profileID)?.handle} />
-                            {c.name} ·{' '}
-                            {c.connected ? (fr ? 'Associé' : 'Connected') : fr ? 'Manuel' : 'Manual'}
-                          </button>
-                        ))}
-                    </div>
-                  )}
-                  {!!channels.length && (
-                    <p className="ep-note">
-                      {!channels.some((c) => c.connected) || !allowAutomatic
-                        ? fr
-                          ? 'Publication manuelle uniquement. Terminez dans l’application du réseau.'
-                          : 'Manual handoff only. Finish posting in the social app.'
-                        : fr
-                          ? 'Les points verts indiquent les comptes associés. Validez chaque envoi automatique.'
-                          : 'Green dots mark connected accounts. Approve each automatic post.'}
-                    </p>
-                  )}
-                </fieldset>
+                <div className="ep-section"><h3>{fr?'Détails':'Post details'}</h3>
+                  <span>{needsApproval?(fr?'À valider':'For review'):scheduled?(fr?'Planification':'Scheduling'):(fr?'Brouillon':'Draft')}</span>
+                </div>
                 <CaptionField field={field} fr={fr} labelClass="ep-label" rows={4} queued
                   label={<span>
                     {fr ? 'Légende partagée' : 'Shared caption'}
@@ -1251,114 +669,8 @@ function PlannerDialog({
                   placeholder={fr ? 'Rédigez la légende…' : 'Write a caption…'}
                   onFocus={previewShared}
                   change={draft=>{setCopy(draft.text);setSharedStyles(draft.styles);clearApproval()}}/>
-                {customTargets.some((c) => variantFor(c.id)) && (
-                  <p className="ep-note">
-                    {locale === 'fr'
-                      ? 'Les publications personnalisées utilisent leur propre légende ci-dessous.'
-                      : 'Custom posts use their own captions below.'}
-                  </p>
-                )}
-                {customTargets.length > 0 && (
-                  <fieldset className="ep-variants" disabled={busy}>
-                    <legend>Customise by destination</legend>
-                    {customTargets.map((channel) => {
-                      const key = channel.id
-                      const variant = variantFor(key)
-                      return (
-                        <div key={key} onFocus={() => view(key)} data-preview={shown?.id === key}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={!!variant}
-                              onChange={(e) =>
-                                updateVariant(
-                                  key,
-                                  e.target.checked
-                                    ? { copy: savedCaption(key) ?? plain, when: '' }
-                                    : null,
-                                )
-                              }
-                            />{' '}
-                            Custom post for {channel.name}
-                          </label>
-                          <WritingCount
-                            text={variant?.copy ?? plain}
-                            channel={channel.network || key}
-                            fr={locale === 'fr'}
-                          />
-                          {variant && (
-                            <div className="ep-variant">
-                              {savedCaption(key) !== undefined && (
-                                <small>
-                                  {locale === 'fr'
-                                    ? 'Version du projet. Les modifications ici concernent cet envoi uniquement.'
-                                    : 'Project version. Changes here apply to this delivery only.'}
-                                </small>
-                              )}
-                              <CaptionField field={shown?.id===key?customField:undefined} custom queued
-                                label={'Caption for '+channel.name} rows={4} disabled={busy} fr={fr}
-                                text={variant.copy} styles={variant.styles} network={channel.network||key}
-                                change={draft=>updateVariant(key,{...variant,copy:draft.text,styles:draft.styles})}/>
-                              <label>
-                                Image for {channel.name}
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0]
-                                    if (file) void chooseImage(key, variant, file)
-                                    e.target.value = ''
-                                  }}
-                                />
-                              </label>
-                              {variant.image ? (
-                                <div>
-                                  <button data-access="action.planner.use_original_image"
-                                    type="button"
-                                    onClick={() =>
-                                      updateVariant(key, {
-                                        ...variant,
-                                        image: undefined,
-                                        alt: undefined,
-                                      })
-                                    }
-                                  >
-                                    Use original image
-                                  </button>
-                                </div>
-                              ) : (
-                                <small>Uses the current page</small>
-                              )}
-                              <label>
-                                Alt text for {channel.name}
-                                <textarea
-                                  rows={2}
-                                  value={variant.alt ?? description}
-                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
-                                />
-                              </label>
-                              {!series && (
-                                <>
-                                  <label>
-                                    Time for {channel.name} · {postingZone}
-                                    <input
-                                      type="datetime-local"
-                                      value={variant.when}
-                                      onChange={(e) =>
-                                        updateVariant(key, { ...variant, when: e.target.value })
-                                      }
-                                    />
-                                  </label>
-                                  <small>Leave blank to follow the shared delivery time.</small>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </fieldset>
-                )}
+                <StudioVariants {...{fr,busy,variantFor,savedCaption,updateVariant,customTargets,plain,
+                  view,shown,series,postingZone,description,chooseImage,customField}}/>
                 <div className="ep-timing">
                   <div className="sp-accounts">
                     <b>{fr ? 'Envoi' : 'Delivery'}</b>
@@ -1385,7 +697,7 @@ function PlannerDialog({
                         clearApproval()
                       }}
                     >
-                      Now
+                      {fr?'Maintenant':'Now'}
                     </button>
                     <button
                       type="button"
@@ -1396,13 +708,13 @@ function PlannerDialog({
                         clearApproval()
                       }}
                     >
-                      Schedule
+                      {fr?'Programmer':'Schedule'}
                     </button>
                   </div>
                 </div>
                 {later && (
                   <label className="ep-date">
-                    <span>Local time · {postingZone}</span>
+                    <span>{fr?'Heure locale':'Local time'} · {postingZone}</span>
                     <input
                       type="datetime-local"
                       value={when}
@@ -1449,7 +761,7 @@ function PlannerDialog({
                 )}
                 {connected.length > 0 && allowAutomatic && (
                   <fieldset className="ep-approval" disabled={busy}>
-                    <legend>Automatic publishing</legend>
+                    <legend>{fr?'Publication automatique':'Automatic publishing'}</legend>
                     {connected.map((channel) => (
                       <label key={channel.id} data-access={variants[channel.id]?.when||later?'publish.automatic':'publish.now'}>
                         <input
@@ -1464,7 +776,7 @@ function PlannerDialog({
                           }
                         />
                         <span>
-                          Publish this post publicly on {channel.name} as <strong>{channel.account}</strong>
+                          {fr?'Publier en public sur':'Publish this post publicly on'} {channel.name} {fr?'avec':'as'} <strong>{channel.account}</strong>
                         </span>
                       </label>
                     ))}
@@ -1549,7 +861,7 @@ function PlannerDialog({
                 ) : (
                   <Send size={16} />
                 )}
-                {busy ? 'Adding…' : buttonText}
+                {busy ? (fr?'En cours…':'Working…') : buttonText}
               </button>
             </footer>
           </form>

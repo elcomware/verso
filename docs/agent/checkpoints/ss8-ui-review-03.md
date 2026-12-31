@@ -636,3 +636,7 @@ Compared both themes on desktop and phone. Verified category navigation, Back, p
 ## Delivery review and receipts · 07.15–20
 
 Matched queue actions to the two theme references. Review uses a dialog over the project, with held, manual, failed and receipt details in the queue drawer. Verified linked comments, approval and a fresh approval request after a hold, copy, exact image download and cancel/confirm. The old job stays held. Manual confirmation has no network link. 07.19 and the provider portion of 07.20 cover UI responses from controlled fixtures only (additional pubProof-provider captures). No live delivery, external approval or account mutation. Delivery-evidence, planner, planner-fr, delivery-approval, planner-views, agenda-review and release-setup passed with build and type checks.
+
+## Device sessions · 09.16–17
+
+The accounts --devices-only check used a disposable loopback host with three same-name clients. Both themes show the active session and confirm before revoking an individual session or all others. Verified cancel, retention of the current session, refresh, service failure, stale and cross-account rejection. Go accounts and accountbridge tests, typecheck, builds and account-menu passed. No external sessions or billing changes.

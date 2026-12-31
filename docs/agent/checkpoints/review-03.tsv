@@ -194,8 +194,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.13	settings-recovery	blocked	workspace	-	real transition and both themes not yet verified
 09.14	editprofile	verified	workspace	settings-design	tests/settings-design/editprofile-{theme}.png
 09.15	renameorg	implemented	workspace	settings-design	Personal name only. Role and organisation rename pending.
-09.16	devices	blocked	workspace	-	real transition and both themes not yet verified
-09.17	removedevice	blocked	workspace	-	real transition and both themes not yet verified
+09.16	devices	verified	workspace	accounts	tests/accounts/devices-{theme}.png
+09.17	removedevice	verified	workspace	accounts	tests/accounts/removedevice-{theme}.png
 09.18	signout	verified	accounts	account-menu	tests/account-menu/signout-{theme}.png
 09.19	plansadmin	blocked	workspace	-	real transition and both themes not yet verified
 09.20	adminconfirm	blocked	workspace	-	real transition and both themes not yet verified

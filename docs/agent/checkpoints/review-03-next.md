@@ -275,7 +275,11 @@ Compared both themes on desktop and phone. Verified category navigation, Back, p
 
 Matched queue actions to the two theme references. Review uses a dialog over the project, with held, manual, failed and receipt details in the queue drawer. Verified linked comments, approval and a fresh approval request after a hold, copy, exact image download and cancel/confirm. The old job stays held. Manual confirmation has no network link. 07.19 and the provider portion of 07.20 cover UI responses from controlled fixtures only (additional pubProof-provider captures). No live delivery, external approval or account mutation. Delivery-evidence, planner, planner-fr, delivery-approval, planner-views, agenda-review and release-setup passed with build and type checks.
 
-Continue editable graphics, connections and remaining ledger entries.
+## Device sessions · 09.16–17
+
+The accounts --devices-only check used a disposable loopback host with three same-name clients. Both themes show the active session and confirm before revoking an individual session or all others. Verified cancel, retention of the current session, refresh, service failure, stale and cross-account rejection. Go accounts and accountbridge tests, typecheck, builds and account-menu passed. No external sessions or billing changes.
+
+Continue remaining canvas, account and diagnostics work.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -344,8 +348,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   174 verified, 8 implemented/partial, 2 existing needing checks, 44 blocked
-   or unverified. All 54 nonverified rows still need work. Audit prior evidence
+   176 verified, 8 implemented/partial, 2 existing needing checks, 42 blocked
+   or unverified. All 52 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

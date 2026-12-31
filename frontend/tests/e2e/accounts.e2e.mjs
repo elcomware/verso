@@ -30,7 +30,7 @@ const route = async (page, name) => {
 async function plan(page) {
   await route(page, 'settings')
   const settings = page.locator('.ws-settings')
-  await button(settings, 'Account').click()
+  if(await button(settings,'Account').isVisible())await button(settings,'Account').click()
   await settings.getByRole('button', { name: /^(Sign in|Manage account)$/ }).click()
   await page.getByRole('dialog', { name: 'Verso plan' }).waitFor()
 }
@@ -1081,6 +1081,77 @@ async function testGuestClientAudio(accounts, studio) {
   console.log('Guest client and signed-in account retained distinct audio, mix, timing and selected pages after logout, sign-in and revocation.')
 }
 
+// Three isolated, same-name installations with one loopback account.
+// Compare sessions at the account service as well as in the rendered dialog.
+async function testDeviceSettings(accounts,studio){
+  const out=process.env.STUDIO_RESULTS||'test-results/accounts'
+  await mkdir(out,{recursive:true})
+  for(const theme of ['light','dark']){
+    const start=children.length
+    const host=await launch(accounts,'device-service-'+theme)
+    const owner=await open(await launch(studio,'owner-'+theme,host),1440)
+    const first=await open(await launch(studio,'first-device-'+theme,host))
+    const second=await open(await launch(studio,'second-device-'+theme,host))
+    await owner.emulateMedia({colorScheme:theme})
+    await signIn(owner)
+    await signIn(first)
+    await signIn(second)
+    await owner.reload()
+    const profile=owner.locator('.ws-profile')
+    const menu=owner.locator('.device-sessions')
+    const select=label=>button(menu,label).click()
+    const rows=menu.locator('.po-row')
+    const choose=()=>button(rows,'Sign out').first().click()
+    const shot=async id=>{
+      await owner.evaluate(()=>document.fonts.ready)
+      await owner.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+    }
+    const state=async page=>(await page.request.get(new URL('/api/billing',page.url()).href)).json()
+    await button(profile,'Manage devices').click()
+    await menu.getByText(/Active sessions 3 \/ 3/).waitFor()
+    assert.equal(await rows.count(),3)
+    assert.equal(await button(rows.first(),'Sign out').count(),0)
+    const original=(await state(owner)).sessions
+    assert.ok(original[0].current&&!original[0].ref)
+    assert.ok(original[1].ref&&original[2].ref&&original[1].ref!==original[2].ref)
+    await shot('devices')
+    await choose()
+    await shot('removedevice')
+    await select('Cancel')
+    assert.deepEqual((await state(owner)).sessions,original)
+    await choose()
+    await owner.route('**/api/account/logout-device',r=>r.fulfill({status:503,json:{ok:false}}),{times:1})
+    await select('Confirm sign-out')
+    await menu.getByRole('alert').waitFor()
+    assert.deepEqual((await state(owner)).sessions,original)
+    await select('Cancel')
+    await select('Refresh')
+    await menu.getByText('List refreshed.').waitFor()
+    await choose()
+    await select('Confirm sign-out')
+    await menu.getByText(/Active sessions 2 \/ 3/).waitFor()
+    assert.deepEqual((await state(owner)).sessions,[original[0],original[2]])
+    assert.equal((await Promise.all([state(first),state(second)])).filter(v=>v.signedIn).length,1)
+    await select('Sign out all other devices')
+    await owner.keyboard.press('Escape')
+    await menu.getByText(/Active sessions 2 \/ 3/).waitFor()
+    assert.equal((await state(owner)).devicesUsed,2)
+    await select('Sign out all other devices')
+    await select('Confirm sign-out')
+    await menu.getByText(/Active sessions 1 \/ 3/).waitFor()
+    assert.deepEqual((await state(owner)).sessions,[original[0]])
+    assert.equal((await state(first)).signedIn,false)
+    assert.equal((await state(second)).signedIn,false)
+    await select('Done')
+    await menu.waitFor({state:'hidden'})
+    await button(profile,'Manage devices').waitFor()
+    for(const page of [owner,first,second])await page.close()
+    await stopServers(children.slice(start))
+    children.length=start
+    console.log('Isolated session revocation, rejection, Cancel and all-other sign-out passed in '+theme)
+  }
+}
+
 async function testDevices(accounts, studio) {
   const host = await launch(accounts, 'licensing')
   const phone = await open(await launch(studio, 'phone', host), 320)
@@ -1206,25 +1277,32 @@ async function testAccounts(accounts, studio, origin, first, second) {
   )
 }
 
-let browser
-try {
-  const accounts = build('accounts', './internal/adapters/accounthost')
-  const studio = build('studio', '-tags', 'server', '.')
-  const origin = await launch(accounts, 'central')
-  const first = await launch(studio, 'first', origin)
-  const second = await launch(studio, 'second', origin)
-  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-  await testAccounts(accounts, studio, origin, first, second)
-  assert.deepEqual(errors, [])
-} finally {
-  await browser?.close()
+async function stopServers(servers){
   await Promise.all(
-    children.map(async (server) => {
+    servers.map(async (server) => {
       if (server.exitCode !== null || server.signalCode !== null) return
       const stopped = once(server, 'exit')
       server.kill('SIGINT')
       await stopped
     }),
   )
+}
+
+let browser
+try {
+  const accounts = build('accounts', './internal/adapters/accounthost')
+  const studio = build('studio', '-tags', 'server', '.')
+  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+  await testDeviceSettings(accounts,studio)
+  if(!process.argv.includes('--devices-only')){
+    const origin = await launch(accounts, 'central')
+    const first = await launch(studio, 'first', origin)
+    const second = await launch(studio, 'second', origin)
+    await testAccounts(accounts, studio, origin, first, second)
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser?.close()
+  await stopServers(children)
   await rm(home, { recursive: true, force: true })
 }

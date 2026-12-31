@@ -2,8 +2,10 @@ package ports
 
 import "time"
 
-// DeviceSession is the display-only projection of one active account session.
+// DeviceSession describes an active session. Ref identifies a revocation target
+// for the current caller only. It is never a session credential.
 type DeviceSession struct {
+	Ref       string    `json:"ref,omitempty"`
 	Device    string    `json:"device"`
 	Current   bool      `json:"current"`
 	ExpiresAt time.Time `json:"expiresAt"`

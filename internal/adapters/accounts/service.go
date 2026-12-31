@@ -330,8 +330,8 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 }
 
 func (s *service) activeDevices(ctx context.Context, u identity) ([]ports.DeviceSession, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT device,until,digest=? AS is_current FROM sessions
- WHERE account=? AND until>? ORDER BY is_current DESC,until DESC,device`, u.sessionDigest[:], u.AccountID, s.now().Unix())
+	rows, err := s.db.QueryContext(ctx, `SELECT device,until,digest,digest=? AS is_current FROM sessions
+ WHERE account=? AND until>? ORDER BY is_current DESC,until DESC,device,digest`, u.sessionDigest[:], u.AccountID, s.now().Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -340,8 +340,12 @@ func (s *service) activeDevices(ctx context.Context, u identity) ([]ports.Device
 	for rows.Next() {
 		var d ports.DeviceSession
 		var until int64
-		if err := rows.Scan(&d.Device, &until, &d.Current); err != nil {
+		var digest []byte
+		if err := rows.Scan(&d.Device, &until, &digest, &d.Current); err != nil {
 			return nil, err
+		}
+		if !d.Current {
+			d.Ref = u.deviceRef(digest)
 		}
 		d.ExpiresAt = time.Unix(until, 0).UTC()
 		list = append(list, d)

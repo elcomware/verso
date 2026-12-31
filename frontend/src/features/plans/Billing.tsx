@@ -26,7 +26,7 @@ export type Status = {
   accountId?: string
   deviceLimit?: number
   devicesUsed?: number
-  sessions?: {device: string; current: boolean; expiresAt: string}[]
+  sessions?: {ref?:string; device: string; current: boolean; expiresAt: string}[]
   projectSync?: boolean
   packs?: Record<string, string>
   packIssues?: Record<string, Issue>

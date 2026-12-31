@@ -475,12 +475,14 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	s := b.active.session
 	switch r.URL.Path {
-	case "/api/account/logout-others":
-		if len(fields) != 0 || !s.valid() {
+	case "/api/account/logout-others", "/api/account/logout-device":
+		operation := strings.TrimPrefix(r.URL.Path, "/api/account/")
+		single := operation == "logout-device"
+		if !s.valid() || (single && (len(fields) != 1 || !validID.MatchString(fields["ref"]))) || (!single && len(fields) != 0) {
 			fail(w, 400)
 			return
 		}
-		v, status := b.remote.call(ctx, "logout-others", s.Token, fields)
+		v, status := b.remote.call(ctx, operation, s.Token, fields)
 		if status != 200 {
 			fail(w, status)
 			return

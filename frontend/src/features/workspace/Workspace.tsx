@@ -148,6 +148,7 @@ export type WorkProps = {
   useStarter?:(file:File,privateCopy:boolean)=>void
   accountLanguage?: {value:string; change:(value:string)=>void}
   accountStatus: Status
+  refreshAccount: () => Promise<boolean>
   save: () => Promise<void>
   stockSearch: (query?: string, source?: string) => void
 }
@@ -957,7 +958,7 @@ export function Workspace(x: WorkProps) {
         kind={reading.kind} onMotion={rights.enabled('video')?x.newVideo:undefined}
         initial={{row:reading.id}} close={()=>readDocument(undefined)}/>}
       {(dialog === 'plan-summary' || dialog === 'devices') && (
-        <PlanOverview status={x.accountStatus} workspace={teamName} preview={!!x.previewPlan}
+        <PlanOverview status={x.accountStatus} refresh={x.refreshAccount} workspace={teamName} preview={!!x.previewPlan}
           devices={dialog === 'devices'} close={()=>S('')}
           toggle={()=>S(dialog === 'devices' ? 'plan-summary' : 'devices')}
           compare={()=>{S('');x.account()}}

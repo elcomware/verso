@@ -1138,6 +1138,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           view={view}
           accountLanguage={{value:access.language, change:access.changeLanguage}}
           accountStatus={access.status}
+          refreshAccount={access.check}
           previewPlan={access.preview}
           stockSearch={(query, source) => setPick({ online: true, query, source })}
         />

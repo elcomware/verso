@@ -3,6 +3,7 @@ module github.com/elcomware/verso
 go 1.26.0
 
 require (
+	github.com/ebitengine/purego v0.11.3
 	github.com/wailsapp/wails/v3 v3.2.0
 	modernc.org/sqlite v1.44.3
 )
@@ -10,7 +11,6 @@ require (
 require (
 	github.com/coder/websocket v1.8.14 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect

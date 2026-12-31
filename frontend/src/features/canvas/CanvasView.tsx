@@ -290,13 +290,19 @@ export function Rail({
   }
   useEffect(() => {
     const find = (e: KeyboardEvent) => {
+      if (e.key === 'F1' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+          !e.defaultPrevented && !document.querySelector('dialog[open]')) {
+        e.preventDefault()
+        help()
+        return
+      }
       if (!(e.metaKey || e.ctrlKey) || e.key !== '/' || document.querySelector('dialog[open]')) return
       e.preventDefault()
       setQuery('')
     }
     window.addEventListener('keydown', find)
     return () => window.removeEventListener('keydown', find)
-  }, [])
+  }, [help])
   useLayoutEffect(() => { if (query === '') input.current?.focus() }, [query])
   const choose = (run: () => void) => {
     setQuery(null)
@@ -479,6 +485,11 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
                 <button type="submit">Rename</button>
               </form>
               {pending && <p role="status">{syncNotice}</p>}
+              {features.teams && (x.signedIn || x.accountEmail) && x.accountSettings && (
+                <button type="button" onClick={() => { close(); x.accountSettings?.() }}>
+                  {french ? 'Paramètres du compte' : 'Account settings'}
+                </button>
+              )}
               {x.browserStorage && (
                 <button type="button" onClick={() => { close(); x.browserStorage?.() }}>
                   {p.locale === 'fr' ? 'Brouillons hors ligne' : 'Offline drafts'}
@@ -1145,7 +1156,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, flowPatch(pg,d,p.format,p.locale)) } : g)) }, remember, group)
   const [frames] = useState(frameBuffer)
   const [rulersInitially]=useState(()=>p.contentType==='carousel'||(p.contentType==='poster'&&!pg.layers?.length&&!pg[p.locale].title))
-  const guides=useGuideSettings(rulersInitially)
+  const guides=useGuideSettings(rulersInitially,pw,ph)
   const {grid:gridLines,rulers}=guides
   const showGrid=(grid:boolean)=>guides.update({grid})
   const showRulers=(rulers:boolean)=>guides.update({rulers})
@@ -1738,7 +1749,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {inspect && <Grip side="inspector" fr={a.fr}/>}
         {inspect && <Inspector phone={phone} jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
           replacePhoto={()=>openGallery('Media',false,true)}
-          view={{rulers,grid:gridLines,toggleGrid:()=>showGrid(!gridLines),toggleRulers:()=>showRulers(!rulers)}}/>}
+          view={guides}/>}
       </div>
       {docked && browser}
       {modal==='Preview'?<PreviewMode p={p} initial={i} inspect={inspectText} change={change} close={close}

@@ -90,7 +90,8 @@ useEffect(()=>{
     finally{wait(false)}
   }
   const title=copy?t('Send a project copy','Envoyer une copie du projet'):t('Export poster','Exporter l’affiche')
-  return <dialog className="poster-output" aria-labelledby="po-title" ref={dialog} onCancel={e=>{
+  return <dialog className="poster-output" aria-labelledby="po-title" lang={p.locale}
+    data-unsaved-copy={desktop && copy && (busy || !!error)} ref={dialog} onCancel={e=>{
     e.preventDefault()
     if(!busy)close()
   }}>

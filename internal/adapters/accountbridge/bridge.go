@@ -167,6 +167,7 @@ func fail(w http.ResponseWriter, status int) {
 		401: "Sign in again with Google.",
 		403: "This action is unavailable on this device.",
 		409: "Check the current account and subscription link.",
+		410: "Sign-in expired. Start again.",
 		422: "Check your key, plan and billing email.",
 		423: "All device slots are in use. Sign out on another device first.",
 		429: "Please wait before trying again.",

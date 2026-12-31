@@ -23,8 +23,8 @@ function nearest(origin:number,extent:number,total:number,targets:number[],radiu
 // keeps fine positioning predictable at every zoom level.
 export function snapPosition(box:Box,others:Box[],width:number,height:number,scale:number,g:Guides){
   const x=g.vertical.map(n=>n*width),y=g.horizontal.map(n=>n*height)
-  x.push(width/2,0,width)
-  y.push(height/2,0,height)
+  x.push(...g.layout.vertical.map(n=>n*width),width/2,0,width)
+  y.push(...g.layout.horizontal.map(n=>n*height),height/2,0,height)
   if(g.grid)for(let n=1;n<=9;n++){x.push(width*n/10);y.push(height*n/10)}
   for(const item of others){
     x.push(item.x,item.x+item.w/2,item.x+item.w)

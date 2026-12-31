@@ -1,6 +1,7 @@
+import { IntroOffer } from './IntroTour'
 import { features } from '../../app/release'
 import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { entries } from '../creative/starterSources'
@@ -103,6 +104,8 @@ export function Home({
       wait(false)
     }
   }
+  const firstStarter = useRef<HTMLButtonElement>(null)
+  const create = useRef<HTMLButtonElement>(null)
   const empty = !recent.length
   return (
     <div className="sh-home sv-home folio-home">
@@ -134,12 +137,15 @@ export function Home({
             <FolderOpen size={18} />
             <span>{t('Open file', 'Ouvrir un fichier')}</span>
           </button>
-          <button className="home-primary" onClick={() => go('create')}>
+          <button ref={create} className="home-primary" onClick={() => go('create')}>
             <Plus size={18} />
             {t('New content', 'Nouveau contenu')}
           </button>
         </div>
       </header>
+      {empty && rights.can('projects.write') && rights.enabled('tool.templates') && rights.enabled('create.poster') &&
+        <IntroOffer fr={fr} start={()=>requestAnimationFrame(()=>firstStarter.current?.focus())}
+          skip={()=> (create.current?.offsetWidth ? create.current : firstStarter.current)?.focus()}/>}
       {(!empty || rights.enabled('tool.templates')) && (
         <section className="home-recent">
           <div className="home-section">
@@ -157,9 +163,10 @@ export function Home({
           </div>
           <div className="home-tiles">
             {empty
-              ? featured.map((entry) => (
+              ? featured.map((entry,index) => (
                   <button
                     key={entry.m.id}
+                    ref={index===0?firstStarter:undefined}
                     disabled={busy}
                     className="home-tile"
                     onClick={() => start(entry)}

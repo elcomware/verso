@@ -44,6 +44,14 @@ func (b *Bridge) failure(code telemetry.Code, err error) error {
 	if b.logs != nil && err != nil && !errors.Is(err, context.Canceled) {
 		b.logs.Record(code)
 	}
+	// Keep personal paths and temporary file names out of native export errors.
+	if err != nil && code != telemetry.DispatchFailed {
+		var path *os.PathError
+		var link *os.LinkError
+		if errors.As(err, &path) || errors.As(err, &link) {
+			return errors.New("VERSO_EXPORT_DESTINATION")
+		}
+	}
 	return err
 }
 
@@ -156,7 +164,9 @@ func Run(services hosting.Services) error {
 		IOS:                         application.IOSOptions{DisableBounce: true, EnableInlineMediaPlayback: true, DisableLinkPreview: true},
 		DisableDefaultSignalHandler: phone,
 	})
-	window := app.Window.NewWithOptions(windowOptions(phone))
+	options := windowOptions(phone)
+	setDesktopDisplayName(options.Title)
+	window := app.Window.NewWithOptions(options)
 	if !phone {
 		if len(os.Args) == 2 {
 			bridge.input.enqueue(os.Args[1])

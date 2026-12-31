@@ -1,16 +1,15 @@
 import type { ComponentType, ReactNode } from 'react'
-import { Globe2, Images, PanelsTopLeft, X } from 'lucide-react'
+import { Columns3, MoveHorizontal, Globe2, Images, PanelsTopLeft, X } from 'lucide-react'
 import type { EditorProps } from '../../app/types'
 import { Num } from '../../ui/NumberField'
 import type { Page } from '../projects/model'
 import { formatInfo } from '../projects/model'
 import { CopyScope } from '../publishing/CopyScope'
+import type {Guides} from './GuideSettings'
+import {maxColumns} from './layoutGuides'
 import './pageInspector.css'
 
-export type PageView={
-  rulers:boolean;grid:boolean
-  toggleRulers:()=>void;toggleGrid:()=>void
-}
+export type PageView=Guides
 
 type Props={
   x:EditorProps;pg:Page;change:(patch:Partial<Page>)=>void
@@ -76,13 +75,26 @@ export function PageInspector({x,pg,change,hide,safe,toggleSafe,Section,view}:Pr
     </Section>
     {view&&<>
       <Section title="Layout" caption={t('Layout','Disposition')} initiallyOpen>
+        <div className="page-spec">
+          <span>{t('Margins','Marges')}</span>
+          <Num text={t('Margins','Marges')} caption={<MoveHorizontal aria-hidden/>} unit="px" min={0} max={view.layout.maxMargin}
+            value={view.layout.margin} change={margin=>view.update({layout:true,margin:Math.round(margin)})}/>
+        </div>
+        <div className="page-spec">
+          <span>{t('Columns','Colonnes')}</span>
+          <Num text={t('Columns','Colonnes')} caption={<Columns3 aria-hidden/>} min={1} max={maxColumns}
+            value={view.layout.columns} change={columns=>view.update({layout:true,columns:Math.round(columns)})}/>
+        </div>
+        <label className="page-check"><input type="checkbox" checked={view.layout.shown}
+          onChange={()=>view.update({layout:!view.layout.shown})}/>
+          {t('Show layout guides','Afficher les repères de mise en page')}</label>
         <label className="page-check"><input type="checkbox" checked={safe} onChange={toggleSafe}/>
           {t('Show safe area','Afficher la zone de sécurité')}</label>
       </Section>
       <Section title="Guides" caption={t('Guides','Repères')}>
-        <label className="page-check"><input type="checkbox" checked={view.rulers} onChange={view.toggleRulers}/>
+        <label className="page-check"><input type="checkbox" checked={view.rulers} onChange={()=>view.update({rulers:!view.rulers})}/>
           {t('Show rulers','Afficher les règles')}</label>
-        <label className="page-check"><input type="checkbox" checked={view.grid} onChange={view.toggleGrid}/>
+        <label className="page-check"><input type="checkbox" checked={view.grid} onChange={()=>view.update({grid:!view.grid})}/>
           {t('Show grid','Afficher la grille')}</label>
       </Section>
     </>}

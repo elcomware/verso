@@ -58,7 +58,14 @@ def rehearse(work, native, editors, campaigns):
         version = "1.0.0~test." + str(number)
         deb = work / (version + ".deb")
         sig = deb.with_suffix(".sig")
-        run("bash", "packaging/linux/deb.sh", version, deb, editors[number - 1])
+        editor = editors[number - 1]
+        run("bash", "packaging/linux/deb.sh", version, deb, editor)
+        tags = next(line.split("=", 1)[1] for line in run("go", "version", "-m", editor).splitlines()
+                    if line.startswith("\tbuild\t-tags="))
+        dependencies = ("libgtk-3-0, libwebkit2gtk-4.1-0" if "gtk3" in tags.split(",")
+                        else "libgtk-4-1, libwebkitgtk-6.0-4")
+        require(run("dpkg-deb", "--field", deb, "Depends") == dependencies,
+                "package dependencies do not match the desktop runtime")
         run("openssl", "dgst", "-sha256", "-sign", key, "-out", sig, deb)
         return version, deb, sig, references[number]
 
@@ -124,7 +131,8 @@ def rehearse(work, native, editors, campaigns):
             proofs.mkdir()
             studio = gui["Verso"](app, folder, proofs)
             try:
-                gui["journey"](studio, *titles)
+                # Previous builds may still show the old task-switcher label.
+                gui["journey"](studio, *titles, historical=editors[0] != editors[1])
                 expected = gui["project"](studio.db)
                 require(expected and expected[0] > 0 and expected[1] and expected[2],
                         "a saved bilingual project is required")

@@ -3,7 +3,7 @@ import { CalendarClock, HardDrive, RefreshCw, X } from 'lucide-react'
 import { useModalFocus } from './useModalFocus'
 import './exitPrompt.css'
 
-export type ExitIssue = 'queue' | 'unknown' | 'save' | 'signout' | 'draft' | 'checking'
+export type ExitIssue = 'queue' | 'unknown' | 'save' | 'signout' | 'draft' | 'copy' | 'checking'
 
 export function ExitPrompt({ issue, fr, count = 0, busy = false, stay, proceed }: {
   issue: ExitIssue
@@ -31,6 +31,10 @@ export function ExitPrompt({ issue, fr, count = 0, busy = false, stay, proceed }
         return [t('Finish editing first', 'Terminez la modification'),
           t('Save or discard the open draft in the editor before closing Verso.',
             'Enregistrez ou abandonnez le brouillon dans l’éditeur avant de fermer Verso.')]
+      case 'copy':
+        return [t('Project copy pending', 'Copie du projet en attente'),
+          t('Finish saving the .verso copy or cancel it in the export dialog before closing Verso.',
+            'Terminez l’enregistrement de la copie .verso ou annulez-le dans la fenêtre d’export avant de fermer Verso.')]
       case 'save':
       case 'signout':
         return [t('Couldn’t save your work', 'Enregistrement impossible'),
@@ -50,7 +54,8 @@ export function ExitPrompt({ issue, fr, count = 0, busy = false, stay, proceed }
   })()
   const keep = issue === 'signout' ? t('Stay signed in', 'Rester connecté') : t('Keep open', 'Garder ouvert')
   const close = () => { if (!waiting) stay() }
-  const Icon = retry || issue === 'draft' ? HardDrive : CalendarClock
+  const mustStay = issue === 'draft' || issue === 'copy'
+  const Icon = retry || mustStay ? HardDrive : CalendarClock
   return <div className="ss folio exit-layer">
     <dialog ref={dialog} className="win-confirm" aria-labelledby={heading} aria-describedby={details}
       lang={fr ? 'fr' : 'en'} onCancel={e => { e.preventDefault(); close() }}
@@ -64,7 +69,7 @@ export function ExitPrompt({ issue, fr, count = 0, busy = false, stay, proceed }
         <p id={details} role={retry ? 'alert' : 'status'}>{text}</p>
       </div>
       {issue !== 'checking' && <footer className="win-actions">
-        {!retry && issue !== 'draft' && <button type="button" disabled={waiting} onClick={proceed}>
+        {!retry && !mustStay && <button type="button" disabled={waiting} onClick={proceed}>
           {t('Close anyway', 'Fermer quand même')}
         </button>}
         <button type="button" ref={safe} className={retry ? '' : 'gold'} disabled={waiting} onClick={close}>{keep}</button>

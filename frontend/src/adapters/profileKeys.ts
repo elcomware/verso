@@ -13,3 +13,12 @@ export const profileKeys = {
   soundtracks: original + '-soundtracks',
   clips: original + '-local-clips',
 } as const
+
+// The embedded shell language can differ from the device preference.
+export function deviceInFrench() {
+  try {
+    const language = localStorage.getItem(profileKeys.language)
+    if (language === 'en' || language === 'fr') return language === 'fr'
+  } catch { /* Recovery must also work when storage is unavailable. */ }
+  return (navigator.language || document.documentElement.lang).startsWith('fr')
+}

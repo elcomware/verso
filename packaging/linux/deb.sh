@@ -21,7 +21,15 @@ editor=${3:-"$PWD/bin/verso"}
 test -s frontend/dist/features.json
 tags=$(node packaging/build/release.mjs)
 meta=$(go version -m "$editor")
-for field in 'GOARCH=amd64' 'GOOS=linux' '-tags=production,purego'${tags:+,$tags}; do
+# Inspect the executable, since it may come from an earlier preview archive.
+# Require the exact feature tags for either supported runtime.
+expected="production,purego${tags:+,$tags}"
+depends="libgtk-4-1, libwebkitgtk-6.0-4"
+if grep -Fqx -- $'\tbuild\t-tags='"$expected,gtk3" <<< "$meta"; then
+  expected+=",gtk3"
+  depends="libgtk-3-0, libwebkit2gtk-4.1-0"
+fi
+for field in 'GOARCH=amd64' 'GOOS=linux' "-tags=$expected"; do
   grep -Fqx -- $'\tbuild\t'"$field" <<< "$meta" || {
     echo 'Rebuild the matching private Linux x64 editor first.' >&2
     exit 1
@@ -63,7 +71,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: Elcomware <contact@elcomware.com>
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: libgtk-4-1, libwebkitgtk-6.0-4
+Depends: $depends
 Description: Verso private offline design editor
  Create bilingual posts, carousels, video, articles and books. Private testing only.
 CONTROL

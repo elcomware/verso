@@ -123,7 +123,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.17	wrOutline	verified	articles	brief-review	tests/brief-review/wrOutline-{theme}.png
 05.18	wrReview	verified	articles	brief-review	tests/brief-review/wrReview-{theme}.png
 06.01	video	implemented	video	scene-review	tests/scene-review/video-{theme}.png; timeline and scene selection exercised; clip editing and mixer review pending
-06.02	video-trim	blocked	video	-	real transition and both themes not yet verified
+06.02	video-trim	verified	video	trim-review	tests/trim-review/video-trim-{theme}.png
 06.03	video-record	blocked	video	-	real transition and both themes not yet verified
 06.04	video-captions	blocked	video	-	real transition and both themes not yet verified
 06.05	video-mix	blocked	video	-	real transition and both themes not yet verified

@@ -282,3 +282,8 @@ Video: Add scene chooses insertion point, duration, title and mode without
 replacing quick New scene. Both themes tested cancel, invalid duration, insertion
 and selection, shared timeline, save and model readback; TypeScript passed.
 Compared five pairs. Remaining mode interactions tracked separately in TSV.
+
+Trim: local filmstrip, independent playback, draggable and keyboard cut points,
+reset/cancel and one validated edit. Both themes compared. Source and trim
+readback passed, plus clip-edit (six viewports and MP4/audio inspection).
+TypeScript passed before the final playback cleanup and handle clamp.

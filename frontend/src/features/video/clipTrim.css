@@ -1,0 +1,101 @@
+.pm-root dialog.pe-popup > div:has(.vm-trim) {
+  width: min(780px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+}
+.pm-root .vm-trim {
+  padding: 12px;
+  display: grid;
+  gap: 15px;
+  font:
+    13px Inter,
+    sans-serif;
+  color: var(--sv-ink);
+  .vm-screen {
+    height: min(38dvh, 380px);
+    background: #111;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .vm-range,
+  .vm-points {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .vm-range:last-child {
+    padding-top: 16px;
+    border-top: 1px solid var(--sv-line);
+  }
+  .vm-range:last-child button:first-child {
+    margin-right: auto;
+  }
+  label {
+    flex: 1;
+    min-width: 115px;
+    display: grid;
+    gap: 6px;
+  }
+  input[type='number'] {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid var(--sv-line);
+    background: var(--sv-field);
+    color: inherit;
+    padding: 10px;
+  }
+  .vm-film {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    height: 55px;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .vm-film div {
+    position: absolute;
+    inset-block: 0;
+    border-block: 3px solid var(--sv-accent);
+    box-shadow: 0 0 0 100vw #0009;
+  }
+  input[type='range'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+    border: 0;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 15px;
+    height: 54px;
+    background: var(--sv-accent);
+    cursor: ew-resize;
+    pointer-events: auto;
+    border: 2px solid white;
+    border-radius: 5px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 15px;
+    height: 50px;
+    background: var(--sv-accent);
+    cursor: ew-resize;
+    pointer-events: auto;
+    border: 2px solid white;
+    border-radius: 5px;
+  }
+}

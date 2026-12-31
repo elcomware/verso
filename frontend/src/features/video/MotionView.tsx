@@ -7,6 +7,7 @@ import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
 import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
+import {ClipTrim} from './ClipTrim'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
@@ -2298,6 +2299,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <Tool access="video.duplicate" title="Duplicate clip" kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
               <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):'Delete clip'} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
+              {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
+                run={()=>{play(false);show('Trim clip')}}><span>{fr?'Rogner':'Trim'}</span></Tool>}
               <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{fr?'Ajouter une scène':'Add scene'}</span>
               </Tool>
@@ -2528,7 +2531,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               }}/>
           </div>
         </Popup>
-      ):dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
+      ):dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
+        remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
+          if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
+          cut({start,duration});show('')
+        }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
         names={p.pages.map((g,n)=>title(g)||describe(g,n))} remaining={maxVideoSeconds-duration}
         close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
         <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}

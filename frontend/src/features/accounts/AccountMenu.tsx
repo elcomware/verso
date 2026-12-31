@@ -90,14 +90,14 @@ export function AccountMenu({
     }
   }, [open, busy])
 
-  async function leave() {
+  async function leave(persist = save) {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      await save()
+      await persist()
     } catch {
-      setError(
+      if (!signed) setError(
         fr
           ? 'Enregistrement impossible. Réessayez avant de quitter.'
           : 'Could not save your work. Try again before leaving.',
@@ -177,7 +177,7 @@ export function AccountMenu({
           <span className="ws-account-picture">{picture}</span>
         </button>
         {confirming && (
-          <ConfirmSignOut status={status} close={() => ask(false)} confirm={() => void leave()} />
+          <ConfirmSignOut status={status} close={() => ask(false)} save={save} confirm={leave} />
         )}
         {open && (
           <div id="ws-account-options" role="group" aria-label={label}>

@@ -485,3 +485,14 @@ independent copies with fresh IDs and no approval or schedule, and rejects
 renaming after another editor saved a newer revision. Document details
 no longer point at visual history. The seven-category project-library test,
 TypeScript and builds passed. Writing and visual storage remain separate.
+
+## Help, close and save recovery · 02.19–21 and 09.22
+
+Compared the two Help surfaces and the two exit states with all eight
+references. Search, six topics, shortcuts, return focus, mobile and French
+passed. Only the support link target was checked. The mock desktop host
+tested repeated close events, queue warnings and an unsaved article. Injected
+save failure on Settings preserves the session for retry or cancellation.
+Window, account-menu, workspace-help, workspace-guidance, home-routes,
+installed-google, web-google and google-settings passed. No real account
+was changed. Recheck the OS close button on physical Linux.

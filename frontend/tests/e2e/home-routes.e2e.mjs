@@ -60,7 +60,12 @@ async function go(page, scope, name, route) {
   console.log('open',name)
   await button(scope,name).click()
   await page.waitForURL(root+'#'+route)
-  await page.locator('.folio-home').waitFor({state:'hidden'})
+  if (route==='help') {
+    const dialog=page.getByRole('dialog',{name:'Help & support'})
+    await dialog.waitFor()
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({state:'hidden'})
+  } else await page.locator('.folio-home').waitFor({state:'hidden'})
   await page.goto(root+'#home')
   await page.locator('.folio-home').waitFor()
 }

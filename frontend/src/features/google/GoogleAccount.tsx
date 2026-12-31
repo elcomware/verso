@@ -177,7 +177,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     }
   }, [local, challenge])
 
-  async function call(action: 'start' | 'finish' | 'disconnect' | 'cancel' | 'logout', mode?: Mode) {
+  async function call(action: 'start' | 'finish' | 'disconnect' | 'cancel' | 'logout', mode?: Mode, persist = save) {
     if (working.current) return
     if(mode==='drive' && (!owner || !rights.requireAccess('sync.google')))return
     working.current = true
@@ -186,7 +186,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     try {
       if (action === 'logout' || (mode === 'login' && action === (local ? 'start' : 'finish'))) {
         try {
-          await save()
+          await persist()
         } catch {
           warn('saveFailed')
           return
@@ -459,7 +459,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
           {info?.enabled&&action!=='drive'&&!challenge&&login}
           {googleOnly&&signed&&<button type="button" className="sb" disabled={busy||!!challenge}
             onClick={()=>ask(true)}>{t('signOut')}</button>}
-          {confirming&&<ConfirmSignOut status={status} close={()=>ask(false)} confirm={()=>void call('logout')}/>}
+          {confirming&&<ConfirmSignOut status={status} close={()=>ask(false)} save={save} confirm={persist=>call('logout',undefined,persist)}/>}
           {!configured&&status.editableServer&&<button type="button" className="sb" aria-expanded={setup}
             onClick={()=>editServer(!setup)}><Server size={16}/>{t('configure')}</button>}
           {!info&&error&&<button className="sb" type="button" onClick={()=>again(v=>v+1)}>{tr('Try again','Réessayer')}</button>}

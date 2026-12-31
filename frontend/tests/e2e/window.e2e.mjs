@@ -22,7 +22,7 @@ let large = false
 window.calls = []
 window.queue=${JSON.stringify(queue)}
 window.queueWrites=0
-export const Events = {On:(name,cb)=>{ window.onSystemClose=cb;return ()=>{} }}
+export const Events = {On:(name,cb)=>{ if(name==='studio:request-close')window.onSystemClose=cb;return ()=>{} }}
 export const Window = {
  Minimise:async()=>window.calls.push('minimise'),
  IsMaximised:async()=>large,
@@ -31,6 +31,8 @@ export const Window = {
 }
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='github.com/elcomware/verso/internal/adapters/host.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
+ if(!name.endsWith('.Request'))return
+ if(window.failSave && method==='PUT')return {status:503,headers:{},body:'{}'}
  if(new URLSearchParams(location.search).has('standalone')){
    if(path.startsWith('/api/account/google/')) window.calls.push('unavailable-google-request')
    if(path==='/api/billing') return {
@@ -94,7 +96,15 @@ try {
   await button('Project options').click()
   await page.getByLabel('Project name').fill('December')
   await page.getByRole('button', { name: 'Rename', exact: true }).click()
+  await page.evaluate(()=>window.failSave=true)
   await button('Close window').click()
+  const failure=page.getByRole('dialog',{name:'Couldn’t save your work'})
+  await failure.waitFor()
+  assert.equal(await failure.getByText('Close anyway').count(),0)
+  assert.equal(await page.evaluate(()=>window.calls.includes('close')),false)
+  await page.evaluate(()=>window.failSave=false)
+  await failure.getByRole('button',{name:'Try again'}).click()
+  await page.getByRole('heading',{name:'Keep automatic posting active?'}).waitFor()
   await page.getByText('Keep open', { exact: true }).click()
   assert.equal(await page.locator('.pe-title b').innerText(), 'December')
   assert.equal(await page.evaluate(() => window.queueWrites), 0)
@@ -128,6 +138,28 @@ try {
   assert.equal(await page.locator('.launch').count(), 0)
   assert.equal(await page.locator('.win-controls').count(), 1)
   assert.equal(await page.evaluate(() => window.calls.includes('saved')), false)
+  await page.setViewportSize({width:1480,height:960})
+  for (const theme of ['light','dark']) {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.goto('https://wails.localhost/?host=desktop&themeTest='+theme+'#home')
+    await page.locator('.sh-home').waitFor()
+    await page.evaluate(()=>{
+      const one=window.queue[0]
+      window.queue.push({...one,id:'two',status:'sending'}, {...one,id:'manual',auto:false}, {...one,id:'done',status:'delivered'})
+      window.onSystemClose()
+      window.onSystemClose()
+    })
+    const modal=page.getByRole('dialog',{name:'Keep automatic posting active?'})
+    await modal.getByText(/2 automatic posts are pending/).waitFor()
+    assert.equal(await page.locator('dialog[open]').count(),1)
+    assert.equal(await page.locator('html').getAttribute('data-theme'),theme)
+    await page.evaluate(()=>document.fonts.ready)
+    await page.screenshot({path:work+'/close-'+theme+'.png',animations:'disabled'})
+    await page.keyboard.press('Enter')
+    await modal.waitFor({state:'hidden'})
+    assert.equal(await page.evaluate(()=>window.calls.includes('close')),false)
+    assert.equal(await page.evaluate(()=>window.queueWrites),0)
+  }
   await page.evaluate(() => {
     location.hash = 'landing'
   })
@@ -167,6 +199,29 @@ try {
   await confirm.waitFor({state:'hidden'})
   assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
   assert.equal(await page.evaluate(() => window.queueWrites), 0)
+  await page.evaluate(()=>localStorage.setItem('social-studio.account-language','en'))
+  await page.goto('https://wails.localhost/?host=desktop&draft#articles')
+  await page.getByRole('button',{name:'New article',exact:true}).click()
+  const headline=page.getByLabel('Headline',{exact:true})
+  await headline.fill('Keep this unsaved draft')
+  await page.evaluate(()=>window.onSystemClose())
+  const draftWarning=page.getByRole('dialog',{name:'Finish editing first'})
+  await draftWarning.waitFor()
+  await draftWarning.getByRole('button',{name:'Keep open'}).click()
+  assert.equal(await headline.inputValue(),'Keep this unsaved draft')
+  assert.equal(await page.evaluate(()=>window.calls.includes('close')),false)
+  await page.getByRole('button',{name:'Close articles',exact:true}).click()
+  await page.getByRole('button',{name:/^Discard/}).last().click()
+  await page.locator('dialog.studio-articles').waitFor({state:'hidden'})
+  await page.evaluate(()=>location.hash='home')
+  await page.locator('.sh-home').waitFor()
+  await page.evaluate(()=>{
+    window.queue[0].auto=false
+    window.onSystemClose()
+  })
+  await page.waitForFunction(()=>window.calls.includes('close'))
+  assert.equal(await page.evaluate(()=>window.queueWrites),0)
+  await page.evaluate(()=>localStorage.setItem('social-studio.account-language','fr'))
   // Real standalone desktop reports the local workspace in a bridge header.
   // A display preference alone must never open an account or change the plan.
   const standalone = 'https://wails.localhost/?host=desktop&standalone'

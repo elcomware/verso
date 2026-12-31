@@ -207,7 +207,18 @@ export function Workspace(x: WorkProps) {
   const visible = (key: string) =>
     (!['articles','books'].includes(key) || (!browserDrafts && features.articles && rights.can('projects.read'))) &&
     (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
-  const view = visible(x.view) ? x.view : 'home'
+  // Keep the originating surface mounted while quick help is open.
+  const [centre, setCentre] = useState(false)
+  const returnView = useRef<View>('home')
+  useEffect(() => {
+    if (x.view !== 'help') {
+      returnView.current = x.view
+      setCentre(false)
+    }
+  }, [x.view])
+  const help = x.view === 'help'
+  const surface = help && !centre ? returnView.current : x.view
+  const view = visible(surface) ? surface : 'home'
   const look = useWorkspaceLook(workspace)
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
@@ -771,7 +782,7 @@ export function Workspace(x: WorkProps) {
         e.preventDefault()
         if(nativeFile || (!handled && view==='home'))dropFiles(files)
       }}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
@@ -896,8 +907,11 @@ export function Workspace(x: WorkProps) {
               look={look}
             />
           )}
-          {view === 'help' && <WorkspaceHelp go={visit} schedule={canPlan} modes={modes}
-            build={()=>startBuilder('quick')} images={()=>online()} fr={rights.fr}/>}
+          {help && <WorkspaceHelp key={String(centre)} centre={centre} expand={()=>setCentre(true)}
+            close={()=>go(returnView.current)} go={go} schedule={canPlan} modes={modes}
+            diagnostics={native && workspace===profileKeys.device && !x.accountStatus.signedIn}
+            openFile={()=>{go(returnView.current); common.openFile()}}
+            build={()=>{build({mode:'quick'});go('quick')}} fr={rights.fr}/>}
         </div>
       </div>
       {portable && (

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LogOut, UserRound } from 'lucide-react'
-import { studioFetch } from '../../adapters/platform'
+import { pendingDelivery } from '../planner/pendingDelivery'
+import { ExitPrompt } from '../../ui/ExitPrompt'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { Dialog } from '../../ui/UI'
@@ -13,10 +14,12 @@ export function ConfirmSignOut({
   status,
   close,
   confirm,
+  save,
 }: {
   status: Status
   close: () => void
-  confirm: () => void
+  save: () => Promise<void>
+  confirm: (guardedSave: () => Promise<void>) => Promise<unknown>
 }) {
   const { fr, can } = usePolicy()
   const inspect = features.planner && can('jobs.read')
@@ -25,27 +28,43 @@ export function ConfirmSignOut({
     if (!inspect) return
     let live = true
     const controller = new AbortController()
-    const timeout = setTimeout(() => {
-      controller.abort()
-      if (live) count(-1)
-    }, 7000)
-    void studioFetch('/api/deliveries', { cache: 'no-store', signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw Error()
-        const jobs: { auto: boolean; status: string }[] = await res.json()
-        const total = jobs.filter((job) => job.auto && ['queued', 'sending'].includes(job.status)).length
-        if (live) count(total)
-      })
-      .catch(() => {
-        if (live) count(-1)
-      })
-      .finally(() => clearTimeout(timeout))
+    void pendingDelivery(controller.signal).then(
+      n => { if (live) count(n) },
+      () => { if (live) count(-1) },
+    )
     return () => {
       live = false
-      clearTimeout(timeout)
       controller.abort()
     }
   }, [inspect])
+  const [failed, fail] = useState(false)
+  const [busy, wait] = useState(false)
+  const lock = useRef(false)
+  const dismiss = () => { if (!lock.current) close() }
+  async function run() {
+    if (lock.current || pending === null) return
+    lock.current = true
+    wait(true)
+    let unsaved = false
+    try {
+      await confirm(async () => {
+        try {
+          await save()
+        } catch (error) {
+          unsaved = true
+          throw error
+        }
+      })
+    } finally {
+      lock.current = false
+      wait(false)
+      if (unsaved) fail(true)
+      else close()
+    }
+  }
+  if (failed) return <div className="sign-out-layer">
+    <ExitPrompt issue="signout" fr={fr} stay={dismiss} busy={busy} proceed={() => void run()} />
+  </div>
   const t = (en: string, french: string) => (fr ? french : en)
   const cancel = t('Cancel', 'Annuler')
   return (
@@ -53,7 +72,7 @@ export function ConfirmSignOut({
       <Dialog
         title={t('Sign out of Verso?', 'Se déconnecter de Verso ?')}
         width={456}
-        close={close}
+        close={dismiss}
         closeLabel={t('Close', 'Fermer')}
       >
         <div className="sign-out-prompt">
@@ -89,17 +108,14 @@ export function ConfirmSignOut({
             </p>
           )}
           <footer>
-            <button className="sb" type="button" onClick={close}>
+            <button className="sb" type="button" disabled={busy} onClick={dismiss}>
               {cancel}
             </button>
             <button
               className="sb dark"
               type="button"
-              disabled={pending === null}
-              onClick={() => {
-                close()
-                confirm()
-              }}
+              disabled={busy || pending === null}
+              onClick={() => void run()}
             >
               <LogOut size={16} />
               {t('Sign out', 'Se déconnecter')}

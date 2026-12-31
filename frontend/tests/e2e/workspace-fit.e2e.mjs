@@ -69,6 +69,7 @@ async function check(screen, width, main) {
     for (const el of document.querySelectorAll(':is(' + nav + ') button,' + help + ',.ws-trash button,.ag-start button')) {
       const box = el.getBoundingClientRect()
       if (!box.width || !box.height || el.disabled || getComputedStyle(el).visibility === 'hidden') continue
+      if (document.querySelector('dialog[open]') && !el.closest('dialog[open]')) continue
       const id = el.innerText || el.title || el.getAttribute('aria-label')
       if (box.left < -1 || box.right > innerWidth + 1) report.push([id, 'outside viewport'])
       if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)
@@ -94,7 +95,7 @@ async function check(screen, width, main) {
 try {
   for (const route of screens) {
     await page.goto(url + '/#' + route)
-    await page.locator(route === 'landing' ? '.launch' : '.ss-body.ss-' + route).waitFor()
+    await page.locator(route === 'landing' ? '.launch' : route === 'help' ? '.guide-quick' : '.ss-body.ss-' + route).waitFor()
     if (route in modes) {
       const tabs = page.locator('.new-modes button')
       assert.deepEqual(await tabs.allInnerTexts(), Object.values(modes))

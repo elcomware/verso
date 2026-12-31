@@ -1,0 +1,54 @@
+.ss.folio.exit-layer {
+  position: fixed;
+  width: 0;
+  height: 0;
+  --wails-draggable: no-drag;
+}
+.ss.exit-layer dialog.win-confirm {
+  width: min(484px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 0;
+  margin: auto;
+  color: var(--f-ink);
+  background: var(--f-paper);
+  border: 1px solid var(--f-line);
+  border-radius: 16px;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 18px 64px #081d1933;
+  font: 450 15px/1.55 var(--f-font);
+}
+.ss.exit-layer .win-confirm::backdrop { background: #0b1b1a52; backdrop-filter: blur(4px) }
+.ss.exit-layer .win-confirm :is(header,footer,.exit-body) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 26px;
+}
+.ss.exit-layer .win-confirm header { justify-content: space-between; border-bottom: 1px solid var(--f-line) }
+.ss.exit-layer .win-confirm h2 { margin: 0; font: 650 20px/1.3 var(--f-font); letter-spacing: -.025em }
+.ss.exit-layer .win-confirm .exit-body { gap: 14px; padding-block: 24px }
+.ss.exit-layer .exit-body > span {
+  display: grid; place-items: center; flex: none; color: var(--f-green);
+  background: var(--f-fill); border-radius: 10px; width: 40px; height: 44px;
+}
+.ss.exit-layer .win-confirm p { margin: 0; color: var(--f-text); font: inherit }
+.ss.exit-layer .win-confirm footer {
+  justify-content: flex-end; flex-wrap: wrap; background: var(--f-bg); border-top: 1px solid var(--f-line);
+}
+.ss.exit-layer .win-confirm button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--f-ink); background: var(--f-paper); height: auto; min-height: 42px;
+  padding: 8px 15px; border: 1px solid var(--f-border); border-radius: 8px;
+  font: 600 14px/1.4 var(--f-font); cursor: pointer;
+}
+.ss.exit-layer .win-confirm header button { min-height: 34px; padding: 7px; border-color: transparent }
+.ss.exit-layer .win-confirm button:hover:enabled { box-shadow: inset 0 0 0 1px var(--f-green) }
+.ss.exit-layer .win-confirm button.gold { background: var(--f-primary); color: var(--f-on); border-color: transparent }
+.ss.exit-layer .win-confirm button:focus-visible { outline: 2px solid var(--f-green); outline-offset: 2px }
+.ss.exit-layer .win-confirm button:disabled { opacity: .65; cursor: progress }
+@media(max-width: 420px) {
+  .ss.exit-layer .win-confirm :is(header,footer,.exit-body) { padding: 14px 16px }
+  .ss.exit-layer .win-confirm footer button { flex: 1 1 110px; min-height: 44px }
+}

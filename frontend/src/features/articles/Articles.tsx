@@ -654,6 +654,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       ref={dialog}
       className="studio-articles ss sv-workspace"
       data-stage={stage}
+      data-unsaved-draft={changed || busy}
       lang={fr ? 'fr' : 'en'}
       aria-labelledby="article-heading"
       onCancel={(e) => {

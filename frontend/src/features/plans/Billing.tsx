@@ -523,7 +523,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   {fr ? 'Déconnecter cet appareil' : 'Sign out on this device'}
                 </button>
               </div>
-              {confirming&&<ConfirmSignOut status={s} close={()=>ask(false)} confirm={()=>void check('logout',{},save)}/>}
+              {confirming&&<ConfirmSignOut status={s} close={()=>ask(false)} save={save} confirm={persist=>check('logout',{},persist)}/>}
               {s.deviceLimit && (
                 <div className="account-identity">
                   <strong>

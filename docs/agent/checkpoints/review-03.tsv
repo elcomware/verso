@@ -122,16 +122,16 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.16	wrFormat	verified	articles	brief-review	tests/brief-review/wrFormat-{theme}.png
 05.17	wrOutline	verified	articles	brief-review	tests/brief-review/wrOutline-{theme}.png
 05.18	wrReview	verified	articles	brief-review	tests/brief-review/wrReview-{theme}.png
-06.01	video	blocked	video	-	real transition and both themes not yet verified
+06.01	video	implemented	video	scene-review	tests/scene-review/video-{theme}.png; timeline and scene selection exercised; clip editing and mixer review pending
 06.02	video-trim	blocked	video	-	real transition and both themes not yet verified
 06.03	video-record	blocked	video	-	real transition and both themes not yet verified
 06.04	video-captions	blocked	video	-	real transition and both themes not yet verified
 06.05	video-mix	blocked	video	-	real transition and both themes not yet verified
-06.06	video-doodle	blocked	video	-	real transition and both themes not yet verified
-06.07	video-2d	blocked	video	-	real transition and both themes not yet verified
-06.08	video-3d	blocked	video	-	real transition and both themes not yet verified
+06.06	video-doodle	implemented	video	scene-review	tests/scene-review/video-doodle-{theme}.png; scene and mode switching verified; ordered stroke and hand review pending
+06.07	video-2d	implemented	video	scene-review	tests/scene-review/video-2d-{theme}.png; illustrated character persists; pose, speech and keyframe review pending
+06.08	video-3d	implemented	video	scene-review	tests/scene-review/video-3d-{theme}.png; capability check and mode transition only; model, lights and camera pending
 06.09	video-model	blocked	video	-	real transition and both themes not yet verified
-06.10	video-scene	blocked	video	-	real transition and both themes not yet verified
+06.10	video-scene	verified	video	scene-review	tests/scene-review/video-scene-{theme}.png
 06.11	video-voice	blocked	video	-	real transition and both themes not yet verified
 06.12	video-voices	blocked	video	-	real transition and both themes not yet verified
 06.13	video-install	blocked	video	-	real transition and both themes not yet verified

@@ -5,7 +5,7 @@ import { modeFeatures, modeAccess, studioStarters } from './modePolicy'
 import type { Stage } from './stage3d/validateStage'
 import './studioModes.css'
 
-const modes=[
+export const modes=[
   ['edit',Clapperboard,'Edit','Montage','Edit','Montage'],
   ['doodle',PenLine,'Doodle','Dessin','Doodle','Dessin'],
   ['animate',Shapes,'2D animation','Animation 2D','2D','2D'],

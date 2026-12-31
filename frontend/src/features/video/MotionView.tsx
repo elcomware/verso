@@ -7,6 +7,7 @@ import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
 import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
+import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { useVideoDevice } from './performance/VideoDevice'
@@ -602,15 +603,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   function sceneLimit() {
     notify((p.locale === 'fr' ? 'Limite de scènes · ' : 'Scene limit · ') + rights.videoScenes)
   }
-  function insert(g: Page, option: Motion = defaults) {
+  function insert(g: Page, option: Motion = defaults, at=i+1) {
     if (p.pages.length >= rights.videoScenes) return sceneLimit()
     if(duration+g.duration>maxVideoSeconds+.0001)return notify(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, { ...g, timing: option })
+    pages.splice(at, 0, { ...g, timing: option })
     edit({ pages })
     play(false)
-    select(i + 1)
-    T(starts[i] + pg.duration)
+    select(at)
+    T(starts[at]??duration)
   }
   function chooseMode(next:VideoMode){
     if(!rights.requireAccess(modeAccess[next]))return
@@ -783,6 +784,21 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const removeStage=<button className="vm-remove" onClick={()=>{play(false);patch({stage:undefined})}}>
     {illustrated?(fr?'Retirer les personnages':'Remove characters'):(fr?'Retirer la scène 3D':'Remove 3D stage')}</button>
+  function composeScene({at,title,duration:seconds,mode:next}:NewScene){
+    if(!rights.requireAccess('video.new')||!rights.requireAccess(modeAccess[next]))return
+    if(next==='animate'&&!rights.requireAccess('video.cast2d'))return
+    if(at<0||at>p.pages.length||seconds<1||seconds>15||duration+seconds>maxVideoSeconds+.0001)return
+    const scene=blankPage(pg.brand)
+    scene.duration=seconds
+    scene[p.locale].title=title
+    const timing:Motion={...defaults,fps}
+    if(next==='3d'||next==='animate'){
+      timing.effect='None'
+      timing.stage=next==='3d'?{...studioStarters.presenter}:{...studioStarters.presenter,setting:'illustrated'}
+    }
+    insert(scene,timing,at)
+    chooseMode(next)
+  }
   const newSceneLabel = fr ? 'Nouvelle scène' : 'New scene'
   function newScene() {
     if(!rights.requireAccess('video.new'))return
@@ -2282,6 +2298,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <Tool access="video.duplicate" title="Duplicate clip" kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
               <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):'Delete clip'} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
+              <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
+                <span>{fr?'Ajouter une scène':'Add scene'}</span>
+              </Tool>
               <Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{newSceneLabel}</span>
               </Tool>
@@ -2509,7 +2528,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               }}/>
           </div>
         </Popup>
-      ):dialog === 'Timed captions' && rights.enabled('video.captions') ? (
+      ):dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
+        names={p.pages.map((g,n)=>title(g)||describe(g,n))} remaining={maxVideoSeconds-duration}
+        close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
         <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}
           close={() => show('')} save={captions => { if(!rights.requireAccess('video.captions'))return; edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
       ) : (

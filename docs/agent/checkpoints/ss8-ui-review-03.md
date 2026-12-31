@@ -275,3 +275,10 @@ Rechecked writing-review and caption-workflow, TypeScript and 6 audio tests.
 Book checkpoint quick checks passed (614 frontend + Go domain). Native build
 flagged the static WAV URL prefix; switched to FileReader without weakening
 the audio approval check. Next: native retry and video workspace.
+
+Linux preview a521e8f92a33 built, isolated native Login/Home inspected and
+owner preview launched (verso-editor-a521e8f). Does not include video changes.
+Video: Add scene chooses insertion point, duration, title and mode without
+replacing quick New scene. Both themes tested cancel, invalid duration, insertion
+and selection, shared timeline, save and model readback; TypeScript passed.
+Compared five pairs. Remaining mode interactions tracked separately in TSV.

@@ -239,7 +239,13 @@ Compared both themes using the real three-slide starter and book composition. Ca
 
 Both themes compared with the references. The saved project and page, channel, time zone and delivery method pass into Publish. A request for changes is bound to a revision. Stale revisions are rejected and manual approval produces only a future reminder. Schedule defaults persist, and disconnected channel summaries open the account chooser. No live connections, automatic posts or OAuth grants. Isolated Vite, server, TypeScript, release-setup, planner, planner-fr, delivery-approval and schedule-browser passed.
 
-Continue with the Mockup editor, publishing workspace, video, settings and outstanding canvas and mobile checks.
+## Mockup creation and code output · 03.24/10.07
+
+Compared the original two frames and the revised shared format chooser, which takes precedence. format-chooser and project-library passed in both themes. mockup verified all four preset routes, saving and reopening with desktop/phone input, the frame editor, undo/redo, start frame, an unresolved link blocking export and the absence of social publishing on direct route changes. Linked three-page HTML and React archives ran offline at 320/390/768/1024/1440 with keyboard activation, Back and decoded images. The first preview attempt was blocked by the host CSP. The corrected sandboxed srcDoc preview passed without changing host policy.
+
+Publish exports a local ZIP. Free-position artwork is rasterised per element with accessible labels, while vertical stacks, grid and flow reflow live text using system fonts. No font binaries, accounts, hosting or live forms. This verifies the chooser and the tested prototype paths, not every custom font, mask, nesting or cross-browser layout. Physical device checks remain separate.
+
+Continue with the blank canvas, carousel editor, video, settings, publishing and device states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -308,8 +314,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   139 verified, 25 implemented/partial, 3 existing needing checks, 61 blocked
-   or unverified. All 89 nonverified rows still need work. Audit prior evidence
+   141 verified, 23 implemented/partial, 3 existing needing checks, 61 blocked
+   or unverified. All 87 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

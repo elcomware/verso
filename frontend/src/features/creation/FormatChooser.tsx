@@ -128,7 +128,7 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
             )
           })}
           {top && !resume && (mockup ?
-            <button type="button" data-format="mockup" onClick={()=>step('mockup')}>
+            <button type="button" data-format="mockup" data-access="create.mockup" onClick={()=>requireAccess('create.mockup')&&step('mockup')}>
               <span className="format-preview art-format" aria-hidden="true"><FormatPreview kind="mockup" fr={fr}/></span>
               <strong>{t('Mockup','Maquette')}<ChevronRight size={16}/></strong>
             </button> :

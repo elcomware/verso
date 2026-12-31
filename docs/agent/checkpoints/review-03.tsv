@@ -64,7 +64,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.21	planlocked	verified	workspace	starter-access	tests/starter-access/planlocked-{theme}.png
 03.22	upgrades	verified	workspace	starter-access	tests/starter-access/upgrades-{theme}.png
 03.23	starterinstall	verified	workspace	file-intake	tests/file-intake/starterinstall-{theme}.png
-03.24	quicknew	implemented	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png; Seven routes, video choices and custom sizes tested. Mockup workspace not yet wired
+03.24	quicknew	verified	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png
 04.01	create	verified	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png
 04.02	starterpreview	verified	canvas	starter-shelf	tests/starter-shelf/starterpreview-{theme}.png
 04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
@@ -211,7 +211,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.04	drawer-mobile	verified	workspace	home-routes	tests/home-routes/drawer-mobile-{theme}.png
 10.05	post-mobile	blocked	planner	-	real transition and both themes not yet verified
 10.06	projects-mobile	verified	workspace	project-library	tests/project-library/projects-mobile-{theme}.png
-10.07	new-mobile	implemented	creation	format-chooser	tests/format-chooser/new-mobile-{theme}.png; Seven routes, video choices and custom sizes tested. Mockup workspace not yet wired
+10.07	new-mobile	verified	creation	format-chooser	tests/format-chooser/new-mobile-{theme}.png
 10.08	canvas-mobile	blocked	canvas	-	real transition and both themes not yet verified
 10.09	type-mobile	blocked	canvas	-	real transition and both themes not yet verified
 10.10	layers-mobile	blocked	layers	-	real transition and both themes not yet verified

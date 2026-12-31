@@ -137,6 +137,8 @@ import '../editor/precision.css'
 import { EditorTheme } from '../workspace/EditorTheme'
 import '../editor/editorBars.css'
 
+import { PrototypeDock, type PrototypeMode } from '../mockup/PrototypeDock'
+const PrototypeDialog = lazy(()=>import('../mockup/PrototypeDialog'))
 const VectorSource = lazy(()=>import('../layers/elements/VectorSource'))
 const LibraryPicker = lazy(() => import('../creative/LibraryPicker'))
 
@@ -343,9 +345,10 @@ export function Rail({
     </Popup>}
   </>
 }
-export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspaceTools, mediaBusy }: ReviewClock & { mediaBusy?:boolean; workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
+export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes, workspaceTools, mediaBusy }: ReviewClock & { layerId?:string; mediaBusy?:boolean; workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
   const rights = usePolicy()
   const { p, i, edit, canUndo, canRedo, undo, redo } = x
+  const [prototype,mode] = useState<PrototypeMode>()
   const syncState = useSyncExternalStore(subscribeToSync, () => syncForProject(p.id))
   const pending = syncState === 'pending' || syncState === 'conflict'
   const syncNotice = syncState === 'conflict'
@@ -414,12 +417,13 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline pe-preview-play"/>
-        <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={x.exportDesign} kind="black">
+        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"/>
+        <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={p.mockup?()=>mode('export'):x.exportDesign} kind="black">
           <b>{mediaBusy?(french?'Chargement…':'Loading…'):(french?'Exporter':'Export')}</b>
         </Tool>
         {x.windows}
       </div>
+      {p.mockup ? <PrototypeDock fr={french} open={mode} end={workspaceTools}/> :
       <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
         onChange={next=>{
           pauseNotes?.()
@@ -427,7 +431,10 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
           else if(next==='video') x.motion?.()
           else if(next==='write') x.write?.()
           else x.publish?.()
-        }} />
+        }} />}
+      {p.mockup && prototype && <Suspense fallback={<progress/>}>
+        <PrototypeDialog x={x} layerId={layerId} mode={prototype} close={()=>mode(undefined)}/>
+      </Suspense>}
       {modal && (
         <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
           {features.teams && modal === 'Sync project' && x.projectSync && rights.enabled('sync.projects') ? (
@@ -1512,7 +1519,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       className={'pe-root sv-workspace sv-visual' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
       data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
     >
-      <EditorHead x={x} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
+      <EditorHead x={x} layerId={item?.l.id} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
         <Rail items={rail} fr={a.fr} active={active}
           searchResults={item&&!a.activeFolder?query=>settingResults(item.l,rights.enabled('video'),a.fr,query)
             .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query)]):undefined}

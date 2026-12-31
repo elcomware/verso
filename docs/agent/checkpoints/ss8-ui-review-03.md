@@ -600,3 +600,9 @@ Compared both themes using the real three-slide starter and book composition. Ca
 ## Release setup, review and account status · 07.06/10–12
 
 Both themes compared with the references. The saved project and page, channel, time zone and delivery method pass into Publish. A request for changes is bound to a revision. Stale revisions are rejected and manual approval produces only a future reminder. Schedule defaults persist, and disconnected channel summaries open the account chooser. No live connections, automatic posts or OAuth grants. Isolated Vite, server, TypeScript, release-setup, planner, planner-fr, delivery-approval and schedule-browser passed.
+
+## Mockup creation and code output · 03.24/10.07
+
+Compared the original two frames and the revised shared format chooser, which takes precedence. format-chooser and project-library passed in both themes. mockup verified all four preset routes, saving and reopening with desktop/phone input, the frame editor, undo/redo, start frame, an unresolved link blocking export and the absence of social publishing on direct route changes. Linked three-page HTML and React archives ran offline at 320/390/768/1024/1440 with keyboard activation, Back and decoded images. The first preview attempt was blocked by the host CSP. The corrected sandboxed srcDoc preview passed without changing host policy.
+
+Publish exports a local ZIP. Free-position artwork is rasterised per element with accessible labels, while vertical stacks, grid and flow reflow live text using system fonts. No font binaries, accounts, hosting or live forms. This verifies the chooser and the tested prototype paths, not every custom font, mask, nesting or cross-browser layout. Physical device checks remain separate.

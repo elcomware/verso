@@ -273,6 +273,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if(routeRestriction&&!rights.enabled(routeRestriction))lock(routeRestriction)
   },[routeRestriction,rights.plan,access.status.matrix])
   function allowedView(target:View):View {
+    if(p.mockup && ['publish','write','motion'].includes(target))return 'canvas'
     if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
     if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
     if (target === 'packs' && !features.packs) return 'home'

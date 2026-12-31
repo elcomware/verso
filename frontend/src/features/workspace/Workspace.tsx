@@ -1,3 +1,4 @@
+import {newMockup} from '../mockup/model'
 import type {Placement} from '../media/MediaDestination'
 import {PackHub,type PackTab} from '../packs/PackHub'
 import type {Installed} from '../../ports/creative'
@@ -798,6 +799,12 @@ export function Workspace(x: WorkProps) {
       {drawer && <button className="s-backdrop" aria-label={rights.fr?"Fermer la navigation":"Close sidebar"} onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser
+        mockup={modes.some(([id])=>id==='posters')?preset=>{
+          if(!rights.requireAccess('create.mockup')||!rights.can('projects.write'))return
+          showChooser(false)
+          const locale=org?.locale??(rights.fr?'fr':'en')
+          x.open(newMockup(blankContent('posters',locale,rights.pages,kits.data.brand??undefined),preset))
+        }:undefined}
         custom={choice=>{showChooser(false); startBlank('posters',choice)}}
         wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)

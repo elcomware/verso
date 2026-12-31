@@ -53,10 +53,13 @@ async function unsupported(p: Project, width: number, height: number, rate: numb
   return Error(messages[p.locale].unavailable)
 }
 
-async function videoPlan(p: Project, signal?: AbortSignal) {
+async function videoPlan(p: Project, signal?: AbortSignal, scale = 1) {
   signal?.throwIfAborted()
   const text = messages[p.locale]
-  const [width, height] = formatInfo(p.format)
+  const [w, h] = formatInfo(p.format)
+  const width = w * scale, height = h * scale
+  if (scale !== 1 && (!(scale > 0 && scale < 1) || [width, height].some(side => side < 128 || side % 2 !== 0)))
+    throw Error(text.unavailable)
   const clock = frameClock(p.pages)
   if (clock.duration > maxVideoSeconds || p.pages.length > maxVideoScenes)
     throw Error(p.locale === 'fr'
@@ -94,12 +97,12 @@ async function videoPlan(p: Project, signal?: AbortSignal) {
 }
 
 // Do not retain decoded audio or the PCM generator in the export dialog.
-export async function videoPreflight(p: Project, signal?: AbortSignal): Promise<VideoPreflight> {
-  return (await videoPlan(p, signal)).summary
+export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1): Promise<VideoPreflight> {
+  return (await videoPlan(p, signal, scale)).summary
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
-  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal)
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1) {
+  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale)
   const { width, height, rate, constant } = summary
   const text = messages[p.locale]
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
@@ -116,8 +119,8 @@ export async function video(p: Project, progress: (t: string) => void, filename:
             progress([text.rendering, i + 1, '·', j / fps + 1, text.of, page.duration, 's'].join(' '))
           if (
             settings
-              ? await motion.draw(canvas, p, page, j / fps, settings)
-              : await paint(canvas, layersAt(page, j / fps, p), p.format, p.locale, 1, j / (fps * page.duration))
+              ? await motion.draw(canvas, p, page, j / fps, settings, scale)
+              : await paint(canvas, layersAt(page, j / fps, p), p.format, p.locale, scale, j / (fps * page.duration))
           )
             throw Error(text.adjust + ' ' + (i + 1))
           const at = clock.timeAt(first + j)

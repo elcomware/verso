@@ -103,3 +103,16 @@ dialog.export-video:has(.vm-missing) { width: min(94vw, 515px); }
   footer button {padding:9px 12px;border-radius:6px;border:1px solid var(--sv-line)}
   footer button.gold {color:var(--sv-on-accent);background:var(--sv-accent)}
 }
+
+dialog.export-video .vm-video-output {
+  border: 0;
+  margin: 0;
+  padding: 5px 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  label {display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--sv-ink)}
+  label:first-child, small {grid-column:1/-1}
+  input, select {width:100%;min-width:0;padding:8px;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-field);color:var(--sv-ink);font:400 13px Inter,sans-serif}
+  small {color:var(--sv-muted)}
+}

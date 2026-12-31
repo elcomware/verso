@@ -20,7 +20,7 @@ async function frame(project: Project, i: number, mark: PaintMark, fitFrom?: For
 export async function jpeg(p: Project, i: number, plan: Plan = 'Free') {
   return (await frame(await prepareMarks(p, i), i, await prepareWatermark(plan, p.id))).toDataURL('image/jpeg', 0.9)
 }
-function fileStem(p: Project) {
+export function fileStem(p: Project) {
   const title = p.name.trim().replace(/[^a-z0-9-]+/gi, '-').slice(0, 65) || 'verso'
   return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
 }
@@ -40,6 +40,7 @@ export async function deliver(
   progress: (t: string) => void,
   plan: Plan = 'Free',
   signal?: AbortSignal,
+  movie?: {filename:string; scale:number},
 ) {
   if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)
@@ -49,7 +50,7 @@ export async function deliver(
   p = await prepareMarks(p)
   const stem = fileStem(p)
   let blob: Blob
-  const filename = stem + '.' + kind
+  const filename = kind === 'mp4' && movie ? movie.filename : stem + '.' + kind
   if (kind === 'zip') {
     const { zipSync, strToU8 } = await import('fflate')
     const files: Record<string, Uint8Array> = {}
@@ -110,7 +111,7 @@ export async function deliver(
   } else {
     if (!features.video) throw Error('Video export is unavailable.')
     const { video } = await import('../video/encode')
-    const output = await video(p, progress, filename, mark, signal)
+    const output = await video(p, progress, filename, mark, signal, movie?.scale)
     if (typeof output === 'string') return output
     if (signal?.aborted) return 'cancelled'
     blob = output

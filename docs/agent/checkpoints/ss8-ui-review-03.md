@@ -321,3 +321,9 @@ a candidate; duration-only clip matches require explicit consent, models
 require the original digest. Both themes compared. video-relink, model-review,
 mp4-preflight and TypeScript passed, including cancel, bad candidates, reload
 and playback. Missing audio still uses the existing track-specific recovery.
+
+06.15 partial: MP4 filename validation, resolution and frame-rate overrides
+apply only to the output. video-output compared both themes, cancelled and
+retried, verified each downloaded H.264 file with ffprobe (540×960, 24 fps,
+120 frames), then reopened at original settings. mp4-preflight and tsc passed.
+No full rebuild or suite for this increment. Continue via review-03-next.md.

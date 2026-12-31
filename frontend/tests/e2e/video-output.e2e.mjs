@@ -1,0 +1,81 @@
+import { execFileSync } from 'node:child_process'
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { saveLocal } from '../helpers/save-local.mjs'
+const out = process.env.STUDIO_RESULTS
+const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.STUDIO_BROWSER || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      colorScheme: theme,
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      serviceWorkers: 'block',
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.setDefaultTimeout(18000)
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(base + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true }).first()
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    await page.goto(base + '/#videos')
+    await button('Blank video', page.locator('.new-title')).click()
+    await page.locator('.sv-modes [data-stage="video"]').click()
+    await saveLocal(page, false)
+    await page.getByTitle('Export', { exact: true }).first().click()
+    const dialog = page.locator('dialog.export-design')
+    const field = (name) => dialog.getByLabel(name, { exact: true })
+    const file = field('File name')
+    await file.waitFor({ timeout: 6000 })
+    const start = button('Save MP4', dialog)
+    await file.fill('../unsafe')
+    assert.equal(await start.isDisabled(), true)
+    await file.fill('Film-' + theme)
+    await field('Resolution').selectOption('0.5')
+    await field('Frame rate').selectOption('24')
+    await dialog.getByText(/H.264 · 24 fps/).waitFor()
+    await shot('video-export')
+    await start.click()
+    await button('Cancel video export', dialog).click()
+    await dialog.getByRole('alert').filter({ hasText: 'Export cancelled' }).waitFor()
+    const pending = page.waitForEvent('download', { timeout: 90000 })
+    await start.click()
+    const download = await pending
+    assert.equal(download.suggestedFilename(), 'Film-' + theme + '.mp4')
+    const path = out + '/' + download.suggestedFilename()
+    await download.saveAs(path)
+    const [stream] = JSON.parse(
+      execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', path]),
+    ).streams
+    assert.deepEqual(
+      [stream.width, stream.height, stream.codec_name, stream.avg_frame_rate, stream.nb_frames],
+      [540, 960, 'h264', '24/1', '120'],
+    )
+    await page.reload()
+    await page.locator('.pm-root').waitFor()
+    await page.getByTitle('Export', { exact: true }).first().click()
+    assert.equal(await field('Resolution').inputValue(), '1')
+    assert.equal(await field('Frame rate').inputValue(), '0')
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

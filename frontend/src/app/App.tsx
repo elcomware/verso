@@ -21,6 +21,7 @@ import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialD
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { VideoOutput, useVideoOutput } from '../features/video/VideoOutput'
 import { MissingMedia } from '../features/video/MissingMedia'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
 import { RenderedVideo } from '../features/video/RenderedVideo'
@@ -305,8 +306,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const videoDialog = view === 'motion' || mode === 'mp4'
   const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
   const [mediaRevision, refreshMedia] = useState(0)
+  const output = useVideoOutput(p)
   const mp4 = useVideoCheck(
-    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace, mediaRevision,
+    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale,
   )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -536,7 +538,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('keydown', key)
   })
   async function download() {
-    if (busy || (mode === 'mp4' && !mp4.ready)) return
+    if (busy || (mode === 'mp4' && (!mp4.ready || !output.valid))) return
     if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
@@ -545,7 +547,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
     try {
       const out = mode === 'verso'
         ? await (await import('../features/projects/portable')).downloadBackup(p)
-        : await deliver(p, i, mode, loading, rights.plan, controller?.signal)
+        : await deliver(controller ? output.film : p, i, mode, loading, rights.plan, controller?.signal,
+            controller ? {filename: output.filename, scale: output.scale} : undefined)
       if (out !== 'cancelled') {
         show('')
         notify(out === 'shared'
@@ -1023,6 +1026,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
       kind(format)
       warn('')
+      output.reset()
       show('export')
     },
     inVideo: view === 'motion',
@@ -1046,6 +1050,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
       else if (mode === 'mp4') kind('png')
       warn('')
+      output.reset()
       show('export')
     },
     dueCount,
@@ -1237,10 +1242,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
             <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
           </div>
           {mode === 'mp4' && !restricted('mp4') && (
+            <>
+            <VideoOutput output={output} busy={!!busy} />
             <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
               if (scene) select(scene - 1)
               go('motion')
             }} />
+            </>
           )}
           {mode !== 'verso' && (
             <Watermarks project={p} page={i} current disabled={!!busy} />
@@ -1260,7 +1268,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
               {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
             </button>
           )}
-          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && !mp4.ready)} onClick={download}>
+          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && (!mp4.ready || !output.valid))} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>

@@ -249,7 +249,11 @@ Publish exports a local ZIP. Free-position artwork is rasterised per element wit
 
 Both theme references checked. Page inspector now covers size, background, safe area, grid, rulers, caption and alt text. Blank-design exercised insertion of four layer kinds, saving and reopening. Carousel-production used a three-page starter, retained the shared movable ribbon, and checked page tools. Focused viewport-rulers, command-bar and publish-from-blank also passed on the isolated build. The broader contextual suite needs separate replay after a shared memory failure.
 
-Continue with contextual canvas controls, video workspaces, publishing and device states.
+## Native book and article print handoff · 05.12/14
+
+Both theme captures and 11 book/article output tests passed. Browser output and an isolated GTK3 Linux guest under Xvfb were checked. Fixed a blank page and a clipped cover in the first PDFs. Print to File produced four A5 book pages and one A4 article page, with text extraction checked. In GTK choose the stock in Page Setup too. GTK can ignore CSS sheet dimensions, so exact bleed/crop marks use the portable print.html ZIP with Chromium. The native ZIP handoff was exercised. This is not a physical printer test.
+
+Continue with docked caption and voice controls and remaining video, publishing, settings, canvas and device checks.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -318,8 +322,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   143 verified, 23 implemented/partial, 2 existing needing checks, 60 blocked
-   or unverified. All 85 nonverified rows still need work. Audit prior evidence
+   145 verified, 21 implemented/partial, 2 existing needing checks, 60 blocked
+   or unverified. All 83 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

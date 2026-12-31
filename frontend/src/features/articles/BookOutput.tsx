@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
+import { desktop } from '../../adapters/platform'
 import { saveBlob } from '../../adapters/files'
 import { bookStructure, defaultLayout, validBookLayout } from './bookDesign'
 import { bookCoverSVG } from './bookCover'
 import { articleIssue } from './articleText'
-import { articleBook } from './articleBook'
+import { printSheet, sheetSize } from './printSheet'
 import type { Article } from './articlePlan'
 import './bookOutput.css'
 
@@ -33,6 +34,12 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const [name, setName] = useState(a.title.replace(/[\\/:*?"<>|]/g, '-').slice(0, 80))
   const [cover, setCover] = useState(!!layout.cover),
     [toc, setToc] = useState(layout.toc)
+  const [bleed, setBleed] = useState(false)
+  const [marks, setMarks] = useState(false)
+  const sheet = sheetSize(paper, bleed, marks)
+  // GTK's print dialog applies its own page size and printer margins even on named CSS pages.
+  const systemPaper = desktop && navigator.userAgent.includes('Linux')
+  const portable = mode === 'print' && systemPaper && (bleed || marks)
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState('')
   const print = mode === 'print'
@@ -46,7 +53,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const issue = articleIssue(a.blocks, fr, true) ||
       (!a.title.trim() || !validBookLayout(layout)
         ? t('Check the title and layout.', 'Vérifiez le titre et la mise en page.')
-        : !rights.exportable(print ? 'pdf' : 'zip', 1)
+        : !rights.exportable(print ? 'pdf' : 'zip', 1) || (portable && !rights.exportable('zip', 1))
           ? t('Not available on this plan.', 'Indisponible avec cette offre.')
           : print
             ? !Number.isInteger(+first) ||
@@ -67,15 +74,21 @@ export function BookOutput({ a, fr, mode, close }: Props) {
     try {
       if (print) {
         const { printInterior } = await import('./bookPrint')
-        const whole = +first === 1 && +last === count
-        await printInterior(
-          articleBook(
-            { ...a, layout: { ...layout, paper, toc: toc && whole } },
-            fr,
-            'book',
-            whole ? undefined : { first: +first, last: +last },
-          ),
-        )
+        const source = printSheet(a, fr, {
+          paper, cover, toc, bleed, marks, first:+first, last:+last, count,
+          fitJacket:systemPaper && !portable,
+        })
+        const proof = await printInterior(source, a.title, sheet.trim, portable)
+        if(portable) {
+          const {zipSync,strToU8}=await import('fflate')
+          const zip=zipSync({'print.html':strToU8(source)})
+          const result=await saveBlob(new Blob([new Uint8Array(zip)],{type:'application/zip'}),'Verso-print.zip')
+          setStatus(result==='saved' ? t('Open print.html in Chromium and choose Save as PDF.','Ouvrez print.html dans Chromium et choisissez Enregistrer en PDF.') : t('Cancelled.','Annulé.'))
+          return
+        }
+        setStatus(proof.fallback
+          ? t('A system font was substituted. Check the print preview.', 'Une police système a été utilisée. Vérifiez l’aperçu.')
+          : t('Choose Save as PDF in the print window.', 'Choisissez Enregistrer en PDF dans la fenêtre d’impression.'))
       } else {
         const { digitalBook } = await import('./digitalBook')
         const result = await saveBlob(
@@ -87,8 +100,8 @@ export function BookOutput({ a, fr, mode, close }: Props) {
     } catch {
       setStatus(
         t(
-          'Export failed. Check the book and try again.',
-          'Échec de l’export. Vérifiez le livre et réessayez.',
+            print?'Could not print. Check the layout, fonts and images.':'Export failed. Check the book and try again.',
+            print?'Impression impossible. Vérifiez la mise en page, les polices et les images.':'Échec de l’export. Vérifiez le livre et réessayez.',
         ),
       )
     } finally {
@@ -137,10 +150,9 @@ export function BookOutput({ a, fr, mode, close }: Props) {
             {print ? (
               <>
                 <b>
-                  {t(
-                    'Save as PDF in the print dialog',
-                    'Enregistrer en PDF dans la fenêtre d’impression',
-                  )}
+                  {portable ? t('Save the exact print layout', 'Enregistrer la mise en page exacte') : systemPaper ?
+                    t('Print to File · Confirm paper in Page Setup', 'Imprimer dans un fichier · Confirmez le papier dans Mise en page') :
+                    t('Save as PDF in the print dialog','Enregistrer en PDF dans la fenêtre d’impression')}
                 </b>
                 <label>
                   {t('Paper', 'Papier')}
@@ -155,6 +167,10 @@ export function BookOutput({ a, fr, mode, close }: Props) {
                   </select>
                 </label>
                 <small>
+                  {t('Trim','Format fini')} · {sheet.trim} × {sheet.height} mm
+                  <br/>
+                  {t('Print sheet','Feuille')} · {sheet.widthMM} × {sheet.heightMM} mm
+                  <br/>
                   {t('Editorial pages', 'Pages éditoriales')} · 1–{count}
                 </small>
                 <div>
@@ -171,6 +187,25 @@ export function BookOutput({ a, fr, mode, close }: Props) {
                     </label>
                   ))}
                 </div>
+                {layout.cover&&+first===1&&<label>
+                  <input type="checkbox" checked={cover} onChange={e=>setCover(e.target.checked)}/>
+                  {t('Include cover', 'Inclure la couverture')}
+                </label>}
+                <label>
+                  <input type="checkbox" checked={marks} onChange={e=>setMarks(e.target.checked)}/>
+                  {t('Show crop marks','Afficher les traits de coupe')}
+                </label>
+                <label>
+                  <input type="checkbox" checked={bleed} onChange={e=>setBleed(e.target.checked)}/>
+                  {t('Add 3 mm bleed','Ajouter 3 mm de fond perdu')}
+                </label>
+                {systemPaper && <small>{portable ?
+                  t('The system dialog overrides bleed and marks. Extract the ZIP, open print.html in Chromium and use Save as PDF.',
+                  'Le système ignore le fond perdu et les traits de coupe. Extrayez le ZIP puis imprimez print.html en PDF dans Chromium.') :
+                  t('The system controls paper size and printable margins. Confirm this sheet in Page Setup.',
+                    'Le système contrôle le format et les marges imprimables. Confirmez cette feuille dans Mise en page.')}</small>}
+                <small>{t('Fonts, images and layout are checked before printing. Use actual size and turn off browser headers.',
+                  'Les polices, images et la mise en page sont vérifiées avant impression. Imprimez à taille réelle sans en-têtes.')}</small>
               </>
             ) : (
               <>
@@ -210,7 +245,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
           {t('Cancel', 'Annuler')}
         </button>
         <button disabled={!!issue || busy} onClick={submit}>
-          {print ? t('Print', 'Imprimer') : t('Export book', 'Exporter le livre')}
+          {busy&&print ? t('Checking…','Vérification…') : portable ? t('Save print layout (.zip)','Enregistrer la mise en page (.zip)') : print ? t('Print', 'Imprimer') : t('Export book', 'Exporter le livre')}
         </button>
       </div>
     </dialog>

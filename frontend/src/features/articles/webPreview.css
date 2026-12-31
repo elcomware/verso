@@ -235,3 +235,28 @@ dialog.studio-articles.ss.sv-workspace .wr-web {
   --sv-muted: var(--f-muted);
   font-family: var(--f-font);
 }
+.wr-transfer-dialog .wr-signature,
+.wr-transfer-dialog .wr-byline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  accent-color: var(--f-green);
+}
+.wr-transfer-dialog .wr-byline {
+  flex-wrap: wrap;
+}
+.wr-transfer-dialog .wr-byline label {
+  flex: 1 0 140px;
+  min-width: 0;
+}
+.wr-transfer-dialog .wr-byline input[type=date] {
+  display: block;
+  background: var(--wr-ctrl);
+  color: inherit;
+  border: 1px solid var(--wr-edge);
+  font: inherit;
+  border-radius: 7px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}

@@ -216,7 +216,35 @@ try {
     const media = strFromU8(files['body.html']).match(/src="([^"]+)"/)[1]
     assert.ok(files[media]?.length > 0, media)
     assert.ok(strFromU8(files['body.html']).includes('<h1>' + title + '</h1>'))
+    assert.ok(!strFromU8(files['body.html']).includes('class="byline"'))
     const form = page.locator('.wr-transfer-dialog')
+    await form.getByLabel('Include byline and date').check()
+    assert.ok(await form.getByRole('button',{name:'Export HTML'}).isDisabled())
+    await form.getByLabel('Author',{exact:true}).fill('Arts & Design <editor>')
+    await form.getByLabel('Date',{exact:true}).fill('2026-05-17')
+    const signedExport=page.waitForEvent('download')
+    await form.getByRole('button',{name:'Export HTML'}).click()
+    const signed=unzipSync(await readFile(await (await signedExport).path()))
+    assert.match(strFromU8(signed['body.html']),/Arts &amp; Design &lt;editor&gt; · 2026-05-17/)
+    await form.getByRole('radio',{name:'PDF'}).check()
+    await page.evaluate(()=>{
+      const observer=new MutationObserver(()=>{
+        const frame=document.querySelector('iframe[sandbox*="allow-modals"][srcdoc]')
+        if(!frame)return
+        window.handoff=frame.srcdoc
+        observer.disconnect()
+      })
+      observer.observe(document.body,{childList:true})
+    })
+    await form.getByRole('button',{name:'Print',exact:true}).click()
+    await form.getByRole('status').filter({hasText:/Choose Save as PDF/}).waitFor()
+    const proof=await browser.newPage()
+    await proof.setContent(await page.evaluate(()=>window.handoff))
+    assert.equal(await proof.locator('.byline').innerText(),'Arts & Design <editor> · 2026-05-17')
+    const proofPDF=await proof.pdf({path:out+'/'+theme+'.pdf',preferCSSPageSize:true})
+    assert.ok(proofPDF.byteLength>2048)
+    await proof.close()
+    await form.getByRole('radio',{name:'HTML'}).check()
     await form.getByLabel('File name').fill('../bad')
     assert.ok(await form.getByRole('button', { name: 'Export HTML' }).isDisabled())
     await form.getByLabel('File name').fill('Courtyard')
@@ -229,10 +257,12 @@ try {
       if (format === 'Markdown') {
         assert.equal(file.suggestedFilename(), 'Courtyard.zip')
         assert.ok(strFromU8(entries['body.md']).includes(media))
+        assert.match(strFromU8(entries['body.md']),/Arts &amp; Design &lt;editor&gt; · 2026-05-17/)
         assert.deepEqual(Object.keys(entries).sort(), ['body.md', media].sort())
       } else {
         assert.equal(file.suggestedFilename(), 'Courtyard.verso')
         assert.equal(JSON.parse(strFromU8(entries['article.json'])).title, title)
+        assert.ok(!strFromU8(entries['article.json']).includes('Arts & Design'))
       }
     }
     await button('Cancel').click()

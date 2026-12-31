@@ -132,7 +132,7 @@ function escape(value: string) {
     .replaceAll('"', '&#34;').replaceAll("'", '&#39;')
 }
 
-function markdown(value: string) {
+export function markdown(value: string) {
   // Escape author-supplied markup before adding the supported formatting.
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replace(/[\\\u0060*_[\]~|]/g, '\\$&')

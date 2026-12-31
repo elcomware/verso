@@ -108,3 +108,12 @@ test('Web package keeps the title escaped and uses relative local assets instead
   assert.match(result, /src="featured-cover.jpg"/)
   assert.doesNotMatch(result, /<script>|data:image|<img src="https:\/\/example.org\/a"/)
 })
+
+test('Publication bylines are explicit, escaped output and never inferred from review metadata', () => {
+  const a = {...chapter, by:'Private reviewer'}
+  assert.doesNotMatch(articleBook(a,false),/Private reviewer|class="byline"/)
+  const signature = 'Arts & Science <board> · 2026-05-17'
+  const signed = articleBook(a,false,'package',undefined,signature)
+  assert.match(signed, /<span class="byline">Arts &amp; Science &lt;board&gt; · 2026-05-17<\/span>/)
+  assert.doesNotMatch(signed,/Private reviewer/)
+})

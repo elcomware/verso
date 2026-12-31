@@ -2,6 +2,7 @@ import { importBookFixture, openDocumentGroups } from '../helpers/document-folds
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir, readFile } from 'node:fs/promises'
+import { PDFDocument } from 'pdf-lib'
 import { unzipSync, strFromU8 } from 'fflate'
 const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
@@ -16,7 +17,7 @@ try {
       serviceWorkers: 'block',
     })
     const errors = []
-    page.setDefaultTimeout(8000)
+    page.setDefaultTimeout(15000)
     page.on('pageerror', (e) => errors.push(e.message))
     await page.route('**/*', (r) =>
       r
@@ -122,9 +123,13 @@ try {
     await modal.getByLabel('First page').fill('0')
     assert.ok(await button('Print', modal).isDisabled())
     await modal.getByLabel('First page').fill('1')
+    await modal.getByLabel('Show crop marks').check()
+    await modal.getByLabel('Add 3 mm bleed').check()
+    await modal.getByText(/Print sheet · 164 × 226 mm/).waitFor()
     await shot('wrPrint')
-    await modal.getByLabel('First page').fill('4')
+    const observe=async()=>{
     await page.evaluate(() => {
+      window.printSource=''
       const observer = new MutationObserver(() => {
         const frame = document.querySelector('iframe[sandbox*="allow-modals"][srcdoc]')
         if (!frame) return
@@ -133,10 +138,34 @@ try {
       })
       observer.observe(document.body, { childList: true })
     })
+    }
+    await observe()
+    await button('Print', modal).click()
+    await page.waitForFunction(()=>!!window.printSource)
+    await modal.getByRole('status').filter({hasText:/Choose Save as PDF|system font/}).waitFor()
+    const whole=await page.evaluate(()=>window.printSource)
+    assert.match(whole,/size:164mm 226mm/)
+    assert.match(whole,/<div class="print-jacket">/)
+    assert.match(whole,/<div class="print-marks"/)
+    assert.match(whole,/data-leader="dots"/)
+    const pagesPDF=await browser.newPage()
+    await pagesPDF.setContent(whole)
+    const bytes=await pagesPDF.pdf({path:out+'/'+theme+'-bleed.pdf',preferCSSPageSize:true,printBackground:true})
+    const measure=await PDFDocument.load(bytes)
+    const size=measure.getPage(0).getSize()
+    assert.ok(Math.abs(size.width*25.4/72-164)<0.6)
+    assert.ok(Math.abs(size.height*25.4/72-226)<0.6)
+    assert.ok(measure.getPageCount()>3)
+    await pagesPDF.close()
+    await modal.getByLabel('Show crop marks').uncheck()
+    await modal.getByLabel('Add 3 mm bleed').uncheck()
+    await modal.getByLabel('First page').fill('4')
+    await observe()
     await button('Print', modal).click()
     await page.waitForFunction(() => !!window.printSource)
     const source = await page.evaluate(() => window.printSource)
     assert.match(source, /size:A5/)
+    assert.doesNotMatch(source,/<div class="print-(marks|jacket)"/)
     assert.match(source, /Club record/)
     assert.doesNotMatch(source, /Opening &amp; introduction/)
     const proof = await browser.newPage()

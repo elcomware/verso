@@ -65,13 +65,14 @@ function readingBody(a: Article, french: boolean) {
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange) {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='') {
   const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
   const french = a.locale ? a.locale === 'fr' : fr
   const title = escapeText(a.title.trim() || (french ? 'Sans titre' : 'Untitled'))
   const excerpt = a.excerpt.trim()
+  const signature = a.kind==='book' ? a.layout?.author : byline.trim()
   const design = a.kind==='book' && (a.layout||a.blocks.some(b=>b.print)) ? (a.layout||defaultLayout) : undefined
   return `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
@@ -86,7 +87,7 @@ export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' 
 </head>
 <body>
 <article>
-${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>`}
+${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${signature?'<span class="byline">'+escapeText(signature)+'</span>':''}</header>`}
 ${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range) : readingBody(a, french)}
 </article>
 </body>

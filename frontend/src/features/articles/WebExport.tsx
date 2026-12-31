@@ -6,7 +6,7 @@ import { saveBlob } from '../../adapters/platform'
 import { projectExtension } from '../../ports/nativeFiles'
 import { writingFile } from '../projects/verso'
 import { articleBook, articleBundle } from './articleBook'
-import { articleIssue, photoName } from './articleText'
+import { articleIssue, markdown, photoName } from './articleText'
 import type { Article } from './articlePlan'
 
 export function WebExport({
@@ -49,9 +49,19 @@ export function WebExport({
     ],
   ] as const
   const [format, choose] = useState<(typeof choices)[number][0]>('html')
+  const [include, setInclude] = useState(false)
+  // A reviewer name on a scheduled post is not an author credit.
+  const [author, credit] = useState('')
+  const [date, setDate] = useState(() => {
+    const saved = Date.parse(a.updated)
+    return new Date(Number.isFinite(saved) ? saved : Date.now()).toISOString().slice(0, 10)
+  })
+  const signed = include && format !== 'project'
+  const byline = signed ? [author.trim(), date].filter(Boolean).join(' · ') : ''
   const gate = format === 'project' ? null : format === 'pdf' ? 'pdf' : 'zip'
   const issue =
     articleIssue(a.blocks, fr) ||
+    (signed && (!author.trim() || !date) && t('Enter an author and date.', 'Indiquez un auteur et une date.')) ||
     (!name.trim() ||
     /[/\\:*?"<>|\p{Cc}]/u.test(name) ||
     /^\.+$/.test(name.trim()) ||
@@ -69,7 +79,7 @@ export function WebExport({
     try {
       if (format === 'pdf') {
         const { printInterior } = await import('./bookPrint')
-        await printInterior(articleBook(a, fr))
+        await printInterior(articleBook(a, fr,'book',undefined,byline), name.trim())
         say(
           t(
             'Choose Save as PDF in the print window.',
@@ -86,7 +96,11 @@ export function WebExport({
         // Only publish the chosen format and referenced assets, never the private draft or CMS settings.
         const body = 'body.' + format
         const files: Record<string, Uint8Array> = {
-          [body]: format==='html' ? new TextEncoder().encode(articleBook(a,fr,'package')) : bundle[body],
+          [body]: format==='html'
+            ? new TextEncoder().encode(articleBook(a,fr,'package',undefined,byline))
+            : byline
+              ? new TextEncoder().encode(markdown(byline)+'\n\n'+new TextDecoder().decode(bundle[body]))
+              : bundle[body],
         }
         for (const b of a.blocks) if (b.src) files[photoName(b)] = bundle[photoName(b)]
         blob = new Blob([new Uint8Array(zipSync(files))], { type: 'application/zip' })
@@ -157,6 +171,20 @@ export function WebExport({
             <small>{suffix}</small>
           </label>
         ))}
+        {format!=='project'&&<>
+          <label className="wr-signature">
+            <input type="checkbox" checked={include} onChange={e=>{setInclude(e.target.checked);say('')}}/>
+            {t('Include byline and date','Inclure la signature et la date')}
+          </label>
+          {signed&&<div className="wr-byline">
+            <label>{t('Author','Auteur')}
+              <input value={author} maxLength={160} onChange={e=>{credit(e.target.value.replace(/\p{Cc}/gu,''));say('')}}/>
+            </label>
+            <label>{t('Date','Date')}
+              <input type="date" value={date} onChange={e=>{setDate(e.target.value);say('')}}/>
+            </label>
+          </div>}
+        </>}
       </fieldset>
       <p role="status">{issue || notice || t('Ready to export', 'Prêt pour l’export')}</p>
       <footer>

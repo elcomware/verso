@@ -125,6 +125,7 @@ type PenStroke struct {
 }
 
 type Layer struct {
+	Visual      *DataGraphic `json:"visual,omitempty"`
 	Tone        *PhotoTone   `json:"tone,omitempty"`
 	Interaction *Interaction `json:"interaction,omitempty"`
 	Pen         *PenStroke   `json:"pen,omitempty"`
@@ -220,7 +221,7 @@ func (p Page) validLayers() bool {
 	seen := map[string]bool{}
 	fields := map[string]bool{}
 	for _, l := range p.Layers {
-		if !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
+		if !l.validGraphic(p.Layers) || !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
 			return false
 		}
 		if pen := l.Pen; pen != nil {

@@ -640,3 +640,7 @@ Matched queue actions to the two theme references. Review uses a dialog over the
 ## Device sessions · 09.16–17
 
 The accounts --devices-only check used a disposable loopback host with three same-name clients. Both themes show the active session and confirm before revoking an individual session or all others. Verified cancel, retention of the current session, refresh, service failure, stale and cross-account rejection. Go accounts and accountbridge tests, typecheck, builds and account-menu passed. No external sessions or billing changes.
+
+## Charts and diagram connections · 04.27–31
+
+Verified new shared canvas objects on blank infographic and diagram projects against both themes. Reference illustrations and example typography are not included in these blank projects. Editable bars/columns support 1–12 categories and one numeric series, labels, colours, grid and a source note. Cancel preserves the data. Invalid CSV or values block updates. Connected nodes use elbow or direct paths with adjustable ends and arrows. The route resolves from page geometry, without obstacle avoidance. Data-graphics, three frontend unit tests including .verso copy remapping, Go domain project tests, typecheck and builds passed.

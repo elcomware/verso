@@ -1,3 +1,4 @@
+import {validGraphic,type DataGraphic} from '../datagraphics/model.ts'
 import { pigments, type ElementPalette } from './elements/elementPalette.ts'
 import {validPhotoTone,type PhotoTone} from './photoTone.ts'
 import {validProperties, type LayerKind, type LayerProperties} from './properties.ts'
@@ -24,6 +25,7 @@ export const decorations = [
 export type Decoration = typeof decorations[number]
 export const allowsCentreTint = (name?:Decoration) => name==='capsule' || name==='panel' || name==='current'
 export type Layer = Emphasis & LayerProperties & {
+  visual?:DataGraphic
   interaction?: import('../mockup/model.ts').Interaction
   decoration?: Decoration
   // Fractions of a scene. Still images always retain the complete composition.
@@ -183,7 +185,7 @@ export function validLayers(p: Page) {
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
-      !validProperties(l) || !validRichStyle(l) || l.typeface !== undefined ||
+      !validGraphic(l,p.layers) || !validProperties(l) || !validRichStyle(l) || l.typeface !== undefined ||
       (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false

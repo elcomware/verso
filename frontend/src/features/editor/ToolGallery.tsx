@@ -5,6 +5,7 @@ import type {Project,Page} from '../projects/model'
 import type {Layer} from '../layers/layers'
 import type {LayerGroup} from '../layers/layerGroupGeometry'
 import UsedParts from '../layers/UsedParts'
+import {GraphicTools} from '../datagraphics/GraphicTools'
 import {InsertBlocks} from './InsertBlocks'
 import {VisualObjects} from './VisualObjects'
 import './toolGallery.css'
@@ -113,6 +114,7 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
         <button data-access="action.editor.row" type="button" onClick={()=>create('row')}><Columns2/>{fr?'Rangée':'Row'}</button>
         <button data-access="action.editor.column" type="button" onClick={()=>create('column')}><Rows2/>{fr?'Colonne':'Column'}</button>
       </div>}
+      {(kind==='elements'||kind==='graphics')&&<GraphicTools page={page} fr={fr} charts={kind==='graphics'} insert={l=>insert([l],l.name!)}/>}
       <InsertBlocks fr={fr} view={kind} page={page} format={project.format} group={group}
         media={pick=>{close();media(pick)}} insert={insert}/>
       {kind==='graphics'&&<VisualObjects page={page} format={project.format} lang={project.locale}

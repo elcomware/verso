@@ -279,7 +279,11 @@ Matched queue actions to the two theme references. Review uses a dialog over the
 
 The accounts --devices-only check used a disposable loopback host with three same-name clients. Both themes show the active session and confirm before revoking an individual session or all others. Verified cancel, retention of the current session, refresh, service failure, stale and cross-account rejection. Go accounts and accountbridge tests, typecheck, builds and account-menu passed. No external sessions or billing changes.
 
-Continue remaining canvas, account and diagnostics work.
+## Charts and diagram connections · 04.27–31
+
+Verified new shared canvas objects on blank infographic and diagram projects against both themes. Reference illustrations and example typography are not included in these blank projects. Editable bars/columns support 1–12 categories and one numeric series, labels, colours, grid and a source note. Cancel preserves the data. Invalid CSV or values block updates. Connected nodes use elbow or direct paths with adjustable ends and arrows. The route resolves from page geometry, without obstacle avoidance. Data-graphics, three frontend unit tests including .verso copy remapping, Go domain project tests, typecheck and builds passed.
+
+Continue mobile media, poster output and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -348,8 +352,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   176 verified, 8 implemented/partial, 2 existing needing checks, 42 blocked
-   or unverified. All 52 nonverified rows still need work. Audit prior evidence
+   181 verified, 8 implemented/partial, 2 existing needing checks, 37 blocked
+   or unverified. All 47 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

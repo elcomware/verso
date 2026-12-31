@@ -1,3 +1,4 @@
+import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import {ScenePreview} from '../animation/ScenePreview'
 import {MotionPanel} from '../animation/MotionPanel'
@@ -833,7 +834,7 @@ export function Inspector({
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
           <Icon/>
-          <b>{a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
+          <b>{l.visual?graphicTitle(l.visual,a.fr):a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
           <small>{Math.round(width)} × {Math.round(height)} px</small>
         </>}
         group={l.folderId&&<Tool title={(a.fr?'Sélectionner le groupe':'Select group')+' · '+l.folderName}
@@ -844,9 +845,10 @@ export function Inspector({
           <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>
         </>}
         colours={<SelectionColours a={a}/>}>
-        <Section title="Content" caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
+        <Section title="Content" initiallyOpen={!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
+          {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch}/>}
           <ValuePair label={t('Name','Nom')}>
             <input data-access="layer.name" aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
               value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>

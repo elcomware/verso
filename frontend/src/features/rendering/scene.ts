@@ -1,3 +1,5 @@
+import {routeConnectors,type Point} from '../datagraphics/route.ts'
+import {drawGraphic} from '../datagraphics/draw.ts'
 import { applyPhotoTone } from './photoTone'
 import {poseDelta,type TranslatedLayer} from '../animation/poses'
 import { wheelLabel } from '../video/wheel/labels'
@@ -19,6 +21,8 @@ type Ctx = CanvasRenderingContext2D
 type Part = Emphasis & { value: string; width: number; size: number; offset: number }
 type Row = { parts: Part[]; width: number; top: number; size: number }
 export type Item = {
+  route?:Point[]
+  language?:Locale
   l: Layer
   x: number
   y: number
@@ -196,6 +200,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
         ? bw * (p.brand?.logo ? 0.36 : p.logo === 'mark' ? 226 / 445 : 250 / 1573)
         : (l.h ?? 0.14) * h
     const item: Item = {
+      language:lang,
       l,
       x,
       y: l.y !== undefined ? l.y * h : l.kind === 'brand' ? h * 0.075 : h * 0.893,
@@ -262,6 +267,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const delta=(item.l as TranslatedLayer)[poseDelta]
     if(delta){item.x+=delta.x*w;item.y+=delta.y*h}
   }
+  routeConnectors(items)
   return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 
@@ -317,7 +323,8 @@ export async function drawScene(
     const c=layer?.c??target
     startFrame(c,l,w,h)
     c.fillStyle = item.ink
-    if (l.kind === 'brand') {
+    if(l.visual)drawGraphic(c,item)
+    else if (l.kind === 'brand') {
       if (logo && p.brand?.logo) {
         const scale = Math.min(w / logo.width, h / logo.height)
         c.drawImage(logo, 0, (h - logo.height * scale) / 2, logo.width * scale, logo.height * scale)

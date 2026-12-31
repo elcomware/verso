@@ -91,11 +91,11 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.24	carousel	verified	canvas	carousel-production	tests/carousel-production/carousel-{theme}.png
 04.25	sortpages	verified	canvas	carousel-production	tests/carousel-production/sortpages-{theme}.png
 04.26	carouselexport	verified	canvas	carousel-production	tests/carousel-production/carouselexport-{theme}.png
-04.27	infographic	blocked	canvas	-	real transition and both themes not yet verified
-04.28	chartdata	blocked	canvas	-	real transition and both themes not yet verified
-04.29	diagram	blocked	canvas	-	real transition and both themes not yet verified
-04.30	flow	blocked	canvas	-	real transition and both themes not yet verified
-04.31	addblock	blocked	canvas	-	real transition and both themes not yet verified
+04.27	infographic	verified	canvas	data-graphics	tests/data-graphics/infographic-{theme}.png
+04.28	chartdata	verified	canvas	data-graphics	tests/data-graphics/chartdata-{theme}.png
+04.29	diagram	verified	canvas	data-graphics	tests/data-graphics/diagram-{theme}.png
+04.30	flow	verified	canvas	data-graphics	tests/data-graphics/flow-{theme}.png
+04.31	addblock	verified	canvas	data-graphics	tests/data-graphics/addblock-{theme}.png
 04.32	custom	verified	canvas	format-chooser	tests/format-chooser/custom-{theme}.png
 04.33	templates	verified	canvas	starter-shelf	tests/starter-shelf/templates-{theme}.png
 04.34	templatefilter	verified	canvas	starter-shelf	tests/starter-shelf/templatefilter-{theme}.png

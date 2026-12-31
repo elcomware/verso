@@ -124,7 +124,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.18	wrReview	verified	articles	brief-review	tests/brief-review/wrReview-{theme}.png
 06.01	video	implemented	video	scene-review	tests/scene-review/video-{theme}.png; timeline and scene selection exercised; clip editing and mixer review pending
 06.02	video-trim	verified	video	trim-review	tests/trim-review/video-trim-{theme}.png
-06.03	video-record	blocked	video	-	real transition and both themes not yet verified
+06.03	video-record	implemented	video	voice-review	tests/voice-review/video-record-{theme}.png; fake microphone capture, denial, discard and insert passed; native permissions and docked presentation pending
 06.04	video-captions	implemented	video	subtitle-review	tests/subtitle-review/video-captions-{theme}.png; real synchronized monitor, input, cancel and exports passed; modal rather than docked controls
 06.05	video-mix	blocked	video	-	real transition and both themes not yet verified
 06.06	video-doodle	implemented	video	scene-review	tests/scene-review/video-doodle-{theme}.png; scene and mode switching verified; ordered stroke and hand review pending
@@ -132,9 +132,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.08	video-3d	implemented	video	scene-review	tests/scene-review/video-3d-{theme}.png; capability check and mode transition only; model, lights and camera pending
 06.09	video-model	blocked	video	-	real transition and both themes not yet verified
 06.10	video-scene	verified	video	scene-review	tests/scene-review/video-scene-{theme}.png
-06.11	video-voice	blocked	video	-	real transition and both themes not yet verified
-06.12	video-voices	blocked	video	-	real transition and both themes not yet verified
-06.13	video-install	blocked	video	-	real transition and both themes not yet verified
+06.11	video-voice	implemented	video	voice-review	tests/voice-review/video-voice-{theme}.png; scene script and local generator opened; real synthesis handoff pending
+06.12	video-voices	verified	video	voice-review	tests/voice-review/video-voices-{theme}.png
+06.13	video-install	implemented	video	voice-review	tests/voice-review/video-install-{theme}.png; download review and cancel passed; simulated install only, no external download
 06.14	video-preview	blocked	video	-	real transition and both themes not yet verified
 06.15	video-export	blocked	video	-	real transition and both themes not yet verified
 06.16	video-render	blocked	video	-	real transition and both themes not yet verified

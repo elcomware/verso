@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, Download, Pause, Play, Trash2 } from 'lucide-react'
+import { Dialog } from '../../ui/UI'
 import { Site } from './Site'
 import { connectOnline, disconnectOnline, installVoice, onlineId, onlineState, problemText, removeVoice, sample, stopInstall, voiceState, type Online, type VoiceState } from './voices'
 
@@ -24,6 +25,9 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
   const [key,type]=useState('')
   const [busy,wait]=useState(false)
   const [removing,remove]=useState('')
+  const [review,inspect]=useState('')
+  const voice=state?.voices.find(item=>item.id===review)
+  const model=voice&&state?.packs.find(item=>item.id===voice.pack)
   const [selected,select]=useState('')
   const [ready,announce]=useState('')
   const pending=useRef('')
@@ -99,6 +103,21 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
   const fetchVoice=(id:string,pack:string)=>act(async()=>{mark(id);await installVoice(pack);await refresh()})
   const packs=(state?.packs??[]).map(pack=>({pack,list:state!.voices.filter(v=>v.pack===pack.id&&v.language.startsWith(language))})).filter(row=>row.list.length)
   return <div className="gen-options gen-voices">
+    {voice&&model&&<Dialog title={t('Download voice','Télécharger la voix')} width={460} close={()=>inspect('')}>
+      <div className="gen-panel voice-download">
+        <h3>{voice.name} · {voice.language}</h3>
+        <div>{model.family} · <Site fr={fr} url={model.source}>{t('Model source','Source du modèle')}</Site></div>
+        <div>{t('Licence: ','Licence : ')}<Site fr={fr} url={model.licenceUrl}>{model.licence}</Site></div>
+        {model.credit&&<p>{model.credit}</p>}
+        <strong>{t('Download size: ','Taille : ')}{size(model.bytes)}</strong>
+        <small>{t('Stored in your local voice library. The first download also installs the speech engine.','Stockage dans votre bibliothèque de voix locale. Le premier téléchargement installe également le moteur vocal.')}</small>
+        <div className="gen-actions">
+          <button type="button" onClick={()=>inspect('')}>{t('Cancel','Annuler')}</button>
+          <button type="button" className="sb dark" disabled={busy||running||!state?.supported||model.installed}
+            onClick={()=>{inspect('');void fetchVoice(voice.id,model.id)}}><Download/>{t('Download voice','Télécharger la voix')}</button>
+        </div>
+      </div>
+    </Dialog>}
     <div className="gen-title"><strong>{t('Voices','Voix')}</strong><button onClick={close}><ArrowLeft/>{t('Back','Retour')}</button></div>
     {problem&&<div className="gen-error" role="alert">{problem}</div>}
     {ready&&<div className="gen-help" role="status">{ready} {t('is ready and selected.','est prête et sélectionnée.')}
@@ -132,7 +151,7 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
               {speaker(v.id,v.name)}
               <button aria-pressed={selected===v.id} aria-label={(selected===v.id?t('Selected: ','Choisie : '):t('Select ','Choisir '))+v.name}
                 onClick={()=>pack.installed?choose(v.id):mark(selected===v.id?'':v.id)}>{selected===v.id?<><Check/>{t('Selected','Choisie')}</>:t('Select','Choisir')}</button>
-              {!pack.installed&&<button disabled={busy||running||!state!.supported} aria-label={t('Download ','Télécharger ')+v.name} onClick={()=>fetchVoice(v.id,pack.id)}><Download/>{t('Download','Télécharger')}</button>}
+              {!pack.installed&&<button disabled={busy||running||!state!.supported} aria-label={t('Download ','Télécharger ')+v.name} onClick={()=>{silence();inspect(v.id)}}><Download/>{t('Download','Télécharger')}</button>}
             </div>
           </div>)}
           <small>{pack.family} · {t('Licence: ','Licence : ')}<Site fr={fr} url={pack.licenceUrl}>{pack.licence}</Site> · <Site fr={fr} url={pack.source}>{t('Source','Source')}</Site></small>

@@ -292,3 +292,9 @@ Timed captions: isolated composition monitor uses the film clock and draft
 cues, with cue selection, scrub/play and no editor seek. Fixed 320px layout.
 Paired subtitle-review, TypeScript and captions passed (5 sizes, SRT/VTT,
 60 frames each for burned and clean MP4). Docked layout remains outstanding.
+
+Voiceover → Voice studio: Generate / Record / Import use existing track storage;
+voice downloads show size and licensing before installation. Both themes compared.
+voice-review verified deliberate fake-mic permission, stop/review/discard/insert,
+denial and cancel. voices passed using simulated APIs; TypeScript passed. No
+live provider, real microphone, voice download or native permission test.

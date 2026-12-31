@@ -1,0 +1,58 @@
+.pm-root dialog.pe-popup > div:has(.vm-voice) {
+  width: min(960px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.pm-root .vm-voice {
+  padding: 10px;
+  color: var(--sv-ink);
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  .vm-sources,
+  .vm-take > div {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vm-sources {
+    border-bottom: 1px solid var(--sv-line);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .vm-sources button[aria-pressed='true'] {
+    color: var(--sv-accent);
+    background: var(--sv-soft);
+  }
+  .vm-take {
+    background: var(--sv-bg);
+    border-radius: 12px;
+    padding: 40px 16px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+  }
+  .vm-take h3 {
+    margin: 0;
+  }
+  audio,
+  meter {
+    width: min(440px, 100%);
+  }
+  output {
+    font:
+      500 38px Inter,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  meter {
+    height: 20px;
+  }
+  input[type='file'] {
+    display: block;
+    margin: 20px 0;
+    max-width: 100%;
+  }
+}

@@ -7,6 +7,7 @@ import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
 import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
+import {VoiceStudio} from './VoiceStudio'
 import {ClipTrim} from './ClipTrim'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
@@ -1953,6 +1954,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                   <input type="checkbox" data-access="audio.start" checked={atCursor} onChange={e=>fromCursor(e.target.checked)}/>
                   {fr?'Démarrer au curseur':'Start at playhead'} · {timer(time)}
                 </label>}
+                {voice&&<button type="button" data-access="audio.voice" disabled={busy||!!failure}
+                  onClick={()=>{if(audioAllowed(slot,!!sound)){play(false);show('Voice studio')}}}>
+                  <Mic/>{fr?'Studio vocal':'Voice studio'}</button>}
                 <AudioLibrary key={slot} slot={slot} busy={busy} sound={sound} choose={chooseAudio}
                   pick={()=>audioInput.current?.click()} stop={()=>play(false)} playing={playing} fr={fr}/>
                 {voice&&!sound&&!failure&&!!track?.cues.length&&<>
@@ -2531,7 +2535,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               }}/>
           </div>
         </Popup>
-      ):dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
+      ):dialog==='Voice studio'&&voice?<VoiceStudio fr={fr} key={slot} initial={title(pg)} replace={!!sound}
+        close={()=>show('')} insert={file=>chooseAudio(file,slot)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
         remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
           if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
           cut({start,duration});show('')

@@ -20,7 +20,7 @@ type Props={
   mode:Mode
   change:(m:Mode)=>void
   insert:OnInsert
-  scope:'picker'|'home'|'motion'|'excerpt'
+  scope:'picker'|'home'|'motion'|'excerpt'|'narration'
   initial?:string
   initialKind?:Kind
   saveImage?:(item:Creation)=>Promise<void>
@@ -50,7 +50,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [warning,warn]=useState('')
   const video = usePolicy().enabled('video')
   const imageOnly = scope === 'picker' || !video
-  const allowed=(k:Kind)=>scope==='excerpt'?k==='voice':!imageOnly||k==='image'
+  const allowed=(k:Kind)=>(scope==='excerpt'||scope==='narration')?k==='voice':!imageOnly||k==='image'
   const [kind,type]=useState<Kind>(scope==='excerpt'?'voice':imageOnly?'image':initialKind??'image')
   const [choice,choose]=useState('')
   const [rows,show]=useState<Creation[]>([])
@@ -179,7 +179,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     })
     return saved
   }
-  const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):scope==='motion'?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
+  const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):(scope==='motion'||scope==='narration')?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
   const options=(
     <div className="gen-options">
       <div className="gen-title"><strong>{t('AI providers','Fournisseurs IA')}</strong><button onClick={()=>change('generate')}><ArrowLeft/>{t('Back','Retour')}</button></div>

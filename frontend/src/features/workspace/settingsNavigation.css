@@ -114,3 +114,5 @@
   justify-content:end;background:var(--sv-accent)
 }
 :root[data-theme=dark] .ss .ws-config .ws-display-prefs input[type=checkbox]::before {background:#132120}
+/* GTK WebKit adds its own vertical inset to native menu lists. */
+.ss .ws-settings select,.ss .ws-edit-identity select { padding-block:0; line-height:normal }

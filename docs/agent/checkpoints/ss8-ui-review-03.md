@@ -716,3 +716,31 @@ TypeScript, Vite, server build, Go vet, isolated device-storage, drive-files,
 drive-complete and subtitle-review passed. The production inventory now checks
 the actual bytes of both shell fonts, both notices and both welcome images and
 rejects any unreviewed output font. Asset, hold and documentation checks passed.
+
+## Backup history and restore · 09.06, 09.13
+
+Compared both themes to the four reference states. The settings flow lists actual
+local revisions. Schedules run while Verso is open. The in-app backup folder
+holds eligible saved projects as individual .verso archives, separate from Drive.
+Manual backups are retained. Only expired automatic copies of the same document
+are pruned on a successful automatic save. This is project recovery, excluding
+account settings, unused media and private packs. Restore validates the selected
+archive, creates new identities and leaves the current revision intact.
+
+TypeScript, production Vite, server build, backup-history and device-history
+passed. Downloaded and opened the archive, checked cancellation, refused save
+and retry, visual copy identity, book and article recovery as unscheduled drafts,
+retention after reload, automatic backup and the phone dialog. All 456 distinct
+captures have been reviewed against the paired references. Visual comparison
+and interaction checks permit live data, different project art and safer flows.
+This is not a pixel identity claim or a physical device test.
+
+## Desktop storage follow-up
+
+The GTK 3 application on a disposable virtual Linux desktop exercised native
+Cancel, folder choice, relocation and restart. Verified an external pack and two
+images, including a new multi-chunk upload. Renaming the temporary drive simulated
+loss. A second restart offered a retry on reconnection and use of the device copy
+on a repeated loss. Fixed unavailable-drive guidance and clipped paths, display
+scale and language controls. Device storage, design settings, TypeScript, native
+and server builds and native volume tests passed. No physical media removal.

@@ -23,6 +23,7 @@ const PlanAdmin=lazy(()=>import('../plans/PlanAdmin').then(m=>({default:m.PlanAd
 const WorkspaceMembers=lazy(()=>import('../teams/WorkspaceMembers'))
 const DevicePermissions=lazy(()=>import('./DevicePermissions'))
 const DeviceDiagnostics=lazy(()=>import('./DeviceDiagnostics'))
+const BackupHistory=lazy(()=>import('./BackupHistory').then(m=>({default:m.BackupHistory})))
 const DeviceStorage=lazy(()=>import('./DeviceStorage'))
 const DeviceOffline=lazy(()=>import('./DeviceOffline'))
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
@@ -169,6 +170,7 @@ export function WorkspaceSettings({
     ['Publishing','Publication',Send,t('Publishing','Publication')],
     ['Permissions','Autorisations',ShieldCheck,t('Permissions','Autorisations')],
     ['Google Drive & sync','Google Drive et synchronisation',RefreshCw,t('Google Drive & sync','Google Drive et synchronisation')],
+    ['Backups','Sauvegardes',FolderClosed,t('Backups','Sauvegardes')],
     ['Storage','Stockage',HardDrive,t('Storage','Stockage')],
     ['Offline access','Accès hors ligne',FolderClosed,t('Offline access','Accès hors ligne')],
     ['Diagnostics and recovery','Diagnostic et récupération',Activity,t('Diagnostics and recovery','Diagnostic et récupération')],
@@ -216,6 +218,9 @@ export function WorkspaceSettings({
       {tab==='Google Drive & sync'&&features.drive&&features.google&&
         <GoogleAccount key={x.workspace} status={status} workspace={workspaceName} fr={fr} save={x.save}
           driveOnly projects={device.projects} openProfile={()=>choose('Account')}/>}
+      {tab==='Backups'&&<Suspense fallback={<progress/>}>
+        <BackupHistory key={x.workspace} fr={fr} save={x.save}/>
+      </Suspense>}
       {tab==='Permissions'&&<Suspense fallback={<progress/>}>
         <DevicePermissions storage={()=>choose('Storage')}/>
       </Suspense>}

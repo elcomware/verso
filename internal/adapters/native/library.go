@@ -68,6 +68,13 @@ func (l *library) execute(r *http.Request) (any, error) {
 	if r.Method == http.MethodGet {
 		q := r.URL.Query()
 		if q.Has("id") {
+			if q.Get("check") == "1" {
+				dir, err := l.open(q.Get("id"))
+				if err != nil {
+					return nil, err
+				}
+				return true, dir.Close()
+			}
 			offset, err := strconv.ParseInt(q.Get("offset"), 10, 64)
 			if err != nil || offset < 0 {
 				return nil, invalid
@@ -145,8 +152,8 @@ func (l *library) execute(r *http.Request) (any, error) {
 func (l *library) marker(id string) string {
 	return filepath.Join(l.root, "library", "blobs", "destination-"+id)
 }
-func (l *library) open(id, digest string) (*os.Root, error) {
-	if !folderID.MatchString(id) || !assetID.MatchString(digest) {
+func (l *library) open(id string) (*os.Root, error) {
+	if !folderID.MatchString(id) {
 		return nil, invalid
 	}
 	info, err := os.Lstat(l.marker(id))
@@ -165,7 +172,10 @@ func (l *library) open(id, digest string) (*os.Root, error) {
 	return os.OpenRoot(path)
 }
 func (l *library) read(id, digest string, offset int64) (any, error) {
-	dir, err := l.open(id, digest)
+	if !assetID.MatchString(digest) {
+		return nil, invalid
+	}
+	dir, err := l.open(id)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +200,10 @@ func (l *library) write(c change) (any, error) {
 	if c.Offset < 0 || c.Total < 1 || c.Total > maxAsset || c.Offset >= c.Total || end > c.Total || len(c.Data) < 1 || len(c.Data) > maxChunk {
 		return nil, invalid
 	}
-	dir, err := l.open(c.ID, c.Digest)
+	if !assetID.MatchString(c.Digest) {
+		return nil, invalid
+	}
+	dir, err := l.open(c.ID)
 	if err != nil {
 		return nil, err
 	}

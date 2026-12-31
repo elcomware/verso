@@ -53,7 +53,7 @@ export default function DeviceStorage({ workspace, actions }: Props) {
     [t('Retained files','Fichiers conservés'), data.retained, '#94999e'],
   ] as const
   const close = () => setModal(undefined)
-  const folder = data.folder || t('On this device','Sur cet appareil')
+  const folder = data.folder?.name || t('On this device','Sur cet appareil')
   return <section className="ds-settings">
     <h2>{t('Storage','Stockage')}</h2>
     {assets && <>
@@ -85,6 +85,11 @@ export default function DeviceStorage({ workspace, actions }: Props) {
       </DeviceRow>}
     </div>
     </>}
+    {data.folder&&!data.folder.accessible&&<p role="alert" className="ds-unavailable">
+      {t('The asset folder is unavailable. Reconnect it or choose Move folder → Use device copy.',
+        'Le dossier est inaccessible. Reconnectez-le ou choisissez Déplacer le dossier → Utiliser la copie locale.')}
+      <button className="sb" onClick={()=>refresh(n=>n+1)}>{t('Check again','Revérifier')}</button>
+    </p>}
     <h3>{t('Maintenance','Entretien')}</h3>
     <div className="ds-box">
       <DeviceRow title={t('Preview cache','Cache des aperçus')} note={t('Images will reload as you work.','Les images se rechargeront à la demande.')}>
@@ -128,7 +133,7 @@ export default function DeviceStorage({ workspace, actions }: Props) {
         </footer>
       </div>
     </Dialog>}
-    {modal === 'location' && write && <PackMirror {...{workspace,folder,close}} external={data.external}
+    {modal === 'location' && write && <PackMirror {...{workspace,folder,close}} external={data.external} withImports={data.folder?.imports}
       upperBound={data.packs-data.retained+data.selectable}
       done={() => {
         refresh(v=>v+1)
@@ -149,7 +154,8 @@ function ImageReview({workspace,fr,close,media}: {workspace:string; fr:boolean; 
   const t = (en:string, french:string) => fr ? french : en
   return <Dialog width={490} title={t('Review unlinked images','Vérifier les images non liées')} close={close} closeLabel={t('Dismiss','Fermer la fenêtre')}>
     <div className="ds-dialog">
-      {!rows ? (failed ? <p role="alert">{t('Could not check all designs.','Certains projets sont inaccessibles.')}</p> : <progress/>) :
+      {!rows ? (failed ? <p role="alert">{t('Could not check all designs. Check the asset folder connection and your permissions.',
+          'Accès incomplet. Vérifiez la connexion du dossier et vos autorisations.')}</p> : <progress/>) :
         <><strong>{rows.length} {rows.length === 1 ? t('original without a matching link','original sans lien correspondant') : t('originals without a matching link','originaux sans lien correspondant')}</strong>
           {rows.length > 0 && <ul>{rows.map(row=><li key={row.id}>{row.name}</li>)}</ul>}</>}
       <p>{t('Only saved designs with original-image links were checked. Other copies may exist. No files will be deleted.',

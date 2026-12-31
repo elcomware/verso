@@ -1,6 +1,6 @@
 import { ownerScope } from './ownerScope.ts'
 import type { Bundle, Installed, LibraryPort } from '../ports/creative'
-import { allocate, copy, readOriginal, verify, type Directory } from './libraryFolder.ts'
+import { accessible, allocate, copy, readOriginal, verify, type Directory } from './libraryFolder.ts'
 import { hash } from '../ports/nativeFiles'
 
 export function mediaDatabase(workspace: string) {
@@ -89,7 +89,7 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
   usage():Promise<{bytes:number;retained:number}>
   packSizes():Promise<Map<string,number>>
   external(): Promise<boolean>
-  folder():Promise<string|undefined>
+  folder():Promise<{name:string;accessible:boolean;imports:boolean}|undefined>
   relocate(dir?:Directory,imports?:boolean): Promise<void>
 } {
   function allowed(m: Installed['manifest']) {
@@ -148,7 +148,10 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       return {bytes,retained}
     }),
     external: async () => !!(await read(location)).dir,
-    folder:async()=>(await read(location)).dir?.name,
+    folder:async()=>{
+      const {dir,imports}=await read(location)
+      return dir?{name:dir.name,accessible:await accessible(dir),imports:!!imports}:undefined
+    },
     async relocate(parent,imports=false) {
       const snapshot = await read(location)
       let dir:Directory|undefined

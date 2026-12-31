@@ -10,14 +10,14 @@ import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
 import { DeviceRow } from './DeviceRow'
 
-export function PackMirror({workspace,folder,external,close,done,upperBound}: {
-  workspace:string; upperBound:number; folder:string; external:boolean; close:()=>void; done:()=>void
+export function PackMirror({workspace,folder,external,close,done,upperBound,withImports}: {
+  workspace:string; upperBound:number; withImports?:boolean; folder:string; external:boolean; close:()=>void; done:()=>void
 }) {
   const { fr, can, plan, requireAccess } = usePolicy()
   const t = (en:string, french:string) => fr ? french : en
   const picker = folderPicker()
   const [target, choose] = useState<Directory>()
-  const [imports,include]=useState(false)
+  const [imports,include]=useState(!!withImports)
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   const begin = useOperation(workspace,plan,can('assets.write'),can('assets.read'))

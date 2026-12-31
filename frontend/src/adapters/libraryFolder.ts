@@ -36,6 +36,15 @@ export async function allocate(parent:Directory,bytes:number):Promise<Directory>
   }
   return parent.getDirectoryHandle('Verso-'+crypto.randomUUID(),{create:true})
 }
+// A saved directory handle can outlive its permission or removable disk.
+export async function accessible(dir:Directory){
+  try{
+    if('host' in dir)return await host<boolean>(undefined,new URLSearchParams({id:dir.id,check:'1'}))
+    if('keys' in dir&&typeof dir.keys==='function')await dir.keys().next()
+    else if('queryPermission' in dir&&typeof dir.queryPermission==='function')return (await dir.queryPermission())==='granted'
+    return true
+  }catch{return false}
+}
 export async function readOriginal(dir:Directory,key:string):Promise<Blob>{
   if(!('host' in dir))return (await dir.getFileHandle(key)).getFile()
   const parts:BlobPart[]=[]

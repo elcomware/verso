@@ -86,3 +86,5 @@
 }
 .ss .ds-imports { display:flex; gap:10px; align-items:flex-start; font-size:13px }
 .ss .ds-imports input { flex:none; margin:2px 0; accent-color:var(--sv-accent) }
+.ss .ds-unavailable { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.ss .ds-dialog .ds-row > span small { white-space:normal; overflow-wrap:anywhere }

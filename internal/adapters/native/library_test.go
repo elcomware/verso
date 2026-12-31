@@ -62,6 +62,15 @@ func TestAssetLocation(t *testing.T) {
 	write.Offset = maxChunk
 	changeAt(write, true)
 	service = NewLibrary(root, nil, nil)
+	check := func(code int) {
+		t.Helper()
+		out := httptest.NewRecorder()
+		service.ServeHTTP(out, httptest.NewRequest("GET", "/api/device-library?id="+id+"&check=1", nil))
+		if out.Code != code {
+			t.Fatalf("folder status %d, want %d", out.Code, code)
+		}
+	}
+	check(200)
 	read := func(handler http.Handler, offset string, ok bool) []byte {
 		t.Helper()
 		res := httptest.NewRecorder()
@@ -91,6 +100,7 @@ func TestAssetLocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	read(service, "0", false)
+	check(409)
 	if err := os.Symlink(actual+"-old", actual); err == nil {
 		read(service, "0", false)
 	}

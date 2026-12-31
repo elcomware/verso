@@ -184,14 +184,14 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.03	settings-org	verified	workspace	organisations	tests/organisations/settings-org-{theme}.png
 09.04	settings-invite	verified	workspace	organisations	tests/organisations/settings-invite-{theme}.png
 09.05	settings-drive	verified	workspace	drive-files	tests/drive-files/settings-drive-{theme}.png
-09.06	settings-versions	blocked	workspace	-	real transition and both themes not yet verified
+09.06	settings-versions	verified	workspace	backup-history	tests/backup-history/settings-versions-{theme}.png
 09.07	settings-conflict	verified	workspace	drive-files	tests/drive-files/settings-conflict-{theme}.png
 09.08	settings-storage	verified	workspace	device-storage	tests/device-storage/settings-storage-{theme}.png
 09.09	settings-location	verified	workspace	device-storage	tests/device-storage/settings-location-{theme}.png
 09.10	settings-offline	verified	workspace	device-storage	tests/device-storage/settings-offline-{theme}.png
 09.11	settings-access	verified	workspace	settings-health	tests/settings-health/settings-access-{theme}.png
 09.12	settings-diagnostics	verified	workspace	settings-health	tests/settings-health/settings-diagnostics-{theme}.png
-09.13	settings-recovery	blocked	workspace	-	real transition and both themes not yet verified
+09.13	settings-recovery	verified	workspace	backup-history	tests/backup-history/settings-recovery-{theme}.png
 09.14	editprofile	verified	workspace	settings-design	tests/settings-design/editprofile-{theme}.png
 09.15	renameorg	verified	workspace	organisations	tests/organisations/renameorg-{theme}.png
 09.16	devices	verified	workspace	accounts	tests/accounts/devices-{theme}.png

@@ -1,4 +1,6 @@
 # Start here — Verso
+
+**ss8/ui-review-03** · Continue [Review 03](checkpoints/review-03-next.md) before the [queued J01–J15 fix and retest cycle](checkpoints/review-03-after-ui.md). Historical P1 instructions do not restart SS8.
 30 December 2026. Integration-owned index; not a transcript.
 
 - Next: **SS8/P1 universal asset foundation**. Read overview, P1 (including **mandatory final .verso/.versopack file formats now**, storage/portability) and common gates in [SS8 spec](../specs/SS8-Universal-Creative-Core.md). No SS8 implementation claimed. P2 covers editable static/editorial templates and separate immutable official starter projects (create independent user copies); P3 explicitly covers whiteboard/doodle, 2D, 3D and video/audio; P4 integrates all formats.

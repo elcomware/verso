@@ -1,5 +1,7 @@
 # Verso Review 03 — continuation, 31 December 2026
 
+**Next phase only after UI sign-off** · [J01–J15 mandatory fix and retest prompt](review-03-after-ui.md).
+
 Resume **ss8/ui-review-03** in elcomware/verso, not main. The owner requested
 this branch handoff to GitHub. That is not approval to merge, deploy, publish,
 change accounts or push future work. Keep subsequent work local unless asked.

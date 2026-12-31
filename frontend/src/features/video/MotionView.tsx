@@ -14,6 +14,7 @@ import {ClipTrim} from './ClipTrim'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
+import { inspectorTabs } from './inspectorTabs'
 import { useVideoDevice } from './performance/VideoDevice'
 import type { VideoMode } from './performance/check'
 import type { Stage } from './stage3d/validateStage'
@@ -49,7 +50,7 @@ import { isPreset } from '../animation/brandMotion'
 import { BrandPresets } from '../brand/BrandPresets'
 import { pageForSize, sharedPatch } from '../projects/copyVariants'
 import {usePolicy} from '../../app/Policy'
-import { StepControl } from '../../ui/StepControl'
+import { VideoSlider } from './VideoSlider'
 import { CaptionEditor } from '../publishing/CaptionEditor'
 import { FormatPicker } from '../publishing/PlatformPicker'
 
@@ -138,52 +139,13 @@ const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
 const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
-const describe = (g: Page, n: number) =>
-  String(n + 1).padStart(2, '0') +
-  ' • ' +
-  (g.timing?.stage ? stageLabel(g.timing.stage,false) : g.edition === 'film' ? ['Coast', 'Silk', 'Terrace'][n] || 'Scene' : g.background?.name || 'Scene')
-function Slider({
-  access,
-  label,
-  n,
-  min,
-  max,
-  step = 1,
-  change,
-  unit = '',
-}: {
-  access: string
-  label: string
-  n: number
-  min: number
-  max: number
-  step?: number
-  change: (v: number) => void
-  unit?: string
-}) {
-  const rights=usePolicy()
-  const set=(value:number)=>{if(rights.requireAccess(access))change(value)}
-  return (
-    <div className="pm-slider" data-access={access}>
-      <span>{label}</span>
-      <StepControl name={label} min={min} max={max} value={n} step={step} change={set}>
-      <input
-        type="range"
-        aria-label={label}
-        value={n}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => set(+e.target.value)}
-      />
-      </StepControl>
-      <output>
-        {n}
-        {unit}
-      </output>
-    </div>
-  )
+function describe(g: Page, n: number, fr: boolean) {
+  const film = fr ? ['Côte', 'Soie', 'Terrasse'] : ['Coast', 'Silk', 'Terrace']
+  const name = g.timing?.stage ? stageLabel(g.timing.stage, fr)
+    : g.edition === 'film' ? film[n] : g.background?.name
+  return String(n + 1).padStart(2, '0') + ' • ' + (name || (fr ? 'Scène' : 'Scene'))
 }
+
 export function MotionView(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   return usePolicy().enabled('video') ? <VideoStudio key={x.p.id} {...x} /> : null
 }
@@ -748,10 +710,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             <option value={id} key={id}>{label[Number(fr)]}</option>)}
         </select>
       </label>
-      {hasRadius&&<Slider access="video.lesson" label={fr?'Rayon':'Radius'} n={wheel.radius} min={10} max={50}
+      {hasRadius&&<VideoSlider fr={fr} access="video.lesson" label={fr?'Rayon':'Radius'} n={wheel.radius} min={10} max={50}
         unit=" cm" change={radius=>editWheel({radius})}/>}
       {['ride','turn','gears','spin','orbit','unroll'].includes(wheel.view)&&
-        <Slider access="video.lesson" label={fr?'Tours':'Turns'} n={wheel.turns} min={0} max={6}
+        <VideoSlider fr={fr} access="video.lesson" label={fr?'Tours':'Turns'} n={wheel.turns} min={0} max={6}
           step={.125} change={turns=>editWheel({turns})}/>}
       {wheel.view==='area'&&<label className="pm-choice">
         {fr?'Épaisseur':'Ring thickness'}
@@ -1041,7 +1003,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
   const stockMedia = builtIns.filter(match)
   const samples = matchingClips(fr, match)
-  const sampleTab = fr ? 'Exemples' : 'Samples'
+  const mediaTabs: Record<string,string> = fr ? {Project:'Projet', Stock:'Banque', Saved:'Favoris', Samples:'Exemples', Generate:'Générer'} : {}
   function showSamples() {
     if(!rights.requireAccess('video.samples'))return
     play(false)
@@ -1178,11 +1140,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           onClick={() => patch({ clipGain: m.clipGain ? 0 : 1 })}
         >
           {m.clipGain ? <Volume2 /> : <VolumeX />}
-          {m.clipGain ? 'Mute clip sound' : 'Include clip sound'}
+          {m.clipGain ? (fr?'Couper le son du clip':'Mute clip sound') : (fr?'Activer le son du clip':'Include clip sound')}
         </button>
         {m.clipGain ? (
-          <Slider access="audio.volume"
-            label="Clip volume"
+          <VideoSlider fr={fr} access="audio.volume"
+            label={fr ? 'Volume du clip' : 'Clip volume'}
             min={0}
             max={100}
             n={Math.round(m.clipGain * 100)}
@@ -1211,8 +1173,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     if(narrow==='full' && dialog==='Clip tools') show('')
   },[narrow,dialog])
   const templates=()=>{play(false);show('');x.openTool('Templates')}
-  const tabs=mode==='3d'?['Stage','Video','Text','Colour','Audio']:mode==='edit'?
-    ['Video','Text','Motion','Colour','Audio']:['Motion','Video','Text','Colour','Audio']
+  const tabs=inspectorTabs(mode,fr)
   const focusLabel=mode==='doodle'?(fr?'Dessiner':'Draw'):mode==='animate'?(fr?'Animer':'Animate'):'Motion'
   const actions: RailAction[] = [
     ...(narrow==='full'?[['Templates',LayoutTemplate,templates] as RailAction]:[]),
@@ -1430,7 +1391,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         }}
       />
       <input
-        aria-label="Relink original video" data-access="video.relink"
+        aria-label={fr?'Relier la vidéo originale':'Relink original video'} data-access="video.relink"
         ref={linkInput}
         hidden
         type="file"
@@ -1442,7 +1403,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         }}
       />
       <input
-        aria-label="Import clip" data-access="video.import"
+        aria-label={fr?'Importer un clip':'Import clip'} data-access="video.import"
         ref={fileInput}
         hidden
         type="file"
@@ -1458,7 +1419,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           e.target.value=''
         }}/>
       <input
-        aria-label="Import audio file" data-access="audio.import"
+        aria-label={fr?'Importer un fichier audio':'Import audio file'} data-access="audio.import"
         ref={audioInput}
         hidden
         type="file"
@@ -1541,29 +1502,29 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}>
           {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}/>:<>
-          <div className="pe-row">
+          <div className="pe-row pm-source-heading">
             {dialog === 'Project media' && (
-              <Tool title="Close project media" icon={ChevronRight} run={() => show('')}>
-                Done
+              <Tool title={fr?'Fermer les médias du projet':'Close project media'} icon={ChevronRight} run={() => show('')}>
+                {fr?'Terminé':'Done'}
               </Tool>
             )}
-            {dialog !== 'Project media' && <b>Media</b>}
+            {dialog !== 'Project media' && <b>{fr?'Médias':'Media'}</b>}
             <span />
-            {rights.enabled('ai') && <Tool access="ai" title={fr?'Générer':'Generate'} icon={Component} active={bin==='Generate'} run={()=>{
+            {rights.enabled('ai') && <Tool access="ai" title={fr?'Ouvrir le générateur de médias':'Generate'} icon={Component} active={bin==='Generate'} run={()=>{
               play(false)
               setGeneration('generate')
               switchBin('Generate')
             }}/>}
             <Tool title={fr?'Voir les fichiers':'View uploads'} icon={FolderOpen} access="video.uploads" run={uploads}/>
-            <Tool title="Import" icon={Upload} kind="black" access="video.import" run={pickClip}>
-              Import
+            <Tool title={fr?'Importer':'Import'} icon={Upload} kind="black" access="video.import" run={pickClip}>
+              <span>{fr?'Importer':'Import'}</span>
             </Tool>
           </div>
           <div className="pm-tabs">
             {(bin==='Generate'?['Project','Stock','Generate']:['Project', 'Stock', 'Saved', 'Samples']).map((n) => (
               <Tool
                 access={n==='Samples'?'video.samples':n==='Stock'?'assets.online':undefined}
-                title={n === 'Samples' ? sampleTab : n}
+                title={mediaTabs[n] ?? n}
                 active={bin === n}
                 key={n}
                 run={() => {
@@ -1578,7 +1539,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   query('')
                 }}
               >
-                {n === 'Samples' ? sampleTab : n}
+                {mediaTabs[n] ?? n}
               </Tool>
             ))}
           </div>
@@ -1656,22 +1617,22 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             </button>:<button type="button" className="pm-import-mobile" data-access={modeAccess[mode]} onClick={()=>chooseMode(mode)}>
               {mode==='3d'?(fr?'Scène 3D':'3D stage'):focusLabel}
             </button>}
-            <Tool access="video.safe" title="Safe area" active={safe} run={() => guide(!safe)} icon={ScanLine}>
-              Safe area
+            <Tool access="video.safe" title={fr?'Zone sûre':'Safe area'} active={safe} run={() => guide(!safe)} icon={ScanLine}>
+              {fr?'Zone sûre':'Safe area'}
             </Tool>
             <i className="pe-sep" />
             <select
-              data-access="video.monitor" aria-label="Preview size"
+              data-access="video.monitor" aria-label={fr?'Taille de l’aperçu':'Preview size'}
               className="pm-fit"
               value={scale}
               onChange={(e) => setScale(+e.target.value)}
             >
-              <option value="1">Fit</option>
+              <option value="1">{fr?'Ajuster':'Fit'}</option>
               <option value="0.75">75%</option>
               <option value="0.5">50%</option>
             </select>
             <Tool
-              access={full?undefined:'video.focus'} title={full ? 'Exit focus' : 'Focus preview'}
+              access={full?undefined:'video.focus'} title={full ? (fr?'Quitter le mode focus':'Exit focus') : (fr?'Agrandir l’aperçu':'Focus preview')}
               run={() => {
                 showOptions(false)
                 expand(!full)
@@ -1681,12 +1642,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
           {missing === pg.id && (
             <button className="pe-btn outline" data-access="video.relink" onClick={() => linkInput.current?.click()}>
-              Original video missing · Relink video
+              {fr?'Vidéo originale manquante · Relier la vidéo':'Original video missing · Relink video'}
             </button>
           )}
           <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
-              <canvas ref={canvas} data-project={p.id} aria-label="Video preview" />
+              <canvas ref={canvas} data-project={p.id} aria-label={fr?'Aperçu vidéo':'Video preview'} />
               {safe && !cinema && <div />}
             </div>
               {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}
@@ -1714,22 +1675,22 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
-              <b>{describe(pg, i)}</b>
+              <b>{describe(pg, i, fr)}</b>
               <small>
                 {illustrated?'2D':m.model||m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
             <button type="button" className="pm-options-close" onClick={() => showOptions(false)}>
-              Done
+              {fr?'Terminé':'Done'}
             </button>
             {artwork.item && <Tool title={fr?'Inspecter le calque':'Inspect layer'} icon={MousePointer2}
               active={tab==='Object'} run={()=>open('Object')}/>}
           </div>
           <div className="pm-tabs">
-            {tabs.map((n) => (
-              <Tool access={tabAccess(n)} title={n + ' settings'} key={n} active={tab === n || (tab==='Animate' && n==='Motion')} run={() => open(n==='Motion'&&mode!=='edit'?'Animate':n)}>
-                {n==='Motion'?focusLabel:n==='Video'&&mode!=='edit'?(fr?'Durée':'Timing'):n==='Stage'&&fr?'Scène':n}
+            {tabs.map(({key, title, label}) => (
+              <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || (tab==='Animate' && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
+                {label}
               </Tool>
             ))}
           </div>
@@ -1796,12 +1757,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               <InspectorFold icon={CaptionIcon} title={fr?'Langue et sous-titres':'Language & captions'}
                 summary={fr?'Français':'English'}>
                 <div className="cc-language">
-                  <select data-access="video.language" aria-label="Video language" value={p.locale} onChange={e=>edit({locale:e.target.value as 'en'|'fr'})}>
+                  <select data-access="video.language" aria-label={fr ? 'Langue de la vidéo' : 'Video language'} value={p.locale} onChange={e=>edit({locale:e.target.value as 'en'|'fr'})}>
                     <option value="en">English</option>
                     <option value="fr">Français</option>
                   </select>
-                  <button data-access="video.captions" aria-label="Timed captions"  className="cc-entry" onClick={() => show('Timed captions')}>
-                    <strong>CC</strong> Timed captions <span>{track?.cues.length || ''}</span>
+                  <button data-access="video.captions" aria-label={fr ? 'Sous-titres synchronisés' : 'Timed captions'}  className="cc-entry" onClick={() => show('Timed captions')}>
+                    <strong>CC</strong> {fr ? 'Sous-titres synchronisés' : 'Timed captions'} <span>{track?.cues.length || ''}</span>
                   </button>
                 </div>
               </InspectorFold>
@@ -1854,7 +1815,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                       )
                     })}
                   </div>
-                  <Slider access="motion.seconds"
+                  <VideoSlider fr={fr} access="motion.seconds"
                     label={p.locale === 'fr' ? 'Durée' : 'Duration'}
                     min={0.1}
                     max={Math.min(3, pg.duration)}
@@ -1864,7 +1825,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     unit=" s"
                   />
                   {!isPreset(m.effect) && (
-                    <Slider access="motion.scale"
+                    <VideoSlider fr={fr} access="motion.scale"
                       label={p.locale === 'fr' ? 'Échelle' : 'Scale'}
                       min={100}
                       max={130}
@@ -1922,20 +1883,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <InspectorFold className="vm-keys" icon={DiamondPlus} title={fr?'Images clés':'Keyframes'} summary={m.keys.length}>
                   <div className="pe-row">
                     <Tool
-                      title="Previous keyframe"
+                      title={fr ? 'Image clé précédente' : 'Previous keyframe'}
                       run={() =>
                         seek(starts[i] + (m.keys.filter((k) => k.time < offset - 0.05).at(-1)?.time || 0))
                       }
                       icon={ChevronLeft}
                     />
                     <Tool
-                      access="motion.keyframe" title={keyNow >= 0 ? 'Remove keyframe' : 'Add keyframe'}
+                      access="motion.keyframe" title={keyNow >= 0 ? (fr?'Supprimer l’image clé':'Remove keyframe') : (fr?'Ajouter une image clé':'Add keyframe')}
                       active={keyNow >= 0}
                       run={keyFrame}
                       icon={DiamondPlus}
                     />
                     <Tool
-                      title="Next keyframe"
+                      title={fr ? 'Image clé suivante' : 'Next keyframe'}
                       run={() =>
                         seek(starts[i] + (m.keys.find((k) => k.time > offset + 0.05)?.time ?? pg.duration))
                       }
@@ -1949,9 +1910,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             <div className="pe-section pm-folds">
               <InspectorFold icon={SwatchBook} className="pm-adjust-colour" title={fr?'Réglages des couleurs':'Colour adjustments'}>
                 {(['brightness', 'contrast', 'saturation'] as const).map((k) => (
-                  <Slider access={"video."+k}
+                  <VideoSlider fr={fr} access={"video."+k}
                     key={k}
-                    label={k[0].toUpperCase() + k.slice(1)}
+                    label={fr ? { brightness:'Luminosité', contrast:'Contraste', saturation:'Saturation' }[k] : k[0].toUpperCase() + k.slice(1)}
                     min={0}
                     max={200}
                     n={m[k]}
@@ -1960,7 +1921,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   />
                 ))}
                 <button onClick={() => patch({ brightness: 100, contrast: 100, saturation: 100 })}>
-                  Reset colours
+                  {fr ? 'Réinitialiser les couleurs' : 'Reset colours'}
                 </button>
               </InspectorFold>
             </div>
@@ -2019,7 +1980,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
                   title={fr?'Volume et lecture':'Volume & playback'}
                   summary={muted ? (fr?'Muet':'Muted') : Math.round(gain*100)+'%'}>
-                  <Slider access="audio.gain"
+                  <VideoSlider fr={fr} access="audio.gain"
                     label="Volume"
                     min={0}
                     max={100}
@@ -2044,7 +2005,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     }}>{fr?'Raccourcir à la durée de la vidéo':voice?'Trim voice to video':kind==='effects'?'Trim effect to video':'Trim music to video'}</button>}
                   </div>}
                   {mixTiming?.map(([key, label, max]) => (
-                    <Slider access={"audio."+key.toLowerCase()} key={key} label={label} n={sound[key]} min={0} max={Math.max(0, max)}
+                    <VideoSlider fr={fr} access={"audio."+key.toLowerCase()} key={key} label={label} n={sound[key]} min={0} max={Math.max(0, max)}
                       step={0.1} unit=" s" change={(value) => {
                         play(false)
                         mix({ [key]: value })
@@ -2058,12 +2019,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           ) : (
             <div className="pe-section pm-cuts pm-folds">
               <div className="pm-step">
-                <Tool access="video.step" title="Previous frame" icon={ChevronLeft} disabled={time <= 0} run={() => step(-1)} />
+                <Tool access="video.step" title={fr ? 'Image précédente' : 'Previous frame'} icon={ChevronLeft} disabled={time <= 0} run={() => step(-1)} />
                 <code>
                   {timer(offset)} · {Math.min(count, Math.floor(offset * fps + 1e-8) + 1)}f
                 </code>
                 <Tool
-                  access="video.step" title="Next frame"
+                  access="video.step" title={fr ? 'Image suivante' : 'Next frame'}
                   icon={ChevronRight}
                   disabled={time >= duration}
                   run={() => step(1)}
@@ -2075,18 +2036,18 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     <Tool
                       key={part}
                       access={part==='Crop'?'video.crop':undefined}
-                      title={part === 'Layers' ? 'Video layers' : part + ' video'}
+                      title={fr ? (part==='Layers'?'Calques vidéo':part==='Cut'?'Couper la vidéo':'Recadrer la vidéo') : part === 'Layers' ? 'Video layers' : part + ' video'}
                       active={cutTool === part}
                       run={() => editCut(part)}
                     >
-                      {part}
+                      {fr ? (part==='Layers'?'Calques':part==='Cut'?'Couper':'Recadrer') : part}
                     </Tool>
                   ))}
                 </div>
               )}
               {m.source && cutTool === 'Crop' ? (
                 <InspectorFold icon={Crop} className="pm-frame-clip" title={fr?'Cadrage':'Framing'} summary={Math.round(crop.zoom*100)+'%'}>
-                  <Slider access="video.zoom"
+                  <VideoSlider fr={fr} access="video.zoom"
                     label="Zoom"
                     min={100}
                     max={300}
@@ -2095,7 +2056,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     change={(v) => patch({ crop: { ...crop, zoom: v / 100 } })}
                   />
                   {(['x', 'y'] as const).map((axis) => (
-                    <Slider access={"video."+axis}
+                    <VideoSlider fr={fr} access={"video."+axis}
                       key={axis}
                       label={axis === 'x' ? 'Horizontal' : 'Vertical'}
                       min={0}
@@ -2106,8 +2067,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     />
                   ))}
                   <div className="pm-action-pair">
-                    <button data-access="video.crop" onClick={() => patch({ crop: undefined })}>Reset crop</button>
-                    <button data-access="video.cover" onClick={captureCover}>Set cover</button>
+                    <button data-access="video.crop" onClick={() => patch({ crop: undefined })}>{fr?'Réinitialiser le cadrage':'Reset crop'}</button>
+                    <button data-access="video.cover" onClick={captureCover}>{fr?'Définir la couverture':'Set cover'}</button>
                   </div>
                 </InspectorFold>
               ) : (m.source || layer) && cutTool === 'Layers' ? (
@@ -2129,7 +2090,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   <InspectorFold icon={Clock3} className="pm-visibility"
                     title={fr?'Plage de visibilité':'Visibility window'}
                     summary={overlay.start.toFixed(1)+' – '+overlay.end.toFixed(1)+' s'}>
-                    <Slider access="motion.visible"
+                    <VideoSlider fr={fr} access="motion.visible"
                       label={p.locale === 'fr' ? 'Début' : 'Show at'}
                       min={0}
                       max={overlay.end}
@@ -2141,7 +2102,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                         T(starts[i] + start)
                       }}
                     />
-                    <Slider access="motion.until"
+                    <VideoSlider fr={fr} access="motion.until"
                       label={p.locale === 'fr' ? 'Fin' : 'Hide at'}
                       min={overlay.start}
                       max={pg.duration}
@@ -2177,8 +2138,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                         : p.locale === 'fr' ? 'Afficher sur tout le clip' : 'Show for whole clip'}
                     </button>
                   </InspectorFold>
-                  <Tool access="video.text" title="Edit text" icon={Type} run={editHeading}>
-                    Edit text
+                  <Tool access="video.text" title={fr ? 'Modifier le texte' : 'Edit text'} icon={Type} run={editHeading}>
+                    {fr ? 'Modifier le texte' : 'Edit text'}
                   </Tool>
                 </>
               ) : (
@@ -2189,11 +2150,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     {m.source && (
                       <>
                         <small>
-                          Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} of{' '}
+                          Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} {fr?'sur':'of'}{' '}
                           {timer(m.source.seconds)}
                         </small>
-                        <Slider access="video.trim"
-                          label="Trim start"
+                        <VideoSlider fr={fr} access="video.trim"
+                          label={fr ? 'Point de départ' : 'Trim start'}
                           min={0}
                           max={tenths(m.source.seconds - m.speed)}
                           n={Number(m.start.toFixed(3))}
@@ -2203,8 +2164,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                         />
                       </>
                     )}
-                    <Slider access="video.length"
-                      label="Clip length"
+                    <VideoSlider fr={fr} access="video.length"
+                      label={fr ? 'Durée du clip' : 'Clip length'}
                       n={pg.duration}
                       min={1}
                       max={available(m)}
@@ -2213,8 +2174,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                       unit=" s"
                     />
                     {m.source && (
-                      <Slider access="video.speed"
-                        label="Speed"
+                      <VideoSlider fr={fr} access="video.speed"
+                        label={fr ? 'Vitesse' : 'Speed'}
                         min={0.25}
                         max={Math.min(3, Math.floor((m.source.seconds - m.start + 1e-6) * 4) / 4)}
                         step={0.25}
@@ -2224,8 +2185,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                       />
                     )}
                     {i > 0 && (
-                      <Slider access="video.dissolve"
-                        label="Dissolve"
+                      <VideoSlider fr={fr} access="video.dissolve"
+                        label={fr ? 'Fondu enchaîné' : 'Dissolve'}
                         min={0}
                         max={1}
                         step={0.1}
@@ -2252,7 +2213,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                           patch({ fps: rate })
                         }}
                       >
-                        {frameRates.map((rate) => <option data-access={'video.fps.'+rate} key={rate} value={rate}>{rate} fps</option>)}
+                        {frameRates.map((rate) => <option data-access={'video.fps.'+rate} key={rate} value={rate}>{rate} {fr?'i/s':'fps'}</option>)}
                       </select>
                     </label>
                     {m.source && (
@@ -2292,25 +2253,25 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   </label>}
                   <InspectorFold icon={Scissors} className="pm-clip-actions" title={fr?'Actions du clip':'Clip actions'}>
                     <div className="pm-action-pair">
-                      <Tool access="video.reorder" title="Move clip earlier" disabled={!i} icon={ChevronLeft} run={() => move(-1)}>
-                        Earlier
+                      <Tool access="video.reorder" title={fr ? 'Avancer le clip' : 'Move clip earlier'} disabled={!i} icon={ChevronLeft} run={() => move(-1)}>
+                        {fr ? 'Avancer' : 'Earlier'}
                       </Tool>
-                      <Tool access="video.reorder" title="Move clip later" disabled={i + 1 === p.pages.length} run={() => move(1)}>
-                        Later <ChevronRight />
+                      <Tool access="video.reorder" title={fr ? 'Reculer le clip' : 'Move clip later'} disabled={i + 1 === p.pages.length} run={() => move(1)}>
+                        {fr ? 'Reculer' : 'Later'} <ChevronRight />
                       </Tool>
                     </div>
-                    <Tool title="Split at playhead" icon={Scissors} access="video.split" run={split}>
-                      Split at playhead
+                    <Tool title={fr ? 'Scinder à la tête de lecture' : 'Split at playhead'} icon={Scissors} access="video.split" run={split}>
+                      {fr ? 'Scinder à la tête de lecture' : 'Split at playhead'}
                     </Tool>
                     <div className="pm-action-pair">
                       <button data-access="video.cut" onClick={selectRange}><Scissors/>{fr?'Couper un extrait':'Cut a section'}</button>
                       <button data-access="video.join" onClick={uploads}><Film/>{fr?'Joindre les clips':'Join clips'}</button>
                     </div>
-                    {m.source && <button data-access="video.relink" onClick={() => linkInput.current?.click()}>Relink video</button>}
+                    {m.source && <button data-access="video.relink" onClick={() => linkInput.current?.click()}>{fr?'Relier la vidéo':'Relink video'}</button>}
                   </InspectorFold>
                   {clipSound}
-                  <Tool access="video.text" title="Edit text" icon={Type} run={editHeading}>
-                    Edit text
+                  <Tool access="video.text" title={fr ? 'Modifier le texte' : 'Edit text'} icon={Type} run={editHeading}>
+                    {fr ? 'Modifier le texte' : 'Edit text'}
                   </Tool>
                 </>
               )}
@@ -2335,14 +2296,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {range&&<button type="button" data-access={cutKey} disabled={busy||range[0]===range[1]} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
               <button type="button" onClick={()=>mark(undefined)}>{fr?'Annuler':'Cancel'}</button>
             </div>:<>
-              <Tool title={audioSelected?(fr?'Scinder la piste':'Split audio here'):'Split clip'} kind="pm-split-clip"
+              <Tool title={audioSelected?(fr?'Scinder la piste':'Split audio here'):(fr?'Scinder le clip':'Split clip')} kind="pm-split-clip"
                 icon={Scissors} access={audioSelected?'audio.split':'video.split'} run={splitSelected}
                 disabled={audioSelected?busy||!sound:p.pages.length>=rights.videoScenes}><span>{fr?'Scinder':'Split'}</span></Tool>
               <Tool title={fr?'Sélectionner une plage':'Select range'} kind="pm-select-range" icon={BetweenVerticalStart} access={cutKey}
                 run={selectRange} disabled={audioSelected&&!sound}><span>{fr?'Plage':'Range'}</span></Tool>
               {audioSelected?<Tool title={fr?'Annuler le montage audio':'Undo track edit'} icon={Undo2} run={undoAudio} disabled={busy||!soundtrack.canUndoAudio}/>:
-                <Tool access="video.duplicate" title="Duplicate clip" kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
-              <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):'Delete clip'} icon={Trash2}
+                <Tool access="video.duplicate" title={fr?'Dupliquer le clip':'Duplicate clip'} kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
+              <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):(fr?'Supprimer le clip':'Delete clip')} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
               {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
                 run={()=>{play(false);show('Trim clip')}}><span>{fr?'Rogner':'Trim'}</span></Tool>}
@@ -2365,35 +2326,35 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             </>}
           </div>
           <div className="pe-row">
-            <Tool title="Previous clip" icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
+            <Tool title={fr?'Clip précédent':'Previous clip'} icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
             <Tool
-              title={playing?'Pause':busy?(fr?'Chargement du son…':'Loading audio…'):'Play'}
+              title={playing?'Pause':busy?(fr?'Chargement du son…':'Loading audio…'):(fr?'Lire':'Play')}
               disabled={!playing&&busy}
               icon={playing ? Pause : Play}
               kind="black"
               run={()=>toggle()}
             />
-            <Tool title="Next clip" icon={SkipForward} run={() => seek(starts[i + 1] ?? duration)} />
+            <Tool title={fr?'Clip suivant':'Next clip'} icon={SkipForward} run={() => seek(starts[i + 1] ?? duration)} />
             <i className="pe-sep" />
             <code>
               {timer(time)} <small>/ {timer(duration)}</small>
             </code>
           </div>
           <div className="pe-row">
-            <Tool access="video.repeat" title="Repeat" icon={Repeat2} active={repeat} run={() => loop(!repeat)} />
-            <Tool access="video.timeline" title="Zoom out" icon={Minus} run={() => Z(Math.max(1, zoom - 0.25))} />
+            <Tool access="video.repeat" title={fr?'Lecture en boucle':'Repeat'} icon={Repeat2} active={repeat} run={() => loop(!repeat)} />
+            <Tool access="video.timeline" title={fr?'Zoom arrière':'Zoom out'} icon={Minus} run={() => Z(Math.max(1, zoom - 0.25))} />
             <input
               type="range"
-              data-access="video.timeline" aria-label="Timeline zoom"
+              data-access="video.timeline" aria-label={fr?'Zoom de la chronologie':'Timeline zoom'}
               value={zoom}
               min={1}
               step={0.25}
               max={5}
               onChange={(e) => Z(+e.target.value)}
             />
-            <Tool access="video.timeline" title="Zoom in" icon={Plus} run={() => Z(Math.min(5, zoom + 0.25))} />
+            <Tool access="video.timeline" title={fr?'Zoom avant':'Zoom in'} icon={Plus} run={() => Z(Math.min(5, zoom + 0.25))} />
             <Tool
-              access="video.timeline" title="Fit timeline"
+              access="video.timeline" title={fr?'Ajuster la chronologie':'Fit timeline'}
               icon={Fullscreen}
               run={() => {
                 Z(1)
@@ -2402,7 +2363,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             />
           </div>
           <Tool
-            title="Timeline controls"
+            title={fr?'Commandes de la chronologie':'Timeline controls'}
             kind="pm-adjust"
             icon={Ellipsis}
             active={timelineTools}
@@ -2423,7 +2384,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 style={{ backgroundSize: ((tick / duration) * 100) / 5 + '% 5px' }}
                 tabIndex={0}
                 role="slider"
-                aria-label="Timeline playhead"
+                aria-label={fr?'Tête de lecture':'Timeline playhead'}
                 aria-valuemin={0}
                 aria-valuemax={timelineClock.frames}
                 aria-valuenow={timelineClock.indexAt(time)}
@@ -2467,7 +2428,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 {p.pages.map((g, n) => (
                   <button
                     className="pm-clip"
-                    title={describe(g,n)+' · '+(title(g)||'')+' · '+(fr?'Double-cliquer pour modifier le titre':'Double-click to edit title')}
+                    title={describe(g,n,fr)+' · '+(title(g)||'')+' · '+(fr?'Double-cliquer pour modifier le titre':'Double-click to edit title')}
                     onDoubleClick={editHeading}
                     key={g.id}
                     aria-pressed={n === i&&!audioSelected}
@@ -2590,7 +2551,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
           cut({start,duration});show('')
         }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
-        names={p.pages.map((g,n)=>title(g)||describe(g,n))} remaining={maxVideoSeconds-duration}
+        names={p.pages.map((g,n)=>title(g)||describe(g,n,fr))} remaining={maxVideoSeconds-duration}
         close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
         <CaptionEditor project={p} total={duration} width={w} height={h} track={track} language={p.locale}
           close={() => show('')} save={captions => { if(!rights.requireAccess('video.captions'))return; edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />

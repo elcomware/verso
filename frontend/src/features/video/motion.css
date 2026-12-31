@@ -70,8 +70,23 @@
   object-fit: cover;
   border-radius: 4px;
 }
-.pm-root .pm-bin > .pe-row > b {
-  font-size: 18px;
+.pm-root .pm-bin > .pm-source-heading {
+  container: video-sources / inline-size;
+  gap: 4px;
+}
+.pm-root .pm-source-heading > b {
+  font-size: 16px;
+}
+@container video-sources (max-width: 289px) {
+  .pm-root .pm-source-heading > button[data-access="video.import"] {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+@container video-sources (max-width: 259px) {
+  .pm-root .pm-source-heading > button[data-access="video.import"] > span {
+    display: none;
+  }
 }
 .pm-root .pm-options small,
 .pm-root .pm-audio small {
@@ -597,7 +612,7 @@
   .pm-root .pe-tools button[title='Fit preview'] {
     display: none;
   }
-  .pm-root .pm-monitor .pe-tools button[title='Safe area'] {
+  .pm-root .pm-monitor .pe-tools button[data-access='video.safe'] {
     font-size: 0;
     gap: 0;
     width: 32px;

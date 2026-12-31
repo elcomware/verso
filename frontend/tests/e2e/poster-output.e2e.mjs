@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import {readFile} from "node:fs/promises"
 import {unzipSync} from "fflate"
 import {PDFDocument} from "pdf-lib"
@@ -22,7 +23,7 @@ try{
     const shot=async name=>{
       await page.mouse.move(1,1)
       await page.evaluate(()=>document.fonts.ready)
-      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      await reviewShot(page, {path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
     }
     await page.goto(root+'/#create')
@@ -75,7 +76,7 @@ const read=async()=> (await page.request.get(api)).json()
       await box('File format').selectOption('pdf')
       const pdf=await PDFDocument.load(await download('Export PDF','pdf'))
       assert.equal(pdf.getPageCount(),1)
-      await page.setViewportSize({width:390,height:844})
+      await reviewPhone(page)
       await open()
       await shot('output-mobile')
       await box('Resolution').selectOption('0.5')

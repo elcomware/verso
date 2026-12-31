@@ -49,6 +49,13 @@ try{
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
       assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      if (id === 'pubRetry') {
+        const { bottom, edge } = await button('Done').evaluate(el => ({
+          bottom: el.getBoundingClientRect().bottom,
+          edge: Math.min(innerHeight, el.closest('dialog').getBoundingClientRect().bottom),
+        }))
+        assert.ok(bottom <= edge, 'The full Done button must fit in the initial failure drawer')
+      }
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)
     }

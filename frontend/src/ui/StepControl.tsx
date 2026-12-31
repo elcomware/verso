@@ -4,6 +4,7 @@ import './stepControl.css'
 
 type Props = {
   name: string
+  fr?: boolean
   min: number
   max: number
   value: number
@@ -12,15 +13,17 @@ type Props = {
   children: ReactNode
 }
 
-export function StepControl({ name, min, max, value, step = 1, change, children }: Props) {
+export function StepControl({ name, fr = false, min, max, value, step = 1, change, children }: Props) {
   const button = (up: boolean) => {
-    const label = (up ? 'Increase ' : 'Decrease ') + name.toLowerCase()
+    const label = fr
+      ? (up ? 'Augmenter · ' : 'Diminuer · ') + name
+      : (up ? 'Increase ' : 'Decrease ') + name.toLowerCase()
     const Icon = up ? Plus : Minus
     return (
       <button
         type="button"
         aria-label={label}
-        title={label + ' · Shift for 10 steps'}
+        title={label + (fr ? ' · Maj pour 10 pas' : ' · Shift for 10 steps')}
         disabled={!Number.isFinite(value) || (up ? value >= max : value <= min)}
         onClick={(e) => {
           const delta = step * (up ? 1 : -1) * (e.shiftKey ? 10 : 1)

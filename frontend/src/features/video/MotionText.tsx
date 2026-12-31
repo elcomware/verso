@@ -88,7 +88,7 @@ export function MotionText({
     const next: Layer = {
       id: id(),
       kind: 'text',
-      name: 'Title',
+      name: fr ? 'Titre' : 'Title',
       en: 'New title',
       fr: 'Nouveau titre',
       x: 0.1,
@@ -110,15 +110,15 @@ export function MotionText({
     <>
       <InspectorFold icon={PenLine} title={fr?'Contenu du texte':'Text content'}
         summary={layer?.name} className="pm-edit-text">
-        <Tool access="tool.text" title="Add text layer" icon={Plus} disabled={stack(page).length >= 64} run={add}>
+        <Tool access="tool.text" title={fr?'Ajouter un calque de texte':'Add text layer'} icon={Plus} disabled={stack(page).length >= 64} run={add}>
           {fr?'Ajouter du texte':'Add text'}
         </Tool>
         {layer ? <>
-          <select aria-label="Text layer" value={layer.id} onChange={(e) => { remember(undefined); warn(''); select(e.target.value) }}>
+          <select aria-label={fr?'Calque de texte':'Text layer'} value={layer.id} onChange={(e) => { remember(undefined); warn(''); select(e.target.value) }}>
             {layers.map((l, i) => (
               <option key={l.id} value={l.id}>
-                {i + 1} · {l.name || 'Text'}
-                {l.locked ? ' (locked)' : ''}
+                {i + 1} · {l.name || (fr?'Texte':'Text')}
+                {l.locked ? (fr?' (verrouillé)':' (locked)') : ''}
               </option>
             ))}
           </select>
@@ -132,7 +132,7 @@ export function MotionText({
               ? applyWord({[key]:!style[key]})
               : apply(update(page,layer,mark(layer,locale,value.length,0,0,{[key]:!layer[key]})))))}}
             onSelect={e => remember({ id: layer.id, from: e.currentTarget.selectionStart, to: e.currentTarget.selectionEnd })}
-            aria-label="Scene text"
+            aria-label={fr?'Texte de la scène':'Scene text'}
             value={value}
             readOnly={layer.locked}
             rows={4}
@@ -183,7 +183,7 @@ export function MotionText({
               <Tool
                 key={style} access={'video.'+style}
                 icon={icon}
-                title={'Toggle ' + style}
+                title={fr ? {bold:'Gras', italic:'Italique', underline:'Souligner'}[style] : 'Toggle ' + style}
                 active={selection ? !!inkAt(layer, locale, selection.from)[style] : !!layer[style]}
                 run={() => selection
                   ? applyWord({ [style]: !inkAt(layer, locale, selection.from)[style] })
@@ -208,7 +208,7 @@ export function MotionText({
               <Tool
                 key={align} access={'video.align.'+align}
                 icon={icon}
-                title={'Align ' + align}
+                title={fr ? {left:'Aligner à gauche', center:'Centrer', right:'Aligner à droite'}[align] : 'Align ' + align}
                 active={layer.align === align}
                 run={() => apply(update(page, layer, { align }))}
               />

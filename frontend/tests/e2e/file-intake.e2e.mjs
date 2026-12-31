@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -65,7 +66,7 @@ try {
     }
     const shot = async (id) => {
       await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      await reviewShot(page, { path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
       console.log(theme, id)
     }
     const doc = await seedDesign(page, root, theme === 'light' ? 'field' : 'clay')
@@ -163,7 +164,7 @@ try {
     await dialog.locator('.pk-artwork img').waitFor()
     await shot('packs-detail')
     await btn('Close',dialog).click()
-    await page.setViewportSize({width:390,height:844})
+    await reviewPhone(page)
     const filters = btn('Pack filters')
     await shot('packs-mobile')
     await filters.click()

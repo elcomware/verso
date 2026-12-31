@@ -1,3 +1,4 @@
+import {checkDesignPhoneRibbon} from '../helpers/design-phone-ribbon.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -8,7 +9,7 @@ await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 try{
   for(const theme of ['light','dark']){
-    const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,
+    const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:3,
       hasTouch:true,colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -22,7 +23,8 @@ try{
       await page.locator('.toast').waitFor({state:'hidden'})
       await page.mouse.move(1,1)
       await page.evaluate(()=>document.fonts.ready)
-      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      const png=await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1170,2532])
       console.log(theme,name)
     }
     await page.goto(root+'/#create')
@@ -53,6 +55,7 @@ try{
     assert.equal(portrait.kind,'image')
     const text=original.layers.find(l=>l.en==='Coastal')
     const edited=pg=>pg.layers.find(l=>l.id===text.id)
+    await checkDesignPhoneRibbon(page)
     const phone=await page.context().newCDPSession(page)
     await page.setViewportSize({width:390,height:844})
     await phone.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true})

@@ -328,7 +328,7 @@ export function Rail({
               kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>
               {!split&&<>
                 <span className="sv-long-name">{caption(name)}</span>
-                <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:'Styles',Layers:fr?'Plans':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
+                <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:'Styles',Layers:fr?'Calques':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
                 {gallery&&<ChevronDown className="sv-menu-chevron" aria-hidden/>}
               </>}
             </Tool>

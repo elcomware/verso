@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -21,7 +22,7 @@ try{
     const shot=async name=>{
       await page.mouse.move(1,1)
       await page.evaluate(()=>document.fonts.ready)
-      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      await reviewShot(page, {path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
     }
     await page.goto(root+'/#create')
@@ -122,9 +123,7 @@ try{
     await title('Undo').click()
     await save(pg=>pg.layers.length===original.layers.length)
     await title('Select Coastal portrait').click()
-    await page.setViewportSize({width:390,height:844})
-    const phone=await page.context().newCDPSession(page)
-    await phone.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true})
+    await reviewPhone(page)
     await page.locator('.sv-tools').getByTitle('Open inspector').first().click()
     await replace.click()
     await pick('chair').waitFor()

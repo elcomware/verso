@@ -1,3 +1,4 @@
+import { reviewDesktop, reviewPhoneContext } from '../helpers/review-viewport.mjs'
 // Disposable profiles. Reject external requests and leave every account untouched.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -8,9 +9,10 @@ await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const errors=[]
 const button=(root,name)=>root.getByRole('button',{name,exact:true})
-async function check(width,height,theme,locale='en'){
+async function check(context,theme,locale='en'){
+  const { width, height } = context.viewport
   const mobile=width<761,fr=locale==='fr'
-  const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height},colorScheme:theme})
+  const page=await browser.newPage({serviceWorkers:'block',...context,colorScheme:theme})
   page.setDefaultTimeout(6000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())
@@ -126,9 +128,9 @@ async function check(width,height,theme,locale='en'){
 }
 try{
   for(const theme of ['light','dark']){
-    await check(1440,940,theme)
-    await check(390,844,theme)
-    await check(320,640,theme,'fr')
+    await check(reviewDesktop,theme)
+    await check(reviewPhoneContext,theme)
+    await check({viewport:{width:320,height:640}},theme,'fr')
   }
   assert.deepEqual(errors,[])
   console.log('Settings profile, theme, region, persistence and mobile categories with Back passed in both themes.')

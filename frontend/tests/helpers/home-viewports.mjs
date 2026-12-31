@@ -4,7 +4,7 @@ export async function homeViewports({browser,root,out,theme,errors}){
   for(const [id,width,height,lang] of [['home-mobile',390,844,'en'],['home-laptop',1366,768,'en'],['home-fr',1480,960,'fr']]){
     const mobile=width===390
     const page=await browser.newPage({viewport:{width,height},locale:lang==='fr'?'fr-FR':'en-GB',
-      colorScheme:theme,serviceWorkers:'block',hasTouch:mobile})
+      deviceScaleFactor:mobile?3:2,colorScheme:theme,serviceWorkers:'block',hasTouch:mobile})
     page.setDefaultTimeout(10000)
     page.on('pageerror',error=>errors.push(error.message))
     await page.addInitScript(lang=>localStorage.setItem('social-studio.account-language',lang),lang)

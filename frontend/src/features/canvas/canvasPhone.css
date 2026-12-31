@@ -19,3 +19,22 @@
 
   .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail {order:2;border-top:1px solid var(--el)}
 }
+/* Fit the nine design tools on two rows. The last cell holds search and
+   collapse so that every caption stays legible and every action stays in view. */
+@media(max-width:530px) and (min-height:531px) {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-ribbon:not([data-folded=true]) {
+    display:grid;grid-template:repeat(2,44px)/repeat(10,minmax(0,1fr));height:90px;gap:0;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band {
+    grid-area:1/1/-1/-1;grid-template:repeat(2,44px)/repeat(5,minmax(0,1fr));grid-auto-flow:row;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band .sv-group-actions button.pe-btn[title] {
+    font-size:clamp(11px,3vw,12px);height:44px;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-end {grid-area:2/9}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-end .ss-command-find,
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-ribbon[data-folded=false] .sv-fold {
+    width:100%;height:44px;background:none;border:0;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-fold {grid-area:2/10}
+}

@@ -53,3 +53,9 @@
   border-color:color-mix(in srgb,#b43e2f 34%,var(--f-line));
   background:color-mix(in srgb,#b43e2f 9%,var(--f-paper));
 }
+/* Failed deliveries also need room for the reason, recovery and handoff actions. */
+@media (min-width:900px) {
+  .ss.folio .agenda .ag-release[data-proof=failed] .ag-proof-image .ag-picture {
+    height:clamp(110px,13dvh,180px)
+  }
+}

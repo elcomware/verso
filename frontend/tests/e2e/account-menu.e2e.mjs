@@ -18,7 +18,7 @@ async function check(host, theme = 'light') {
   const page = await browser.newPage({
     viewport: { width, height: 960 },
     colorScheme: theme,
-    deviceScaleFactor: desktop ? 2 : 1,
+    deviceScaleFactor: host === 'phone' ? 1 : 2,
     serviceWorkers: 'block',
   })
   page.setDefaultTimeout(12000)

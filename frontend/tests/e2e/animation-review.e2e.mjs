@@ -12,7 +12,7 @@ execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','flite=text=Light travels 
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined,args:['--enable-unsafe-swiftshader']})
 try{
   for(const theme of ['light','dark']){
-    const p=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,serviceWorkers:'block'})
+    const p=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,deviceScaleFactor:2,serviceWorkers:'block'})
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     p.setDefaultTimeout(11000)

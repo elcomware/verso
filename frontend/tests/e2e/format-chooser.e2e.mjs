@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -37,7 +38,7 @@ try {
       await checkInset()
     }
     const choose = (id) => page.locator('[data-format="' + id + '"]').click()
-    const shot = (id) => page.screenshot({ path: out + '/' + id + '-' + colorScheme + '.png' })
+    const shot = (id) => reviewShot(page, { path: out + '/' + id + '-' + colorScheme + '.png' })
     await open()
     const themeGroup = page.getByRole('group', { name: 'App appearance' })
     for (const mode of ['Dark', 'Light', 'System']) {
@@ -118,7 +119,7 @@ try {
       await page.locator('.official .starter-proof').waitFor()
       assert.equal(await page.getByLabel('Format', { exact: true }).first().inputValue(), kind)
     }
-    await page.setViewportSize({ width: 390, height: 844 })
+    await reviewPhone(page)
     await open()
     await shot('new-mobile')
     assert.ok(await page.locator('.format-chooser').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))

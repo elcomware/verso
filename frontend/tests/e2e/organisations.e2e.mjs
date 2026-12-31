@@ -1,3 +1,4 @@
+import { reviewDesktop } from '../helpers/review-viewport.mjs'
 import { googleHost, registerInstallation, googleLogin } from '../fixtures/google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -54,9 +55,9 @@ async function launch(bin, name, origin) {
   throw Error('Failed to start ' + name)
 }
 
-async function signIn(url, email, width) {
+async function signIn(url, email, context) {
   const page = await browser.newPage({
-    viewport: { width, height: 820 },
+    ...context,
     hasTouch: true,
     isMobile: true,
     timezoneId: 'Africa/Lome',
@@ -195,9 +196,9 @@ try {
   await welcome.getByRole('button', { name: /as a guest/ }).waitFor()
   await welcome.screenshot({ path: out + '/account.png' })
   await welcome.close()
-  const { page, api } = await signIn(url, author, 1366)
+  const { page, api } = await signIn(url, author, reviewDesktop)
   const guest = 'editor@example.test'
-  const { page: mobile } = await signIn(other, guest, 360)
+  const { page: mobile } = await signIn(other, guest, { viewport: { width: 360, height: 820 } })
   const create = async (name) => {
     const dialog = await list(page)
     await click(dialog, 'Add a client')

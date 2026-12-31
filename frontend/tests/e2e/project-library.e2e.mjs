@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 // Native summaries and documents share one project library. Use a fresh local
 // profile containing two independently saved examples of each category.
 import assert from 'node:assert/strict'
@@ -177,7 +178,7 @@ try {
     const displayed=()=>library.locator('.ws-open strong').allTextContents()
     const shot=async id=>{
       await shelf.evaluate(()=>document.fonts.ready)
-      await shelf.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+      await reviewShot(shelf, {path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,id)
     }
     await library.getByText('1–8 of 14 projects',{exact:true}).waitFor()
@@ -292,7 +293,7 @@ try {
     await shelf.locator('dialog.studio-articles').waitFor({state:'detached'})
     await btn('Back to folders').click()
     await library.locator('.ws-folders button').filter({hasText:'Archive'}).waitFor()
-    await shelf.setViewportSize({width:390,height:844})
+    await reviewPhone(shelf)
     await btn('All projects').click()
     await library.locator('.ws-thumbnail canvas[data-rendered]').nth(5).waitFor()
     await shelf.locator('.ss-body').evaluate(e=>e.scrollTop=0)

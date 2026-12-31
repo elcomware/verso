@@ -7,7 +7,7 @@ await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 try{
 for(const theme of ['light','dark']){
-  const page=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
+  const page=await browser.newPage({deviceScaleFactor:2,viewport:{width:1480,height:960},colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
   page.setDefaultTimeout(6500)
   await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
   const errors=[]

@@ -65,7 +65,7 @@ try {
   await label('Video language').selectOption('fr')
   for (const [width, height] of [[1366, 768], [320, 640]]) {
     await page.setViewportSize({ width, height })
-    await button('Motion settings').click()
+    await button('Réglages des effets').click()
     await button('Animation de calque').click()
     await page.getByRole('combobox', { name: 'Calque à animer', exact: true }).selectOption('title')
     await openVideoGroups(page, 'Réglages de l’effet', 'Main de dessin')
@@ -80,9 +80,9 @@ try {
     assert.ok(overflow <= 1, 'Animation overflow ' + overflow + ' at width ' + width)
   }
   await page.setViewportSize({width: 1440, height: 900})
-  await button('Text settings').click()
+  await button('Réglages du texte').click()
   await openVideoGroups(page, 'Langue et sous-titres')
-  await label('Video language').selectOption('en')
+  await label('Langue de la vidéo').selectOption('en')
   const count = await page.locator('.pm-clip').count()
   await button('New scene').click()
   await button('Write a title').click()

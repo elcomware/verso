@@ -48,7 +48,7 @@ export const Call = {ByName:async(name,method,path)=>{
 }}
 `
 try {
-  const page = await browser.newPage({ viewport: { width: 1380, height: 900 } })
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1380, height: 900 } })
   page.setDefaultTimeout(14000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))

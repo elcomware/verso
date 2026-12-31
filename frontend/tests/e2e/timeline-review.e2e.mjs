@@ -1,3 +1,4 @@
+import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -17,7 +18,7 @@ const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER??
 const desktop={width:1480,height:960}
 try{
   for(const theme of ['light','dark']){
-    const page=await browser.newPage({hasTouch:true,colorScheme:theme,viewport:desktop})
+    const page=await browser.newPage({hasTouch:true,colorScheme:theme,deviceScaleFactor:2,viewport:desktop})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(10000)
@@ -27,7 +28,7 @@ try{
     const bar=page.locator('.vm-clip-actions')
     const shot=async name=>{
       await page.evaluate(()=>document.fonts.ready)
-      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      await reviewShot(page, {path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
     }
     try{
@@ -42,7 +43,7 @@ try{
       await clips.first().click()
       await openVideoGroups(page,'Clip timing')
       await shot('video')
-      await page.setViewportSize({width:390,height:844})
+      await reviewPhone(page)
       if(await btn('Done').isVisible())await btn('Done').tap()
       await bar.waitFor()
       const tap=async label=>btn(label,bar).tap()

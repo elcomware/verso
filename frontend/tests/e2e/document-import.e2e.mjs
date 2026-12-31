@@ -31,7 +31,7 @@ const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||
 const errors=[]
 try{
   for(const theme of ['light','dark']){
-    const page=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,serviceWorkers:'block'})
+    const page=await browser.newPage({deviceScaleFactor:2,viewport:{width:1480,height:960},colorScheme:theme,serviceWorkers:'block'})
     page.setDefaultTimeout(9000)
     page.on('pageerror',e=>errors.push(e.message))
     await page.route('**/*',route=>{

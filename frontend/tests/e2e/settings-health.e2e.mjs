@@ -1,3 +1,4 @@
+import { reviewDesktop } from '../helpers/review-viewport.mjs'
 // Browser and media capabilities are real. No capture, notification request,
 // installation, external connection or account change is permitted here.
 import {chromium} from 'playwright'
@@ -10,7 +11,7 @@ await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const errors=[]
 async function check(theme){
-  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:940},colorScheme:theme})
+  const page=await browser.newPage({serviceWorkers:'block',...reviewDesktop,colorScheme:theme})
   page.setDefaultTimeout(10000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())

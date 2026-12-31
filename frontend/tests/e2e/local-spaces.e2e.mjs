@@ -11,7 +11,7 @@ await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 const errors = []
 try {
-  const page = await browser.newPage({ viewport: { width: 1360, height: 860 }, locale: 'en-GB' })
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1360, height: 860 }, locale: 'en-GB' })
   page.on('pageerror', (err) => errors.push(err.message))
   page.setDefaultTimeout(10000)
   const button = (name) => page.getByRole('button', { name, exact: true })

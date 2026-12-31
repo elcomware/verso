@@ -10,16 +10,28 @@ screen group. Earlier partial counts and branch restrictions are historical.
 Candidate `integration/ss8-review-03` includes main `f7b26a4`, SS8 UI
 `566dbd4` and the OCI work `e25ddc9` through ancestry-preserving merges.
 All other tips in the 13-branch snapshot were ancestors. Both handoffs remain.
-The tested application revision is `1b7201a`. Recheck remote heads at merge.
+The first pass used `1b7201a`. All 65 suites mapped by the ledger ran again
+on `a4cf3bf`, followed by focused retests of the corrections below. Recheck
+all remote heads at merge.
 
 - Full local checks passed with 633 frontend tests, TypeScript and Vite, Go
   domain, server and pure Go tests, vet, asset, release-hold and documentation
   checks. The integration run also exercised Go race and commercial builds.
 - 258 isolated acceptance suites passed across the initial run and targeted
   retests. 205 passed initially. All 53 failures were resolved and rerun.
-  A total of 76 suites had repeat runs. The extra cross-engine rehearsal
+  That pass included 76 repeat suites. The extra cross-engine rehearsal
   checked English and French title geometry and decoded PNGs in Firefox and
   Chromium without WebGL. This is cumulative evidence across tested increments.
+- Replaced 84 undersized captures with fresh renders at the reference pixel
+  density. The coverage check requires the exact width and height for each
+  of the 456 images. Each image is a distinct capture of a running app.
+- Regression checks cover the full failed-delivery action, loaded planner
+  previews, the plan selector and both rows of the phone design tools in
+  English and French at 320, 360, 390 and 430 pixels. Video inspector tests
+  exercise all four modes, language changes, accessible names and sliders.
+  Repeat the French video, writing, design and publishing interactions
+  with `STUDIO_TEST_THEME=dark bash packaging/checks/acceptance.sh ribbon-locales`.
+  The monitor and media toolbar fit checks span eight widths from 320 to 1440.
 - The 39 packaged sample documents survived 312 offline archive round trips
   and 328 renders. Independent media references, damaged imports, restored
   copies, local account isolation, refusal of a fourth device, interrupted transfer
@@ -57,10 +69,13 @@ STUDIO_RESULTS="$PWD/.local/design/evidence/tests" bash packaging/checks/accepta
 python3 scripts/review03-coverage.py --complete
 ```
 
-The check verifies the ledger, reference map and distinct PNGs. It cannot
+The check verifies the ledger, reference map, resolution and distinct PNGs. It cannot
 judge visual fidelity. Live data, actual project artwork, extended controls and
-safer copy-based recovery differ from some mockups. Backup schedules run with
-Verso open. Asset relocation excludes private packs, recordings and the database.
+safer copy-based recovery differ from some mockups. Design retains a denser
+tool rail and page strip, a centered font dialog, and inspector-based colour
+controls. Verification records functional state correspondence, not pixel
+identity. Backup schedules run with Verso open.
+Asset relocation excludes private packs, recordings and the database.
 Provider and account checks used isolated fixtures. Mobile viewports and Linux
 virtual displays cannot establish physical device performance or release readiness.
 

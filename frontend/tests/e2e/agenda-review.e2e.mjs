@@ -35,7 +35,7 @@ try {
       await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
       await page.evaluate(async()=>{
         await document.fonts.ready
-        await Promise.all([...document.querySelectorAll('.ag-preview img,dialog img')].map(i=>i.decode()))
+        await Promise.all([...document.querySelectorAll('.home-record img[data-rendered],.ag-preview img,dialog img')].map(i=>i.decode()))
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
@@ -44,7 +44,8 @@ try {
   }
   await page.goto(root+'/#home')
   await home.getByText('No releases scheduled').waitFor()
-  await home.locator('.home-record .home-tile').nth(3).waitFor()
+  await page.waitForFunction(count =>
+    document.querySelectorAll('.home-record img[data-rendered]').length === count, projects.length)
   await shot('nothing')
   const day=new Date()
   day.setUTCDate(day.getUTCDate()+2)

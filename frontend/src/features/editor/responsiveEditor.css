@@ -902,7 +902,7 @@
   .pe-root.pm-root.pm-sheet-open .pm-options button.pm-options-close {
     display: inline-flex;
   }
-  .pe-root.pm-root .pm-monitor .pe-tools [title='Safe area'] {
+  .pe-root.pm-root .pm-monitor .pe-tools [data-access='video.safe'] {
     font-size: 0;
     gap: 0;
   }

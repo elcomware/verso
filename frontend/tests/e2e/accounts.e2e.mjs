@@ -1,3 +1,4 @@
+import { reviewDesktop } from '../helpers/review-viewport.mjs'
 import {brandCatalog} from '../helpers/native.mjs'
 // Run after the frontend build. This launches two isolated Studio installations
 // and one real account service. The Google exchange stays on loopback.
@@ -142,8 +143,8 @@ async function launch(bin, name, origin, ownerID = '', reuse = '') {
   throw Error('Could not start the ' + name + ' process.')
 }
 
-async function open(url, width = 1360) {
-  const page = await browser.newPage({ viewport: { width, height: 850 } })
+async function open(url, context = { viewport: { width: 1360, height: 850 } }) {
+  const page = await browser.newPage(context)
   page.setDefaultTimeout(12000)
   page.on('pageerror', (error) => errors.push(error.message))
   const requests = []
@@ -1104,7 +1105,7 @@ async function testDeviceSettings(accounts,studio){
   for(const theme of ['light','dark']){
     const start=children.length
     const host=await launch(accounts,'device-service-'+theme)
-    const owner=await open(await launch(studio,'owner-'+theme,host),1440)
+    const owner=await open(await launch(studio,'owner-'+theme,host),reviewDesktop)
     const first=await open(await launch(studio,'first-device-'+theme,host))
     const second=await open(await launch(studio,'second-device-'+theme,host))
     await owner.emulateMedia({colorScheme:theme})
@@ -1169,7 +1170,7 @@ async function testDeviceSettings(accounts,studio){
 
 async function testDevices(accounts, studio) {
   const host = await launch(accounts, 'licensing')
-  const phone = await open(await launch(studio, 'phone', host), 320)
+  const phone = await open(await launch(studio, 'phone', host), { viewport: { width: 320, height: 850 } })
   const owner = await signIn(phone)
   assert.equal(await button(phone, 'Sync now').count(), 0)
   const web = await open(await launch(studio, 'web', host))
@@ -1212,7 +1213,7 @@ async function testDevices(accounts, studio) {
 
 async function testAccounts(accounts, studio, origin, first, second) {
   const desktop = await open(first)
-  const other = await open(second, 390)
+  const other = await open(second, { viewport: { width: 390, height: 850 } })
   if (process.env.STUDIO_TEST_AUDIO_SYNC_ONLY === '1') {
     assert.equal(await signIn(desktop), await signIn(other))
     await testAccountMix(desktop, other)
@@ -1300,7 +1301,7 @@ async function testAdminSettings(accounts,studio){
   await mkdir(out,{recursive:true})
   const start=children.length
   const original=await launch(accounts,'plan-directory')
-  const owner=await open(await launch(studio,'plan-owner',original),1440)
+  const owner=await open(await launch(studio,'plan-owner',original),reviewDesktop)
   const subscriber=await open(await launch(studio,'plan-subscriber',original))
   const ownerID=await signIn(owner,'administrator@example.test')
   await signIn(subscriber,'subscriber@example.test')
@@ -1342,6 +1343,14 @@ async function testAdminSettings(accounts,studio){
     await openAdmin()
     assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles===1)
     await toggle.click()
+    const planLabelFits = () => settings.getByRole('combobox', { name: 'Plan' }).evaluate(select => {
+      const label = select.closest('label')
+      const text = document.createRange()
+      text.selectNodeContents(label.firstChild)
+      const lines = [...text.getClientRects()].filter(box => box.width > 0)
+      return lines.length === 1 && lines[0].bottom <= select.getBoundingClientRect().top
+    })
+    assert.ok(await planLabelFits(), 'Plan label should fit on one line above the selector')
     await shot('plansadmin')
     await button(settings,'Review changes').click()
     await confirm.getByText(/Mini · Articles/).waitFor()
@@ -1353,10 +1362,11 @@ async function testAdminSettings(accounts,studio){
     assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles!==1)
     await owner.setViewportSize({width:320,height:640})
     assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.ok(await planLabelFits(), 'Plan label must not wrap at 320 px')
     await button(settings,'Review changes').click()
     await confirm.getByRole('checkbox').check()
     assert.ok(await confirm.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    await owner.setViewportSize({width:1440,height:850})
+    await owner.setViewportSize(reviewDesktop.viewport)
     await button(confirm,'Save changes').click()
     await settings.getByText('Published version '+(before.version+1)).waitFor()
     const after=await state()

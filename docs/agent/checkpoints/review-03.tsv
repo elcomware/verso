@@ -104,20 +104,20 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.37	missingfont	blocked	canvas	-	real transition and both themes not yet verified
 04.38	permission	blocked	canvas	-	real transition and both themes not yet verified
 04.39	share	blocked	canvas	-	real transition and both themes not yet verified
-05.01	article	blocked	articles	-	real transition and both themes not yet verified
+05.01	article	implemented	articles	writing-review	tests/writing-review/article-{theme}.png; Proof, translation, media staging and inspector layout remain
 05.02	wrProof	blocked	articles	-	real transition and both themes not yet verified
 05.03	wrLanguage	blocked	articles	-	real transition and both themes not yet verified
 05.04	wrMedia	blocked	articles	-	real transition and both themes not yet verified
 05.05	wrVoice	blocked	articles	-	real transition and both themes not yet verified
-05.06	wrBlog	blocked	articles	-	real transition and both themes not yet verified
-05.07	wrPhone	blocked	articles	-	real transition and both themes not yet verified
+05.06	wrBlog	verified	articles	writing-review	tests/writing-review/wrBlog-{theme}.png
+05.07	wrPhone	verified	articles	writing-review	tests/writing-review/wrPhone-{theme}.png
 05.08	wrCaption	blocked	articles	-	real transition and both themes not yet verified
 05.09	wrBook	blocked	articles	-	real transition and both themes not yet verified
 05.10	wrCover	blocked	articles	-	real transition and both themes not yet verified
 05.11	wrContents	blocked	articles	-	real transition and both themes not yet verified
 05.12	wrPrint	blocked	articles	-	real transition and both themes not yet verified
 05.13	wrEbook	blocked	articles	-	real transition and both themes not yet verified
-05.14	wrTransfer	blocked	articles	-	real transition and both themes not yet verified
+05.14	wrTransfer	implemented	articles	writing-review	tests/writing-review/wrTransfer-{theme}.png; Native print and optional byline controls still outstanding
 05.15	wrBrief	blocked	articles	-	real transition and both themes not yet verified
 05.16	wrFormat	blocked	articles	-	real transition and both themes not yet verified
 05.17	wrOutline	blocked	articles	-	real transition and both themes not yet verified

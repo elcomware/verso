@@ -231,3 +231,9 @@ brand-library, media-details, brand-selection and 360px brand-guards passed
 on isolated local data. Pickers distinguish .verso from .versopack; verify
 the protected logo against its imported ID, not the source archive ID.
 Scoped fonts/photography and inline RGB still need work. Next: Writing.
+
+Writing: web preview keeps the editor mounted. Desktop, tablet, phone,
+back/Escape, 360px, local relative media, HTML/Markdown ZIP and editable
+.verso tested in both themes. Public packages exclude draft and CMS data.
+Compared four pairs. TypeScript, 14 targeted Node tests, writing-review,
+articles and article-rich passed locally. Native print not rechecked.

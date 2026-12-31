@@ -215,6 +215,7 @@ try {
     }
   }
   await page.setViewportSize(desktop)
+  await click('Publishing tools')
   await dialog.getByRole('tab',{name:'Files'}).click()
   await openDocumentGroups(page, 'Reading copy', 'Editable archive')
   const html = (await download('Download offline book')).toString()

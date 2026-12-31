@@ -47,6 +47,7 @@ import { DocumentInspector, DocumentPanel, type InspectorLink } from './Document
 import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
+import { WebPreview } from './WebPreview'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
   originalTime,
@@ -90,6 +91,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const { can, enabled } = usePolicy()
   const book=kind==='book'
   const [ribbon,setRibbon]=useState<HTMLDivElement|null>(null)
+  const [webPreview,showWebPreview]=useState(false)
   const [flow,setFlow]=useState(false)
   const [showTree,showOutline]=useState(true)
   const [showTools,showInspector]=useState(true)
@@ -658,6 +660,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         }
       }}
     >
+      {webPreview&&a&&<WebPreview article={a} fr={fr} changed={changed||!a.revision}
+        close={()=>showWebPreview(false)} tools={()=>{showWebPreview(false);go('preview')}}/>}
       <div className="ar-window">
         <header className="ar-top">
           <button className="wr-product" aria-label={t('Return to workspace','Retour à l’espace de travail')}
@@ -725,7 +729,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           <Ribbon fr={fr} name={t('Document tools','Outils du document')}>
             {writing && <Group label={t('Document','Document')}>
               {book&&<Command access="action.articles.cover" label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
-              <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>go('preview')}/>
+              <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>book?go('preview'):showWebPreview(true)}/>
               {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
             </Group>}
             {stage==='design'&&<Group label={t('Layout','Disposition')}>

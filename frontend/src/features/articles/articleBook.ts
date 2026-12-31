@@ -65,7 +65,8 @@ function readingBody(a: Article, french: boolean) {
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean) {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book') {
+  const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
   const french = a.locale ? a.locale === 'fr' : fr
@@ -76,7 +77,7 @@ export function articleBook(a: Article, fr: boolean) {
 <html lang="${french ? 'fr' : 'en'}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${sources}; media-src ${sources}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -86,7 +87,7 @@ export function articleBook(a: Article, fr: boolean) {
 <body>
 <article>
 <header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>
-${readingBody(a, french)}
+${output === 'package' ? htmlBody(a.blocks, 'package') : readingBody(a, french)}
 </article>
 </body>
 </html>`

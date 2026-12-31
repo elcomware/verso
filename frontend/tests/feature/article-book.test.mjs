@@ -100,3 +100,11 @@ test('local WAV stays playable offline, byte-exact in the bundle and out of site
   for (const change of [{kind:'video'},{kind:'button'},{src:src.slice(0,-4)}])
     assert.throws(()=>articleBook({...a,blocks:[{...clip,...change}]},false))
 })
+
+test('Web package keeps the title escaped and uses relative local assets instead of private inline data', () => {
+  const result = articleBook(chapter, false, 'package')
+  assert.match(result, /<h1>Lomé &amp; &lt;\/title&gt;/)
+  assert.match(result, /img-src 'self'; media-src 'self'/)
+  assert.match(result, /src="featured-cover.jpg"/)
+  assert.doesNotMatch(result, /<script>|data:image|<img src="https:\/\/example.org\/a"/)
+})

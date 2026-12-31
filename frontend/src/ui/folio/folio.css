@@ -11,7 +11,8 @@
   font-style: italic;
   font-display: swap;
 }
-.ss.folio {
+.ss.folio,
+dialog.studio-articles.ss {
   --f-ink: #212a28;
   --f-text: #45534f;
   --f-muted: #616d69;
@@ -28,11 +29,14 @@
   --f-on: #fff;
   --f-login: #fbfaf6;
   --f-font: VersoSans, DM, sans-serif;
+}
+.ss.folio {
   font: 450 15px/1.35 var(--f-font);
   color: var(--f-ink);
   background: var(--f-bg);
 }
-[data-theme='dark'] .ss.folio {
+[data-theme='dark'] .ss.folio,
+[data-theme='dark'] dialog.studio-articles.ss {
   --f-ink: #e4e7e4;
   --f-text: #c0c8c4;
   --f-muted: #a1aca6;

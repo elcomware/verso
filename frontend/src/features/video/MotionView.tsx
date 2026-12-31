@@ -2538,7 +2538,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
         names={p.pages.map((g,n)=>title(g)||describe(g,n))} remaining={maxVideoSeconds-duration}
         close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
-        <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}
+        <CaptionEditor project={p} total={duration} width={w} height={h} track={track} language={p.locale}
           close={() => show('')} save={captions => { if(!rights.requireAccess('video.captions'))return; edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
       ) : (
         dialog &&

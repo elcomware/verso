@@ -287,3 +287,8 @@ Trim: local filmstrip, independent playback, draggable and keyboard cut points,
 reset/cancel and one validated edit. Both themes compared. Source and trim
 readback passed, plus clip-edit (six viewports and MP4/audio inspection).
 TypeScript passed before the final playback cleanup and handle clamp.
+
+Timed captions: isolated composition monitor uses the film clock and draft
+cues, with cue selection, scrub/play and no editor seek. Fixed 320px layout.
+Paired subtitle-review, TypeScript and captions passed (5 sizes, SRT/VTT,
+60 frames each for burned and clean MP4). Docked layout remains outstanding.

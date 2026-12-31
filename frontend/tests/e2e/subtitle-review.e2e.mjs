@@ -1,0 +1,79 @@
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { saveLocal } from '../helpers/save-local.mjs'
+const out = process.env.STUDIO_RESULTS
+const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.STUDIO_BROWSER || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      colorScheme: theme,
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      serviceWorkers: 'block',
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.setDefaultTimeout(18000)
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(base + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true }).first()
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    await page.goto(base + '/#videos')
+    await button('Blank video', page.locator('.new-title')).click()
+    await page.locator('.sv-modes [data-stage="video"]').click()
+    const selected = () => page.locator('.pm-clip[aria-pressed=true]').innerText()
+    const before = await selected()
+    const open = button('Edit captions')
+    await open.click()
+    const dialog = page.getByRole('dialog', { name: 'Timed captions' })
+    const field = (name) => dialog.getByLabel(name, { exact: true })
+    await button('Add caption', dialog).click()
+    await field('Caption 1').fill('Good light starts with a window.')
+    await button('Add caption', dialog).click()
+    await field('Caption 2').fill('Move closer to the glass.')
+    await field('Start 2').fill('1.8')
+    assert.ok(await button('Save captions', dialog).isDisabled())
+    await field('Start 2').fill('2.1')
+    await button('Preview caption 2', dialog).click()
+    const frame = dialog.locator('canvas[data-cue="2"]')
+    await frame.waitFor()
+    await shot('video-captions')
+    await button('Preview caption 1', dialog).click()
+    await dialog.locator('canvas[data-cue="1"]').waitFor()
+    await button('Play captions', dialog).click()
+    await frame.waitFor()
+    await button('Save captions', dialog).click()
+    assert.equal(await selected(), before)
+    await open.click()
+    await field('Caption 1').fill('Discard this')
+    await button('Cancel', dialog).click()
+    await open.click()
+    assert.equal(await field('Caption 1').inputValue(), 'Good light starts with a window.')
+    await button('Cancel', dialog).click()
+    await saveLocal(page, false)
+    const projects = await (await page.request.get(base + '/api/projects')).json()
+    const saved = await (await page.request.get(base + '/api/projects/' + projects[0].id)).json()
+    assert.equal(saved.captions.cues[1].start, 2100)
+    assert.equal(saved.captions.cues.length, 2)
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

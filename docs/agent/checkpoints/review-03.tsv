@@ -125,7 +125,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.01	video	implemented	video	scene-review	tests/scene-review/video-{theme}.png; timeline and scene selection exercised; clip editing and mixer review pending
 06.02	video-trim	verified	video	trim-review	tests/trim-review/video-trim-{theme}.png
 06.03	video-record	blocked	video	-	real transition and both themes not yet verified
-06.04	video-captions	blocked	video	-	real transition and both themes not yet verified
+06.04	video-captions	implemented	video	subtitle-review	tests/subtitle-review/video-captions-{theme}.png; real synchronized monitor, input, cancel and exports passed; modal rather than docked controls
 06.05	video-mix	blocked	video	-	real transition and both themes not yet verified
 06.06	video-doodle	implemented	video	scene-review	tests/scene-review/video-doodle-{theme}.png; scene and mode switching verified; ordered stroke and hand review pending
 06.07	video-2d	implemented	video	scene-review	tests/scene-review/video-2d-{theme}.png; illustrated character persists; pose, speech and keyframe review pending

@@ -1,3 +1,5 @@
+import {CaptionMonitor} from './CaptionMonitor'
+import type {Project} from '../projects/model'
 import { StepControl } from '../../ui/StepControl'
 import { useMemo, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -8,6 +10,7 @@ import { saveBlob } from '../../adapters/platform'
 import './captions.css'
 
 type Props = {
+  project:Project
   total: number
   width: number
   height: number
@@ -16,7 +19,8 @@ type Props = {
   close: () => void
   save: (track?: Captions) => void
 }
-export function CaptionEditor({ total, width, height, track, language, close, save }: Props) {
+export function CaptionEditor({ project, total, width, height, track, language, close, save }: Props) {
+  const [target,select]=useState({index:0})
   const [cues, set] = useState<Cue[]>(track?.cues ?? [])
   const [burn, toggle] = useState(track?.burn ?? true)
   const [message, tell] = useState('')
@@ -63,7 +67,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
     }
   }
   return createPortal(
-    <Dialog title="Timed captions" close={close} width={720}>
+    <Dialog title="Timed captions" close={close} width={1150}>
       <div className="cc-form">
         <div className="cc-tools">
           <input data-access="action.publishing.import_subtitles"
@@ -93,6 +97,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
           {language === 'fr' ? 'Français' : 'English'} · {cues.length} / 500 captions · {total.toFixed(2)} s
           film · Times in seconds
         </div>
+        <CaptionMonitor project={project} cues={cues} invalid={blocked} target={target}/>
         {pending ? (
           <div className="cc-query">
             <p>Replace the current track with {pending.length} imported captions?</p>
@@ -119,8 +124,8 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
               </div>
             )}
             {cues.map((c, i) => (
-              <section className="cc-row" key={i}>
-                <b>{i + 1}</b>
+              <section className="cc-row" key={i} data-current={i===target.index} onFocusCapture={()=>select({index:i})}>
+                <button type="button" className="cc-index" aria-label={(language==='fr'?'Aperçu du sous-titre ':'Preview caption ')+(i+1)} onClick={()=>select({index:i})}>{i + 1}</button>
                 {(['start', 'end'] as const).map((k) => {
                   const label = k === 'start' ? 'Start' : 'End'
                   return (

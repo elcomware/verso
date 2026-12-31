@@ -1,3 +1,6 @@
+import { useNarrowTools } from '../editor/useNarrowTools'
+import { DisplayZone, PlannerMonth, PlannerViews, type Mode } from './PlannerViews'
+import { DeliveryInsights } from './DeliveryInsights'
 import { ChannelFilters, DateNavigation, ReleasePages } from './AgendaControls'
 import { type Job, socialNames, articleJobs, phase, label, endpoint, key, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
 import { examples } from './agendaExamples'
@@ -15,10 +18,8 @@ import {
   ArrowDownUp,
   Newspaper,
   CalendarCheck,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Ellipsis,
   List,
   Maximize2,
@@ -42,6 +43,7 @@ import { ReviewInbox } from '../review/ReviewInbox'
 import { ScheduleViews } from './ScheduleViews'
 import './agenda.css'
 import './releaseWidget.css'
+import './plannerViews.css'
 
 const ReleaseSetup=lazy(()=>import('./ReleaseSetup').then(module=>({default:module.ReleaseSetup})))
 
@@ -63,7 +65,7 @@ export function Agenda(props: Props) {
 
 function ActiveAgenda({ home = false, showSamples = true, schedule, open, projects, articleRows, workspace, allowAutomatic, lang = 'en' }: Props) {
   const messages = useMemo(() => agendaMessages(lang), [lang])
-  const { t, locale, when, longDay } = messages
+  const { t, when, longDay } = messages
   const { can, enabled } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
@@ -89,7 +91,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const queue = useMemo(()=>canReadArticles || !received ? received :
     received.filter(row=>!row.article), [received,canReadArticles])
   const [articleError, setArticleError] = useState(false)
-  const [view, setView] = useState<'all' | 'agenda' | 'calendar'>(home ? 'all' : 'agenda')
+  const phone=useNarrowTools()==='phone'
+  const [view,setView]=useState<Mode>(home?'all':phone?'agenda':'calendar')
+  const insights=view==='insights'
+  const fullMonth=!home&&!phone&&view==='calendar'
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(12)
   const [order, setOrder] = useState('priority')
@@ -97,7 +102,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const term=search.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
   const [error, setError] = useState('')
   const [demo, setDemo] = useState(!home && showSamples)
-  const example = editable && queue?.length === 0 && demo && !error && !articleError
+  const example = !insights && editable && queue?.length === 0 && demo && !error && !articleError
   const [range,setRange]=useState({from:'',until:''})
   const [expanded, expand] = useState(false)
   const empty = home && queue?.length === 0 && !example && !error && !articleError
@@ -112,6 +117,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [settings, setSettings] = useState(false)
   const [notice, setNotice] = useState('')
   const [dialog, setDialog] = useState<'preview' | 'actions' | 'cancel' | 'confirm' | 'time' | ''>('')
+  const [proposal, propose] = useState('')
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   useEffect(() => {
@@ -237,9 +243,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const active = dialog
     ? items.find((row) => row.id === selected)
     : visible.find((row) => row.id === selected) || visible[0]
-  const moveable =
+  const canMove = (active:Job) =>
     can('jobs.write') &&
-    !!active &&
     !active.example && !active.article &&
     !active.approval &&
     !active.replacedBy &&
@@ -247,6 +252,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     (!active.auto ||
       (allowAutomatic &&
         channels.some((c) => c.id === active.channel && identityAvailable(c,active.account))))
+  const moveable = !!active && canMove(active)
   const cancellable =
     can('jobs.cancel') &&
     !!active && !active.example && !active.article && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
@@ -292,7 +298,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const editId = !editable ? '' : active?.approval
     ? projects.find(p => p.id === active.approval?.projectId)?.id
     : active?.example || (matching.length === 1 ? matching[0].id : '')
-  const select = (row: Job, view: 'preview' | 'actions' | '' = '') => {
+  const select = (row: Job, view: 'preview' | 'actions' | 'time' | '' = '', proposedTime='') => {
+    propose(proposedTime)
     setSelected(row.id)
     setClosed(false)
     setNotice('')
@@ -407,7 +414,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         aria-pressed={picked}
         onClick={() => {
           go(d)
-          if(home && calendar && jobs.length) select(jobs[0],jobs[0].status==='held'?'actions':'preview')
+          if((home||phone) && calendar && jobs.length) select(jobs[0],jobs[0].status==='held'?'actions':'preview')
         }}
       >
         <span>
@@ -504,20 +511,32 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     </div>
   )
   const compact = home && !empty
-  const showSearch = !compact
+  const showSearch = !compact && !phone
+  const changeView=(next:Mode)=>{
+    if(next==='all')resetView()
+    else setPage(0)
+    setView(next)
+  }
+  const displayZone=<DisplayZone {...{messages,zone,start}} change={value=>{
+    setZone(value);setFocus(null);setSelected('')
+  }}/>
+  const filters=<ReleaseFilters {...{t,fr,accounts,names}} value={{filter,status,order,search,...range}}
+    apply={v=>{
+      setFilter(v.filter);setStatus(v.status);setOrder(v.order);setSearch(v.search)
+      setRange({from:v.from,until:v.until});resetView()
+    }}/>
+  const choices=showSearch&&!empty && <ChannelFilters t={t} filterName={filterName} accounts={accounts} names={names}
+    filter={filter} status={status} hasQueue={!!queue?.length}
+    onFilter={v => {setFilter(v);resetView()}} onStatus={v => {setStatus(v);resetView()}} />
   const views = (
     <ScheduleViews
       t={t} fr={fr} compact={compact} empty={!!empty}
       view={calendar ? 'calendar' : allDates ? 'all' : 'agenda'}
-      onChange={next => {
-        if (next === 'all') resetView()
-        else setPage(0)
-        setView(next)
-      }}
+      onChange={changeView}
     />
   )
   return (
-    <div className="agenda" ref={agenda} lang={lang} data-home={home} data-empty={empty} data-expanded={expanded}>
+    <div className="agenda" ref={agenda} lang={lang} data-home={home} data-view={view} data-empty={empty} data-expanded={expanded}>
       <div className="ag-head" data-live={!!queue?.length}>
         {home ? <h2>{fr ? 'Calendrier de publication' : 'Publishing schedule'}</h2> : <h1>{t('planner')}</h1>}
         {example && (
@@ -536,21 +555,11 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             {t('samples')} <X size={13} />
           </button>
         )}
+        {!home&&<PlannerViews view={view} fr={fr} set={changeView}/>}
         <div className="spacer" />
-        {compact && <>
-          {views}
-          <ReleaseFilters {...{t,fr,accounts,names}} value={{filter,status,order,search,...range}}
-            apply={v=>{
-              setFilter(v.filter);setStatus(v.status);setOrder(v.order);setSearch(v.search)
-              setRange({from:v.from,until:v.until});resetView()
-            }}/>
-        </>}
-        {showSearch && !empty && (
-          <ChannelFilters t={t} filterName={filterName} accounts={accounts} names={names}
-            filter={filter} status={status} hasQueue={!!queue?.length}
-            onFilter={v => {setFilter(v);resetView()}} onStatus={v => {setStatus(v);resetView()}} />
-        )}
-        {empty && scheduling && (
+        {!home&&!phone&&displayZone}
+        {compact&&<>{views}{filters}</>}
+        {(empty||!home) && scheduling && (
           <button className="iconbtn" aria-label={t('settings')} title={t('settings')} onClick={() => setSettings(true)}>
             <Settings2 size={17} />
           </button>
@@ -583,16 +592,23 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         </div>
       )}
       {editable && <ReviewInbox rows={(queue||[]).filter(r=>!r.article)} now={now} lang={lang}/>}
-      <div className="ag-layout">
+      {!home&&phone&&<div className="ag-phone-controls">
+        {displayZone}{filters}
+      </div>}
+      {insights?<>{!phone&&<div className="ag-tools">{choices}{filters}</div>}
+        <DeliveryInsights items={items} {...{messages,names,fr,zone}} queue={()=>changeView('all')}
+          select={row=>select(row,'actions')}/>
+      </>:<div className="ag-layout">
         <div className="ag-main">
           {(!compact || !allDates) && <div className="ag-tools">
             {allDates ? <strong className="ag-total">{queue && messages.posts(items.length)}</strong> : <>
               <DateNavigation t={t} start={start} when={when} go={go} today={today} calendar={calendar} move={move} />
             </>}
             <span className="spacer" />
-            {!compact && views}
+            {home&&!compact&&views}
+            {!home&&choices}
           </div>}
-          {showSearch && !empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
+          {showSearch && !fullMonth && !empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
             <label className="ag-find"><Search size={15}/>
               <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'}
                 placeholder={fr?'Projet ou légende':'Project or caption'} value={search}
@@ -607,7 +623,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               </select>
             </label>
           </div>}
-          {!allDates && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
+          {fullMonth&&<PlannerMonth {...{messages,zone,fr,today,start,week,rows,go,canMove}}
+            drop={(row,date)=>select(row,'time',key(date)+'T'+clock(row,zone))}
+            select={row=>select(row,row.status==='held'?'actions':'preview')}/>}
+          {!allDates && !fullMonth && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
             {calendar &&
               Array.from({ length: 7 }, (_, i) => (
                 <span className="ag-weekday" aria-hidden key={i}>
@@ -660,51 +679,14 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               )}
             </>
           )}
-          <div className="ag-foot">
-            <label>
-              <Clock3 size={15} />
-              {zone} (
-              {new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'shortOffset' })
-                .formatToParts(start)
-                .find((v) => v.type === 'timeZoneName')
-                ?.value.replace(/^(GMT|UTC)$/, '$1+0')}
-              )<ChevronDown size={13} />
-              <select
-                aria-label={t('zone')}
-                value={zone}
-                onChange={(e) => {
-                  setZone(e.target.value)
-                  setFocus(null)
-                  setSelected('')
-                }}
-              >
-                {[
-                  ...new Set([
-                    localZone,
-                    zone,
-                    'UTC',
-                    'Africa/Lome',
-                    'Africa/Douala',
-                    'Africa/Nairobi',
-                    'Europe/London',
-                    'Europe/Paris',
-                    'America/New_York',
-                    'America/Los_Angeles',
-                    'Asia/Dubai',
-                    'Asia/Kolkata',
-                    'Asia/Tokyo',
-                  ]),
-                ].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </label>
+          {home&&<div className="ag-foot">
+            {displayZone}
             <span className="spacer" />
             {scheduling && !empty && <button onClick={() => setSettings(true)}>
               <Settings2 size={16} />
               {t('settings')}
             </button>}
-          </div>
+          </div>}
         </div>
         {empty && <aside className="ag-start">
           <div className="ag-start-date">
@@ -723,7 +705,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}
           </button>}
         </aside>}
-        {active && !closed && active.status !== 'held' && (
+        {active && !closed && !fullMonth && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
               <strong>{t('postPreview')}</strong>
@@ -741,9 +723,17 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             </div>
             <Post t={t} compact fr={fr} key={active.id} row={active} workspace={workspace} />
             {previewActions}
+            {!home&&allDates&&!active.example&&!active.article&&(moveable||editId)&&<div className="ag-quick">
+              {moveable&&<button className="sb dark" onClick={()=>select(active,'time')}>
+                <CalendarCheck size={15}/>{fr?'Modifier l’horaire':'Edit schedule'}
+              </button>}
+              {editId&&<button className="sb" onClick={()=>open?.(editId)}>
+                <Pencil size={15}/>{t('openProject')}
+              </button>}
+            </div>}
           </div>
         )}
-      </div>
+      </div>}
       {settings && scheduling && <ReleaseSettings {...{fr,zone,workspace,channels,allowAutomatic}}
         close={()=>setSettings(false)} refresh={()=>setRefresh(n=>n+1)} schedule={prepare}
         save={next=>{
@@ -755,7 +745,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           day={focus?key(focus):undefined} close={()=>{startSetup(false);setRefresh(n=>n+1)}}/>
       </Suspense>}
       {active && !active.article && dialog && <ReleaseDialog key={active.id + dialog}
-        {...{active,lang,workspace,zone,channels,dialog,busy,notice,publish,scheduling,allowAutomatic,moveable,cancellable,setDialog,act}}
+        {...{active,lang,workspace,zone,proposal,channels,dialog,busy,notice,publish,scheduling,allowAutomatic,moveable,cancellable,setDialog,act}}
         edit={editId?()=>open?.(editId):undefined}
         refresh={matched=>{if(matched)setStatus(''); setRefresh(n=>n+1)}}/>}
     </div>

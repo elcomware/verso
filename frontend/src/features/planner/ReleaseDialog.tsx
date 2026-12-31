@@ -18,13 +18,13 @@ export type ChangeTime = {time:string;zone:string;approved:boolean;fold:typeof i
 type Action = 'time'|'cancel'|'confirm'|'caption'|'image'
 type Props = {
   active:Job; lang:Locale; workspace:string; zone:string; channels:SocialNetwork[]
-  dialog:ReleaseView; busy:boolean; notice:string
+  proposal?:string; dialog:ReleaseView; busy:boolean; notice:string
   publish:boolean; scheduling:boolean; allowAutomatic:boolean; moveable:boolean; cancellable:boolean
   setDialog:(view:ReleaseView|'')=>void
   edit?:()=>void; refresh:(matched?:boolean)=>void
   act:(action:Action,change?:ChangeTime)=>void
 }
-export function ReleaseDialog({active,lang,workspace,zone,channels,dialog,busy,notice,publish,scheduling,
+export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dialog,busy,notice,publish,scheduling,
   allowAutomatic,moveable,cancellable,setDialog,edit,refresh,act}:Props) {
   const fr=lang==='fr'
   const messages=agendaMessages(lang)
@@ -39,8 +39,8 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,dialog,busy,n
   }
   const preview=dialog==='preview'&&active.status!=='held'
   const actions=dialog==='actions'
-  const [time,setTime]=useState(()=>wallInZone(suggestedTime(active),localZone))
-  const [target,setTarget]=useState(localZone)
+  const [time,setTime]=useState(()=>proposal||wallInZone(suggestedTime(active),localZone))
+  const [target,setTarget]=useState(proposal?zone:localZone)
   const [approved,approve]=useState(false)
   const [fold,choose]=useState<typeof initialRule.fold>('')
   const check=dialog==='time'?expandSchedule(time,target,initialRule):undefined

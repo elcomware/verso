@@ -59,6 +59,7 @@ try {
     const rows=agenda.locator('.ag-job')
     const field=name=>agenda.getByLabel(name,{exact:true})
     const tap=name=>agenda.getByRole('button',{name,exact:true}).click()
+    if(route==='planner')await tap('Queue')
     await rows.first().waitFor()
     assert.equal(await rows.count(),12)
     await field('Releases per page').selectOption('6')

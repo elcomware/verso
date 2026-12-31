@@ -1,3 +1,4 @@
+import { plannerFilters } from '../helpers/planner-filters.mjs'
 // Run against a new local host in manual mode. No external accounts.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -113,7 +114,7 @@ try {
   }
   await scheduleLocal('planner-later', 'Evening workshop', '2038-09-14T17:15:00Z')
   await scheduleLocal('planner-now', 'Lunch break', '')
-  const choose = (field, value) => phone.getByLabel(field, { exact: true }).selectOption(value)
+  const choose = plannerFilters(phone)
   const see = (name) => phone.getByText(name, { exact: true }).first().waitFor()
   const sheet = phone.getByRole('dialog')
   await phone.setViewportSize({ width: 360, height: 806 })

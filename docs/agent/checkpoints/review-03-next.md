@@ -261,7 +261,13 @@ Compared all 16 references using Coastal Forms. The shared ribbon and resize con
 
 Compared both themes with the four references. The editor retains the shared tool ribbon, with a portrait test clip instead of the landscape example. Clip editing, frame steps, crop, sound and MP4 inspection passed at six viewports. Mixer pan, gain, solo, mute and playback were checked. Phone timeline verified Split, Crop, Speed, Audio, Copy and Delete, horizontal scrolling after zoom, 320/360/390 widths, desktop reload and persisted timing, gain and crop. Caption cues navigate to editable rows beside the synced preview. Save, invalid timing, cancel and retaining scene selection passed. The first dock capture exposed a wrapped timestamp, corrected and rerun. Recording docks beside the monitor with a compact dialog on short screens. Chromium used synthetic microphone input with the real capture, level, review, discard, insert and denial paths. Physical microphone and native device permission checks remain external, and voice synthesis and installs remain open. TypeScript, Vite, Go server, timeline-review, subtitle-review, voice-review, clip-edit, mixer-review and integrated mockup passed.
 
-Continue with animation, remaining canvas tools, settings and planner checks.
+## Three-mode animated lesson and planner views · 06.06–08, 07.14/24, 10.05/14
+
+Both themes compared using local fixtures. A three-scene project retained character direction, an approved locally synthesized speech fixture, mouth timing, keyframe, stylus reveal duration and 3D camera and lighting across modes and reload. Separate passing suites covered ordered multi-part drawing, stroke fill, frame identity, two-character animation, unsupported GPU fallback, camera, five tracks, skinned GLB, replacement, model relink and preflight. Suites include animation-review, scene-review, group-drawing, animation-engine, illustrated-cast, model-review, model-editor and stage-film. Speech here is a local FFmpeg Flite test input, not a verification of the voice installer.
+
+Planner-views exercised calendar reschedule proposal and cancel, monthly totals by channel and delivery type, filtered CSV, phone calendar, filters, queue, preview and project opening. Workspace-actions, planner, planner-fr, schedule-browser, agenda-review, release-setup and TypeScript passed on its isolated build. Queue status flows remain open.
+
+Continue with the remaining design, video, account and publishing states. Keep the merge and scenario gates closed until UI verification finishes.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -330,8 +336,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   157 verified, 10 implemented/partial, 2 existing needing checks, 59 blocked
-   or unverified. All 71 nonverified rows still need work. Audit prior evidence
+   164 verified, 8 implemented/partial, 2 existing needing checks, 54 blocked
+   or unverified. All 64 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

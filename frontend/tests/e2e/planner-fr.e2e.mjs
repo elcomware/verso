@@ -1,3 +1,4 @@
+import { plannerFilters } from '../helpers/planner-filters.mjs'
 // EW-085. Run with packaging/checks/acceptance.sh planner-fr on a fresh, local host.
 // Simulate only delivery responses. Never send a post or open an external site.
 import assert from 'node:assert/strict'
@@ -79,7 +80,7 @@ try {
   fail = false
   await tap('Réessayer')
   await see(job.project)
-  const choose = (name, value) => board.getByLabel(name, { exact: true }).selectOption(value)
+  const choose = plannerFilters(page)
   await choose('Statut de l’envoi', 'scheduled')
   await choose('Réseau', 'linkedin')
   await see('1 publication')

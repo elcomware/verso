@@ -795,7 +795,7 @@ export function Workspace(x: WorkProps) {
         e.preventDefault()
         if(nativeFile || (!handled && view==='home'))dropFiles(files)
       }}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||view==='planner'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label={rights.fr?"Fermer la navigation":"Close sidebar"} onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser

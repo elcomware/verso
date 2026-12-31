@@ -510,7 +510,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       if (e.key.toLowerCase() === 's') {
         e.preventDefault()
         void save()
-          .then(() => notify(projectSaveMessage(p.id)))
+          .then(() => notify(projectSaveMessage(p.id, p.locale === 'fr')))
           .catch((e) => notify(errMsg(e)))
       } else if (
         e.key.toLowerCase() === 'z' &&

@@ -29,7 +29,7 @@ import { WorkspaceHelp } from './WorkspaceHelp'
 import { features } from '../../app/release'
 import { WritingGallery } from '../articles/WritingGallery'
 import { FormatChooser } from '../creation/FormatChooser'
-import type {Starter} from '../creative/official'
+import {creativeModeFor, modeAccess, videoWorkspace} from '../video/modePolicy'
 import { creationModes, ModeLinks, GalleryBar } from '../creation/CreationModes'
 import { blankContent, blankFormats, type BlankFormat } from '../creation/blankContent'
 import type { Procedure } from '../catalog/guidedProjects'
@@ -522,7 +522,7 @@ export function Workspace(x: WorkProps) {
   const composing = builder?.mode === section
   const galleryOpen = creating && !composing
   const [chooser,showChooser] = useState(false)
-  const [preset,setPreset] = useState<Starter['format']>()
+  const [preset,setPreset] = useState<string>()
   useEffect(()=>{showChooser(false)},[workspace,view])
   const [sourceMode,setSourceMode] = useState('')
   const [brief,describe] = useState('')
@@ -571,7 +571,11 @@ export function Workspace(x: WorkProps) {
     const locale = org?.locale ?? (rights.fr ? 'fr' : 'en')
     const doc = blankContent(kind, locale, rights.pages, kits.data.brand ?? undefined)
     if (kind === 'create') return x.write(doc)
-    if (kind === 'videos') return x.newVideo(doc)
+    if (kind === 'videos') {
+      const creativeMode = official ? creativeModeFor(preset) : undefined
+      if (!rights.requireAccess(modeAccess[videoWorkspace(creativeMode)])) return
+      return x.newVideo(creativeMode ? { ...doc, creativeMode } : doc)
+    }
     x.open(size?{...doc,...size,platform:'Other'}:doc)
   }
   const newBlank = () => startBlank('diagrams')
@@ -862,7 +866,8 @@ export function Workspace(x: WorkProps) {
           </section>}
           {galleryOpen && official && <Suspense fallback={<progress/>}>
             {section!=='posters'&&section!=='create'&&installedGallery}
-            <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
+            <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined}
+              onFormatChange={section==='videos'?setPreset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
             {(section==='posters'||section==='create')&&installedGallery}

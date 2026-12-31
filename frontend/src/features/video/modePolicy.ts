@@ -1,4 +1,4 @@
-import type { Page } from '../projects/model.ts'
+import type { Page, Project } from '../projects/model.ts'
 import type { Stage } from './stage3d/validateStage.ts'
 import type { VideoMode } from './performance/check.ts'
 
@@ -9,14 +9,31 @@ export const modeFeatures={
  '3d':['Native stages, embedded glTF, skin clips & orbit','Scènes natives, glTF intégré, animations et orbite'],
 } as const
 export const modeAccess = { edit:'video', doodle:'video.doodle', animate:'video.animation', '3d':'video.stage' } as const
-export function initialMode(page: Page): VideoMode {
+type CreativeMode = Project['creativeMode']
+
+export function creativeModeFor(format?: string): CreativeMode {
+  switch(format) {
+    case 'video': return 'video'
+    case 'whiteboard': return 'whiteboard'
+    case 'animation-2d': return '2d'
+    case 'animation-3d': return '3d'
+  }
+}
+
+export function videoWorkspace(mode: CreativeMode): VideoMode {
+  return mode==='whiteboard'?'doodle':mode==='2d'?'animate':mode==='3d'?'3d':'edit'
+}
+
+// Preserve the editor best suited to actual scene content. A blank scene
+// has no such signal, so use the document's existing portable format tag.
+export function initialMode(page: Page, preferred?:CreativeMode): VideoMode {
   if(page.timing?.model)return '3d'
   if(page.timing?.lesson||page.timing?.stage?.setting==='illustrated')return 'animate'
   if(page.timing?.stage) return '3d'
   if(page.timing?.source) return 'edit'
   const animated=page.layers?.filter(l=>l.motion&&!l.hidden)
   if(animated?.some(l=>l.motion?.presenterEnabled || ['draw_trace','scribble_reveal','hand_slide_in','hand_place'].includes(l.motion?.interactionType??'draw_trace')))return 'doodle'
-  return animated?.length ? 'animate' : 'edit'
+  return animated?.length ? 'animate' : videoWorkspace(preferred)
 }
 export function firstTab(mode:VideoMode) {
   return mode==='edit'?'Video':mode==='3d'?'Stage':'Animate'

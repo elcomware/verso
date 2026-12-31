@@ -59,13 +59,17 @@ export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   </>
 }
 
-type Props={sharedSearch?:{term:string;clear:()=>void};compare?:()=>void;collection?:boolean;initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
-export default function OfficialGallery({sharedSearch,compare,collection,kind,writing,workspace,zone,open,video,initialFormat}:Props){
+type Props={sharedSearch?:{term:string;clear:()=>void};compare?:()=>void;collection?:boolean;initialFormat?:string;onFormatChange?:(format?:string)=>void;kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
+export default function OfficialGallery({sharedSearch,compare,collection,kind,writing,workspace,zone,open,video,initialFormat,onFormatChange}:Props){
   const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
   const [included,include]=useState(false)
   const [anchor,stage]=useState<HTMLButtonElement>()
   const [locale,language]=useState<Locale>(fr?'fr':'en')
-  const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
+  const [filters,setFilters]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
+  function filter(next:Record<string,string>) {
+    setFilters(next)
+    if (filters.format!==next.format) onFormatChange?.(next.format || undefined)
+  }
   const [comparing,setComparing] = useState(false)
   const [localTerm,search]=useState(''),[draft,edit]=useState<Article>()
   const term=sharedSearch?.term??localTerm

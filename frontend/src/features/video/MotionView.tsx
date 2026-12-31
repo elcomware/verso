@@ -173,7 +173,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
   const [mode,setMode]=useState<VideoMode>(()=>{
-    const suggested=initialMode(pg)
+    const suggested=initialMode(pg,p.creativeMode)
     return rights.enabled(modeAccess[suggested]) ? suggested : 'edit'
   })
   const [playing, play] = useState(false),

@@ -48,17 +48,17 @@ export function subscribeToSync(listener: () => void) {
 export function syncForProject(id: string) {
   return perProject.get(id) ?? 'local'
 }
-export function projectSaveMessage(id = lastProject) {
-  if (browserDrafts) return 'Saved in this browser'
+export function projectSaveMessage(id = lastProject, fr = false) {
+  if (browserDrafts) return fr ? 'Enregistré dans ce navigateur' : 'Saved in this browser'
   switch (perProject.get(id)) {
     case 'synced':
-      return 'Saved and synced'
+      return fr ? 'Enregistré et synchronisé' : 'Saved and synced'
     case 'conflict':
-      return 'Saved locally · Open Sync project to compare versions'
+      return fr ? 'Enregistré sur cet appareil · Ouvrez la synchronisation du projet pour comparer les versions' : 'Saved locally · Open Sync project to compare versions'
     case 'pending':
-      return 'Saved locally · Sync pending'
+      return fr ? 'Enregistré sur cet appareil · Synchronisation en attente' : 'Saved locally · Sync pending'
     default:
-      return 'Saved locally'
+      return fr ? 'Enregistré sur cet appareil' : 'Saved locally'
   }
 }
 export function projectSyncState() {

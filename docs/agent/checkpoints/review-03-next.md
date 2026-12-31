@@ -11,10 +11,12 @@ Candidate `integration/ss8-review-03` includes main `f7b26a4`, SS8 UI
 `566dbd4` and the OCI work `e25ddc9` through ancestry-preserving merges.
 All other tips in the 13-branch snapshot were ancestors. Both handoffs remain.
 The first pass used `1b7201a`. All 65 suites mapped by the ledger ran again
-on `a4cf3bf`, followed by focused retests of the corrections below. Recheck
+on `a4cf3bf`. At `fdabe9e` a replay passed 64 suites, then an overlapping rebuild
+removed a preview while the welcome test was reading it. The welcome test
+passed on a stable build. Keep dist intact throughout browser testing. Recheck
 all remote heads at merge.
 
-- Full local checks passed with 633 frontend tests, TypeScript and Vite, Go
+- Full local checks passed with 635 frontend tests, TypeScript and Vite, Go
   domain, server and pure Go tests, vet, asset, release-hold and documentation
   checks. The integration run also exercised Go race and commercial builds.
 - 258 isolated acceptance suites passed across the initial run and targeted
@@ -32,6 +34,12 @@ all remote heads at merge.
   Repeat the French video, writing, design and publishing interactions
   with `STUDIO_TEST_THEME=dark bash packaging/checks/acceptance.sh ribbon-locales`.
   The monitor and media toolbar fit checks span eight widths from 320 to 1440.
+- The French GTK 3 preview exposed a blank Whiteboard project opening in
+  Edit. Blank videos now preserve the chosen format through the existing
+  creativeMode field. The blank-video-modes suite checks 20 independently
+  created and reopened documents across both languages and themes, including
+  a changed shelf filter. Native and frontend validation both reject video
+  modes on posters. The new suite is additional to the earlier 258.
 - The 39 packaged sample documents survived 312 offline archive round trips
   and 328 renders. Independent media references, damaged imports, restored
   copies, local account isolation, refusal of a fourth device, interrupted transfer

@@ -1,3 +1,4 @@
+import { projectCategory } from './category.ts'
 import { validImageSources,type ImageSource } from '../../ports/imageSource.ts'
 import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import { validCharacters, type Character } from '../video/characters/parts.ts'
@@ -339,6 +340,7 @@ export function importProject(text: string): Project {
       for (const key of Object.keys(templates[0].en))
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')
   }
+  if(p.creativeMode!==undefined && projectCategory(p)!=='video') throw Error('Video modes require a video project.')
   if(!validPrototype(p))throw Error('Invalid mockup or frame settings.')
   return {
     ...p,

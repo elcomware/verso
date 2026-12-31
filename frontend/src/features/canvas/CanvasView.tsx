@@ -415,7 +415,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
           run={() =>
             void x
               .save()
-              .then(() => x.notify(projectSaveMessage(p.id)))
+              .then(() => x.notify(projectSaveMessage(p.id, p.locale === 'fr')))
               .catch((e) => x.notify(e.message))
           }
         />

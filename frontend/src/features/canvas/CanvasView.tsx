@@ -2,6 +2,7 @@ import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
 import {GuideLines,useGuideSettings} from './GuideSettings'
 import './canvasPhone.css'
+import '../editor/visualChrome.css'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import {ScenePreview} from '../animation/ScenePreview'
 import {MotionPanel} from '../animation/MotionPanel'
@@ -314,9 +315,9 @@ export function Rail({
     [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
     [fr?'Projet':'Project',['Brand','More']],
   ] as const : [
-    [fr?'Mise en page':'Layout',['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics']],
-    [fr?'Illustrations':'Artwork',['Creative library','Reuse','Media','Backgrounds','Draw']],
-    [fr?'Espace de travail':'Workspace',['Brand','Layers','Inspector','More']],
+    [fr?'Création':'Design',['Text','Text styles','Elements','Media','Draw','Brand']],
+    [fr?'Mise en page':'Layout',['Templates','Shapes','Layouts','Graphics']],
+    [fr?'Espace de travail':'Workspace',['Creative library','Reuse','Backgrounds','Layers','Inspector','More']],
   ] as const
   return <>
     <nav className="pe-rail sv-tools" aria-label="Editor tools">
@@ -396,7 +397,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
       <div className="pe-head" {...hints.events}>
         {hints.tooltip}
         <button className="pe-product" aria-label={workspaceTitle} title={workspaceTitle} onClick={x.home}>
-          <img alt="Verso" src="/verso.svg" />
+          <img alt="Verso" src="/verso.svg" /><span className="pe-wordmark">Verso</span>
         </button>
         <Tool title={projectsTitle} icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
           <b>{projectsTitle}</b>
@@ -439,7 +440,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool access="tool.preview" title={french ? 'Aperçu' : 'Preview'} disabled={mediaBusy} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"/>
+        <Tool access="tool.preview" title={french ? 'Aperçu' : 'Preview'} disabled={mediaBusy} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"><b>{french ? 'Aperçu' : 'Preview'}</b></Tool>
         <Tool title={exportTitle} disabled={mediaBusy} icon={Download} run={p.mockup?()=>mode('export'):x.exportDesign} kind="black">
           <b>{mediaBusy?(french?'Chargement…':'Loading…'):exportTitle}</b>
         </Tool>
@@ -1136,8 +1137,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }, [])
   const [modal, show] = useState(''),
     [zoom, Z] = useState(1),
-    [collapsed, collapse] = useState(false),
+    [collapsed, collapse] = useState(() => !docked && p.pages.length === 1 && p.contentType !== 'carousel'),
     [focus, F] = useState(false)
+  useEffect(() => {
+    if (p.pages.length > 1) collapse(false)
+  }, [p.pages.length])
   const [search, query] = useState('')
   const narrow = useNarrowTools()
   const phone=narrow==='phone'
@@ -1155,7 +1159,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, flowPatch(pg,d,p.format,p.locale)) } : g)) }, remember, group)
   const [frames] = useState(frameBuffer)
-  const [rulersInitially]=useState(()=>p.contentType==='carousel'||(p.contentType==='poster'&&!pg.layers?.length&&!pg[p.locale].title))
+  const [rulersInitially]=useState(()=>p.contentType==='carousel'||p.contentType==='poster'||(!docked&&!p.mockup))
   const guides=useGuideSettings(rulersInitially,pw,ph)
   const {grid:gridLines,rulers}=guides
   const showGrid=(grid:boolean)=>guides.update({grid})
@@ -1650,7 +1654,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </>}
           </div>
         )}
-        {panel && <Grip side="outline" fr={a.fr}/>}
+        {panel && <Grip side="outline" standardWidth={249} fr={a.fr}/>}
         <div className="pe-centre">
           <div className="pe-tools ss-canvas-bar" {...barHints.events}>
             {barHints.tooltip}
@@ -1726,6 +1730,18 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 </button>
               </div>
             )}
+            {collapsed && !docked && <div className="page-magnification">
+              <Tool title={t('Reduce page zoom','Réduire le zoom')} icon={Minus}
+                disabled={zoom<=.25} run={()=>Z(Math.max(.25,zoom-.15))}/>
+              <input type="range" min={.25} max={4} step={.05} value={zoom}
+                aria-label={t('Page magnification','Grossissement de la page')}
+                aria-valuetext={Math.round(width/pw*100)+'%'}
+                onChange={e=>Z(e.currentTarget.valueAsNumber)}/>
+              <Tool title={t('Increase page zoom','Agrandir la page')} icon={Plus}
+                disabled={zoom>=4} run={()=>Z(Math.min(4,zoom+.15))}/>
+              <output>{Math.round(width/pw*100)}%</output>
+              <Tool title={t('Fit page','Ajuster la page')} icon={Scan} run={()=>Z(1)}/>
+            </div>}
             <div className="pe-row">
               <Tool access="page.copy" title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
               <Tool
@@ -1746,7 +1762,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </div>
           </div>
         </div>
-        {inspect && <Grip side="inspector" fr={a.fr}/>}
+        {inspect && <Grip side="inspector" standardWidth={290} fr={a.fr}/>}
         {inspect && <Inspector phone={phone} jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
           replacePhoto={()=>openGallery('Media',false,true)}
           view={guides}/>}

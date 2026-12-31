@@ -1,0 +1,89 @@
+/* Visual editors share one work surface. Keep the document palette independent. */
+.pe-root.sv-visual {
+  --sv-panel:#fff; --sv-bg:#e8ebe7; --sv-ink:#212a28; --sv-muted:#52615c;
+  --sv-line:#dce1dc; --sv-field:#f3f5f1; --sv-accent:#105e4a;
+  --sv-soft:#dceee5; --studio-tools:#fafaf7; --sv-support:#f3f5f1;
+  --ep:var(--sv-panel); --ei:var(--sv-ink); --em:var(--sv-muted); --el:var(--sv-line);
+}
+:root[data-theme=dark] .pe-root.sv-visual {
+  --sv-panel:#232727; --sv-bg:#141717; --sv-ink:#e4e7e4; --sv-muted:#b5bdb9;
+  --sv-line:#393e3d; --sv-field:#303534; --sv-accent:#92dfbd;
+  --sv-soft:#28483e; --studio-tools:#1f2323; --sv-support:#292e2d;
+}
+.pe-root.sv-visual .pe-wordmark,
+.pe-root.sv-visual .pe-head .pe-preview-play b {display:none}
+@media (min-width:1101px) and (min-height:740px) {
+  .pe-root.sv-workspace.sv-visual {
+    --title-height:60px; --tool-height:54px;
+  }
+  .pe-root.sv-workspace.sv-visual.pm-root {--title-height:62px; --tool-height:47px}
+  .pe-root.sv-workspace.sv-visual>.pe-head {
+    height:var(--title-height); background:var(--sv-panel); padding-left:17px;
+  }
+  :root[data-theme=dark] .pe-root.sv-visual>.pe-head {background:var(--studio-tools)}
+  .pe-root.sv-workspace.sv-visual .pe-head .pe-product {
+    display:inline-flex; width:auto; gap:8px; align-items:center; color:var(--sv-ink);
+  }
+  .pe-root.sv-visual .pe-head .pe-wordmark {display:inline; font:700 21px/1 DM,sans-serif; letter-spacing:-.04em}
+  .pe-root.sv-visual .pe-head button.pe-preview-play b {display:inline}
+  .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) {
+    width:auto; height:35px; gap:8px; padding-inline:14px; font-size:14px; border-radius:7px;
+  }
+  .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) b {font-weight:600}
+  .pe-root.sv-workspace.sv-visual:not(.pm-full):has(>.sv-stage[data-dock=left]) {padding-left:0}
+  .pe-root.sv-workspace.sv-visual:not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head {margin-left:0;width:100%}
+  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] {
+    flex-direction:row; align-items:center; height:var(--tool-height); bottom:auto;
+    width:max-content; gap:3px; padding:0 5px; background:var(--studio-tools);
+  }
+  .pe-root.sv-visual>.sv-stage[data-dock=left] :is(.sv-modes,.sv-aids) {
+    flex-direction:row; gap:2px; border:0; padding:0; margin:0;
+  }
+  .pe-root.sv-visual>.sv-stage[data-dock=left] button:is(.sv-labels,.sv-grab) {width:22px; margin:0; height:32px}
+  .pe-root.sv-visual>.sv-stage[data-dock=left] .sv-grab svg {transform:rotate(90deg)}
+  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] :is(.sv-modes button[data-stage],.sv-aids button.pe-btn) {
+    width:51px; height:43px; padding:0; font-size:min(10px,var(--label-size)); gap:2px;
+  }
+  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] .sv-aids button.pe-btn,
+  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left][data-icons=true] .sv-modes button[data-stage] {
+    width:31px; height:32px; font-size:0; gap:0;
+  }
+  .pe-root.sv-visual>.sv-stage[data-dock=left] .sv-aids {align-items:center}
+  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left]~.sv-tools.pe-rail {
+    box-sizing:border-box; padding-left:var(--stage-inline-size);
+  }
+  .pe-root.sv-visual>.sv-tools .sv-ribbon.sv-ribbon {
+    height:var(--tool-height); background:var(--studio-tools);
+  }
+  .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {
+    flex-direction:row; font:500 13px/1.2 DM,sans-serif; gap:6px; padding-inline:8px;
+  }
+  .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg {color:currentColor}
+  .pe-root.sv-visual .pe-work .ss-grip:not(.ss-grip-pages)::after {
+    inset:50% auto auto 50%; transform:translate(-50%,-50%); width:10px; height:48px;
+    background:radial-gradient(circle,var(--sv-muted) 1px,transparent 1.5px) center/6px 6px repeat-y,var(--sv-panel);
+    border:1px solid var(--sv-line); border-radius:6px; box-shadow:0 1px 4px #0002; opacity:1;
+  }
+  .pe-root.sv-visual .pe-work .ss-grip:is(:hover,:focus-visible)::after {border-color:var(--sv-accent)}
+}
+
+.pe-root .page-magnification {display:none}
+@media (min-width:1101px) {
+  .pe-root.sv-visual .pe-pages.mini {container:page-strip / inline-size; padding-inline:10px}
+  .pe-root.sv-visual .pe-pages.mini .pe-row {flex:none}
+  .pe-root.sv-visual .pe-inspect .pe-section .pe-row>.pe-step {min-width:145px}
+  .pe-root.sv-visual .pe-work .ss-outline-bar,
+  .pe-root.sv-visual .pe-work .ss-page-list button {font-family:DM,sans-serif}
+  .pe-root.sv-visual .pe-work .ss-page-list button {font-size:14px}
+}
+@container page-strip (min-width:600px) {
+  .pe-root .page-magnification {
+    display:flex; margin-left:auto; align-items:center; gap:4px; padding-inline:6px 12px;
+    border-right:1px solid var(--sv-line); color:var(--sv-ink);
+  }
+  .pe-root .page-magnification input[type=range] {
+    width:clamp(72px,13cqw,130px); padding:0; accent-color:var(--sv-accent); cursor:pointer;
+  }
+  .pe-root .page-magnification output {min-width:4ch;text-align:center;font:550 13px DM,sans-serif}
+  .pe-root .page-magnification button.pe-btn {width:30px;height:30px;padding:0}
+}

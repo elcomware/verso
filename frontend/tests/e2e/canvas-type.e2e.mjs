@@ -65,6 +65,19 @@ try{
     assert.equal(await tab('Type').getAttribute('aria-pressed'),'true')
     await field('Layer type size').waitFor()
     await shot('editor')
+    assert.equal((await page.locator('.pe-head').boundingBox()).height,60)
+    assert.equal((await page.locator('.pe-work').boundingBox()).x,0)
+    await page.locator('.pe-pages.mini').waitFor()
+    const zoom=page.getByRole('slider',{name:'Page magnification'})
+    const originalWidth=(await board.boundingBox()).width
+    await zoom.press('ArrowRight')
+    assert.ok((await board.boundingBox()).width>originalWidth)
+    await button('Fit page').click()
+    assert.equal((await board.boundingBox()).width,originalWidth)
+    await title('Expand pages').click()
+    await page.locator('.pe-thumbs').waitFor()
+    await title('Collapse pages').click()
+    await page.locator('.pe-pages.mini').waitFor()
     await tab('Content').click()
     await field('Selected text').fill('Atlantic')
     await save(pg=>layer(pg).en==='Atlantic')
@@ -77,6 +90,7 @@ try{
     const library=page.getByRole('dialog',{name:'Font library'})
     await library.getByLabel('Search fonts').fill('Playfair')
     await library.getByLabel('Preview text').fill('Coastal Forms')
+    assert.ok((await library.boundingBox()).x>=(await board.boundingBox()).x+originalWidth)
     await shot('typeface')
     await page.keyboard.press('Escape')
     await library.waitFor({state:'hidden'})
@@ -148,6 +162,7 @@ try{
     assert.equal(motion.easingCurve,'easeInOutQuad')
     assert.deepEqual(animated.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
     const staticArtwork=await image()
+    await shot('animtext')
     await button('Preview animation',inspector).click()
     const player=page.locator('.va-preview')
     const seek=async frame=>{
@@ -156,7 +171,7 @@ try{
     }
     const start=await seek(0)
     const mid=await seek(14)
-    await shot('animtext')
+    await shot('animation-playback')
     // At 30 fps, frame 25 is just before the configured exit. By frame
     // 75 the selected layer has fully disappeared again.
     const finish=await seek(25)

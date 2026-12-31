@@ -67,3 +67,20 @@ body button.sf-restore {
   padding: 5px 9px; cursor: pointer; font: 600 13px/1.35 Inter, sans-serif;
 }
 body button.sf-restore:hover { background: #ffe5ca }
+
+/* Keep the poster visible while comparing typefaces. The native modal still
+   traps focus and closes on Escape or a click outside the surface. */
+@media (min-width:1101px) and (min-height:740px) {
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog.verso-dialog:has(.sf-library) {
+    margin: auto 12px auto auto;
+    width: 284px !important; /* Override the shared dialog’s inline desktop width. */
+    max-height: calc(100dvh - 40px);
+    padding: 14px;
+  }
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog:has(.sf-library)::backdrop {background:transparent}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .sf-library .sf-font-search {flex-direction:column}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-library .sf-font-search input {width:100%;flex:auto}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row {grid-template-columns:1fr 18px;gap:3px}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row>span {grid-column:1}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row>svg {grid-area:1/2/3}
+}

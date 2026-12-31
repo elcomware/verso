@@ -82,7 +82,9 @@ try {
       })
       return [rect.height, el.scrollWidth <= el.clientWidth + 1, drag.offsetWidth >= 32, ...controls]
     })
-    assert.deepEqual(stats, [selector === '.ss-header' && page.viewportSize().width >= 1050 ? 64 : 42, true, true, true, true, true], 'Title bar and window controls at ' + page.viewportSize().width)
+    const {width,height}=page.viewportSize()
+    const expected=selector==='.ss-header' ? (width>=1050?64:42) : (width>1100 && height>=740?60:42)
+    assert.deepEqual(stats, [expected, true, true, true, true, true], 'Title bar and window controls at ' + page.viewportSize().width)
   }
   await checkTitlebar('.pe-head')
   await page.screenshot({ path: work + '/window.png' })

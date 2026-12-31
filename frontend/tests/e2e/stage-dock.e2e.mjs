@@ -63,9 +63,10 @@ async function check(id,mode) {
 }
 async function move(x,y,release=true) {
   const r=await handle.boundingBox()
+  const origin=await dock.boundingBox()
   await page.mouse.move(r.x+10,r.y+10)
   await page.mouse.down()
-  await page.mouse.move(x+10,y+10,{steps:8})
+  await page.mouse.move(x+r.x-origin.x+10,y+r.y-origin.y+10,{steps:8})
   if(release)await page.mouse.up()
   await settle()
 }

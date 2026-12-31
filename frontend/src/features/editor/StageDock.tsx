@@ -92,9 +92,12 @@ export function StageDock({ children, fr }: { children: ReactNode; fr?: boolean 
   }
   useLayoutEffect(() => {
     const el = palette.current!
-    const head = el.closest('.sv-workspace')!.querySelector<HTMLElement>('.pe-head,.ar-top')!
+    const workspace = el.closest<HTMLElement>('.sv-workspace')!
+    const head = workspace.querySelector<HTMLElement>('.pe-head,.ar-top')!
     const size = () => {
       const top = head.offsetHeight
+      // The dock and ribbon share a row in the wide visual editors.
+      workspace.style.setProperty('--stage-inline-size', el.offsetWidth + 'px')
       el.style.setProperty('--dock-top', top + 'px')
       bounds.current = {
         top,
@@ -111,6 +114,7 @@ export function StageDock({ children, fr }: { children: ReactNode; fr?: boolean 
     window.addEventListener('resize', size)
     return () => {
       observer.disconnect()
+      workspace.style.removeProperty('--stage-inline-size')
       window.removeEventListener('resize', size)
     }
   }, [position, horizontal])

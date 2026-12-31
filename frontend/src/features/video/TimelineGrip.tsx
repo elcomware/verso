@@ -21,6 +21,7 @@ export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
       const min=short?115:150
       const max=Math.max(min,Math.floor(available-(short?126:root.clientWidth<=1100?206:172)))
       const normal=short?143:root.clientWidth<=810?194:
+        root.clientWidth>1100 && height>=740 ? clamp(Math.min(301,height*.314)+35*Math.max(0,tracks-2),232,Math.max(301,height*.34)) :
         clamp(194+35*(tracks-2),194,Math.max(194,height*.34))
       measure({min,max,normal:Math.min(normal,max),split:getComputedStyle(work).display==='contents'})
     }
@@ -51,11 +52,14 @@ export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
     const gap=short?1:Math.round(1+scale*2)
     const transport=short?36:Math.round(40+scale*4+Math.min(8,extra/18))
     const ruler=Math.round(21+scale*(short?1:5)+Math.min(8,extra/20))
-    const scene=Math.round(28+scale*(short?2:12)+Math.min(134,extra/(count+1)))
+    const scene=Math.round(28+scale*(short?2:normal>=232?28:12)+Math.min(134,extra/(count+1)))
     const room=(size-transport-ruler-scene-gap*(count+1)-12)/count
     // Give a dense stack some growth even before all tracks fit on screen.
     const base=short?24:Math.max(27,32-Math.max(0,count-4))
-    const lane=Math.max(23+scale*(base-23)+extra/(3*count),Math.min(250,room))
+    // Once every lane fits, do not grow past the available space and
+    // leave the first track underneath the sticky scene strip.
+    const minimum=23+scale*(base-23)
+    const lane=room>=minimum?Math.min(250,room):minimum+extra/(3*count)
     const values={'timeline-h':size,'scene-h':scene,'lane-h':lane,'ruler-h':ruler,'lane-gap':gap,transport}
     for(const [key,value] of Object.entries(values))panel.style.setProperty('--'+key,value+'px')
     panel.dataset.density=lane<29?'compact':lane>44?'large':'normal'

@@ -244,10 +244,10 @@ export function OutlineSplitter({sections,fr,kind}:{
 
 // Adapted from Studiora's OutlineSplitter and InspectorResizer. Keep space
 // for the monitor even when both sides were set on a much wider display.
-export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
+export function Grip({side,fr,standardWidth}:{side:'outline'|'inspector';fr:boolean;standardWidth?:number}) {
   const inspector=side==='inspector'
   const min=inspector?282:232
-  const standard=inspector?310:270
+  const standard=standardWidth??(inspector?310:270)
   const key=useLayoutKey('width-'+side)
   const [value,set]=useState(()=>{
     try { return Math.max(min, Math.min(600, Number(localStorage.getItem(key)) || standard)) }

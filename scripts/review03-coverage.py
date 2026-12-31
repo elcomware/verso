@@ -8,6 +8,7 @@ import struct
 
 parser = ArgumentParser(description=__doc__)
 parser.add_argument('--complete', action='store_true', help='Require all 228 rows to be verified')
+parser.add_argument('--evidence', type=Path, help='Capture directory containing tests/ (defaults to .local/design/evidence)')
 options = parser.parse_args()
 if not __debug__:
     parser.error('Run without Python optimization so validation checks are active.')
@@ -49,7 +50,7 @@ for line, expected in zip(lines[1:], rows):
     if status == 'verified':
         assert scenario != '-' and evidence == f'tests/{scenario}/{name}-{{theme}}.png', line
         for theme in ('light', 'dark'):
-            path = design / 'evidence' / evidence.format(theme=theme)
+            path = (options.evidence or design / 'evidence') / evidence.format(theme=theme)
             data = path.read_bytes()
             assert data.startswith(bytes.fromhex('89504e470d0a1a0a')) and data.endswith(
                 bytes.fromhex('0000000049454e44ae426082')), f'Incomplete PNG: {path}'

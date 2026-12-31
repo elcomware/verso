@@ -1599,7 +1599,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </>}
           </>}
         </div>
-        <Grip side="outline" fr={fr}/>
+        <Grip side="outline" standardWidth={245} fr={fr}/>
         <div className="pm-monitor">
           <StudioModes fr={fr} mode={mode} select={chooseMode} device={device}/>
           <div className="pe-tools">
@@ -1669,7 +1669,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </div>
 
-        <Grip side="inspector" fr={fr}/>
+        <Grip side="inspector" standardWidth={282} fr={fr}/>
         <div className="pm-options" ref={options} key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
           <div className="sv-property-caption"><Film/>{fr?'Inspecteur vidéo':'Video inspector'}<span>{w} × {h} px</span></div>
           <div className="pe-row">

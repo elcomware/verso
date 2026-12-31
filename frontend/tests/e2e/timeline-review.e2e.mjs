@@ -1,8 +1,9 @@
+import {blankPage,createProject} from '../../src/features/projects/model.ts'
 import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {saveLocal} from '../helpers/save-local.mjs'
 import {openVideoGroups} from '../helpers/video-folds.mjs'
 
@@ -10,10 +11,15 @@ const out=process.env.STUDIO_RESULTS
 const base='http://127.0.0.1:'+process.env.STUDIO_PORT
 await mkdir(out,{recursive:true})
 const clip=out+'/workshop.webm'
+// Use the source photograph, not a flattened portrait with a clipped title.
+const starter=JSON.parse(await readFile('../assets/builtin/starters/posters/showcase-in-good-hands/project.json','utf8'))
+const photo=starter.pages[0].layers.find(layer=>layer.name==='Woodworking').photo
+const still=out+'/workshop.jpg'
+await writeFile(still,Buffer.from(photo.split(',')[1],'base64'))
 execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',
-  'src/features/creative/posterProofs/showcase-in-good-hands-en.webp',
+  still,
   '-f','lavfi','-i','anoisesrc=duration=6:amplitude=0.01:seed=42:sample_rate=48000',
-  '-t','6','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime','-c:a','libopus',clip])
+  '-t','6','-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime','-c:a','libopus',clip])
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER??undefined})
 const desktop={width:1480,height:960}
 try{
@@ -32,17 +38,26 @@ try{
       console.log(theme,name)
     }
     try{
-      await page.goto(base+'/#videos')
-      await btn('Blank video',page.locator('.new-title')).click()
+      // Match the approved desktop composition without changing the blank-video default.
+      const project={...createProject(),pages:[{...blankPage(),light:false}],name:'In Good Hands',format:'landscape',videoProject:true,contentType:'video'}
+      const saved=await page.request.put(base+'/api/projects/'+project.id,{data:project})
+      assert.ok(saved.ok(),await saved.text())
+      await page.goto(base+'/#motion')
       await page.locator('.pm-monitor').waitFor()
       await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
       await openVideoGroups(page,'Clip timing')
       await field('Trim start').waitFor()
+      await clips.first().dblclick()
+      await field('Scene text').fill('In Good\nHands')
+      await page.locator('.pm-options .pm-tabs').getByText('Video',{exact:true}).click()
       await btn('Duplicate clip').click()
       assert.equal(await clips.count(),2)
       await clips.first().click()
       await openVideoGroups(page,'Clip timing')
       await shot('video')
+      assert.equal((await page.locator('.pe-head').boundingBox()).height,62)
+      assert.equal((await page.locator('.pe-work').boundingBox()).x,0)
+      assert.ok((await page.locator('.pm-timeline').boundingBox()).height>=300)
       await reviewPhone(page)
       if(await btn('Done').isVisible())await btn('Done').tap()
       await bar.waitFor()

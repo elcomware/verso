@@ -51,7 +51,12 @@ async function check(view) {
             issues.push('clipped track')
         }
       }
-      if(video && innerHeight>530 && document.querySelector('.pm-timeline').offsetHeight>194)issues.push('timeline too tall')
+      if(video && innerHeight>530) {
+        const timeline=document.querySelector('.pm-timeline').offsetHeight
+        const wide=innerWidth>1100 && innerHeight>=740
+        const expected=wide?Math.min(301,Math.round(innerHeight*.314)):194
+        if(timeline>expected || (wide && timeline!==expected))issues.push('unexpected timeline height '+timeline)
+      }
       return issues
     },{targets,video,canvas})
     if(samples.includes(width)||bad.length)await shot(id)

@@ -4,11 +4,12 @@ import { MediaPicker } from '../media/Media'
 import { decodeFile } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AudioLines, FileImage, Film, ImagePlus, Plus, ImageIcon, Minus, Link2 } from 'lucide-react'
 import { richCSS } from '../typography/richStyle.ts'
 import { articleSpans, articleURL, fonts, richParts, tones, type Block } from './articleText.ts'
 import { InspectorFold } from '../editor/InspectorFold'
+import { sourceArea, type Frame } from './PhotoFraming'
 import { displayMath } from './articleMath.ts'
 
 export const labels = {
@@ -129,21 +130,22 @@ export function EquationEdit({b,fr,patch,n}:Props) {
 
 // Decode and re-encode on the installation, stripping EXIF and keeping the
 // original out of the draft. No public site is contacted to create a preview.
-export async function localPhoto(file:File) {
+export async function localPhoto(file:File, frame?:Frame) {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>16*1024**2) throw Error()
   const cv=document.createElement('canvas')
   const pic=new Image(), url=URL.createObjectURL(file)
   try {
     pic.src=url
     await pic.decode()
+    const {x,y,w,h}=sourceArea(pic.naturalWidth,pic.naturalHeight,frame)
     for (const limit of [1600,1280,980,720]) {
-      const scale=Math.min(1,limit/Math.max(pic.naturalWidth,pic.naturalHeight))
-      cv.width=Math.max(1,Math.round(pic.naturalWidth*scale))
-      cv.height=Math.max(1,Math.round(pic.naturalHeight*scale))
+      const scale=Math.min(1,limit/Math.max(w,h))
+      cv.width=Math.max(1,Math.round(w*scale))
+      cv.height=Math.max(1,Math.round(h*scale))
       const ctx=cv.getContext('2d')!
       ctx.fillStyle='#fff'
       ctx.fillRect(0,0,cv.width,cv.height)
-      ctx.drawImage(pic,0,0,cv.width,cv.height)
+      ctx.drawImage(pic,x,y,w,h,0,0,cv.width,cv.height)
       const src=cv.toDataURL('image/jpeg',.86)
       if (src.length<=614400) return src
     }
@@ -155,7 +157,9 @@ export async function localPhoto(file:File) {
     URL.revokeObjectURL(url)
   }
 }
-export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspector?:boolean;loading?:(value:boolean)=>void}) {
+export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,cover}:Props&{
+  inspector?:boolean;loading?:(value:boolean)=>void;replace?:()=>void;preview?:ReactNode;cover?:boolean
+}) {
   const t=(en:string,f:string)=>fr?f:en
   const file=useRef<HTMLInputElement>(null)
   const [failure,fail]=useState(false)
@@ -171,7 +175,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspecto
     try {
       const src=await localPhoto(f)
       if (file.current && workspace === localNamespace()) {
-        const caption = [b.caption, credit].filter(Boolean).join(' · ')
+        const caption = [...new Set([b.caption, credit].filter(Boolean))].join(' · ')
         if (caption.length > 1000) throw Error()
         lastPatch.current({src, url:undefined, caption})
       }
@@ -187,12 +191,12 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspecto
     {placement.map((v,i)=><option value={v} key={v}>{positions[i]}</option>)}
   </select>
   const picture=photo&&<>
-    {b.src&&(inspector?<img className="wr-photo" src={b.src} alt={b.alt||''}/>:
-      <MediaPreview b={{...b,placement:b.placement==='behind'?'behind':'wide'}} fr={fr}/>)}
+    {preview||(b.src&&(inspector?(!replace&&<img className="wr-photo" src={b.src} alt={b.alt||''}/>):
+      <MediaPreview b={{...b,placement:b.placement==='behind'?'behind':'wide'}} fr={fr}/>))}
     <input ref={file} type="file" hidden aria-label={inspector?t('Image file','Fichier image'):t('Local photo','Photo locale')+' '+n}
       accept="image/jpeg,image/png,image/webp" onChange={e=>{void addPhoto(e.target.files?.[0]);e.target.value=''}}/>
     <div className={inspector?'wr-photo-options':'ab-controls'}>
-      <button type="button" disabled={reading} onClick={()=>file.current?.click()}><ImagePlus/>
+      <button type="button" disabled={reading} onClick={()=>b.src&&replace?replace():file.current?.click()}><ImagePlus/>
         {reading?'…':inspector?(b.src?t('Replace image','Remplacer l’image'):t('Choose image','Choisir une image')):
           b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
       <button type="button" data-access="tool.media" disabled={reading}
@@ -206,7 +210,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspecto
             void addPhoto(decodeFile(url.slice(23),'image/jpeg','image'),credit)
           } catch { fail(true) }
         }}/>,document.body)}
-      {!inspector&&<>
+      {!cover&&!inspector&&<>
         <button data-access="action.articles.featured_image" type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
         {layouts}
       </>}
@@ -225,13 +229,15 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading}:Props&{inspecto
     <label>{button?t('Button text','Texte du bouton'):photo?t('Alternative text','Texte alternatif'):t('Media title','Titre du média')}
       <input maxLength={button?16000:1000} aria-label={inspector?undefined:title+' '+n+' · '+(button?'Label':photo?'Alt':'Title')} value={button?b.text:b.alt||''}
         onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>
-    <label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
-      <input aria-label={inspector?undefined:title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>
+    {!cover&&<label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
+      <input aria-label={inspector?undefined:title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>}
     {!button && <label>{t('Caption','Légende')}<input data-access="action.articles.caption" aria-label={inspector?undefined:t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
     {!!b.url&&!articleURL(b.url)&&<small role="alert">{t('Use a public HTTPS address.','Utilisez une URL HTTPS publique.')}</small>}
   </div>
   if(!inspector)return <div className="ab-media">{picture}{details}</div>
   return <>
+    {photo&&b.src&&replace&&<button type="button" className="wr-design-image" onClick={replace}>
+      <img src={b.src} alt=""/><span><FileImage size={16}/>{t('Design image','Composer l’image')}</span></button>}
     {photo&&<InspectorFold icon={ImageIcon} title={t('Photo and layout','Photo et disposition')} summary={positions[placement.indexOf(b.placement||'wide')]}>
       {picture}
     </InspectorFold>}

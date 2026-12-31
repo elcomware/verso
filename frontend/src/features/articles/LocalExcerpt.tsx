@@ -61,7 +61,7 @@ export function LocalExcerpt({ b, fr, patch, loading }: {
       }
       const latest = current.current
       if (!input.current || scope !== localNamespace() || latest.b.id !== b.id || latest.b.kind !== b.kind) return
-      const caption = [latest.b.caption, credit].filter(Boolean).join(' · ')
+      const caption = [...new Set([latest.b.caption, credit].filter(Boolean))].join(' · ')
       if (caption.length > 1000) throw Error()
       latest.patch({src, caption, url: undefined})
     } catch { warn(true) } finally { working(false); loading?.(false) }

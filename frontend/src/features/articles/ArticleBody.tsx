@@ -65,7 +65,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
     if (node) node.dataset.drop='true'
     targetRow.current=node
   }
-  const [media,stageMedia]=useState<{block:Block;at:number;caret?:SelectionRange}>()
+  const [media,stageMedia]=useState<{block:Block;at:number;caret?:SelectionRange;replace?:boolean;remaining:number}>()
   const [removal,ask]=useState('')
   const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
   const drag=useRef('')
@@ -143,7 +143,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
   // Refresh commands before moving focus. A row that did not re-render must
   // still edit the current draft, including after undo, insert and reorder.
   const currentActions:BlockActions={
-    act,patch,menu:openMenu,select,toggle,boundary,paste,convert,highlight,
+    act,patch,replace:replacePhoto,menu:openMenu,select,toggle,boundary,paste,convert,highlight,
     split:(i,r,page)=>commit(splitText(blocks,i,r,page)),
     drop:i=>{
       const from=blocks.findIndex(b=>b.id===drag.current)
@@ -300,13 +300,25 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
     if(max||!rights.requireAccess('block.'+kind))return
     const el=field()
     const caret=text?((el&&el===document.activeElement&&cursor(el))||range):undefined
-    stageMedia({block:makeBlock(kind),at:active,caret})
+    const split=caret&&caret.from===caret.to&&item.kind==='paragraph'&&caret.from>0&&caret.from<item.text.length
+    stageMedia({block:makeBlock(kind),at:active,caret,remaining:limit-blocks.length-1-(split?1:0)})
   }
-  function placeMedia(block:Block) {
+  function replacePhoto(at:number) {
+    const block=blocks[at]
+    if(block?.kind==='image'&&rights.requireAccess('block.image'))
+      stageMedia({block,at,replace:true,remaining:0})
+  }
+  function placeMedia(block:Block,transcript?:string) {
     if(!media||!rights.requireAccess('block.'+block.kind))return
     const {at,caret}=media
     const current=blocks[at]
     if(!current)return
+    if(media.replace) {
+      if(block.id!==current.id)return
+      patch(current,block)
+      stageMedia(undefined)
+      return
+    }
     const clip={...block,groups:current.groups}
     const next=blocks.map(old=>clip.featured&&old.featured?{...old,featured:false}:old)
     let index=at+1
@@ -318,6 +330,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
       }
     }
     next.splice(index,0,clip)
+    if(transcript)next.splice(index+1,0,{...makeBlock('paragraph'),text:transcript,groups:current.groups})
     stageMedia(undefined)
     update({blocks:next,index})
   }
@@ -369,8 +382,12 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
-    {media&&<MediaInsert initial={media.block} fr={fr} position={media.at+2} blocks={blocks}
-      close={()=>stageMedia(undefined)} insert={placeMedia}/>}
+    {media&&<MediaInsert initial={media.block} fr={fr} position={media.at+(media.replace?1:2)} blocks={blocks}
+      mode={media.replace?'replace':'insert'} remaining={media.remaining}
+      close={()=>{
+        stageMedia(undefined)
+        if(media.caret)focus(media.at,media.caret)
+      }} insert={placeMedia}/>}
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
       update={update} contents={contents}/>,outline)}
@@ -404,7 +421,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
         {button(t('Locate block','Localiser le bloc'),Search,()=>focus(active))}
         {button(t('Duplicate selection','Dupliquer la sélection'),Copy,()=>add(active+1,item.kind,item),max)}
       </div>
-      <BlockProperties b={item} fr={fr} n={active+1} patch={values=>patch(item,values)}
+      <BlockProperties replace={()=>replacePhoto(active)} b={item} fr={fr} n={active+1} patch={values=>patch(item,values)}
         source={source} run={existing} selection={range.from!==range.to} mark={delta=>mark(delta,false)}/>
       <InspectorFold title={t('Position','Position')} icon={ListTree} summary={(active+1)+' / '+blocks.length}>
         {item.kind!=='pagebreak'&&<div className="bk-pair">

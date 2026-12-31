@@ -948,7 +948,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <figcaption>{String(i+1).padStart(2,'0')} · {page.duration}s</figcaption>
                   </figure>)}</div>
                 </section>:
-                coverMode?<BookCoverEditor outline={outline} openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                coverMode?<BookCoverEditor blocks={a.blocks} outline={outline} openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&book?<BookPreview a={a} fr={fr} actions={previewActions}/>:
                 <ArticleBody commands={body} resume={book&&resume?.blocks===a.blocks?resume:undefined}

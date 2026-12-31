@@ -8,7 +8,8 @@ import type { Soundtrack } from '../video/motionAudio'
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
-import { MediaEdit } from './ArticleElements'
+import { original, PhotoFraming } from './PhotoFraming'
+import { localPhoto, MediaEdit } from './ArticleElements'
 import { articleIssue, type Block } from './articleText'
 import './mediaInsert.css'
 
@@ -17,6 +18,8 @@ export function MediaInsert({
   blocks,
   fr,
   position,
+  mode,
+  remaining = 0,
   close,
   insert,
 }: {
@@ -24,14 +27,41 @@ export function MediaInsert({
   blocks: Block[]
   fr: boolean
   position: number
+  mode: 'cover' | 'insert' | 'replace'
+  remaining?: number
   close: () => void
-  insert: (media: Block) => void
+  insert: (media: Block, transcript?: string) => void
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
   const [b, set] = useState(initial)
   const ref = useModalFocus()
   const image = b.kind === 'image'
-  const available = blocks.filter((other) => other.kind === b.kind && other.src)
+  const cover = mode === 'cover'
+  const replace = mode !== 'insert'
+  const available = blocks.filter((other) => other.kind === b.kind && other.src && other.id !== initial.id)
+  const [frame, reframe] = useState(original)
+  const [include, includeTranscript] = useState(false)
+  const [words, setWords] = useState('')
+  const transcript = include ? words.trim() : ''
+  const description = [b.alt?.trim(), b.caption?.trim()].filter(Boolean).join(' · ')
+  function revise(values: Partial<Block>) {
+    if ('src' in values) {
+      reframe(original)
+      setWords('')
+      includeTranscript(false)
+    }
+    fail(false)
+    set((old) => ({ ...old, ...values }))
+  }
+  function choose(other: Block) {
+    const caption = [b.caption, other.caption].filter(Boolean)
+    revise({
+      src: other.src, url: undefined,
+      alt: replace && b.alt ? b.alt : other.alt,
+      caption: replace ? [...new Set(caption)].join(' · ') : other.caption,
+      placement: replace ? b.placement : other.placement,
+    })
+  }
   const [audio, setAudio] = useState<{ sound: Soundtrack; src: string; from: string; to: string }>()
   const [error, fail] = useState(false)
   const [busy, working] = useState(false)
@@ -67,11 +97,14 @@ export function MediaInsert({
   const invalid =
     clip && (!clip.from || !clip.to || !(from >= 0 && to > from && to <= clip.sound.buffer.duration))
   const issue =
+    (remaining < Number(include) && t('No room for another block. Shorten this document or choose another insertion point.', 'Il manque de la place pour un bloc. Raccourcissez le document ou changez le point d’insertion.')) ||
+    (include && !transcript && t('Enter a transcript for this range.', 'Saisissez une transcription pour cette plage.')) ||
+    (cover && (!b.src || [...description].length > 320) && t('Choose a photo with a description and credit up to 320 characters in total.', 'Choisissez une photo et limitez sa description et son crédit à 320 caractères au total.')) ||
     articleIssue([b], fr) ||
     (invalid
       ? t('Choose a range inside the clip.', 'Choisissez une plage dans l’extrait.')
       : error
-        ? t('Check the WAV and selected duration.', 'Vérifiez le fichier WAV et la durée sélectionnée.')
+        ? image ? t('Try another crop or image.', 'Essayez un autre cadrage ou une autre image.') : t('Check the WAV and selected duration.', 'Vérifiez le fichier WAV et la durée sélectionnée.')
         : '')
   function range(start: boolean, value: string) {
     fail(false)
@@ -79,8 +112,21 @@ export function MediaInsert({
   }
   async function confirm() {
     if (busy || issue || reading || scope !== localNamespace()) return
+    if (image && frame.ratio && b.src) {
+      working(true)
+      try {
+        const file = decodeFile(b.src.split(',')[1], 'image/jpeg', 'image')
+        const src = await localPhoto(file, frame)
+        if (ref.current && scope === localNamespace()) insert({ ...b, src })
+      } catch {
+        fail(true)
+      } finally {
+        working(false)
+      }
+      return
+    }
     if (!clip || (from === 0 && to === clip.sound.buffer.duration)) {
-      insert(b)
+      insert(b, transcript)
       return
     }
     working(true)
@@ -91,7 +137,7 @@ export function MediaInsert({
       )
         throw Error()
       const src = await blobDataURL(excerptAudio(clip.sound, from, to, fr))
-      if (ref.current && scope === localNamespace()) insert({ ...b, src })
+      if (ref.current && scope === localNamespace()) insert({ ...b, src }, transcript)
     } catch {
       fail(true)
     } finally {
@@ -112,7 +158,7 @@ export function MediaInsert({
     >
       <header>
         <h2 id="wr-media-heading">
-          {image
+          {replace ? t('Design image', 'Composer l’image') : image
             ? t('Insert a photograph', 'Insérer une photo')
             : t('Insert a voice excerpt', 'Insérer un extrait vocal')}
         </h2>
@@ -129,15 +175,7 @@ export function MediaInsert({
                 key={other.id}
                 disabled={busy || reading}
                 aria-pressed={b.src === other.src}
-                onClick={() =>
-                  set({
-                    ...initial,
-                    src: other.src,
-                    caption: other.caption,
-                    alt: other.alt,
-                    placement: other.placement,
-                  })
-                }
+                onClick={() => choose(other)}
               >
                 {image ? (
                   <img src={other.src} alt={other.alt || t('Photo', 'Photo')} />
@@ -166,7 +204,10 @@ export function MediaInsert({
           b={b}
           n={position}
           fr={fr}
-          patch={(values) => set((old) => ({ ...old, ...values }))}
+          cover={cover}
+          patch={revise}
+          preview={image && b.src && <PhotoFraming key={b.src} src={b.src} alt={b.alt || ''} fr={fr}
+            frame={frame} change={value => {fail(false);reframe(value)}}/>}
         />
         {clip && (
           <section className="wr-clip">
@@ -199,6 +240,12 @@ export function MediaInsert({
             ))}
           </section>
         )}
+        {!image && (b.src || b.url) && <div className="wr-words">
+          <label><input type="checkbox" checked={include} onChange={e=>includeTranscript(e.target.checked)}/>
+            {t('Include transcript as a paragraph', 'Inclure la transcription dans un paragraphe')}</label>
+          {include&&<label>{t('Transcript of selected range','Transcription de la plage sélectionnée')}
+            <textarea value={words} maxLength={16000} rows={2} onChange={e=>setWords(e.target.value)}/></label>}
+        </div>}
       </div>
       {(b.src || b.url) && issue && <p role="status">{issue}</p>}
       <footer>
@@ -208,7 +255,7 @@ export function MediaInsert({
           disabled={!!issue || busy || reading || (!image && !!b.src && !clip)}
           onClick={confirm}
         >
-          {image ? t('Insert image', 'Insérer l’image') : t('Insert excerpt', 'Insérer l’extrait')}
+          {replace ? t('Apply image', 'Appliquer l’image') : image ? t('Insert image', 'Insérer l’image') : t('Insert excerpt', 'Insérer l’extrait')}
         </button>
       </footer>
     </dialog>

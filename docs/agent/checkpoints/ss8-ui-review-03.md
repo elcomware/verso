@@ -159,3 +159,13 @@ revisions.read. Normal Save remains the only write. SQLite/HTTP restart, stale
 write, restore, purge, access and ID reuse tested; SQLite, migrations, application,
 syncservice, host and accountbridge packages passed. Not a media backup, not a
 new cloud sync path; Postgres rehearsal/browser-only drafts do not gain history.
+
+## History and project actions
+
+Both themes: device-history exercised details, copy to a named folder, folder
+navigation, independent reusable starter, immutable preview, copy from history,
+cancel/restore, retained previous head and concurrent edit refusal after reload.
+Shared rights checks, fresh identities and editor refresh; no queue duplication.
+Home-projects, project-library, trash, TypeScript, Vite/server, quick (610 JS +
+Go domain) passed. Paired references compared; remaining details and other hosts
+are in the ledger. Next: unified starters and gallery filters.

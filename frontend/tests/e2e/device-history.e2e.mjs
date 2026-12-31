@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { seedDesign } from '../helpers/bundled-design.mjs'
+const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+const out = process.env.STUDIO_RESULTS
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+      locale: 'en-GB',
+      colorScheme: theme,
+      serviceWorkers: 'block',
+    })
+    page.setDefaultTimeout(12500)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('**/*', (r) =>
+      new URL(r.request().url()).origin === root ? r.continue() : r.abort(),
+    )
+    const seeded = await seedDesign(page, root, theme === 'light' ? 'field' : 'clay')
+    const endpoint = root + '/api/projects/' + seeded.id
+    const load = async (url = endpoint) => (await page.request.get(url)).json()
+    const first = await load()
+    const current = 'Editorial ' + theme
+    const put = async (doc) => assert.ok((await page.request.put(endpoint, { data: doc })).ok())
+    await put({ ...first, name: current })
+    const head = await load()
+    assert.deepEqual(await load(endpoint + '/history/1'), first)
+    await page.reload()
+    const dialog = page.getByRole('dialog')
+    const btn = (name, scope = page) => scope.getByRole('button', { name, exact: true })
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    const details = async (name) => {
+      await btn('Options for ' + name, page.locator('.ws-project')).click()
+      await btn('Project details', dialog).click()
+      await dialog.locator('.recent-summary [data-rendered]').waitFor()
+    }
+    const library = page.locator('.ws-project')
+    await btn('New folder', library).click()
+    await dialog.getByLabel('Folder name').fill('Editorial')
+    await btn('Blue', dialog).click()
+    await btn('Create folder', dialog).click()
+    await details(current)
+    await btn('Duplicate', dialog).click()
+    const cloneName = 'New release ' + theme
+    await dialog.getByLabel('Project name').fill(cloneName)
+    await dialog.getByLabel('Save in').selectOption({ label: 'Editorial' })
+    await shot('projectCopy')
+    await btn('Create copy', dialog).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await details(cloneName)
+    await btn('Show in folder', dialog).click()
+    assert.deepEqual(await library.locator('.ws-open strong').allTextContents(), [cloneName])
+    await btn('Back to folders', library).click()
+    await btn('Options for ' + current, library).click()
+    await btn('Save as starter', dialog).click()
+    const starterName = 'Press kit ' + theme
+    await dialog.getByLabel('Starter name').fill(starterName)
+    await shot('duplicatecopy')
+    await btn('Save starter', dialog).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await btn('My templates', library).click()
+    await btn('Options for ' + starterName, library).waitFor()
+    await btn('All projects', library).click()
+    assert.deepEqual(await load(), head)
+    await details(current)
+    await shot('projectInfo')
+    await btn('Version history', dialog).click()
+    const history = page.locator('.device-history')
+    await btn('Version 1', history).click()
+    await history.locator('figure canvas[data-rendered]').waitFor()
+    await history.locator('figure').getByText(first.name, { exact: true }).waitFor()
+    await shot('projectHistory')
+    await btn('Restore this version').click()
+    await shot('projectRevert')
+    await btn('Cancel', dialog).click()
+    assert.deepEqual(await load(), head)
+    await btn('Save as a new project').click()
+    await dialog.getByLabel('Project name').fill('Copy ' + theme)
+    await btn('Create copy', dialog).click()
+    await dialog.waitFor({ state: 'hidden' })
+    const rows = await load(root + '/api/projects')
+    const copy = rows.find((v) => v.name === 'Copy ' + theme)
+    assert.ok(copy && copy.id !== first.id)
+    assert.notEqual((await load(root + '/api/projects/' + copy.id)).pages[0].id, first.pages[0].id)
+    assert.deepEqual(await load(), head)
+    await btn('Restore this version').click()
+    await btn('Restore version', dialog).click()
+    await history.waitFor({ state: 'hidden' })
+    const restored = await load()
+    assert.equal(restored.revision, head.revision + 1)
+    assert.deepEqual(restored.pages, first.pages)
+    assert.equal(restored.name, first.name)
+    assert.deepEqual(await load(endpoint + '/history/' + head.revision), head)
+    await page.reload()
+    await details(first.name)
+    await btn('Version history', dialog).click()
+    await btn('Version 2', history).click()
+    await history.locator('figure').getByText(current, { exact: true }).waitFor()
+    await btn('Restore this version').click()
+    const newer = { ...restored, name: 'Other window ' + theme }
+    await put(newer)
+    await btn('Restore version', dialog).click()
+    await dialog.getByRole('alert').waitFor()
+    assert.equal((await load()).name, newer.name)
+    await btn('Cancel', dialog).click()
+    await btn('Back to projects').click()
+    await history.waitFor({ state: 'detached' })
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

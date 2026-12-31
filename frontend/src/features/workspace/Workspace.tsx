@@ -90,7 +90,6 @@ import { Agenda } from '../planner/Agenda'
 import { useSaved } from '../creation/savedTemplates'
 import { GalleryContext, SourceSwitch } from '../creation/GalleryControls'
 import { Home } from './Home'
-import { copyDoc } from '../catalog/personalTemplate'
 import { PersonalTemplatePreview } from '../catalog/PersonalTemplatePreview'
 import { Guided } from '../creation/Guided'
 import { BrandView } from '../brand/BrandView'
@@ -104,6 +103,9 @@ import './workspace.css'
 import '../../ui/folio/folio.css'
 import './folioHome.css'
 import './projectShelf.css'
+import {DeviceHistory} from './DeviceHistory'
+import {RecentActions,type Action as ProjectAction} from './RecentActions'
+import {RecentCover} from './ProjectCover'
 import {FolderEditor} from './FolderEditor'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import './settings.css'
@@ -347,6 +349,9 @@ export function Workspace(x: WorkProps) {
     if(!desktop)document.addEventListener('visibilitychange',resume)
     return ()=>{active=false;off?.();window.removeEventListener('verso-incoming',resume);document.removeEventListener('visibilitychange',resume)}
   },[workspace])
+  const [past,historyOf]=useState<LibraryItem>()
+  const [initialFolder,enterFolder]=useState('')
+  useEffect(()=>{historyOf(undefined);enterFolder('')},[view,workspace])
   const projects = list.filter((e) => !trash.includes(e.id))
   const documents=useDocuments(workspace,view==='home'||view==='projects'||dialog==='Search Verso',stars)
   const [reading,readDocument]=useState<{id:string;kind:ArticleKind}>()
@@ -698,7 +703,8 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {view === 'home' && <Home {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
+          {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
+          {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{scheduleView(true)}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
@@ -753,7 +759,7 @@ export function Workspace(x: WorkProps) {
             />
           )}
           {view === 'projects' && (
-            <Projects key={workspace} documents={documents} onMotion={rights.enabled('video')?x.newVideo:undefined}
+            <Projects key={workspace} initialFolder={initialFolder} historyOf={historyOf} documents={documents} onMotion={rights.enabled('video')?x.newVideo:undefined}
               {...common}
               stars={stars}
               toggle={toggle}
@@ -871,6 +877,7 @@ function Tabs({
   )
 }
 function Projects({
+  save:flush,renamed,historyOf,initialFolder,
   documents, onMotion, accountStatus, openDraft, account,
   previewOf,
   projects,
@@ -885,8 +892,10 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus' | 'openDraft' | 'account'> & {
+}: Pick<WorkProps, 'workspace' | 'save' | 'renamed' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus' | 'openDraft' | 'account'> & {
   projects: Summary[]
+  initialFolder:string
+  historyOf:(item:LibraryItem)=>void
   documents: ReturnType<typeof useDocuments>
   importFile: () => void
   openFile: () => void
@@ -923,6 +932,12 @@ function Projects({
   const [folders, setFolders] = useState<Folder[]>(()=>{
     try {return foldersOf(workspace)} catch {return []}
   })
+  useEffect(()=>{
+    const reload=()=>{try {setFolders(foldersOf(workspace))}catch{}}
+    window.addEventListener('studio:folderschange',reload)
+    return ()=>window.removeEventListener('studio:folderschange',reload)
+  },[workspace])
+  const [operation,act]=useState<ProjectAction>()
   const [problem, report]=useState('')
   const [selection, select]=useState<string[]>([])
   const [moving, choose]=useState<string[]>([])
@@ -943,7 +958,7 @@ function Projects({
     }
   }
   const [tab, T] = useState('All projects'),
-    [folder, F] = useState(''),
+    [folder, F] = useState(initialFolder),
     [query, Q] = useState(''),
     [layout, L] = useState(prefs.layout),
     [sort, S] = useState(prefs.sort),
@@ -990,6 +1005,7 @@ function Projects({
   const close = () => {
     M('')
     report('')
+    act(undefined)
     choose([])
     A('')
     ask(false)
@@ -997,14 +1013,14 @@ function Projects({
   const [template,inspect]=useState<Project>()
   const previewTemplate=(v:LibraryItem)=>request<Project>('/'+encodeURIComponent(v.id))
     .then(doc=>inspect(doc)).catch(e=>notify(e.message))
-  const openDoc = (v: LibraryItem, duplicate = false) => {
+  const openDoc = (v: LibraryItem) => {
     if(v.document){
       close()
       write({kind:v.document.kind,row:v.document.id})
       return
     }
     request<Project>('/' + encodeURIComponent(v.id))
-      .then(doc => open(duplicate ? copyDoc(doc) : doc))
+      .then(open)
       .catch((e) => notify(e.message))
   }
   // Category and dimensions come from the summary. Only the current page
@@ -1033,7 +1049,7 @@ function Projects({
   function saveFolder(label:string,colour:string) {
     const next=edit ? folders.map(f=>f===edit?{...f,name:label}:f) : [{name:label,colour,id:id(),items:[]},...folders]
     if(!save(next))return
-    if(!edit)reset('All projects')
+    if(!edit){reset('All projects');L('grid')}
     close()
   }
   function startMove(ids:string[]){
@@ -1367,7 +1383,11 @@ function Projects({
       </Dialog>}
       {writing&&writingAllowed&&<Board fr={fr} workspace={team} zone={prefs.zone} kind={writing.kind}
         onMotion={onMotion} initial={{row:writing.row}} close={()=>write(undefined)}/>}
-      {modal && (
+      {operation&&targetProject&&<RecentActions item={targetProject} workspace={workspace} save={flush} renamed={renamed}
+        starred={stars.includes(target)} bookmark={bookmark} notify={notify} show={id=>{void request<Project>('/'+encodeURIComponent(id)).then(open).catch(e=>notify(e.message))}}
+        historyOf={historyOf} locate={dest=>reset('All projects',dest)} toggle={toggle} initial={operation} done={close}
+        cover={<RecentCover item={targetProject} workspace={workspace} previewOf={previewOf}/>}/>}
+      {modal && !operation && (
         <Dialog title={moving.length || targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
           {problem && <p role="alert">{problem}</p>}
           {moving.length ? <div className="ws-modal">
@@ -1409,11 +1429,14 @@ function Projects({
               <button className="sb dark" onClick={() => openDoc(targetProject)}>
                 {t('Open project','Ouvrir le projet')}
               </button>
-              {!targetProject.document && targetProject.updated && can('projects.write') && (
-                <button className="sb" onClick={() => openDoc(targetProject, true)}>
+              {!targetProject.document&&<button className="sb" onClick={()=>act('details')}>{t('Project details','Détails du projet')}</button>}
+              {!targetProject.document && targetProject.updated && can('projects.write') && <>
+                <button className="sb" onClick={()=>act('rename')}>{t('Rename','Renommer')}</button>
+                {can('assets.read')&&enabled('tool.templates')&&<button className="sb" onClick={()=>act('starter')}>{t('Save as starter','Créer un modèle indépendant')}</button>}
+                {can('assets.read')&& <button className="sb" onClick={() => act('copy')}>
                   <Copy size={16}/>{fr ? 'Dupliquer le projet' : 'Duplicate project'}
-                </button>
-              )}
+                </button>}
+              </>}
               {!targetProject.document&&<button className="sb" onClick={() => {bookmark(target); close()}}>
                 <Bookmark size={16} fill={saved.includes(target) ? 'currentColor' : 'none'} />
                 {saved.includes(target) ? t('Remove from saved','Retirer des modèles') : t('Save as template','Enregistrer comme modèle')}

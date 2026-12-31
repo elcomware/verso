@@ -1,0 +1,106 @@
+.ss.s-shell.folio .device-history {
+  color: var(--f-ink);
+  font: 450 15px/1.4 var(--f-font);
+  padding: 0;
+  min-width: 0;
+  & header,
+  & figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & header {
+    margin-bottom: 22px;
+  }
+  & .history-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+    gap: 32px;
+    min-height: 480px;
+    height: calc(100dvh - 210px);
+  }
+  & figure {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    background: var(--f-fill);
+    border: 1px solid var(--f-line);
+    border-radius: 15px;
+    padding: 20px;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow-wrap: anywhere;
+  }
+  & .history-proof {
+    position: relative;
+  }
+  & .history-proof canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 12px #13292024);
+  }
+  & figcaption {
+    justify-content: center;
+  }
+  & aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+  & .history-rows {
+    overflow: auto;
+    flex: 1;
+  }
+  & .history-rows button {
+    display: grid;
+    gap: 4px;
+    padding: 16px;
+    width: 100%;
+    border-radius: 10px;
+    text-align: left;
+    justify-content: start;
+  }
+  & .history-rows button:hover {
+    background: var(--f-hover);
+  }
+  & .history-rows [aria-pressed='true'] {
+    color: var(--f-green);
+    background: var(--f-active);
+    box-shadow: inset 0 0 0 1px var(--f-green);
+  }
+  & aside p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  & .sb {
+    justify-content: center;
+  }
+  & .recent-cover canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+@media (max-width: 800px) {
+  .ss.s-shell.folio .device-history .history-stage {
+    grid-template-columns: 1fr;
+    height: auto;
+    gap: 15px;
+  }
+  .ss.s-shell.folio .device-history figure {
+    height: 52vh;
+  }
+  .ss.s-shell.folio .device-history .history-rows {
+    max-height: 250px;
+  }
+}
+.ss.folio .ss-body:has(> .device-history) > :not(.device-history) {
+  display: none;
+}

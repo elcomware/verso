@@ -142,3 +142,51 @@
   min-height: 42px;
   border-radius: 8px;
 }
+.ss.folio .recent-form .open-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss.folio .recent-form .open-copy input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  accent-color: var(--f-green);
+}
+.ss.folio .recent-form .details-data {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+.ss.folio .recent-form .recent-cover {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--f-fill);
+}
+.ss.folio .recent-form .recent-cover :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (min-width: 760px) {
+  .ss.folio dialog .recent-form[data-project-action='details'] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ss.folio .recent-form[data-project-action='details'] .recent-summary {
+    display: grid;
+    border: none;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+  .ss.folio .recent-form[data-project-action='details'] .recent-cover {
+    width: 100%;
+    aspect-ratio: 0.88;
+  }
+  .ss.folio .recent-form[data-project-action='details'] footer {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+}

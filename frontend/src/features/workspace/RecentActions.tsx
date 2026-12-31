@@ -11,19 +11,21 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react'
-import { ownerScope } from '../../adapters/ownerScope'
+import { prepareProject } from './projectReuse'
+import { browserDrafts } from '../../adapters/platform'
+import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { Dialog } from '../../ui/UI'
-import { copyDoc } from '../catalog/personalTemplate'
-import { canReuseLayers, layerAccessKeys } from '../creative/access'
 import { request } from '../projects/project'
 import type { Project, Summary } from '../projects/model'
 import { categoryNames, type LibraryItem } from './projectLibrary'
 import './recentActions.css'
 
-type Action = 'rename' | 'copy' | 'starter' | 'details' | 'trash'
+export type Action = 'rename' | 'copy' | 'starter' | 'details' | 'trash'
 export type ProjectOperations = {
+  historyOf: (item: LibraryItem) => void
+  locate: (folder: string) => void
   workspace: string
   save: () => Promise<void>
   bookmark: (id: string) => void
@@ -36,6 +38,10 @@ export type ProjectOperations = {
 export function RecentActions({
   item,
   cover,
+  historyOf,
+  locate,
+  initial,
+  done,
   starred,
   workspace,
   save,
@@ -45,7 +51,13 @@ export function RecentActions({
   notify,
   show,
   toggle,
-}: ProjectOperations & { item: LibraryItem; starred: boolean; cover: ReactNode }) {
+}: ProjectOperations & {
+  item: LibraryItem
+  starred: boolean
+  cover: ReactNode
+  initial?: Action
+  done?: () => void
+}) {
   const rights = usePolicy(),
     { fr } = rights
   const t = (en: string, french: string) => (fr ? french : en)
@@ -55,6 +67,9 @@ export function RecentActions({
   const [action, choose] = useState<Action>()
   const [name, setName] = useState('')
   const [language, setLanguage] = useState(fr ? 'fr' : 'en')
+  const [destination, aim] = useState('')
+  const [openAfter, after] = useState(false)
+  const [folders, setFolders] = useState<Folder[]>([])
   const [busy, wait] = useState(false)
   const [error, warn] = useState('')
   const begin = useOperation(
@@ -88,6 +103,7 @@ export function RecentActions({
     setMenu(false)
     choose(undefined)
     trigger.current?.focus()
+    done?.()
   }
   useEffect(() => {
     if (!menu) return
@@ -101,7 +117,17 @@ export function RecentActions({
       document.removeEventListener('focusin', outside)
     }
   }, [menu])
+  useEffect(() => {
+    if (initial) open(initial)
+  }, [initial])
   function open(next: Action) {
+    try {
+      setFolders(foldersOf(workspace))
+    } catch {
+      setFolders([])
+    }
+    aim('')
+    after(false)
     setMenu(false)
     warn('')
     setName(next === 'copy' ? item.name.slice(0, 68) + t(' (copy)', ' (copie)') : item.name)
@@ -146,42 +172,45 @@ export function RecentActions({
         return
       }
       if (!writable) return
-      const { privateDesign, rekey } = await import('../projects/verso')
+      const doc = await prepareProject(source, workspace, rights, intent)
       guard()
-      const restricted = privateDesign(source)
-      if (restricted && !ownerScope(workspace))
-        throw Error(t('Private workspace required.', 'Espace privé requis.'))
-      let doc = source
-      if (intent !== 'rename') {
-        const layers = source.pages.flatMap((page) => page.layers ?? [])
-        if (
-          !copyable ||
-          source.pages.length > rights.projectLimit(source) ||
-          !canReuseLayers(layers, rights) ||
-          !layerAccessKeys(layers).every((key) => rights.enabled(key)) ||
-          (intent === 'starter' && !rights.enabled('tool.templates'))
-        )
-          throw Error(
-            t('Check project and asset permissions.', 'Vérifiez les droits du projet et des médias.'),
-          )
-        doc = rekey(copyDoc(source))
-        if (intent === 'starter') doc.locale = language === 'fr' ? 'fr' : 'en'
-      }
+      if (intent === 'starter') doc.locale = language === 'fr' ? 'fr' : 'en'
+      if (intent === 'copy' && destination && !folders.some((f) => f.id === destination)) return
       const row = await request<Summary>('/' + encodeURIComponent(doc.id), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...doc,
           name: name.trim(),
-          ...(restricted ? { ownerRestricted: true } : {}),
         }),
       })
       guard()
       if (row.id !== doc.id) throw Error(t('Unexpected save response.', 'Réponse inattendue.'))
       if (intent === 'rename') renamed(row)
       if (intent === 'starter') bookmark(row.id)
+      if (intent === 'copy' && destination) {
+        try {
+          if (
+            !storeFolders(
+              workspace,
+              folders,
+              folders.map((f) => (f.id === destination ? { ...f, items: [...f.items, row.id] } : f)),
+            )
+          )
+            throw Error()
+          window.dispatchEvent(new Event('studio:folderschange'))
+        } catch {
+          notify(
+            t(
+              'Copy saved in My projects. Folder unavailable.',
+              'Copie dans Mes projets. Dossier indisponible.',
+            ),
+          )
+        }
+      }
       window.dispatchEvent(new Event('studio:projectschange'))
       dismiss()
+      if (intent === 'copy' && openAfter) show(row.id)
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
         if (intent === 'export') notify((e as Error).message)
@@ -202,16 +231,18 @@ export function RecentActions({
         }
       }}
     >
-      <button
-        type="button"
-        ref={trigger}
-        className="home-more"
-        aria-expanded={menu}
-        aria-label={t('Options for ', 'Options pour ') + item.name}
-        onClick={() => setMenu(!menu)}
-      >
-        <Ellipsis size={17} />
-      </button>
+      {!initial && (
+        <button
+          type="button"
+          ref={trigger}
+          className="home-more"
+          aria-expanded={menu}
+          aria-label={t('Options for ', 'Options pour ') + item.name}
+          onClick={() => setMenu(!menu)}
+        >
+          <Ellipsis size={17} />
+        </button>
+      )}
       {menu && (
         <div className="recent-actions" role="group" aria-label={item.name}>
           <button
@@ -272,7 +303,7 @@ export function RecentActions({
       )}
       {action && (
         <Dialog
-          width={action === 'starter' ? 500 : 454}
+          width={action === 'details' ? 740 : action === 'starter' ? 500 : 490}
           title={title[action]}
           closeLabel={t('Close', 'Fermer')}
           close={() => {
@@ -312,11 +343,28 @@ export function RecentActions({
                     )}
                   </p>
                 ) : (
-                  <p>
+                  <div className="details-data">
                     {t('Revision', 'Révision')} {item.revision}
                     <br />
                     {new Date(item.updated).toLocaleString(fr ? 'fr-FR' : 'en-GB')}
-                  </p>
+                    <p>
+                      {t('Folder', 'Dossier')} ·{' '}
+                      {folders.find((f) => f.items.includes(item.id))?.name ??
+                        t('My projects', 'Mes projets')}
+                    </p>
+                    {!browserDrafts && rights.can('revisions.read') && (
+                      <button
+                        type="button"
+                        className="sb"
+                        onClick={() => {
+                          dismiss()
+                          historyOf(item)
+                        }}
+                      >
+                        {t('Version history', 'Historique des versions')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </>
             ) : (
@@ -335,6 +383,35 @@ export function RecentActions({
                     disabled={busy}
                   />
                 </label>
+                {action === 'copy' && (
+                  <>
+                    <label>
+                      {t('Save in', 'Enregistrer dans')}
+                      <select value={destination} onChange={(e) => aim(e.target.value)}>
+                        <option value="">{t('My projects', 'Mes projets')}</option>
+                        {folders.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="open-copy">
+                      <input
+                        type="checkbox"
+                        checked={openAfter}
+                        onChange={(e) => after(e.target.checked)}
+                      />
+                      {t('Open the new copy', 'Ouvrir la nouvelle copie')}
+                    </label>
+                    <small>
+                      {t(
+                        'Schedules and approval jobs stay with the original.',
+                        'La planification et les validations restent sur le projet original.',
+                      )}
+                    </small>
+                  </>
+                )}
                 {action === 'starter' && (
                   <>
                     <label>
@@ -363,6 +440,18 @@ export function RecentActions({
               <button className="sb" type="button" disabled={busy} onClick={dismiss}>
                 {t('Cancel', 'Annuler')}
               </button>
+              {action === 'details' && (
+                <button
+                  type="button"
+                  className="sb"
+                  onClick={() => {
+                    dismiss()
+                    locate(folders.find((f) => f.items.includes(item.id))?.id ?? '')
+                  }}
+                >
+                  {t('Show in folder', 'Afficher dans le dossier')}
+                </button>
+              )}
               {action === 'details' && copyable && (
                 <button className="sb" type="button" onClick={() => open('copy')}>
                   {t('Duplicate', 'Dupliquer')}

@@ -37,7 +37,7 @@ export function Home({
   recent,
   show,
   save,
-  renamed,
+  renamed,historyOf,locate,
   remove,
   stars,
   toggle,
@@ -186,7 +186,7 @@ export function Home({
                     </button>
                     <RecentActions
                       cover={<RecentCover {...{ item, workspace, previewOf }} />}
-                      {...{ item, workspace, save, renamed, bookmark, remove, notify, show, toggle }}
+                      {...{ item, workspace, save, renamed, historyOf, locate, bookmark, remove, notify, show, toggle }}
                       starred={stars.includes(item.id)}
                     />
                   </div>

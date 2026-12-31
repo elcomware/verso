@@ -33,7 +33,7 @@ import type {Starter} from '../creative/official'
 import { creationModes, ModeLinks, GalleryBar } from '../creation/CreationModes'
 import { blankContent, blankFormats, type BlankFormat } from '../creation/blankContent'
 import type { Procedure } from '../catalog/guidedProjects'
-import { ConnectedAccounts } from '../planner/ConnectedAccounts'
+import { ChannelCenter } from '../planner/ChannelCenter'
 import { OrganisationSwitcher } from '../teams/OrganisationSwitcher'
 import type { Status } from '../plans/Billing'
 import { SharedReviews } from '../teams/SharedReviews'
@@ -206,7 +206,7 @@ export function Workspace(x: WorkProps) {
   const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
   const visible = (key: string) =>
     (!['articles','books'].includes(key) || (!browserDrafts && features.articles && rights.can('projects.read'))) &&
-    (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
+    (key !== 'planner' && key !== 'channels' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
   // Keep the originating surface mounted while quick help is open.
   const [centre, setCentre] = useState(false)
   const returnView = useRef<View>('home')
@@ -232,7 +232,7 @@ export function Workspace(x: WorkProps) {
   const closeMenu = useRef<HTMLButtonElement>(null)
   const {drawer,change:D} = useNavigationDrawer(overlay)
   const [collapsed, C] = useState(false),
-    [dialog, S] = useState<'' | 'Search Verso' | 'connections' | 'plan-summary' | 'devices'>(''),
+    [dialog, S] = useState<'' | 'Search Verso' | 'plan-summary' | 'devices'>(''),
     [settingsTab, settings] = useState(()=>({
       name:view==='settings'&&history.state?.versoSettings==='Account'?'Account':'',key:0,
     })),
@@ -538,7 +538,7 @@ export function Workspace(x: WorkProps) {
   }
   const activeView = creating ? 'create' : view
   const navLabel = (label:string) => workspaceLabel(label,rights.fr)
-  const title = navLabel(navs.find(([v]) => v === activeView)?.[1] || '')
+  const title = view==='channels'?(rights.fr?'Comptes associés':'Connected accounts'):navLabel(navs.find(([v]) => v === activeView)?.[1] || '')
   const visit = (v: View, tab = '') => {
     setPreset(undefined)
     if(view==='home'&&v==='create'){
@@ -633,7 +633,7 @@ export function Workspace(x: WorkProps) {
         {navItem(navs[2])}
         <div className="slabel">{view==='home'?(rights.fr?'Bibliothèque':'Library'):navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
-        {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className="snav" onClick={() => D(false,()=>S('connections'))}>
+        {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className={'snav'+(view==='channels'?' on':'')} aria-current={view==='channels'?'page':undefined} onClick={() => D(false,()=>visit('channels'))}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
@@ -785,7 +785,7 @@ export function Workspace(x: WorkProps) {
         e.preventDefault()
         if(nativeFile || (!handled && view==='home'))dropFiles(files)
       }}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='settings'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||view==='planner'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='settings'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||view==='planner'||view==='channels'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label={rights.fr?"Fermer la navigation":"Close sidebar"} onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser
@@ -869,6 +869,7 @@ export function Workspace(x: WorkProps) {
             </Suspense>}
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
+          {view==='channels'&&canPlan&&<ChannelCenter key={workspace} workspace={teamName} fr={rights.fr} planner={()=>visit('planner')}/>}
           {view === 'brand' && <BrandView {...x} rows={rights.can('projects.read')?projects:[]} teamName={teamName} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} reveal={assetTarget} revealed={() => revealAsset(undefined)} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
@@ -903,7 +904,7 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'settings' && (
             <WorkspaceSettings devices={()=>S('devices')} signOut={()=>signOut.current?.()}
-              connections={() => S('connections')}
+              connections={() => visit('channels')}
               manage={manage}
               key={settingsTab.key}
               initialTab={settingsTab.name}
@@ -964,7 +965,6 @@ export function Workspace(x: WorkProps) {
           compare={()=>{S('');x.account()}}
           manage={()=>{S('');visit('settings','Account')}} />
       )}
-      {canPlan && dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
       {dialog === 'Search Verso' && (
         <FindTool
           previewOf={x.previewOf}

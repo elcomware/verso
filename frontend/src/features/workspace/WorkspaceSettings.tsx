@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import {
   Building2, CalendarDays, ChevronRight, CreditCard, FilePenLine, FolderClosed, Globe, HardDrive,
   Images, Layers2, Link2, Monitor, Pencil, Send, SlidersHorizontal, Smartphone, SwatchBook, UserRound,
-  ChevronLeft, MonitorSmartphone, LogOut,
+  ChevronLeft, MonitorSmartphone, LogOut, ShieldCheck, Activity,
 } from 'lucide-react'
 import type { WorkProps } from './Workspace'
 import { sorts, type Preferences } from './workspacePreferences'
@@ -19,6 +19,8 @@ import { accountText } from '../accounts/accountMessages'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../teams/PreferenceSync'
 import { Watermarks } from '../export/Watermarks'
+const DevicePermissions=lazy(()=>import('./DevicePermissions'))
+const DeviceDiagnostics=lazy(()=>import('./DeviceDiagnostics'))
 const DeviceStorage=lazy(()=>import('./DeviceStorage'))
 const DeviceOffline=lazy(()=>import('./DeviceOffline'))
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
@@ -159,8 +161,10 @@ export function WorkspaceSettings({
     ['Writing','Rédaction',FilePenLine,t('Writing','Rédaction')],
     ['Workspace','Espace de travail',Building2,t('Workspace and members','Espace et membres')],
     ['Publishing','Publication',Send,t('Publishing','Publication')],
+    ['Permissions','Autorisations',ShieldCheck,t('Permissions','Autorisations')],
     ['Storage','Stockage',HardDrive,t('Storage','Stockage')],
     ['Offline access','Accès hors ligne',FolderClosed,t('Offline access','Accès hors ligne')],
+    ['Diagnostics and recovery','Diagnostic et récupération',Activity,t('Diagnostics and recovery','Diagnostic et récupération')],
   ] as const
   const link=(Icon:typeof FolderClosed,name:string,hint:string,run:()=>void,accessKey?:string)=>(
     <button type="button" className="ws-destination" aria-label={name} data-access={accessKey} onClick={run}>
@@ -201,7 +205,13 @@ export function WorkspaceSettings({
           </div>)}
       </nav>
       {(!compact||section)&&<div className="ws-config-current">
-      <h2>{sections.find(s=>s[0]===tab)?.[3]}</h2>
+      {tab!=='Storage'&&tab!=='Offline access'&&<h2>{sections.find(s=>s[0]===tab)?.[3]}</h2>}
+      {tab==='Permissions'&&<Suspense fallback={<progress/>}>
+        <DevicePermissions storage={()=>choose('Storage')}/>
+      </Suspense>}
+      {tab==='Diagnostics and recovery'&&<Suspense fallback={<progress/>}>
+        <DeviceDiagnostics key={x.workspace} x={x}/>
+      </Suspense>}
       {tab === 'Storage' && <Suspense fallback={<progress/>}>
         <DeviceStorage key={x.workspace} workspace={x.workspace} actions={device.actions}/>
       </Suspense>}

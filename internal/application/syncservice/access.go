@@ -106,6 +106,9 @@ func ResourceAction(method, target string) string {
 			return "projects.write"
 		}
 	case "channels":
+		if get && len(p) == 3 && p[1] == "authorization" {
+			return "channels.manage"
+		}
 		if post && len(p) == 2 && p[1] == "disconnect" {
 			return "channels.manage"
 		}

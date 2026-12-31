@@ -135,6 +135,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 func register(mux *http.ServeMux, q core.Queue) {
 	registerThreads(mux, q)
 	registerProfiles(mux, q)
+	mux.HandleFunc("GET /api/channels/authorization/{channel}", authorizationHandler(q))
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, q.Channels(), nil)
 	})

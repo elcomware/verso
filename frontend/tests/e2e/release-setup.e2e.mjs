@@ -57,6 +57,8 @@ try{
   await tap('Connected accounts')
   await shot('accounts')
   await tap('Connect account')
+  await modal.locator('.cc-choices button').filter({hasText:'LinkedIn'}).click()
+  await tap('Manual profile')
   await page.getByLabel('Search networks and profiles').fill('LinkedIn')
   await tap('Close accounts')
   await tap('Back')

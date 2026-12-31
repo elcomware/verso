@@ -42,7 +42,7 @@ async function check(width,height,theme,locale='en'){
     await shot(width===390?'settings-mobile':'narrow-'+locale)
     for(const [i,label] of tabs.entries()){
       await select(label)
-      await active.locator(':scope > h2').first().waitFor()
+      await active.locator('h2').first().waitFor()
       await active.locator('progress,p[role=status]').first().waitFor({state:'hidden'})
       assert.ok(!await nav.isVisible())
       await fit(label)

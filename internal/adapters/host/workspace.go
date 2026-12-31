@@ -190,6 +190,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if cloud != nil {
 		syncer = &syncservice.Service{Local: repo.Projects, Remote: cloud}
 	}
+	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"))
 	httpapi.Mount(mux, application.ProjectService{Owner: cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID), Repo: repo.Projects, Now: time.Now}, syncer)
 	// The planner retains its existing verified publishing checks. Local
 	// feature grants never change publication authority or the editor preview.

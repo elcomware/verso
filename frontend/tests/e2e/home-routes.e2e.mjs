@@ -127,9 +127,7 @@ try {
       await schedule(page)
       for (const [name, route] of [['My projects','projects'],['Planner','planner'],['Media library','media'],['Brand kits','brand'],['Pack store','packs'],['Trash','trash'],['Settings','settings'],['Help & support','help']])
         await go(page,side,name,route)
-      await button(side,'Connected accounts').click()
-      await page.getByRole('dialog').first().waitFor()
-      await page.keyboard.press('Escape')
+      await go(page,side,'Connected accounts','channels')
       await go(page,page,'View all projects','projects')
     }
     await recent.click()

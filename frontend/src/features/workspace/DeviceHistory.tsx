@@ -17,7 +17,9 @@ export function DeviceHistory({
   close,
   save,
   notify,
+  backLabel,
 }: {
+  backLabel?:string
   item: Version & { id: string }
   workspace: string
   close: () => void
@@ -136,7 +138,7 @@ export function DeviceHistory({
         <h1>{t('Version history', 'Historique des versions')}</h1>
         <button type="button" className="sx" onClick={close} disabled={busy}>
           <ArrowLeft size={16} />
-          {t('Back to projects', 'Retour aux projets')}
+          {backLabel||t('Back to projects', 'Retour aux projets')}
         </button>
       </header>
       <div className="history-stage">

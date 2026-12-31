@@ -1,3 +1,4 @@
+import { ConnectChannel } from './ConnectChannel'
 import { useState } from 'react'
 import { CalendarPlus, Clock3, Plus } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
@@ -43,6 +44,9 @@ export function ReleaseSettings({fr,zone,workspace,channels,allowAutomatic,refre
     save(draft.zone)
     if(start)schedule()
   }
+  if(view==='manage'&&rights.can('channels.manage'))return <ConnectChannel {...{fr,workspace,channels}} close={()=>{
+    show('accounts');refresh()
+  }}/>
   if(view==='manage')return <ConnectedAccounts fr={fr} workspace={workspace} close={()=>{
     show('accounts')
     refresh()

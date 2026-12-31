@@ -216,7 +216,7 @@ function PlannerDialog({
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(!!draft)
   const series = later && rule.frequency !== 'once'
-  const needsApproval = namedReview || series
+  const needsApproval = !!draft?.reviewAgain || namedReview || series
   const [when, setWhen] = useState(() =>
     draft?.time ?? wallInZone(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000), postingZone),
   )
@@ -1488,7 +1488,7 @@ function PlannerDialog({
                     <label>
                       <input data-access="action.planner.require_named_approval_before_delivery"
                         type="checkbox"
-                        disabled={series}
+                        disabled={series||draft?.reviewAgain}
                         checked={needsApproval}
                         onChange={(e) => {
                           askApproval(e.target.checked)

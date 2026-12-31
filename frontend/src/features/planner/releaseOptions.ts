@@ -8,7 +8,7 @@ export type ReleaseOptions = {
   time:string
   automatic:boolean
 }
-export type ScheduledDraft = ReleaseOptions & { fold:''|'earlier'|'later'; checkSource:()=>Promise<boolean> }
+export type ScheduledDraft = ReleaseOptions & { reviewAgain?:boolean; fold:''|'earlier'|'later'; checkSource:()=>Promise<boolean> }
 
 export function destinationsFor(channels:SocialNetwork[],profiles:Target[]):Destination[] {
   return channels.flatMap((net)=>[

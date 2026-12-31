@@ -18,6 +18,7 @@ import './releaseSetup.css'
 type Props={
   fr:boolean; zone:string; projects:Summary[]; workspace:string; day?:string
   allowAutomatic:boolean; close:()=>void
+  recovery?:import('./DeliveryApproval').ApprovalSource
 }
 
 function initialTime(day:string|undefined,zone:string,preferred:string){
@@ -30,17 +31,17 @@ function initialTime(day:string|undefined,zone:string,preferred:string){
   return date.toISOString().slice(0,10)+'T'+preferred
 }
 
-export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,close}:Props) {
+export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,close,recovery}:Props) {
   const rights=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   const [previous]=useState(releaseOptions)
-  const [project,choose]=useState(projects[0]?.id)
+  const [project,choose]=useState(recovery?.projectId??projects[0]?.id)
   const [doc,load]=useState<Project>()
   const [sourceError,unavailable]=useState(false)
   const [page,index]=useState(0)
-  const [channel,select]=useState(previous?.channel||'')
+  const [channel,select]=useState(recovery?'':previous?.channel||'')
   const [choices,set]=useState<Destination[]>()
-  const [automatic,prefer]=useState(!!previous?.automatic)
+  const [automatic,prefer]=useState(!recovery&&!!previous?.automatic)
   const [target,setTarget]=useState(zone)
   const [time,change]=useState(()=>initialTime(day,zone,previous?.time||'10:30'))
   const [ready,show]=useState(false)
@@ -61,10 +62,11 @@ export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,clos
     request<Project>('/'+encodeURIComponent(project)).then(doc=>{
       if(!live)return
       if(doc.id!==project||!doc.pages.length||doc.contentType==='video')throw Error()
+      if(recovery)index(doc.pages.findIndex(p=>p.id===recovery.pageId))
       load(doc)
     }).catch(()=>{if(live)unavailable(true)})
     return ()=>{live=false}
-  },[project,retry])
+  },[project,retry,recovery])
   useEffect(()=>{
     let live=true
     accountList().then(({channels,targets})=>{if(live)set(destinationsFor(channels,targets))})
@@ -73,7 +75,7 @@ export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,clos
   },[retry])
   if(ready&&selected&&doc&&destination) {
     const copy=copyForSize(selected,doc.format,doc.locale)
-    const draft={channel,zone:target,time,automatic:useAuto,fold,
+    const draft={channel,zone:target,time,automatic:useAuto,fold,reviewAgain:!!recovery,
       checkSource:async()=>{
         const latest=await request<Project>('/'+encodeURIComponent(project))
         return latest.id===doc.id&&latest.revision===doc.revision&&latest.pages[page]?.id===selected.id
@@ -89,15 +91,18 @@ export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,clos
   return <Dialog title={t('Schedule a post','Planifier une publication')} width={542}
     closeLabel={t('Close','Fermer')} close={close}>
     <div className="ag-setup">
+      {recovery&&<p>{t('The previous release stays on hold. Choose the destination and request approval for this revision.',
+        'L’envoi initial reste suspendu. Choisissez la destination et demandez la validation de cette révision.')}</p>}
       <div className="ag-source">
         {selected&&doc?<Preview p={selected} format={doc.format} lang={doc.locale} still/>:<span/>}
         <label>{t('Saved project','Projet enregistré')}
-          <select aria-label={t('Saved project','Projet enregistré')} value={project} onChange={e=>{choose(e.target.value);index(0)}}>
+          <select aria-label={t('Saved project','Projet enregistré')} value={project} disabled={!!recovery} onChange={e=>{choose(e.target.value);index(0)}}>
             {projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
-        {doc&&doc.pages.length>1&&<label>Page
+        {doc&&(doc.pages.length>1||page<0)&&<label>Page
           <select aria-label="Page" value={page} onChange={e=>index(Number(e.target.value))}>
+            {page<0&&<option value="-1">{t('Choose replacement page','Choisissez une autre page')}</option>}
             {doc.pages.map((row,i)=><option key={row.id} value={i}>{i+1} / {doc.pages.length}</option>)}
           </select>
         </label>}

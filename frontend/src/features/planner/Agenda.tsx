@@ -30,7 +30,7 @@ import {
   X,
 } from 'lucide-react'
 import { id as newId, type Summary, type Locale } from '../projects/model'
-import { identityAvailable, type SocialNetwork } from './ConnectedAccounts'
+import { ConnectedAccounts, identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime } from './plannerReceipt'
 import { Network } from '../../ui/UI'
@@ -111,6 +111,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const fr = lang === 'fr'
   const [closed, setClosed] = useState(false)
   const [setup,startSetup]=useState(false)
+  const [recovery,recover]=useState<Job['approval']>()
+  const [accountFor,showAccount]=useState('')
   const designs=projects.filter(p=>p.contentType!=='video'&&!p.id.startsWith('document:'))
   const canSetup=scheduling && can('projects.read') && enabled('publish.schedule') && designs.length>0
   const prepare=()=>canSetup?startSetup(true):schedule?.()
@@ -453,7 +455,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                 className="ag-pick"
                 aria-pressed={active?.id === r.id && !closed}
                 onClick={() => {
-                  select(r, r.status === 'held' ? 'actions' : (agenda.current?.clientWidth ?? 0) <= 865 ? 'preview' : '')
+                  const compact=(agenda.current?.clientWidth??0)<=865
+                  const detail=!home&&allDates&&!compact&&!r.example&&!r.article&&r.status!=='queued'
+                  select(r, r.status==='held'||detail?'actions':compact?'preview':'')
                 }}
               >
                 <time dateTime={r.scheduledAt} title={zone}>
@@ -742,10 +746,18 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         }}/>}
       {setup && canSetup && <Suspense fallback={<progress/>}>
         <ReleaseSetup {...{fr,zone,workspace,allowAutomatic}} projects={designs}
-          day={focus?key(focus):undefined} close={()=>{startSetup(false);setRefresh(n=>n+1)}}/>
+          recovery={recovery} day={!recovery&&focus?key(focus):undefined}
+          close={()=>{startSetup(false);recover(undefined);setRefresh(n=>n+1)}}/>
       </Suspense>}
+      {accountFor && can('channels.manage') && <ConnectedAccounts initialChannel={accountFor} fr={fr} workspace={workspace}
+        close={()=>{showAccount('');setRefresh(n=>n+1)}}/>}
       {active && !active.article && dialog && <ReleaseDialog key={active.id + dialog}
         {...{active,lang,workspace,zone,proposal,channels,dialog,busy,notice,publish,scheduling,allowAutomatic,moveable,cancellable,setDialog,act}}
+        detailed={!home&&allDates}
+        reconnect={can('channels.manage')&&active.auto&&active.status==='failed'?
+          ()=>showAccount(active.channel):undefined}
+        restart={active.status==='held'&&active.approval&&canSetup&&designs.some(p=>p.id===active.approval?.projectId)?
+          ()=>{recover(active.approval);setDialog('');startSetup(true)}:undefined}
         edit={editId?()=>open?.(editId):undefined}
         refresh={matched=>{if(matched)setStatus(''); setRefresh(n=>n+1)}}/>}
     </div>

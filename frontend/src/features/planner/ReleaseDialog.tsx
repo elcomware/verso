@@ -8,6 +8,8 @@ import { type Job, socialNames, clock, dateOf, localZone } from './agendaModel'
 import { agendaMessages } from './agendaMessages'
 import type { SocialNetwork } from './ConnectedAccounts'
 import { PlannerReview } from './PlannerReview'
+import { DeliveryEvidence } from './DeliveryEvidence'
+import './deliveryEvidence.css'
 import { DeliveryApproval } from './DeliveryApproval'
 import { expandSchedule, initialRule, wallInZone } from './socialSchedule'
 import { retryTime, suggestedTime } from './plannerReceipt'
@@ -21,14 +23,15 @@ type Props = {
   proposal?:string; dialog:ReleaseView; busy:boolean; notice:string
   publish:boolean; scheduling:boolean; allowAutomatic:boolean; moveable:boolean; cancellable:boolean
   setDialog:(view:ReleaseView|'')=>void
+  detailed:boolean; restart?:()=>void; reconnect?:()=>void
   edit?:()=>void; refresh:(matched?:boolean)=>void
   act:(action:Action,change?:ChangeTime)=>void
 }
 export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dialog,busy,notice,publish,scheduling,
-  allowAutomatic,moveable,cancellable,setDialog,edit,refresh,act}:Props) {
+  allowAutomatic,moveable,cancellable,setDialog,detailed,restart,reconnect,edit,refresh,act}:Props) {
   const fr=lang==='fr'
   const messages=agendaMessages(lang)
-  const {t,longDay,dateTime}=messages
+  const {t,longDay}=messages
   const txt=(en:string,french:string)=>fr?french:en
   const titles={
     actions:active.status==='awaiting'&&active.approval?txt('Review before posting','Vérifier avant la publication'):scheduling?txt('Manage post','Gérer la publication'):t('details'),
@@ -39,6 +42,16 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   }
   const preview=dialog==='preview'&&active.status!=='held'
   const actions=dialog==='actions'
+  const status=active.status
+  const output=detailed&&actions&&!active.example&&!active.replacedBy
+  const reviewing=output&&status==='awaiting'&&!!active.approval
+  const context=output?({
+    held:txt('Post on hold','Publication suspendue'),
+    manual:txt('Manual post','Publication manuelle'),
+    failed:txt('Delivery failed','Échec de l’envoi'),
+    published:txt('Delivery receipt','Reçu de publication'),
+    confirmed:txt('Manual confirmation','Confirmation manuelle'),
+  } as Partial<Record<Job['status'],string>>)[status]:undefined
   const [time,setTime]=useState(()=>proposal||wallInZone(suggestedTime(active),localZone))
   const [target,setTarget]=useState(proposal?zone:localZone)
   const [approved,approve]=useState(false)
@@ -53,9 +66,11 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   const previewButton=active.status!=='held'&&<button className="sb" disabled={busy} onClick={()=>setDialog('preview')}>
     <Maximize2 size={15}/>{t('preview')}
   </button>
-  return <Dialog closeLabel={t('close')} title={titles[dialog]} width={preview?566:actions?516:492}
+  return <Dialog closeLabel={t('close')} title={context||titles[dialog]} width={reviewing?1040:context?424:preview?566:actions?516:492}
     close={()=>{if(!busy)setDialog('')}} onEscape={()=>{if(!busy)setDialog('')}}>
-    <div className="ag-release" data-view={dialog}>
+    <div className="ag-release" data-view={dialog} data-proof={context?status:reviewing?'review':undefined}>
+      {reviewing&&<aside><Post t={t} fr={fr} row={active} workspace={workspace}/></aside>}
+      <div>
       {preview?<div className="ag-large">
         <Post t={t} fr={fr} row={active} workspace={workspace}/>
         <div className="ag-bottom">{stamp}<Badge row={active} t={t}/></div>
@@ -66,7 +81,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
         </footer>
       </div>:<>
         <div className="ag-summary">
-          <div className="ag-thumb"><JobImage t={t} row={active} thumbnail/></div>
+          {!context&&<div className="ag-thumb"><JobImage t={t} row={active} thumbnail/></div>}
           <div>
             <strong>{active.project}</strong>
             <small>{[socialNames[active.channel]||active.channel,active.account,active.target?.name,active.target?.handle].filter(Boolean).join(' · ')}</small>
@@ -74,6 +89,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
           <Badge t={t} row={active}/>
         </div>
         {actions?<><div className="ag-when"><CalendarClock size={16}/>{stamp}</div>
+          {context&&status!=='held'&&<div className="ag-proof-image"><JobImage t={t} row={active}/></div>}
           {zone!==localZone&&<time dateTime={active.scheduledAt}>
             {t('local')} · {longDay(dateOf(active,localZone))} · {clock(active,localZone)}
           </time>}
@@ -81,12 +97,15 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
             {active.styles?.length?<StyledCaption parts={active.styles} fr={fr}
               copyLabel={publish&&active.status==='manual'?t('copyFormatted'):undefined}/>:
               <p className="ag-caption">{active.caption||t('noCaption')}</p>}
-            {active.error&&active.status!=='unknown'&&<p>{t('deliveryError')}</p>}
+            <DeliveryEvidence key={status} row={active} fr={fr} publish={publish}/>
+            {restart&&<button className="sb dark ag-recover" onClick={restart}>
+              <CalendarClock size={16}/>{txt('Prepare a new review','Préparer une nouvelle validation')}
+            </button>}
+            {reconnect&&<button className="sb dark ag-recover" onClick={reconnect}>
+              <Settings2 size={16}/>{txt('Review connection','Vérifier la connexion')}
+            </button>}
             {publish&&<PlannerReview lang={lang} item={active} channels={channels} onRefresh={refresh}/>}
             {active.approval&&<DeliveryApproval requestChanges key={active.approval.fingerprint} item={active} fr={fr} refresh={()=>refresh()}/>}
-            {active.receipt&&<p>{t('receipt')} · {active.receipt}</p>}
-            {active.verifiedAt&&<p>{t('verified')} · {dateTime(active.verifiedAt)}</p>}
-            {active.confirmedAt&&<p>{t('confirmedByYou')} · {dateTime(active.confirmedAt)}</p>}
             {active.replacedBy&&<p>{t('moved')}</p>}
             {scheduling&&active.auto&&!active.approval&&!moveable&&!active.replacedBy&&
               ['queued','failed'].includes(active.status)&&<p>{t(allowAutomatic?'reconnect':'upgrade')}</p>}
@@ -107,14 +126,14 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
               </button>
             </>}
             {publish&&!active.example&&active.status==='manual'&&(
-              <button className="sb" disabled={busy} onClick={()=>setDialog('confirm')}>{t('markPosted')}</button>
+              <button className="sb ag-record" disabled={busy} onClick={()=>setDialog('confirm')}>{t('markPosted')}</button>
             )}
           </div>
           <footer>
             {cancellable&&<button className="sb ag-cancel" disabled={busy} onClick={()=>setDialog('cancel')}>
               <Trash2 size={15}/>{t('cancelDelivery')}
             </button>}
-            <button className="sb dark" disabled={busy} onClick={()=>setDialog(active.status==='held'?'':'preview')}>{txt('Done','Terminé')}</button>
+            <button className="sb dark" disabled={busy} onClick={()=>setDialog(context||reviewing||active.status==='held'?'':'preview')}>{txt('Done','Terminé')}</button>
           </footer>
         </>:!active.example&&dialog!=='preview'&&<>
           {dialog==='time'?<div className="ag-change">
@@ -154,6 +173,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
         </>}
       </>}
       {notice&&<p role="status">{notice}</p>}
+      </div>
     </div>
   </Dialog>
 }

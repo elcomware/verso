@@ -632,3 +632,7 @@ Planner-views exercised calendar reschedule proposal and cancel, monthly totals 
 ## Settings and profile · 09.01–02, 09.14 and 10.16
 
 Compared both themes on desktop and phone. Verified category navigation, Back, profile edit and cancel, photo validation, locale, region, theme, contrast, motion and interface scale. The signed account view uses a controlled session. Changing a personal workspace label covers only part of 09.15. Settings-design and account-menu passed with type and build checks. The existing account and plan details extend beyond the first screen.
+
+## Delivery review and receipts · 07.15–20
+
+Matched queue actions to the two theme references. Review uses a dialog over the project, with held, manual, failed and receipt details in the queue drawer. Verified linked comments, approval and a fresh approval request after a hold, copy, exact image download and cancel/confirm. The old job stays held. Manual confirmation has no network link. 07.19 and the provider portion of 07.20 cover UI responses from controlled fixtures only (additional pubProof-provider captures). No live delivery, external approval or account mutation. Delivery-evidence, planner, planner-fr, delivery-approval, planner-views, agenda-review and release-setup passed with build and type checks.

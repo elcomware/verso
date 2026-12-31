@@ -271,7 +271,11 @@ Planner-views exercised calendar reschedule proposal and cancel, monthly totals 
 
 Compared both themes on desktop and phone. Verified category navigation, Back, profile edit and cancel, photo validation, locale, region, theme, contrast, motion and interface scale. The signed account view uses a controlled session. Changing a personal workspace label covers only part of 09.15. Settings-design and account-menu passed with type and build checks. The existing account and plan details extend beyond the first screen.
 
-Continue delivery review, data graphics and remaining ledger entries.
+## Delivery review and receipts · 07.15–20
+
+Matched queue actions to the two theme references. Review uses a dialog over the project, with held, manual, failed and receipt details in the queue drawer. Verified linked comments, approval and a fresh approval request after a hold, copy, exact image download and cancel/confirm. The old job stays held. Manual confirmation has no network link. 07.19 and the provider portion of 07.20 cover UI responses from controlled fixtures only (additional pubProof-provider captures). No live delivery, external approval or account mutation. Delivery-evidence, planner, planner-fr, delivery-approval, planner-views, agenda-review and release-setup passed with build and type checks.
+
+Continue editable graphics, connections and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -340,8 +344,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   168 verified, 9 implemented/partial, 2 existing needing checks, 49 blocked
-   or unverified. All 60 nonverified rows still need work. Audit prior evidence
+   174 verified, 8 implemented/partial, 2 existing needing checks, 44 blocked
+   or unverified. All 54 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

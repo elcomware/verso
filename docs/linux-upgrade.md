@@ -17,7 +17,7 @@ bash packaging/build/native.sh linux
 python3 packaging/linux/upgrade.py
 ```
 
-The test builds two private test versions with [deb.sh](../packaging/linux/deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. It declares GTK4 and WebKitGTK 6.0 dependencies and has no maintainer scripts. Profiles remain outside the package.
+The test builds two private test versions with [deb.sh](../packaging/linux/deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. The default build requires GTK 4 and WebKitGTK 6.0. For older desktops use `VERSO_LINUX_GTK=3 bash packaging/build/native.sh linux` before the rehearsal. The packager reads the binary's build tags and declares GTK 3 and WebKitGTK 4.1 for that build. Both packages use the same application identity, have no maintainer scripts and leave profiles outside the package.
 
 For the full three-campaign exercise, use the [isolated Xvfb test setup](native.md#private-linux-keyboard-window-and-export-checks) with `python3 packaging/linux/upgrade.py --native` as the Python command. This controls the disposable display with simulated keyboard and pointer input. Do not run it on an active personal desktop.
 

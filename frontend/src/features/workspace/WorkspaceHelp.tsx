@@ -7,6 +7,7 @@ import {
 import type { Nav } from '../../app/types'
 import type { Modes } from '../creation/CreationModes'
 import { usePolicy } from '../../app/Policy'
+import { IntroTour, tourTitle } from './IntroTour'
 import { Dialog } from '../../ui/UI'
 import './workspaceHelp.css'
 
@@ -23,6 +24,7 @@ type Guide = {
 const norm=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 
 export function WorkspaceHelp({go,build,openFile,modes,schedule,fr,centre,expand,close,diagnostics}:Props) {
+  const [tour, showTour] = useState(false)
   const [query, search] = useState('')
   const [topic, select] = useState<Guide>()
   const input = useRef<HTMLInputElement>(null)
@@ -132,29 +134,33 @@ export function WorkspaceHelp({go,build,openFile,modes,schedule,fr,centre,expand
     {guide.action&&<button className="sb" onClick={guide.run}>{guide.action}<ArrowUpRight size={15}/></button>}
     {guide.more}
   </div>
+  const launch = (!q || norm(tourTitle(fr)).includes(q)) && <button type="button" className="intro-open"
+    aria-haspopup="dialog" onClick={()=>showTour(true)}><BookOpen size={16}/>{tourTitle(fr)}</button>
   const topics=<section className="guide-topics">
     {(q?results:quick).map(({icon:Icon,...g})=><details key={g.id+q} open={!!q}>
       <summary><Icon size={16}/>{g.title}<ChevronRight size={15}/></summary>
       {content({...g,icon:Icon})}
     </details>)}
-    {q&&!results.length&&<div className="ws-empty" role="status">
+    {q&&!results.length&&!launch&&<div className="ws-empty" role="status">
       <p>{t('No topics match this search.','Aucun résultat.')}</p>
       <button className="sb" onClick={()=>{search('');input.current?.focus()}}>{t('Show all topics','Afficher tous les sujets')}</button>
     </div>}
   </section>
   const support=<a href={'mailto:'+contact+'?subject=Verso'} title={contact}>{t('Contact support','Contacter l’assistance')} <ArrowUpRight size={15}/></a>
+  if (tour) return <IntroTour fr={fr} close={()=>{showTour(false); if (!centre) close()}}/>
   if(!centre)return <Dialog title={title} closeLabel={closeLabel} close={close} width={490}>
     <div className="sv-help guide-quick">
       <div className="guide-label"><strong>{t('Find help','Trouver de l’aide')}</strong>
         <button onClick={expand}>{t('Help centre','Centre d’aide')} <ArrowRight size={15}/></button>
       </div>
-      {field}{topics}
+      {field}{topics}{launch}
       <footer>{support}<button className="sb" onClick={close}>{closeLabel}</button></footer>
     </div>
   </Dialog>
   return <div className="sv-help guide-centre">
     <header><h1>{title}</h1><button className="sb" onClick={close}>{closeLabel}</button></header>
     <div className="guide-banner"><h2>{t('How can we','Comment vous')} <em>{t('help?','aider ?')}</em></h2>{field}</div>
+    {launch}
     {q?topics:<div className="guide-cards">{cards.map(g=><button key={g.id} onClick={()=>select(g)}>
       <g.icon size={22}/><ArrowUpRight size={17}/><strong>{g.title}</strong><span>{g.hint}</span>
     </button>)}</div>}

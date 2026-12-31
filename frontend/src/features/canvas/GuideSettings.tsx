@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Minus, Plus, X } from 'lucide-react'
 import { useLayoutReset, useLayoutValue } from '../editor/workspaceLayout'
+import {layoutGuides, type LayoutPreferences} from './layoutGuides'
 import './guideSettings.css'
 
 type Axis='vertical'|'horizontal'
-type Settings={
+type Settings=LayoutPreferences & {
   rulers?:boolean; grid?:boolean; safe?:boolean; snap?:boolean
   vertical?:number[]; horizontal?:number[]
 }
@@ -13,8 +14,10 @@ function restore(raw:string):Settings{
   try{
     const data=JSON.parse(raw)
     const result:Settings={}
-    for(const key of ['snap','safe','rulers','grid'] as const)
+    for(const key of ['snap','safe','rulers','grid','layout'] as const)
       if(typeof data?.[key]==='boolean')result[key]=data[key]
+    for(const key of ['columns','margin'] as const)
+      if(Number.isFinite(data?.[key]))result[key]=data[key]
     for(const key of ['vertical','horizontal'] as const)
       if(Array.isArray(data?.[key]))result[key]=data[key].filter((n:unknown)=>typeof n==='number'&&n>0&&n<1).slice(0,maximum)
     return result
@@ -23,10 +26,11 @@ function restore(raw:string):Settings{
 
 // Save relative guide coordinates in the active workspace's view preferences.
 // Neither the document nor the exported artwork contains editor overlays.
-export function useGuideSettings(defaultRulers:boolean) {
+export function useGuideSettings(defaultRulers:boolean,width:number,height:number) {
   const [saved,save]=useLayoutValue('canvas.overlays',restore)
   useLayoutReset(()=>save({}))
   return {
+    layout:layoutGuides(saved,width,height),
     rulers:saved.rulers??defaultRulers,grid:saved.grid??false,safe:saved.safe??false,snap:saved.snap??true,
     vertical:saved.vertical??[],horizontal:saved.horizontal??[],
     update:(value:Settings)=>save({...saved,...value})
@@ -35,7 +39,11 @@ export function useGuideSettings(defaultRulers:boolean) {
 export type Guides=ReturnType<typeof useGuideSettings>
 
 export function GuideLines({guides}:{guides:Guides}) {
+  const {shown,x,y,divisions}=guides.layout
   return <div className="canvas-guides" aria-hidden>
+    {shown&&<div className="canvas-layout" style={{inset:y*100+'% '+x*100+'%'}}>
+      {divisions.map(n=><i key={n} style={{left:n*100+'%'}}/>)}
+    </div>}
     {guides.horizontal.map(n=><i className="horizontal" key={'h'+n} style={{top:n*100+'%'}}/>)}
     {guides.vertical.map(n=><i className="vertical" key={'v'+n} style={{left:n*100+'%'}}/>)}
   </div>

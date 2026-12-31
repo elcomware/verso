@@ -282,8 +282,17 @@ class Verso:
             return img.convert("RGB")
 
 
-def journey(studio, english_title='Meet the team', french_title='Notre collectif'):
+def verify_identity(window):
+    if x("getwindowname", window) != "Verso":
+        raise ValueError("The task switcher must display the Verso title")
+    if '"com.elcomware.socialstudio"' not in run("xprop", "-id", window, "WM_CLASS"):
+        raise ValueError("The desktop application identity changed")
+
+
+def journey(studio, english_title='Meet the team', french_title='Notre collectif', *, historical=False):
     original = studio.start()
+    if not historical:
+        verify_identity(studio.win)
     print("Initial autosave", original)
     studio.window_actions()
     studio.edit("en", english_title)

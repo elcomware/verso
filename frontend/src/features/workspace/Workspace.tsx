@@ -785,7 +785,7 @@ export function Workspace(x: WorkProps) {
               brand={kits.data.brand}
             />
   return (
-    <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
+    <div lang={rights.fr?'fr':'en'} onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{
         const files=e.dataTransfer.files
         if(!files.length)return

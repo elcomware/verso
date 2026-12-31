@@ -212,6 +212,11 @@
   font-size:14px;
   color: var(--f-green);
 }
+/* A lock beside a text command must take its own space, including in French. */
+html body .format-chooser footer button[data-plan-locked]::after {
+  position:static;
+  flex:0 0 14px;
+}
 .format-chooser footer button:hover {text-decoration:underline}
 @media (max-width: 820px) {
   :root[data-theme] .ss dialog.verso-dialog[open]:has(.format-chooser) {

@@ -1,0 +1,23 @@
+.ss .intro-offer {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  flex-wrap:wrap; border-block:1px solid var(--f-line); margin:-6px 0 20px;
+}
+.ss .intro-offer>button,
+.ss .sv-help button.intro-open,
+.ss .cv-keys button.intro-open {
+  display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:4px;
+  color:var(--sv-accent); background:none; border:0; font:600 14px/1.4 var(--f-font,Inter,sans-serif);
+}
+.ss .intro-offer>button+button {color:var(--f-muted);font-weight:500}
+.ss .intro-offer>button:hover,.ss button.intro-open:hover {text-decoration:underline}
+.ss .cv-keys button.intro-open {margin:0 16px;align-self:start}
+.ss .guide-quick .guide-topics:has(+.intro-open) {margin-bottom:4px}
+.ss .guide-quick .intro-open {margin-bottom:10px}
+.ss .guide-centre>.intro-open {margin-top:12px}
+.ss .intro-tour {color:var(--sv-ink);font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.ss .intro-tour .intro-count {display:flex;align-items:center;gap:8px;color:var(--sv-accent);font-size:13px;font-weight:600}
+.ss .intro-tour h3 {font-size:21px;letter-spacing:-.035em;line-height:1.2;margin:12px 0}
+.ss .intro-tour p {color:var(--sv-muted);margin:0 0 20px}
+.ss .intro-tour .intro-actions {display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.ss .intro-tour .intro-actions button {min-height:40px;white-space:normal}
+.ss dialog:has(.intro-tour) button:focus-visible,.ss button.intro-open:focus-visible {outline:2px solid var(--sv-accent);outline-offset:2px}

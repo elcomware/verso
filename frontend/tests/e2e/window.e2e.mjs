@@ -31,6 +31,12 @@ export const Window = {
 }
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='github.com/elcomware/verso/internal/adapters/host.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
+ if(name.endsWith('.Begin')) {
+   if(!window.retryCopy) throw Error('VERSO_EXPORT_DESTINATION')
+   window.copyName=method
+   return true
+ }
+ if(name.endsWith('.Finish')) return 'saved'
  if(!name.endsWith('.Request'))return
  if(window.failSave && method==='PUT')return {status:503,headers:{},body:'{}'}
  if(new URLSearchParams(location.search).has('standalone')){
@@ -80,6 +86,24 @@ try {
   }
   await checkTitlebar('.pe-head')
   await page.screenshot({ path: work + '/window.png' })
+  await page.locator('.sv-modes [data-stage="publish"]').click()
+  await page.getByRole('button', {name:'Send a copy',exact:true}).click()
+  const output = page.locator('.poster-output')
+  const copy = output.getByRole('button', { name: 'Save .verso copy', exact: true })
+  await output.getByRole('checkbox', { name: /permission/ }).check()
+  await copy.click()
+  await output.getByRole('alert').filter({ hasText: /folder you can write to/ }).waitFor()
+  await page.evaluate(() => window.onSystemClose())
+  const pending = page.getByRole('dialog', { name: 'Project copy pending' })
+  await pending.getByRole('button', { name: 'Keep open' }).click()
+  await pending.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
+  assert.ok(await output.getByRole('checkbox', { name: /permission/ }).isChecked())
+  await page.evaluate(() => window.retryCopy=true)
+  await copy.click()
+  await output.waitFor({ state: 'hidden' })
+  assert.match(await page.evaluate(() => window.copyName), /\.verso$/)
+  await page.locator('.sv-modes [data-stage="design"]').click()
   await button('Minimise window').click()
   await button('Maximise window').click()
   await button('Restore window').click()
@@ -116,6 +140,8 @@ try {
   assert.deepEqual(await page.evaluate(() => window.calls), [
     'guard-true',
     'saved',
+    'guard-true', // Publish mounts its own window controls.
+    'guard-true', // Return to Design after the successful retry.
     'minimise',
     'maximise',
     'restore',

@@ -1,6 +1,6 @@
 import {GuideControls,type Guides} from './GuideSettings'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
+import { Check, ChevronDown, Columns3, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
 import './canvasBar.css'
 
 type Props={
@@ -72,6 +72,7 @@ export function CanvasViewMenu(p:Props) {
       {([
         [t('Rulers','Règles'),Ruler,p.guides.rulers,p.toggleRulers],
         [t('Grid','Grille'),Grid3x3,p.guides.grid,p.toggleGrid],
+        [t('Layout guides','Repères de mise en page'),Columns3,p.guides.layout.shown,()=>p.guides.update({layout:!p.guides.layout.shown})],
         [t('Snap to objects','Magnétisme'),Magnet,p.guides.snap,()=>p.guides.update({snap:!p.guides.snap})],
         [t('Safe area','Zone de sécurité'),ScanLine,p.guides.safe,p.toggleSafe],
       ] as const).map(([name,Icon,on,toggle])=>

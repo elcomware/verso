@@ -110,17 +110,42 @@ try {
         await field.press('Enter')
         await page.locator('#local-name-error').waitFor()
         assert.ok(await field.evaluate((e) => e === document.activeElement))
-        await field.fill('Amara')
+        const displayName = fr ? 'Aïcha K.' : 'Amara'
+        await field.fill(displayName)
+        if (fr) {
+          await click('Langue')
+          await page.getByRole('menuitemradio',{name:'English'}).click()
+          assert.equal(await page.getByLabel('Display name').inputValue(), displayName)
+          await click('Language')
+          await page.getByRole('menuitemradio',{name:'Français'}).click()
+          await click('Apparence de l’application')
+          await page.getByRole('menuitemradio',{name:theme==='light'?'Sombre':'Clair'}).click()
+          assert.equal(await field.inputValue(), displayName)
+          assert.equal(await page.locator('.wel-local .dark').evaluate(e=>getComputedStyle(e).transitionDuration), '0s')
+          await click('Apparence de l’application')
+          await page.getByRole('menuitemradio',{name:theme==='light'?'Clair':'Sombre'}).click()
+        }
         if (variant !== '-laptop') await shot('profile' + variant)
         await click(fr ? 'Retour' : 'Back')
         await local.click()
-        assert.equal(await field.inputValue(), 'Amara')
+        assert.equal(await field.inputValue(), displayName)
         await click(fr ? 'Enregistrer et continuer' : 'Save and continue')
         await page.locator('.sh-home').waitFor()
         assert.equal(
           await page.evaluate(() => localStorage.getItem('social-studio.device.profile')),
-          '"Amara"',
+          JSON.stringify(displayName),
         )
+        if (fr) {
+          assert.equal(await page.locator('.s-shell').getAttribute('lang'), 'fr')
+          await page.locator('.home-primary').click()
+          const wizard = page.locator('.format-chooser [data-access=wizard][data-plan-locked]')
+          await wizard.waitFor()
+          assert.equal(await wizard.evaluate(e=>getComputedStyle(e,'::after').position), 'static')
+          await shot('create-fr')
+          await page.keyboard.press('Escape')
+          await click('Aide et assistance')
+          await page.locator('.guide-quick').getByRole('button',{name:'Visite guidée'}).waitFor()
+        }
         assert.deepEqual(errors, [])
         await page.close()
         continue

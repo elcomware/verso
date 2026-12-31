@@ -67,6 +67,12 @@ async function check(phone) {
         calls.push(pending)
         return reply({ url: 'https://accounts.google.com/o/oauth2/v2/auth?state=web-fixture' })
       }
+      if (url.pathname === prefix + 'cancel') {
+        assert.ok(pending)
+        assert.deepEqual(body, {})
+        pending = ''
+        return reply({ok:true})
+      }
       if (url.pathname === prefix + 'finish') {
         assert.ok(pending)
         assert.deepEqual(body, { code }, 'Hosted confirmation must contain only the typed code')

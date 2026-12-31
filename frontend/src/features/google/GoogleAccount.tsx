@@ -69,6 +69,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
   const [serverError,invalid]=useState(false)
   const googleOnly = local || status.googleOnly === true
   const signed = local ? !!status.localProfile : !!status.signedIn
+  const canEditServer = status.editableServer && !signed && !local
   const t = accountText(fr)
   const [info, set] = useState<Connection>()
   const [challenge, prompt] = useState<{ mode: Mode; url: string }>()
@@ -198,7 +199,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         }
       }
       if (!mounted.current) return
-      if (action === 'cancel') {
+      if (action === 'cancel' && local) {
         pending.current = false
         prompt(undefined)
       }
@@ -231,6 +232,11 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         return
       }
       const body = await res.json()
+      if (action === 'cancel') {
+        prompt(undefined)
+        enter('')
+        return
+      }
       if (action === 'logout') {
         // The hosted bridge returns an unsigned guest report without the
         // Google-only flag. The next bootstrap reads the server mode again.
@@ -353,11 +359,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
               type="button"
               className="sb"
               disabled={busy}
-              onClick={() => {
-                prompt(undefined)
-                enter('')
-                warn('')
-              }}
+              onClick={() => void call('cancel')}
             >
               {t('cancel')}
             </button>
@@ -405,7 +407,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     const retry=()=>{warn('');if(info?.enabled)void call('start','login');else again(v=>v+1)}
     const back=<button type="button" className="sb wel-quiet" disabled={busy} onClick={()=>{
       if(serverError){invalid(false);return}
-      editServer(false);warn('');enter('')
+      if(setup){editServer(false);return}
+      warn('');enter('')
     }}><span aria-hidden="true">←</span>{tr('Back','Retour')}</button>
     return <div className="google-control google-welcome">
       {setup?<form className="wel-local" onSubmit={e=>{e.preventDefault();void configure()}}>
@@ -421,13 +424,16 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
          {onLocal&&flow!=='limit'&&flow!=='expired'&&<button type="button" className="sb" onClick={onLocal}>{tr('Create a local profile','Créer un profil local')}</button>}
          {back}
        </>:info?.enabled?<div className="google-actions">{login}</div>:
-        !configured&&status.editableServer?<button type="button" className="sb" onClick={()=>editServer(true)}><Server size={16}/>{tr('Account server','Serveur de comptes')}</button>:
-        info?<p>{t(disabled)}</p>:null}
+        info&&configured?<p>{t(disabled)}</p>:null}
+      {canEditServer && !setup && !challenge && (!error || flow==='failed') &&
+        <button type="button" className="sb" disabled={busy} onClick={()=>editServer(true)}>
+          <Server size={16}/>{tr('Account server','Serveur de comptes')}
+        </button>}
     </div>
   }
 
   async function configure(){
-    if(!status.editableServer||busy||!address.trim())return
+    if(!canEditServer||busy||!address.trim())return
     if(welcome)try {
       const u=new URL(address.trim())
       if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error()
@@ -461,15 +467,15 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         {local&&signed&&<strong>{status.localProfile?.email}</strong>}
         <p>{loginHelp}</p>
         <div className="google-actions">
-          {info?.enabled&&action!=='drive'&&!challenge&&login}
+          {info?.enabled&&action!=='drive'&&!challenge&&!setup&&login}
           {googleOnly&&signed&&<button type="button" className="sb" disabled={busy||!!challenge}
             onClick={()=>ask(true)}>{t('signOut')}</button>}
           {confirming&&<ConfirmSignOut status={status} close={()=>ask(false)} save={save} confirm={persist=>call('logout',undefined,persist)}/>}
-          {!configured&&status.editableServer&&<button type="button" className="sb" aria-expanded={setup}
+          {canEditServer&&!challenge&&<button type="button" className="sb" aria-expanded={setup}
             onClick={()=>editServer(!setup)}><Server size={16}/>{t('configure')}</button>}
           {!info&&error&&<button className="sb" type="button" onClick={()=>again(v=>v+1)}>{tr('Try again','Réessayer')}</button>}
         </div>
-        {setup&&!configured&&status.editableServer&&<form onSubmit={e=>{e.preventDefault();void configure()}}>
+        {setup&&!challenge&&canEditServer&&<form onSubmit={e=>{e.preventDefault();void configure()}}>
           <label>{tr('Server address','Adresse du serveur')}<input type="url" required autoComplete="off" spellCheck={false}
             placeholder="https://verso.example.org" value={address} onChange={e=>editAddress(e.target.value)} /></label>
           <button className="sb" type="submit" disabled={busy||!address.trim()}>{tr('Use this server','Utiliser ce serveur')}</button>

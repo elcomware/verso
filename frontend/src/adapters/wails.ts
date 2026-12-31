@@ -1,3 +1,4 @@
+import { deviceInFrench } from './profileKeys.ts'
 import type { WindowPort } from '../ports/host.ts'
 
 // Browser builds use the same endpoints as native installations. Wails on
@@ -16,7 +17,16 @@ const runtime = native ? import('@wailsio/runtime') : null
 export async function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
   if (!runtime) throw new Error('The native application is unavailable.')
   const { Call } = await runtime
-  return Call.ByName(bridgeMethod(method), ...args) as Promise<T>
+  try {
+    return await (Call.ByName(bridgeMethod(method), ...args) as Promise<T>)
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'VERSO_EXPORT_DESTINATION') throw error
+    const locale = document.querySelector<HTMLDialogElement>('dialog[open][lang]')?.lang
+    const fr = locale ? locale.startsWith('fr') : deviceInFrench()
+    throw new Error(fr
+      ? 'Enregistrement impossible. Vérifiez l’espace disponible et choisissez un dossier accessible en écriture.'
+      : 'Couldn’t save the file. Check available space and choose a folder you can write to.')
+  }
 }
 
 export async function openDesktopURL(address: string) {

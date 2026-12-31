@@ -1,9 +1,8 @@
 # Start here — Verso
 
-**SS8 P1–P4 and Review 03** · [Integration handoff](checkpoints/review-03-next.md).
-All 228 states were exercised in light and dark themes. Do not restart P1.
-After the reviewed integration, verify clean main with
-`bash scripts/check-story-base.sh`. Only then begin the [J01–J15 fix and retest cycle](checkpoints/review-03-after-ui.md).
+**Current work** · [J01 local continuation](checkpoints/j01-local.md).
+SS8 P1–P4 and [Review 03](checkpoints/review-03-next.md) are integrated.
+Continue the [J01–J15 fix and retest cycle](checkpoints/review-03-after-ui.md).
 Keep private fixtures and evidence under ignored .local directories.
 
 - [SS8 specification](../specs/SS8-Universal-Creative-Core.md) covers editable starters, creative media and integration.

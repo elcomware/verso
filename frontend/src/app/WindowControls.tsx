@@ -46,6 +46,10 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
       prompt('draft')
       return
     }
+    if (document.querySelector('dialog[open][data-unsaved-copy="true"]')) {
+      prompt('copy')
+      return
+    }
     closing.current = true
     const controller = new AbortController()
     active.current = controller

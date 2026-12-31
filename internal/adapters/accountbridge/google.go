@@ -81,9 +81,23 @@ func (b *bridge) googleAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		a.google = googlePending{mode, v.GoogleRequestID, time.Now().Add(15 * time.Minute)}
 		reply(w, 200, map[string]string{"url": v.GoogleURL})
+	case "cancel":
+		if len(fields) != 0 {
+			fail(w, 400)
+			return
+		}
+		// Discard the installation's private proof before acknowledging a
+		// cancellation. A late code can no longer complete this handoff.
+		a.google = googlePending{}
+		reply(w, 200, map[string]bool{"ok": true})
 	case "finish":
 		pending := a.google
-		if len(fields) != 1 || !validCode.MatchString(fields["code"]) || !pending.expires.After(time.Now()) {
+		if pending.proof != "" && !pending.expires.After(time.Now()) {
+			a.google = googlePending{}
+			fail(w, http.StatusGone)
+			return
+		}
+		if len(fields) != 1 || !validCode.MatchString(fields["code"]) || pending.proof == "" {
 			fail(w, 400)
 			return
 		}

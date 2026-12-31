@@ -70,6 +70,8 @@
   margin: 0 0 32px;
 }
 .ss.folio .wel-form button.sb {
+  /* Switch the foreground and background together when the palette changes. */
+  transition: none;
   width: 100%;
   justify-content: center;
   display: flex;

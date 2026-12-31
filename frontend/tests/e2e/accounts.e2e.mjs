@@ -1,47 +1,22 @@
+import { button, header, plan, planEmail, route, signIn, snapshot } from '../fixtures/account-client.mjs'
+import { build, children, home, launch, stopServers } from '../fixtures/account-lab.mjs'
 import { reviewDesktop } from '../helpers/review-viewport.mjs'
 import {brandCatalog} from '../helpers/native.mjs'
 // Run after the frontend build. This launches two isolated Studio installations
 // and one real account service. The Google exchange stays on loopback.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { addAudio, editAudio } from '../helpers/audio-tracks.mjs'
-import { googleHost, registerInstallation, googleLogin, signInButton } from '../fixtures/google-fixture.mjs'
+import { googleLogin, signInButton } from '../fixtures/google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { noiseTrack } from '../helpers/local-motion.mjs'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { setTimeout as pause } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
-const root = fileURLToPath(new URL('../../../', import.meta.url))
-const home = await mkdtemp(join(tmpdir(), 'studio-accounts-'))
 const address = 'creator@example.test'
-const children = []
 const errors = []
-const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('STUDIO_')))
-const header = 'x-studio-workspace'
-const button = (page, name) => page.getByRole('button', { name, exact: true })
-const route = async (page, name) => {
-  if (new URL(page.url()).hash !== '#' + name) await page.evaluate((key) => (location.hash = key), name)
-}
-async function plan(page) {
-  await route(page, 'settings')
-  const settings = page.locator('.ws-settings')
-  const account = button(settings, 'Account')
-  const manage = settings.getByRole('button', { name: /^(Sign in|Manage account)$/ })
-  const back = button(settings, 'Back to settings')
-  await account.or(manage).or(back).first().waitFor()
-  if (!await manage.isVisible()) {
-    if (await back.isVisible()) await back.click()
-    await account.click()
-  }
-  await manage.click()
-  await page.getByRole('dialog', { name: 'Verso plan' }).waitFor()
-}
 // Personalisation belongs to the current local profile. A workspace name is
 // a label, not an account switch or a signal to transfer private projects.
 async function checkIdentity(page, workspace, profile, rename = false) {
@@ -99,50 +74,6 @@ async function newBrandedDesign(page) {
   await button(page, 'Brand').click()
   await page.getByRole('dialog', { name: 'Brand settings' }).waitFor()
 }
-const planEmail = (page, email) =>
-  page.locator('.billing .account-identity').getByText(email, { exact: true }).waitFor()
-
-function build(name, ...args) {
-  if (process.env.STUDIO_WORKSPACE_BINS)
-    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'verso-server' : name)
-  const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
-  execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-o', bin, ...args], { cwd: root, env: clean })
-  return bin
-}
-
-async function launch(bin, name, origin, ownerID = '', reuse = '') {
-  const socket = createServer()
-  socket.listen(0, '127.0.0.1')
-  await once(socket, 'listening')
-  const port = reuse || String(socket.address().port)
-  await new Promise((resolve) => socket.close(resolve))
-  const host = '127.0.0.1:' + port
-  const url = 'http://' + host
-  registerInstallation(url, origin)
-  const env = origin
-    ? { STUDIO_ACCOUNT_URL: origin }
-    : {
-        ...googleHost,
-        STUDIO_ACCOUNTS_PLAN_OWNER_ID: ownerID,
-        STUDIO_ACCOUNTS_OFFER_DRAFTS: ownerID ? join(root, 'docs/freemius-drafts.json') : '',
-        STUDIO_ACCOUNTS_PRIVATE_ARCHIVE: process.env.STUDIO_TEST_PRIVATE_ARCHIVE || '',
-      }
-  const listener = origin
-    ? ['-port', port]
-    : ['-listen', host, ...(name === 'central' ? ['-project-sync'] : [])]
-  const server = spawn(bin, ['-data', join(home, name), ...listener], {
-    env: { ...clean, ...env },
-    stdio: 'inherit',
-  })
-  children.push(server)
-  for (let n = 0; n < 100 && server.exitCode === null; n++) {
-    const response = await fetch(url + '/').catch(() => null)
-    if (response) return url
-    await pause(50)
-  }
-  throw Error('Could not start the ' + name + ' process.')
-}
-
 async function open(url, context = { viewport: { width: 1360, height: 850 } }) {
   const page = await browser.newPage(context)
   page.setDefaultTimeout(12000)
@@ -160,30 +91,6 @@ async function open(url, context = { viewport: { width: 1360, height: 850 } }) {
   assert.ok(generation)
   assert.ok(requests.slice(1).every(([, id]) => id === generation))
   return page
-}
-
-async function signIn(page, addressOverride = address) {
-  await googleLogin(page, addressOverride)
-  await plan(page)
-  await planEmail(page, addressOverride)
-  assert.equal(await page.locator('.billing input[type=password]').count(), 0)
-  const response = await page.request.get(new URL('/api/billing', page.url()).href)
-  const status = await response.json()
-  assert.equal(status.signedIn, true)
-  assert.ok(status.accountId)
-  assert.equal(status.tier, 'free')
-  assert.equal(status.token, undefined)
-  return status.accountId
-}
-
-async function snapshot(page, path) {
-  const base = new URL('/api/', page.url())
-  const plan = await page.request.get(new URL('billing', base).href)
-  const response = await page.request.get(new URL(path, base).href, {
-    headers: { [header]: plan.headers()[header] },
-  })
-  assert.ok(response.ok())
-  return response.json()
 }
 
 async function testKitTransfer(desktop, other) {
@@ -1381,17 +1288,6 @@ async function testAdminSettings(accounts,studio){
   await stopServers(children.slice(start))
   children.length=start
   console.log('Disposable admin and subscriber, explicit confirmation, audit and reversible draft checks passed.')
-}
-
-async function stopServers(servers){
-  await Promise.all(
-    servers.map(async (server) => {
-      if (server.exitCode !== null || server.signalCode !== null) return
-      const stopped = once(server, 'exit')
-      server.kill('SIGINT')
-      await stopped
-    }),
-  )
 }
 
 let browser

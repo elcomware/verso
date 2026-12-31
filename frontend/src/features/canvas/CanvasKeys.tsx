@@ -1,8 +1,10 @@
 import {useState} from 'react'
-import {Search,X} from 'lucide-react'
+import {IntroTour,tourTitle} from '../workspace/IntroTour'
+import {Search,X,BookOpen} from 'lucide-react'
 import {useModalFocus} from '../../ui/useModalFocus'
 
 const commands=[
+  ['Help & shortcuts','Aide et raccourcis','F1'],
   ['Find a tool','Trouver un outil','Ctrl /'],
   ['Save project','Enregistrer','Ctrl S'],
   ['Undo','Annuler','Ctrl Z'],
@@ -25,6 +27,10 @@ const commands=[
   ['Change preview page','Changer de page en aperçu','← →']
 ]
 export function CanvasKeys({fr,close}:{fr:boolean;close:()=>void}){
+  const [tour,showTour]=useState(false)
+  return tour?<IntroTour fr={fr} close={close}/>:<KeysList fr={fr} close={close} launch={()=>showTour(true)}/>
+}
+function KeysList({fr,close,launch}:{fr:boolean;close:()=>void;launch:()=>void}){
   const dialog=useModalFocus()
   const [term,find]=useState('')
   const command=navigator.platform.startsWith('Mac')?'⌘':'Ctrl'
@@ -37,6 +43,9 @@ export function CanvasKeys({fr,close}:{fr:boolean;close:()=>void}){
       aria-label={fr?'Trouver une commande':'Find a command'} value={term} onChange={e=>find(e.target.value)}/></label>
     <p>{fr?'Lors de la saisie, les commandes de texte ont priorité sur celles des calques.':
       'While typing, editing shortcuts apply to the text. Finish editing to use layer commands.'}</p>
+    <button type="button" className="intro-open" aria-haspopup="dialog" onClick={launch}>
+      <BookOpen size={16}/>{tourTitle(fr)}
+    </button>
     <dl>{results.map(([name,keys])=><div key={name}><dt>{name}</dt>
       <dd>{keys.split(' ').map(k=><kbd key={k}>{k}</kbd>)}</dd></div>)}
       {!results.length&&<div role="status">{fr?'Aucun résultat':'No matching shortcuts'}</div>}

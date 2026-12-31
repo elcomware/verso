@@ -5,6 +5,7 @@ import { slots, slotLabel } from './audioMix'
 import type { VideoPreflight } from './encode'
 import { audioIssues } from './timelineSafety'
 import './videoCheck.css'
+import {missingSource, type MissingSource} from './videoSources'
 
 function timing(project: Project, result: VideoPreflight) {
   const motion = motionIssues(project)
@@ -15,6 +16,7 @@ function timing(project: Project, result: VideoPreflight) {
 type Check = {
   project: Project
   workspace: string
+  missing?: MissingSource
   error?: string
   plan?: ReturnType<typeof timing>
   keep?: boolean
@@ -22,16 +24,18 @@ type Check = {
 
 // Only the current project and the current visit to Export can authorise a cut.
 // Opening another format also releases the decoded audio and cancels any probe.
-export function useVideoCheck(project: Project | undefined, workspace: string) {
+export function useVideoCheck(project: Project | undefined, workspace: string, revision: number) {
   const [state, update] = useState<Check>()
   useEffect(() => {
     update(undefined)
     if (!project) return
     const controller = new AbortController()
     const { signal } = controller
-    import('./encode')
-      .then(({ videoPreflight }) => videoPreflight(project, signal))
-      .then(result => {
+    missingSource(project, signal).then(async missing => {
+        if (signal.aborted) return
+        if (missing) return update({project,workspace,missing})
+        const {videoPreflight} = await import('./encode')
+        const result = await videoPreflight(project, signal)
         if (!signal.aborted) update({ project, workspace, plan: timing(project, result) })
       })
       .catch(error => {
@@ -40,7 +44,7 @@ export function useVideoCheck(project: Project | undefined, workspace: string) {
           : project.locale === 'fr' ? 'Impossible de vérifier la vidéo.' : 'Could not check this video.' })
       })
     return () => controller.abort()
-  }, [project, workspace])
+  }, [project, workspace, revision])
 
   const check = state && state.project === project && state.workspace === workspace ? state : undefined
   return {

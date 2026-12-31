@@ -139,7 +139,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.15	video-export	blocked	video	-	real transition and both themes not yet verified
 06.16	video-render	blocked	video	-	real transition and both themes not yet verified
 06.17	video-ready	blocked	video	-	real transition and both themes not yet verified
-06.18	video-error	blocked	video	-	real transition and both themes not yet verified
+06.18	video-error	verified	video	video-relink	tests/video-relink/video-error-{theme}.png
 07.01	calendar	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
 07.02	nothing	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state
 07.03	filters	existing	planner	home-releases	Real manual queue exercised; verify both themes against exact state

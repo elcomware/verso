@@ -1,3 +1,4 @@
+import { removeTestOriginals } from '../helpers/missing-originals.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -52,7 +53,11 @@ try {
     await shot('video-model')
     await button('Cancel', dialog).click()
     await object.waitFor()
-    await input.setInputFiles({ name: 'broken.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('bad') })
+    await input.setInputFiles({
+      name: 'broken.glb',
+      mimeType: 'model/gltf-binary',
+      buffer: Buffer.from('bad'),
+    })
     await page.locator('.model-controls [role=alert]').waitFor()
     assert.equal(await dialog.count(), 0)
     await object.waitFor()
@@ -64,6 +69,25 @@ try {
     await button('Redo').click()
     await character.waitFor()
     await saveLocal(page, false)
+    await removeTestOriginals(page)
+    await page.reload()
+    await page.locator('.pm-root').waitFor()
+    await page.getByTitle('Export', { exact: true }).first().click()
+    const missing = page.getByRole('dialog', { name: 'Missing media' })
+    const locate = async (name) => {
+      const picker = page.waitForEvent('filechooser')
+      await button('Locate file', missing).click()
+      await (await picker).setFiles('tests/fixtures/' + name + '.glb')
+    }
+    await locate('growth')
+    await missing.getByRole('alert').filter({ hasText: 'exact original' }).waitFor()
+    await locate('greeter')
+    const match = page.getByRole('dialog', { name: 'Locate missing media' })
+    await match.locator('img').waitFor()
+    await button('Relink file', match).click()
+    await page.locator('dialog.export-design').getByTitle('Close export').click()
+    await page.locator('.vm-modes [data-mode="3d"]').click()
+    await character.waitFor()
     assert.deepEqual(errors, [])
     await page.close()
   }

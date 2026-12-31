@@ -83,3 +83,23 @@ dialog.export-design.export-video .types button {
   .video-track { display: grid; gap: 0; }
   .video-track span:first-child { white-space: normal; }
 }
+
+dialog.export-video:has(.vm-missing) { width: min(94vw, 515px); }
+.vm-missing {
+  display: grid;
+  grid-template-columns:minmax(0,1fr);
+  gap: 16px;
+  color:var(--sv-ink);
+  p {margin:0;line-height:1.55}
+  p:not([role]) {color:var(--sv-ink)}
+  button.vm-formats {justify-self:start;color:var(--sv-accent);text-decoration:underline}
+  .vm-source-row, footer, label, button {display:flex;align-items:center;gap:10px}
+  .vm-source-row {padding:14px;border:1px solid var(--sv-line);border-radius:8px;overflow-wrap:anywhere}
+  .vm-source-row svg {color:var(--sv-muted);flex:none}
+  small {display:block;color:var(--sv-muted);margin-top:4px}
+  video,img {width:100%;max-height:36dvh;object-fit:contain;background:var(--sv-bg);border-radius:7px}
+  label {line-height:1.5;font-size:13px}
+  footer {border-top:1px solid var(--sv-line);padding-top:16px;justify-content:space-between;flex-wrap:wrap}
+  footer button {padding:9px 12px;border-radius:6px;border:1px solid var(--sv-line)}
+  footer button.gold {color:var(--sv-on-accent);background:var(--sv-accent)}
+}

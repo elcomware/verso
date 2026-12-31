@@ -183,7 +183,7 @@ function Slider({
     </div>
   )
 }
-export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
+export function MotionView(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   return usePolicy().enabled('video') ? <VideoStudio key={x.p.id} {...x} /> : null
 }
 
@@ -193,7 +193,7 @@ const tabAccess=(name:string):string|undefined=>({
   Cast:'video.cast2d', Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
 } as Record<string,string>)[name]
 
-function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
+function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   const rights=usePolicy()
   const [generation,setGeneration]=useState<Mode>('generate')
   const { p, notify, select } = x
@@ -301,7 +301,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const useEmptyScene = emptyScene && !m.keys.length && (m.effect === defaults.effect || m.effect === 'None') &&
     !m.overlay && m.speed === 1 && m.start === 0
   const [missing, setMissing] = useState('')
-  const [revision, reloaded] = useState(0)
+  const [localRevision, reloaded] = useState(0)
+  const revision = localRevision + (x.mediaRevision ?? 0)
   useEffect(() => {
     const changed = (event: Event) => {
       if ((event as CustomEvent).detail?.id !== p.id) return
@@ -1745,7 +1746,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">
-            {tab==='Stage'&&rights.enabled('video.stage')&&<ModelControls time={offset} duration={pg.duration} key={pg.id} workspace={packWorkspace} fr={fr} project={p.id} model={m.model}
+            {tab==='Stage'&&rights.enabled('video.stage')&&<ModelControls time={offset} duration={pg.duration} key={pg.id + ':' + revision} workspace={packWorkspace} fr={fr} project={p.id} model={m.model}
               change={model=>{if(latest.current===p&&rights.requireAccess('video.stage')){play(false);patch({model})}}}/>}
             {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
           {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>

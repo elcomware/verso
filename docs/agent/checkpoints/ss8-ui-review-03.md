@@ -315,3 +315,9 @@ then explicitly commit the current scene only. Both themes compared.
 model-review passed cancel, malformed input, replace, undo/redo and save;
 model-editor passed reload, derived images, poses and narrow layout.
 Next: 06.15–18 video export, job controls, results and relink.
+
+06.18 Export checks all clip/model keys before encoding. Locate previews
+a candidate; duration-only clip matches require explicit consent, models
+require the original digest. Both themes compared. video-relink, model-review,
+mp4-preflight and TypeScript passed, including cancel, bad candidates, reload
+and playback. Missing audio still uses the existing track-specific recovery.

@@ -21,6 +21,7 @@ import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialD
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { MissingMedia } from '../features/video/MissingMedia'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
 import { RenderedVideo } from '../features/video/RenderedVideo'
 import { BrandPanel, PackPanel } from '../features/brand/Kits'
@@ -303,8 +304,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const workspace = localNamespace()
   const videoDialog = view === 'motion' || mode === 'mp4'
   const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
+  const [mediaRevision, refreshMedia] = useState(0)
   const mp4 = useVideoCheck(
-    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace,
+    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace, mediaRevision,
   )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -553,6 +555,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
         warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
       }
     } catch (e) {
+      if (controller && !controller.signal.aborted) refreshMedia(n => n + 1)
       warn(controller?.signal.aborted
         ? lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
         : errMsg(e))
@@ -1087,7 +1090,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             {note&&<div role="status" className="tool-feedback">{note}</div>}
           </section>} />
       ) : view === 'motion' ? (
-        <MotionView {...common} sheetOpen={drawer && !pick} />
+        <MotionView {...common} mediaRevision={mediaRevision} sheetOpen={drawer && !pick} />
       ) : (
         <Workspace
           key={workspace}
@@ -1176,6 +1179,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
         <dialog
           ref={exportPanel}
           className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
+          aria-labelledby={mp4.check?.missing ? 'video-source-title' : undefined}
           aria-label={exportHeading}
           aria-busy={!!busy}
           onCancel={(e) => {
@@ -1190,6 +1194,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
               show('')
           }}
         >
+          {mp4.check?.missing ? <MissingMedia project={p} source={mp4.check.missing} workspace={workspace}
+            formats={() => {warn(''); kind('png')}} back={() => show('')} restored={() => {warn(''); refreshMedia(n => n + 1)}} /> : <>
           <div className="section">
             <h2>{exportHeading}</h2>
             <button disabled={!!busy} title="Close export" onClick={() => show('')}>
@@ -1258,6 +1264,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>
+          </>}
         </dialog>
       )}
       {note && (

@@ -1,3 +1,4 @@
+import { openExportFormats } from '../helpers/poster-export.mjs'
 import { projectInput, packInput, readVisual, backgroundCatalog } from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against an empty loopback workspace. No internet or real account needed.
@@ -45,7 +46,8 @@ try {
   }
   const png = async () => {
     await click('Export')
-    await page.getByRole('button', { name: /^PNG Current page/ }).click()
+    const formats = await openExportFormats(page)
+    await formats.getByRole('button', { name: /^PNG Current page/ }).click()
     const data = await download(() => click('Save PNG'))
     assert.equal(data.readUInt32BE(16), 1080)
     assert.equal(data.readUInt32BE(20), 1350)
@@ -66,7 +68,9 @@ try {
   const openPacks = async () => {
     await click('Backgrounds')
     await click('My background packs')
-    await page.getByRole('dialog', { name: 'Background packs' }).waitFor()
+    const panel = page.getByRole('region', { name: 'Backgrounds' })
+    await panel.getByRole('button', { name: 'Packs', pressed: true }).waitFor()
+    await panel.getByLabel('Collection name').waitFor()
   }
   const exportPack = async () => {
     page.once('dialog', (d) => d.accept())
@@ -209,7 +213,13 @@ try {
           )
         }, 0)
     const foreground = lum(getComputedStyle(el.querySelector('strong')).color)
-    const background = lum(getComputedStyle(el).backgroundColor)
+    // The workspace switcher uses the sidebar's surface. Ignore fully
+    // transparent layers, which browsers report as rgba(0, 0, 0, 0).
+    let surface = el
+    while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)')
+      surface = surface.parentElement
+    if (!surface) throw Error('No opaque surface behind workspace name')
+    const background = lum(getComputedStyle(surface).backgroundColor)
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
   })
   assert.ok(ratio >= 4.5)
@@ -405,10 +415,7 @@ try {
     pageOne.brand.logo,
   )
   await click('Save as default')
-  await page
-    .getByRole('dialog', { name: 'Brand settings' })
-    .getByText(/Your default is saved/)
-    .waitFor()
+  await $('.toast').filter({ hasText: /Your default is saved/ }).waitFor()
   await page.reload()
   await board.waitFor()
   assert.deepEqual(await pages(), older.pages)

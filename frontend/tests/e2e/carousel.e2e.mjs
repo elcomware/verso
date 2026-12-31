@@ -1,3 +1,4 @@
+import { openExportFormats } from '../helpers/poster-export.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Exercise guest creation, the real renderer and exports against an empty loopback store.
 import assert from 'node:assert/strict'
@@ -37,9 +38,10 @@ try {
     await board.waitFor()
     assert.equal(await $('.pe-title').innerText(), name)
   }
-  const exportFile = async (index) => {
+  const exportFile = async (format) => {
     await tool('Export').click()
-    await $('.types button').nth(index).click()
+    const types = await openExportFormats(page)
+    await types.locator('button[data-access="export.' + format + '"]').click()
     const evt = page.waitForEvent('download', { timeout: 45000 })
     await $('.dialog .gold').click()
     return await readFile(await (await evt).path())
@@ -64,7 +66,7 @@ try {
   const design = await api('/' + blank.id)
   assert.equal(design.pages[0].logo, 'none')
   assert.doesNotMatch(JSON.stringify(design), /elcomware|https?:|social studio/i)
-  const png = await exportFile(0)
+  const png = await exportFile('png')
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350])
   const pixels = await page.evaluate(async (data) => {
     const image = await createImageBitmap(
@@ -164,11 +166,11 @@ try {
   assert.deepEqual(restored.pages, project.pages)
   project.revision = restored.revision
   project.updated = restored.updated
-  const entries = unzipSync(await exportFile(4))
+  const entries = unzipSync(await exportFile('zip'))
   assert.equal(Object.keys(entries).length, 16)
   const manifest = JSON.parse(Buffer.from(entries['manifest.json']))
   assert.equal(manifest.pages.length, 5)
-  const doc = await PDFDocument.load(await exportFile(3))
+  const doc = await PDFDocument.load(await exportFile('pdf'))
   assert.equal(doc.getPageCount(), 5)
   const jpg = []
   for (const [idx, p] of manifest.pages.entries()) {

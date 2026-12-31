@@ -1,0 +1,15 @@
+.pe-root .layer-surface .hit.multi-picked {outline:3px solid var(--sv-accent,#0ca68c);outline-offset:2px;box-shadow:0 0 0 2px white}
+.pe-root .multi-arrange .multi-body {overflow-y:auto;overflow-x:hidden;min-height:0;padding:14px;display:grid;align-content:start;gap:10px}
+.pe-root .multi-arrange fieldset {padding:10px 0;border:0;border-top:1px solid var(--el);display:grid;gap:10px;min-width:0;margin:0}
+.pe-root .multi-arrange .pe-align {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.pe-root .multi-arrange .multi-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.pe-root .multi-arrange .multi-buttons button,.pe-root .multi-arrange .pe-align button {
+  min-height:36px;padding:4px;display:flex;align-items:center;justify-content:center;
+  color:var(--ei);background:var(--sv-field);font:550 12px Inter;gap:5px;border:1px solid var(--el);border-radius:5px
+}
+.pe-root .multi-arrange button:enabled:hover {background:var(--sv-soft);color:var(--sv-accent)}
+.pe-root .multi-arrange button:disabled {opacity:.45}
+.pe-root .multi-arrange fieldset>label {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pe-root .multi-arrange fieldset>label select {width:60%;min-height:32px;font:550 12px Inter;background:var(--sv-field);color:var(--ei);border:1px solid var(--el);border-radius:5px}
+.pe-root .multi-arrange small {color:var(--em);font-size:12px;line-height:1.5}
+.pe-root .multi-arrange svg {width:16px;height:16px}

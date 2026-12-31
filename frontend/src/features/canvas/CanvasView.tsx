@@ -12,6 +12,7 @@ import {layerGroup} from '../layers/layerGroupGeometry'
 import {RotateCcw,Box,Frame,Move,Scan,Crosshair,SquareDashed,SunDim,Blend as Gradient,Strikethrough,Superscript,Subscript,Highlighter} from 'lucide-react'
 import {normalise,settingResults, type PropertyJump,type Tab} from '../editor/settingIndex'
 import {moveContainer} from '../layers/containers'
+import {MultiArrange} from '../layers/MultiArrange'
 import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
 import { useOutlineSections, useHints } from '../editor/OutlineBar'
@@ -813,6 +814,7 @@ export function Inspector({
     [pw, ph] = formatInfo(x.p.format)
   const master = x.p.pages[x.i] || x.p.pages[0]
   const pg = pageForSize(master, x.p.format)
+  if(a.multiple)return <MultiArrange a={a} page={pg} hide={hide} change={change}/>
   if (a.activeFolder&&!a.group) return <EmptyInspector key={a.activeFolder} a={a} page={pg} hide={hide}/>
   if (a.group) return <GroupInspector project={x.p} page={pg} format={x.p.format} change={change} key={a.group.layer.folderId}
     a={a} hide={hide} jump={jump?.layer===a.activeFolder?jump:undefined} />
@@ -934,7 +936,7 @@ export function Inspector({
         <Section title="Stack order" caption={a.fr?'Ordre des calques':'Layer order'}>
           <StackOrder a={a}/>
         </Section>
-        <Section title="Position">
+        <Section title="Position" initiallyOpen={posterText}>
           <AlignFields a={a}/>
           <div className="pe-pair">
             {field('X',left,Math.max(0,pw-width),v=>a.patch({x:v/pw}))}
@@ -944,7 +946,7 @@ export function Inspector({
           </div>
           <TransformFields a={a}/>
         </Section>
-        <Section title="Dimensions" caption={t('Dimensions','Dimensions')}>
+        <Section title="Dimensions" initiallyOpen={posterText} caption={t('Dimensions','Dimensions')}>
           <div className="pe-pair">
             <div><small>{t('Width','Largeur')}</small>
               {field('Width',width,pw-left,v=>a.resize(v),Math.ceil(pw*.01),'W','px')}</div>
@@ -1425,7 +1427,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       </button>
     ))
   // Keep the selection bar outside the artwork so zooming or moving a layer never hides a command.
-  const selectionTools = (
+  useEffect(()=>{if(a.multiple)details()},[a.multiple])
+  const selectionTools = a.multiple?<Tool title={a.fr?'Disposition de la sélection':'Arrange selection'} icon={Group}
+    run={details}>{a.multi.length} {a.fr?'calques':'layers'}</Tool>:(
     <>
       <TextTools a={a} more={() => docked?show('Text settings'):goTo('Type','Typography')} />
       {docked && a.group && <GroupBar a={a} details={details} />}
@@ -1474,7 +1478,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   )
   // A selected group has a representative layer. Its shortcuts must use the
   // group's bounds, palette and timing, never just that layer's controls.
-  const editable = narrow==='full' && item && !a.cropping && !a.layerTools.lockedFolder &&
+  const editable = !a.multiple && narrow==='full' && item && !a.cropping && !a.layerTools.lockedFolder &&
     (a.group ? !a.group.locked && a.group.items.some(it=>!it.l.hidden) : !item.l.locked && !item.l.hidden)
   const paints = editable ? selectionColours(a) : []
   const paintOpen = inspect && !focus && !!activePaint(a,paints)

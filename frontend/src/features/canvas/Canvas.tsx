@@ -1,5 +1,6 @@
 import type {Guides} from './GuideSettings'
 import {snapPosition} from './snapPosition'
+import {nextSelection,shiftSelection} from '../layers/selectionGeometry'
 import { usePolicy } from '../../app/Policy'
 import { requireLayers } from '../creative/access'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
@@ -85,6 +86,7 @@ type Grab = {
   y: number
   start: Item
   group?: LayerGroup
+  multiple?:Item[]
   initial: ReturnType<typeof compose>
   resize?: Grip
   pointer: number
@@ -101,6 +103,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const rights=usePolicy()
   const [fontRevision, refresh] = useState(0)
   const localFaces = useLocalFaces()
+  const [companions,include]=useState<string[]>([])
   const [selection, pick] = useState(''),
     [selectedFolder, targetFolder] = useState<string>(),
     [single, isolate] = useState(false),
@@ -168,7 +171,12 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const group = !single && !editing && !cropping ? layerGroup(scene, l, selectedFolder) : undefined
   const emptyPath=selectedFolder&&!group&&!item?containerPaths(p).get(selectedFolder):undefined
   const activeFolder=group?.layer.folderId??emptyPath?.at(-1)?.id
-  const handles = group ?? item
+  const multi=overlays&&item&&companions.length&&!activeFolder&&!editing&&!cropping?
+    scene.items.filter(it=>it===item||companions.includes(it.l.id)):[]
+  const multiple=multi.length>1
+  const inFlow=multiple&&multi.some(it=>p.containers?.some(c=>c.id===it.l.folderId&&c.layout))
+  const multiIds=multiple?new Set(multi.map(it=>it.l.id)):undefined
+  const handles = multiple?undefined:group ?? item
   const angle = group ? 0 : l?.angle ?? 0
   const fr = lang === 'fr'
   const session = React.useMemo(() => Symbol(), [selection, editing, p.id, format, lang])
@@ -218,6 +226,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   const select = (value = '', edit = false, member = false, folder?: string) => {
     showPaint(undefined)
+    include([])
     targetFolder(folder)
     isolate(member || edit || (!folder && solo(value)))
     setCrop(undefined)
@@ -229,6 +238,17 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   const selectGroup = (value: string, key: string) => select(value, false, false, key)
   const selectMember = (value: string) => select(value, false, true)
+  function selectMany(ids:string[]){
+    select(ids[0],false,true)
+    include(ids.slice(1))
+  }
+  function extend(id:string,range=false){
+    if(!overlays||editing||cropping)return
+    const candidates=scene.items.filter(it=>!it.l.hidden&&!(it.l.kind==='brand'&&p.logo==='none')).map(it=>it.l.id)
+    if(!candidates.includes(id))return
+    const ids=item&&!activeFolder?[selection,...companions].filter(key=>candidates.includes(key)):[]
+    selectMany(nextSelection(ids,id,candidates,range))
+  }
   const reset = () => select()
   useEffect(() => {
     reset()
@@ -438,6 +458,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     disabled: inactive || editing || cropping,
     single,
     selectedFolder: activeFolder,
+    multi:multiIds,selectMany:overlays?selectMany:undefined,
     fr,
   })
   const { duplicate, remove, reorder } = layerTools
@@ -452,17 +473,25 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
     e.stopPropagation()
-    if (it.l.locked || !e.isPrimary || e.button !== 0 || preview.current) return
+    if (!e.isPrimary || e.button !== 0 || preview.current) return
+    if(overlays&&!resize&&(e.ctrlKey||e.metaKey)){
+      e.preventDefault()
+      extend(it.l.id,e.shiftKey)
+      return
+    }
+    const movingSet=multiple&&multiIds?.has(it.l.id)
+    if(it.l.locked||(movingSet&&(inFlow||multi.some(it=>it.l.locked||it.l.hidden))))return
     const target = group && inFolder(it.l, group.layer.folderId!) ? group.layer.folderId : undefined
-    const member = (single && selection === it.l.id) || (!target && solo(it.l.id))
+    const member = !!movingSet || (single && selection === it.l.id) || (!target && solo(it.l.id))
     const startGroup = member ? undefined : layerGroup(scene, it.l, target)
-    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id, false, member, target)
+    if (!movingSet&&(it.l.id !== selection || (!typing && !cropping))) select(it.l.id, false, member, target)
     if (startGroup?.locked) return
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
     e.currentTarget.setPointerCapture(e.pointerId)
     const bounds = feathering && selection === it.l.id ? e.currentTarget.getBoundingClientRect() : null
     drag.current = {
+      multiple:movingSet?multi:undefined,
       fade: bounds ? {
         dx: (e.clientX - bounds.left - bounds.width / 2) / scale,
         dy: (e.clientY - bounds.top - bounds.height / 2) / scale,
@@ -511,6 +540,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       if (d.resize) {
         layers = d.group ? scaleGroup(d.initial,d.group,d.resize,dx,dy)
           : update(p,it.l,dragSize(it,d.resize,dx,dy,w,h,e.shiftKey)).layers
+      } else if(d.multiple){
+        layers=shiftSelection(d.initial,d.multiple,dx,dy)
       } else {
         const box = d.group ?? it
         let target=position(box,box.x+dx,box.y+dy,!overlays&&!e.altKey)
@@ -532,7 +563,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         if (!preview.current) onPreviewStart?.()
         preview.current ??= dragPreview(e.currentTarget as HTMLDivElement,board.current,p,format,lang,
           d.initial,it.l.id,d.group?.layer.folderId,d.scale,
-          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'), !!d.resize)
+          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'), !!d.resize,!!d.multiple)
         preview.current.update(layers)
       } else change({layers}, !d.dragged)
     }
@@ -613,7 +644,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       else if (e.key.startsWith('Arrow')) {
         const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
         const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-        translate(item, {
+        if(multiple){
+          if(!inFlow&&!multi.some(it=>it.l.locked||it.l.hidden))
+            change({layers:shiftSelection(scene,multi,step*x*w/pixelWidth,step*y*h/pixelHeight)})
+        }else translate(item, {
           x: item.x / w + (step * x) / pixelWidth,
           y: item.y / h + (step * y) / pixelHeight,
         })
@@ -663,6 +697,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
               className={
                 'hit ' +
                 (active ? 'picked ' : '') +
+                (multiIds?.has(obj.id)?'multi-picked ':'') +
                 (active && cropping ? (feathering ? 'feather-frame ' : 'crop-frame ') : '') +
                 (group && inFolder(obj, group.layer.folderId!) ? 'folder-peer ' : '') +
                 (obj.locked ? 'frozen' : '')
@@ -687,7 +722,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 }
               }}
               onFocus={(e) => {
-                if (e.target === e.currentTarget && !active) select(obj.id)
+                if (e.target === e.currentTarget && !active && !multiIds?.has(obj.id)) select(obj.id)
               }}
             >
               {active && feathering && <FeatherGuide item={it} scale={scale} />}
@@ -1186,6 +1221,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     group,
     activeFolder,
     selectMember,
+    multi,multiple,inFlow,extend:overlays?extend:undefined,
     selectGroup,
     insertLayers,
     layoutGroup,

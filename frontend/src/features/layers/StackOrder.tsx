@@ -10,7 +10,7 @@ const actions = [
 ] as const
 
 export function StackOrder({ a }: { a: ReturnType<typeof useCanvas> }) {
-  const selection = a.group?.items ?? (a.item ? [a.item] : [])
+  const selection = a.multiple?a.multi:a.group?.items ?? (a.item ? [a.item] : [])
   if (!selection.length) return null
   const locked = a.group?.locked || a.item?.l.locked || a.layerTools.lockedFolder
   const items = a.scene.items

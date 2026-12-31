@@ -311,7 +311,11 @@ Verified single-page composition and channel previews in both themes, drag and k
 
 Verified both themes on a disposable account service with accounts --admin-only. Checked denial to non-admins in both UI and API, draft cancellation, preserving the draft when returning from confirmation, explicit authority, versioned changes, audit actor and diff, and 320 px layout. Vite build and typecheck passed. No real subscriber or billing changes.
 
-Continue canvas preview, recovery, storage and remaining ledger entries.
+## Narration and voice installation · 06.11 and 06.13
+
+Verified the UI against both themes. Fixed registration after short and resumed installations, script pickup and voice credits. Test with bash packaging/checks/acceptance.sh voice-install on POSIX with Go and FFmpeg including Flite. This optional suite exercises real Go installation handlers using a disposable local fixture, stop, invalid digest, retry, persisted registration, consent, local WAV synthesis, playback and scene placement. Flite is a test voice only. Live catalogue downloads, Piper/Kokoro ONNX inference and voice quality still require independent checks. Type, Vite, Go generation, voices and voice-review also passed.
+
+Continue canvas preview and recovery, online media and settings.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -380,8 +384,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   210 verified, 6 implemented/partial, 0 existing needing checks, 12 blocked
-   or unverified. All 18 nonverified rows still need work. Audit prior evidence
+   212 verified, 4 implemented/partial, 0 existing needing checks, 12 blocked
+   or unverified. All 16 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

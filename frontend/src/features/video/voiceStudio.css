@@ -78,3 +78,25 @@
   .vm-take audio { min-width: 0; }
   .vm-take meter { accent-color: var(--sv-accent); }
 }
+.pm-root .vm-voice[data-source='generate'] {
+  .vm-sources {justify-content:flex-start}
+  .vm-sources .pe-btn {border-radius:6px}
+  .vm-sources .pe-btn[aria-pressed=true] {background:var(--sv-accent);color:var(--sv-on-accent)}
+  .gen-head {margin-bottom:10px}
+  .gen-head .gen-types:empty {display:none}
+  .gen-head .gen-tools {margin-inline-start:auto}
+  .gen-controls {gap:10px}
+  .gen-controls .gen-line {padding-top:10px}
+  .gen-controls .vm-script {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px}
+  .gen-controls .vm-script button {
+    border:none;background:transparent;color:var(--sv-accent);
+    min-height:32px;padding:3px 5px;font-size:13px
+  }
+  .gen-controls .vm-script button:not(:disabled):hover {background:var(--sv-soft)}
+  .gen-controls details small {display:block;margin-top:9px}
+  .gen-panel .gen-title h3 {font-size:16px}
+  .gen .voice-download p {margin:6px 0 0;overflow-wrap:anywhere}
+  @container (min-width:741px) {
+    .gen .gen-layout {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:25px}
+  }
+}

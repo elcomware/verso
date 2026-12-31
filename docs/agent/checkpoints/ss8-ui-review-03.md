@@ -672,3 +672,7 @@ Verified single-page composition and channel previews in both themes, drag and k
 ## Plan administration · 09.19–20
 
 Verified both themes on a disposable account service with accounts --admin-only. Checked denial to non-admins in both UI and API, draft cancellation, preserving the draft when returning from confirmation, explicit authority, versioned changes, audit actor and diff, and 320 px layout. Vite build and typecheck passed. No real subscriber or billing changes.
+
+## Narration and voice installation · 06.11 and 06.13
+
+Verified the UI against both themes. Fixed registration after short and resumed installations, script pickup and voice credits. Test with bash packaging/checks/acceptance.sh voice-install on POSIX with Go and FFmpeg including Flite. This optional suite exercises real Go installation handlers using a disposable local fixture, stop, invalid digest, retry, persisted registration, consent, local WAV synthesis, playback and scene placement. Flite is a test voice only. Live catalogue downloads, Piper/Kokoro ONNX inference and voice quality still require independent checks. Type, Vite, Go generation, voices and voice-review also passed.

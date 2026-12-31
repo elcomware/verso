@@ -42,25 +42,37 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     if(player.current){player.current.pause();URL.revokeObjectURL(player.current.src);player.current=null}
     play('')
   }
-  const refresh=async()=>{
-    try{load(await voiceState())}catch{report(failed)}
+  const request=useRef(0)
+  const refresh=async(checkInstall=false)=>{
+    const generation=++request.current
+    try{
+      const next=await voiceState()
+      if(request.current!==generation)return
+      load(next)
+      if(!checkInstall||next.job?.state==='running')return
+      // Small or resumed downloads can finish before the first progress poll.
+      // Register only the pack the server reports as installed.
+      changed()
+      const selectedVoice=next.voices.find(v=>v.id===pending.current)
+      if(selectedVoice&&next.packs.some(p=>p.id===selectedVoice.pack&&p.installed)){
+        announce(selectedVoice.name)
+        choose(selectedVoice.id,true)
+      }
+    }catch{if(request.current===generation)report(failed)}
   }
   useEffect(()=>{
     let live=true
     void refresh()
     onlineState().then(next=>{if(live)account(next)}).catch(()=>{if(live)account({connected:false,voices:[]})})
-    return ()=>{live=false;silence()}
+    return ()=>{live=false;request.current++;silence()}
   },[])
   useEffect(()=>{
     if(!running)return
+    let polling=false
     const timer=setInterval(()=>{
-      voiceState().then(next=>{
-        load(next)
-        if(next.job?.state==='running')return
-        changed()
-        const voice=next.voices.find(v=>v.id===pending.current)
-        if(voice&&next.packs.some(p=>p.id===voice.pack&&p.installed)){announce(voice.name);choose(voice.id,true)}
-      }).catch(()=>{})
+      if(polling)return
+      polling=true
+      void refresh(true).finally(()=>{polling=false})
     },1000)
     return ()=>clearInterval(timer)
   },[running])
@@ -100,15 +112,18 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     {playing===id?<><Pause/>{t('Stop','Arrêter')}</>:<><Play/>{t('Preview','Écouter')}</>}
   </button>
   const mark=(id:string)=>{pending.current=id;select(id);announce('')}
-  const fetchVoice=(id:string,pack:string)=>act(async()=>{mark(id);await installVoice(pack);await refresh()})
+  const fetchVoice=(id:string,pack:string)=>act(async()=>{mark(id);await installVoice(pack);await refresh(true)})
   const packs=(state?.packs??[]).map(pack=>({pack,list:state!.voices.filter(v=>v.pack===pack.id&&v.language.startsWith(language))})).filter(row=>row.list.length)
   return <div className="gen-options gen-voices">
-    {voice&&model&&<Dialog title={t('Download voice','Télécharger la voix')} width={460} close={()=>inspect('')}>
+    {voice&&model&&<Dialog title={t('Download voice','Télécharger la voix')} width={510} close={()=>inspect('')}>
       <div className="gen-panel voice-download">
         <h3>{voice.name} · {voice.language}</h3>
         <div>{model.family} · <Site fr={fr} url={model.source}>{t('Model source','Source du modèle')}</Site></div>
         <div>{t('Licence: ','Licence : ')}<Site fr={fr} url={model.licenceUrl}>{model.licence}</Site></div>
-        {model.credit&&<p>{model.credit}</p>}
+        <div className="gen-help">
+          {t('Check the licence and required credit for your intended use.','Vérifiez la licence et les crédits requis pour cet usage.')}
+          {model.credit&&<p>{model.credit}</p>}
+        </div>
         <strong>{t('Download size: ','Taille : ')}{size(model.bytes)}</strong>
         <small>{t('Stored in your local voice library. The first download also installs the speech engine.','Stockage dans votre bibliothèque de voix locale. Le premier téléchargement installe également le moteur vocal.')}</small>
         <div className="gen-actions">

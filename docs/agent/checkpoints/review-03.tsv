@@ -132,9 +132,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 06.08	video-3d	verified	video	animation-review	tests/animation-review/video-3d-{theme}.png
 06.09	video-model	verified	video	model-review	tests/model-review/video-model-{theme}.png
 06.10	video-scene	verified	video	scene-review	tests/scene-review/video-scene-{theme}.png
-06.11	video-voice	implemented	video	voice-review	tests/voice-review/video-voice-{theme}.png; scene script and local generator opened; real synthesis handoff pending
+06.11	video-voice	verified	video	voice-install	tests/voice-install/video-voice-{theme}.png
 06.12	video-voices	verified	video	voice-review	tests/voice-review/video-voices-{theme}.png
-06.13	video-install	implemented	video	voice-review	tests/voice-review/video-install-{theme}.png; download review and cancel passed; simulated install only, no external download
+06.13	video-install	verified	video	voice-install	tests/voice-install/video-install-{theme}.png
 06.14	video-preview	verified	video	subtitle-review	tests/subtitle-review/video-preview-{theme}.png
 06.15	video-export	verified	video	video-output	tests/video-output/video-export-{theme}.png
 06.16	video-render	verified	video	video-output	tests/video-output/video-render-{theme}.png

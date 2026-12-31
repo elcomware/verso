@@ -46,6 +46,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [browsing,browse]=useState(false)
   const [pace,setPace]=useState(savedPace)
   const script=useRef<HTMLTextAreaElement>(null)
+  const [previousScript,remember]=useState<string>()
+  const sceneText=initial?.trim().slice(0,1500)
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
   const video = usePolicy().enabled('video')
@@ -225,7 +227,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)browse(false);choose(voice);parent('');report('');say('')}}/>:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
-        {kinds.filter(allowed).map(k=>{
+        {scope!=='narration'&&kinds.filter(allowed).map(k=>{
           const Icon=icons[k]
           return <button key={k} disabled={!!busy} aria-pressed={kind===k} onClick={()=>chooseKind(k)}><Icon/>{names[k]}</button>
         })}
@@ -276,6 +278,16 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
               <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
             </label>
+            {scope==='narration'&&sceneText&&<div className="vm-script">
+              <small>{prompt.voice.length} / 1500</small>
+              {prompt.voice===sceneText&&previousScript!==undefined?
+                <button type="button" disabled={!!busy} onClick={()=>{
+                  edit({...prompt,voice:previousScript});remember(undefined);script.current?.focus()
+                }}>{t('Restore script','Restaurer le texte')}</button>:
+                <button type="button" disabled={!!busy||prompt.voice===sceneText} onClick={()=>{
+                  remember(prompt.voice);edit({...prompt,voice:sceneText});script.current?.focus()
+                }}>{t('Use scene text','Utiliser le texte de la scène')}</button>}
+            </div>}
             {kind==='voice'&&<VoicePacing fr={fr} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
             <label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
               {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):

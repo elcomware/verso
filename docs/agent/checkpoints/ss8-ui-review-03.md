@@ -564,3 +564,17 @@ picker denial, a verified pack mirror in browser storage, original retention,
 backup content and opening an independent guest copy with networking off.
 Combined TypeScript, build and both suites passed. The mirror is not full
 workspace relocation. Keep 09.08–10 partial until their ledger gaps close.
+
+## Responsive navigation, French Home and poster creation · 04.01, 04.32, 10.03–04, 10.06, 11.02, 12.03
+
+Compared seven states in light and dark. Home follows the UI language
+even when the current project uses a different language. Verified schedule
+switching, mobile dock routes, Escape, outside tap, Back, focus and history.
+Phone Projects preserves search, category, sorting and layout after returning
+from a poster. Kept direct plan access as a compact header icon. All widths
+are browser emulation. Different project and schedule data changes row counts.
+Verified the poster gallery and preview, editable copies, custom aspect
+limits, linked dimensions, and a saved French 900 × 1600 poster. TypeScript,
+Vite, server, responsive, format-chooser, starter-shelf, project-library
+and home-routes passed. Starter-shelf succeeded on a serial rerun following
+a concurrent browser crash. Mockup remains unwired in 03.24 and 10.07.

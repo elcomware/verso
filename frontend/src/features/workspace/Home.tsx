@@ -1,3 +1,4 @@
+import { features } from '../../app/release'
 import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
@@ -6,12 +7,14 @@ import { entries } from '../creative/starterSources'
 import { readStarter } from '../creative/official'
 import { canReuseLayers, layerAccessKeys } from '../creative/access'
 import { RecentCover } from './ProjectCover'
-import { categoryNames, type LibraryItem } from './projectLibrary'
+import { ProjectDate } from './ProjectDate'
+import type { LibraryItem } from './projectLibrary'
 import type { WorkProps } from './Workspace'
 import { RecentActions, type ProjectOperations } from './RecentActions'
 import { useSaved } from '../creation/savedTemplates'
 import { routeKey } from '../plans/catalogue'
 import './home.css'
+import './homeDevices.css'
 
 type Props = Omit<ProjectOperations, 'bookmark'> &
   Pick<WorkProps, 'go' | 'workspace' | 'previewOf' | 'createStarter' | 'notify'> & {
@@ -127,9 +130,9 @@ export function Home({
           </h1>
         </div>
         <div className="home-actions">
-          <button onClick={openFile}>
+          <button onClick={openFile} aria-label={t('Open file','Ouvrir un fichier')} title={t('Open file','Ouvrir un fichier')}>
             <FolderOpen size={18} />
-            {t('Open file', 'Ouvrir un fichier')}
+            <span>{t('Open file', 'Ouvrir un fichier')}</span>
           </button>
           <button className="home-primary" onClick={() => go('create')}>
             <Plus size={18} />
@@ -179,10 +182,7 @@ export function Home({
                       </span>
                       <b>{item.name}</b>
                       <small>
-                        {item.contentType
-                          ? categoryNames[item.contentType][Number(fr)]
-                          : t('Design', 'Création')}{' '}
-                        · {new Date(item.updated).toLocaleDateString(locale, { timeZone: zone })}
+                        <ProjectDate kind={item.contentType} fr={fr} stamp={item.updated} zone={zone} now={now.getTime()}/>
                       </small>
                     </button>
                     <RecentActions
@@ -196,6 +196,9 @@ export function Home({
         </section>
       )}
       {children}
+      {features.planner && rights.can('jobs.read') && <button className="home-open-planner" onClick={()=>go('planner')}>
+        {t('Open planner','Ouvrir le planning')} <ArrowRight size={16}/>
+      </button>}
     </div>
   )
 }

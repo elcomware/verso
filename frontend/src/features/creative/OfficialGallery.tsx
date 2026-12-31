@@ -90,7 +90,9 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
     }),[kind,writing,locale,loaded])
   type Row=typeof rows[number]
   const value=(row:Row,k:string)=>k==='size'?row.size:row.m[k as 'format'|'industry'|'style'|'capability']
-  const featured=['showcase-coastal-forms','showcase-built-for-work','showcase-room-to-grow','showcase-flux-studio','cycle']
+  const posters=kind==='poster'&&!collection
+  const featured=['showcase-coastal-forms','showcase-built-for-work','showcase-room-to-grow','showcase-flux-studio',
+    ...(posters?['showcase-open-air','showcase-room-to-work','showcase-built-for-learning','showcase-the-brand-book','showcase-in-good-hands']:['cycle'])]
   const rank=(id:string)=>featured.includes(id)?featured.indexOf(id):featured.length
   const visible=rows.filter(row=>(!included||(row.doc&&allowed(row.m,row.doc)))&&Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
     Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())).sort((a,b)=>rank(a.m.id)-rank(b.m.id))
@@ -158,12 +160,14 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
         </footer>
       </form>
     </Dialog>}
-    <StarterGallery modalPreview key={locale} className={'official'+(collection||kind==='poster'?' folio-starters':'')}
+    <StarterGallery modalPreview key={locale}
+      className={'official'+(collection||posters?' folio-starters':'')+(posters?' poster-shelf':'')}
+      shelf={posters?{featured:5,more:4,heading:t('More posters','Autres affiches')}:undefined}
       filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
       <button type="button" className="sb" onClick={()=>stage({locale,filters})}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
-      search={{label:t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
+      search={{label:posters?t('Search posters','Chercher une affiche'):t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
-      summary={r=>label(r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
+      summary={r=>label(posters?r.m.industry:r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}
       thumbnail={({m,doc,thumb})=>thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'contain'}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
         <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale}/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>}

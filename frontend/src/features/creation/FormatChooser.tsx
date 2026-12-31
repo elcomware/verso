@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
 import { useDisplayMode } from '../workspace/DisplayMode'
 import { Dialog } from '../../ui/UI'
-import { entries } from '../creative/starterSources'
+import { FormatPreview } from './FormatPreview'
+import { CustomCanvas, type CanvasChoice } from './CustomCanvas'
 import { routeKey } from '../plans/catalogue'
 import { usePolicy } from '../../app/Policy'
 import type { Modes } from './CreationModes'
@@ -22,24 +23,47 @@ const motion = [
   ['video', 'Edit video', 'Montage vidéo', 'in-good-hands'],
   ['whiteboard', 'Whiteboard', 'Tableau blanc', 'study-notes'],
   ['animation-2d', '2D animation', 'Animation 2D', 'meet-milo'],
-  ['animation-3d', '3D animation', 'Animation 3D', 'orbit'],
+  ['animation-3d', '3D animation', 'Animation 3D', 'meet-milo'],
 ] as const
+const mockups = [
+  ['website','Website','Site web'],
+  ['mobile','Mobile app','Application mobile'],
+  ['desktop','Desktop app','Application de bureau'],
+  ['free','Free canvas','Toile libre'],
+] as const
+export type MockupKind = typeof mockups[number][0]
+
 type Props = {
+  mockup?: (kind:MockupKind) => void
+  custom?: (choice:CanvasChoice) => void
   wizard?: () => void
   resume?: boolean
   modes: Modes
   close: () => void
   choose: (route: Modes[number][0], format?: Starter['format']) => void
 }
-export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
+export function FormatChooser({ modes, close, choose, wizard, resume, custom, mockup }: Props) {
   const { fr, requireAccess } = usePolicy()
   const appearance = useDisplayMode(fr)
-  const [video, step] = useState(false)
+  const [section, step] = useState<'formats'|'video'|'mockup'>('formats')
+  const [sizing,size] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
+  const previous = useRef(section)
+  useLayoutEffect(() => {
+    if (previous.current === section) return
+    const target = section === 'formats'
+      ? previous.current === 'video' ? 'videos' : 'mockup'
+      : section === 'video' ? 'video' : 'website'
+    panel.current?.querySelector<HTMLButtonElement>(`[data-format="${target}"]`)?.focus()
+    previous.current = section
+  }, [section])
+  const video = section==='video'
+  const top = section==='formats'
   const t = (en: string, french: string) => (fr ? french : en)
   const cards = video ? motion : choices.filter(([route]) => modes.some(([id]) => id === route))
-  return (
+  return (<>
     <Dialog
-      width={936}
+      width={932}
       headerActions={
         <div className="format-theme" role="group" aria-label={appearance.title}>
           {appearance.options.map(([mode, Icon, label]) => (
@@ -57,8 +81,8 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
         </div>
       }
       close={close}
-      onEscape={video ? () => step(false) : undefined}
-      title={video ? t('Video', 'Vidéo') : t('New content', 'Nouveau contenu')}
+      onEscape={top ? undefined : () => step('formats')}
+      title={top ? t('New content', 'Nouveau contenu') : video ? t('Video', 'Vidéo') : t('Mockup', 'Maquette')}
       closeLabel={t('Close', 'Fermer')}
     >
       <section className="format-chooser">
@@ -66,13 +90,18 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
         <p>
           {video
             ? t('Choose how you want to work with motion.', 'Choisissez votre mode de création vidéo.')
-            : t('Choose a format to open its editor.', 'Choisissez un format pour ouvrir son éditeur.')}
+            : top ? t('Choose a format to open its editor.', 'Choisissez un format pour ouvrir son éditeur.')
+              : t('Choose a starting point for your design.', 'Choisissez un point de départ pour votre maquette.')}
         </p>
-        <div className="format-cards">
-          {cards.map(([key, en, french, proof]) => {
+        <div className="format-cards" ref={panel}>
+          {section==='mockup' && mockup ? mockups.map(([kind,en,french])=>(
+            <button type="button" key={kind} data-format={kind} onClick={()=>mockup(kind)}>
+              <span className="format-preview art-format" aria-hidden="true"><FormatPreview kind={kind} fr={fr}/></span>
+              <strong>{t(en,french)}</strong>
+            </button>
+          )) : cards.map(([key, en, french, proof]) => {
             const route = choices.find(([id]) => id === key)?.[0] ?? 'videos'
             const format = motion.find(([id]) => id === key)?.[0]
-            const art = entries.find((e) => e.m.id === 'showcase-' + proof)
             return (
               <button
                 type="button"
@@ -82,24 +111,14 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
                 onClick={() => {
                   if (!requireAccess(routeKey(route))) return
                   if (key === 'videos' && !resume) {
-                    step(true)
+                    step('video')
                     return
                   }
                   choose(route, format)
                 }}
               >
-                <span className="format-preview" aria-hidden="true">
-                  {key === 'diagrams' ? (
-                    <svg viewBox="0 0 156 110" fill="white" stroke="#344b59" strokeWidth="2">
-                      <path d="M40 31h69v48H49V50" fill="none" />
-                      <rect x="12" y="18" width="35" height="25" rx="4" />
-                      <path d="M69 14l17 17-17 17-17-17z" />
-                      <rect x="98" y="18" width="45" height="25" rx="4" />
-                      <rect x="27" y="66" width="43" height="26" rx="4" />
-                    </svg>
-                  ) : (
-                    <img src={art?.proof(fr ? 'fr' : 'en')} alt="" />
-                  )}
+                <span className="format-preview art-format" aria-hidden="true">
+                  <FormatPreview kind={key} proof={proof} fr={fr}/>
                 </span>
                 <strong>
                   {t(en, french)}
@@ -108,7 +127,11 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
               </button>
             )
           })}
-          {!video && !resume && (
+          {top && !resume && (mockup ?
+            <button type="button" data-format="mockup" onClick={()=>step('mockup')}>
+              <span className="format-preview art-format" aria-hidden="true"><FormatPreview kind="mockup" fr={fr}/></span>
+              <strong>{t('Mockup','Maquette')}<ChevronRight size={16}/></strong>
+            </button> :
             <div className="format-missing">
               <MonitorSmartphone size={27} />
               <strong>{t('Mockup', 'Maquette')}</strong>
@@ -117,15 +140,22 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
           )}
         </div>
         <footer>
-          <button type="button" onClick={() => (video ? step(false) : close())}>
+          <button type="button" onClick={() => (top ? close() : step('formats'))}>
             <ArrowLeft size={16} />
-            {video
+            {!top
               ? t('All formats', 'Tous les formats')
               : resume
                 ? t('Back', 'Retour')
                 : t('Home', 'Accueil')}
           </button>
-          {wizard && !video && (
+          {custom && top && !resume && modes.some(([id])=>id==='posters') && (
+            <button type="button" data-access="control.size" onClick={()=>{
+              if(requireAccess('create.poster') && requireAccess('control.size'))size(true)
+            }}>
+              {t('Custom size','Sur mesure')}
+            </button>
+          )}
+          {wizard && top && (
             <button
               type="button"
               data-access="wizard"
@@ -143,5 +173,9 @@ export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
         </footer>
       </section>
     </Dialog>
-  )
+    {sizing && custom && <CustomCanvas fr={fr} close={()=>size(false)}
+      create={choice=>{
+        if(requireAccess('create.poster') && requireAccess('control.size'))custom(choice)
+      }}/>}
+  </>)
 }

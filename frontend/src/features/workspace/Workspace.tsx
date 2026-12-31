@@ -20,6 +20,7 @@ import { DocumentImport } from './DocumentImport'
 import type { ArticleKind } from '../articles/articlePlan'
 import {isProfileSpace} from '../accounts/deviceProfiles'
 import { profileKeys } from '../../adapters/profileKeys.ts'
+import { useNavigationDrawer } from './useNavigationDrawer'
 import { workspaceLabel } from './workspaceLabels'
 import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accounts/accountMessages'
@@ -69,7 +70,7 @@ import {
   House,
   Images,
   ShoppingBag,
-  ChevronsLeft, ChevronsRight,
+  ChevronsLeft, ChevronsRight, Menu,
   Plus,
   Search,
   Link2,
@@ -114,6 +115,9 @@ import {RecentCover} from './ProjectCover'
 import { ProjectTextSearch, normalized } from './ProjectTextSearch'
 import { ProjectMove } from './ProjectMove'
 import { StarterBar, type StarterFilter } from './StarterBar'
+import { useNarrowTools } from '../editor/useNarrowTools'
+import { ProjectDate } from './ProjectDate'
+import { MobileProjects, useMobileClock, rememberProjects, resumeProjects, clearProjectReturn } from './MobileProjects'
 import {FolderEditor} from './FolderEditor'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import './settings.css'
@@ -227,7 +231,7 @@ export function Workspace(x: WorkProps) {
   const look = useWorkspaceLook(workspace)
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
-  const manage = () => { D(false); choose('list') }
+  const manage = () => D(false,()=>choose('list'))
   const [assetTarget, revealAsset] = useState<{workspace: string; id: string}>()
   const [wizard, showWizard]=useState<boolean|'guided'>(false)
   const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
@@ -235,8 +239,8 @@ export function Workspace(x: WorkProps) {
   const portable = overlay && !desktop
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useRef<HTMLButtonElement>(null)
-  const [drawer, D] = useState(false),
-    [collapsed, C] = useState(false),
+  const {drawer,change:D} = useNavigationDrawer(overlay)
+  const [collapsed, C] = useState(false),
     [dialog, S] = useState<'' | 'Search Verso' | 'connections' | 'plan-summary' | 'devices'>(''),
     [settingsTab, settings] = useState(()=>({
       name:view==='settings'&&history.state?.versoSettings==='Account'?'Account':'Workspace',key:0,
@@ -567,12 +571,12 @@ export function Workspace(x: WorkProps) {
     S('')
     x.stockSearch(q, source)
   }
-  function startBlank(kind: BlankFormat) {
+  function startBlank(kind: BlankFormat, size?:Pick<Project,'format'|'name'>) {
     const locale = org?.locale ?? (rights.fr ? 'fr' : 'en')
     const doc = blankContent(kind, locale, rights.pages, kits.data.brand ?? undefined)
     if (kind === 'create') return x.write(doc)
     if (kind === 'videos') return x.newVideo(doc)
-    x.open(doc)
+    x.open(size?{...doc,...size,platform:'Other'}:doc)
   }
   const newBlank = () => startBlank('diagrams')
   function openGenerated(doc: Project) {
@@ -600,7 +604,7 @@ export function Workspace(x: WorkProps) {
       key={v} data-access={routeKey(v)} title={collapsed && !overlay ? navLabel(n) : undefined}
       aria-current={v === activeView ? 'page' : undefined}
       className={'snav ' + (v === activeView ? 'on' : '')}
-      onClick={() => visit(v)}
+      onClick={() => D(false,()=>visit(v))}
     >
       <I size={18} />
       {navLabel(n)}
@@ -610,7 +614,7 @@ export function Workspace(x: WorkProps) {
   const favouriteProjects = [...projects,...documents.items].filter((v) => stars.includes(v.id))
   const sidebar = (
     <aside className="ss-side" aria-label={rights.fr?"Navigation de l’espace":"Workspace navigation"} id="studio-navigation">
-      <button className="slogo" title={navLabel("Home")} onClick={() => visit('home')}>
+      <button className="slogo" title={navLabel("Home")} onClick={() => D(false,()=>visit('home'))}>
         <Mark size={desktop ? 23 : 26} />
       </button>
       {drawer && (
@@ -638,14 +642,14 @@ export function Workspace(x: WorkProps) {
         {navItem(navs[2])}
         <div className="slabel">{view==='home'?(rights.fr?'Bibliothèque':'Library'):navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
-        {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className="snav" onClick={() => {D(false); S('connections')}}>
+        {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className="snav" onClick={() => D(false,()=>S('connections'))}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
           <>
             <div className="slabel">{navLabel("Favourites")}</div>
             {favouriteProjects.map((entry) => (
-              <button key={entry.id} title={entry.name} aria-label={entry.name} className="snav" onClick={() => show(entry.id)}>
+              <button key={entry.id} title={entry.name} aria-label={entry.name} className="snav" onClick={() => D(false,()=>show(entry.id))}>
                 <Bookmark size={15} />
                 <span>{entry.name}</span>
               </button>
@@ -653,7 +657,7 @@ export function Workspace(x: WorkProps) {
           </>
         )}
         <span className="spacer" />
-        <div className="studio-utilities">{navs.slice(7).filter(([id])=>view==='home'||id!=='settings').map(navItem)}</div>
+        <div className="studio-utilities">{navs.slice(7).filter(([id])=>overlay||view==='home'||id!=='settings').map(navItem)}</div>
       </div>
     </aside>
   )
@@ -668,12 +672,12 @@ export function Workspace(x: WorkProps) {
         aria-controls="studio-navigation"
         onClick={() => (overlay ? D(!drawer) : C(!collapsed))}
       >
-        {(overlay ? drawer : !collapsed) ? <ChevronsLeft size={17} /> : <ChevronsRight size={17} />}
+        {portable ? <Menu size={21}/> : (overlay ? drawer : !collapsed) ? <ChevronsLeft size={17} /> : <ChevronsRight size={17} />}
       </button>
       {portable ? (
         canSwitch && view==='home' ? <button type="button" className="ws-current-client mobile-client" onClick={manage}
-          title={rights.fr?'Changer d’espace':'Switch workspace'}>
-          <strong>{teamName}</strong><ChevronDown size={14}/>
+          aria-label={rights.fr?'Changer d’espace':'Switch workspace'} title={teamName}>
+          <Mark size={29}/><ChevronDown size={14}/>
         </button> : <Mark size={24} />
       ) : (
         <>
@@ -700,7 +704,7 @@ export function Workspace(x: WorkProps) {
       {!portable && <span className="spacer ws-drag" />}
       {plans && <button className="show-plans" type="button" onClick={x.account}
         title={planLabel} aria-describedby="active-plan" aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
-        {!portable && <Layers2 aria-hidden size={15} />}
+        <Layers2 aria-hidden size={portable?18:15} />
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
       <AccountMenu plannerRestricted={features.planner && !canPlan} fr={rights.fr} appearance={()=>visit('settings','Preferences')}
@@ -727,7 +731,7 @@ export function Workspace(x: WorkProps) {
     openFile:()=>reviewFile({kind:'picker'}),
   }
   const scheduleView = (home: boolean) => canPlan && (
-    <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={false}
+    <Agenda articleRows={documents.read} lang={rights.fr?'fr':'en'} home={home} showSamples={false}
       allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')}
       schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
   )
@@ -758,6 +762,9 @@ export function Workspace(x: WorkProps) {
   const blankKind = section === 'posters' || section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
     ? section : 'create'
   const openBuilder = section === 'quick' || section === 'info' ? () => startBuilder(section) : undefined
+  const installedGallery = galleryOpen && official && rights.enabled('packs') &&
+    <InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
+      fr={rights.fr} kind={generatorKind} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>
   const blankVisual = {
     label: blankFormats[blankKind][rights.fr ? 1 : 0],
     open: () => startBlank(blankKind),
@@ -788,9 +795,11 @@ export function Workspace(x: WorkProps) {
         if(nativeFile || (!handled && view==='home'))dropFiles(files)
       }}
       style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='help'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
-      {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
+      {drawer && <button className="s-backdrop" aria-label={rights.fr?"Fermer la navigation":"Close sidebar"} onClick={() => D(false)} />}
       {sidebar}
-      {view==='home'&&chooser&&<FormatChooser wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
+      {view==='home'&&chooser&&<FormatChooser
+        custom={choice=>{showChooser(false); startBlank('posters',choice)}}
+        wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)
         if(route==='create'){go('create');return}
         visit(route)
@@ -850,11 +859,11 @@ export function Workspace(x: WorkProps) {
             </div>
           </section>}
           {galleryOpen && official && <Suspense fallback={<progress/>}>
-            {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
-              fr={rights.fr} kind={generatorKind} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
+            {section!=='posters'&&installedGallery}
             <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
+            {section==='posters'&&installedGallery}
           </Suspense>}
           {galleryOpen && !generating && !official && !writingMode &&
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
@@ -928,7 +937,7 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       {portable && (
-        <nav className="ws-dock" aria-label="Workspace shortcuts" inert={drawer}>
+        <nav className="ws-dock" aria-label={rights.fr?'Raccourcis de l’espace':'Workspace shortcuts'} inert={drawer}>
           {shortcuts.map(([id, label, Icon]) => visible(id) && (
             <button
               key={id}
@@ -941,7 +950,7 @@ export function Workspace(x: WorkProps) {
               }}
             >
               <Icon aria-hidden="true" />
-              {navLabel(label)}
+              {id==='projects'?(rights.fr?'Projets':'Projects'):id==='create'?(rights.fr?'Créer':'Create'):id==='packs'?'Packs':navLabel(label)}
             </button>
           ))}
         </nav>
@@ -1051,7 +1060,11 @@ function Projects({
   const t=(en:string,french:string)=>fr?french:en
   const [writing,write]=useState<{kind:ArticleKind;row?:string;pack?:Article}>()
   const [chooseImport,showImport]=useState(false)
-  const [requested,filter]=useState('all')
+  const phone=useNarrowTools()==='phone'
+  const now=useMobileClock(phone)
+  const [returning]=useState(()=>!initialFolder?resumeProjects(workspace):undefined)
+  const [selecting,toggleSelection]=useState(false)
+  const [requested,filter]=useState(returning?.category??'all')
   const categories=(Object.keys(categoryNames) as LibraryCategory[]).filter(kind=>
     kind==='article'?documents.articles:kind==='book'?documents.books:
     kind!=='video'||enabled('video')||projects.some(p=>p.contentType===kind))
@@ -1095,13 +1108,16 @@ function Projects({
       return false
     }
   }
-  const [tab, T] = useState('All projects'),
-    [folder, F] = useState(initialFolder),
-    [query, Q] = useState(''),
-    [layout, L] = useState(prefs.layout),
-    [sort, S] = useState(prefs.sort),
-    [format, B] = useState('All formats'),
-    [page, P] = useState(0)
+  const [tab, T] = useState(returning?.tab??'All projects'),
+    [folder, F] = useState(returning?.folder??initialFolder),
+    [query, Q] = useState(returning?.query??''),
+    [layout, L] = useState(returning?.layout??prefs.layout),
+    [sort, S] = useState(returning?.sort??prefs.sort),
+    [format, B] = useState(returning?.format??'All formats'),
+    [page, P] = useState(returning?.page??0)
+  const foldersOnly=phone&&tab==='Folders'
+  useEffect(()=>{if(!phone&&tab==='Folders')T('All projects')},[phone,tab])
+  useEffect(()=>{clearProjectReturn()},[workspace])
   const [confirm, ask] = useState(false)
   const [modal, M] = useState(''),
     [target, A] = useState('')
@@ -1136,6 +1152,15 @@ function Projects({
   const count = Math.ceil(rows.length / pageSize),
     num = Math.min(Math.max(0, count - 1), page)
   const current = rows.slice(num * pageSize, num * pageSize + pageSize)
+  const restored=useRef(false)
+  useEffect(()=>{
+    if(!returning || restored.current || !current.length || documents.state==='loading')return
+    const frame=requestAnimationFrame(()=>{
+      shelf.current?.closest('.ss-body')?.scrollTo(0,returning.scroll)
+      restored.current=true
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[returning,current.length,documents.state])
   useEffect(()=>{select([]);anchor.current=''},[category,format,query,tab,folder,workspace])
   const chosen=rows.filter(v=>selection.includes(v.id)).map(v=>v.id)
   const targetProject = rows.find((v) => v.id === target)
@@ -1156,6 +1181,8 @@ function Projects({
     shelf.current?.querySelector('.ws-designs')?.scrollIntoView({block:'start'})
   }
   const reset = (tab: string, folder = '') => {
+    toggleSelection(false)
+    select([])
     chooseSource('all')
     T(tab)
     F(folder)
@@ -1181,12 +1208,16 @@ function Projects({
       return
     }
     request<Project>('/' + encodeURIComponent(v.id))
-      .then(open)
+      .then(doc=>{
+        if(phone)rememberProjects({workspace,tab,folder,query,category,format,sort,layout,page,
+          scroll:shelf.current?.closest('.ss-body')?.scrollTop??0})
+        open(doc)
+      })
       .catch((e) => notify(e.message))
   }
   // Category and dimensions come from the summary. Only the current page
   // needs thumbnails. Never download all projects to apply a list filter.
-  const thumbnails=current.filter(v=>!v.document&&tab!=='Shared with me')
+  const thumbnails=current.filter(v=>!foldersOnly&&!v.document&&tab!=='Shared with me')
   useEffect(() => {
     const controller = new AbortController()
     const {signal}=controller
@@ -1210,7 +1241,7 @@ function Projects({
   function saveFolder(label:string,colour:string) {
     const next=edit ? folders.map(f=>f===edit?{...f,name:label}:f) : [{name:label,colour,id:id(),items:[]},...folders]
     if(!save(next))return
-    if(!edit){reset('All projects');L('grid')}
+    if(!edit){reset(phone?'Folders':'All projects');L('grid')}
     close()
   }
   function startMove(ids:string[]){
@@ -1226,6 +1257,7 @@ function Projects({
       ...f.items.filter(i=>!moving.includes(i)),...(destination===f.id?moving:[])
     ]}))))return
     select([])
+    toggleSelection(false)
     close()
     notify(t('Moved to ','Déplacé vers ')+(folders.find(f=>f.id===destination)?.name??t('My projects','Mes projets')))
   }
@@ -1238,11 +1270,14 @@ function Projects({
       timeStyle: 'short',
       timeZone: prefs.zone,
     })
-  return (
-    <div className="ws-project" ref={shelf}>
-      <div className="sx">
-        <h1>{root?.name??t('My projects','Mes projets')}</h1>
-        <span className="spacer" />
+  const title=root?.name??t('My projects','Mes projets')
+  const views=['All projects','Favourites',...(enabled('tool.templates')?['Starters']:[]),
+    'My content','My templates',...(features.teams?['Shared with me']:[])]
+  const labels:Record<string,string>=fr?{
+    'All projects':'Tous les projets','My content':'Mon contenu','My templates':'Mes modèles',
+    Starters:'Modèles prêts à utiliser','Shared with me':'Partagés avec moi',Favourites:'Favoris',Folders:'Dossiers',
+  }:{}
+  const header=<>
         <button className="sb" onClick={openFile}>{t('Open .verso / install .versopack','Ouvrir .verso / installer .versopack')}</button>
         <button className="sb" title={t('Import a .verso copy','Importer une copie .verso')} onClick={importFile}>
           <Upload size={17} />{t('Import project','Importer un projet')}
@@ -1259,33 +1294,8 @@ function Projects({
           <Plus size={17} />
           {fr?'Nouveau contenu':'New content'}
         </button>
-      </div>
-      <FileLocationHelp fr={fr}/>
-      <Tabs
-        tabs={['All projects','Favourites',...(enabled('tool.templates')?['Starters']:[]), 'My content', 'My templates', ...(features.teams ? ['Shared with me'] : [])]}
-        value={tab}
-        labels={fr?{'All projects':'Tous les projets','My content':'Mon contenu','My templates':'Mes modèles',Starters:'Modèles prêts à utiliser','Shared with me':'Partagés avec moi',Favourites:'Favoris'}:undefined}
-        select={(t) => reset(t)}
-      />
-      {tab==='Starters'&&<section className="starter-collection">
-        <StarterBar {...starterFilter} categories={categories}
-          search={v=>{Q(v);P(0)}} category={v=>{filter(v);P(0)}}
-          choose={v=>{chooseSource(v);P(0);select([])}}/>
-        <div className="sx"><p>{t('Using a starter creates a new project. The original stays in this collection.','Un modèle crée une copie. L’original reste dans la collection.')}</p>
-        <span className="spacer"/><button className="sb" onClick={openFile}><Upload size={16}/>{t('Import starter','Importer un modèle')}</button></div>
-        {collection(starterFilter)}
-      </section>}
-      {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
-        <SharedReviews email={accountStatus.email} fr={fr}/>}
-      {!personal?null:tab === 'Shared with me' ? (
-        <div className="ws-empty">
-          <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
-          <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
-            'Utilisez Importer un projet pour ouvrir une copie d’un projet Verso (.verso).')}</p>
-        </div>
-      ) : (
-        <>
-          {tab!=='Starters'&&<div className="sx ws-controls">
+  </>
+  const filterFields=<>
             <label className="sx sfield">
               <Search size={17} />
               <input
@@ -1325,6 +1335,8 @@ function Projects({
                 </option>
               ))}
             </select>}
+  </>
+  const sortSelect=(
             <select
               aria-label={t('Sort projects','Trier les projets')}
               value={sort}
@@ -1337,6 +1349,54 @@ function Projects({
                 <option key={s} value={s}>{fr?['Récents','Anciens','Nom A–Z','Nom Z–A'][i]:s}</option>
               ))}
             </select>
+  )
+  const shelfLinks=<>
+            <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
+              aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
+              <Trash2 size={16} />{fr ? 'Corbeille' : 'Trash'}
+            </button>
+            <button className="sx" onClick={settings}>
+              <small>{team}</small>
+              <ChevronDown size={14} />
+            </button>
+  </>
+  return (
+    <div className="ws-project" ref={shelf} data-mobile={phone||undefined}>
+      {phone?<MobileProjects {...{title,tab,views,labels,layout}} header={header} filters={filterFields}
+        sort={sortSelect} change={name=>reset(name)} filtered={!!needle||category!=='all'||format!=='All formats'}
+        clear={()=>reset(tab,folder)} swap={()=>L(layout==='grid'?'list':'grid')}
+        selecting={selecting||!!chosen.length}
+        select={()=>{toggleSelection(!selecting&&!chosen.length);select([])}} open={openFile}/>:
+      <>
+        <div className="sx">
+          <h1>{title}</h1>
+          <span className="spacer"/>
+          {header}
+        </div>
+        <FileLocationHelp fr={fr}/>
+        <Tabs tabs={views} value={tab} labels={labels} select={name=>reset(name)}/>
+      </>}
+      {tab==='Starters'&&<section className="starter-collection">
+        <StarterBar {...starterFilter} categories={categories}
+          search={v=>{Q(v);P(0)}} category={v=>{filter(v);P(0)}}
+          choose={v=>{chooseSource(v);P(0);select([])}}/>
+        <div className="sx"><p>{t('Using a starter creates a new project. The original stays in this collection.','Un modèle crée une copie. L’original reste dans la collection.')}</p>
+        <span className="spacer"/><button className="sb" onClick={openFile}><Upload size={16}/>{t('Import starter','Importer un modèle')}</button></div>
+        {collection(starterFilter)}
+      </section>}
+      {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
+        <SharedReviews email={accountStatus.email} fr={fr}/>}
+      {!personal?null:tab === 'Shared with me' ? (
+        <div className="ws-empty">
+          <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
+          <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
+            'Utilisez Importer un projet pour ouvrir une copie d’un projet Verso (.verso).')}</p>
+        </div>
+      ) : (
+        <>
+          {!phone&&tab!=='Starters'&&<div className="sx ws-controls">
+            {filterFields}
+            {sortSelect}
             <div className="ws-switch">
               {['grid', 'list'].map((v, i) => (
                 <button
@@ -1355,11 +1415,14 @@ function Projects({
             {t('Could not load saved documents.','Impossible de charger les documents.')}
             <button className="sb" onClick={documents.refresh}>{t('Retry','Réessayer')}</button>
           </div>}
-          {!root && category==='all' && tab === 'All projects' && (!query.trim()||visible.length>0) && (layout==='grid'||!!query.trim()) && (
+          {(foldersOnly||(!phone && !root && category==='all' && tab === 'All projects' && (!query.trim()||visible.length>0) && (layout==='grid'||!!query.trim()))) && (
             <>
               <div className="sx ws-sub">
                 <h2>{t('Folders','Dossiers')}</h2>
                 <span className="spacer" />
+                {foldersOnly&&<button className="sb" data-access="tool.folders" onClick={()=>M('New folder')}>
+                  <FolderPlus size={16}/>{t('New folder','Nouveau dossier')}
+                </button>}
                 <small>
                   {visible.length} {t('folder','dossier')}{visible.length === 1 ? '' : 's'}
                 </small>
@@ -1402,10 +1465,11 @@ function Projects({
               </div>
             </>
           )}
-          <div className="sx ws-sub">
+          {!foldersOnly&&<>
+          {(!phone||root)&&<div className="sx ws-sub">
             {root && (
               <button aria-label={t('Back to folders','Retour aux dossiers')} className="sx" onClick={() => {
-                reset(tab)
+                reset(phone?'Folders':tab)
                 requestAnimationFrame(()=>shelf.current?.closest('.ss-body')?.scrollTo(0,parentScroll.current))
               }}>{t('My projects','Mes projets')} /
                 <ChevronLeft />
@@ -1415,19 +1479,12 @@ function Projects({
               tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):
                 starters?t('My templates','Mes modèles'):t(tab,'Favoris'))}</h2>
             <span className="spacer" />
-            <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
-              aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
-              <Trash2 size={16} />{fr ? 'Corbeille' : 'Trash'}
-            </button>
-            <button className="sx" onClick={settings}>
-              <small>{team}</small>
-              <ChevronDown size={14} />
-            </button>
-          </div>
-          {chosen.length>0 && <div className="sx shelf-actions">
+            {!phone&&shelfLinks}
+          </div>}
+          {(chosen.length>0||phone&&selecting) && <div className="sx shelf-actions">
             <strong>{chosen.length} {t('selected','sélection(s)')}</strong>
-            <button className="sb" data-access="tool.folders" onClick={()=>startMove(chosen)}>{t('Move','Déplacer')}</button>
-            <button className="sb" onClick={()=>select([])}>{t('Clear selection','Désélectionner')}</button>
+            <button className="sb" disabled={!chosen.length} data-access="tool.folders" onClick={()=>startMove(chosen)}>{t('Move','Déplacer')}</button>
+            <button className="sb" onClick={()=>{select([]);toggleSelection(false)}}>{t('Clear selection','Désélectionner')}</button>
           </div>}
           {layout==='list' && rows.length>0 && <div className="shelf-labels"><span>{t('Name','Nom')}</span><span>{t('Folder','Dossier')}</span><span>{t('Last edited','Modifié le')}</span><span>{t('Author','Auteur')}</span></div>}
           <div className={'ws-designs ws-' + layout}>
@@ -1437,10 +1494,10 @@ function Projects({
                 asTemplate = starters
               return (
                 <div key={v.id} data-kind={v.contentType}>
-                  <input type="checkbox" className="shelf-select" aria-label={t('Select ','Sélectionner ')+v.name}
-                    checked={chosen.includes(v.id)} onChange={()=>pick(v)}/>
+                  {(!phone||selecting||!!chosen.length)&&<input type="checkbox" className="shelf-select" aria-label={t('Select ','Sélectionner ')+v.name}
+                    checked={chosen.includes(v.id)} onChange={()=>pick(v)}/>}
                   <button className="ws-open" onClick={event=>{
-                    if(event.ctrlKey || event.metaKey || event.shiftKey)pick(v,event.shiftKey)
+                    if(event.ctrlKey || event.metaKey || event.shiftKey || phone&&(selecting||!!chosen.length))pick(v,event.shiftKey)
                     else if(asTemplate)void previewTemplate(v)
                     else openDoc(v)
                   }}
@@ -1463,6 +1520,7 @@ function Projects({
                       <strong>{v.name}</strong>
                       <small className="shelf-date">
                         {asTemplate ? t('Preview template','Aperçu du modèle') :
+                          phone ? <ProjectDate now={now} kind={v.contentType} stamp={v.updated} fr={fr} zone={prefs.zone}/> :
                           (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'') + (v.updated ? date(v.updated) : '')}
                       </small>
                       {layout==='list'&&<small className="shelf-type">{categoryNames[v.contentType][Number(fr)]}</small>}
@@ -1542,8 +1600,10 @@ function Projects({
               </button>
             </div>
           )}
+          </>}
         </>
       )}
+      {phone&&<div className="mobile-project-footer">{shelfLinks}</div>}
       {searchContent && (
         <ProjectTextSearch key={JSON.stringify([workspace,needle,candidates.map(key)])} query={needle}
           workspace={workspace} previewOf={previewOf} fr={fr} items={candidates}

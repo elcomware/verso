@@ -1,0 +1,111 @@
+.ss.folio .mobile-projects {
+  display:grid;
+  gap:12px;
+  & .mobile-project-title, & .mobile-project-tools {
+    display:flex;
+    min-width:0;
+    align-items:center;
+  }
+  & .mobile-project-title h1 {
+    flex:1;
+    font:620 26px/1.16 var(--f-font);
+    letter-spacing:-.8px;
+    overflow-wrap:anywhere;
+  }
+  & .mobile-project-title button, & .mobile-project-tools button {
+    width:40px;
+    height:42px;
+    color:var(--f-text);
+    display:grid;
+    place-items:center;
+    flex:none;
+  }
+  & .mobile-project-tools button[data-filtered] {
+    border-radius:9px;
+    color:var(--f-green);
+    background:var(--f-active);
+  }
+  & .mobile-project-tools select {
+    border:0;
+    background:var(--f-bg);
+    color:var(--f-text);
+    min-height:42px;
+    padding:0;
+    width:auto;
+    max-width:calc(100% - 84px);
+    margin-right:auto;
+    font:550 14px/1.2 var(--f-font);
+  }
+  & .mobile-project-tabs {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px;
+    padding:3px;
+    background:var(--f-fill);
+    border:1px solid var(--f-line);
+    border-radius:10px;
+  }
+  & .mobile-project-tabs button {
+    border-radius:7px;
+    font:500 13px/1.25 var(--f-font);
+    min-height:36px;
+    color:var(--f-text);
+    padding:3px;
+    overflow-wrap:anywhere;
+  }
+  & .mobile-project-tabs [aria-pressed=true] {
+    background:var(--f-paper);
+    box-shadow:0 1px 4px #121b1717;
+    color:var(--f-ink);
+    font-weight:630;
+  }
+}
+.ss.s-shell.folio .ws-project :is(.mobile-project-menu,.mobile-project-filters) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  margin:0;
+  & label.sfield, & select, & button { min-width:0; width:100%; min-height:44px }
+  & label.sfield input { min-width:0 }
+  & select, & input { font-size:16px }
+  & .sb { white-space:normal }
+}
+.ss.s-shell.folio .ws-project .mobile-project-footer {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:18px;
+}
+.ss.s-shell.folio .ss-projects .ws-project[data-mobile] {
+  & .mobile-project-title h1 { font-size:27px }
+  & .mobile-project-tools select { background:transparent; font-weight:500; padding-left:0 }
+  & .ws-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 11px; margin-top:7px }
+  & .ws-grid .ws-thumbnail { aspect-ratio:1.56; border-radius:9px }
+  & .ws-grid .ws-thumbnail canvas { object-fit:cover; object-position:center top }
+  & .ws-thumbnail i { top:auto; bottom:6px; right:6px; padding:3px 6px; font-size:11px }
+  & .ws-grid .ws-open > span {
+    display:grid;
+    padding:8px 0 0;
+    gap:3px;
+  }
+  & .ws-grid .ws-open strong {
+    display:block;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    padding-right:32px;
+  }
+  & .shelf-date {
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+  & .ws-grid > div > .iconbtn { bottom:5px; right:0; width:34px; height:38px }
+  & .ws-grid input.shelf-select { width:25px; height:25px; opacity:1; top:8px; left:8px }
+  & .ws-pages { gap:8px; flex-wrap:wrap; padding-top:12px; margin-top:16px }
+  & .ws-pages small { min-width:100%; text-align:center }
+  & .ws-pages .spacer { display:none }
+  & .ws-pages button { min-width:35px; min-height:40px; padding:4px }
+  & .ws-pages { justify-content:center }
+}

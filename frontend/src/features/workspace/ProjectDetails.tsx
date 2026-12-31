@@ -4,7 +4,7 @@ import { studioFetch } from '../../adapters/platform'
 import { formatInfo } from '../projects/formats'
 import type { Project } from '../projects/model'
 import { Preview } from '../rendering/Preview'
-import type { LibraryItem } from './projectLibrary'
+import { categoryName, type LibraryItem } from './projectLibrary'
 
 type Facts = {
   bytes: number
@@ -50,11 +50,7 @@ export function ProjectDetails({item,folder,fr,cover,rename,history}:Props) {
   },[item.id,item.revision])
 
   const source = facts?.cover
-  const kind = {
-    poster:t('Poster','Affiche'), carousel:t('Carousel','Carrousel'),
-    infographic:t('Infographic','Infographie'), diagram:t('Diagram','Diagramme'),
-    video:t('Video','Vidéo'), article:'Article', book:t('Book','Livre'),
-  }[item.contentType]
+  const kind = categoryName(item.contentType,fr)
   const unit = !facts ? 'byte' : facts.bytes>=1e6?'megabyte':facts.bytes>=1000?'kilobyte':'byte'
   const size = facts && new Intl.NumberFormat(locale,{style:'unit',unit,maximumFractionDigits:2})
     .format(facts.bytes/(unit==='megabyte'?1e6:unit==='kilobyte'?1000:1))

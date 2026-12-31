@@ -1,4 +1,5 @@
 // Disposable loopback projects. Only membership for the limited role is simulated.
+import {homeViewports} from '../helpers/home-viewports.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -100,6 +101,7 @@ try {
     assert.ok(response.ok(), await response.text())
     await seed.close()
   }
+  for (const theme of themes) await homeViewports({browser,root,out,theme,errors})
   for (const limited of [true,false]) for (const theme of themes) {
     const page = await open(theme,limited)
     const side = page.locator('#studio-navigation')

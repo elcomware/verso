@@ -1,0 +1,77 @@
+:root[data-theme] .ss dialog.verso-dialog[open]:has(.custom-canvas) {
+  --pad:28px;
+  color:var(--f-ink);
+  background:var(--f-paper,var(--sv-panel));
+  padding:0;
+  border-radius:16px;
+  border:1px solid var(--f-line);
+}
+.ss dialog:has(.custom-canvas)::backdrop {background:#11282360;backdrop-filter:blur(3px)}
+.ss dialog.verso-dialog:has(.custom-canvas) > .sdhead {
+  padding:20px var(--pad);
+  margin:0;
+}
+.ss .custom-canvas {
+  padding:22px var(--pad) 0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:20px;
+  font:600 14px/1.4 var(--f-font);
+}
+.ss .custom-canvas label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  gap:8px;
+  color:inherit;
+  font:inherit;
+}
+.ss .custom-canvas label :is(select,input) {
+  width:100%;
+  min-width:0;
+  height:44px;
+  padding:8px 12px;
+  font:450 15px var(--f-font);
+  color:inherit;
+  border:1px solid var(--f-border,var(--sv-line));
+  border-radius:8px;
+  background:var(--f-field,var(--sv-field));
+}
+.ss .custom-canvas .custom-dimensions {
+  display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);
+  gap:6px;
+}
+.ss .custom-canvas .custom-dimensions button {
+  grid-area:1/2;
+  width:42px;height:42px;
+  border:0;cursor:pointer;
+  border-radius:8px;
+  color:var(--f-muted);
+  background:none;
+}
+.ss .custom-canvas .custom-dimensions button:is(:hover,[aria-pressed=true]) {
+  color:var(--f-green);background:var(--f-hover);
+}
+.ss .custom-dimensions label > span {position:relative}
+.ss .custom-dimensions label > span span {
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;
+  font-weight:400;color:var(--f-muted);
+}
+.ss .custom-canvas .custom-dimensions input {padding-right:33px;appearance:textfield}
+.ss .custom-canvas input::-webkit-inner-spin-button {appearance:none}
+.ss .custom-canvas small {color:var(--sv-ink);font:500 13px/1.4 var(--f-font);margin-top:-10px}
+.ss .custom-canvas input[aria-invalid=true] {border-color:var(--sv-danger,#c65537)}
+.ss .custom-canvas footer {
+  display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;
+  margin:6px calc(-1 * var(--pad)) 0;
+  padding:16px var(--pad);
+  border-top:1px solid var(--f-line);
+  background:var(--f-bg);
+}
+.ss .custom-canvas footer .sb {min-height:42px;border-radius:8px}
+.ss .custom-canvas footer .sb:disabled {opacity:.5}
+@media(max-width:460px) {
+  :root[data-theme] .ss dialog.verso-dialog[open]:has(.custom-canvas) {--pad:14px}
+  .ss .custom-canvas .custom-dimensions input {padding-left:7px}
+}

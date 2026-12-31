@@ -168,12 +168,13 @@ export function InstalledStarters(props: Props) {
       active = false
     }
   }, [props.workspace])
-  const available=packs.filter(({manifest:m})=>
+  const matchingPacks=packs.filter(({manifest:m})=>
     (!m.privateWorkspace||m.privateWorkspace===props.privateWorkspace)
-    &&m.starters?.some(s=>matches(s,query,props.kind)))
+    &&m.starters?.some(s=>matches(s,'',props.kind)))
+  const available=matchingPacks.filter(({manifest:m})=>m.starters?.some(s=>matches(s,query,props.kind)))
   return (
     <>
-      {props.sharedQuery===undefined && packs.some((p) => p.manifest.starters?.length) && (
+      {props.sharedQuery===undefined && matchingPacks.length>0 && (
         <input
           type="search"
           value={query}

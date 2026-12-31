@@ -16,6 +16,10 @@ export const categoryNames:Record<LibraryCategory,readonly [string,string]> = {
   video:['Videos','Vidéos'], article:['Articles','Articles'], book:['Books','Livres'],
 }
 
+export function categoryName(kind:LibraryCategory,fr:boolean) {
+  return categoryNames[kind][Number(fr)].replace(/s$/,'')
+}
+
 // Home and Planner already read this endpoint for the release schedule.
 // Share only the in-flight request within this workspace and access scope.
 // A settled request (including any cover images) must never become a cache.

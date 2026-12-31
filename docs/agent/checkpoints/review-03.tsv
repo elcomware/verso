@@ -64,8 +64,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.21	planlocked	verified	workspace	starter-access	tests/starter-access/planlocked-{theme}.png
 03.22	upgrades	verified	workspace	starter-access	tests/starter-access/upgrades-{theme}.png
 03.23	starterinstall	verified	workspace	file-intake	tests/file-intake/starterinstall-{theme}.png
-03.24	quicknew	implemented	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png; partial journey, reference parity pending
-04.01	create	implemented	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png; Test blank preset and improve lower content row
+03.24	quicknew	implemented	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png; Seven routes, video choices and custom sizes tested. Mockup workspace not yet wired
+04.01	create	verified	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png
 04.02	starterpreview	verified	canvas	starter-shelf	tests/starter-shelf/starterpreview-{theme}.png
 04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
 04.04	image	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
@@ -96,7 +96,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.29	diagram	blocked	canvas	-	real transition and both themes not yet verified
 04.30	flow	blocked	canvas	-	real transition and both themes not yet verified
 04.31	addblock	blocked	canvas	-	real transition and both themes not yet verified
-04.32	custom	blocked	canvas	-	real transition and both themes not yet verified
+04.32	custom	verified	canvas	format-chooser	tests/format-chooser/custom-{theme}.png
 04.33	templates	implemented	canvas	starter-shelf	tests/starter-shelf/templates-{theme}.png; Retain list filters while aligning preview layout
 04.34	templatefilter	implemented	canvas	starter-shelf	tests/starter-shelf/templatefilter-{theme}.png; Draft filters, cancel and reset passed; match anchored popover
 04.35	shortcuts	blocked	canvas	-	real transition and both themes not yet verified
@@ -207,11 +207,11 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.26	installpack	verified	workspace	device-storage	tests/device-storage/installpack-{theme}.png
 10.01	login-mobile	verified	accounts	welcome-states	tests/welcome-states/login-mobile-{theme}.png
 10.02	profile-mobile	verified	accounts	welcome-states	tests/welcome-states/profile-mobile-{theme}.png
-10.03	home-mobile	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
-10.04	drawer-mobile	blocked	workspace	-	real transition and both themes not yet verified
+10.03	home-mobile	verified	workspace	home-routes	tests/home-routes/home-mobile-{theme}.png
+10.04	drawer-mobile	verified	workspace	home-routes	tests/home-routes/drawer-mobile-{theme}.png
 10.05	post-mobile	blocked	planner	-	real transition and both themes not yet verified
-10.06	projects-mobile	blocked	workspace	-	real transition and both themes not yet verified
-10.07	new-mobile	implemented	creation	format-chooser	tests/format-chooser/new-mobile-{theme}.png; partial journey, reference parity pending
+10.06	projects-mobile	verified	workspace	project-library	tests/project-library/projects-mobile-{theme}.png
+10.07	new-mobile	implemented	creation	format-chooser	tests/format-chooser/new-mobile-{theme}.png; Seven routes, video choices and custom sizes tested. Mockup workspace not yet wired
 10.08	canvas-mobile	blocked	canvas	-	real transition and both themes not yet verified
 10.09	type-mobile	blocked	canvas	-	real transition and both themes not yet verified
 10.10	layers-mobile	blocked	layers	-	real transition and both themes not yet verified
@@ -222,8 +222,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.15	packs-mobile	verified	packs	file-intake	tests/file-intake/packs-mobile-{theme}.png
 10.16	settings-mobile	blocked	workspace	-	real transition and both themes not yet verified
 11.01	login-laptop	verified	accounts	welcome-states	tests/welcome-states/login-laptop-{theme}.png
-11.02	home-laptop	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
+11.02	home-laptop	verified	workspace	home-routes	tests/home-routes/home-laptop-{theme}.png
 11.03	editor-laptop	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
 12.01	login-fr	verified	accounts	welcome-states	tests/welcome-states/login-fr-{theme}.png
 12.02	profile-fr	verified	accounts	welcome-states	tests/welcome-states/profile-fr-{theme}.png
-12.03	home-fr	implemented	workspace	folio	Recent project reopened; populated reference and full routing matrix pending
+12.03	home-fr	verified	workspace	home-routes	tests/home-routes/home-fr-{theme}.png

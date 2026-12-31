@@ -1,6 +1,8 @@
-# Review 03 — Login and Home
+# Review 03 — branch checkpoint history
 
-Local branch ss8/ui-review-03 from 06f3cbd. No push, merge or deployment.
+**Current handoff:** [Resume Review 03](review-03-next.md). Earlier entries describe their own milestones.
+
+Branch ss8/ui-review-03 from 06f3cbd. GitHub branch handoff authorized; no merge or deployment.
 The local Review 03 brief replaces older visual direction. First owner checkpoint
 is Login and Home; review before wider studio migration. Do not replace real
 account capabilities, queue contents or projects with the sample workspace.

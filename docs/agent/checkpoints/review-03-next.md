@@ -1,0 +1,88 @@
+# Verso Review 03 — continuation, 31 December 2026
+
+Resume **ss8/ui-review-03** in elcomware/verso, not main. The owner requested
+this branch handoff to GitHub. That is not approval to merge, deploy, publish,
+change accounts or push future work. Keep subsequent work local unless asked.
+Base: ss8/issue-13 at 06f3cbd; latest code at handoff: ce3838b3ab1b.
+This is an ongoing redesign, **not** a completed release.
+
+## Start here
+
+1. Check git status/branch and fetch origin once. Preserve any new local edits.
+   Resume the branch tip, not the old P1 or P4 base. Read AGENTS.md,
+   docs/agent/START.md, docs/architecture.md and the relevant SS8 spec sections.
+   The integration index is historical for this branch. Preserve P1–P4 and
+   issue #13 corrections, offline data, plan gates, installed identity and EN/FR.
+2. On the owner's Linux machine the repo is /home/elcomware/Development/goland/verso.
+   Read .local/design/review-03/START-HERE.md, Verso-Local-Codex.md alongside it,
+   and .local/design/Verso-UI-03-Interaction-Contract.md. Review 03 supersedes older
+   UI directions. Use review-03/screens.json and Reference/frames/ for both themes.
+   Original ZIPs, extracted briefs, evidence, seven final packs in .local/assets/,
+   profiles and binaries are local resources, not GitHub deliverables. On a fresh
+   machine obtain the same private materials from the owner before visual sign-off.
+3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
+   newest entries last. Run python3 scripts/review03-coverage.py locally.
+   This checks IDs/reference availability, not app behavior. At handoff:
+   55 verified, 75 implemented/partial, 12 existing needing checks, 86 blocked
+   or unverified. All 173 nonverified rows still need work. Audit prior evidence
+   rather than assuming a count proves fidelity. Goal: 228 real states across
+   12 groups, both themes against 456 references, desktop and narrow where
+   applicable. No screenshots as UI, fixture-only features or invented data.
+
+## What to continue
+
+Login/Home, 33 shared bilingual poster masters, contextual editing, panel docks,
+toolbar controls, media, writing/books, planner handoffs and video have real
+implementations of varying completeness. Follow each row's gap notes. Use the
+existing shared editor/engine, media catalog, composition and history. Preserve
+project IDs, migrations, selections, undo/redo, save/reopen and personal data.
+Only .verso and .versopack are native; use standard individual asset formats.
+Verso is for creative assembly, not specialist modeling. Do not restart SS8.
+
+**Immediate batch: finish 06.15–17 together.** See frontend/src/app/App.tsx
+(download and export dialog), features/video/{VideoOutput,VideoCheck,MissingMedia,
+encode,videoSources}, features/export/export.ts, adapters/files.ts under
+frontend/src, and internal/adapters/{native,host} for Wails. Output filename,
+resolution, fps, cancel/retry and preflight work. Match the reference layout;
+finish supported quality/audio/captions and destination options. Preserve rights
+and watermark checks, other export formats, encoder fallbacks and error messages.
+Add actual frame progress, cancellation and background job identity/status.
+On success play the actual result, open the destination folder where supported,
+and Done returns to the same project. Don't claim a browser download is on disk
+or invent a path. Native output may be written by Go rather than returned as a
+Blob. Preserve isolated profiles and avoid arbitrary file access. Verify failures
+and cancellation never create false success. 06.18 now checks missing clip/model
+keys, requires explicit clip confirmation or exact model hash and rechecks after
+restoration. Audio uses separate track recovery. Test mid-render source loss too.
+
+Then close partial video rows and continue across all remaining groups by shared
+workflow. Exercise real keyboard/pointer transitions, cancel, history, navigation,
+panel moves, contextual inspectors, save and reopen. Review file-picker clarity.
+Never use real publishing, paid transactions or live account changes for tests.
+
+## Verification and owner preview
+
+- Use focused tests per batch. Do not rebuild or run all suites after each edit.
+  On this machine check systemctl --user is-active verso-ui-dev31 and inspect
+  /tmp/isolated31, /tmp/review-dev30 and /tmp/run-dev30 if still present. These
+  are temporary local helpers, not dependencies. bash /tmp/isolated31 video-output
+  mp4-preflight (one command) runs isolated cases serially; check each result in
+  /tmp/dev30-results and per-suite logs (wrapper exit alone is insufficient).
+  Alternatively use bash packaging/checks/acceptance.sh with explicit suite names
+  against current built frontend/loopback host on disposable data. Use TypeScript
+  no-emit and appropriate Go/unit tests. Never test against the owner's profile.
+- Latest focused passes: video-output, mp4-preflight, video-relink, model-review,
+  model-editor, subtitle-review, video-editor, mixer-review, audio-mix and tsc.
+  These ran at their respective increments, not a full suite at HEAD. Check
+  desktop-video, timing, clip-edit, captions and audio-mix again when success UI
+  changes. Add real output checks with ffprobe and decoded frames/audio. Compare
+  screenshots for each ID in both themes under .local/design/evidence/tests/,
+  record gaps in the ledger, update the concise checkpoint, commit verified batches.
+- After the significant video batch run broader checks per docs/agent/WORKFLOW.md,
+  including bash scripts/dev-check.sh quick and affected production acceptance.
+  Build committed HEAD via bash packaging/build/review-linux.sh ui03-editor.
+  Test a disposable Linux profile first. The last owner preview a521e8f92a33
+  predates the video work. Check systemctl --user is-active verso-editor-a521e8f;
+  never kill the owner's instance or launch concurrent writers on its profile.
+  Launch bin/verso-ui03-editor-preview when safe. Report exact build, checks,
+  pending owner review and gaps. Keep main unchanged pending review and approval.

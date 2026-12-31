@@ -175,3 +175,13 @@ button.vm-job-chip {
   span {overflow: hidden;text-overflow: ellipsis;white-space: nowrap}
   svg {flex-shrink: 0}
 }
+
+/* Keep the export receipt clear of the layer actions, timeline and inspector
+   across workspace changes. Reclaim its space as soon as it is dismissed. */
+#root:has(button.vm-job-chip) .pe-root.sv-workspace:not(.pm-full) {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+#root:has(.pe-root.sv-workspace) button.vm-job-chip {
+  height: 44px;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}

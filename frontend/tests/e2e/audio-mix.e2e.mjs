@@ -40,12 +40,32 @@ const adjust = (name, n) => field(name).fill(String(n))
 const permission = page.getByRole('checkbox', { name: /I own this recording/ })
 const chooseFormat = async (name) => {
   await page.getByTitle('Export', { exact: true }).first().click()
-  await page.locator('.types').getByRole('button', { name }).click()
+  const mp4 = page.getByRole('button', { name: 'MP4 motion · Format', exact: true })
+  await mp4.waitFor()
+  assert.equal(await mp4.getAttribute('aria-pressed'), 'true')
+  if (name === 'MP4 motion') return
+  await mp4.click()
+  await page.getByRole('group', { name: 'Export format' }).getByRole('button', { name }).click()
+}
+const checkReceiptClearance = async (controls) => {
+  const receipt = page.locator('button.vm-job-chip')
+  await receipt.waitFor()
+  const [bounds, chip] = await Promise.all([controls.boundingBox(), receipt.boundingBox()])
+  assert.ok(
+    bounds.y + bounds.height <= chip.y + 1 && chip.y + chip.height <= page.viewportSize().height,
+    'Export receipt must clear ' + controls,
+  )
 }
 const download = async (name, path) => {
   const event = page.waitForEvent('download', { timeout: 90000 })
   await click(name)
   await (await event).saveAs(path)
+  if (name === 'Save MP4') {
+    const result = page.getByRole('dialog', { name: 'Video exported' })
+    await result.getByRole('button', { name: 'Done', exact: true }).click()
+    await result.waitFor({ state: 'hidden' })
+    await checkReceiptClearance(page.locator('.pm-timeline'))
+  }
 }
 async function exerciseCodec() {
   // Prefer the actual platform codec. Otherwise only replace the encoder backend,
@@ -146,7 +166,7 @@ try {
     await field('Import audio file').setInputFiles(recordings[i])
     await permission.waitFor()
     assert.equal(await permission.isChecked(), false)
-    await chooseFormat(/MP4 motion/)
+    await chooseFormat('MP4 motion')
     await page
       .getByRole('alert')
       .filter({ hasText: 'Confirm permission in Audio → ' + title })
@@ -215,7 +235,7 @@ try {
   await page.reload()
   await page.locator('.pm-screen canvas').waitFor()
   const codec = await exerciseCodec()
-  await chooseFormat(/MP4 motion/)
+  await chooseFormat('MP4 motion')
   const file = out + '/pair.mp4'
   await download('Save MP4', file)
   const [audio] = JSON.parse(
@@ -253,7 +273,7 @@ try {
   await editAudio(page, 'Voiceover')
   await openVideoGroups(page, 'Volume & playback')
   await click('Mute for preview & export')
-  await chooseFormat(/MP4 motion/)
+  await chooseFormat('MP4 motion')
   const muted = out + '/muted-voice.mp4'
   await download('Save MP4', muted)
   const samples = ffmpeg(['-i', muted, '-vn', '-f', 's16le', '-'])
@@ -271,6 +291,7 @@ try {
   await field('Fade out').scrollIntoViewIfNeeded()
   const panel = page.locator('.pm-options')
   assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await checkReceiptClearance(panel)
   await page.screenshot({ path: out + '/phone.png' })
   assert.deepEqual(errors, [])
   console.log(

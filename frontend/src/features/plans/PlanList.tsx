@@ -36,7 +36,7 @@ function publicRate(name:Plan, rates:Status['publicPrices']) {
     minimumFractionDigits:item.annualMinor%100?2:0}).format(item.annualMinor/100)+' / year'
 }
 
-export function PlanList({current,status,preview,website}:Props) {
+export function PlanList({current,status,preview,website,compact}:Props) {
   const [selected,select]=useState<Plan>()
   const [error,fail]=useState<Plan>()
   const [compare,expand]=useState(false)
@@ -86,6 +86,16 @@ export function PlanList({current,status,preview,website}:Props) {
     <div className="vp-grid">
       {choices.map(({name,highlights,key,rows,url,offer})=>{
         const active=name===current
+        if (compact) {
+          return <button type="button" key={key} className="vp-summary" data-tier={key} data-active={active}
+            aria-pressed={selected===name} onClick={()=>select(selected===name ? undefined : name)}>
+            <strong>{name}</strong>
+            <span>{active?t('Current plan','Offre actuelle'):highlights[0]?.label}</span>
+            <b>{active?t('Your plan','Votre offre'):t('View features','Voir les fonctionnalités')}
+              {active?<Check size={15}/>:<ArrowUpRight size={15}/>}
+            </b>
+          </button>
+        }
         const testing=preview&&!active
         const expanded=selected===name
         const label=preview?(fr?active?'En essai · ':'Essayer ':active?'Testing ':'Preview ')+name:
@@ -115,6 +125,11 @@ export function PlanList({current,status,preview,website}:Props) {
         </article>
       })}
     </div>
+    {compact&&selected&&<div className="vp-features" role="region" aria-label={selected}>
+      <strong>{selected}</strong>
+      <ul>{choices.find(c=>c.name===selected)?.rows.filter(row=>row.value!==false).map(row=>
+        <li key={row.id}><Check size={14}/>{row.label}{typeof row.value==='string'?' · '+row.value:''}</li>)}</ul>
+    </div>}
     {checkout&&<div className="vp-notice" role={error===selected?'alert':'status'}><Info size={16}/>
       <span>{error===selected?t('Could not open checkout.','Impossible d’ouvrir le paiement.'):
         t('Your plan updates after licence verification.','Votre offre sera actualisée après vérification de la licence.')}</span>

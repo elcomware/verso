@@ -523,3 +523,14 @@ file size, available author information, cancel, rename, lazy thumbnails,
 tested upgrading a populated v1 IndexedDB to v2, offline restore, quota
 rollback and competing tabs. The browser keeps up to 20 prior versions
 per project within 32 MiB. This does not create cloud history.
+
+## Project views, reusable copies and plan comparison · 03.01–02, 03.20, 03.22
+
+Compared four states in both themes. Project-library and device-history
+covered grid and list, shared actions, .verso download, starter creation
+in both languages and reopening without overwriting the original. Missing
+author metadata is left blank. Starter copies keep artwork and use a new
+identity. There is no automatic image placeholder substitution.
+Starter-access, account-menu and plan-dialog checked all four configured
+tiers, mobile width, return focus and navigation to the provider UI.
+No live subscription action was taken.

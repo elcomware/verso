@@ -187,7 +187,7 @@
     & .shelf-labels,
     & .ws-list > div .ws-open {
       display: grid;
-      grid-template-columns: 82px minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: 82px minmax(0, 1.5fr) minmax(0, .82fr) minmax(0, 1fr) minmax(0, .8fr);
       gap: 16px;
       padding: 0 34px;
       align-items: center;

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { PlanComparison } from '../plans/PlanComparison'
 import { Check, ChevronRight, Layers2, MonitorSmartphone } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
@@ -16,6 +18,7 @@ type Props = {
 }
 
 export function PlanOverview({status, workspace, preview, devices, close, compare, manage, toggle}: Props) {
+  const [comparing,setComparing] = useState(false)
   const {fr, plan, enabled, can, pages, videoScenes} = usePolicy()
   const t = (en: string, french: string) => fr ? french : en
   const here = t('This device','Cet appareil')
@@ -30,7 +33,8 @@ export function PlanOverview({status, workspace, preview, devices, close, compar
     can('projects.write') && videoScenes > 0 && t('Video up to '+videoScenes+' scenes','Vidéo de '+videoScenes+' scènes maximum'),
     can('jobs.read') && enabled('menu.planner') && t('Publishing schedule','Calendrier de publication'),
   ].filter(Boolean)
-  return <Dialog title={devices ? title : t('Your plan','Votre offre')} width={506}
+  return <>
+    <Dialog title={devices ? title : t('Your plan','Votre offre')} width={506}
     closeLabel={t('Close','Fermer')} close={close}>
     <div className="plan-overview">
       {devices ? <>
@@ -63,10 +67,12 @@ export function PlanOverview({status, workspace, preview, devices, close, compar
           {usage && <em>{t('Devices','Appareils')} · {usage}</em>}<ChevronRight size={16}/>
         </button>
         <footer>
-          <button className="sb" onClick={compare}>{t('Compare plans','Comparer les offres')}</button>
+          <button className="sb" onClick={()=>setComparing(true)}>{t('Compare plans','Comparer les offres')}</button>
           <button className="sb dark" onClick={manage}>{t('Manage plan','Gérer l’offre')}</button>
         </footer>
       </>}
     </div>
-  </Dialog>
+    </Dialog>
+    {comparing && <PlanComparison close={()=>setComparing(false)} manage={compare}/>}
+  </>
 }

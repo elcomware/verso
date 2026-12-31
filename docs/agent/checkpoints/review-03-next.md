@@ -162,6 +162,17 @@ tested upgrading a populated v1 IndexedDB to v2, offline restore, quota
 rollback and competing tabs. The browser keeps up to 20 prior versions
 per project within 32 MiB. This does not create cloud history.
 
+## Project views, reusable copies and plan comparison · 03.01–02, 03.20, 03.22
+
+Compared four states in both themes. Project-library and device-history
+covered grid and list, shared actions, .verso download, starter creation
+in both languages and reopening without overwriting the original. Missing
+author metadata is left blank. Starter copies keep artwork and use a new
+identity. There is no automatic image placeholder substitution.
+Starter-access, account-menu and plan-dialog checked all four configured
+tiers, mobile width, return focus and navigation to the provider UI.
+No live subscription action was taken.
+
 Continue 03.17 document import and remaining library views.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
@@ -231,8 +242,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   98 verified, 44 implemented/partial, 10 existing needing checks, 76 blocked
-   or unverified. All 130 nonverified rows still need work. Audit prior evidence
+   102 verified, 40 implemented/partial, 10 existing needing checks, 76 blocked
+   or unverified. All 126 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

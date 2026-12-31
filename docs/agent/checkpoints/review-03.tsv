@@ -41,8 +41,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.19	help	verified	workspace	workspace-help	tests/workspace-help/help-{theme}.png
 02.20	close	verified	workspace	window	tests/window/close-{theme}.png
 02.21	saveerror	verified	workspace	account-menu	tests/account-menu/saveerror-{theme}.png
-03.01	projects	implemented	workspace	project-library	tests/project-library/projects-{theme}.png; Unify project options with Home and add shared starter shelf
-03.02	projectList	implemented	workspace	project-library	tests/project-library/projectList-{theme}.png; Creator metadata not exposed on local summaries
+03.01	projects	verified	workspace	project-library	tests/project-library/projects-{theme}.png
+03.02	projectList	verified	workspace	project-library	tests/project-library/projectList-{theme}.png
 03.03	projectSaved	verified	workspace	project-library	tests/project-library/projectSaved-{theme}.png
 03.04	projectFolder	verified	workspace	project-library	tests/project-library/projectFolder-{theme}.png
 03.05	projectMove	verified	workspace	project-library	tests/project-library/projectMove-{theme}.png
@@ -60,9 +60,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.17	docimport	blocked	workspace	-	real transition and both themes not yet verified
 03.18	folderrename	verified	workspace	project-library	tests/project-library/folderrename-{theme}.png
 03.19	folderdrop	verified	workspace	project-library	tests/project-library/folderdrop-{theme}.png
-03.20	duplicatecopy	implemented	workspace	device-history	tests/device-history/duplicatecopy-{theme}.png; Independent saved starter; collection return and alternate languages need follow-up
+03.20	duplicatecopy	verified	workspace	device-history	tests/device-history/duplicatecopy-{theme}.png
 03.21	planlocked	verified	workspace	starter-access	tests/starter-access/planlocked-{theme}.png
-03.22	upgrades	implemented	workspace	starter-access	tests/starter-access/upgrades-{theme}.png; Configured plan dialog, comparison and return verified; condensed visual treatment pending
+03.22	upgrades	verified	workspace	starter-access	tests/starter-access/upgrades-{theme}.png
 03.23	starterinstall	verified	workspace	file-intake	tests/file-intake/starterinstall-{theme}.png
 03.24	quicknew	implemented	workspace	format-chooser	tests/format-chooser/quicknew-{theme}.png; partial journey, reference parity pending
 04.01	create	implemented	canvas	starter-shelf	tests/starter-shelf/create-{theme}.png; Test blank preset and improve lower content row

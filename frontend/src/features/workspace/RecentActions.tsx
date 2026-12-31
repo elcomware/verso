@@ -6,6 +6,7 @@ import {
   Download,
   Ellipsis,
   FolderOpen,
+  FolderInput,
   Info,
   LayoutTemplate,
   Pencil,
@@ -40,7 +41,7 @@ export function RecentActions({
   cover,
   historyOf,
   locate,
-  initial,
+  shelf,
   done,
   starred,
   workspace,
@@ -55,7 +56,7 @@ export function RecentActions({
   item: LibraryItem
   starred: boolean
   cover: ReactNode
-  initial?: Action
+  shelf?: {saved:boolean;move:()=>void}
   done?: () => void
 }) {
   const rights = usePolicy(),
@@ -86,7 +87,7 @@ export function RecentActions({
   )
   const writable = item.document
     ? rights.can('articles.write') || rights.can('jobs.write')
-    : rights.can('projects.write')
+    : !!item.updated && rights.can('projects.write')
   const copyable = writable && rights.can('assets.read')
   const title = {
     rename: t('Rename project', 'Renommer le projet'),
@@ -120,9 +121,6 @@ export function RecentActions({
       document.removeEventListener('focusin', outside)
     }
   }, [menu])
-  useEffect(() => {
-    if (initial) open(initial)
-  }, [initial])
   function open(next: Action) {
     try {
       setFolders(foldersOf(workspace))
@@ -236,6 +234,73 @@ export function RecentActions({
       wait(false)
     }
   }
+  const commands = <>
+    <button
+      onClick={() => {
+        dismiss()
+        show(item.id)
+      }}
+    >
+      <FolderOpen />
+      {submit.details}
+    </button>
+    {writable && (!item.document || item.document.status === 'draft') && (
+      <button onClick={() => open('rename')}>
+        <Pencil />
+        {t('Rename', 'Renommer')}
+      </button>
+    )}
+    {copyable && (
+      <button onClick={() => open('copy')}>
+        <Copy />
+        {shelf?t('Duplicate project','Dupliquer le projet'):t('Duplicate', 'Dupliquer')}
+      </button>
+    )}
+    {item.updated && <button
+      onClick={() => {
+        toggle(item.id)
+        dismiss()
+      }}
+    >
+      <Bookmark />
+      {starred
+        ? t(shelf?'Remove from favourites':'Remove favourite', 'Retirer des favoris')
+        : t(shelf?'Add to favourites':'Add favourite', 'Ajouter aux favoris')}
+    </button>}
+    {shelf && rights.enabled('tool.folders') && (
+      <button data-access="tool.folders" onClick={shelf.move}>
+        <FolderInput/>{t('Move to folder','Déplacer vers un dossier')}
+      </button>
+    )}
+    {shelf && !item.document && rights.enabled('tool.templates') && (
+      <button onClick={()=>{bookmark(item.id);dismiss()}}>
+        <Bookmark fill={shelf.saved?'currentColor':'none'}/>
+        {shelf.saved?t('Remove from saved','Retirer des modèles'):t('Save as template','Enregistrer comme modèle')}
+      </button>
+    )}
+    {!item.document && copyable && rights.enabled('tool.templates') && (
+      <button onClick={() => open('starter')}>
+        <LayoutTemplate />
+        {t('Save as starter', 'Enregistrer comme modèle')}
+      </button>
+    )}
+    {item.updated && rights.can('projects.read') && (
+      <button disabled={busy} onClick={() => void run('export')}>
+        <Download />
+        {t('Export .verso', 'Exporter .verso')}
+      </button>
+    )}
+    <button onClick={() => open('details')}>
+      <Info />
+      {title.details}
+    </button>
+    {!item.document && !!item.updated && remove && rights.can('projects.delete') && (
+      <button className="recent-danger" onClick={() => shelf ? remove(item.id) : open('trash')}>
+        <Trash2 />
+        {shelf ? t('Move to Trash','Placer dans la corbeille') : submit.trash}
+      </button>
+    )}
+  </>
   return (
     <div
       className="recent-options"
@@ -247,7 +312,7 @@ export function RecentActions({
         }
       }}
     >
-      {!initial && (
+      {!shelf && (
         <button
           type="button"
           ref={trigger}
@@ -261,61 +326,13 @@ export function RecentActions({
       )}
       {menu && (
         <div className="recent-actions" role="group" aria-label={item.name}>
-          <button
-            onClick={() => {
-              dismiss()
-              show(item.id)
-            }}
-          >
-            <FolderOpen />
-            {submit.details}
-          </button>
-          {writable && (!item.document || item.document.status === 'draft') && (
-            <button onClick={() => open('rename')}>
-              <Pencil />
-              {t('Rename', 'Renommer')}
-            </button>
-          )}
-          {copyable && (
-            <button onClick={() => open('copy')}>
-              <Copy />
-              {t('Duplicate', 'Dupliquer')}
-            </button>
-          )}
-          <button
-            onClick={() => {
-              toggle(item.id)
-              dismiss()
-            }}
-          >
-            <Bookmark />
-            {starred
-              ? t('Remove favourite', 'Retirer des favoris')
-              : t('Add favourite', 'Ajouter aux favoris')}
-          </button>
-          {!item.document && copyable && rights.enabled('tool.templates') && (
-            <button onClick={() => open('starter')}>
-              <LayoutTemplate />
-              {t('Save as starter', 'Enregistrer comme modèle')}
-            </button>
-          )}
-          {rights.can('projects.read') && (
-            <button disabled={busy} onClick={() => void run('export')}>
-              <Download />
-              {t('Export .verso', 'Exporter .verso')}
-            </button>
-          )}
-          <button onClick={() => open('details')}>
-            <Info />
-            {title.details}
-          </button>
-          {!item.document && remove && rights.can('projects.delete') && (
-            <button className="recent-danger" onClick={() => open('trash')}>
-              <Trash2 />
-              {submit.trash}
-            </button>
-          )}
+          {commands}
         </div>
+      )}
+      {shelf && !action && (
+        <Dialog title={item.name} width={480} closeLabel={t('Close','Fermer')} close={dismiss}>
+          <fieldset className="library-commands" disabled={busy}>{commands}</fieldset>
+        </Dialog>
       )}
       {action && (
         <Dialog

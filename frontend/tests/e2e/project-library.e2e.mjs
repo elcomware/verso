@@ -49,6 +49,8 @@ try {
   const items = [draft('article',2),draft('book',3),...visual.slice(0,8),draft('book',1),draft('article',1),...visual.slice(8)]
   items[0].blocks[0].text='The community garden workbench at our school.'
   items[1].blocks[0].text='A quiet walk to the café after work.'
+  const author='Sam Rivera'
+  for(const item of items)if(item.kind==='book')item.layout.author=author
   const expected = []
   for (const item of items) {
     const endpoint = item.kind ? 'articles' : 'projects'
@@ -183,10 +185,24 @@ try {
     await btn('Create folder',dialog).click()
     await library.locator('.ws-thumbnail canvas[data-rendered]').nth(5).waitFor()
     await shot('projects')
+    await btn('Options for '+first).click()
+    await btn('Move to folder',dialog).waitFor()
+    await shot('project-library-menu')
+    const exported=shelf.waitForEvent('download')
+    await btn('Export .verso',dialog).click()
+    assert.ok((await exported).suggestedFilename().endsWith('.verso'))
+    await dialog.waitFor({state:'detached'})
+    await btn('Starters').click()
+    await library.locator('.starter-gallery.official [data-starter="official:showcase-coastal-forms"] .sh-open').waitFor()
+    await btn('All projects').click()
+    await library.getByText('1–8 of 14 projects',{exact:true}).waitFor()
     await library.locator('.ws-open').first().click({modifiers:['Control']})
     await library.locator('.ws-open').nth(1).click({modifiers:['Control','Shift']})
     await btn('list view').click()
     assert.equal(await library.getByRole('checkbox',{checked:true}).count(),2)
+    await library.locator('.shelf-labels').getByText('Author',{exact:true}).waitFor()
+    await library.locator('[data-kind="book"] .shelf-author').getByText(author,{exact:true}).waitFor()
+    assert.equal(await library.locator('[data-kind="poster"] .shelf-author').first().innerText(),'—')
     await shot('projectList')
     await btn('grid view').click()
     await btn('Move').click()

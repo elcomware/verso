@@ -14,6 +14,7 @@ import { Film } from './CreativeGallery'
 import { formats, readStarter, type Starter } from './official'
 import { resources } from '../../../../assets/builtin/manifest.json'
 import './official.css'
+import { PlanComparison } from '../plans/PlanComparison'
 import {plans,pageLimit,videoSceneLimit} from '../plans/plans'
 import {availabilityLabel} from '../plans/previewAvailability'
 import {LockKeyhole,SlidersHorizontal} from 'lucide-react'
@@ -64,6 +65,7 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
   const [pending,stage]=useState<{locale:Locale;filters:Record<string,string>}>()
   const [locale,language]=useState<Locale>(fr?'fr':'en')
   const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
+  const [comparing,setComparing] = useState(false)
   const [term,search]=useState(''),[draft,edit]=useState<Article>()
   const [busy,wait]=useState(false),[error,warn]=useState(false)
   const active=useRef(true),current=useRef(rights)
@@ -185,7 +187,7 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
         return <div className="starter-actions locked-starter">
           <p><LockKeyhole size={16}/>{denied?rights.label(denied):over?count+(keys.includes('video')?t(' scenes',' scènes'):t(' pages',' pages')):t('Check workspace permissions.','Vérifiez les autorisations de cet espace.')}
           {(denied||over)&&' · '+availabilityLabel(eligible,fr)}</p>
-          {compare&&(denied||over)&&eligible.length>0&&<button type="button" className="sb dark" onClick={compare}>{t('Compare plans','Comparer les offres')}</button>}
+          {compare&&(denied||over)&&eligible.length>0&&<button type="button" className="sb dark" onClick={()=>setComparing(true)}>{t('Compare plans','Comparer les offres')}</button>}
           <button type="button" className="sb" onClick={()=>{close();reset();include(true)}}>{t('Browse included starters','Parcourir les modèles inclus')}</button>
         </div>
       }}
@@ -195,6 +197,8 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
         {!allowed(row.m,row.doc)&&<small>{t('Check plan, permissions and page limit.','Vérifiez l’offre, les droits et la limite de pages.')}</small>}
         {error&&<small role="alert">{t('Could not open a copy.','Impossible d’ouvrir une copie.')}</small>}
       </>}/>
+    {comparing && compare && <PlanComparison close={()=>setComparing(false)}
+      manage={()=>{setComparing(false);compare()}}/>}
     {draft&&<Board fr={fr} workspace={workspace} zone={zone} kind={draft.kind} locale={draft.locale}
       onMotion={rights.enabled('video')?video:undefined} initial={{official:draft}} close={()=>edit(undefined)}/>}
   </>

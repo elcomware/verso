@@ -45,7 +45,6 @@ import {
   BookOpen, Newspaper, Send, HardDrive, SlidersHorizontal,
   FilePenLine,
   ListTree,
-  Copy,
   ChevronDown,
   ChevronsUpDown,
   Building2,
@@ -109,7 +108,7 @@ import '../../ui/folio/folio.css'
 import './folioHome.css'
 import './projectShelf.css'
 import {DeviceHistory} from './DeviceHistory'
-import {RecentActions,type Action as ProjectAction} from './RecentActions'
+import {RecentActions} from './RecentActions'
 import {RecentCover} from './ProjectCover'
 import { ProjectTextSearch, normalized } from './ProjectTextSearch'
 import { ProjectMove } from './ProjectMove'
@@ -1066,7 +1065,6 @@ function Projects({
     window.addEventListener('studio:folderschange',reload)
     return ()=>window.removeEventListener('studio:folderschange',reload)
   },[workspace])
-  const [operation,act]=useState<ProjectAction>()
   const [problem, report]=useState('')
   const [selection, select]=useState<string[]>([])
   const [moving, choose]=useState<string[]>([])
@@ -1153,7 +1151,6 @@ function Projects({
   const close = () => {
     M('')
     report('')
-    act(undefined)
     choose([])
     A('')
     ask(false)
@@ -1414,7 +1411,7 @@ function Projects({
             <button className="sb" data-access="tool.folders" onClick={()=>startMove(chosen)}>{t('Move','Déplacer')}</button>
             <button className="sb" onClick={()=>select([])}>{t('Clear selection','Désélectionner')}</button>
           </div>}
-          {layout==='list' && rows.length>0 && <div className="shelf-labels"><span>{t('Name','Nom')}</span><span>{t('Folder','Dossier')}</span><span>{t('Last edited','Modifié le')}</span></div>}
+          {layout==='list' && rows.length>0 && <div className="shelf-labels"><span>{t('Name','Nom')}</span><span>{t('Folder','Dossier')}</span><span>{t('Last edited','Modifié le')}</span><span>{t('Author','Auteur')}</span></div>}
           <div className={'ws-designs ws-' + layout}>
             {current.map((v) => {
               const d = docs[key(v)],
@@ -1455,6 +1452,7 @@ function Projects({
                     {layout==='list'&&<>
                       <span className="shelf-meta">{personalFolders.find(f=>f.items.includes(v.id))?.name??'—'}</span>
                       <span className="shelf-meta">{v.updated?date(v.updated):'—'}</span>
+                      <span className="shelf-meta shelf-author">{v.author||<span aria-label={t('Not recorded','Non renseigné')}>—</span>}</span>
                     </>}
                   </button>
                   <button
@@ -1548,18 +1546,23 @@ function Projects({
       </Dialog>}
       {writing&&writingAllowed&&<Board fr={fr} workspace={team} zone={prefs.zone} kind={writing.kind}
         onMotion={onMotion} initial={{row:writing.row}} close={()=>write(undefined)}/>}
-      {operation&&targetProject&&<RecentActions item={targetProject} workspace={workspace} save={flush} renamed={renamed}
+      {modal&&targetProject&&!confirm&&<RecentActions key={targetProject.id} item={targetProject} workspace={workspace} save={flush} renamed={renamed}
         starred={stars.includes(target)} bookmark={bookmark} notify={notify} show={(id,kind)=>{
           if(kind && id.startsWith('document:'))write({kind,row:id.slice('document:'.length)})
           else if(targetProject.id===id)openDoc(targetProject)
           else void request<Project>('/'+encodeURIComponent(id)).then(open).catch(e=>notify(e.message))
         }}
-        historyOf={historyOf} locate={dest=>reset('All projects',dest)} toggle={toggle} initial={operation} done={close}
+        historyOf={historyOf} locate={dest=>reset('All projects',dest)} toggle={toggle} done={close}
+        shelf={{saved:saved.includes(target),move:()=>startMove([target])}}
+        remove={id=>{
+          if(prefs.confirm)ask(true)
+          else {trash(id);close()}
+        }}
         cover={<RecentCover item={targetProject} workspace={workspace} previewOf={previewOf}/>}/>}
       {moving.length>0 && <ProjectMove workspace={workspace} previewOf={previewOf} folders={personalFolders}
         items={rows.filter(v=>moving.includes(v.id))} problem={problem}
         save={newFolder=>save([newFolder,...folders])} move={move} close={close}/>}
-      {modal && !operation && (
+      {modal && (!targetProject||confirm) && (
         <Dialog title={targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
           {problem && <p role="alert">{problem}</p>}
           {confirm && (edit || can('projects.delete')) ? (
@@ -1584,60 +1587,6 @@ function Projects({
                 {edit ? t('Confirm removal','Confirmer la suppression') : fr ? 'Confirmer le déplacement' : 'Confirm move'}
               </button>
               </footer>
-            </div>
-          ) : targetProject ? (
-            <div className="ws-modal">
-              <button className="sb dark" onClick={() => openDoc(targetProject)}>
-                {t('Open project','Ouvrir le projet')}
-              </button>
-              <button className="sb" onClick={()=>act('details')}>{t('Project details','Détails du projet')}</button>
-              {targetProject.document && writableDocument && <>
-                {targetProject.document.status==='draft' && <button className="sb" onClick={()=>act('rename')}>{t('Rename','Renommer')}</button>}
-                {can('assets.read') && <button className="sb" onClick={()=>act('copy')}>{t('Duplicate project','Dupliquer le projet')}</button>}
-              </>}
-              {!targetProject.document && targetProject.updated && can('projects.write') && <>
-                <button className="sb" onClick={()=>act('rename')}>{t('Rename','Renommer')}</button>
-                {can('assets.read')&&enabled('tool.templates')&&<button className="sb" onClick={()=>act('starter')}>{t('Save as starter','Créer un modèle indépendant')}</button>}
-                {can('assets.read')&& <button className="sb" onClick={() => act('copy')}>
-                  <Copy size={16}/>{fr ? 'Dupliquer le projet' : 'Duplicate project'}
-                </button>}
-              </>}
-              {!targetProject.document&&enabled('tool.templates')&&<button className="sb" onClick={() => {bookmark(target); close()}}>
-                <Bookmark size={16} fill={saved.includes(target) ? 'currentColor' : 'none'} />
-                {saved.includes(target) ? t('Remove from saved','Retirer des modèles') : t('Save as template','Enregistrer comme modèle')}
-              </button>}
-              {targetProject.updated && (
-                <button
-                  className="sb"
-                  onClick={() => {
-                    toggle(target)
-                    close()
-                  }}
-                >
-                  <Bookmark size={16} />
-                  {stars.includes(target) ? t('Remove from favourites','Retirer des favoris') : t('Add to favourites','Ajouter aux favoris')}
-                </button>
-              )}
-              {enabled('tool.folders') && (
-                <button className="sb" data-access="tool.folders" onClick={()=>startMove([target])}>
-                  {t('Move to folder','Déplacer vers un dossier')}
-                </button>
-              )}
-              {!targetProject.document && targetProject.updated && can('projects.delete') && (
-                <button
-                  className="sb"
-                  onClick={() => {
-                    if (prefs.confirm) ask(true)
-                    else {
-                      trash(target)
-                      close()
-                    }
-                  }}
-                >
-                  <Trash2 size={16} />
-                  {fr ? 'Placer dans la corbeille' : 'Move to Trash'}
-                </button>
-              )}
             </div>
           ) : (
             <FolderEditor fr={fr} folders={folders} edit={edit} save={saveFolder} close={close} remove={()=>ask(true)}/>

@@ -181,6 +181,13 @@ async function check(host, theme = 'light') {
     await button(overview,'Your plan').click()
   }
   await button(overview,'Compare plans').click()
+  const comparison=page.locator('.plan-comparison')
+  await comparison.waitFor()
+  await page.keyboard.press('Escape')
+  await comparison.waitFor({state:'hidden'})
+  assert.ok(await button(overview,'Compare plans').evaluate(el=>document.activeElement===el))
+  await button(overview,'Compare plans').click()
+  await button(comparison,'Manage plan').click()
   const billing=page.locator('dialog.vp-billing[open]')
   await billing.locator('.vp-grid').waitFor()
   await page.keyboard.press('Escape')

@@ -298,3 +298,9 @@ voice downloads show size and licensing before installation. Both themes compare
 voice-review verified deliberate fake-mic permission, stop/review/discard/insert,
 denial and cancel. voices passed using simulated APIs; TypeScript passed. No
 live provider, real microphone, voice download or native permission test.
+
+06.05 Mixer: real track meters, waveforms, gain, stereo balance, mute and
+preview-only solo. Both themes compared; mixer-review and audio-mix passed
+(reopen, backup and decoded channel levels using test FFmpeg fixture).
+15 focused unit tests, TypeScript, Drive and projectsync passed. Native
+audio-device output and rendering still need owner-platform verification.

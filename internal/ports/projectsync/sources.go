@@ -30,6 +30,7 @@ const maxAudioBytes = 220 << 20
 // versioned batch can change them once an original is complete.
 // Older soundtrack records carry only gain and mute, without an attestation.
 type AudioMix struct {
+	Pan       float64 `json:"pan,omitempty"`
 	Approved  bool    `json:"approved,omitempty"`
 	Start     float64 `json:"start,omitempty"`
 	TrimStart float64 `json:"trimStart,omitempty"`
@@ -42,7 +43,7 @@ func (mix AudioMix) valid(slot string) bool {
 	if mix == (AudioMix{}) {
 		return slot == "audio"
 	}
-	if !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
+	if math.IsNaN(mix.Pan) || math.Abs(mix.Pan) > 1 || !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
 		return false
 	}
 	for _, value := range [...]float64{mix.Start, mix.TrimStart, mix.TrimEnd, mix.FadeIn, mix.FadeOut} {

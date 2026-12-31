@@ -52,6 +52,7 @@ func TestCompleteDriveRoundTrip(t *testing.T) {
 		}
 		tracks = append(tracks, trackRow(slot, sum, 7))
 	}
+	tracks[0] = strings.Replace(tracks[0], `"gain":0.25`, `"gain":0.25,"pan":-0.5`, 1)
 	body := bundledDraft(doc, strings.Join(tracks, ","), clip, strings.Join(parts, ","))
 	item, err := source.Upload(ctx, "", "Complete.json", projectMIME, body)
 	check(t, err)

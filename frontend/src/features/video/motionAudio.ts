@@ -653,7 +653,7 @@ export async function prepareTrack(
     segments.push(segment)
   }
   if (!segments.length) return
-  const channels = Math.max(...segments.map((s) => s.buffer.numberOfChannels))
+  const channels = Math.max(...segments.map((s) => s.pan ? 2 : s.buffer.numberOfChannels))
   const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration) })
   if (output.web && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     for (const codec of ['mp4a.40.2', 'opus'] as const) {

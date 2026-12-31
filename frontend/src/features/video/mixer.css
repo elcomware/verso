@@ -1,0 +1,123 @@
+.pm-root .pm-bin .vm-mixer {
+  padding: 10px;
+  overflow: auto;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
+  > :not(section) {
+    grid-column: 1 / -1;
+  }
+  font:
+    13px Inter,
+    sans-serif;
+  align-content: start;
+  color: var(--sv-ink);
+  header,
+  .vm-switches,
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  section {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+    border-top: 1px solid var(--sv-line);
+    padding: 14px 0;
+  }
+  section > :not(meter, label) {
+    grid-column: 1 / -1;
+  }
+  section {
+    grid-template-columns: 1fr 1fr;
+    text-align: center;
+  }
+  section small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  label {
+    flex-direction: column;
+    min-width: 0;
+  }
+  label[data-control='gain'] {
+    grid-area: 4 / 1;
+    align-items: end;
+  }
+  label[data-control='gain'] input,
+  section meter {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    height: clamp(112px, 16vh, 220px);
+    width: 24px;
+  }
+  section meter {
+    grid-area: 4 / 2;
+    align-self: center;
+  }
+  label[data-control='pan'] {
+    grid-column: 1 / -1;
+  }
+  label[data-control='pan'] input {
+    width: 100%;
+    flex: none;
+  }
+  .vm-switches {
+    flex-wrap: wrap;
+  }
+  small {
+    overflow-wrap: anywhere;
+    color: var(--sv-muted);
+  }
+  .vm-wave {
+    height: 34px;
+    background: var(--sv-soft);
+    position: relative;
+    color: var(--sv-accent);
+  }
+  .vm-wave svg {
+    position: absolute;
+    inset-block: 0;
+    height: 100%;
+  }
+  .vm-wave i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid currentColor;
+  }
+  input[type='range'] {
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+    accent-color: var(--sv-accent);
+  }
+  meter {
+    width: 100%;
+    height: 11px;
+  }
+  output {
+    min-width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(.pe-btn) {
+    background: var(--sv-bg);
+    border: 1px solid var(--sv-line);
+    color: inherit;
+    flex: 1;
+    padding: 6px 3px;
+    border-radius: 6px;
+  }
+  header button:not(.pe-btn) {
+    flex: none;
+  }
+  button[aria-pressed='true'] {
+    background: var(--sv-accent);
+    color: var(--sv-on-accent);
+  }
+}

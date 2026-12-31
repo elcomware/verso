@@ -1,4 +1,4 @@
-import { maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
+import { balance, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
 
 export const spanOf = (s: Soundtrack) => s.buffer.duration - s.trimStart - s.trimEnd
@@ -42,7 +42,9 @@ export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 // whenever possible. Only a discontinuous edit or a cut through a fade needs
 // a new source. Render at the same 48 kHz clock as preview and export.
 function render(pieces: Piece[], name: string, start: number, fr: boolean): AudioSource {
-  const channels = Math.max(...pieces.map(p => p.track.buffer.numberOfChannels))
+  const pan=pieces[0].track.pan
+  const different=pieces.some(p=>(p.track.pan??0)!==(pan??0))
+  const channels = different ? 2 : Math.max(...pieces.map(p => p.track.buffer.numberOfChannels))
   const count = pieces.reduce((n, p) => n + p.until - p.from, 0)
   if (!count || count < 0) throw short(fr)
   if (count > mixRate * maxAudioSeconds || count * channels * 2 + 44 > limit)
@@ -64,7 +66,7 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
       for (let n = block; n < stop; n++) {
         const amplitude = scale * level(cut, seconds(n))
         for (let ch = 0; ch < channels; ch++) {
-          const value = (data[ch][first + n] ?? 0) * amplitude
+          const value = (data[ch][first + n] ?? 0) * amplitude * (different ? balance(track.pan,ch) : 1)
           chunk.setInt16(((n - block) * channels + ch) * 2, Math.max(-32768, Math.min(32767, Math.round(value * 32768))), true)
         }
       }
@@ -75,7 +77,7 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
   return {
     file: new File(output, label + ' · ' + name + '.wav', { type: 'audio/wav' }),
     mix: readMix({
-      start, gain, muted: pieces[0].track.muted,
+      start, gain, pan:different?0:pan, muted: pieces[0].track.muted,
       approved: pieces.every(p => p.track.approved),
     }, seconds(count)),
   }
@@ -145,7 +147,7 @@ export function joinAudio(a: Soundtrack, b: Soundtrack, fr = false): AudioSource
   if (a.muted !== b.muted)
     throw Error(fr ? 'Activez les deux pistes ou rendez-les toutes deux muettes.'
       : 'Use two audible tracks or mute both before joining.')
-  if (a.file === b.file && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
+  if (a.file === b.file && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
     frames(a.buffer.duration - a.trimEnd) === frames(b.trimStart)) {
     return trimmed(a, { trimEnd: b.trimEnd, fadeOut: b.fadeOut, approved: a.approved && b.approved })
   }

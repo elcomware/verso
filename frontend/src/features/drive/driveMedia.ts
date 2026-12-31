@@ -68,7 +68,7 @@ export function mediaInventory(project: Project, manifest: unknown) {
   const free = new Set(slots)
   for (const track of media.tracks) {
     if (!exact(track, [...originalKeys, 'slot', 'mix']) || !free.delete(track.slot) ||
-      !exact(track.mix, mixKeys) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
+      (!exact(track.mix, mixKeys) && !exact(track.mix, [...mixKeys, 'pan'])) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
     register(track, 'audio')
   }
   return inventory

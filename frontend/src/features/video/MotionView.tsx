@@ -7,6 +7,7 @@ import { lessonGroup } from './guide/lessonPlan'
 import { stageLabel } from './stage3d/characterDirection'
 import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
+import {Mixer} from './Mixer'
 import {VoiceStudio} from './VoiceStudio'
 import {ClipTrim} from './ClipTrim'
 import {SceneComposer,type NewScene} from './SceneComposer'
@@ -1084,6 +1085,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     fr, active:activeTracks, selected:slot, tracks, edit:editTrack, add:()=>addTrack(),
     busy, full:activeTracks.length===slots.length,
   }
+  const [mixing,setMixing]=useState(false)
+  function closeMixer(){
+    soundtrack.setSolo(undefined)
+    setMixing(false)
+  }
+  useEffect(()=>{if(dialog==='Project media')closeMixer()},[dialog])
   const narrationLabel = fr ? 'Voix off' : 'Voiceover'
   const animateLabel = fr ? 'Animer les calques' : 'Animate layers'
   const editNarration = () => {
@@ -1498,6 +1505,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               {addElement&&<Tool title={addLabel} icon={Component} access="tool.graphics" run={addElement}>{addLabel}</Tool>}
               <Tool title={fr?'Images clés':'Keyframes'} icon={DiamondPlus} access="motion.scene" run={()=>open('Motion','vm-keys')}>{fr?'Images clés':'Keyframes'}</Tool>
             </>}
+            <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
+              run={()=>{if(mixing)closeMixer();else{show('');setMixing(true)}}}>{fr?'Mixeur':'Mixer'}</Tool>
             <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
               run={editNarration}>{narrationLabel}</Tool>
             <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>
@@ -1507,7 +1516,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           help={() => show('Help & shortcuts')}
         />
       <div className="pe-work">
-        <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
+        <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}>
+          {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
+            toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}/>:<>
           <div className="pe-row">
             {dialog === 'Project media' && (
               <Tool title="Close project media" icon={ChevronRight} run={() => show('')}>
@@ -1602,6 +1613,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             </span>
             {activeTracks.length?<ChevronLeft/>:<Plus/>}
           </button>
+          </>}
           </>}
         </div>
         <Grip side="outline" fr={fr}/>

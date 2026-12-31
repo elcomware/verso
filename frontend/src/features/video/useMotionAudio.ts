@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio } from './audioCuts'
 import type { Page } from '../projects/model'
-import { audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
+import { balance, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,
   clipSources,
@@ -34,7 +34,10 @@ export function useMotionAudio(
   const [busy, wait] = useState(true)
   const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
   const context = useRef<AudioContext | null>(null)
-  const gains = useRef(new Map<Slot, GainNode>())
+  const gains = useRef(new Map<Slot, GainNode[]>())
+  const [solo,setSolo]=useState<Slot>()
+  const [clipBus]=useState(()=>new Set<GainNode>())
+  useEffect(()=>{if(solo&&!tracks[solo])setSolo(undefined)},[solo,tracks])
   const voices = useRef<AudioBufferSourceNode[]>([])
   const [buffers, setBuffers] = useState(new Map<string, AudioBuffer>())
   const [clipFailure, report] = useState('')
@@ -49,6 +52,7 @@ export function useMotionAudio(
     }
     voices.current = []
     gains.current.clear()
+    clipBus.clear()
   }
   useEffect(() => {
     let live = true
@@ -298,11 +302,12 @@ export function useMotionAudio(
       })
   }
   useEffect(() => {
-    for (const [slot, node] of gains.current) {
+    for(const node of clipBus)node.gain.value=solo?0:1
+    for (const [slot, nodes] of gains.current) {
       const track = tracks[slot]
-      node.gain.value = !track || track.muted ? 0 : track.gain
+      nodes.forEach((node,ch)=>{node.gain.value = !track || track.muted || (solo&&solo!==slot) ? 0 : track.gain*balance(track.pan,ch)})
     }
-  }, [tracks])
+  }, [tracks,solo,clipBus])
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function start(offset: number) {
@@ -320,12 +325,31 @@ export function useMotionAudio(
         const sourceOffset = cut.source + (begin - cut.at) * cut.speed
         if (sourceOffset >= cut.buffer.duration) return
         const at = (t: number) => initial + t - offset
-        const volume = c.createGain()
-        volume.gain.value = slot && tracks[slot]?.muted ? 0 : cut.gain
-        if (slot) gains.current.set(slot, volume)
-        volume.connect(c.destination)
         const ramp = c.createGain()
-        ramp.connect(volume)
+        const outputs:AudioNode[]=[]
+        if(slot){
+          const split=c.createChannelSplitter(2), merge=c.createChannelMerger(2)
+          ramp.connect(split)
+          const pair=[0,1].map(ch=>{
+            const volume=c.createGain()
+            volume.gain.value=tracks[slot]?.muted||(solo&&solo!==slot)?0:cut.gain*balance(cut.pan,ch)
+            split.connect(volume,cut.buffer.numberOfChannels===1?0:ch)
+            volume.connect(merge,0,ch)
+            return volume
+          })
+          merge.connect(c.destination)
+          gains.current.set(slot,pair)
+          outputs.push(split,...pair,merge)
+        }else{
+          const bus=c.createGain()
+          bus.gain.value=solo?0:1
+          clipBus.add(bus)
+          ramp.gain.value=1
+          const volume=c.createGain()
+          volume.gain.value=cut.gain
+          ramp.connect(volume).connect(bus).connect(c.destination)
+          outputs.push(volume,bus)
+        }
         // On a seek into a fade, start at the current envelope level.
         ramp.gain.setValueAtTime(level(cut, begin), at(begin))
         if (begin < cut.at + cut.fadeIn) ramp.gain.linearRampToValueAtTime(1, at(cut.at + cut.fadeIn))
@@ -338,7 +362,7 @@ export function useMotionAudio(
         node.playbackRate.value = cut.speed
         node.connect(ramp)
         node.onended = () => {
-          volume.disconnect()
+          for(const output of outputs)output.disconnect()
           ramp.disconnect()
         }
         node.start(at(begin), sourceOffset)
@@ -361,6 +385,7 @@ export function useMotionAudio(
   }
   return {
     sound,
+    solo,setSolo,
     tracks,
     slot,
     selectSlot,

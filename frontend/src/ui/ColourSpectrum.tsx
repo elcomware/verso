@@ -17,7 +17,8 @@ function hexOf({h,s,v}: ReturnType<typeof fromHex>) {
 
 // A single confirmation makes a drag one undo step, including in WebViews
 // where the platform colour chooser only shows preset swatches.
-export function ColourSpectrum({ name, value, apply, fr }: {
+export function ColourSpectrum({ name, value, apply, fr, initiallyOpen=false }: {
+  initiallyOpen?: boolean
   name: string; value?: string; apply: (hex:string)=>void; fr:boolean
 }) {
   const [hsv,set] = useState(() => fromHex(value || '#237B64'))
@@ -33,7 +34,7 @@ export function ColourSpectrum({ name, value, apply, fr }: {
     set({...hsv,s:clamp((e.clientX-left)/width),v:1-clamp((e.clientY-top)/height)})
   }
   const hex = hexOf(hsv)
-  return <details className="ss-spectrum" onToggle={e => {
+  return <details className="ss-spectrum" open={initiallyOpen} onToggle={e => {
     if(e.currentTarget.open) set(fromHex(value || '#237B64'))
   }}>
     <summary aria-label={label+' · '+name}>{label}</summary>

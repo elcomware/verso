@@ -47,3 +47,47 @@
 
 /* An expanded picker and the tools below it must scroll as full sections. */
 .pe-root .pe-work .pe-inspect > * {flex-shrink: 0}
+
+.pe-root .vf-fill {
+  display:flex; flex-direction:column; gap:10px; padding:13px;
+  border-bottom:1px solid var(--el); background:var(--sv-panel);
+}
+.pe-root .vf-fill .ss-selection-colours {padding:0; border:0}
+.pe-root .vf-fill .ss-colour-row {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px;
+}
+.pe-root .vf-fill .ss-colour-row strong {grid-column:1; font:650 14px DM,sans-serif}
+.pe-root .vf-fill .ss-colour-list {grid-row:2; grid-column:1/-1; margin:0; padding:0; gap:7px; justify-content:flex-start}
+.pe-root .vf-fill .ss-colour-list button {background:var(--sv-field); padding:6px; gap:7px; flex:1; font:550 13px DM,sans-serif}
+.pe-root .vf-fill .ss-paint-close {grid-area:1/2}
+.pe-root .vf-fill .ss-paint-expanded {padding-top:10px}
+.pe-root .pe-inspect .vf-fill .pe-row>.pe-step {min-width:139px}
+.pe-root .vf-style {margin:4px -13px -13px; padding:12px 13px; border-top:1px solid var(--el)}
+.pe-root .vf-style summary {display:flex; align-items:center; justify-content:space-between; cursor:pointer; font:650 14px DM,sans-serif}
+.pe-root .vf-style summary svg {width:15px; height:15px; color:var(--em)}
+.pe-root .vf-style:not([open]) summary svg {transform:rotate(-90deg)}
+.pe-root .vf-style .vf-value {margin-top:12px}
+
+/* Keep the palette inline for floating panels, touch layouts and older
+   WebViews. A docked palette follows its inspector when it changes sides. */
+@supports (anchor-name: --poster-panel) {
+  @media (min-width:1101px) and (min-height:740px) {
+    .pe-root .pe-inspect[data-panel-slot] {anchor-name:--poster-panel}
+    .pe-root .pe-inspect:is([data-panel-slot=left],[data-panel-slot=right]) .vf-fill .ss-paint-expanded {
+      position:fixed; position-anchor:--poster-panel; z-index:16;
+      top:max(12px,calc(50dvh - 245px)); width:314px;
+      max-height:min(620px,calc(50dvh + 230px)); overflow:auto;
+      padding:14px; border:1px solid var(--el); border-radius:12px;
+      background:var(--ep); color:var(--ei); box-shadow:0 8px 32px #0003;
+    }
+    .pe-root .pe-inspect[data-panel-slot=right] .vf-fill .ss-paint-expanded {right:calc(anchor(left) + 8px)}
+    .pe-root .pe-inspect[data-panel-slot=left] .vf-fill .ss-paint-expanded {left:calc(anchor(right) + 8px)}
+    /* An eyedropper must be able to reach every pixel. */
+    .pe-root .pe-inspect[data-panel-slot=right] .vf-fill .ss-paint-expanded:has(.canvas-sampler [aria-pressed=true]) {
+      right:4px; width:274px;
+    }
+    .pe-root .pe-inspect[data-panel-slot=left] .vf-fill .ss-paint-expanded:has(.canvas-sampler [aria-pressed=true]) {
+      left:4px; width:274px;
+    }
+  }
+}

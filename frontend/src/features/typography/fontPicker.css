@@ -84,3 +84,8 @@ body button.sf-restore:hover { background: #ffe5ca }
   body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row>span {grid-column:1}
   body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row>svg {grid-area:1/2/3}
 }
+@media (min-width:1101px) and (min-height:740px) {
+  body:has(.sv-visual .pe-inspect[data-panel-slot=left] .sf-font-choice) .ss dialog.verso-dialog:has(.sf-library) {
+    margin: auto auto auto 12px;
+  }
+}

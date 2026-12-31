@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Pause, Play, RotateCcw } from 'lucide-react'
+import { videoTime } from './videoTime'
 import { Popup } from '../canvas/CanvasView'
 import { clipKey, saveClip, type Motion } from './motion'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
@@ -128,24 +130,27 @@ export function ClipTrim({ project, m, duration, remaining, fr, close, apply }: 
     <Popup title={t('Trim clip', 'Rogner le clip')} close={close} onKeyDown={(e) => e.stopPropagation()}>
       <div className="vm-trim">
         <div className="vm-screen" ref={screen} />
-        <div className="vm-range">
+        <div className="vm-range vm-transport">
           <button
             type="button"
+            aria-label={playing ? 'Pause' : t('Play selection', 'Lire la sélection')}
+            title={playing ? 'Pause' : t('Play selection', 'Lire la sélection')}
             className="pe-btn"
             disabled={!ready || !exact}
             onClick={() => play(!playing)}
           >
-            {playing ? 'Pause' : t('Play selection', 'Lire la sélection')}
+            {playing ? <Pause aria-hidden/> : <Play aria-hidden/>}
           </button>
+          <time>{first === '' ? '—' : videoTime(+first)}</time>
           <output>
             {exact
-              ? length.toFixed(1) + ' s'
+              ? length.toFixed(2) + t(' s selected', ' s sélectionnées')
               : t(
                   'Select 1–15 seconds in 0.1 s steps.',
                   'Sélectionnez de 1 à 15 secondes par pas de 0,1 s.',
                 )}
           </output>
-          <span>{seconds.toFixed(2)} s</span>
+          <time>{last === '' ? '—' : videoTime(+last)}</time>
         </div>
         <div className="vm-film">
           <canvas width="1000" height="64" ref={strip} />
@@ -175,14 +180,18 @@ export function ClipTrim({ project, m, duration, remaining, fr, close, apply }: 
           {[first, last].map((v, i) => (
             <label key={i}>
               {i ? t('Out point', 'Point de sortie') : t('In point', 'Point d’entrée')}
-              <input
-                type="number"
-                min={0}
-                max={seconds}
-                step="any"
-                value={v}
-                onChange={(e) => change(!i, e.target.value)}
-              />
+              <span className="vm-seconds">
+                <input
+                  type="number"
+                  aria-label={i ? t('Out point', 'Point de sortie') : t('In point', 'Point d’entrée')}
+                  min={0}
+                  max={seconds}
+                  step="any"
+                  value={v}
+                  onChange={(e) => change(!i, e.target.value)}
+                />
+                <span aria-hidden>s</span>
+              </span>
             </label>
           ))}
         </div>
@@ -202,7 +211,7 @@ export function ClipTrim({ project, m, duration, remaining, fr, close, apply }: 
               setLast(String(round(m.start + duration * m.speed)))
             }}
           >
-            {t('Reset', 'Réinitialiser')}
+            <RotateCcw aria-hidden/>{t('Reset', 'Réinitialiser')}
           </button>
           <button className="pe-btn outline" onClick={close}>
             {t('Cancel', 'Annuler')}

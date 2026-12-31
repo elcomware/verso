@@ -66,7 +66,7 @@ export function ColourShortcut({a, details}:{a:Engine; details:()=>void}) {
   </button>
 }
 
-export function SelectionColours({a}:{a:Engine}) {
+export function SelectionColours({a,fill=false}:{a:Engine;fill?:boolean}) {
   const {brand}=useTemplateColours()
   const palette=[a.pageBrand,brand].flatMap(b=>b?[b.accent,b.ink,b.paper]:[])
   const host=useRef<HTMLDivElement>(null)
@@ -82,11 +82,11 @@ export function SelectionColours({a}:{a:Engine}) {
     gesture.current=undefined
   },[handle,target])
   if (!entries.length) return null
-  const label=fr?'Couleurs':'Colours'
+  const label=fill?(fr?'Remplissage':'Fill'):(fr?'Couleurs':'Colours')
   const clear=selected&&!group&&['elementPaper','textBackground','highlight','framePaper'].includes(selected.targets[0].field)
   return <div className="ss-selection-colours" ref={host} role="group" aria-label={label}>
     <div className="ss-colour-row">
-      <strong><Palette size={15}/>{label}</strong>
+      <strong>{!fill&&<Palette size={15}/>}{label}</strong>
       <div className="ss-colour-list">
         {entries.map((s,index)=>{
           const text=caption(a,s)
@@ -94,7 +94,7 @@ export function SelectionColours({a}:{a:Engine}) {
           return <button type="button" disabled={locked} key={index} title={title}
             aria-label={title} aria-expanded={s===selected}
             onClick={()=>showPaint(s===selected?undefined:s)}>
-            <Chip hex={s.hex}/>{!group && entries.length<=2 ? text : ''}
+            <Chip hex={s.hex}/>{fill&&s.hex&&index===0?<span>{s.hex.toUpperCase()}</span>:!group&&entries.length<=2?text:''}
           </button>
         })}
       </div>
@@ -106,7 +106,7 @@ export function SelectionColours({a}:{a:Engine}) {
       onBlurCapture={()=>{gesture.current=undefined}}>
       <CanvasSampler a={a} target={selected} key={JSON.stringify([target.targets,selected.hex])}/>
       <PaintField key={target.targets[0].id+target.targets[0].field+(target.targets[0].pigment??'')} name={caption(a,selected)}
-        value={selected.hex} palette={palette}
+        value={selected.hex} palette={palette} expandSpectrum={fill}
         change={hex=>a.changePaint(target,hex,gesture.current)}
         clear={clear?()=>a.changePaint(target):undefined}/>
       {!group&&selected.targets[0].pigment&&<button type="button" className="pe-btn"

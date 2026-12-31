@@ -6,7 +6,14 @@ import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
 
 const tabs: Record<Tab,string> = {Content:'Contenu',Type:'Police',Photo:'Photo',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
-const settings=createContext<{locked?:boolean;kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
+const settings=createContext<{typeFill?:boolean;locked?:boolean;kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
+// Poster text places its paint controls alongside typography. Keep one
+// live picker when switching tabs, searching or reviewing overrides.
+export function TypeFill({children}:{children:ReactNode}) {
+  const {typeFill}=useContext(settings)
+  return typeFill ? <div className="vf-fill">{children}</div> : null
+}
+
 export function useSection(title:string) {
   const {locked,kind,fr,tab,query,changed,different,restore,jump}=useContext(settings)
   const base=fields[title as keyof typeof fields]??[]
@@ -71,7 +78,8 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
   const clear=()=>{choose(initialTab);find('');only(false)}
   const dismiss=fr?'Fermer la recherche':'Close search'
   const changedLabel=fr?'Modifications depuis la sélection':'Changes since selection'
-  return <settings.Provider value={{locked:layer.locked,kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
+  const typeFill=posterText && tab==='Type' && !changed && !query.trim()
+  return <settings.Provider value={{typeFill,locked:layer.locked,kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
     <div className="pe-heading sv-layer-heading" {...hints.events}>
       {hints.tooltip}
       {searching?<div className="ss-search">
@@ -92,7 +100,7 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
       </button>
       {actions}
     </div>
-    {colours}
+    {!typeFill&&colours}
     <div className="ss-settings">
       <div role="group" aria-label={fr?'Réglages du calque':'Layer settings'} className="ss-tabs"
         onKeyDown={e=>{

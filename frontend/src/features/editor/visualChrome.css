@@ -87,3 +87,46 @@
   .pe-root .page-magnification output {min-width:4ch;text-align:center;font:550 13px DM,sans-serif}
   .pe-root .page-magnification button.pe-btn {width:30px;height:30px;padding:0}
 }
+
+/* Let the footage occupy the monitor, with a single control row below.
+   With wide docked panels, the two groups stack instead of clipping. */
+@media (min-width:1101px) and (min-height:740px) {
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pe-work .pm-monitor {
+    display:grid; container:monitor / inline-size;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+  }
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>.pm-screen {
+    grid-area:2/1/3/-1; margin:14px 0 10px; min-width:0;
+  }
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>button.outline {grid-area:1/1/2/-1}
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>.vm-band {grid-area:3/1/4/-1}
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>.pe-tools {grid-area:4/1/5/-1}
+  @container monitor (min-width:760px) {
+    .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>.vm-band {
+      grid-area:3/1; min-width:0; justify-content:flex-start;
+    }
+    .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor>.pe-tools {
+      grid-area:3/2; width:auto; height:auto; gap:6px; padding-inline:8px;
+    }
+  }
+  .pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .pe-section .vf-summary .pe-summary b {
+    font:650 14px DM,sans-serif;
+  }
+  .pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .pe-section[data-setting=Typography] {
+    gap:10px; padding-block:12px 15px;
+  }
+  .pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .vf-type .vf-options button[aria-pressed=true] {
+    background:var(--sv-soft); color:var(--sv-accent); border-color:transparent;
+  }
+}
+
+.pe-root.sv-visual .vf-inspector-title {display:none}
+@media (min-width:1101px) and (min-height:740px) {
+  .pe-root.sv-visual .vf-inspector-title {display:block; font:650 15px DM,sans-serif}
+  .pe-root.sv-visual .sv-layer-meta:has(.vf-inspector-title) > :is(svg,b) {display:none}
+  .pe-root.sv-visual .sv-layer-meta:has(.vf-inspector-title) small {flex-basis:100%; font-size:11px}
+  .pe-root.pm-root.sv-visual .pm-monitor .platform-mark[data-network=other] {
+    color:var(--sv-ink); background:transparent;
+  }
+}

@@ -35,8 +35,8 @@ const inventory={}
 const labels={
   write:['Créer à partir de texte','Nouvelle page','Paragraphe','Insérer un bloc','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
-  design:['Modèles','Texte','','Formes','Éléments','Disposition','Graphiques','Bibliothèque','Réutiliser',
-    'Médias','Fonds','Dessiner','Marque','Calques',
+  design:['Texte','','Éléments','Médias','Dessiner','Marque','Modèles','Formes','Disposition','Graphiques',
+    'Bibliothèque','Réutiliser','Fonds','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
   video:['Modèles','Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
     'Importer','Exemples','Animer','Mixeur','Voix off','Sous-titres','',''],

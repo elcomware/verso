@@ -11,6 +11,7 @@ import {ModelControls} from './models/ModelControls'
 import {Mixer} from './Mixer'
 import {VoiceStudio} from './VoiceStudio'
 import {ClipTrim} from './ClipTrim'
+import {videoTime as timer} from './videoTime'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
@@ -136,8 +137,6 @@ import './motionStudio.css'
 import './audioTracks.css'
 
 const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
-const timer = (t: number) =>
-  String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
 const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
 function describe(g: Page, n: number, fr: boolean) {
   const film = fr ? ['Côte', 'Soie', 'Terrasse'] : ['Coast', 'Silk', 'Terrace']
@@ -194,6 +193,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     requestAnimationFrame(() => screen.current?.closest('.pm-root')?.querySelector<HTMLElement>('.pe-preview-play')?.focus())
   }
   const options = useRef<HTMLDivElement>(null)
+  function trimClip() {
+    play(false)
+    show('Trim clip')
+  }
   function open(label: string, group?: string) {
     const key=tabAccess(label)
     if(key&&!rights.requireAccess(key))return
@@ -1671,7 +1674,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
 
         <Grip side="inspector" standardWidth={282} fr={fr}/>
         <div className="pm-options" ref={options} key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
-          <div className="sv-property-caption"><Film/>{fr?'Inspecteur vidéo':'Video inspector'}<span>{w} × {h} px</span></div>
+          <div className="sv-property-caption"><Film/>{m.source&&tab==='Video'?(fr?'Clip vidéo':'Video clip'):(fr?'Inspecteur vidéo':'Video inspector')}<span>{w} × {h} px</span></div>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
@@ -2032,13 +2035,18 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </div>
               {(m.source || timedLayers.length > 0) && (
                 <div className="pm-segments">
-                  {(m.source ? ['Cut', 'Crop', 'Layers'] : ['Cut', 'Layers']).map((part) => (
+                  {m.source&&<Tool kind="pm-trim-action" title={fr?'Ouvrir le rognage du clip':'Open clip trimmer'}
+                    access="video.trim" run={trimClip} icon={Scissors}>{fr?'Rogner':'Trim'}</Tool>}
+                  {(m.source ? ['Crop', 'Cut', 'Layers'] : ['Cut', 'Layers']).map((part) => (
                     <Tool
                       key={part}
                       access={part==='Crop'?'video.crop':undefined}
                       title={fr ? (part==='Layers'?'Calques vidéo':part==='Cut'?'Couper la vidéo':'Recadrer la vidéo') : part === 'Layers' ? 'Video layers' : part + ' video'}
                       active={cutTool === part}
-                      run={() => editCut(part)}
+                      run={() => {
+                        editCut(part)
+                        if(part==='Crop')open('Video','pm-frame-clip')
+                      }}
                     >
                       {fr ? (part==='Layers'?'Calques':part==='Cut'?'Couper':'Recadrer') : part}
                     </Tool>
@@ -2306,7 +2314,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):(fr?'Supprimer le clip':'Delete clip')} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
               {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
-                run={()=>{play(false);show('Trim clip')}}><span>{fr?'Rogner':'Trim'}</span></Tool>}
+                run={trimClip}><span>{fr?'Rogner':'Trim'}</span></Tool>}
               <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{fr?'Ajouter une scène':'Add scene'}</span>
               </Tool>

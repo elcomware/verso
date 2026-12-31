@@ -143,7 +143,7 @@ import { GroupInspector, GroupBar } from '../layers/LayerPanel'
 import { EmptyInspector } from '../layers/ContainerProperties'
 import { ProjectOutline } from '../editor/ProjectOutline'
 import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
-import { InspectorTools, useSection } from '../editor/InspectorTools'
+import { InspectorTools, TypeFill, useSection } from '../editor/InspectorTools'
 import { initials as initialRange, rangeKey } from './rangeKeys'
 import '../editor/responsiveEditor.css'
 import '../editor/precision.css'
@@ -255,6 +255,7 @@ const commandAliases:Record<string,string>={
   'Creative library':'catalogue assets bibliothèque',
 }
 export function Rail({
+  phone = false,
   items,
   active,
   help,
@@ -263,6 +264,7 @@ export function Rail({
   searchResults,
   shortcuts,
 }: {
+  phone?: boolean
   items: RailAction[]
   active: string
   help: () => void
@@ -314,6 +316,11 @@ export function Rail({
     [fr?'Sources':'Sources',['Templates','Media','Free images','Clips']],
     [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
     [fr?'Projet':'Project',['Brand','More']],
+  ] as const : phone ? [
+    // The phone ribbon is a fixed two-row touch grid, not the desktop strip.
+    [fr?'Mise en page':'Layout',['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics']],
+    [fr?'Illustrations':'Artwork',['Creative library','Reuse','Media','Backgrounds','Draw']],
+    [fr?'Espace de travail':'Workspace',['Brand','Layers','Inspector','More']],
   ] as const : [
     [fr?'Création':'Design',['Text','Text styles','Elements','Media','Draw','Brand']],
     [fr?'Mise en page':'Layout',['Templates','Shapes','Layouts','Graphics']],
@@ -864,6 +871,7 @@ export function Inspector({
       <InspectorTools posterText={posterText} phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
+          {posterText&&<strong className="vf-inspector-title">{t('Inspector','Inspecteur')}</strong>}
           <Icon/>
           <b>{l.visual?graphicTitle(l.visual,a.fr):a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
           <small>{Math.round(width)} × {Math.round(height)} px</small>
@@ -903,11 +911,12 @@ export function Inspector({
         {l.kind==='element'&&<ElementBrowser a={a}/>}
         {l.kind === 'text' && <>
           <Section title="Typography" initiallyOpen={phone||posterText} caption={t('Typography','Typographie')}>
+            <FontPicker label="Typeface" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
             <div className="pe-row">
               <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
               {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
             </div>
-            <FontPicker label="Typeface" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
+            <TypeFields a={a}/>
             <div className="pe-pair">
               <div>
                 <small>{t('Line height','Interligne')}</small>
@@ -935,8 +944,23 @@ export function Inspector({
                 />
               </div>
             </div>
-            <TypeFields a={a}/>
           </Section>
+          <TypeFill>
+            <SelectionColours a={a} fill/>
+            <fieldset disabled={l.locked} className="vf-fields">
+              <div className="pe-row">
+                <small>{t('Opacity','Opacité')}</small><span/>
+                {field(t('Opacity','Opacité'),opacity,100,v=>a.patch({opacity:v/100}),0,<Blend/>,'%')}
+                <Tool title={l.hidden?'Show layer':'Hide layer'} icon={l.hidden?EyeOff:Eye}
+                  hint={a.fr?(l.hidden?'Afficher le calque':'Masquer le calque'):undefined}
+                  run={()=>a.patch({hidden:!l.hidden})}/>
+              </div>
+              <details className="vf-style" open>
+                <summary>Style<ChevronDown aria-hidden/></summary>
+                <BlendField a={a}/>
+              </details>
+            </fieldset>
+          </TypeFill>
           <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
             {a.letters}
             <div className="pe-row">
@@ -1566,7 +1590,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
     >
       <EditorHead x={x} layerId={item?.l.id} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
-        <Rail items={rail} fr={a.fr} active={active}
+        <Rail phone={phone} items={rail} fr={a.fr} active={active}
           searchResults={searchItem&&!a.activeFolder?query=>settingResults(searchItem.l,rights.enabled('video'),a.fr,query)
             .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query,searchItem.l.id)]):undefined}
           shortcuts={<RibbonGroup label="Pages">

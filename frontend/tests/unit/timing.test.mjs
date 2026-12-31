@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { videoTime } from '../../src/features/video/videoTime.ts'
 import { createProject, importProject } from '../../src/features/projects/model.ts'
 import {
   defaults,
@@ -11,6 +12,14 @@ import {
   trim,
   validTiming,
 } from '../../src/features/animation/timing.ts'
+
+test('clip and timeline timecodes carry rounded hundredths into minutes', () => {
+  assert.equal(videoTime(0), '00:00.00')
+  assert.equal(videoTime(3.5), '00:03.50')
+  assert.equal(videoTime(59.994), '00:59.99')
+  assert.equal(videoTime(59.999), '01:00.00')
+  assert.equal(videoTime(601.13), '10:01.13')
+})
 
 const original = {
   ...defaults,

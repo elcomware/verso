@@ -99,3 +99,42 @@
     border-radius: 5px;
   }
 }
+
+.pm-root dialog.pe-popup:has(.vm-trim)::backdrop {
+  background:rgb(18 34 31 / 34%); backdrop-filter:blur(2px);
+}
+.pm-root .vm-trim {
+  font:500 14px/1.4 DM,sans-serif;
+  font-variant-numeric:tabular-nums;
+  .vm-transport {display:grid; grid-template-columns:auto auto 1fr auto; gap:8px}
+  .vm-transport output {text-align:center}
+  .vm-transport button.pe-btn {background:transparent; width:34px; padding:0; color:var(--sv-ink)}
+  .vm-transport button.pe-btn:hover {background:var(--sv-soft)}
+  .vm-seconds {position:relative}
+  .vm-seconds input {padding-right:34px; background:var(--sv-panel); font:inherit}
+  .vm-seconds span {position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--sv-muted); pointer-events:none}
+  .vm-range:last-child {background:var(--sv-field)}
+}
+@media (min-width:811px) and (min-height:740px) {
+  .pm-root dialog.pe-popup > div:has(.vm-trim) {
+    width:min(764px,94vw); padding:0; gap:0; background:var(--sv-panel);
+  }
+  .pm-root dialog.pe-popup > div:has(.vm-trim) > .pe-row:first-child {
+    padding:20px 28px; font:650 20px DM,sans-serif;
+  }
+  .pm-root .vm-trim {
+    padding:24px 28px 0; gap:20px;
+    .vm-screen {height:min(33dvh,318px)}
+    .vm-range:last-child {margin:4px -28px 0; padding:16px 28px}
+    .vm-points label {font-weight:650}
+    .vm-points input {font:500 16px DM,sans-serif}
+  }
+}
+@media (max-width:550px) {
+  .pm-root .vm-trim {
+    padding:0; gap:10px; font-size:13px;
+    .vm-transport {grid-template-columns:auto 1fr auto}
+    .vm-transport output {grid-area:2/1/3/-1}
+    .vm-range:last-child {gap:5px}
+  }
+}

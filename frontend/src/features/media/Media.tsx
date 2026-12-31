@@ -1,3 +1,4 @@
+import { MediaDestination, type Destination } from './MediaDestination'
 import {MediaReview,type MediaStep} from './MediaReview'
 import './mediaReview.css'
 import {imageOriginal} from '../../adapters/creativeLibrary'
@@ -73,7 +74,7 @@ type PickerProps = {
   close: () => void
   workspace: string
 }
-type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Panel = 'destination' | 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
 type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
@@ -116,7 +117,7 @@ function Browser({
 }) {
   const rights=usePolicy()
   const [includeOriginal,approveOriginal]=useState('')
-  const beginImage=useOperation(workspace,x?.p.id,rights.plan,rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
+  const beginImage=useOperation(workspace,x?.p.id,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences),rights.can('projects.read'),rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
   const currentRights=useRef(rights)
   currentRights.current=rights
   const ruleFor=(a:Asset)=>a.source!=='Included on device'?undefined:
@@ -128,6 +129,8 @@ function Browser({
   const [notice, announce] = useState('')
   const [broken, failImage] = useState<string[]>([])
   const [draft, edit] = useState<Details>({ tags: '' })
+  const [publishCredit,includeCredit]=useState(false)
+  const replaceInput=useRef<HTMLInputElement>(null)
   const replacement = useRef<HTMLInputElement>(null)
   const localSource = (a: Asset) => a.collection === 'My uploads'
   const missing = (a: Asset) =>
@@ -152,6 +155,7 @@ function Browser({
   const [query, search] = useState(''),
     [kind, type] = useState('All media'),
     [sector, filter] = useState('All subjects')
+  const [expanded,expand]=useState(false)
   const [selected, pick] = useState('facade'),
     [group, collection] = useState(''),
     [page, change] = useState(0)
@@ -291,7 +295,13 @@ function Browser({
   useEffect(()=>{if(x?.incomingPack)launch('packs')},[x?.incomingPack])
   function launch(p: Panel) {
     report('')
+    if(p===null)beginImage()
     show(p)
+  }
+  function editUsage(asset:Asset){
+    includeCredit(!!asset.credit)
+    edit({origin:asset.origin??'',rights:asset.rights??'',tags:asset.tags===asset.credit?'':asset.tags,credit:asset.creditNote??asset.credit??''})
+    launch('details')
   }
   function addGroup() {
     const name = label.trim()
@@ -325,6 +335,7 @@ function Browser({
     guard?.()
     save(stored)
     reset('My uploads')
+    expand(true)
     const first = stored.findIndex((a) => sameImage(a, items[0]))
     pick(stored[first].id)
     change(Math.floor(first / 12))
@@ -408,6 +419,15 @@ function Browser({
       if(step.kind==='import'){
         await addAssets(step.items,guard)
         focusSelection()
+      }else if(step.kind==='replace'){
+        const stored=await storage(workspace,{kind:'replace',id:step.previous.id,expected:step.previous,item:step.item},guard)
+        guard()
+        save(stored)
+        approveOriginal('')
+        reset('My uploads')
+        pick(step.previous.id)
+        change(Math.floor(stored.findIndex(a=>a.id===step.previous.id)/12))
+        announce(t('Library file replaced.','Fichier remplacé.'))
       }else{
         const stored=await storage(workspace,{kind:'relink',id:step.key,values:step.values},guard)
         guard()
@@ -419,13 +439,15 @@ function Browser({
     })
   }
   async function saveDetails() {
-    if (!choice || busy || !localSource(choice)) return
+    if (!choice || busy || !canWrite || !localSource(choice)) return
     working(true)
     try {
       const values: Details = { tags: draft.tags.trim() }
       if (choice.source === 'My uploads') {
         values.origin = draft.origin?.trim()
         values.rights = draft.rights?.trim()
+        values.creditNote = draft.credit?.trim() || undefined
+        values.credit = publishCredit?values.creditNote:undefined
       }
       save(await storage(workspace, { kind: 'details', id: choice.id, values }))
       launch(null)
@@ -524,7 +546,7 @@ function Browser({
       source: libraryPack ? 'Installed pack' : 'Included on device', collection: libraryPack || 'Verso',
     }, true, undefined, libraryPack, libraryItem)
   }
-  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a)) {
+  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack'], libraryItem=ruleFor(a),target?:Destination) {
     const guard=beginImage()
     const access = localAccess(a,libraryItem)
     const allowed = () => access.every(key=>currentRights.current.requireAccess(key))
@@ -593,8 +615,14 @@ function Browser({
         page.background = { name: name.slice(0, 80), src: url }
         page.shade = 0
       }
+      if(target&&page.layers&&x.placeImage){
+        await x.placeImage({...target,layer:page.layers[0],source:sourceImage,credit:a.credit},guard)
+        return
+      }
       x.open({ ...createProject(), ...(sourceImage?{imageSources:[sourceImage]}:{}),name, ...(format?{format}:{}), pages: [page] })
     } catch (e) {
+      if((e as Error)?.name==='AbortError')return
+      if(target)return report(t('Cannot insert on this page. Check the project revision, permissions and size.','Insertion impossible. Vérifiez la version, les droits et la taille du projet.'))
       report(a.packRef?t('Original unavailable. Reconnect the drive, use the device copy or reinstall the pack.',
         'Original indisponible. Reconnectez le disque, utilisez la copie locale ou réinstallez le pack.'):message(e))
     } finally {
@@ -609,6 +637,7 @@ function Browser({
         aria-pressed={choice?.id === a.id}
         onClick={() => {
           pick(a.id)
+          expand(true)
           focusSelection()
         }}
       >
@@ -629,6 +658,7 @@ function Browser({
       </button>
       <div className="sx">
         <b>{displayName(a)}</b>
+        {!missing(a)&&!picker&&<button className="ml-open-asset" aria-label={t('Asset details: ','Détails du média : ')+displayName(a)} onClick={()=>{pick(a.id);launch('zoom')}}>{a.format||t('Details','Détails')}</button>}
         {gap}
         <button
           className="iconbtn"
@@ -820,14 +850,7 @@ function Browser({
             <button data-access="action.media.edit_details"
               className="ml-meta"
               disabled={busy}
-              onClick={() => {
-                edit({
-                  origin: choice.origin ?? '',
-                  rights: choice.rights ?? '',
-                  tags: choice.tags === choice.credit ? '' : choice.tags,
-                })
-                launch('details')
-              }}
+              onClick={()=>editUsage(choice)}
             >
               <Tag size={15} />
               {fr ? 'Modifier les détails' : 'Edit details'}
@@ -872,10 +895,11 @@ function Browser({
     </aside>
   )
   const titles = {
-    details: fr ? 'Détails de l’image' : 'Image details',
+    details:t('Media rights and attribution','Droits et attribution'),
+    destination:t('Use in project','Utiliser dans un projet'),
     new: t('New collection','Nouvelle collection'),
     filter: t('Filter media','Filtrer les médias'),
-    zoom: choice?displayName(choice):t('Preview','Aperçu'),
+    zoom: t('Asset details','Détails du média'),
     collection: t('Add to collections','Ajouter aux collections'),
     delete: t('Remove uploaded image?','Retirer l’image importée ?'),
     packs: t('Assets / Packs','Ressources / Packs'),
@@ -923,7 +947,8 @@ function Browser({
       {review&&<div className="ss folio"><MediaReview step={review} library={local} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
       {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
-        {!picker && <h1>{t('Media library','Médiathèque')}</h1>}
+        {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}
+        {online&&<button className="sb" aria-label={t('Back to library','Retour à la médiathèque')} onClick={()=>setOnline(false)}>← <span>{t('Back to library','Retour à la médiathèque')}</span></button>}
         {gap}
         {!online && !mode && groupButton}
         <button data-access="action.media.take_photo" className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
@@ -999,7 +1024,7 @@ function Browser({
           <PhotoLibrary access="action.media.photos" choose={useLibraryPhoto}/>
         </Suspense>
       ) : (
-        <div className="ml-grid">
+        <div className={'ml-grid'+(!picker&&!expanded&&tab==='On device'&&!query?' ml-overview':'')}>
           <div className="ml-library">
             <div className="sx ml-search">
               <label>
@@ -1131,10 +1156,13 @@ function Browser({
       {modal && (
         <Dialog
           title={titles[modal]}
-          close={() => launch(null)}
-          width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
+          close={() => {if(!busy)launch(modal==='destination'?'zoom':null)}}
+          onEscape={()=>{if(!busy)launch(modal==='destination'?'zoom':null)}}
+          closeLabel={t('Close','Fermer')}
+          width={modal === 'zoom' ? 930 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
+            {modal==='destination'&&choice&&<MediaDestination rows={x?.mediaProjects??[]} fr={fr} busy={busy} cancel={()=>launch('zoom')} insert={target=>void use(choice,true,undefined,undefined,ruleFor(choice),target)}/>}
             {modal === 'details' && choice && (
               <form
                 className="ml-details"
@@ -1143,10 +1171,15 @@ function Browser({
                   void saveDetails()
                 }}
               >
-                <strong>{choice.name}</strong>
+                <div className="media-rights-source"><img alt="" src={choice.src}/><strong>{displayName(choice)}<small>{choice.format||choice.kind}</small></strong></div>
+                {choice.provider&&<p>{choice.provider.source} · {choice.provider.author} · {choice.provider.licenseUrl}</p>}
+                <label>{t('Credit','Crédit')}
+                  <input value={draft.credit??''} maxLength={200} readOnly={!canWrite||choice.source!=='My uploads'} onChange={e=>edit({...draft,credit:e.target.value})}/>
+                </label>
+                {choice.source==='My uploads'&&canWrite&&<label className="sx"><input type="checkbox" checked={publishCredit} onChange={e=>includeCredit(e.target.checked)}/>{t('Include credit in projects','Inclure le crédit dans les projets')}</label>}
                 <label>
                   {fr ? 'Mots-clés' : 'Tags'}
-                  <input data-access="action.media.tags"
+                  <input readOnly={!localSource(choice)||!canWrite} data-access="action.media.tags"
                     maxLength={240}
                     value={draft.tags}
                     onChange={(e) => edit({ ...draft, tags: e.target.value })}
@@ -1157,7 +1190,7 @@ function Browser({
                   {fr ? 'Source ou auteur' : 'Source or creator'}
                   <input data-access="action.media.source_or_creator"
                     maxLength={200}
-                    readOnly={choice.source !== 'My uploads'}
+                    readOnly={!canWrite||choice.source !== 'My uploads'}
                     value={draft.origin || ''}
                     onChange={(e) => edit({ ...draft, origin: e.target.value })}
                   />
@@ -1166,7 +1199,7 @@ function Browser({
                   {fr ? 'Droits d’utilisation' : 'Usage rights'}
                   <input data-access="action.media.usage_rights"
                     maxLength={200}
-                    readOnly={choice.source !== 'My uploads'}
+                    readOnly={!canWrite||choice.source !== 'My uploads'}
                     value={draft.rights || ''}
                     onChange={(e) => edit({ ...draft, rights: e.target.value })}
                     placeholder={fr ? 'À vérifier' : 'Unverified'}
@@ -1175,8 +1208,8 @@ function Browser({
                 {onlineNote}
                 <small>
                   {fr
-                    ? 'Vérifiez les autorisations avant toute publication. Ces notes restent sur cet appareil.'
-                    : 'Confirm permission before publishing. These notes stay on this device.'}
+                    ? 'Vérifiez les droits avant publication. Les crédits inclus sont copiés dans les légendes.'
+                    : 'Verify rights before publishing. Included credits are copied into project captions.'}
                 </small>
                 {choice.format && choice.format !== 'JPEG' && (
                   <small>
@@ -1187,9 +1220,10 @@ function Browser({
                         : 'Designs use a JPEG copy on a white background.')}
                   </small>
                 )}
-                <button className="sb dark" type="submit" disabled={busy}>
+                {localSource(choice)&&canWrite&&<button className="sb dark" type="submit" disabled={busy}>
                   {fr ? 'Enregistrer les détails' : 'Save details'}
-                </button>
+                </button>}
+                <button type="button" className="sb" onClick={()=>launch('zoom')}>{t('Back to asset','Retour au média')}</button>
               </form>
             )}
             {modal === 'new' && (
@@ -1251,11 +1285,38 @@ function Browser({
               </>
             )}
             {modal === 'zoom' && choice && (
-              <>
-                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} />
-                {onlineNote}
-                {useActions}
-              </>
+              <div className="asset-details">
+                <img className="ml-zoom" alt={displayName(choice)} src={choice.src} onLoad={e=>measure({id:choice.id,text:e.currentTarget.naturalWidth+' × '+e.currentTarget.naturalHeight+' px'})}/>
+                <section>
+                  <h3>{displayName(choice)}</h3>
+                  <small>{choice.format||choice.kind}</small>
+                  <dl>
+                    <dt>Dimensions</dt><dd>{dimensions?.id===choice.id?dimensions.text:'…'}</dd>
+                    {!!choice.original&&<><dt>{t('File size','Taille')}</dt><dd>{choice.original.size.toLocaleString(fr?'fr':'en')} {t('bytes','octets')}</dd></>}
+                    <dt>Source</dt><dd>{choice.origin||choice.source}</dd>
+                    <dt>Licence</dt><dd>{choice.provider?.license||choice.rights||t('Unverified','À vérifier')}</dd>
+                    {choice.tags&&<><dt>{t('Tags','Mots-clés')}</dt><dd>{choice.tags}</dd></>}
+                  </dl>
+                  {onlineNote}
+                  {useActions}
+                </section>
+                <footer>
+                  <button className="sb" onClick={()=>editUsage(choice)}>{t('View licence','Voir la licence')}</button>
+                  {!picker&&choice.source==='My uploads'&&canWrite&&<>
+                    <input ref={replaceInput} aria-label={t('Select replacement image','Choisir le remplacement')} hidden type="file" accept={acceptedImages} onChange={e=>{
+                      const file=e.target.files?.[0]
+                      e.target.value=''
+                      if(file)void intake(async guard=>{
+                        const info=await prepareImage(file)
+                        guard()
+                        stageMedia({kind:'replace',previous:choice,item:{...asAsset(info.src,photoName(file.name)),...info,origin:file.name.slice(0,200)}})
+                      })
+                    }}/>
+                    <button className="sb" disabled={busy} onClick={()=>openFiles(replaceInput.current)}>{t('Replace file','Remplacer le fichier')}</button>
+                  </>}
+                  {!picker&&rights.can('projects.write')&&rights.can('projects.read')&&x?.placeImage&&<button className="sb dark" disabled={busy} onClick={()=>launch('destination')}>{t('Use in project','Utiliser dans un projet')}</button>}
+                </footer>
+              </div>
             )}
             {modal === 'collection' && choice && (
               <>

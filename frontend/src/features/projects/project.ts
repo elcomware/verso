@@ -160,6 +160,19 @@ export function useProjects() {
     update({ ...p, ...patch, schema: 2 })
     show('Unsaved')
   }
+  // A library insertion may target a different saved document. Start its
+  // history with the exact unmodified revision, never the previous editor.
+  function openWithEdit(base:Project, patch:Pick<Project,'pages'|'imageSources'>) {
+    if(current.current!==saved.current)throw Error('Unsaved changes')
+    if(current.current.id===base.id){
+      if(rev.current!==base.revision||current.current!==p)throw Error('Project changed')
+      edit(patch)
+      return
+    }
+    replace(base)
+    H([base])
+    update({...base,...patch,schema:2})
+  }
   function cancelEdit(group: symbol) {
     if (editGroup.current !== group || !history.length) return
     editGroup.current = undefined
@@ -187,6 +200,7 @@ export function useProjects() {
     p,
     edit,
     cancelEdit,
+    openWithEdit,
     undo,
     redo,
     save,

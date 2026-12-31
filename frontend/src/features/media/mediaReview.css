@@ -107,3 +107,116 @@
     height: 40px;
   }
 }
+.ss.folio .ss-body.ss-media {
+  background: var(--f-bg);
+  padding: clamp(16px, 2.4vw, 42px);
+}
+.ss.folio .ml:not(.ml-picker) {
+  font-family: var(--f-font);
+  color: var(--f-ink);
+}
+.ss.folio .ml .ml-open-asset {
+  font-size: 12px;
+  flex: none;
+  color: var(--f-muted);
+  padding: 6px 4px;
+  margin-left: auto;
+}
+.ss.folio .ml .ml-open-asset:hover {
+  color: var(--f-green);
+  text-decoration: underline;
+}
+.ss.folio .ml .ml-open-asset + .spacer {
+  display: none;
+}
+.ss.folio .ml-overview {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ss.folio .ml-overview .ml-selected {
+  width: min(100%, 430px);
+  margin-inline: auto;
+}
+.ss.folio .ml-overview .ml-card .ml-thumb {
+  aspect-ratio: 1.48;
+  border-radius: 10px;
+}
+.ss.folio .ml-overview .ml-cards {
+  gap: 20px;
+}
+.ss.folio .ml .ml-card b {
+  font: 600 14px var(--f-font);
+}
+.ss .asset-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.ss .asset-details .ml-zoom {
+  object-fit: contain;
+  width: 100%;
+  max-height: 55dvh;
+  border-radius: 10px;
+}
+.ss .asset-details footer {
+  display: flex;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--sv-line);
+}
+.ss .asset-details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  font-size: 14px;
+  margin: 18px 0;
+}
+.ss .asset-details dt {
+  color: var(--sub);
+}
+.ss .asset-details dd {
+  margin: 0;
+  text-align: right;
+}
+.ss .media-destination label {
+  display: grid;
+  gap: 8px;
+}
+.ss .media-destination select {
+  width: 100%;
+}
+@media (max-width: 740px) {
+  .ss .asset-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ss .asset-details .ml-zoom {
+    max-height: 33dvh;
+  }
+}
+.ss.folio .ml-details .media-rights-source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--f-line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.ss.folio .media-rights-source img {
+  width: 66px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.ss.folio .media-rights-source small {
+  display: block;
+  margin-top: 5px;
+}
+.ss.folio .ml-details input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--f-green);
+}

@@ -164,9 +164,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 07.22	pubConnect	blocked	planner	-	real transition and both themes not yet verified
 07.23	pubAuth	blocked	planner	-	Controlled authentication fixture required; no live account changes
 07.24	pubInsights	blocked	planner	-	real transition and both themes not yet verified
-08.01	media	blocked	media	-	real transition and both themes not yet verified
-08.02	media-inspect	blocked	media	-	real transition and both themes not yet verified
-08.03	media-find	blocked	media	-	real transition and both themes not yet verified
+08.01	media	implemented	media	media-details	tests/media-details/media-{theme}.png; Image and background grid verified; extend to remaining supported asset kinds.
+08.02	media-inspect	verified	media	media-details	tests/media-details/media-inspect-{theme}.png
+08.03	media-find	implemented	media	sources	tests/sources/media-find-{theme}.png; Real UI with simulated provider responses; tighten source and filter rows and verify configured providers separately.
 08.04	media-generate	verified	media	media-intake	tests/media-intake/media-generate-{theme}.png
 08.05	media-upload	implemented	media	media-intake	tests/media-intake/media-upload-{theme}.png; Batch import, rights, duplicate detection, skip and cancel implemented; add destination collection.
 08.06	media-relink	implemented	media	media-intake	tests/media-intake/media-relink-{theme}.png; Explicit matching original reviewed and restored; folder-wide lookup not implemented.
@@ -203,7 +203,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.22	feedback	blocked	workspace	-	real transition and both themes not yet verified
 09.23	graphics	blocked	workspace	-	real transition and both themes not yet verified
 09.24	checkupdate	blocked	workspace	-	real transition and both themes not yet verified
-09.25	mediausage	blocked	workspace	-	real transition and both themes not yet verified
+09.25	mediausage	verified	workspace	media-details	tests/media-details/mediausage-{theme}.png
 09.26	installpack	blocked	workspace	-	real transition and both themes not yet verified
 10.01	login-mobile	verified	accounts	welcome-states	tests/welcome-states/login-mobile-{theme}.png
 10.02	profile-mobile	verified	accounts	welcome-states	tests/welcome-states/profile-mobile-{theme}.png

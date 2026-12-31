@@ -136,6 +136,7 @@ export type MediaStep =
   | { kind: 'pattern' }
   | { kind: 'relink'; key: string; file: string; values: Original; verified: boolean }
   | { kind: 'import'; items: Asset[] }
+  | { kind: 'replace'; previous: Asset; item: Asset }
 export function MediaReview({
   fr,
   step,
@@ -165,7 +166,9 @@ export function MediaReview({
       title={
         step.kind === 'relink'
           ? t('Locate missing media', 'Localiser le média manquant')
-          : t('Import media', 'Importer des médias')
+          : step.kind === 'replace'
+            ? t('Replace library file?', 'Remplacer le fichier ?')
+            : t('Import media', 'Importer des médias')
       }
       width={570}
       close={close}
@@ -173,7 +176,29 @@ export function MediaReview({
       closeLabel={t('Close', 'Fermer')}
     >
       <div className="file-review media-review">
-        {step.kind === 'relink' ? (
+        {step.kind === 'replace' ? (
+          <>
+            {[step.previous, step.item].map((item) => (
+              <div className="media-candidate" key={item.id}>
+                <img alt="" src={item.src} />
+                <strong>
+                  {item.name}
+                  <small>{item.format}</small>
+                </strong>
+              </div>
+            ))}
+            <p>
+              {t(
+                'Saved projects keep their images. Collections will use the new file. Previous tags, credits and rights notes will be cleared.',
+                'Les projets conservent leurs images. Les collections utiliseront le nouveau fichier. Les mots-clés, crédits et droits antérieurs seront effacés.',
+              )}
+            </p>
+            <label>
+              <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} />{' '}
+              {t('I have the rights to use this file.', 'Je dispose des droits sur ce fichier.')}
+            </label>
+          </>
+        ) : step.kind === 'relink' ? (
           <>
             <div className="media-candidate">
               <img alt="" src={step.values.src} />
@@ -243,15 +268,21 @@ export function MediaReview({
           </button>
           <button
             className="sb dark"
-            disabled={busy || (step.kind === 'import' && (!agreed || !count))}
+            disabled={
+              busy ||
+              (step.kind === 'replace' && !agreed) ||
+              (step.kind === 'import' && (!agreed || !count))
+            }
             onClick={() => commit(step.kind === 'import' ? { ...step, items: rows } : step)}
           >
-            {step.kind === 'relink'
-              ? t('Relink file', 'Réassocier le fichier')
-              : t(
-                  'Import ' + count + ' file' + (count === 1 ? '' : 's'),
-                  'Importer ' + count + ' fichier' + (count === 1 ? '' : 's'),
-                )}
+            {step.kind === 'replace'
+              ? t('Replace file', 'Remplacer le fichier')
+              : step.kind === 'relink'
+                ? t('Relink file', 'Réassocier le fichier')
+                : t(
+                    'Import ' + count + ' file' + (count === 1 ? '' : 's'),
+                    'Importer ' + count + ' fichier' + (count === 1 ? '' : 's'),
+                  )}
           </button>
         </footer>
       </div>

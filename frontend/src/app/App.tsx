@@ -1,3 +1,5 @@
+import {readTrash} from '../features/projects/projectTrash'
+import type {Placement} from '../features/media/MediaDestination'
 import type {ImageSource} from '../ports/imageSource'
 import {useOperation} from '../ui/useOperation'
 import { blockedEditKey } from '../features/layers/access'
@@ -27,7 +29,7 @@ import { PaintField } from '../ui/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from '../features/brand/brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from '../features/plans/Billing'
-import { type Layer } from '../features/layers/layers'
+import { stack,type Layer } from '../features/layers/layers'
 import WindowControls from './WindowControls'
 import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
 import React, { useEffect, useRef, useState } from 'react'
@@ -220,7 +222,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo, redo, replace, openWithEdit } = useProjects()
   useEffect(() => {
     if (!ready) return
     beforeLeaving.current = save
@@ -863,6 +865,28 @@ function EditorStudio({ access, can, beforeLeaving }: {
     }
     selectTool(t)
   }
+  async function placeImage({doc,index,layer,source,credit}:Placement,guard:()=>void){
+    if(!rights.can('projects.write')||!rights.can('projects.read')||!rights.can('assets.read'))throw Error()
+    const denied=blockedLayerKey([layer],rights)
+    if(denied&&!rights.requireAccess(denied))return
+    await save()
+    guard()
+    const base=await request<Project>('/'+encodeURIComponent(doc.id))
+    guard()
+    const page=base.pages[index]
+    if(localNamespace()!==workspace||readTrash(workspace)?.includes(doc.id)!==false||
+       base.id!==doc.id||base.revision!==doc.revision||base.videoProject||base.contentType==='video'||
+       !page||page.id!==doc.pages[index]?.id||stack(page).length>=64||base.pages.length>rights.projectLimit(base))throw Error()
+    const credited=credit?addCredit(page,text=>text.includes(credit)?text:[text,credit].filter(Boolean).join('\n\n')):page
+    const pages=base.pages.map((old,n)=>n===index?{...credited,layers:[layer,...stack(page)]}:old)
+    const imageSources=source?[...(base.imageSources??[]).filter(s=>s.working!==source.working),source]:base.imageSources
+    if((imageSources?.length??0)>128||new Blob([JSON.stringify({...base,pages,imageSources})]).size>16*1024*1024)throw Error()
+    openWithEdit(base,{pages,imageSources})
+    opened.current=base.id
+    select(index)
+    go('canvas')
+    open(false)
+  }
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || doc.contentType==='video' || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const windows = desktop ? (
@@ -1067,6 +1091,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           go={go}
           importFile={importFile}
           open={openPro}
+          placeImage={placeImage}
           createStarter={(doc,available)=>switchTo(doc,doc.videoProject?'motion':'canvas',true,available)}
           openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={doc => { void switchTo(doc, 'write') }}

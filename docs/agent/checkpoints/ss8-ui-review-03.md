@@ -209,3 +209,18 @@ pickers retain direct insertion. Media-intake, media-library, phone-image,
 contextual and creative-packs passed; tsc and Vite/server passed. The nested pack
 review test now waits for the inner dialog to close before reading the installed
 version. Next: media details, provenance and explicit target selection.
+
+## Media and project handoff
+
+Native preview 071962f02c18 SHA-256 22f380dc0e63f57a65e288de444e4d02b1e9c27c3ac2406f8c0fd30db74e6b5e:
+Login/Home Xvfb WebKit captures compared; existing owner session left untouched.
+Seven-pack intake passed in disposable storage (38 assets, 17 starters, EN/FR
+poster, five motion exports). A first runner read a changed shell script after
+the test completed; the full rerun used a fixed script snapshot and exited 0.
+
+Asset inspection, opt-in captions and explicit replacement preserve saved
+projects. Choosing a page rechecks its revision and creates one undoable layer.
+Both themes compared; media-details, sources (simulated providers), media-library,
+media-intake, phone-image, media-preview, tsc and Vite/server passed. Includes
+cancel/reopen, save, undo/redo, plan gates, asset replacement and query return.
+This increment is newer than the native preview. Next: workspace brand kits.

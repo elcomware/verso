@@ -1,3 +1,4 @@
+import type {Placement} from '../media/MediaDestination'
 import {PackHub,type PackTab} from '../packs/PackHub'
 import type {Installed} from '../../ports/creative'
 import {FileReview,type FileStep} from './FileReview'
@@ -142,6 +143,8 @@ export type WorkProps = {
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
   importFile: (file: File,result?:Extract<Awaited<ReturnType<typeof readProject>>,{kind:'visual'}>,privateCopy?:boolean,guard?:()=>void) => void
+  placeImage?:(placement:Placement,guard:()=>void)=>Promise<void>
+  mediaProjects?:Summary[]
   incomingPack?:File
   useStarter?:(file:File,privateCopy:boolean)=>void
   accountStatus: Status
@@ -820,7 +823,7 @@ export function Workspace(x: WorkProps) {
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
-          {view === 'media' && <Media {...x} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
+          {view === 'media' && <Media {...x} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
             tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}
             useStarter={(f,restricted)=>receive(f,'starter',restricted)}>{guided}</PackHub>:guided}

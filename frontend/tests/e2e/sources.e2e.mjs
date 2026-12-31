@@ -226,6 +226,22 @@ try {
   await shot('02-editor')
 
   await page.goto(url + '/#media')
+  await page.getByLabel('Search media').fill('studio')
+  await click('Find media')
+  await box('Openverse').waitFor()
+  await click('Search')
+  await results.first().waitFor()
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('[data-theme="'+colorScheme+'"]').first().waitFor({state:'attached'})
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+    })
+    await page.screenshot({path:out+'/media-find-'+colorScheme+'.png',animations:'disabled'})
+  }
+  await click('Back to library')
+  assert.equal(await page.getByLabel('Search media').inputValue(),'studio')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByLabel('Search media').fill('flowers')
   await click('Find “flowers” online')

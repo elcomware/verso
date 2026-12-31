@@ -160,6 +160,8 @@ const notices = {
     'Enregistrement impossible. Vérifiez l’espace disponible et réessayez.'],
   removed: ['This image was removed in another window. Reopen the library.',
     'Cette image a été supprimée dans une autre fenêtre. Rouvrez la photothèque.'],
+  duplicate: ['That file is already in the library.', 'Ce fichier figure déjà dans la médiathèque.'],
+  changed: ['This file changed. Reopen the library before replacing it.', 'Ce fichier a changé. Rouvrez la médiathèque avant de le remplacer.'],
   mismatch: ['The selected file does not match the original. Choose the same file.',
     'Le fichier choisi ne correspond pas à l’original. Sélectionnez le même fichier.'],
   unknown: ['Unable to load this image.', 'Impossible de charger cette image.'],

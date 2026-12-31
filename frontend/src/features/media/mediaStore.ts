@@ -28,6 +28,7 @@ export type Asset = {
   collection: string
   tags: string
   credit?: string
+  creditNote?: string
   origin?: string
   rights?: string
   digest?: string
@@ -173,10 +174,11 @@ export function preferences(workspace: string): Preferences {
     } catch {}
   return { saved: [], collections: [] }
 }
-export type Details = Pick<Asset, 'tags' | 'origin' | 'rights'>
+export type Details = Pick<Asset, 'tags' | 'origin' | 'rights' | 'credit' | 'creditNote'>
 type Update =
   | { kind: 'add'; items: Asset[] }
   | { kind: 'remove'; id: string }
+  | { kind: 'replace'; id: string; expected:Asset; item:Asset }
   | { kind: 'details'; id: string; values: Details }
   | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original' | 'vectorSource'> }
 
@@ -187,7 +189,7 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
   // Some WebViews omit estimates. The transaction still handles actual
   // storage failures, including other writes racing this estimate.
   let available = Infinity
-  if (update?.kind === 'add' || update?.kind === 'relink') {
+  if (update?.kind === 'add' || update?.kind === 'replace' || update?.kind === 'relink') {
     try {
       const estimate = await navigator.storage?.estimate?.()
       if (estimate?.usage !== undefined && estimate.quota !== undefined)
@@ -253,6 +255,29 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
           return
         }
         const previous = rows[i]
+        if (update.kind === 'replace') {
+          // A replacement is not a relink. Keep the library identity (and thus
+          // collection membership), but never transfer the old publication rights.
+          const {expected,item}=update
+          if(previous.source!=='My uploads'||item.source!=='My uploads'||
+             previous.src!==expected.src||previous.digest!==expected.digest||
+             previous.rights!==expected.rights||previous.creditNote!==expected.creditNote||
+             previous.tags!==expected.tags||previous.origin!==expected.origin||
+             previous.credit!==expected.credit){
+            problem=new ImageProblem('changed')
+            tx.abort()
+            return
+          }
+          if(rows.some(row=>row.id!==previous.id&&sameImage(row,item))){
+            problem=new ImageProblem('duplicate')
+            tx.abort()
+            return
+          }
+          if(!fits(item.original)||!fits(item.vectorSource))return
+          rows[i]={...item,id:previous.id}
+          store.put(rows[i])
+          return
+        }
         if (update.kind === 'relink' && previous.digest && previous.digest !== update.values.digest) {
           problem = new ImageProblem('mismatch')
           tx.abort()

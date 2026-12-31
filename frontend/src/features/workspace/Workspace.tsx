@@ -111,6 +111,8 @@ import './projectShelf.css'
 import {DeviceHistory} from './DeviceHistory'
 import {RecentActions,type Action as ProjectAction} from './RecentActions'
 import {RecentCover} from './ProjectCover'
+import { ProjectTextSearch, normalized } from './ProjectTextSearch'
+import { ProjectMove } from './ProjectMove'
 import {FolderEditor} from './FolderEditor'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import './settings.css'
@@ -1068,7 +1070,6 @@ function Projects({
   const [problem, report]=useState('')
   const [selection, select]=useState<string[]>([])
   const [moving, choose]=useState<string[]>([])
-  const [destination, aim]=useState('')
   const parentScroll=useRef(0)
   const shelf=useRef<HTMLDivElement>(null)
   function save(next:Folder[]){
@@ -1099,17 +1100,20 @@ function Projects({
   const starters=tab==='Starters'||tab==='My templates'
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
-  const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
+  const needle = normalized(query)
+  const match = (name: string) => normalized(name).includes(needle)
   // Hide obsolete example folders unless they contain a user's saved work.
   const personalFolders = folders.filter(f=>!/^example[0-3]$/.test(f.id) || library.some(p=>f.items.includes(p.id)))
   const visible = personalFolders.filter(f=>match(f.name))
   const key = (p: LibraryItem) => p.id + '-' + p.revision
-  const rows = library.filter(v=>match(v.name) &&
+  const candidates = library.filter(v=>
     (!root || root.items.includes(v.id)) &&
     (tab!=='Favourites'||stars.includes(v.id)) &&
     (!starters||(!v.document && saved.includes(v.id))) &&
     (category==='all'||v.contentType===category) &&
     (format==='All formats'||(format==='custom'?v.format?.startsWith('custom-'):v.format===format)))
+  const searchContent = needle && candidates.length>0 && tab!=='Shared with me' && can('projects.read')
+  const rows = candidates.filter(v=>match(v.name))
   rows.sort((a,b)=>{
     if(sort===sorts[2]||sort===sorts[3])return a.name.localeCompare(b.name,fr?'fr':'en')*(sort===sorts[2]?1:-1)
     if(!a.updated||!b.updated)return Number(!!b.updated)-Number(!!a.updated)
@@ -1119,9 +1123,25 @@ function Projects({
   const count = Math.ceil(rows.length / pageSize),
     num = Math.min(Math.max(0, count - 1), page)
   const current = rows.slice(num * pageSize, num * pageSize + pageSize)
-  useEffect(()=>select([]),[category,format,query,tab,folder,workspace])
+  useEffect(()=>{select([]);anchor.current=''},[category,format,query,tab,folder,workspace])
   const chosen=rows.filter(v=>selection.includes(v.id)).map(v=>v.id)
   const targetProject = rows.find((v) => v.id === target)
+  const anchor=useRef<string>('')
+  function pick(v:LibraryItem,range=false){
+    const from=rows.findIndex(r=>r.id===anchor.current)
+    const to=rows.indexOf(v)
+    if(range && from>=0 && to>=0){
+      const ids=rows.slice(Math.min(from,to),Math.max(from,to)+1).map(row=>row.id)
+      select([...new Set([...chosen,...ids])])
+    } else {
+      anchor.current=v.id
+      select(chosen.includes(v.id)?chosen.filter(key=>key!==v.id):[...chosen,v.id])
+    }
+  }
+  function turn(next:number){
+    P(next)
+    shelf.current?.querySelector('.ws-designs')?.scrollIntoView({block:'start'})
+  }
   const reset = (tab: string, folder = '') => {
     T(tab)
     F(folder)
@@ -1181,11 +1201,12 @@ function Projects({
     close()
   }
   function startMove(ids:string[]){
+    if(!enabled('tool.folders'))return
     choose(ids)
-    aim('')
-    M(t('Move projects','Déplacer les projets'))
+    M('')
+    A('')
   }
-  function move(){
+  function move(destination:string){
     if(!moving.length || moving.some(id=>!rows.some(v=>v.id===id)) ||
       (destination && !personalFolders.some(f=>f.id===destination)))return
     if(!save(folders.map(f=>({...f,items:[
@@ -1306,7 +1327,7 @@ function Projects({
                 <button
                   key={v}
                   className="iconbtn"
-                  aria-label={v + ' view'}
+                  aria-label={fr?(i?'Vue en liste':'Vue en grille'):v+' view'}
                   aria-pressed={v === layout}
                   onClick={() => L(v)}
                 >
@@ -1402,8 +1423,12 @@ function Projects({
               return (
                 <div key={v.id} data-kind={v.contentType}>
                   <input type="checkbox" className="shelf-select" aria-label={t('Select ','Sélectionner ')+v.name}
-                    checked={chosen.includes(v.id)} onChange={e=>select(e.target.checked?[...chosen,v.id]:chosen.filter(id=>id!==v.id))}/>
-                  <button className="ws-open" onClick={() => asTemplate?void previewTemplate(v):openDoc(v)}
+                    checked={chosen.includes(v.id)} onChange={()=>pick(v)}/>
+                  <button className="ws-open" onClick={event=>{
+                    if(event.ctrlKey || event.metaKey || event.shiftKey)pick(v,event.shiftKey)
+                    else if(asTemplate)void previewTemplate(v)
+                    else openDoc(v)
+                  }}
                     title={asTemplate ? t('Preview template','Aperçu du modèle') : undefined}>
                     <div className="ws-thumbnail">
                       {v.document ? (
@@ -1452,6 +1477,7 @@ function Projects({
               <p>
                 {documents.state==='loading'
                   ? t('Loading projects…','Chargement des projets…')
+                  : searchContent ? t('No matching project names.', 'Aucun nom de projet correspondant.')
                   : query || category!=='all' || format !== 'All formats'
                     ? t('No matching projects.','Aucun projet correspondant.')
                     : root
@@ -1472,35 +1498,40 @@ function Projects({
           {rows.length > 0 && (
             <div className="sx ws-pages">
               <small>
-                {num * pageSize + 1}–{num * pageSize + current.length} {t('of','sur')} {rows.length} {t('projects','projets')}
+                {num * pageSize + 1}–{num * pageSize + current.length} {t('of','sur')} {rows.length} {rows.length===1?t('project','projet'):t('projects','projets')}
               </small>
               <span className="spacer" />
               <button
                 className="sb"
-                aria-label="Previous page"
+                aria-label={t('Previous page','Page précédente')}
                 disabled={!num}
-                onClick={() => P(num - 1)}
+                onClick={() => turn(num - 1)}
               >
                 <ChevronLeft size={16} />
               </button>
               {Array.from({ length: count }, (_, i) => i)
                 .filter((i) => i === 0 || i === count - 1 || Math.abs(i - num) <= 1)
                 .map((i) => (
-                  <button key={i} aria-current={num === i ? 'page' : undefined} onClick={() => P(i)}>
+                  <button key={i} aria-current={num === i ? 'page' : undefined} onClick={() => turn(i)}>
                     {i + 1}
                   </button>
                 ))}
               <button
                 className="sb"
-                aria-label="Next page"
+                aria-label={t("Next page","Page suivante")}
                 disabled={count <= num + 1}
-                onClick={() => P(num + 1)}
+                onClick={() => turn(num + 1)}
               >
                 <ChevronRight size={16} />
               </button>
             </div>
           )}
         </>
+      )}
+      {searchContent && (
+        <ProjectTextSearch key={JSON.stringify([workspace,needle,candidates.map(key)])} query={needle}
+          workspace={workspace} previewOf={previewOf} fr={fr} items={candidates}
+          open={v=>starters?void previewTemplate(v):openDoc(v)}/>
       )}
       {template&&<PersonalTemplatePreview doc={template} close={()=>inspect(undefined)} plan={account}
         open={openDraft??(async copy=>open(copy))}/>}
@@ -1525,21 +1556,13 @@ function Projects({
         }}
         historyOf={historyOf} locate={dest=>reset('All projects',dest)} toggle={toggle} initial={operation} done={close}
         cover={<RecentCover item={targetProject} workspace={workspace} previewOf={previewOf}/>}/>}
+      {moving.length>0 && <ProjectMove workspace={workspace} previewOf={previewOf} folders={personalFolders}
+        items={rows.filter(v=>moving.includes(v.id))} problem={problem}
+        save={newFolder=>save([newFolder,...folders])} move={move} close={close}/>}
       {modal && !operation && (
-        <Dialog title={moving.length || targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
+        <Dialog title={targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
           {problem && <p role="alert">{problem}</p>}
-          {moving.length ? <div className="ws-modal">
-            <p>{rows.filter(v=>moving.includes(v.id)).map(v=>v.name).join(', ')}</p>
-            <label>{t('Destination','Destination')}
-              <select value={destination} onChange={e=>aim(e.target.value)}>
-                <option value="">{t('My projects','Mes projets')}</option>
-                {personalFolders.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
-              </select>
-            </label>
-            <footer className="sx"><button className="sb" onClick={close}>{t('Cancel','Annuler')}</button>
-              <button data-access="tool.folders" className="sb dark" onClick={move}>{t('Move','Déplacer')}</button></footer>
-          </div> : (
-          confirm && (edit || can('projects.delete')) ? (
+          {confirm && (edit || can('projects.delete')) ? (
             <div className="ws-modal">
               {edit&&<strong className="sx folder-location"><FolderClosed size={21} style={{color:edit.colour}}/>{edit.name}</strong>}
               <p>
@@ -1579,7 +1602,7 @@ function Projects({
                   <Copy size={16}/>{fr ? 'Dupliquer le projet' : 'Duplicate project'}
                 </button>}
               </>}
-              {!targetProject.document&&<button className="sb" onClick={() => {bookmark(target); close()}}>
+              {!targetProject.document&&enabled('tool.templates')&&<button className="sb" onClick={() => {bookmark(target); close()}}>
                 <Bookmark size={16} fill={saved.includes(target) ? 'currentColor' : 'none'} />
                 {saved.includes(target) ? t('Remove from saved','Retirer des modèles') : t('Save as template','Enregistrer comme modèle')}
               </button>}
@@ -1595,7 +1618,7 @@ function Projects({
                   {stars.includes(target) ? t('Remove from favourites','Retirer des favoris') : t('Add to favourites','Ajouter aux favoris')}
                 </button>
               )}
-              {personalFolders.length > 0 && (
+              {enabled('tool.folders') && (
                 <button className="sb" data-access="tool.folders" onClick={()=>startMove([target])}>
                   {t('Move to folder','Déplacer vers un dossier')}
                 </button>
@@ -1618,7 +1641,7 @@ function Projects({
             </div>
           ) : (
             <FolderEditor fr={fr} folders={folders} edit={edit} save={saveFolder} close={close} remove={()=>ask(true)}/>
-          ))}
+          )}
         </Dialog>
       )}
     </div>

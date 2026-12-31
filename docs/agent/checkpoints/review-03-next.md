@@ -135,7 +135,16 @@ Window, account-menu, workspace-help, workspace-guidance, home-routes,
 installed-google, web-google and google-settings passed. No real account
 was changed. Recheck the OS close button on physical Linux.
 
-Continue 03.04–05 and 03.14 project folders and content search.
+## Folder navigation, multiple selection and text search · 03.04–05 and 03.14
+
+Compared both themes for three library states. Project-library exercised
+Ctrl and Shift across two pages, a new folder, moving two projects,
+reloading, opening an article and returning. Checked the dialog at 320px.
+Opt-in text scanning reads up to 24 saved records at a time, includes EN/FR
+text and shows skipped records. Verified a body-only hit opens its source.
+Actual names, artwork and folder contents depend on the local collection.
+
+Continue 03 project library and 03.17 document import.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -204,8 +213,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   87 verified, 54 implemented/partial, 10 existing needing checks, 77 blocked
-   or unverified. All 141 nonverified rows still need work. Audit prior evidence
+   90 verified, 51 implemented/partial, 10 existing needing checks, 77 blocked
+   or unverified. All 138 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

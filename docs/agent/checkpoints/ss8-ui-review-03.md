@@ -496,3 +496,12 @@ save failure on Settings preserves the session for retry or cancellation.
 Window, account-menu, workspace-help, workspace-guidance, home-routes,
 installed-google, web-google and google-settings passed. No real account
 was changed. Recheck the OS close button on physical Linux.
+
+## Folder navigation, multiple selection and text search · 03.04–05 and 03.14
+
+Compared both themes for three library states. Project-library exercised
+Ctrl and Shift across two pages, a new folder, moving two projects,
+reloading, opening an article and returning. Checked the dialog at 320px.
+Opt-in text scanning reads up to 24 saved records at a time, includes EN/FR
+text and shows skipped records. Verified a body-only hit opens its source.
+Actual names, artwork and folder contents depend on the local collection.

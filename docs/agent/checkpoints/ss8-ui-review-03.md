@@ -578,3 +578,9 @@ limits, linked dimensions, and a saved French 900 × 1600 poster. TypeScript,
 Vite, server, responsive, format-chooser, starter-shelf, project-library
 and home-routes passed. Starter-shelf succeeded on a serial rerun following
 a concurrent browser crash. Mockup remains unwired in 03.24 and 10.07.
+
+## Templates, media and brand controls · 04.33–34, 08.01/05/06/12/14
+
+Both themes compared with the private references using public artwork and disposable kits. Browse templates opens the gallery. Filter drafts, cancellation, reset, locale, keyboard return and independent creation checked. Media includes image, graphics, background, fonts, local playback and a GLB preview. Import checks rights, duplicates and collection destinations. Folder matching requires an explicit user selection, checks digests locally and relinks up to 20 originals atomically. Brand kit photography stays scoped, private local photos stay out of transfers, font selection persists and the palette supports HEX, RGB, spectrum, apply and cancel.
+
+TypeScript, Vite, server and browser checks include starter-shelf, starter-access, official, media-library, media-details, media-intake, sources and brand-library. Source filtering and failure paths used simulated providers, so 08.03 stays open awaiting live verification.

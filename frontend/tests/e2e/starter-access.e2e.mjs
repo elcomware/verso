@@ -25,7 +25,6 @@ try {
     await page.locator('#active-plan').filter({ hasText: 'Free' }).waitFor()
     const btn = (name, scope = page) => scope.getByRole('button', { name, exact: true })
     const gallery = page.locator('.official.starter-gallery')
-    const filter = page.locator('dialog:has(.facet-sheet)')
     const preview = page.locator('dialog:has(.starter-expanded)')
     const plans = page.locator('dialog.vp-billing[open]')
     const shot = async (id) => {
@@ -34,10 +33,8 @@ try {
       console.log(theme, id)
     }
     await btn('Starters', page.locator('.ws-project')).click()
-    await btn('Filters', gallery).click()
-    await filter.getByLabel('Format', { exact: true }).selectOption('whiteboard')
-    await btn('Show starters', filter).click()
-    await gallery.locator('.sh-open').first().click()
+    await page.getByRole('searchbox',{ name: 'Search starters and templates' }).fill('The Moon That Almost Missed Class')
+    await gallery.locator('[data-starter="official:moon"] .sh-open').click()
     await btn('Compare plans', preview).waitFor()
     await shot('planlocked')
     await btn('Compare plans', preview).click()

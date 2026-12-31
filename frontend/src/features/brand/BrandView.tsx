@@ -1,3 +1,4 @@
+import { KitFonts, KitPhotography } from './KitMedia'
 import {useOperation} from '../../ui/useOperation'
 import {kitShelf,type KitEntry} from './kitShelf'
 import {NewKit,Palette,ApplyKit} from './KitDialogs'
@@ -74,6 +75,7 @@ type Modal =
 type Swatch = { name: string; hex: string; role?: 'accent' | 'ink' | 'paper' }
 type TypeStyle = { name: string; face: Face; bold: boolean; example: string }
 export type Kit = {
+  photos?: string[]
   brand: Brand
   series?: Series[]
   wordmark: string
@@ -128,6 +130,8 @@ function validProfile(k: Kit) {
   return (
     k &&
     validBrand(k.brand) &&
+    (k.photos===undefined || (Array.isArray(k.photos) && k.photos.length<=12 &&
+      new Set(k.photos).size===k.photos.length && k.photos.every(id=>typeof id==='string' && id.length<=160))) &&
     (k.series === undefined || validSeries(k.series)) &&
     k.brand.logo.length <= 600000 &&
     [k.wordmark, k.rules, k.tone, k.rights].every((v) => typeof v === 'string' && v.length <= 3000) &&
@@ -495,7 +499,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   }
   async function download(full: boolean) {
     const data = full
-      ? { format: brandFormat, brand: b, profile: { ...kit, rights: allowNotes ? kit.rights : '' } }
+      ? { format: brandFormat, brand: b, profile: { ...kit, photos:undefined, rights: allowNotes ? kit.rights : '' } }
       : { format: brandFormat, brand: b }
     try {
       const status = await saveBlob(
@@ -518,7 +522,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       if (!isBrandFormat(data?.format) || !validBrand(data.brand))
         throw Error('Select a valid Verso brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
-      if (!validProfile(k) || !k.wordmark.trim() ||
+      if (!validProfile(k) || k.photos!==undefined || !k.wordmark.trim() ||
           !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
         throw Error('The brand file contains unsupported values.')
       for (const logo of [k.brand.logo, ...k.variations]) {
@@ -750,8 +754,9 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       </section>
       <section>
         <div className="sx">
-          <h2>Typography</h2>
+          <h2>{t('Typography','Typographie')}</h2>
           {spacer}
+          {canSave&&<KitFonts key={entry?.id??'default'} kit={kit} patch={patch}/>}
           <button data-access="action.brand.add_style"
             className="bv-link"
             onClick={() => editType(kit.styles.length)}
@@ -788,6 +793,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
           ))}
         </div>
       </section>
+      {rights.can('assets.read')&&<KitPhotography key={entry?.id??'default'} kit={kit} patch={patch} workspace={workspace}/>}
     </div>
   )
   const notes = panel === 'Usage rules' ? 'rules' : panel === 'Voice & copy' ? 'tone' : 'rights'

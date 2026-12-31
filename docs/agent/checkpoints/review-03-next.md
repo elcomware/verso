@@ -217,7 +217,13 @@ Vite, server, responsive, format-chooser, starter-shelf, project-library
 and home-routes passed. Starter-shelf succeeded on a serial rerun following
 a concurrent browser crash. Mockup remains unwired in 03.24 and 10.07.
 
-Continue 08 media and brand, then 03.24 and 10.07 Mockup.
+## Templates, media and brand controls · 04.33–34, 08.01/05/06/12/14
+
+Both themes compared with the private references using public artwork and disposable kits. Browse templates opens the gallery. Filter drafts, cancellation, reset, locale, keyboard return and independent creation checked. Media includes image, graphics, background, fonts, local playback and a GLB preview. Import checks rights, duplicates and collection destinations. Folder matching requires an explicit user selection, checks digests locally and relinks up to 20 originals atomically. Brand kit photography stays scoped, private local photos stay out of transfers, font selection persists and the palette supports HEX, RGB, spectrum, apply and cancel.
+
+TypeScript, Vite, server and browser checks include starter-shelf, starter-access, official, media-library, media-details, media-intake, sources and brand-library. Source filtering and failure paths used simulated providers, so 08.03 stays open awaiting live verification.
+
+Continue with the Mockup presets and remaining editor, writing, planner, settings and device states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -286,8 +292,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   113 verified, 37 implemented/partial, 10 existing needing checks, 68 blocked
-   or unverified. All 115 nonverified rows still need work. Audit prior evidence
+   120 verified, 30 implemented/partial, 10 existing needing checks, 68 blocked
+   or unverified. All 108 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

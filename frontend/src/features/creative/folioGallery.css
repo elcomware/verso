@@ -93,30 +93,10 @@
   & .official .sv-gallery-bar h2 {
     font: 600 20px/1.35 var(--f-font);
   }
-  & .facet-sheet .official-filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 14px;
-  }
-  & .facet-sheet select {
-    height: 44px;
-    width: 100%;
-    background: var(--f-paper);
-    color: var(--f-ink);
-    border: 1px solid var(--f-border);
-    border-radius: 8px;
-  }
-  & .facet-sheet footer {
-    gap: 10px;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--f-line);
-    padding-top: 18px;
-    margin-top: 22px;
-  }
-  & dialog:has(.starter-expanded, .facet-sheet)::backdrop {
+  & dialog:has(.starter-expanded)::backdrop {
     backdrop-filter: blur(4px);
   }
-  & dialog:has(.starter-expanded, .facet-sheet) {
+  & dialog:has(.starter-expanded) {
     background: var(--f-paper);
     color: var(--f-ink);
     border-radius: 16px;
@@ -152,9 +132,6 @@
 @media (max-width: 760px) {
   .ss.s-shell.folio .folio-starters .sh-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ss.s-shell.folio .facet-sheet .official-filters {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 .ss.s-shell.folio .official .locked-starter {
@@ -201,7 +178,7 @@
   .ss.s-shell.folio .poster-shelf .sh-featured {
     grid-template-columns: repeat(5,minmax(0,1fr));
   }
-  .ss.s-shell.folio .ss-creating.ss-posters:has(.poster-shelf) {
+  .ss.s-shell.folio .ss-creating:has(.poster-shelf) {
     & .new-head .new-modes {
       display:flex;gap:14px;
       padding:0;

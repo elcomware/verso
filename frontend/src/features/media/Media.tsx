@@ -67,6 +67,8 @@ import {
 } from './mediaStore'
 import './media.css'
 
+import type { ShelfKind } from './MediaShelf'
+const MediaShelf = lazy(() => import('./MediaShelf'))
 const PhotoLibrary = lazy(() => import('../creative/PhotoLibrary'))
 type PickerProps = {
   tab?: 'Saved'
@@ -122,6 +124,7 @@ function Browser({
   const beginImage=useOperation(workspace,x?.p.id,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences),rights.can('projects.read'),rights.can('assets.read'),rights.can('projects.write'),rights.enabled('packs'))
   const currentRights=useRef(rights)
   currentRights.current=rights
+  const [shelf,openShelf]=useState<ShelfKind>()
   const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
   const [mode,view]=useState<Mode>()
   const [creativePrompt,seedPrompt]=useState('')
@@ -281,6 +284,7 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    openShelf(undefined)
     announce('')
     setOnline(false)
     view(undefined)
@@ -349,7 +353,7 @@ function Browser({
         ),
       })
   }
-  async function addAssets(items: Asset[],guard?:()=>void) {
+  async function addAssets(items: Asset[],guard?:()=>void,destination?:string,name?:string) {
     if (!items.length) return
     const stored = await storage(workspace, { kind: 'add', items },guard)
     guard?.()
@@ -359,6 +363,17 @@ function Browser({
     const first = stored.findIndex((a) => sameImage(a, items[0]))
     pick(stored[first].id)
     change(Math.floor(first / 12))
+    if(destination) {
+      const fresh=preferences(workspace)
+      const imported=items.filter(item=>stored.some(a=>a.id===item.id)).map(item=>item.id)
+      const group=destination==='new'?{id:id(),name:name!,items:[]}:fresh.collections.find(g=>g.id===destination)
+      if(group && !(destination==='new' && fresh.collections.some(g=>g.name.toLowerCase()===group.name.toLowerCase()))) {
+        const updated={...group,items:[...imported,...group.items]}
+        store({...fresh,collections:destination==='new'?[updated,...fresh.collections]:
+          fresh.collections.map(g=>g.id===destination?updated:g)})
+      } else report(t('Images imported. The collection changed in another window.',
+        'Images importées. La collection a changé dans une autre fenêtre.'))
+    }
     if (items.some((item) => !stored.some((a) => a.id === item.id)))
       announce(fr ? 'Les doublons ont été ignorés.' : 'Duplicate images were skipped.')
   }
@@ -437,7 +452,7 @@ function Browser({
   function confirmMedia(step:Exclude<MediaStep,{kind:'pattern'}>){
     void intake(async guard=>{
       if(step.kind==='import'){
-        await addAssets(step.items,guard)
+        await addAssets(step.items,guard,step.destination,step.name)
         focusSelection()
       }else if(step.kind==='replace'){
         const stored=await storage(workspace,{kind:'replace',id:step.previous.id,expected:step.previous,item:step.item},guard)
@@ -449,11 +464,12 @@ function Browser({
         change(Math.floor(stored.findIndex(a=>a.id===step.previous.id)/12))
         announce(t('Library file replaced.','Fichier remplacé.'))
       }else{
-        const stored=await storage(workspace,{kind:'relink',id:step.key,values:step.values},guard)
+        const files=[{id:step.key,values:step.values},...(step.others??[])]
+        const stored=await storage(workspace,{kind:'relink',files},guard)
         guard()
         save(stored)
-        failImage(old=>old.filter(id=>id!==step.key))
-        announce(t('Original relinked.','Original réassocié.'))
+        failImage(old=>old.filter(id=>!files.some(row=>row.id===id)))
+        announce(files.length===1?t('Original relinked.','Original réassocié.'):t('Originals relinked','Originaux réassociés')+' · '+files.length)
       }
       stageMedia(undefined)
     })
@@ -558,6 +574,7 @@ function Browser({
     x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
   }
   function generateFrom(text:string) {
+    openShelf(undefined)
     seedPrompt(text);setOnline(false);view('generate');report('');announce('')
   }
   function useLibraryPhoto(src: string, name: string, libraryPack?: Layer['libraryPack'], libraryItem?:string) {
@@ -693,6 +710,7 @@ function Browser({
     </div>
   )
   function openOnline() {
+    openShelf(undefined)
     report('')
     show(null)
     view(undefined)
@@ -964,7 +982,7 @@ function Browser({
           else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
         }}
       />
-      {review&&<div className="ss folio"><MediaReview step={review} library={local} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
+      {review&&<div className="ss folio"><MediaReview step={review} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
       {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
         {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}
@@ -981,15 +999,23 @@ function Browser({
       </div>
       <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
         <button
-          aria-current={!online && !mode && tab === 'On device' ? 'page' : undefined}
+          aria-current={!shelf && !online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
         >
           <HardDrive size={16} /> {t('On device',tabLabels['On device'])}
         </button>
-        <button aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
+        <button aria-current={!shelf && !online && !mode && tab === 'Photos' ? 'page' : undefined}
           onClick={() => reset('Photos')}>
           <ImageIcon size={16}/> Photos
         </button>
+        {x && !online && !mode && rights.can('assets.read') && ([
+          ['graphics',t('Graphics','Graphismes'),rights.enabled('tool.graphics')],
+          ['video',t('Video','Vidéo'),rights.enabled('video')],
+          ['audio','Audio',rights.enabled('video')&&rights.enabled('video.audio')],
+          ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
+          ['fonts',t('Fonts','Polices'),true],
+        ] as const).map(([id,title,available])=>available&&<button key={id}
+          aria-current={shelf===id?'page':undefined} onClick={()=>openShelf(id)}>{title}</button>)}
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
@@ -999,7 +1025,7 @@ function Browser({
         {tabs.map((name) => (
           <button
             key={name}
-            aria-current={!online && !mode && tab === name ? 'page' : undefined}
+            aria-current={!shelf && !online && !mode && tab === name ? 'page' : undefined}
             onClick={() => reset(name)}
           >
             {fr?tabLabels[name]:name}
@@ -1016,7 +1042,10 @@ function Browser({
           {notice}
         </p>
       )}
-      {mode ? (
+      {x && shelf ? <Suspense fallback={<progress/>}>
+        <MediaShelf key={shelf} workspace={x} kind={shelf} close={()=>openShelf(undefined)} insert={insertResult}
+          generate={kind=>{showMedium(kind);generateFrom('')}}/>
+      </Suspense> : mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>

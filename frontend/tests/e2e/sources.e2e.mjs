@@ -231,6 +231,13 @@ try {
   await box('Openverse').waitFor()
   await click('Search')
   await results.first().waitFor()
+  const switchSources = page.locator('.sk-inline .sk-toggle')
+  await box('Openverse').waitFor({state:'hidden'})
+  await switchSources.click()
+  await box('Openverse').waitFor()
+  await switchSources.click()
+  await box('Openverse').waitFor({state:'hidden'})
+  await page.getByText('Saved locally',{exact:true}).waitFor({state:'hidden'})
   for(const colorScheme of ['light','dark']){
     await page.emulateMedia({colorScheme})
     await page.locator('[data-theme="'+colorScheme+'"]').first().waitFor({state:'attached'})

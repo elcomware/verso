@@ -801,7 +801,7 @@ export function Workspace(x: WorkProps) {
         custom={choice=>{showChooser(false); startBlank('posters',choice)}}
         wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)
-        if(route==='create'){go('create');return}
+        if(route==='create'){setSourceMode('official:create');go('create');return}
         visit(route)
         if(format||route==='posters'){
           setPreset(format)
@@ -859,11 +859,11 @@ export function Workspace(x: WorkProps) {
             </div>
           </section>}
           {galleryOpen && official && <Suspense fallback={<progress/>}>
-            {section!=='posters'&&installedGallery}
+            {section!=='posters'&&section!=='create'&&installedGallery}
             <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
               workspace={teamName} zone={org?.zone||prefs.zone} video={x.newVideo}
               open={x.createStarter}/>
-            {section==='posters'&&installedGallery}
+            {(section==='posters'||section==='create')&&installedGallery}
           </Suspense>}
           {galleryOpen && !generating && !official && !writingMode &&
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>

@@ -3,7 +3,8 @@ import { Shuffle, UploadCloud, CheckCircle2, X } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
 import { FileLocationHelp } from '../../ui/FileLocationHelp'
 import { defaultTile, motifs, patternTile, type Tile } from '../backgrounds/patternTile'
-import type { Asset } from './mediaStore'
+import { FolderMatches } from './FolderMatches'
+import type { Asset, PhotoGroup, Relink } from './mediaStore'
 import { sameImage, type prepareImage } from './mediaFiles'
 import './mediaReview.css'
 
@@ -134,8 +135,8 @@ export function PatternReview({
 type Original = Awaited<ReturnType<typeof prepareImage>>
 export type MediaStep =
   | { kind: 'pattern' }
-  | { kind: 'relink'; key: string; file: string; values: Original; verified: boolean }
-  | { kind: 'import'; items: Asset[] }
+  | { kind: 'relink'; key: string; file: string; values: Original; verified: boolean; others?:Relink[] }
+  | { kind: 'import'; items: Asset[]; destination?:string; name?:string }
   | { kind: 'replace'; previous: Asset; item: Asset }
 export function MediaReview({
   fr,
@@ -144,15 +145,22 @@ export function MediaReview({
   close,
   commit,
   library,
+  collections,
   add,
   choose,
 }: Common & {
   step: MediaStep
   commit: (step: Exclude<MediaStep, { kind: 'pattern' }>) => void
   library: Asset[]
+  collections: PhotoGroup[]
   add: (file: File, name: string) => void
   choose: () => void
 }) {
+  const [matches,list] = useState<Relink[]>([])
+  const [scanning,scan] = useState(false)
+  const [destination,select] = useState('')
+  const [name,rename] = useState('')
+  const exists = collections.some(c => c.name.toLowerCase()===name.trim().toLowerCase())
   const [agreed, agree] = useState(false)
   const [skipped, skip] = useState<string[]>([])
   const t = (en: string, french: string) => (fr ? french : en)
@@ -218,6 +226,11 @@ export function MediaReview({
                     'Aucune empreinte disponible. Vérifiez le remplacement dans l’aperçu.',
                   )}
             </p>
+            <FolderMatches files={library.filter(a=>a.id!==step.key && a.source==='My uploads' && !!a.digest && !a.original)}
+              fr={fr} busy={busy} change={(items,pending)=>{list(items);scan(pending)}}/>
+            {matches.length>0 && <ul className="folder-found">
+              {matches.map(({id})=><li key={id}>{library.find(a=>a.id===id)?.name}</li>)}
+            </ul>}
           </>
         ) : (
           <>
@@ -253,6 +266,19 @@ export function MediaReview({
                 </div>
               ))}
             </div>
+            <label className="media-target">
+              {t('Destination collection','Collection de destination')}
+              <select disabled={busy} value={destination} onChange={e=>select(e.target.value)}>
+                <option value="">{t('My uploads only','Mes imports uniquement')}</option>
+                {collections.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
+                <option value="new">{t('New collection…','Nouvelle collection…')}</option>
+              </select>
+            </label>
+            {destination==='new' && <label className="media-target">
+              {t('Collection name','Nom de la collection')}
+              <input value={name} maxLength={60} disabled={busy} onChange={e=>rename(e.target.value)}/>
+              {exists && <small role="alert">{t('This name is already used.','Ce nom est déjà utilisé.')}</small>}
+            </label>}
             <label>
               <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} />{' '}
               {t(
@@ -271,14 +297,16 @@ export function MediaReview({
             disabled={
               busy ||
               (step.kind === 'replace' && !agreed) ||
-              (step.kind === 'import' && (!agreed || !count))
+              (step.kind === 'relink' && scanning) ||
+              (step.kind === 'import' && (!agreed || !count || (destination==='new' && (!name.trim() || exists))))
             }
-            onClick={() => commit(step.kind === 'import' ? { ...step, items: rows } : step)}
+            onClick={() => commit(step.kind === 'import' ? { ...step, items: rows,destination,name:name.trim() }
+              : step.kind==='relink'?{...step,others:matches}:step)}
           >
             {step.kind === 'replace'
               ? t('Replace file', 'Remplacer le fichier')
               : step.kind === 'relink'
-                ? t('Relink file', 'Réassocier le fichier')
+                ? matches.length ? t('Relink '+(1+matches.length)+' files','Réassocier '+(1+matches.length)+' fichiers') : t('Relink file', 'Réassocier le fichier')
                 : t(
                     'Import ' + count + ' file' + (count === 1 ? '' : 's'),
                     'Importer ' + count + ' fichier' + (count === 1 ? '' : 's'),

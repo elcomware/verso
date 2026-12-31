@@ -220,3 +220,56 @@
   height: 16px;
   accent-color: var(--f-green);
 }
+.ss.folio .media-review .media-target,.ss.folio .media-review .folder-matches {
+  display:grid;gap:7px;min-width:0
+}
+.ss.folio .media-review .media-target input {
+  width:100%;background:var(--f-paper);border:1px solid var(--f-border);
+  color:var(--f-ink);padding:10px 12px;border-radius:8px;
+}
+.ss.folio .media-review .folder-matches .sb {justify-self:start;white-space:normal}
+.ss.folio .media-review .folder-found {max-height:128px;overflow:auto;padding-inline:22px}
+
+.ss.folio .ml:not(.ml-picker) .ml-tabs {column-gap:clamp(10px,1.3vw,24px);row-gap:2px}
+.ss.folio .ml-shelf {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  max-width:860px;
+  padding:clamp(14px,2vw,22px);
+  border:1px solid var(--f-line);
+  border-radius:12px;
+  background:var(--f-paper);
+  overflow-wrap:anywhere;
+}
+.ss.folio .ml-shelf .sb {justify-self:start}
+.ss.folio .ml-shelf > label {display:grid;gap:10px;min-width:0}
+.ss.folio .ml-shelf > label input {
+  height:auto;
+  width:100%;
+  min-width:0;
+  font-size:clamp(22px,4vw,50px);
+  padding:18px;
+  background:var(--f-fill);
+  color:var(--f-ink);
+}
+.ss.folio .ml-shelf .sf-font-choice {max-width:100%;min-width:0}
+.ss.folio .ml-shelf .model-controls {max-width:100%;display:grid;gap:12px}
+.ss.folio .ml-shelf .model-controls button {
+  background:var(--f-fill);color:var(--f-ink);border-radius:8px;min-height:40px;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.ss.folio .ml-recordings {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+.ss.folio .ml-recordings nav {display:grid;gap:8px;max-height:52dvh;overflow:auto;align-content:start}
+.ss.folio .ml-recordings nav button {
+  text-align:start;padding:12px;border-radius:8px;white-space:normal;overflow-wrap:anywhere;
+}
+.ss.folio .ml-recordings nav button[aria-pressed=true] {background:var(--f-active)}
+.ss.folio .ml-recordings small {display:block}
+.ss.folio .ml-recordings :is(audio,video) {width:100%;max-height:40dvh}
+.ss.folio .ml-recordings p {margin:12px 0}
+@media(max-width:640px) {
+  .ss.folio .ml-recordings {grid-template-columns:100%}
+  .ss.folio .ml-recordings nav {max-height:22dvh}
+}

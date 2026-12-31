@@ -18,7 +18,7 @@ import { PlanComparison } from '../plans/PlanComparison'
 import {plans,pageLimit,videoSceneLimit} from '../plans/plans'
 import {availabilityLabel} from '../plans/previewAvailability'
 import {LockKeyhole,SlidersHorizontal} from 'lucide-react'
-import {Dialog} from '../../ui/UI'
+import { StarterFilters } from './StarterFilters'
 import './folioGallery.css'
 
 import {entries as catalog} from './starterSources'
@@ -30,6 +30,7 @@ const labels:Record<string,[string,string]>={
   education:['Education','Éducation'],community:['Community','Vie locale'],environment:['Environment','Environnement'],
   culture:['Culture','Culture'],graphic:['Graphic','Graphique'],illustrated:['Illustrated','Illustré'],
   editorial:['Editorial','Éditorial'],technical:['Technical','Technique'],writing:['Write','Écrire'],design:['Design','Création'],
+  portrait:['Portrait','Portrait'],square:['Square','Carré'],landscape:['Landscape','Paysage'],
   short:['≤ 60 s','≤ 60 s'],long:['> 60 s','> 60 s'],print:['Print','Imprimé'],web:['Web','Web'],
 }
 function requirements(m:Starter,doc:Project|Article){
@@ -62,7 +63,7 @@ type Props={sharedSearch?:{term:string;clear:()=>void};compare?:()=>void;collect
 export default function OfficialGallery({sharedSearch,compare,collection,kind,writing,workspace,zone,open,video,initialFormat}:Props){
   const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
   const [included,include]=useState(false)
-  const [pending,stage]=useState<{locale:Locale;filters:Record<string,string>}>()
+  const [anchor,stage]=useState<HTMLButtonElement>()
   const [locale,language]=useState<Locale>(fr?'fr':'en')
   const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
   const [comparing,setComparing] = useState(false)
@@ -89,10 +90,19 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       return {m,thumb,doc,copy,size,seconds,bytes:new Blob([raw]).size}
     }),[kind,writing,locale,loaded])
   type Row=typeof rows[number]
-  const value=(row:Row,k:string)=>k==='size'?row.size:row.m[k as 'format'|'industry'|'style'|'capability']
+  const value=(row:Row,k:string)=>{
+    if(k==='size') return row.size
+    if(k==='orientation') {
+      const [width,height]=row.size.split(' × ').map(Number)
+      return !width||!height?'':width===height?'square':width>height?'landscape':'portrait'
+    }
+    return row.m[k as 'format'|'industry'|'style'|'capability']
+  }
   const posters=kind==='poster'&&!collection
+  const templates=!kind&&!collection
+  const featuredView=posters||(templates&&!Object.values(filters).some(Boolean)&&!term.trim()&&!included)
   const featured=['showcase-coastal-forms','showcase-built-for-work','showcase-room-to-grow','showcase-flux-studio',
-    ...(posters?['showcase-open-air','showcase-room-to-work','showcase-built-for-learning','showcase-the-brand-book','showcase-in-good-hands']:['cycle'])]
+    ...(featuredView?['showcase-open-air','showcase-room-to-work','showcase-built-for-learning','showcase-the-brand-book','showcase-in-good-hands']:['cycle'])]
   const rank=(id:string)=>featured.includes(id)?featured.indexOf(id):featured.length
   const visible=rows.filter(row=>(!included||(row.doc&&allowed(row.m,row.doc)))&&Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
     Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())).sort((a,b)=>rank(a.m.id)-rank(b.m.id))
@@ -137,35 +147,28 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       if(active.current)warn(true)
     }finally{if(active.current)wait(false)}
   }
-  const facets=(draftFilters:Record<string,string>,change:(v:Record<string,string>)=>void,draftLanguage:Locale,setLanguage:(v:Locale)=>void)=>
-    <div className="sh-find official-filters">
-      <GalleryFilter label={t('Language','Langue')} value={draftLanguage} set={setLanguage} options={[[ 'en','English'],['fr','Français']]}/>
-      {Object.entries({format:'Format',industry:t('Industry','Secteur'),style:'Style',capability:t('Editor','Éditeur'),size:t('Size or duration','Taille ou durée')}).map(([key,title])=>{
-        if(sharedSearch&&key==='format')return null
-        const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
-        return values.length>1&&<GalleryFilter key={key} label={title} value={draftFilters[key]??''}
-          set={v=>change({...draftFilters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
-      })}
-    </div>
+  const facets=Object.entries({format:'Format',industry:t('Industry','Secteur'),orientation:'Orientation',
+    style:'Style',capability:t('Editor','Éditeur'),size:t('Size or duration','Taille ou durée')})
+    .flatMap(([key,title])=>{
+      if(sharedSearch&&key==='format')return []
+      const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
+      return values.length>1?[{key,title,values}]:[]
+    })
   return <>
-    {!collection&&kind!=='poster'&&facets(filters,filter,locale,language)}
-    {pending&&<Dialog title={t('Find a starter','Trouver un modèle')} width={520} close={()=>stage(undefined)}>
-      <form className="facet-sheet" onSubmit={e=>{e.preventDefault();language(pending.locale);filter(pending.filters);stage(undefined)}}>
-        {facets(pending.filters,filters=>stage({...pending,filters}),pending.locale,locale=>stage({...pending,locale}))}
-        <footer className="sx">
-          <button type="button" className="sb" onClick={()=>stage({filters:{},locale:fr?'fr':'en'})}>{t('Reset','Réinitialiser')}</button>
-          <span className="spacer"/>
-          <button type="button" className="sb" onClick={()=>stage(undefined)}>{t('Cancel','Annuler')}</button>
-          <button className="sb dark">{t('Show starters','Afficher les modèles')}</button>
-        </footer>
-      </form>
-    </Dialog>}
+    {!collection&&!posters&&!templates&&<div className="sh-find official-filters">
+      <GalleryFilter label={t('Language','Langue')} value={locale} set={language} options={[[ 'en','English'],['fr','Français']]}/>
+      {facets.map(({key,title,values})=><GalleryFilter key={key} label={title} value={filters[key]??''}
+        set={v=>filter({...filters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>)}
+    </div>}
+    {anchor&&<StarterFilters fr={fr} initial={{locale,filters,included}} anchor={anchor} label={label}
+      facets={facets} close={()=>stage(undefined)}
+      apply={draft=>{language(draft.locale);filter(draft.filters);include(draft.included);stage(undefined)}}/>}
     <StarterGallery modalPreview key={locale}
-      className={'official'+(collection||posters?' folio-starters':'')+(posters?' poster-shelf':'')}
-      shelf={posters?{featured:5,more:4,heading:t('More posters','Autres affiches')}:undefined}
+      className={'official'+(collection||posters||templates?' folio-starters':'')+(posters||templates?' poster-shelf':'')}
+      shelf={featuredView?{featured:5,more:4,heading:t('More posters','Autres affiches')}:undefined}
       filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
-      <button type="button" className="sb" onClick={()=>stage({locale,filters})}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
-      search={{label:posters?t('Search posters','Chercher une affiche'):t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
+      <button type="button" className="sb" aria-haspopup="dialog" aria-expanded={!!anchor} onClick={e=>stage(e.currentTarget)}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):templates?t('Featured templates','Modèles en vedette'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
+      search={{label:posters?t('Search posters','Chercher une affiche'):templates?t('Search templates','Chercher un modèle'):t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(posters?r.m.industry:r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}

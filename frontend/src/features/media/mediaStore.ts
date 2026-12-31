@@ -182,12 +182,13 @@ export function preferences(workspace: string): Preferences {
   return { saved: [], collections: [] }
 }
 export type Details = Pick<Asset, 'tags' | 'origin' | 'rights' | 'credit' | 'creditNote'>
+export type Relink = { id: string; values: Pick<Asset, 'src'|'digest'|'format'|'original'|'vectorSource'> }
 type Update =
   | { kind: 'add'; items: Asset[] }
   | { kind: 'remove'; id: string }
   | { kind: 'replace'; id: string; expected:Asset; item:Asset }
   | { kind: 'details'; id: string; values: Details }
-  | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original' | 'vectorSource'> }
+  | { kind: 'relink'; files: Relink[] }
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
@@ -250,6 +251,23 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
           }
           return
         }
+        if (update.kind === 'relink') {
+          for(const {id,values} of update.files) {
+            const i=rows.findIndex(row=>row.id===id)
+            const previous=rows[i]
+            if(!previous || previous.source!=='My uploads' ||
+              (previous.digest && previous.digest!==values.digest) ||
+              (previous.format && previous.format!==values.format)) {
+              problem=new ImageProblem('mismatch')
+              tx.abort()
+              return
+            }
+            if(!fits(values.original)||!fits(values.vectorSource))return
+            rows[i]={...previous,...values}
+            store.put(rows[i])
+          }
+          return
+        }
         const i = rows.findIndex((a) => a.id === update.id)
         if (i < 0) {
           problem = new ImageProblem('removed')
@@ -285,12 +303,6 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
           store.put(rows[i])
           return
         }
-        if (update.kind === 'relink' && previous.digest && previous.digest !== update.values.digest) {
-          problem = new ImageProblem('mismatch')
-          tx.abort()
-          return
-        }
-        if (update.kind === 'relink' && (!fits(update.values.original) || !fits(update.values.vectorSource))) return
         rows[i] = { ...previous, ...update.values }
         store.put(rows[i])
       }

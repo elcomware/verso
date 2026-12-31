@@ -132,6 +132,29 @@ export function NewKit(props: Editor & { empty: Kit; workspace: string; dirty: b
     </Dialog>
   )
 }
+function RGB({hex,fr,change}:{hex:string;fr:boolean;change:(hex:string)=>void}){
+  const [draft,set]=useState<{channel:number;value:string}>()
+  const valid=/^#[a-f0-9]{6}$/i.test(hex)
+  const bytes=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+  return <div className="kit-rgb">
+    {(fr?['Rouge','Vert','Bleu']:['Red','Green','Blue']).map((name,i)=>
+      <label key={name}>{name}
+        <input type="number" min={0} max={255} step={1} inputMode="numeric" disabled={!valid}
+          value={!valid?'':draft?.channel===i?draft.value:bytes[i]}
+          onBlur={()=>set(undefined)}
+          onChange={e=>{
+            const {value,valueAsNumber:n}=e.target
+            if(!value || !Number.isInteger(n) || n<0 || n>255) {
+              set({channel:i,value})
+              return
+            }
+            set(undefined)
+            change('#'+bytes.map((c,j)=>(i===j?n:c).toString(16).padStart(2,'0')).join('').toUpperCase())
+          }}/>
+      </label>)}
+  </div>
+}
+
 export function Palette(props: Editor) {
   const { kit, fr, close } = props
   const t = translator(fr)
@@ -179,7 +202,7 @@ export function Palette(props: Editor) {
           </button>
         </div>
         <div className="kit-edit-grid">
-          <section>
+          <section className="kit-picker">
             <input
               className="kit-sample"
               type="color"
@@ -212,6 +235,7 @@ export function Palette(props: Editor) {
                 onChange={(e) => patch({ hex: e.target.value })}
               />
             </label>
+            <RGB key={index} hex={current.hex} fr={fr} change={hex=>patch({hex})}/>
             {!current.role && (
               <button
                 className="sb"
@@ -226,7 +250,7 @@ export function Palette(props: Editor) {
           </section>
         </div>
         {ready && (
-          <small>
+          <small className="kit-contrast">
             {t('Ink and paper contrast', 'Contraste encre et papier')} ·{' '}
             {contrast(brand.ink, brand.paper).toFixed(2)}:1
           </small>

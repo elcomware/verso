@@ -97,8 +97,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.30	flow	blocked	canvas	-	real transition and both themes not yet verified
 04.31	addblock	blocked	canvas	-	real transition and both themes not yet verified
 04.32	custom	verified	canvas	format-chooser	tests/format-chooser/custom-{theme}.png
-04.33	templates	implemented	canvas	starter-shelf	tests/starter-shelf/templates-{theme}.png; Retain list filters while aligning preview layout
-04.34	templatefilter	implemented	canvas	starter-shelf	tests/starter-shelf/templatefilter-{theme}.png; Draft filters, cancel and reset passed; match anchored popover
+04.33	templates	verified	canvas	starter-shelf	tests/starter-shelf/templates-{theme}.png
+04.34	templatefilter	verified	canvas	starter-shelf	tests/starter-shelf/templatefilter-{theme}.png
 04.35	shortcuts	blocked	canvas	-	real transition and both themes not yet verified
 04.36	autosave	blocked	canvas	-	real transition and both themes not yet verified
 04.37	missingfont	blocked	canvas	-	real transition and both themes not yet verified
@@ -164,20 +164,20 @@ ref	state	status	feature	scenario	evidence or remaining checks
 07.22	pubConnect	blocked	planner	-	real transition and both themes not yet verified
 07.23	pubAuth	blocked	planner	-	Controlled authentication fixture required; no live account changes
 07.24	pubInsights	blocked	planner	-	real transition and both themes not yet verified
-08.01	media	implemented	media	media-details	tests/media-details/media-{theme}.png; Image and background grid verified; extend to remaining supported asset kinds.
+08.01	media	verified	media	media-details	tests/media-details/media-{theme}.png
 08.02	media-inspect	verified	media	media-details	tests/media-details/media-inspect-{theme}.png
-08.03	media-find	implemented	media	sources	tests/sources/media-find-{theme}.png; Real UI with simulated provider responses; tighten source and filter rows and verify configured providers separately.
+08.03	media-find	implemented	media	sources	tests/sources/media-find-{theme}.png; Filters and search checked with simulated success, partial and full failures. Live providers pending.
 08.04	media-generate	verified	media	media-intake	tests/media-intake/media-generate-{theme}.png
-08.05	media-upload	implemented	media	media-intake	tests/media-intake/media-upload-{theme}.png; Batch import, rights, duplicate detection, skip and cancel implemented; add destination collection.
-08.06	media-relink	implemented	media	media-intake	tests/media-intake/media-relink-{theme}.png; Explicit matching original reviewed and restored; folder-wide lookup not implemented.
+08.05	media-upload	verified	media	media-intake	tests/media-intake/media-upload-{theme}.png
+08.06	media-relink	verified	media	media-intake	tests/media-intake/media-relink-{theme}.png
 08.07	packs	verified	media	file-intake	tests/file-intake/packs-{theme}.png
 08.08	packs-detail	verified	media	file-intake	tests/file-intake/packs-detail-{theme}.png
 08.09	packs-installed	verified	media	file-intake	tests/file-intake/packs-installed-{theme}.png
 08.10	packs-import	verified	media	file-intake	tests/file-intake/packs-import-{theme}.png
 08.11	packs-remove	verified	media	file-intake	tests/file-intake/packs-remove-{theme}.png
-08.12	brand	implemented	media	brand-library	tests/brand-library/brand-{theme}.png; Scoped photography and font library navigation outstanding
+08.12	brand	verified	media	brand-library	tests/brand-library/brand-{theme}.png
 08.13	brand-new	verified	media	brand-library	tests/brand-library/brand-new-{theme}.png
-08.14	brand-palette	implemented	media	brand-library	tests/brand-library/brand-palette-{theme}.png; Inline RGB controls and visual spacing outstanding
+08.14	brand-palette	verified	media	brand-library	tests/brand-library/brand-palette-{theme}.png
 08.15	brand-apply	verified	media	brand-library	tests/brand-library/brand-apply-{theme}.png
 09.01	settings	blocked	workspace	-	real transition and both themes not yet verified
 09.02	settings-theme	blocked	workspace	-	real transition and both themes not yet verified

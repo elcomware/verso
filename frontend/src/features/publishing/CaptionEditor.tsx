@@ -8,6 +8,8 @@ import { type Captions, type Cue, captionFile, captionProblem, parseCaptions } f
 import { Dialog } from '../../ui/UI'
 import { saveBlob } from '../../adapters/platform'
 import './captions.css'
+import './captionDock.css'
+import {useStudioBounds} from '../video/useStudioBounds'
 
 type Props = {
   project:Project
@@ -20,6 +22,8 @@ type Props = {
   save: (track?: Captions) => void
 }
 export function CaptionEditor({ project, total, width, height, track, language, close, save }: Props) {
+  const dock=useStudioBounds()
+  const t=(en:string,fr:string)=>language==='fr'?fr:en
   const [target,select]=useState({index:0})
   const [cues, set] = useState<Cue[]>(track?.cues ?? [])
   const [burn, toggle] = useState(track?.burn ?? true)
@@ -34,6 +38,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
   function update(rows: Cue[]) {
     tell('')
     set(rows)
+    if(target.index>=rows.length)select({index:Math.max(0,rows.length-1)})
   }
   function change(i: number, d: Partial<Cue>) {
     update(cues.map((c, n) => (n === i ? { ...c, ...d } : c)))
@@ -67,15 +72,25 @@ export function CaptionEditor({ project, total, width, height, track, language, 
     }
   }
   return createPortal(
-    <Dialog title="Timed captions" close={close} width={1150}>
-      <div className="cc-form">
+    <Dialog title={t('Timed captions','Sous-titres synchronisés')} closeLabel={t('Close','Fermer')} close={close} width={1150}>
+      <div className="cc-form" ref={dock}>
+        <nav className="cc-navigator" aria-label={t('Caption track','Piste de sous-titres')}>
+          <strong>{t('Captions','Sous-titres')} · {cues.length}</strong>
+          {cues.map((cue,index)=><button type="button" key={index} aria-pressed={index===target.index} onClick={()=>{
+            select({index})
+            list.current?.querySelectorAll('textarea')[index]?.focus()
+          }}>
+            <small>{index+1} · {(cue.start/1000).toFixed(2)} – {(cue.end/1000).toFixed(2)} s</small>
+            {cue.text||t('New caption','Nouveau sous-titre')}
+          </button>)}
+        </nav>
         <div className="cc-tools">
           <input data-access="action.publishing.import_subtitles"
             ref={input}
             hidden
             type="file"
             accept=".srt,.vtt,text/vtt,application/x-subrip"
-            aria-label="Import subtitles"
+            aria-label={t('Import subtitles','Importer les sous-titres')}
             onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
@@ -84,25 +99,24 @@ export function CaptionEditor({ project, total, width, height, track, language, 
           />
           <button data-access="action.publishing.import_srt_or_vtt" className="sb" onClick={() => input.current?.click()}>
             <Upload />
-            Import SRT or VTT
+            {t('Import SRT or VTT','Importer SRT ou VTT')}
           </button>
           <button className="sb" disabled={!cues.length || blocked} onClick={() => void download('srt')}>
-            Export SRT
+            {t('Export SRT','Exporter SRT')}
           </button>
           <button className="sb" disabled={!cues.length || blocked} onClick={() => void download('vtt')}>
-            Export VTT
+            {t('Export VTT','Exporter VTT')}
           </button>
         </div>
         <div className="cc-info">
-          {language === 'fr' ? 'Français' : 'English'} · {cues.length} / 500 captions · {total.toFixed(2)} s
-          film · Times in seconds
+          {language === 'fr' ? 'Français' : 'English'} · {cues.length} / 500 {t('captions','sous-titres')} · {total.toFixed(2)} s
         </div>
         <CaptionMonitor project={project} cues={cues} invalid={blocked} target={target}/>
         {pending ? (
           <div className="cc-query">
-            <p>Replace the current track with {pending.length} imported captions?</p>
+            <p>{t('Replace the current captions with the imported track?','Remplacer les sous-titres par la piste importée ?')} ({pending.length})</p>
             <button className="sb" onClick={() => replace(undefined)}>
-              Keep current
+              {t('Keep current','Conserver')}
             </button>
             <button
               className="sb dark"
@@ -111,7 +125,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
                 replace(undefined)
               }}
             >
-              Replace captions
+              {t('Replace captions','Remplacer les sous-titres')}
             </button>
           </div>
         ) : (
@@ -119,15 +133,15 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             {!cues.length && (
               <div className="cc-empty">
                 <Subtitles />
-                <b>Add a caption or import a subtitle file</b>
-                <span>Use up to two lines per caption. Timing follows the full video.</span>
+                <b>{t('Add a caption or import a subtitle file','Ajoutez un sous-titre ou importez un fichier')}</b>
+                <span>{t('Use up to two lines per caption. Timing follows the full video.','Deux lignes maximum par sous-titre. Le minutage correspond à la vidéo entière.')}</span>
               </div>
             )}
             {cues.map((c, i) => (
               <section className="cc-row" key={i} data-current={i===target.index} onFocusCapture={()=>select({index:i})}>
                 <button type="button" className="cc-index" aria-label={(language==='fr'?'Aperçu du sous-titre ':'Preview caption ')+(i+1)} onClick={()=>select({index:i})}>{i + 1}</button>
                 {(['start', 'end'] as const).map((k) => {
-                  const label = k === 'start' ? 'Start' : 'End'
+                  const label = k === 'start' ? t('Start','Début') : t('End','Fin')
                   return (
                     <div className="cc-time" key={k}>
                       {label}
@@ -153,16 +167,16 @@ export function CaptionEditor({ project, total, width, height, track, language, 
                   )
                 })}
                 <label>
-                  Caption
+                  {t('Caption','Sous-titre')}
                   <textarea data-access="action.publishing.caption"
-                    aria-label={'Caption ' + (i + 1)}
+                    aria-label={t('Caption ','Sous-titre ') + (i + 1)}
                     value={c.text}
                     rows={2}
                     onChange={(e) => change(i, { text: e.target.value })}
                   />
                 </label>
                 <button
-                  aria-label={'Delete caption ' + (i + 1)}
+                  aria-label={t('Delete caption ','Supprimer le sous-titre ') + (i + 1)}
                   className="iconbtn"
                   onClick={() => update(cues.filter((_, n) => n !== i))}
                 >
@@ -181,16 +195,16 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             disabled={!!pending || cues.length >= 500 || !Number.isFinite(end) || end >= last}
           >
             <Plus />
-            Add caption
+            {t('Add caption','Ajouter un sous-titre')}
           </button>
           <label>
             <input data-access="action.publishing.burn_captions_into_video" type="checkbox" checked={burn} onChange={(e) => toggle(e.target.checked)} />
-            Burn captions into video
+            {t('Burn captions into video','Incruster dans la vidéo')}
           </label>
         </div>
         <footer>
           <button className="sb" onClick={close}>
-            Cancel
+            {t('Cancel','Annuler')}
           </button>
           <button
             className="sb dark"
@@ -199,7 +213,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
               save(cues.length ? { burn, cues: cues.map((c) => ({ ...c, text: c.text.trim() })) } : undefined)
             }
           >
-            Save captions
+            {t('Save captions','Enregistrer les sous-titres')}
           </button>
         </footer>
       </div>

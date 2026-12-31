@@ -7,6 +7,7 @@ import { decodeTrack } from './motionAudio'
 import { readMix, maxAudioSeconds } from './audioMix'
 import { excerptAudio } from './audioCuts'
 import './voiceStudio.css'
+import {useStudioBounds} from './useStudioBounds'
 
 type Props = {
   fr: boolean
@@ -20,6 +21,7 @@ export function VoiceStudio({ fr, initial, replace, close, insert }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const [source, select] = useState<Source>(rights.enabled('ai') ? 'generate' : 'record')
+  const dock=useStudioBounds(source==='record')
   const [mode, change] = useState<Mode>('generate')
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
@@ -48,7 +50,7 @@ export function VoiceStudio({ fr, initial, replace, close, insert }: Props) {
         if (busy && e.key === 'Escape') e.preventDefault()
       }}
     >
-      <div className="vm-voice">
+      <div ref={dock} className="vm-voice" data-source={source}>
         <div className="vm-sources">
           {(['generate', 'record', 'import'] as const).map((key, i) => (
             <button

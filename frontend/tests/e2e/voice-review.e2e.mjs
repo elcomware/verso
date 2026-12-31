@@ -80,6 +80,8 @@ try {
     await page.waitForFunction(() =>
       document.querySelector('.vm-take output')?.textContent.includes('1.'),
     )
+    assert.equal(await voice.getAttribute('data-docked'),'')
+    assert.ok(await voice.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
     await shot('video-record')
     await button('Stop recording', voice).click()
     await voice.locator('audio').waitFor()

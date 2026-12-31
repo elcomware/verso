@@ -122,10 +122,10 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.16	wrFormat	verified	articles	brief-review	tests/brief-review/wrFormat-{theme}.png
 05.17	wrOutline	verified	articles	brief-review	tests/brief-review/wrOutline-{theme}.png
 05.18	wrReview	verified	articles	brief-review	tests/brief-review/wrReview-{theme}.png
-06.01	video	implemented	video	scene-review	tests/scene-review/video-{theme}.png; timeline and scene selection exercised; clip editing and mixer review pending
+06.01	video	verified	video	timeline-review	tests/timeline-review/video-{theme}.png
 06.02	video-trim	verified	video	trim-review	tests/trim-review/video-trim-{theme}.png
-06.03	video-record	implemented	video	voice-review	tests/voice-review/video-record-{theme}.png; fake microphone capture, denial, discard and insert passed; native permissions and docked presentation pending
-06.04	video-captions	implemented	video	subtitle-review	tests/subtitle-review/video-captions-{theme}.png; real synchronized monitor, input, cancel and exports passed; modal rather than docked controls
+06.03	video-record	verified	video	voice-review	tests/voice-review/video-record-{theme}.png
+06.04	video-captions	verified	video	subtitle-review	tests/subtitle-review/video-captions-{theme}.png
 06.05	video-mix	verified	video	mixer-review	tests/mixer-review/video-mix-{theme}.png
 06.06	video-doodle	implemented	video	scene-review	tests/scene-review/video-doodle-{theme}.png; scene and mode switching verified; ordered stroke and hand review pending
 06.07	video-2d	implemented	video	scene-review	tests/scene-review/video-2d-{theme}.png; illustrated character persists; pose, speech and keyframe review pending
@@ -216,7 +216,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 10.09	type-mobile	blocked	canvas	-	real transition and both themes not yet verified
 10.10	layers-mobile	blocked	layers	-	real transition and both themes not yet verified
 10.11	picker-mobile	blocked	media	-	real transition and both themes not yet verified
-10.12	timeline-mobile	blocked	video	-	real transition and both themes not yet verified
+10.12	timeline-mobile	verified	video	timeline-review	tests/timeline-review/timeline-mobile-{theme}.png
 10.13	output-mobile	blocked	export	-	real transition and both themes not yet verified
 10.14	planner-mobile	blocked	planner	-	real transition and both themes not yet verified
 10.15	packs-mobile	verified	packs	file-intake	tests/file-intake/packs-mobile-{theme}.png

@@ -257,7 +257,11 @@ Both theme captures and 11 book/article output tests passed. Browser output and 
 
 Compared all 16 references using Coastal Forms. The shared ribbon and resize controls remain. Exposure, contrast, warmth, highlights and shadows are per-image and non-destructive. Covered crop cancel/apply/one undo, editable text styles and search, returning to Layers, elements, background targeting, drawing and switching back from Publish. Laptop panels were resized. TypeScript, canvas-review, Go project validation, photo-tone and mockup tests passed. Media replacement and brand picker coverage continue separately.
 
-Continue with caption and recording docks, phone timeline controls, settings, publishing and outstanding editor states.
+## Video editing, phone clip controls and caption and recording docks · 06.01/03/04, 10.12
+
+Compared both themes with the four references. The editor retains the shared tool ribbon, with a portrait test clip instead of the landscape example. Clip editing, frame steps, crop, sound and MP4 inspection passed at six viewports. Mixer pan, gain, solo, mute and playback were checked. Phone timeline verified Split, Crop, Speed, Audio, Copy and Delete, horizontal scrolling after zoom, 320/360/390 widths, desktop reload and persisted timing, gain and crop. Caption cues navigate to editable rows beside the synced preview. Save, invalid timing, cancel and retaining scene selection passed. The first dock capture exposed a wrapped timestamp, corrected and rerun. Recording docks beside the monitor with a compact dialog on short screens. Chromium used synthetic microphone input with the real capture, level, review, discard, insert and denial paths. Physical microphone and native device permission checks remain external, and voice synthesis and installs remain open. TypeScript, Vite, Go server, timeline-review, subtitle-review, voice-review, clip-edit, mixer-review and integrated mockup passed.
+
+Continue with animation, remaining canvas tools, settings and planner checks.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -326,8 +330,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   153 verified, 13 implemented/partial, 2 existing needing checks, 60 blocked
-   or unverified. All 75 nonverified rows still need work. Audit prior evidence
+   157 verified, 10 implemented/partial, 2 existing needing checks, 59 blocked
+   or unverified. All 71 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

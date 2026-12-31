@@ -1,3 +1,4 @@
+import {ClipActions} from './ClipActions'
 import './characters/characters.css'
 import { BookOpen, PersonStanding, CircleDot } from 'lucide-react'
 import { newWheel, wheelViews, withWheelRadius, type Wheel } from './wheel/model'
@@ -2084,7 +2085,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 </div>
               )}
               {m.source && cutTool === 'Crop' ? (
-                <InspectorFold icon={Crop} title={fr?'Cadrage':'Framing'} summary={Math.round(crop.zoom*100)+'%'}>
+                <InspectorFold icon={Crop} className="pm-frame-clip" title={fr?'Cadrage':'Framing'} summary={Math.round(crop.zoom*100)+'%'}>
                   <Slider access="video.zoom"
                     label="Zoom"
                     min={100}
@@ -2183,7 +2184,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               ) : (
                 <>
                   {wheel&&wheelControls}
-                  <InspectorFold icon={Timer} title={fr?'Durée du clip':'Clip timing'}
+                  <InspectorFold icon={Timer} className="pm-timing-clip" title={fr?'Durée du clip':'Clip timing'}
                     summary={pg.duration.toFixed(1)+' s'}>
                     {m.source && (
                       <>
@@ -2507,6 +2508,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </div>
       </div>
+      {!full&&!audioSelected&&!marks&&<ClipActions fr={fr} footage={!!m.source}
+        busy={busy||importing} atLimit={p.pages.length>=rights.videoScenes}
+        lastBlank={useEmptyScene&&p.pages.length===1} split={splitSelected}
+        copy={()=>insert(clonePage(pg),m)} remove={deleteSelected} audio={audio}
+        inspect={part=>{
+          editCut(part==='crop'?'Crop':'Cut')
+          open('Video',part==='crop'?'pm-frame-clip':part==='speed'?'pm-timing-clip':'pm-clip-audio')
+        }}/>}
       {deleting&&<Popup title={fr?'Retirer la piste ?':'Remove track?'} close={()=>confirmRemove(undefined)}>
         <div className="pm-remove-audio">
           <b>{slotName(deleting)} · {tracks[deleting]?.file.name}</b>

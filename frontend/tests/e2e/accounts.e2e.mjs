@@ -30,8 +30,15 @@ const route = async (page, name) => {
 async function plan(page) {
   await route(page, 'settings')
   const settings = page.locator('.ws-settings')
-  if(await button(settings,'Account').isVisible())await button(settings,'Account').click()
-  await settings.getByRole('button', { name: /^(Sign in|Manage account)$/ }).click()
+  const account = button(settings, 'Account')
+  const manage = settings.getByRole('button', { name: /^(Sign in|Manage account)$/ })
+  const back = button(settings, 'Back to settings')
+  await account.or(manage).or(back).first().waitFor()
+  if (!await manage.isVisible()) {
+    if (await back.isVisible()) await back.click()
+    await account.click()
+  }
+  await manage.click()
   await page.getByRole('dialog', { name: 'Verso plan' }).waitFor()
 }
 // Personalisation belongs to the current local profile. A workspace name is
@@ -39,13 +46,15 @@ async function plan(page) {
 async function checkIdentity(page, workspace, profile, rename = false) {
   await page.getByTitle('Close plan').click()
   const settings = page.locator('.ws-settings')
+  const back = button(settings, 'Back to settings')
+  if (await back.isVisible()) await back.click()
   await button(settings, 'Workspace').click()
   if (rename) {
     await button(settings, 'Rename workspace').click()
     await page.getByLabel('Workspace name', { exact: true }).fill(workspace)
     await button(page, 'Save changes').click()
   }
-  await settings.getByText(workspace, { exact: true }).waitFor()
+  await settings.locator('.ws-identity').getByText(workspace, { exact: true }).waitFor()
   // The profile menu sits in the title bar, outside the settings panel.
   await button(page, 'Account menu').click()
   await button(page, 'Account settings').click()
@@ -68,7 +77,8 @@ async function existingGuest(page) {
   await page.route('**/api/billing', (route) => route.fulfill({ status: 503 }), { times: 1 })
   await page.reload()
   const settings = page.locator('.ws-settings')
-  await settings.getByText('My workspace', { exact: true }).waitFor()
+  await button(settings, 'Workspace').click()
+  await settings.locator('.ws-identity').getByText('My workspace', { exact: true }).waitFor()
   assert.equal(await page.getByText('Original workspace', { exact: true }).count(), 0)
   assert.equal(await page.getByText('Original editor', { exact: true }).count(), 0)
   await page.reload()
@@ -92,6 +102,8 @@ const planEmail = (page, email) =>
   page.locator('.billing .account-identity').getByText(email, { exact: true }).waitFor()
 
 function build(name, ...args) {
+  if (process.env.STUDIO_WORKSPACE_BINS)
+    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'verso-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
   execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-o', bin, ...args], { cwd: root, env: clean })
   return bin
@@ -186,10 +198,7 @@ async function testKitTransfer(desktop, other) {
   await desktop.getByLabel('Upload brand logo').setInputFiles(image)
   await desktop.locator('.brand-proof img').waitFor()
   await button(desktop, 'Save as default').click()
-  await desktop
-    .locator('.tool-sheet')
-    .getByText(/Your default is saved/)
-    .waitFor()
+  await desktop.locator('.toast').filter({ hasText: /Your default is saved/ }).waitFor()
   const next = desktop.waitForEvent('download')
   await button(desktop, 'Export kit').click()
   const buffer = await readFile(await (await next).path())
@@ -238,10 +247,16 @@ async function testProjectHandoff(desktop, phone) {
   await phone.getByTitle('Close plan').click()
   await route(phone, 'canvas')
   const switchTo = async (client, network) => {
-    await client.locator('.platform-trigger').click()
+    await client.locator('.pe-board').waitFor()
+    const publish = !await client.locator('.platform-trigger').isVisible()
+    if (publish) {
+      await client.locator('.sv-modes [data-stage=publish]').click()
+      await button(client, 'Platform & size').click()
+    } else await client.locator('.platform-trigger').click()
     await client.getByLabel('Design platform').selectOption(network)
     await client.locator('.platform-settings [data-size=story]').click()
     await client.locator('.platform-settings footer button').click()
+    if (publish) await client.locator('.sv-modes [data-stage=design]').click()
     await client.locator('.pe-board canvas[height="1920"]').first().waitFor()
   }
   await switchTo(phone, 'TikTok')
@@ -725,7 +740,7 @@ async function testPolicy(page, host, accounts, ownerID) {
   await launch(accounts, 'central', undefined, ownerID, new URL(host).port)
   await page.reload()
   await plan(page)
-  const manage = () => button(page, 'Manage plan settings').click()
+  const manage = () => button(page.locator('.billing'), 'Manage plan settings').click()
   await manage()
   const admin = page.locator('.policy-admin')
   const click = (name) => button(admin, name).click()
@@ -1165,7 +1180,8 @@ async function testDevices(accounts, studio) {
   await phone.getByText('Signed-in devices · 3 / 3').waitFor()
   const fourth = await open(await launch(studio, 'replacement', host))
   await googleLogin(fourth, address, true)
-  await fourth.getByText(/All device slots are in use/).waitFor()
+  await fourth.locator('.billing').getByText('Your plan’s device limit (3) has been reached. Sign out on another device and try again.', { exact: true }).waitFor()
+  assert.equal((await snapshot(fourth, 'billing')).signedIn, false)
   await button(phone, 'Sign out other devices').click()
   await button(phone, 'Cancel').click()
   await phone.getByText('Signed-in devices · 3 / 3').waitFor()

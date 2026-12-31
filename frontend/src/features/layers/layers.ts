@@ -23,6 +23,7 @@ export const decorations = [
 export type Decoration = typeof decorations[number]
 export const allowsCentreTint = (name?:Decoration) => name==='capsule' || name==='panel' || name==='current'
 export type Layer = Emphasis & LayerProperties & {
+  interaction?: import('../mockup/model.ts').Interaction
   decoration?: Decoration
   // Fractions of a scene. Still images always retain the complete composition.
   window?: { start: number; end: number }

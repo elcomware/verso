@@ -54,6 +54,7 @@ function freshIds() {
 }
 export function rekey(p: Project) {
   const pageId = freshIds()
+  if (p.mockup?.start) p.mockup.start = pageId(p.mockup.start)
   for (const page of p.pages) {
     page.id = pageId(page.id)
     const folder = freshIds()
@@ -62,6 +63,7 @@ export function rekey(p: Project) {
       if (c.parent) c.parent = folder(c.parent)
     }
     for (const l of page.layers ?? []) {
+      if (l.interaction?.target) l.interaction.target = pageId(l.interaction.target)
       // wash is an engine sentinel, not an arbitrary object ID.
       if (l.id !== 'wash') l.id = id()
       if (l.folderId) l.folderId = folder(l.folderId)

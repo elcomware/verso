@@ -108,7 +108,8 @@ type PenStroke struct {
 }
 
 type Layer struct {
-	Pen *PenStroke `json:"pen,omitempty"`
+	Interaction *Interaction `json:"interaction,omitempty"`
+	Pen         *PenStroke   `json:"pen,omitempty"`
 	LayerProperties
 	Decoration     *string       `json:"decoration,omitempty"`
 	Ancestors      []LayerFolder `json:"ancestors,omitempty"`

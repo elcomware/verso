@@ -13,6 +13,7 @@ import { neutral, withBrand, validBrand, validBackground, type Brand, type Backg
 import { validLayers, type Layer } from '../layers/layers.ts'
 import { artNames } from '../rendering/art.ts'
 import { additionalNames, validArtwork, type Artwork } from '../rendering/artwork.ts'
+import {validPrototype,type Prototype,type Frame} from '../mockup/model.ts'
 export type Copy = {
   label: string
   title: string
@@ -22,6 +23,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  frame?: Frame
   channelCaptions?: ChannelCaptions
   copyOverrides?: CopyOverrides
   edition?: string
@@ -50,7 +52,7 @@ export type Page = {
   fr: Copy
 }
 export type Locale = 'en' | 'fr'
-export const projectContentTypes = ['poster','carousel','infographic','diagram','video'] as const
+export const projectContentTypes = ['poster','carousel','infographic','diagram','video','mockup'] as const
 export type ProjectContentType = typeof projectContentTypes[number]
 export type Summary = {
   id: string; revision: number; updated: string; name: string
@@ -63,6 +65,7 @@ export const platforms = [
 ] as const
 export type Platform = (typeof platforms)[number]
 export type Project = Summary & {
+  mockup?: Prototype
   characters?: Character[]
   reviewComments?: ReviewComment[]
   approvedCopy?: ApprovedTerm[]
@@ -231,7 +234,12 @@ export function createProject(brand: Brand = neutral): Project {
   }
 }
 export function clonePage(page: Page) {
-  return { ...page, id: id() }
+  const copy = structuredClone(page)
+  copy.id = id()
+  for (const layer of copy.layers ?? []) {
+    if(layer.interaction?.target===page.id) layer.interaction.target=copy.id
+  }
+  return copy
 }
 export function importProject(text: string): Project {
   const p = JSON.parse(text)
@@ -325,6 +333,7 @@ export function importProject(text: string): Project {
       for (const key of Object.keys(templates[0].en))
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')
   }
+  if(!validPrototype(p))throw Error('Invalid mockup or frame settings.')
   return {
     ...p,
     schema: 2,

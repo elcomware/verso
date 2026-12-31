@@ -14,6 +14,7 @@ export const categoryNames:Record<LibraryCategory,readonly [string,string]> = {
   poster:['Posters','Affiches'], carousel:['Carousels','Carrousels'],
   infographic:['Infographics','Infographies'], diagram:['Diagrams','Diagrammes'],
   video:['Videos','Vidéos'], article:['Articles','Articles'], book:['Books','Livres'],
+  mockup:['Mockups','Maquettes'],
 }
 
 export function categoryName(kind:LibraryCategory,fr:boolean) {

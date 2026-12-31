@@ -29,6 +29,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	Frame           *Frame          `json:"frame,omitempty"`
 	ChannelCaptions ChannelCaptions `json:"channelCaptions,omitempty"`
 
 	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
@@ -59,6 +60,7 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
+	Mockup          *Prototype     `json:"mockup,omitempty"`
 	ImageSources    []ImageSource  `json:"imageSources,omitempty"`
 	OwnerRestricted bool           `json:"ownerRestricted,omitempty"`
 	ContentType     string         `json:"contentType,omitempty"`
@@ -140,7 +142,7 @@ func (p Project) Validate() error {
 	default:
 		return ErrInvalid
 	}
-	if !validContentType(p.ContentType) || !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
+	if !p.validPrototype() || !validContentType(p.ContentType) || !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}

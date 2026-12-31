@@ -62,7 +62,7 @@ try {
   await page.reload()
   await button('My content').click()
   await root.getByText('1–8 of 14 projects', { exact:true }).waitFor()
-  assert.deepEqual(await category.locator('option').evaluateAll(options=>options.map(o=>o.value)), ['all',...kinds])
+  assert.deepEqual(await category.locator('option').evaluateAll(options=>options.map(o=>o.value)), ['all',...kinds,'mockup'])
   const recent = expected.slice().reverse()
   assert.deepEqual(await names(), recent.slice(0,8).map(v=>v.name))
   await root.locator('.ws-thumbnail canvas[data-rendered]').nth(2).waitFor()

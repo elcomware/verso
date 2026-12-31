@@ -92,6 +92,7 @@
   {"key": "tool.media", "en": "Insert media", "fr": "Insérer un média", "minimum": "Free"},
   {"key": "tool.brand", "en": "Apply branding", "fr": "Appliquer la marque", "minimum": "Free"},
   {"key": "video.clips", "en": "Video clips", "fr": "Clips vidéo", "minimum": "Free", "parent": "video"},
+  {"key": "create.mockup", "en": "Mockups", "fr": "Maquettes", "minimum": "Free"},
   {"key": "create.poster", "en": "Posters", "fr": "Affiches", "minimum": "Free"},
   {"key": "create.carousel", "en": "Carousels", "fr": "Carrousels", "minimum": "Free"},
   {"key": "create.infographic", "en": "Infographics", "fr": "Infographies", "minimum": "Free"},

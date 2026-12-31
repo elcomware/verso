@@ -173,8 +173,8 @@ export function storageMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to open browser storage.'
 }
 
-// Enrich only pre-category metadata, a single draft at a time. Old versions
-// can still open the database and new versions never rewrite the user's draft.
+// Enrich only pre-category metadata, a single draft at a time. The v2 upgrade
+// preserves drafts. Clients that request IndexedDB v1 cannot reopen a v2 store.
 function browserSummaries(cache = true): Promise<Summary[]> {
   return access<Summary[]>(cache, (tx, done, fail) => {
     const index = tx.objectStore(metadata)

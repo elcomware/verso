@@ -1,3 +1,5 @@
+import type {Guides} from './GuideSettings'
+import {snapPosition} from './snapPosition'
 import { usePolicy } from '../../app/Policy'
 import { requireLayers } from '../creative/access'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
@@ -75,6 +77,7 @@ type Args = {
   notify: (message: string) => void
   inactive: boolean
   board?: React.RefObject<HTMLCanvasElement | null>
+  overlays?:Guides
   onPreviewStart?: () => void
 }
 type Grab = {
@@ -94,7 +97,7 @@ type MarkKey = 'bold' | 'italic' | 'underline'
 // Re-grabbing a selected layer should not replace two already-empty ranges.
 const emptyRange: RangePair = [0, 0]
 
-export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart }: Args) {
+export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart, overlays }: Args) {
   const rights=usePolicy()
   const [fontRevision, refresh] = useState(0)
   const localFaces = useLocalFaces()
@@ -104,13 +107,16 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     [typing, type] = useState(false),
     [range, setRange] = useState<RangePair>(emptyRange)
   const [scale, fit] = useState(0.5),
-    [guides, toggle] = useState(false)
+    [localSafe, toggle] = useState(false)
+  const guides=overlays?.safe??localSafe
   // Like the grip frame, snap marks are transient pointer feedback. Crossing
   // either axis must not render the entire inspector, outline and page strip.
   const vertical = useRef<HTMLDivElement>(null), horizontal = useRef<HTMLDivElement>(null)
-  function guide(x = false, y = false) {
-    vertical.current?.toggleAttribute('hidden', !x)
-    horizontal.current?.toggleAttribute('hidden', !y)
+  function guide(x?:number,y?:number) {
+    if(vertical.current&&x!==undefined)vertical.current.style.left=x*100+'%'
+    if(horizontal.current&&y!==undefined)horizontal.current.style.top=y*100+'%'
+    vertical.current?.toggleAttribute('hidden',x===undefined)
+    horizontal.current?.toggleAttribute('hidden',y===undefined)
   }
   const [paintTarget, showPaint] = useState<Swatch>()
   const [sheet, setSheet] = useState(false)
@@ -437,7 +443,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   function position(it: Pick<Item, 'w' | 'h'>, x: number, y: number, sticky = false) {
     const sx = sticky && Math.abs(x + it.w / 2 - w / 2) < 8 / scale,
       sy = sticky && Math.abs(y + it.h / 2 - h / 2) < 8 / scale
-    guide(sx, sy)
+    guide(sx ? .5 : undefined,sy ? .5 : undefined)
     return {
       x: clamp(sx ? 0.5 - it.w / (2 * w) : x / w, 0, 1 - it.w / w),
       y: clamp(sy ? 0.5 - it.h / (2 * h) : y / h, 0, 1 - it.h / h),
@@ -506,7 +512,14 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           : update(p,it.l,dragSize(it,d.resize,dx,dy,w,h,e.shiftKey)).layers
       } else {
         const box = d.group ?? it
-        const target = position(box,box.x+dx,box.y+dy,!e.altKey)
+        let target=position(box,box.x+dx,box.y+dy,!overlays&&!e.altKey)
+        if(overlays?.snap&&!e.altKey){
+          const others=d.initial.items.filter(({l})=>!l.hidden&&l.id!==it.l.id&&
+            !(d.group&&inFolder(l,d.group.layer.folderId!)))
+          const {x,y}=snapPosition({x:box.x+dx,y:box.y+dy,w:box.w,h:box.h},others,w,h,d.scale,overlays)
+          target=position(box,x.position,y.position)
+          guide(x.marker,y.marker)
+        }
         layers = moveFolder(p,d.initial,it,{
           x:target.x+(it.x-box.x)/w, y:target.y+(it.y-box.y)/h,
         },!d.group,d.group).layers
@@ -1220,7 +1233,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     guides,
     select,
     insert,
-    toggleGuides: () => toggle(!guides),
+    toggleGuides: () => overlays?overlays.update({safe:!guides}):toggle(!guides),
     addText: () => add('text'),
     floating:
       sheet && inspector ? (

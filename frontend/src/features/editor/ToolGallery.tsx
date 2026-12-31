@@ -22,7 +22,7 @@ export const galleries={
 export type Gallery=keyof typeof galleries
 export type GalleryKind=typeof galleries[Gallery][0]
 type Props={
-  name:Gallery;project:Project;page:Page;group?:LayerGroup;basic:ReactNode;close:()=>void
+  name:Gallery;project:Project;page:Page;group?:LayerGroup;basic:ReactNode;photos?:ReactNode;close:()=>void
   media:(pick:(url:string)=>void)=>void;free:()=>void;browse:()=>void
   insert:(layers:Layer[],label:string,target?:Layer)=>void
   reuse:(layers:Layer[],selection:string,folder?:string,containers?:Page['containers'])=>void
@@ -32,7 +32,7 @@ type Props={
 
 // A gallery floats below its own command. The outline and inspector remain
 // mounted and usable while the user picks a different destination.
-export function ToolGallery({name,project,page,group,basic,close,media,free,browse,insert,reuse,target,clearTarget,create,saved}:Props) {
+export function ToolGallery({name,project,page,group,basic,photos,close,media,free,browse,insert,reuse,target,clearTarget,create,saved}:Props) {
   const rights=usePolicy(),fr=project.locale==='fr'
   const [kind,en,french]=galleries[name]
   const title=fr?french:en
@@ -54,8 +54,10 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
       const header=rail.getBoundingClientRect()
       const left=root.querySelector('.pe-layers')?.getBoundingClientRect().right??0
       const right=root.querySelector('.pe-inspect')?.getBoundingClientRect().left??innerWidth
-      box.style.top=header.bottom+3+'px'
-      box.style.maxHeight=Math.max(100,innerHeight-header.bottom-10)+'px'
+      const above=header.top>innerHeight/2
+      box.style.top=above?'auto':header.bottom+3+'px'
+      box.style.bottom=above?innerHeight-header.top+3+'px':'auto'
+      box.style.maxHeight=Math.max(100,(above?header.top:innerHeight-header.bottom)-10)+'px'
       const room=right-left>=box.offsetWidth+12
       const min=room?left+6:6,max=(room?right:innerWidth)-box.offsetWidth-6
       box.style.left=Math.max(min,Math.min(anchor.getBoundingClientRect().left,max))+'px'
@@ -108,6 +110,7 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
       {kind==='media'&&<>
         <button data-access="tool.media" type="button" onClick={browse}><Images/>{fr?'Médiathèque':'Media library'}</button>
         <button data-access="assets.online" type="button" onClick={free}><Globe2/>{fr?'Images libres':'Find free images'}</button>
+        {photos}
       </>}
       {kind==='layouts'&&<div className="sv-container-types">
         <button data-access="layer.group" type="button" onClick={()=>create()}><FolderPlus/>{fr?'Groupe':'Group'}</button>

@@ -28,7 +28,7 @@ const labels={
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
     'Import footage','Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
-  publish:['Image','Carousel','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
+  publish:['Image','Export pages','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
 // icon-only Text styles and Help controls and the full keyboard hint.
@@ -324,11 +324,14 @@ async function tools() {
   await find('Inspector')
   await loc('.pe-inspect').waitFor()
   for(const [name,target] of [['Rulers','.sv-rulers'],['Grid','.sv-grid']]){
+    // Carousel projects start with rulers enabled. Check both transitions
+    // without assuming that every overlay starts hidden.
+    const visible=await loc(target).isVisible()
     await find(name)
-    await loc(target).waitFor()
+    await loc(target).waitFor({state:visible?'hidden':'visible'})
     await view.click()
     await menu.getByTitle(name,{exact:true}).click()
-    await loc(target).waitFor({state:'hidden'})
+    await loc(target).waitFor({state:visible?'visible':'hidden'})
     await dismiss(menu)
   }
 }
@@ -497,7 +500,12 @@ try {
   await format.selectOption('page')
   await inventory('publish')
   await opens('Platform & size','Platform and size')
-  for(const [name,expected] of [['Image','PNG'],['Carousel','PNG + JPEG carousel'],['PDF','PDF document'],
+  await click('Export pages')
+  const pages=dialog('Export carousel')
+  await pages.getByLabel('Output').selectOption('zip')
+  await button('Export ZIP',pages).waitFor()
+  await dismiss(pages)
+  for(const [name,expected] of [['Image','PNG'],['PDF','PDF document'],
     ['MP4','MP4 · H.264'],['Backup','Portable backup']]) {
     await click(name)
     const exportPanel=dialog('Export design')

@@ -283,7 +283,11 @@ The accounts --devices-only check used a disposable loopback host with three sam
 
 Verified new shared canvas objects on blank infographic and diagram projects against both themes. Reference illustrations and example typography are not included in these blank projects. Editable bars/columns support 1–12 categories and one numeric series, labels, colours, grid and a source note. Cancel preserves the data. Invalid CSV or values block updates. Connected nodes use elbow or direct paths with adjustable ends and arrows. The route resolves from page geometry, without obstacle avoidance. Data-graphics, three frontend unit tests including .verso copy remapping, Go domain project tests, typecheck and builds passed.
 
-Continue mobile media, poster output and remaining ledger entries.
+## Canvas media, guides, layers and phone · 04.15–16, 04.20–21 and 10.08–11
+
+Compared both themes using Coastal Forms. Canvas-sources and canvas-phone cover real insertion and replacement, brand, saved colours and text, layer actions, cancellation, undo, pinch and pan without editing the document. The phone retains additional tools and a filmstrip. Touch tests used 390 × 844 Chromium emulation. Canvas-guides covers workspace preferences, snapped and free drags, proportional guides, keyboard layer actions, locking, reorder, grouping, deletion, undo and reload. Type and build checks, data-graphics, ribbon-actions and contextual passed. Hardware remains a separate gate.
+
+Continue poster output, channels and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -352,8 +356,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   181 verified, 8 implemented/partial, 2 existing needing checks, 37 blocked
-   or unverified. All 47 nonverified rows still need work. Audit prior evidence
+   189 verified, 7 implemented/partial, 2 existing needing checks, 30 blocked
+   or unverified. All 39 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

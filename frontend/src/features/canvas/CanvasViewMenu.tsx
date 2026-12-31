@@ -1,11 +1,12 @@
+import {GuideControls,type Guides} from './GuideSettings'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine } from 'lucide-react'
+import { Check, ChevronDown, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
 import './canvasBar.css'
 
 type Props={
   fr:boolean; zoom:number; fit:number; pageWidth:number; width:number
   setZoom:(v:number)=>void
-  grid:boolean; rulers:boolean; safe:boolean; focus:boolean
+  guides:Guides; pageHeight:number; focus:boolean
   toggleGrid:()=>void; toggleRulers:()=>void; toggleSafe:()=>void; toggleFocus:()=>void
 }
 
@@ -69,13 +70,15 @@ export function CanvasViewMenu(p:Props) {
         <button type="button" title={fit} aria-label={fit} onClick={()=>p.setZoom(1)}><Scan/>{t('Fit','Ajuster')}</button>
       </div>
       {([
-        [t('Rulers','Règles'),Ruler,p.rulers,p.toggleRulers],
-        [t('Grid','Grille'),Grid3x3,p.grid,p.toggleGrid],
-        [t('Safe area','Zone de sécurité'),ScanLine,p.safe,p.toggleSafe],
+        [t('Rulers','Règles'),Ruler,p.guides.rulers,p.toggleRulers],
+        [t('Grid','Grille'),Grid3x3,p.guides.grid,p.toggleGrid],
+        [t('Snap to objects','Magnétisme'),Magnet,p.guides.snap,()=>p.guides.update({snap:!p.guides.snap})],
+        [t('Safe area','Zone de sécurité'),ScanLine,p.guides.safe,p.toggleSafe],
       ] as const).map(([name,Icon,on,toggle])=>
         <button type="button" key={name} title={name} aria-pressed={on} onClick={toggle}>
           <Icon/>{name}{on&&<Check/>}
         </button>)}
+      <GuideControls guides={p.guides} width={p.pageWidth} height={p.pageHeight} fr={p.fr}/>
       <button type="button" className="ss-focus-toggle" title={focus} aria-pressed={p.focus}
         onClick={()=>{hide();p.toggleFocus()}}>
         {p.focus?<Minimize/>:<Maximize/>}{p.focus?t('Exit focus','Quitter le plein écran'):focus}

@@ -1,4 +1,7 @@
 import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
+import {useCanvasTouch} from './useCanvasTouch'
+import {GuideLines,useGuideSettings} from './GuideSettings'
+import './canvasPhone.css'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import {ScenePreview} from '../animation/ScenePreview'
 import {MotionPanel} from '../animation/MotionPanel'
@@ -117,6 +120,9 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { type EditorProps } from '../../app/types'
+import { BrandBrowser } from './BrandBrowser'
+import { neutral } from '../brand/brand'
+import { PhotoShelf } from '../editor/PhotoShelf'
 import { PageOrder } from './PageOrder'
 import { PageInspector, type PageView } from './PageInspector'
 import { targetOf as guideTarget } from '../publishing/placement'
@@ -319,7 +325,7 @@ export function Rail({
               kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>
               {!split&&<>
                 <span className="sv-long-name">{caption(name)}</span>
-                <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:fr?'Régl.':'Edit',Layers:fr?'Plans':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
+                <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:'Styles',Layers:fr?'Plans':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
                 {gallery&&<ChevronDown className="sv-menu-chevron" aria-hidden/>}
               </>}
             </Tool>
@@ -789,7 +795,11 @@ export function Inspector({
   hide,
   jump,
   view,
+  replacePhoto,
+  phone=false,
 }: {
+  phone?:boolean
+  replacePhoto?:()=>void
   view?: PageView
   jump?: PropertyJump
   a: Engine
@@ -830,7 +840,7 @@ export function Inspector({
   const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
   return (
     <div className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
-      <InspectorTools jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
+      <InspectorTools phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
           <Icon/>
@@ -842,7 +852,8 @@ export function Inspector({
         actions={<>
           <Tool title={l.locked?'Unlock':'Lock'} hint={a.fr?(l.locked?'Déverrouiller':'Verrouiller'):undefined}
             icon={l.locked?LockKeyhole:LockKeyholeOpen} run={()=>a.patch({locked:!l.locked})}/>
-          <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>
+          {phone?<button type="button" title="Close inspector" className="canvas-done" onClick={hide}>{t('Done','Terminé')}</button>:
+            <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>}
         </>}
         colours={<SelectionColours a={a}/>}>
         <Section title="Content" initiallyOpen={!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
@@ -870,7 +881,7 @@ export function Inspector({
         </Section>
         {l.kind==='element'&&<ElementBrowser a={a}/>}
         {l.kind === 'text' && <>
-          <Section title="Typography" caption={t('Typography','Typographie')}>
+          <Section title="Typography" initiallyOpen={phone} caption={t('Typography','Typographie')}>
             <div className="pe-row">
               <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
               {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
@@ -943,7 +954,7 @@ export function Inspector({
         <Section title="Limits" caption={t('Resize limits','Limites de taille')}>
           <LimitFields a={a} pw={pw} ph={ph} width={width} height={height}/>
         </Section>
-        {l.kind==='text'&&<Section title="Spacing" caption={t('Padding','Marges internes')}>
+        {l.kind==='text'&&<Section title="Spacing" initiallyOpen={phone} caption={t('Padding','Marges internes')}>
           <SpacingFields a={a} width={width}/>
         </Section>}
         {supports(l,'stroke')&&<Section title="Shape" initiallyOpen={!!l.pen} caption={l.pen?t('Stroke','Tracé'):l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
@@ -951,7 +962,7 @@ export function Inspector({
         </Section>}
         {l.kind === 'image' ? <>
           {!x.inVideo&&<Section title="Adjustments" caption={t('Adjustments','Réglages')} initiallyOpen>
-            <PhotoAdjustments a={a} replace={()=>x.media(photo=>a.patch({photo}),'Layer')} hide={hide}/>
+            <PhotoAdjustments a={a} replace={replacePhoto??(()=>x.media(photo=>a.patch({photo}),'Layer'))} hide={hide}/>
           </Section>}
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
             {x.inVideo ? <button data-access="action.canvas.crop_on_canvas" className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
@@ -1025,7 +1036,7 @@ export function Inspector({
         {canFinish(l)&&!l.outlineOnly&&<Section title="Finish" caption={t('Gradient & texture','Dégradé et motif')}>
           <FinishControls {...shapeProps}/>
         </Section>}
-        <Section title="Shadow" caption={t('Shadow','Ombre')}>
+        <Section title="Shadow" initiallyOpen={phone} caption={t('Shadow','Ombre')}>
           <ShadowFields a={a}/>
         </Section>
         <Section title="Visibility" caption={t('Blending & visibility','Fusion et visibilité')}>
@@ -1072,7 +1083,7 @@ export function Inspector({
     </div>
   )
 }
-export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean; browser?: ReactNode; closeBrowser?: () => void }) {
+export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean; brandBrowser?: boolean; browser?: ReactNode; closeBrowser?: () => void }) {
   const rights=usePolicy()
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
@@ -1109,6 +1120,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     [focus, F] = useState(false)
   const [search, query] = useState('')
   const narrow = useNarrowTools()
+  const phone=narrow==='phone'
+  const addLayer=p.locale==='fr'?'Ajouter un calque':'Add layer'
+  const done=p.locale==='fr'?'Terminé':'Done'
   const sections = useOutlineSections(narrow==='phone','layers')
   const footerHints = useHints()
   const barHints = useHints()
@@ -1121,7 +1135,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, flowPatch(pg,d,p.format,p.locale)) } : g)) }, remember, group)
   const [frames] = useState(frameBuffer)
+  const [rulersInitially]=useState(()=>p.contentType==='carousel'||(p.contentType==='poster'&&!pg.layers?.length&&!pg[p.locale].title))
+  const guides=useGuideSettings(rulersInitially)
+  const {grid:gridLines,rulers}=guides
+  const showGrid=(grid:boolean)=>guides.update({grid})
+  const showRulers=(rulers:boolean)=>guides.update({rulers})
   const a = useCanvas({
+    overlays:guides,
     board:cv,
     onPreviewStart:frames.clear,
     p: pg,
@@ -1238,14 +1258,26 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     select(Math.min(i, p.pages.length - 2))
     close()
   }
-  function openGallery(name:Gallery,mine=false) {
+  const [replacement,targetImage]=useState<{page:string;layer:string}>()
+  const replacing=!!replacement&&replacement.page===pg.id&&replacement.layer===item?.l.id&&
+    item.l.kind==='image'&&!item.l.locked&&!item.l.hidden
+  useEffect(()=>{
+    if(!replacement)return
+    if(gallery!=='Media'||!replacing){
+      targetImage(undefined)
+      if(gallery==='Media')showGallery(undefined)
+    }
+  },[gallery,replacing,replacement])
+  function openGallery(name:Gallery,mine=false,replace=false) {
     const key=railKey(name)
     if(name!==gallery&&key&&!rights.requireAccess(key))return
     draw(false)
     if (x.browser) x.closeBrowser?.()
     if (!docked) setPanel('Layers')
+    else if(name==='Media'){setPanel('');setInspect(false)}
+    targetImage(replace&&item?{page:pg.id,layer:item.l.id}:undefined)
     showSaved(mine)
-    showGallery(old=>old===name?undefined:name)
+    showGallery(old=>old===name&&!replace?undefined:name)
   }
   const menu = (which: string) => {
     showGallery(undefined)
@@ -1279,13 +1311,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   // selecting an empty text slot just because the page opened.
   const searchItem=item??(!pg.layers?.length&&pg.style===12&&!pg[p.locale].title
     ?scene.items.find(({l})=>l.field==='title'&&!l.hidden&&!l.locked):undefined)
-  const active = drawing?'Draw':x.browser?'Backgrounds':gallery??panel
+  const active = drawing?'Draw':x.browser?(x.brandBrowser?'Brand':'Backgrounds'):gallery??panel
   useEffect(()=>{
     if(narrow==='full' && modal==='More tools') show('')
   },[narrow,modal])
   const reusable=rights.can('projects.read')&&rights.can('projects.write')
-  const pickMedia=()=>{showGallery(undefined);x.media(url=>a.add('image',url),'Layer')}
-  const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>a.add('image',url),'Layer')}
+  const pickMedia=()=>{showGallery(undefined);x.media(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
+  const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
   const drop=(name:Gallery,icon:LucideIcon):RailAction=>[name,icon,()=>openGallery(name)]
   const rail: RailAction[] = [
     ['Templates', LayoutTemplate, () => openTool('Templates')],
@@ -1322,6 +1354,12 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const split = !!(docked && !focus && (panel || inspect))
   // Temporarily fit the artwork while a panel is open. Restore the chosen zoom on close.
   const width = fit * (split || x.sheetOpen ? 1 : zoom)
+  const touch=phone&&!a.editing&&!a.cropping&&!drawing&&!x.sheetOpen&&!gallery&&!modal
+  useCanvasTouch(stage,{enabled:touch,page:pg.id,zoom,setZoom:Z,split,inspect:id=>{
+    if(id)a.selectMember(id)
+    else a.reset()
+    details()
+  }})
   useEffect(() => {
     if (!split) return
     const dismiss = (event: KeyboardEvent) => {
@@ -1459,9 +1497,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         icon={Clapperboard} run={()=>goTo('Motion','Animation')}>{t('Animate','Animer')}</Tool>}
     </>}
   </div>
-  const [gridLines, showGrid] = useState(false)
-  const [rulers, showRulers] = useState(() =>
-    p.contentType==='carousel'||(p.contentType==='poster'&&!pg.layers?.length&&!pg[p.locale].title))
   const browsingBackground = !!x.browser
   useLayoutEffect(()=>{
     if (!browsingBackground) return
@@ -1469,18 +1504,29 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     setPanel('Layers')
     showGallery(undefined)
     const onKey=(event:KeyboardEvent)=>{
-      if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open],[role=listbox]'))return
+      if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]:not(.brand-browser),[role=listbox]'))return
       event.preventDefault()
       event.stopPropagation()
       x.closeBrowser?.()
-      document.querySelector<HTMLButtonElement>('.pe-inspect [data-access="action.canvas.colour_and_pattern"]')?.focus()
+      document.querySelector<HTMLButtonElement>(x.brandBrowser
+        ?'.sv-tools [title="Brand"]':'.pe-inspect [data-access="action.canvas.colour_and_pattern"]')?.focus()
     }
     window.addEventListener('keydown',onKey,true)
     return ()=>window.removeEventListener('keydown',onKey,true)
-  },[browsingBackground])
+  },[browsingBackground,x.brandBrowser])
   const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
-  const browser = x.browser || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
-        basic={gallery==='Shapes'?a.shapes:gallery==='Media'?a.upload:null}
+  const embedded=x.brandBrowser
+    ? <BrandBrowser a={a} brand={brand??neutral} swatches={brand?swatches:[neutral.ink,neutral.paper,neutral.accent]} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
+    : x.browser
+  const browser = embedded || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
+        basic={gallery==='Shapes'?a.shapes:gallery==='Media'&&!replacing?a.upload:null}
+        photos={gallery==='Media'&&<PhotoShelf project={p} pageId={pg.id} selection={a.selection}
+          workspace={x.workspaceKey} replacing={replacing} place={layer=>{
+            if(replacing){
+              a.patch({photo:layer.photo,libraryItem:layer.libraryItem})
+              showGallery(undefined)
+            }else insertLayers([layer],layer.name!)
+          }}/>}
         close={()=>showGallery(undefined)} media={fn=>x.media(fn,'Layer')} free={pickFree} browse={pickMedia}
         insert={insertLayers} reuse={reuseLayers}
         target={a.group?.layer.folderName??pg.containers?.find(c=>c.id===a.activeFolder)?.name}
@@ -1529,9 +1575,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           <div className="pe-layers">
             {!docked && browser ? browser : <>
                 <ProjectOutline a={a} x={x} page={pg} select={inspectPage} move={movePage} sections={sections}
-                  change={change} search={search} query={query} done={()=>{if(docked)setPanel('')}}
-                  end={<button type="button" title={closeTitle} aria-label={closeTitle}
-                    onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsRight/>}</button>}>
+                  change={change} search={search} query={query} done={()=>{if(docked&&!phone)setPanel('')}}
+                  end={<button type="button" title={closeTitle} aria-label={phone?done:closeTitle} className={phone?'canvas-done':undefined}
+                    onClick={()=>setPanel('')}>{phone?done:docked?<X/>:<ChevronsRight/>}</button>}>
                   {pg.picture && (
                     <button data-access="action.canvas.cover_photo"
                       className="pe-cover"
@@ -1549,6 +1595,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 </ProjectOutline>
             <div className="ss-outline-foot" {...footerHints.events}>
               {footerHints.tooltip}
+              {phone&&<button type="button" className="canvas-add" onClick={()=>{setPanel('');show(addLayer)}}><Plus/>{addLayer}</button>}
               <button data-access="action.canvas.edit_brand_kit" type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
                 aria-label={a.fr?'Modifier le kit de marque':'Edit brand kit'} onClick={() => openTool('Brand')}>
                 {brand?.logo?<img src={brand.logo} alt=""/>:<SwatchBook/>}
@@ -1604,12 +1651,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   item?.l.hidden ? (a.fr?'Calque masqué':'Layer hidden') : (a.fr?'Sélectionnez un calque':'Select a layer to edit')}</small>}
             </div> : <span/>}
             <CanvasViewMenu fr={a.fr} zoom={zoom} setZoom={Z} fit={fit} width={width} pageWidth={pw}
-              rulers={rulers} grid={gridLines} safe={a.guides} focus={focus}
+              guides={guides} pageHeight={ph} focus={focus}
               toggleRulers={()=>showRulers(!rulers)} toggleGrid={()=>showGrid(!gridLines)}
               toggleSafe={a.toggleGuides} toggleFocus={()=>F(!focus)}/>
-            {docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
+            {phone?<button type="button" className="canvas-add" onClick={()=>show(addLayer)}><Plus/>{t('Add','Ajouter')}</button>:
+              docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
-          <div className="pe-stage" ref={stage}>
+          <div className="pe-stage" data-viewport-touch={touch||undefined} ref={stage}>
             <div className="pe-board" style={{ width, height: width / ratio }}
               onDragOver={e=>{if(pendingDrop.current){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
               onDrop={e=>{
@@ -1627,7 +1675,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   if(!rights.requireAccess('shape.line')||!rights.can('projects.write'))return
                   if(insertLayers([layer],layer.name!))draw(false)
                 }}/>}
-              {gridLines&&<div className="sv-grid"  aria-hidden/>}
+              {gridLines&&<div className="sv-grid" aria-hidden/>}
+              <GuideLines guides={guides}/>
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
                 {!x.sizing && a.overlay}
@@ -1674,7 +1723,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>
         </div>
         {inspect && <Grip side="inspector" fr={a.fr}/>}
-        {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
+        {inspect && <Inspector phone={phone} jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
+          replacePhoto={()=>openGallery('Media',false,true)}
           view={{rulers,grid:gridLines,toggleGrid:()=>showGrid(!gridLines),toggleRulers:()=>showRulers(!rulers)}}/>}
       </div>
       {docked && browser}
@@ -1763,6 +1813,18 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </p>
           )}
           {modal === 'Text settings' && a.inspector}
+          {modal===addLayer&&<div className="canvas-chooser">
+            {rail.filter(([name])=>['Text','Shapes','Elements','Layouts','Graphics','Media','Draw','Creative library','Reuse'].includes(name))
+              .map(([name,Icon,run])=><button type="button" key={name} data-access={railKey(name)}
+                onClick={()=>{
+                  const key=railKey(name)
+                  if(key&&!rights.requireAccess(key))return
+                  close()
+                  setPanel('')
+                  setInspect(false)
+                  run()
+                }}><Icon size={20}/>{a.fr?commandFrench[name]:name}</button>)}
+          </div>}
           {modal === 'More tools' && (
             <>
               {rail.filter(([key])=>key==='Text styles'||(narrow==='phone'&&['Graphics','Reuse','Backgrounds'].includes(key))).map(([key,Icon,run])=>

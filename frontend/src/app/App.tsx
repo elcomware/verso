@@ -1072,7 +1072,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     canvas: () => go('canvas'),
   }
   const inlineTool = view === 'canvas' && wideEditor && drawer && !pick &&
-    (tool === 'Backgrounds' || tool === 'Photo' || tool === 'Packs')
+    (tool === 'Backgrounds' || tool === 'Photo' || tool === 'Packs' || tool === 'Brand')
   if (!ready) return <div className="boot">Opening Verso…</div>
   const videoSettings = mode === 'mp4' && !restricted('mp4')
   const exportSummary = modal === 'export' && (
@@ -1099,7 +1099,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
       ) : view === 'canvas' ? (
         <CanvasView {...common} sheetOpen={drawer && !pick && !inlineTool} sizing={drawer && tool === 'Resize'}
           closeBrowser={() => open(false)}
-          browser={inlineTool && <section className="tool-sheet canvas-browser" aria-label={rights.fr?'Arrière-plans':'Backgrounds'}>
+          brandBrowser={inlineTool && tool==='Brand'}
+          browser={inlineTool && (tool==='Brand'?panel():<section className="tool-sheet canvas-browser" aria-label={rights.fr?'Arrière-plans':'Backgrounds'}>
             <header>
               <button type="button" title={rights.fr?'Retour aux calques':'Back to layers'} onClick={()=>open(false)}>←</button>
               <h2>{rights.fr?'Arrière-plans':'Backgrounds'}</h2>
@@ -1113,7 +1114,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             </nav>
             <div className="tool-body">{panel()}</div>
             {note&&<div role="status" className="tool-feedback">{note}</div>}
-          </section>} />
+          </section>)} />
       ) : view === 'motion' ? (
         <MotionView {...common} mediaRevision={mediaRevision} sheetOpen={drawer && !pick} />
       ) : (

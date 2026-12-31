@@ -121,8 +121,28 @@ try {
   for (const i of [1, 3]) assert.deepEqual(preserved.pages[i], copy.pages[i])
   assert.deepEqual(await api('/' + copied.id), copy)
   assert.equal((await (await page.request.get(base + '/api/kits')).json()).brand, null)
+  // The longer French actions must stay reachable at intermediate phone widths too.
+  await page.evaluate(() => localStorage.setItem('social-studio.account-language', 'fr'))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(base + '/#brand')
+  await page.reload()
+  await button('Ajouter un style').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1366, 768, 560, 448, 320]) {
+    await page.setViewportSize({ width, height: 680 })
+    await checkWidth(page.locator('.ss-brand'), 'Kits de marque ' + width)
+    await checkWidth(page.locator('.bv-heading'), 'Actions FR ' + width)
+  }
+  await tap('Ajouter un style')
+  const style = page.getByRole('dialog', { name: 'Style typographique' })
+  await style.getByLabel('Nom du style', {exact: true}).fill('Affiche')
+  await style.getByLabel('Police', {exact: true}).selectOption('Montserrat')
+  await checkWidth(style, 'Style typographique 320')
+  await style.getByRole('button', { name: 'Fermer', exact: true }).tap()
+  await style.waitFor({ state: 'hidden' })
+  assert.deepEqual(await api('/' + third.id), preserved)
   assert.deepEqual(errors, [])
-  console.log('Selective kit, custom page protection, original and neutral defaults passed across seven sizes.')
+  console.log('Selective kit, custom page protection, original and neutral defaults plus EN/FR touch layouts passed.')
 } catch (e) {
   await page.screenshot({ path: out + '/failure.png' })
   throw e

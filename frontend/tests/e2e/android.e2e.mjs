@@ -49,6 +49,10 @@ await page.addInitScript(() => {
 })
 await page.exposeFunction('deviceCall', async (name, ...args) => {
   switch (name) {
+    case 'github.com/elcomware/verso/internal/adapters/host.Bridge.IncomingFile':
+      // An ordinary launch probes the Android inbox without opening a picker.
+      assert.deepEqual(args, [false])
+      return ''
     case 'github.com/elcomware/verso/internal/adapters/host.Bridge.Request': {
       const [method, path, body, headers] = args
       assert.ok(path.startsWith('/api/'))
@@ -282,10 +286,15 @@ try {
       codec: 'avc1.42002a', width: 1080, height: 1350, bitrate: 5_000_000, framerate: 30,
     })).supported)
   if (supportsEncoder) {
+    const priorTransfers = transfers.length
     await tap('Export')
     await panel.getByRole('button', { name: /^MP4/ }).tap()
     await tap('Save MP4', panel)
-    await panel.waitFor({ state: 'hidden', timeout: 90000 })
+    // The settings sheet closes when rendering starts. Wait for the native
+    // share acknowledgement before inspecting the new bridge transfer.
+    await page.getByText('Share requested', { exact: true }).waitFor({ timeout: 90000 })
+    await panel.waitFor({ state: 'hidden' })
+    assert.equal(transfers.length, priorTransfers + 1)
     const rendered = transfers.at(-1)
     assert.match(rendered.filename, /\.mp4$/i)
     assert.equal(rendered.result, 'shared')

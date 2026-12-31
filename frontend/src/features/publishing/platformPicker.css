@@ -91,6 +91,12 @@
 .pm-root.pe-root[data-layout="sheet"] :is(.pm-options,.pm-bin,.pm-timeline) {display:none!important}
 .pm-root.pe-root[data-layout="sheet"] .pe-work .pm-monitor {display:flex;min-width:0;flex:1}
 .pm-root.pe-root[data-layout="sheet"] .pm-screen {margin:12px}
+/* The modal sheet owns interaction. Reclaim the inactive mode and clip
+   controls so a portrait preview stays readable above the phone sheet. */
+.pm-root.pe-root[data-layout="sheet"] :is(.vm-band,.vm-clip-actions) {display:none!important}
+@media(max-width:680px) {
+  .pm-root.pe-root[data-layout="sheet"] > .sv-tools {display:none!important}
+}
 
 .ss .sh-target {
   display:grid;

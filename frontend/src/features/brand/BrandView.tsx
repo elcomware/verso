@@ -87,10 +87,10 @@ export type Kit = {
   rights: string
 }
 const panels: Panel[] = ['Brand assets', 'Usage rules', 'Voice & copy', 'Permissions']
-const logos = ['Primary', 'Reversed', 'Monogram']
 const cssHex = /^#[0-9a-f]{6}$/i
 const spacer = <span className="spacer" />
-function fromBrand(b?: Brand | null): Kit {
+function fromBrand(b: Brand | null, fr: boolean): Kit {
+  const t = (en: string, french: string) => fr ? french : en
   const sample = !b
   const brand = b || maison
   return {
@@ -99,30 +99,30 @@ function fromBrand(b?: Brand | null): Kit {
     wordmark: sample ? 'ORA' : brand.name,
     variations: ['', ''],
     colors: [
-      { name: 'Ink', hex: brand.ink, role: 'ink' },
-      { name: sample ? 'Vermilion' : 'Accent', hex: brand.accent, role: 'accent' },
+      { name: t('Ink', 'Encre'), hex: brand.ink, role: 'ink' },
+      { name: sample ? t('Vermilion', 'Vermillon') : 'Accent', hex: brand.accent, role: 'accent' },
       ...(sample
         ? [
-            { name: 'Sand', hex: '#E2C6A4' },
-            { name: 'Sea blue', hex: '#729DB9' },
+            { name: t('Sand', 'Sable'), hex: '#E2C6A4' },
+            { name: t('Sea blue', 'Bleu mer'), hex: '#729DB9' },
           ]
         : []),
-      { name: sample ? 'Porcelain' : 'Paper', hex: brand.paper, role: 'paper' },
+      { name: sample ? t('Porcelain', 'Porcelaine') : t('Paper', 'Papier'), hex: brand.paper, role: 'paper' },
     ],
     styles: [
       {
-        name: 'Display title',
+        name: t('Display title', 'Grand titre'),
         face: sample ? 'CormorantGaramond' : (brand.heading ?? brand.font),
         bold: false,
-        example: 'Discover',
+        example: t('Discover', 'Découvrir'),
       },
-      { name: 'Body', face: sample ? 'DM' : brand.font, bold: false, example: 'Ask the team' },
-      { name: 'Label', face: sample ? 'DM' : brand.font, bold: true, example: 'OUR APPROACH' },
+      { name: t('Body', 'Corps du texte'), face: sample ? 'DM' : brand.font, bold: false, example: t('Ask the team', 'Voir avec l’équipe') },
+      { name: t('Label', 'Libellé'), face: sample ? 'DM' : brand.font, bold: true, example: t('OUR APPROACH', 'NOTRE MÉTHODE') },
     ],
     rules: sample
-      ? 'Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.'
+      ? t('Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.', 'Utilisez le logo principal sur fond sombre et sa version inversée sur fond clair. Laissez une marge autour du logo.')
       : '',
-    tone: sample ? 'Keep copy calm, concise and specific. Name the fabric, place or time of day.' : '',
+    tone: sample ? t('Keep copy calm, concise and specific. Name the fabric, place or time of day.', 'Adoptez un ton posé, concis et précis. Indiquez le tissu, le lieu ou l’heure.') : '',
     rights: '',
   }
 }
@@ -174,14 +174,14 @@ function validProfile(k: Kit) {
     )
   )
 }
-function retrieve(key: string, b: Brand | null): Kit {
+function retrieve(key: string, b: Brand | null, fr: boolean): Kit {
   if (key && b)
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
       if (validProfile(saved) && Object.keys(b).every((k) => saved.brand[k] === b[k as keyof Brand]))
         return saved
     } catch {}
-  return fromBrand(b)
+  return fromBrand(b, fr)
 }
 // Use the free process artwork for both the live proof and its editable copy.
 function brandProof(kit: Kit, fr: boolean): Project {
@@ -303,6 +303,8 @@ function PagePicker({
   back: () => void
   start: (selection: Set<string>) => void
 }) {
+  const {fr} = usePolicy()
+  const t = (en: string, french: string) => fr ? french : en
   const [selected, setSelected] = useState(() => new Set<string>())
   const pages = useMemo(() => source.pages.map((page) => proof(page, kit)), [source, kit])
   const eligible = source.pages.filter((page) => !brandLocked(page) && (!preserve || !page.ownTheme))
@@ -317,23 +319,23 @@ function PagePicker({
           disabled={!eligible.length}
           onClick={() => setSelected(new Set(all ? [] : eligible.map((page) => page.id)))}
         >
-          {all ? 'Clear selection' : 'Select all'}
+          {all ? t('Clear selection', 'Désélectionner') : t('Select all', 'Tout sélectionner')}
         </button>
       </div>
       {source.pages.some((page) => page.ownTheme) && (
         <label className="bv-keep">
           <input type="checkbox" checked={preserve} onChange={(event) => toggle(event.target.checked)} />
-          Keep pages with custom themes
+          {t('Keep pages with custom themes', 'Préserver les pages avec un thème personnalisé')}
         </label>
       )}
-      <div className="bv-picker-grid" role="group" aria-label="Pages to style">
+      <div className="bv-picker-grid" role="group" aria-label={t('Pages to style', 'Pages à modifier')}>
         {source.pages.map((page, i) => {
           const active = chosen.has(page.id)
           const locked = brandLocked(page) || (preserve && page.ownTheme)
           return (
             <button
               key={page.id}
-              aria-label={'Page ' + (i + 1) + (locked ? ' · protected' : '')}
+              aria-label={'Page ' + (i + 1) + (locked ? t(' · protected', ' · protégée') : '')}
               aria-pressed={active}
               disabled={locked}
               onClick={() => {
@@ -355,9 +357,9 @@ function PagePicker({
         })}
       </div>
       <div className="bv-picker-foot">
-        <button className="sb" onClick={back}><ChevronLeft /> Back</button>
+        <button className="sb" onClick={back}><ChevronLeft /> {t('Back', 'Retour')}</button>
         <button className="sb dark" disabled={!chosen.size} onClick={() => start(chosen)}>
-          {chosen.size ? 'Apply to ' + chosen.size + (chosen.size === 1 ? ' page' : ' pages') : 'Select pages'}
+          {chosen.size ? t('Apply to ', 'Appliquer à ') + chosen.size + (chosen.size === 1 ? ' page' : ' pages') : t('Select pages', 'Choisir les pages')}
         </button>
       </div>
     </div>
@@ -371,7 +373,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   const defaults=useTemplateColours()
   const {fr} = rights
   const key = workspace ? 'studio-brand-palette-v1-' + workspace : ''
-  const [kit, set] = useState(() => retrieve(key, kits.data.brand)),
+  const [kit, set] = useState(() => retrieve(key, kits.data.brand, fr)),
     [sample, markSample] = useState(!kits.data.brand),
     [dirty, markDirty] = useState(false)
   const [panel, tab] = useState<Panel>('Brand assets'),
@@ -388,6 +390,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     [font, inputFont] = useState<TypeStyle>(kit.styles[0])
   const b = kit.brand
   const t=(en:string,french:string)=>fr?french:en
+  const logos = fr ? ['Principal', 'Inversé', 'Monogramme'] : ['Primary', 'Reversed', 'Monogram']
+  const panelLabel = (key: Panel) => fr ? {
+    'Brand assets': 'Éléments',
+    'Usage rules': 'Règles d’usage',
+    'Voice & copy': 'Ton et textes',
+    'Permissions': 'Droits',
+  }[key] : key
   const [entry,chooseEntry]=useState<KitEntry>()
   const [shelf,updateShelf]=useState<KitEntry[]>([])
   const [editor,editKit]=useState<'new'|'palette'|'target'>()
@@ -404,7 +413,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   function selectEntry(next?:KitEntry){
     if(dirty||busy)return
     chooseEntry(next)
-    set(next?.kit??retrieve(key,kits.data.brand))
+    set(next?.kit??retrieve(key, kits.data.brand, fr))
     markSample(!next&&!kits.data.brand)
     select(0);tab('Brand assets');report('')
   }
@@ -431,10 +440,10 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     .filter(face => !fontAvailable(face))
   useEffect(() => {
     if (!dirty&&!entry) {
-      set(retrieve(key, kits.data.brand))
+      set(retrieve(key, kits.data.brand, fr))
       markSample(!kits.data.brand)
     }
-  }, [kits.data.brand, key])
+  }, [kits.data.brand, key, fr])
   useEffect(()=>{if(incoming)void importFile(incoming)},[incoming])
   const campaign = useMemo(() => brandProof(kit,fr),[kit,fr])
   const preview = useMemo(() => apply(kit, campaign, false), [campaign,kit])
@@ -442,7 +451,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     rights.enabled('tool.templates') && rights.enabled('tool.graphics') && campaign.pages.length <= rights.pages
   const conflicts = preview.pages.filter(pg => compose(pg, preview.format, preview.locale).overflow).length
   function problemOf(e: unknown) {
-    report(e instanceof Error ? e.message : 'Unable to update this kit.')
+    report(e instanceof Error ? e.message : t('Unable to update this kit.', 'Mise à jour du kit impossible.'))
   }
   function launch(m: Modal) {
     show(m)
@@ -458,7 +467,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     close()
   }
   async function save() {
-    if (!validProfile(kit)) return report('Review the brand name, artwork and colour values.')
+    if (!validProfile(kit)) return report(t('Review the brand name, artwork and colour values.', 'Vérifiez le nom de la marque, les visuels et les couleurs.'))
     wait(true)
     try {
       await kits.save({ brand: b })
@@ -466,12 +475,12 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       markDirty(false)
       markSample(false)
       close()
-      if (!key) return notify('Default saved. Export the kit to retain its extended styles.')
+      if (!key) return notify(t('Default saved. Export the kit to retain its extended styles.', 'Kit par défaut enregistré. Exportez-le pour conserver ses styles supplémentaires.'))
       try {
         localStorage.setItem(key, JSON.stringify(kit))
-        notify('Brand saved. Extended styles are stored on this device.')
+        notify(t('Brand saved. Extended styles are stored on this device.', 'Marque enregistrée. Les styles supplémentaires sont conservés sur cet appareil.'))
       } catch {
-        notify('Default saved. Local storage is full. Export the kit to keep its extended styles.')
+        notify(t('Default saved. Local storage is full. Export the kit to keep its extended styles.', 'Kit par défaut enregistré. Le stockage local est plein. Exportez le kit pour conserver ses styles supplémentaires.'))
       }
     } catch (e) {
       problemOf(e)
@@ -486,11 +495,11 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       defaults.setEnabled(false)
       if (key) localStorage.removeItem(key)
       chooseEntry(undefined)
-      set(fromBrand())
+      set(fromBrand(null, fr))
       markSample(true)
       markDirty(false)
       close()
-      notify('Neutral defaults restored. The example kit is available for preview.')
+      notify(t('Neutral defaults restored. The example kit is available for preview.', 'Couleurs neutres rétablies. Vous pouvez consulter le kit d’exemple.'))
     } catch (e) {
       problemOf(e)
     } finally {
@@ -508,7 +517,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       )
       close()
       if (full) includeNotes(false)
-      if (status !== 'cancelled') notify('Kit exported.')
+      if (status !== 'cancelled') notify(t('Kit exported.', 'Kit exporté.'))
     } catch (e) {
       problemOf(e)
     }
@@ -517,20 +526,20 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     if (!file) return
     wait(true)
     try {
-      if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
+      if (file.size > 3000000) throw Error(t('Use a brand file up to 3 MB.', 'Le fichier de marque est limité à 3 Mo.'))
       const data = await kitCatalog(file,'brand')
       if (!isBrandFormat(data?.format) || !validBrand(data.brand))
-        throw Error('Select a valid Verso brand file.')
-      const k: Kit = data.profile || fromBrand(data.brand)
+        throw Error(t('Select a valid Verso brand file.', 'Sélectionnez un fichier de marque Verso valide.'))
+      const k: Kit = data.profile || fromBrand(data.brand, fr)
       if (!validProfile(k) || k.photos!==undefined || !k.wordmark.trim() ||
           !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
-        throw Error('The brand file contains unsupported values.')
+        throw Error(t('The brand file contains unsupported values.', 'Ce fichier de marque contient des valeurs non prises en charge.'))
       for (const logo of [k.brand.logo, ...k.variations]) {
         if (!logo) continue
         const img = new Image()
         img.src = logo
         await img.decode()
-        if (img.width > 640 || img.height > 640) throw Error('Logo dimensions exceed 640 pixels.')
+        if (img.width > 640 || img.height > 640) throw Error(t('Logo dimensions exceed 640 pixels.', 'Les dimensions du logo dépassent 640 pixels.'))
       }
       // A new kit replaces the entire profile, including any previous local templates.
       chooseEntry(undefined)
@@ -559,7 +568,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   }
   function editType(j: number) {
     edit(j)
-    inputFont(kit.styles[j] || { name: '', face: 'Inter', example: 'New text style', bold: false })
+    inputFont(kit.styles[j] || { name: '', face: 'Inter', example: t('New text style', 'Nouveau style'), bold: false })
     launch('font')
   }
   function chooseLogo(j: number) {
@@ -578,7 +587,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     wait(true)
     try {
       const url = await photo(file, true)
-      if (url.length > 600000) throw Error('Choose a logo smaller than 600 kB.')
+      if (url.length > 600000) throw Error(t('Choose a logo smaller than 600 kB.', 'Choisissez un logo de moins de 600 ko.'))
       setLogo(url)
     } catch (e) {
       problemOf(e)
@@ -601,12 +610,12 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     const proj = apply(kit, source, preserve, selection)
     if (proj.pages.every((page, i) => page === source.pages[i]))
       return report(source.pages.some(brandLocked)
-        ? source.locale === 'fr' ? 'Les pages avec des éléments de marque verrouillés restent inchangées.' : 'Pages with locked brand elements stay unchanged.'
-        : 'All pages have custom themes. Turn off protection to include them.')
+        ? fr ? 'Les pages avec des éléments de marque verrouillés restent inchangées.' : 'Pages with locked brand elements stay unchanged.'
+        : t('All pages have custom themes. Turn off protection to include them.', 'Toutes les pages ont des thèmes personnalisés. Désactivez la protection pour les inclure.'))
     if (proj.pages.some((pg) => (pg.layers?.length ?? 0) > 64))
-      return report('Remove a layer before adding the logo to this design.')
+      return report(t('Remove a layer before adding the logo to this design.', 'Retirez un calque avant d’ajouter le logo à cette création.'))
     if (new Blob([JSON.stringify(proj)]).size > 16 * 1024 * 1024)
-      return report('Choose a smaller logo or fewer pages to fit this project.')
+      return report(t('Choose a smaller logo or fewer pages to fit this project.', 'Choisissez un logo plus petit ou moins de pages pour ce projet.'))
     close()
     open(proj)
   }
@@ -619,13 +628,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       {source.pages.length > 1 && (
         <button
           className="sb"
-          aria-label={'Choose pages in ' + label}
+          aria-label={t('Choose pages in ', 'Choisir les pages de ') + label}
           onClick={() => {
             setPageSource(source)
             launch('pages')
           }}
         >
-          Choose pages
+          {t('Choose pages', 'Choisir les pages')}
         </button>
       )}
     </div>
@@ -633,13 +642,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   const header = (
     <div className="sx bv-heading">
       <div className="sx bv-id">
-        <button data-access="action.brand.edit_kit_name" className="bv-name" onClick={rename} aria-label="Edit kit name">
+        <button data-access="action.brand.edit_kit_name" className="bv-name" onClick={rename} aria-label={t('Edit kit name', 'Modifier le nom du kit')}>
           <h1>{b.name}</h1>
           <ChevronDown />
         </button>
-        <span className="bv-badge">{sample ? 'Example kit' : dirty ? 'Unsaved' : 'My kit'}</span>
+        <span className="bv-badge">{sample ? t('Example kit', 'Exemple') : dirty ? t('Unsaved', 'Modifié') : t('My kit', 'Mon kit')}</span>
         {spacer}
-        <button data-access="action.brand.kit_settings" className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
+        <button data-access="action.brand.kit_settings" className="sb bv-more" aria-label={t('Kit settings', 'Paramètres du kit')} onClick={() => launch('options')}>
           <Ellipsis />
         </button>
       </div>
@@ -648,15 +657,15 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
           {dirty&&!entry ? (fr?'Enregistrer le kit':'Save kit') : (fr?'Définir par défaut':'Make default')}
         </button>}
         {canSave&&entry&&dirty&&<button className="sb" onClick={()=>void saveEntry(kit,entry)}>{t('Save kit','Enregistrer le kit')}</button>}
-        <button data-access="action.brand.preview_the_kit" className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
+        <button data-access="action.brand.preview_the_kit" className="sb bv-show" onClick={() => launch('zoom')} aria-label={t('Preview the kit', 'Aperçu du kit')}>
           <Eye />
         </button>
-        <button data-access="action.brand.share_kit" className="sb bv-share" aria-label="Share kit" onClick={() => launch('share')}>
+        <button data-access="action.brand.share_kit" className="sb bv-share" aria-label={t('Share kit', 'Partager le kit')} onClick={() => launch('share')}>
           <Share2 />
-          <span>Share kit</span>
+          <span>{t('Share kit', 'Partager le kit')}</span>
         </button>
         <button className="sb dark" onClick={() => launch('apply')}>
-          Apply to design
+          {t('Apply to design', 'Appliquer à une création')}
           <ChevronDown />
         </button>
       </div>
@@ -698,13 +707,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
           <h2>Logos</h2>
           {spacer}
           <button data-access="action.brand.add_logo" className="bv-link" onClick={() => chooseLogo(0)}>
-            Add logo
+            {t('Add logo', 'Ajouter un logo')}
             <Plus />
           </button>
         </div>
         <div className="bv-logos">
           {logos.map((name, j) => (
-            <button onClick={() => chooseLogo(j)} key={name} aria-label={'Edit ' + name + ' logo'}>
+            <button onClick={() => chooseLogo(j)} key={name} aria-label={fr ? 'Modifier le logo · ' + name : 'Edit ' + name + ' logo'}>
               {display(j)}
               <span className="sx">
                 <b>{name}</b>
@@ -725,7 +734,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             onClick={() => editColour(kit.colors.length)}
             disabled={kit.colors.length >= 16}
           >
-            Add colour
+            {t('Add colour', 'Ajouter une couleur')}
             <Plus />
           </button>
         </div>
@@ -735,7 +744,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         </label>}
         <div className="bv-swatches">
           {kit.colors.map((color, j) => (
-            <button key={j} onClick={() => editColour(j)} aria-label={'Edit ' + color.name}>
+            <button key={j} onClick={() => editColour(j)} aria-label={t('Edit ', 'Modifier ') + color.name}>
               <span
                 style={{
                   background: color.hex,
@@ -762,7 +771,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             onClick={() => editType(kit.styles.length)}
             disabled={kit.styles.length >= 12}
           >
-            Add style
+            {t('Add style', 'Ajouter un style')}
             <Plus />
           </button>
         </div>
@@ -773,7 +782,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         </div>}
         <div className="bv-typography">
           {kit.styles.map((style, j) => (
-            <button key={j} onClick={() => editType(j)} aria-label={'Edit ' + style.name}>
+            <button key={j} onClick={() => editType(j)} aria-label={t('Edit ', 'Modifier ') + style.name}>
               <div>
                 <small>{style.name}</small>
                 <b>{fontLabel(style.face, fr)}</b>
@@ -800,17 +809,17 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   const [allowNotes, includeNotes] = useState(false)
   const notesForm = (
     <div className="bv-form">
-      <h2>{panel}</h2>
+      <h2>{panelLabel(panel)}</h2>
       <p>
         {notes === 'rules'
-          ? 'Record how colours, typography and logo variants should be used.'
+          ? t('Record how colours, typography and logo variants should be used.', 'Décrivez comment utiliser les couleurs, la typographie et les variantes du logo.')
           : notes === 'tone'
-            ? 'Document the tone, phrases and editorial conventions that belong to this brand.'
-            : 'Keep a record of asset licences, permissions and approvals. These notes do not grant access to your workspace.'}
+            ? t('Document the tone, phrases and editorial conventions that belong to this brand.', 'Précisez le ton, les expressions et les conventions rédactionnelles propres à cette marque.')
+            : t('Keep a record of asset licences, permissions and approvals. These notes do not grant access to your workspace.', 'Consignez les licences, autorisations et validations des ressources. Ces notes ne donnent pas accès à votre espace.')}
       </p>
       <textarea
         rows={10}
-        aria-label={panel}
+        aria-label={panelLabel(panel)}
         value={kit[notes]}
         maxLength={3000}
         onChange={(e) => patch({ [notes]: e.target.value })}
@@ -818,14 +827,14 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       {notes === 'rights' && (
         <label className="sx">
           <input data-access="action.brand.include_these_notes_in_the_next_complete_kit_export" type="checkbox" checked={allowNotes} onChange={(e) => includeNotes(e.target.checked)} />
-          Include these notes in the next complete kit export
+          {t('Include these notes in the next complete kit export', 'Inclure ces notes dans le prochain export du kit complet')}
         </label>
       )}
       <div className="sx">
         <small>{kit[notes].length} / 3000</small>
         {spacer}
         <button className="sb dark" onClick={() => launch('theme')}>
-          Save kit
+          {t('Save kit', 'Enregistrer le kit')}
         </button>
       </div>
     </div>
@@ -840,6 +849,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       {preview.pages.map((page, j) => (
         <button
           key={page.id}
+          className="bv-thumb"
           aria-label={'Page ' + (j + 1)}
           aria-current={j === index ? 'page' : undefined}
           onClick={() => select(j)}
@@ -850,16 +860,16 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       {spacer}
       <code>{index + 1} / {preview.pages.length}</code>
       <button
-        className="iconbtn"
-        aria-label="Previous page"
+        className="iconbtn bv-previous"
+        aria-label={t('Previous page', 'Page précédente')}
         disabled={index === 0}
         onClick={() => select(index - 1)}
       >
         <ChevronLeft />
       </button>
       <button
-        className="iconbtn"
-        aria-label="Next page"
+        className="iconbtn bv-next"
+        aria-label={t('Next page', 'Page suivante')}
         disabled={index === preview.pages.length-1}
         onClick={() => select(index + 1)}
       >
@@ -870,9 +880,9 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   const proofPanel = (
     <div className="bv-live">
       <div className="sx">
-        <h3>Live preview</h3>
+        <h3>{t('Live preview', 'Aperçu en direct')}</h3>
         {spacer}
-        <button className="iconbtn" aria-label="Expand preview" onClick={() => launch('zoom')}>
+        <button className="iconbtn" aria-label={t('Expand preview', 'Agrandir l’aperçu')} onClick={() => launch('zoom')}>
           <Maximize2 />
         </button>
       </div>
@@ -883,29 +893,29 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         <ShieldCheck />
         <span>
           {conflicts
-              ? conflicts + (conflicts === 1 ? ' page needs review' : ' pages need review')
-              : 'All '+preview.pages.length+' pages fit this kit'}
+              ? conflicts + (conflicts === 1 ? t(' page needs review', ' page à vérifier') : t(' pages need review', ' pages à vérifier'))
+              : fr ? 'Les ' + preview.pages.length + ' pages sont adaptées au kit' : 'All '+preview.pages.length+' pages fit this kit'}
         </span>
         {spacer}
         <button data-access="action.brand.review" className="bv-link" onClick={() => launch('review')}>
-          Review <ArrowRight />
+          {t('Review', 'Vérifier')} <ArrowRight />
         </button>
       </div>
     </div>
   )
   const titles = {
-    options: 'Kit settings',
-    theme: 'Save kit as default?',
-    name: 'Brand identity',
-    apply: 'Apply to a design',
-    pages: 'Choose pages',
-    share: 'Share kit',
-    logo: 'Logo artwork',
-    colour: 'Colour details',
-    font: 'Typography style',
-    review: 'Campaign review',
-    zoom: 'Live preview',
-    import: 'Import brand kit',
+    options: t('Kit settings', 'Paramètres du kit'),
+    theme: t('Save kit as default?', 'Utiliser ce kit par défaut ?'),
+    name: t('Brand identity', 'Identité de marque'),
+    apply: t('Apply to a design', 'Appliquer à une création'),
+    pages: t('Choose pages', 'Choisir les pages'),
+    share: t('Share kit', 'Partager le kit'),
+    logo: t('Logo artwork', 'Visuel du logo'),
+    colour: t('Colour details', 'Détails de la couleur'),
+    font: t('Typography style', 'Style typographique'),
+    review: t('Campaign review', 'Vérification de la campagne'),
+    zoom: t('Live preview', 'Aperçu en direct'),
+    import: t('Import brand kit', 'Importer un kit de marque'),
   }
   return (
     <div className="bv">
@@ -914,14 +924,14 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         <button aria-pressed={!entry} disabled={dirty||busy} onClick={()=>selectEntry()}>{t('Workspace default','Par défaut')}</button>
         {shelf.map(row=><button key={row.id} aria-pressed={entry?.id===row.id} disabled={dirty||busy} onClick={()=>selectEntry(row)}>{row.kit.brand.name}</button>)}
       </nav>
-      {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={fromBrand(neutral)} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
+      {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={fromBrand(neutral, fr)} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
       {editor==='palette'&&canSave&&<Palette {...{kit,fr,busy}} close={()=>manage()} error={kitError} save={next=>void saveEntry(next,entry)}/>}
       {editor==='target'&&editTarget&&<ApplyKit {...{kit,fr,rows}} close={()=>manage()} apply={editTarget}/>}
       {header}
       <div className="bv-tabs">
         {panels.map((s) => (
           <button key={s} onClick={() => tab(s)} aria-current={panel === s ? 'page' : undefined}>
-            {s}
+            {panelLabel(s)}
           </button>
         ))}
       </div>
@@ -937,6 +947,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         <Dialog
           key={modal}
           title={titles[modal]}
+          closeLabel={t('Close', 'Fermer')}
           close={close}
           width={modal === 'zoom' || modal === 'pages' ? 700 : 520}
         >
@@ -944,45 +955,47 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'options' && (
               <>
                 <button data-access="action.brand.edit_name_and_wordmark" className="sb" onClick={rename}>
-                  Edit name and wordmark
+                  {t('Edit name and wordmark', 'Modifier le nom et le logo texte')}
                 </button>
-                <button data-access="action.brand.start_a_neutral_kit" className="sb" onClick={() => patch(fromBrand({ ...neutral, name: 'New brand' }))}>
-                  Start a neutral kit
+                <button data-access="action.brand.start_a_neutral_kit" className="sb" onClick={() => patch(fromBrand({ ...neutral, name: t('New brand', 'Nouvelle marque') }, fr))}>
+                  {t('Start a neutral kit', 'Créer un kit neutre')}
                 </button>
                 <button data-access="action.brand.make_default" className="sb" onClick={() => launch('theme')}>
-                  Make default
+                  {t('Make default', 'Définir par défaut')}
                 </button>
                 <button data-access="action.brand.import_a_kit" className="sb" onClick={() => launch('import')}>
-                  <Upload /> Import a kit
+                  <Upload /> {t('Import a kit', 'Importer un kit')}
                 </button>
                 <button data-access="action.brand.advanced_brand_settings" className="sb" onClick={openTool}>
-                  Advanced brand settings <ArrowRight />
+                  {t('Advanced brand settings', 'Réglages avancés de la marque')} <ArrowRight />
                 </button>
                 <button
                   className="sb"
                   onClick={() => {
-                    set(entry?.kit??retrieve(key, kits.data.brand))
+                    set(entry?.kit??retrieve(key, kits.data.brand, fr))
                     markSample(!entry&&!kits.data.brand)
                     markDirty(false)
                     close()
                   }}
                 >
-                  Discard changes
+                  {t('Discard changes', 'Annuler les modifications')}
                 </button>
               </>
             )}
             {modal === 'theme' && (
               <>
                 <p>
-                  Use {b.name} for new content. This replaces the current default. Extra swatches, alternate
-                  logos, templates, notes and typography styles are stored on this device.
+                  {fr ? <>Utilisez {b.name} par défaut pour vos nouvelles créations. Les autres couleurs, variantes du logo,
+                    modèles, notes et styles typographiques restent sur cet appareil.</> :
+                    <>Use {b.name} for new content. This replaces the current default. Extra swatches, alternate
+                      logos, templates, notes and typography styles are stored on this device.</>}
                 </p>
                 <button className="sb dark" disabled={busy || kits.busy} onClick={save}>
-                  Save as default
+                  {t('Save as default', 'Enregistrer par défaut')}
                 </button>
                 {kits.data.brand && (
                   <button className="sb" disabled={busy || kits.busy} onClick={clear}>
-                    Remove default and restore neutral colours
+                    {t('Remove default and restore neutral colours', 'Retirer le kit par défaut et rétablir les couleurs neutres')}
                   </button>
                 )}
               </>
@@ -990,7 +1003,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'name' && (
               <>
                 <label>
-                  Kit name
+                  {t('Kit name', 'Nom du kit')}
                   <input data-access="action.brand.kit_name"
                     value={name}
                     maxLength={80}
@@ -1001,7 +1014,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   />
                 </label>
                 <label>
-                  Wordmark
+                  {t('Wordmark', 'Logo texte')}
                   <input value={word} maxLength={80} onChange={(e) => inputWord(e.target.value)} />
                 </label>
                 <button data-access="action.brand.update_identity"
@@ -1009,23 +1022,23 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   disabled={!word.trim() || !name.trim()}
                   onClick={() => patch({ wordmark: word.trim(), brand: { ...b, name: name.trim() } })}
                 >
-                  Update identity
+                  {t('Update identity', 'Mettre à jour l’identité')}
                 </button>
               </>
             )}
             {modal === 'apply' && (
               <>
-                <p>Open a new copy with this kit on all pages or choose individual pages. Your original stays unchanged.</p>
-                {p.pages.some(brandLocked) && <p>{p.locale === 'fr'
+                <p>{t('Open a new copy with this kit on all pages or choose individual pages. Your original stays unchanged.', 'Ouvrez une copie avec ce kit sur toutes les pages ou sur certaines pages. L’original reste intact.')}</p>
+                {p.pages.some(brandLocked) && <p>{fr
                   ? 'Les pages avec un logo ou un texte de marque verrouillé gardent leur thème.'
                   : 'Pages with a locked logo or brand text keep their theme.'}</p>}
                 {p.pages.some((page) => page.ownTheme) && (
                   <label className="bv-keep">
                     <input type="checkbox" checked={preserve} onChange={(e) => toggle(e.target.checked)} />
-                    Keep pages with custom themes
+                    {t('Keep pages with custom themes', 'Préserver les pages avec un thème personnalisé')}
                   </label>
                 )}
-                {target(p, 'Current · ' + p.name)}
+                {target(p, t('Current · ', 'En cours · ') + p.name)}
                 {canUseProof && target(campaign, campaign.name)}
               </>
             )}
@@ -1042,8 +1055,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'share' && (
               <>
                 <p>
-                  Download a file to share yourself. The compact file contains the default logo, core colours
-                  and font references. Imported font files stay on this device.
+                  {t('Download a file to share yourself. The compact file contains the default logo, core colours and font references. Imported font files stay on this device.',
+                    'Téléchargez le fichier à partager. Le fichier compact comprend le logo principal, les couleurs de base et les références des polices. Les fichiers de polices importés restent sur cet appareil.')}
                 </p>
                 <label className="sx">
                   <input data-access="action.brand.include_permission_notes_in_complete_kit"
@@ -1051,22 +1064,22 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                     checked={allowNotes}
                     onChange={(e) => includeNotes(e.target.checked)}
                   />
-                  Include permission notes in complete kit
+                  {t('Include permission notes in complete kit', 'Inclure les notes sur les droits dans le kit complet')}
                 </label>
-                {kit.series && <p>Complete kits include your workspace templates and their text. Share only with authorised users.</p>}
+                {kit.series && <p>{t('Complete kits include your workspace templates and their text. Share only with authorised users.', 'Le kit complet contient les modèles de votre espace et leurs textes. Partagez-le uniquement avec les personnes autorisées.')}</p>}
                 <button data-access="action.brand.complete_kit" className="sb dark" onClick={() => download(true)}>
-                  <Download /> Complete kit
+                  <Download /> {t('Complete kit', 'Kit complet')}
                 </button>
                 <button data-access="action.brand.compact_brand_file" className="sb" onClick={() => download(false)}>
-                  <Download /> Compact brand file
+                  <Download /> {t('Compact brand file', 'Fichier de marque compact')}
                 </button>
               </>
             )}
             {modal === 'import' && (
               <>
-                <p>Import a Verso brand pack (.versopack). Review changes before saving your default.</p>
+                <p>{t('Import a Verso brand pack (.versopack). Review changes before saving your default.', 'Importez un kit de marque Verso (.versopack). Vérifiez les modifications avant de le définir par défaut.')}</p>
                 <input data-access="action.brand.import_kit"
-                  aria-label="Import kit"
+                  aria-label={t('Import kit', 'Importer le kit')}
                   type="file"
                   accept={packExtension}
                   disabled={busy}
@@ -1078,7 +1091,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'logo' && (
               <>
                 <label>
-                  Variant
+                  {t('Variant', 'Variante')}
                   <select data-access="action.brand.variant" value={editing} onChange={(e) => edit(Number(e.target.value))}>
                     {logos.map((role, j) => (
                       <option key={role} value={j}>
@@ -1089,7 +1102,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 </label>
                 {display(editing)}
                 <label>
-                  Upload logo
+                  {t('Upload logo', 'Importer un logo')}
                   <input
                     disabled={busy}
                     type="file"
@@ -1100,27 +1113,27 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 {logoAt(editing) && (
                   <>
                     <button className="sb" onClick={() => setLogo('')}>
-                      Remove artwork
+                      {t('Remove artwork', 'Retirer le visuel')}
                     </button>
                     {editing > 0 && (
                       <button data-access="action.brand.use_as_primary"
                         className="sb dark"
                         onClick={() => patch({ brand: { ...b, logo: logoAt(editing) } })}
                       >
-                        Use as primary
+                        {t('Use as primary', 'Utiliser comme logo principal')}
                       </button>
                     )}
                   </>
                 )}
                 <button data-access="action.brand.edit_wordmark" className="sb" onClick={rename}>
-                  <Pencil /> Edit wordmark
+                  <Pencil /> {t('Edit wordmark', 'Modifier le logo texte')}
                 </button>
               </>
             )}
             {modal === 'colour' && (
               <>
                 <label>
-                  Colour name
+                  {t('Colour name', 'Nom de la couleur')}
                   <input data-access="action.brand.colour_name"
                     value={colour.name}
                     maxLength={40}
@@ -1129,13 +1142,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 </label>
                 <div className="sx">
                   <input data-access="action.brand.pick_colour"
-                    aria-label="Pick colour"
+                    aria-label={t('Pick colour', 'Choisir la couleur')}
                     type="color"
                     value={cssHex.test(colour.hex) ? colour.hex : '#000000'}
                     onChange={(e) => inputColour({ ...colour, hex: e.target.value.toUpperCase() })}
                   />
                   <input data-access="action.brand.hex_colour"
-                    aria-label="Hex colour"
+                    aria-label={t('Hex colour', 'Couleur hexadécimale')}
                     maxLength={7}
                     value={colour.hex}
                     onChange={(e) => inputColour({ ...colour, hex: e.target.value })}
@@ -1148,7 +1161,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   disabled={!colour.name.trim() || !cssHex.test(colour.hex)}
                   onClick={saveColour}
                 >
-                  Update colour
+                  {t('Update colour', 'Mettre à jour la couleur')}
                 </button>
                 {!colour.role && editing < kit.colors.length && (
                   <>
@@ -1163,13 +1176,13 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                         patch({ colors, brand: { ...b, accent: colour.hex } })
                       }}
                     >
-                      Make accent colour
+                      {t('Make accent colour', 'Utiliser comme couleur d’accent')}
                     </button>
                     <button
                       className="sb"
                       onClick={() => patch({ colors: kit.colors.filter((_, j) => j !== editing) })}
                     >
-                      Remove colour
+                      {t('Remove colour', 'Retirer la couleur')}
                     </button>
                   </>
                 )}
@@ -1178,7 +1191,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'font' && (
               <>
                 <label>
-                  Style name
+                  {t('Style name', 'Nom du style')}
                   <input data-access="action.brand.style_name"
                     maxLength={40}
                     value={font.name}
@@ -1186,12 +1199,12 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   />
                 </label>
                 <div className="sf-font-form">
-                  Typeface
-                  <FontPicker value={font.face} label="Typeface"
+                  {t('Typeface', 'Police')}
+                  <FontPicker fr={fr} value={font.face} label={t('Typeface', 'Police')}
                     onChange={face => inputFont({ ...font, face })} />
                 </div>
                 <label>
-                  Example text
+                  {t('Example text', 'Texte d’exemple')}
                   <input data-access="action.brand.example_text"
                     value={font.example}
                     maxLength={80}
@@ -1204,7 +1217,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                     checked={font.bold}
                     onChange={(e) => inputFont({ ...font, bold: e.target.checked })}
                   />
-                  Bold
+                  {t('Bold', 'Gras')}
                 </label>
                 <span style={{ fontFamily: renderFace(font.face), fontWeight: font.bold ? 700 : 400, fontSize: 30 }}>
                   {font.example}
@@ -1214,14 +1227,14 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   disabled={!font.name.trim() || !font.example.trim()}
                   onClick={saveFont}
                 >
-                  Update style
+                  {t('Update style', 'Mettre à jour le style')}
                 </button>
                 {editing >= 3 && editing < kit.styles.length && (
                   <button
                     className="sb"
                     onClick={() => patch({ styles: kit.styles.filter((_, j) => j !== editing) })}
                   >
-                    Remove style
+                    {t('Remove style', 'Retirer le style')}
                   </button>
                 )}
               </>
@@ -1229,9 +1242,9 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'review' && (
               <>
                 <p>
-                  Check text size and colour contrast in the expanded preview.
+                  {t('Check text size and colour contrast in the expanded preview.', 'Vérifiez la taille du texte et le contraste des couleurs dans l’aperçu agrandi.')}
                 </p>
-                <b>Ink and paper contrast · {contrast(b.ink, b.paper).toFixed(1)} to 1</b>
+                <b>{t('Ink and paper contrast', 'Contraste encre et papier')} · {contrast(b.ink, b.paper).toFixed(1)}{t(' to 1', ' pour 1')}</b>
                 {preview?.pages.map((pg, j) => (
                   <button
                     className="srow"
@@ -1244,8 +1257,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                     Page {j + 1}
                     {spacer}
                     {compose(pg, preview.format, preview.locale).overflow
-                      ? 'Check text overflow'
-                      : 'Within bounds'}{' '}
+                      ? t('Check text overflow', 'Vérifier le débordement du texte')
+                      : t('Within bounds', 'Texte dans le cadre')}{' '}
                     <ChevronRight />
                   </button>
                 ))}

@@ -352,6 +352,9 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     await stage.scrollIntoViewIfNeeded()
+    assert.equal(await component('Shape').inputValue(), '3')
+    assert.equal(await component('X offset').inputValue(), '21')
+    assert.ok(await component('Show only this shape in preview').isChecked())
     await shot('shapes-' + width)
     await field('Text mask').scrollIntoViewIfNeeded()
     await shot('editor-' + width)

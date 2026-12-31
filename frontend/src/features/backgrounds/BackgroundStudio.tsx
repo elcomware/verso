@@ -36,7 +36,21 @@ import {
 } from '../rendering/artwork'
 import './backgroundStudio.css'
 
+// This selection belongs to the open tool, not the document or its undo log.
+// The wide editor and the compact drawer mount separate inspector trees.
+type PatternView = { open: boolean; index?: number; solo: boolean }
+
+export function usePatternView(active: boolean, page: Page, format: Format) {
+  const key = active ? [page.id, page.style, format, !!page.artwork?.sizes?.[format]].join('/') : ''
+  const [state, set] = useState<PatternView & { key: string }>({ key, open: false, solo: false })
+  if (state.key !== key) set({ key, open: false, solo: false })
+  const update = (patch: Partial<PatternView>) =>
+    set(current => current.key === key ? { ...current, ...patch } : current)
+  return { state, update }
+}
+
 type Props = {
+  patternView?: ReturnType<typeof usePatternView>
   page: Page
   format: Format
   locale: Locale
@@ -131,7 +145,9 @@ function PatternParts({
   locale,
   parts,
   commit,
+  patternView,
 }: Pick<Props, 'page' | 'format' | 'locale'> & {
+  patternView: ReturnType<typeof usePatternView>
   parts?: Parts
   commit: (parts?: Parts, group?: symbol) => void
 }) {
@@ -139,9 +155,7 @@ function PatternParts({
   const lang = fr ? 1 : 0
   const [example, recipe] = examples[page.style]!
   const labels = pieces[page.style]!
-  const [index, select] = useState(example)
-  const [solo, isolate] = useState(false)
-  const [open, expand] = useState(false)
+  const { state: { index = example, solo, open }, update: setView } = patternView
   const [preview, show] = useState<Part>()
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; start: Part } | undefined>(undefined)
@@ -192,7 +206,7 @@ function PatternParts({
     pattern(ctx, display, 1080, logicalHeight, 0, format)
   }, [page, format, w, h, preview, parts, solo, index, id, labels, open])
   return (
-    <details className="bg-parts" onToggle={(e) => expand(e.currentTarget.open)}>
+    <details className="bg-parts" open={open} onToggle={(e) => setView({ open: e.currentTarget.open })}>
       <summary data-access="action.backgrounds.edit_pattern_shapes">{fr ? 'Modifier les formes' : 'Edit pattern shapes'}</summary>
       {open && (
         <div className="bg-part-body">
@@ -202,7 +216,7 @@ function PatternParts({
               <select data-access="action.backgrounds.shape"
                 aria-label={fr ? 'Forme' : 'Shape'}
                 value={index}
-                onChange={(e) => select(+e.target.value)}
+                onChange={(e) => setView({ index: +e.target.value })}
               >
                 {labels.map((name, i) => (
                   <option key={i} value={i}>
@@ -269,7 +283,7 @@ function PatternParts({
               : 'Drag or use the arrow keys. Hold Shift for 10% steps.'}
           </small>
           <label className="bg-local">
-            <input type="checkbox" checked={solo} onChange={(e) => isolate(e.target.checked)} />
+            <input type="checkbox" checked={solo} onChange={(e) => setView({ solo: e.target.checked })} />
             {fr ? 'Isoler dans l’aperçu' : 'Show only this shape in preview'}
           </label>
           <Slider
@@ -381,10 +395,11 @@ function Adjustments(props: Props) {
         <Slider name="Overlay" value={active.overlay} set={(overlay, g) => set({ overlay }, g)} />
       ) : (
         <>
-          {pieces[page.style] && rights.enabled('background.' + page.style) && (
+          {props.patternView && pieces[page.style] && rights.enabled('background.' + page.style) && (
             <PatternParts
               key={[page.id, page.style, format, local].join('/')}
               {...props}
+              patternView={props.patternView}
               parts={active.parts}
               commit={(parts, g) => set({ parts }, g)}
             />
@@ -511,7 +526,7 @@ export function BackgroundStudio({
   colours,
   prepare,
   ...props
-}: Props & { colours: ReactNode; prepare: () => Partial<Page> }) {
+}: Props & { patternView: ReturnType<typeof usePatternView>; colours: ReactNode; prepare: () => Partial<Page> }) {
   const { page, change, format } = props
   const rights = usePolicy()
   const photo = !!(page.picture || page.background)

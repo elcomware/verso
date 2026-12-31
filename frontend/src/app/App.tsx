@@ -21,7 +21,7 @@ import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
-import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { BackgroundStudio, PhotoAdjustments, usePatternView } from '../features/backgrounds/BackgroundStudio'
 import { RenderProgress, VideoJobStatus, useVideoJob } from '../features/video/VideoJob'
 import { Estimate, VideoSummary } from '../features/video/VideoSummary'
 import { VideoOutput, useVideoOutput } from '../features/video/VideoOutput'
@@ -304,6 +304,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     lang = p.locale,
     copy = copyForSize(pg, p.format, lang),
     fmt = formatInfo(p.format)
+  const patternView = usePatternView(drawer && tool === 'Backgrounds', pg, p.format)
   const opened = useRef('')
   useEffect(() => {
     if (!ready || !['canvas','write','publish','motion'].includes(view)) return
@@ -760,6 +761,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
             {pg.background && <small>From your library · {pg.background.name}</small>}
             <BackgroundStudio
               key={pg.id}
+              patternView={patternView}
               page={pg}
               locale={lang}
               format={p.format}

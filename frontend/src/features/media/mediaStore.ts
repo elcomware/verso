@@ -1,4 +1,4 @@
-import { mediaDatabase } from '../../adapters/creativeLibrary'
+import { mediaDatabase, stageImports, openImports } from '../../adapters/creativeLibrary'
 import { ImageProblem, sameImage } from './mediaFiles'
 import { stock } from '../catalog/Art'
 import type { Pack } from '../brand/brand'
@@ -192,10 +192,14 @@ type Update =
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
-export async function storage(workspace: string, update?: Update,guard?:()=>void): Promise<Asset[]> {
+export async function storage(workspace: string, update?: Update,guard?:()=>void,deviceCopy=false): Promise<Asset[]> {
   // Check the minimum required space, never the size of skipped duplicates.
   // Some WebViews omit estimates. The transaction still handles actual
   // storage failures, including other writes racing this estimate.
+  const target=update?await stageImports(workspace,
+    update.kind==='add'?update.items:
+    update.kind==='replace'?[update.item]:
+    update.kind==='relink'?update.files.map(f=>f.values):[],guard):undefined
   let available = Infinity
   if (update?.kind === 'add' || update?.kind === 'replace' || update?.kind === 'relink') {
     try {
@@ -212,12 +216,14 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
       const db = req.result
       let tx: IDBTransaction
       try {
-        tx = db.transaction('media', update ? 'readwrite' : 'readonly')
+        tx = db.transaction(['media','location'], update ? 'readwrite' : 'readonly')
       } catch (e) {
         db.close()
         reject(e)
         return
       }
+      const location=tx.objectStore('location')
+      const root=location.get('root')
       const store = tx.objectStore('media')
       const read = store.getAll()
       let rows: Asset[] = []
@@ -242,6 +248,8 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
         rows = read.result.reverse()
         if (!update) return
         guard?.()
+        if(root.result?.dir?.name!==target){problem=new ImageProblem('changed');tx.abort();return}
+        location.put({...root.result,revision:(root.result?.revision??0)+1},'root')
         if (update.kind === 'add') {
           for (const item of update.items) {
             if (rows.some((a) => sameImage(item, a))) continue
@@ -308,7 +316,9 @@ export async function storage(workspace: string, update?: Update,guard?:()=>void
       }
       tx.oncomplete = () => {
         db.close()
-        resolve(rows)
+        if(!deviceCopy&&!update&&root.result?.imports&&root.result.dir)
+          resolve(openImports(root.result.dir,rows))
+        else resolve(rows)
       }
       tx.onabort = () => {
         db.close()

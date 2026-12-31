@@ -24,7 +24,7 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   const [version, refresh] = useState(0)
   const [data, show] = useState<Usage>()
   const [error, fail] = useState(false)
-  const [modal, setModal] = useState<'location'|'sources'|'review'>()
+  const [modal, setModal] = useState<'location'|'sources'|'review'|'cache'>()
   const [message, notify] = useState('')
   useEffect(() => {
     let live = true
@@ -42,23 +42,26 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   </p> : <progress/>
   const media = data.mediaCount + ' ' + (data.mediaCount === 1 ? t('file','fichier') : t('files','fichiers')) + ' · ' + size(data.media)
   const inventory = data.packCount + (data.packCount === 1 ? ' pack' : ' packs') + ' · ' + size(data.packs)
-  const total = data.packs + data.media
+  const projectSize = projects ? data.disk?.projects : undefined
+  const free = data.disk?.free??data.free
+  const total = data.packs + data.media + (projectSize??0)
   const parts = [
+    ...(projectSize!==undefined?[[t('Projects and history','Projets et historique'),projectSize,'#509d85'] as const]:[]),
     ['Images', data.photos, '#369675'],
     [t('Recordings','Enregistrements'), data.recordings, '#6e94b0'],
     ['Packs', data.packs - data.retained, '#c3994b'],
     [t('Retained files','Fichiers conservés'), data.retained, '#94999e'],
   ] as const
   const close = () => setModal(undefined)
-  const folder = data.external ? t('External mirror active','Miroir externe actif') : t('On this device','Sur cet appareil')
+  const folder = data.folder || t('On this device','Sur cet appareil')
   return <section className="ds-settings">
     <h2>{t('Storage','Stockage')}</h2>
     {assets && <>
-      <h3>{t('Local media and packs','Médias et packs locaux')}</h3>
+      <h3>{data.disk?t('Space used on this device','Espace utilisé sur cet appareil'):t('Local media and packs','Médias et packs locaux')}</h3>
       <div className="ds-box">
         <div className="ds-overview">
           <strong>{size(total)}</strong>
-          {data.free !== undefined && <small>{size(data.free)} {t('available to this app','disponibles pour cette application')}</small>}
+          {free !== undefined && <small>{size(free)} {data.disk?t('free on the workspace volume','libres sur le disque de travail'):t('available to this app','disponibles pour cette application')}</small>}
         </div>
         <div className="ds-meter" aria-hidden>
           {parts.map(([name, bytes, color]) => <span key={name} style={{background: color, flex: bytes}}/>)}
@@ -71,11 +74,11 @@ export default function DeviceStorage({ workspace, actions }: Props) {
     <h3>{t('Folders','Dossiers')}</h3>
     <div className="ds-box">
       {projects && <DeviceRow icon={Folder} title={t('Saved projects','Projets enregistrés')}
-        note={native ? t('On this device','Sur cet appareil') : t('Workspace storage','Stockage de l’espace')}>
+        note={data.disk?.folder||(native ? t('On this device','Sur cet appareil') : t('Workspace storage','Stockage de l’espace'))}>
         <button className="sb" onClick={actions.projects}>{t('Open','Ouvrir')}</button>
       </DeviceRow>}
-      {packs && <DeviceRow icon={HardDrive} title={t('Pack library','Bibliothèque de packs')} note={folder}>
-        {write && <button className="sb" onClick={() => setModal('location')}>{t('Mirror folder','Dossier miroir')}</button>}
+      {packs && <DeviceRow icon={HardDrive} title={t('Asset library','Bibliothèque de ressources')} note={folder}>
+        {write && <button className="sb" onClick={() => setModal('location')}>{t('Move folder','Déplacer le dossier')}</button>}
       </DeviceRow>}
       {assets && <DeviceRow icon={Package} title={packs ? t('Installed packs','Packs installés') : t('Asset sources','Sources des ressources')} note={packs ? inventory : media}>
         <button className="sb" onClick={() => setModal('sources')}>{t('Manage','Gérer')}</button>
@@ -85,10 +88,7 @@ export default function DeviceStorage({ workspace, actions }: Props) {
     <h3>{t('Maintenance','Entretien')}</h3>
     <div className="ds-box">
       <DeviceRow title={t('Preview cache','Cache des aperçus')} note={t('Images will reload as you work.','Les images se rechargeront à la demande.')}>
-        <button type="button" className="sb" onClick={() => {
-          releaseEditorImages()
-          notify(t('Preview memory cleared.','Mémoire des aperçus libérée.'))
-        }}>{t('Clear cache','Vider le cache')}</button>
+        <button type="button" className="sb" onClick={()=>setModal('cache')}>{t('Clear cache','Vider le cache')}</button>
       </DeviceRow>
       {projects && assets && <DeviceRow title={t('Review unlinked images','Vérifier les images non liées')}
         note={t('Check original files against saved designs.','Comparer les originaux aux créations enregistrées.')}>
@@ -114,7 +114,22 @@ export default function DeviceStorage({ workspace, actions }: Props) {
         </footer>
       </div>
     </Dialog>}
+    {modal==='cache'&&<Dialog title={t('Clear preview cache?','Vider le cache des aperçus ?')} close={close} width={455}>
+      <div className="ds-dialog">
+        <p>{t('Only images held in preview memory will be released. Your projects, originals and installed packs stay intact.',
+          'Seules les images en mémoire seront libérées. Vos projets, originaux et packs restent intacts.')}</p>
+        <footer>
+          <button className="sb" onClick={close}>{t('Cancel','Annuler')}</button>
+          <button className="sb dark" onClick={()=>{
+            releaseEditorImages()
+            notify(t('Preview memory cleared.','Mémoire des aperçus libérée.'))
+            close()
+          }}>{t('Clear cache','Vider le cache')}</button>
+        </footer>
+      </div>
+    </Dialog>}
     {modal === 'location' && write && <PackMirror {...{workspace,folder,close}} external={data.external}
+      upperBound={data.packs-data.retained+data.selectable}
       done={() => {
         refresh(v=>v+1)
         notify(t('Library location updated.','Emplacement de la bibliothèque mis à jour.'))

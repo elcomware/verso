@@ -1,4 +1,5 @@
 import { creativeLibrary } from '../../adapters/creativeLibrary'
+import { diskUsage } from '../../adapters/libraryFolder'
 import { localNamespace } from '../../adapters/platform'
 import { storage } from '../media/mediaStore'
 import { library } from '../media/recordingLibrary'
@@ -15,12 +16,13 @@ export function formatSize(n: number, fr: boolean) {
 // Measure library files directly. The browser estimate also includes site code.
 export async function deviceUsage(workspace: string, assets: boolean, packs: boolean) {
   const store = creativeLibrary(workspace)
-  const [images, recordings, installed, bytes, external, estimate] = await Promise.all([
-    assets ? storage(workspace) : [],
+  const [images, recordings, installed, bytes, folder, disk, estimate] = await Promise.all([
+    assets ? storage(workspace,undefined,undefined,true) : [],
     assets && localNamespace() === workspace ? library() : [],
     packs ? store.list() : [],
     packs ? store.usage() : { bytes: 0, retained: 0 },
-    packs ? store.external() : false,
+    packs ? store.folder() : undefined,
+    assets ? diskUsage().catch(()=>undefined) : undefined,
     navigator.storage?.estimate?.().catch(() => undefined),
   ])
   const photos = images.reduce((size, asset) => size + (asset.original?.size ?? new Blob([asset.src]).size)
@@ -29,7 +31,9 @@ export async function deviceUsage(workspace: string, assets: boolean, packs: boo
   return {
     photos, recordings: recordingsSize, media: photos + recordingsSize,
     mediaCount: images.length + recordings.length,
-    packCount: installed.length, packs: bytes.bytes, retained: bytes.retained, external,
+    packCount: installed.length, packs: bytes.bytes, retained: bytes.retained, external:!!folder,folder,disk,
+    selectable:images.filter(image=>image.source==='My uploads').reduce((n,image)=>
+      n+(image.original?.size??0)+(image.vectorSource?.size??0),0),
     free: estimate?.usage !== undefined && estimate?.quota !== undefined
       ? Math.max(0, estimate.quota - estimate.usage) : undefined,
   }

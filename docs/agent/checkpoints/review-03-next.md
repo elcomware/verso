@@ -331,7 +331,31 @@ Compared fourteen references. Preview has an independent page cursor, fitted art
 
 An initial full frontend run flagged two regressions. Ordinary layer patches lost their reference identity when no links were removed. The provider-search and voice-install toolchain requirements were missing from the optional-suite registry. Fixed both issues. bash scripts/dev-check.sh quick now passes 627 frontend tests and the Go domain checks. Confirmed 442 captures across the 221 verified pairs, with differing application artwork, denser editor chrome and dedicated typography and animation dialogs. Recheck simultaneous audio and subtitles in 06.14.
 
-Continue remaining settings states and playback evidence before integration.
+## Drive, storage and simultaneous playback · 09.05, 09.07–09, 09.21, 06.14
+
+Compared five settings states with both references. Drive folder selection persists per
+workspace. The browser fixtures cover a stale selection, update checks, real transfer
+history, two versions, cancel, separate copies, disconnect and retention. There is no
+live Google account test. Conflict handling deliberately keeps both revisions.
+The two-host test covers portable media, including all twelve audio lanes.
+
+Local storage shows usage and, on desktop, workspace location and free space.
+An explicit folder change checks the destination, copies eligible assets, verifies
+the bytes and switches the catalogue atomically. Retain the device copy for
+disconnection and recovery. Private packs, recordings, and the project database
+with account data stay in place. The interaction contract specifies moving the
+asset folder. Tests cover corruption, cancellation, failed move, cache confirmation,
+and source management. The browser uses a disposable filesystem. Native Go host,
+sync and adapter checks passed under server and purego.
+
+The subtitle run now observes a non-silent output and caption paint within a
+quarter second of the same playhead position in both themes before scrubbing.
+TypeScript, Vite, server build, Go vet, isolated device-storage, drive-files,
+drive-complete and subtitle-review passed. The production inventory now checks
+the actual bytes of both shell fonts, both notices and both welcome images and
+rejects any unreviewed output font. Asset, hold and documentation checks passed.
+
+Continue the backup history and restore paths in both themes before integration.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -400,8 +424,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   221 verified, 2 implemented/partial, 0 existing needing checks, 5 blocked
-   or unverified. All 7 nonverified rows still need work. Audit prior evidence
+   226 verified, 0 implemented/partial, 0 existing needing checks, 2 blocked
+   or unverified. All 2 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

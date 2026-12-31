@@ -183,11 +183,11 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.02	settings-theme	verified	workspace	settings-design	tests/settings-design/settings-theme-{theme}.png
 09.03	settings-org	verified	workspace	organisations	tests/organisations/settings-org-{theme}.png
 09.04	settings-invite	verified	workspace	organisations	tests/organisations/settings-invite-{theme}.png
-09.05	settings-drive	blocked	workspace	-	real transition and both themes not yet verified
+09.05	settings-drive	verified	workspace	drive-files	tests/drive-files/settings-drive-{theme}.png
 09.06	settings-versions	blocked	workspace	-	real transition and both themes not yet verified
-09.07	settings-conflict	blocked	workspace	-	real transition and both themes not yet verified
-09.08	settings-storage	implemented	workspace	device-storage	tests/device-storage/settings-storage-{theme}.png; Native storage totals and saved-project relocation pending
-09.09	settings-location	implemented	workspace	device-storage	tests/device-storage/settings-location-{theme}.png; Pack mirror tested, full workspace move pending
+09.07	settings-conflict	verified	workspace	drive-files	tests/drive-files/settings-conflict-{theme}.png
+09.08	settings-storage	verified	workspace	device-storage	tests/device-storage/settings-storage-{theme}.png
+09.09	settings-location	verified	workspace	device-storage	tests/device-storage/settings-location-{theme}.png
 09.10	settings-offline	verified	workspace	device-storage	tests/device-storage/settings-offline-{theme}.png
 09.11	settings-access	verified	workspace	settings-health	tests/settings-health/settings-access-{theme}.png
 09.12	settings-diagnostics	verified	workspace	settings-health	tests/settings-health/settings-diagnostics-{theme}.png
@@ -199,7 +199,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.18	signout	verified	accounts	account-menu	tests/account-menu/signout-{theme}.png
 09.19	plansadmin	verified	workspace	accounts	tests/accounts/plansadmin-{theme}.png
 09.20	adminconfirm	verified	workspace	accounts	tests/accounts/adminconfirm-{theme}.png
-09.21	switchdrive	blocked	workspace	-	real transition and both themes not yet verified
+09.21	switchdrive	verified	workspace	drive-files	tests/drive-files/switchdrive-{theme}.png
 09.22	feedback	verified	workspace	workspace-help	tests/workspace-help/feedback-{theme}.png
 09.23	graphics	verified	workspace	settings-health	tests/settings-health/graphics-{theme}.png
 09.24	checkupdate	verified	workspace	settings-health	tests/settings-health/checkupdate-{theme}.png

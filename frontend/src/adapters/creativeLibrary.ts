@@ -1,5 +1,6 @@
 import { ownerScope } from './ownerScope.ts'
 import type { Bundle, Installed, LibraryPort } from '../ports/creative'
+import { allocate, copy, readOriginal, verify, type Directory } from './libraryFolder.ts'
 import { hash } from '../ports/nativeFiles'
 
 export function mediaDatabase(workspace: string) {
@@ -28,7 +29,7 @@ async function transaction<T>(
 ) {
   const db = await request(mediaDatabase(workspace))
   try {
-    const tx = db.transaction(['packs', 'blobs', 'location'], mode)
+    const tx = db.transaction(['packs', 'blobs', 'location','media'], mode)
     const completed = new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
@@ -48,37 +49,48 @@ async function transaction<T>(
     db.close()
   }
 }
-type Root = { dir?: FileSystemDirectoryHandle; revision: number }
+type Root = { dir?: Directory; revision: number; imports?:boolean }
 async function location(tx: IDBTransaction): Promise<Root> {
   return (await request(tx.objectStore('location').get('root'))) ?? { revision: 0 }
 }
-async function verify(blob: Blob, key: string) {
-  if (!blob || (await hash(new Uint8Array(await blob.arrayBuffer()))) !== key)
-    throw Error('Missing or corrupt original')
-}
-async function copy(dir: FileSystemDirectoryHandle, blobs: Map<string, Blob>) {
-  for (const [key, blob] of blobs) {
-    await verify(blob, key)
-    const handle = await dir.getFileHandle(key, { create: true })
-    const existing = await handle.getFile()
-    if (!existing.size) {
-      const writer = await handle.createWritable()
-      try {
-        await writer.write(blob)
-        await writer.close()
-      } catch (e) {
-        await writer.abort().catch(() => {})
-        throw e
-      }
-    }
-    await verify(await handle.getFile(), key)
+type ImportFile={source?:string;original?:Blob;vectorSource?:Blob;digest?:string}
+const originalKey=(f:ImportFile)=>f.vectorSource?undefined:f.digest
+async function entries(files:ImportFile[]){
+  const blobs=new Map<string,Blob>()
+  for(const file of files){
+    if(file.source&&file.source!=='My uploads')continue
+    if(file.original)blobs.set(originalKey(file)??await hash(new Uint8Array(await file.original.arrayBuffer())),file.original)
+    if(file.vectorSource)blobs.set(file.digest??await hash(new Uint8Array(await file.vectorSource.arrayBuffer())),file.vectorSource)
   }
+  return blobs
+}
+// Stage immutable files before starting a media transaction. The caller
+// checks the same revision while committing the imported rows.
+export async function stageImports(workspace:string,files:ImportFile[],guard:()=>void=()=>{}){
+  const root=await transaction(workspace,'readonly',location)
+  if(root.dir&&root.imports)await copy(root.dir,await entries(files),guard)
+  return root.dir?.name
+}
+export async function openImports<T extends ImportFile>(dir:Directory,files:T[]){
+  for(const file of files){
+    if(file.source!=='My uploads')continue
+    for(const field of ['original','vectorSource'] as const){
+      const source=file[field]
+      if(!source)continue
+      const key=(field==='original'?originalKey(file):file.digest)??await hash(new Uint8Array(await source.arrayBuffer()))
+      const blob=await readOriginal(dir,key)
+      await verify(blob,key)
+      file[field]=new Blob([blob],{type:source.type})
+    }
+  }
+  return files
 }
 export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): LibraryPort & {
   usage():Promise<{bytes:number;retained:number}>
   packSizes():Promise<Map<string,number>>
   external(): Promise<boolean>
-  relocate(dir?: FileSystemDirectoryHandle): Promise<void>
+  folder():Promise<string|undefined>
+  relocate(dir?:Directory,imports?:boolean): Promise<void>
 } {
   function allowed(m: Installed['manifest']) {
     if (m.privateWorkspace) return m.privateWorkspace === workspace && ownerScope(workspace) === workspace
@@ -93,7 +105,7 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       guard()
       await run(tx)
       guard()
-      tx.objectStore('location').put({ dir, revision: snapshot.revision + 1 }, 'root')
+      tx.objectStore('location').put({ dir, imports:snapshot.imports, revision: snapshot.revision + 1 }, 'root')
     })
   }
   return {
@@ -136,26 +148,32 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       return {bytes,retained}
     }),
     external: async () => !!(await read(location)).dir,
-    async relocate(parent) {
+    folder:async()=>(await read(location)).dir?.name,
+    async relocate(parent,imports=false) {
       const snapshot = await read(location)
-      const dir =
-        parent && (await parent.getDirectoryHandle('Verso-' + crypto.randomUUID(), { create: true }))
-      if (dir) {
-        // Never mirror unreferenced or private originals, even after revocation.
+      let dir:Directory|undefined
+      if (parent) {
+        // Never publish unreferenced or private pack files, even after revocation.
         const keys = new Set<string>()
         for (const pack of await this.list()) for (const item of [pack,pack.previous]) {
           if(!item || item.manifest.privateWorkspace) continue
           const m=item.manifest
           for(const row of [...m.assets.flatMap(a=>[a,a.thumbnail,a.preview]),...(m.resources??[]),...(m.starters??[])]) if(row)keys.add(row.sha256)
         }
+        const files=imports?await entries(await read(tx=>request(tx.objectStore('media').getAll()))):new Map<string,Blob>()
         for (const key of keys) {
-          const blob = await read((tx) => request(tx.objectStore('blobs').get(key)))
-          await copy(dir, new Map([[String(key), blob]]))
+          const blob=await read(tx=>request<Blob>(tx.objectStore('blobs').get(key)))
+          if(!blob)throw Error('Missing original')
+          files.set(key,blob)
         }
+        guard()
+        const size=[...files.values()].reduce((n,file)=>n+file.size,0)
+        dir=await allocate(parent,size)
+        await copy(dir,files,guard)
       }
       // Explicit recovery can switch back to the retained device copy even
       // if the drive is gone. Never switch roots in response to an I/O error.
-      await commit({ ...snapshot, dir }, async () => {})
+      await commit({ ...snapshot, dir, imports }, async () => {})
     },
     async install(packs, expected) {
       if(expected && (packs.length !== 1 || packs[0].manifest.id !== expected.id || packs[0].manifest.version <= expected.version))
@@ -164,7 +182,7 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       for (const { manifest } of packs)
         if (!allowed(manifest))
           throw Error('Private workspace only')
-      for (const pack of packs) {guard();if (snapshot.dir && !pack.manifest.privateWorkspace) await copy(snapshot.dir, pack.blobs)}
+      for (const pack of packs) {guard();if (snapshot.dir && !pack.manifest.privateWorkspace) await copy(snapshot.dir, pack.blobs, guard)}
       await commit(snapshot, async (tx) => {
         const catalog = tx.objectStore('packs'),
           store = tx.objectStore('blobs')
@@ -224,7 +242,7 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       ]) {
         if (!r || blobs.has(r.sha256)) continue
         const blob = dir && !pack.manifest.privateWorkspace
-          ? await (await dir.getFileHandle(r.sha256)).getFile()
+          ? await readOriginal(dir,r.sha256)
           : await read((tx) => request(tx.objectStore('blobs').get(r.sha256)))
         await verify(blob, r.sha256)
         blobs.set(r.sha256, new Blob([blob], { type: r.mime }))

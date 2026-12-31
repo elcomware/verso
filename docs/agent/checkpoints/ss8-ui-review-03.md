@@ -692,3 +692,27 @@ Compared fourteen references. Preview has an independent page cursor, fitted art
 ## Cross-group regression checks
 
 An initial full frontend run flagged two regressions. Ordinary layer patches lost their reference identity when no links were removed. The provider-search and voice-install toolchain requirements were missing from the optional-suite registry. Fixed both issues. bash scripts/dev-check.sh quick now passes 627 frontend tests and the Go domain checks. Confirmed 442 captures across the 221 verified pairs, with differing application artwork, denser editor chrome and dedicated typography and animation dialogs. Recheck simultaneous audio and subtitles in 06.14.
+
+## Drive, storage and simultaneous playback · 09.05, 09.07–09, 09.21, 06.14
+
+Compared five settings states with both references. Drive folder selection persists per
+workspace. The browser fixtures cover a stale selection, update checks, real transfer
+history, two versions, cancel, separate copies, disconnect and retention. There is no
+live Google account test. Conflict handling deliberately keeps both revisions.
+The two-host test covers portable media, including all twelve audio lanes.
+
+Local storage shows usage and, on desktop, workspace location and free space.
+An explicit folder change checks the destination, copies eligible assets, verifies
+the bytes and switches the catalogue atomically. Retain the device copy for
+disconnection and recovery. Private packs, recordings, and the project database
+with account data stay in place. The interaction contract specifies moving the
+asset folder. Tests cover corruption, cancellation, failed move, cache confirmation,
+and source management. The browser uses a disposable filesystem. Native Go host,
+sync and adapter checks passed under server and purego.
+
+The subtitle run now observes a non-silent output and caption paint within a
+quarter second of the same playhead position in both themes before scrubbing.
+TypeScript, Vite, server build, Go vet, isolated device-storage, drive-files,
+drive-complete and subtitle-review passed. The production inventory now checks
+the actual bytes of both shell fonts, both notices and both welcome images and
+rejects any unreviewed output font. Asset, hold and documentation checks passed.

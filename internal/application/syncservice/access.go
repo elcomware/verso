@@ -77,7 +77,7 @@ func ResourceAction(method, target string) string {
 		if get || post {
 			return "projects.sync"
 		}
-	case "project-sources":
+	case "project-sources", "device-library":
 		if get {
 			return "assets.read"
 		}

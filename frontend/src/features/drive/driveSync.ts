@@ -14,11 +14,17 @@ import { openSnapshot, snapshot, successor, type Incoming, type Snapshot } from 
 import { collectParts, publishParts, type Progress } from './driveParts'
 import { hasMedia, restoreMedia } from './driveMedia'
 
+import { currentParent, sameFolder, syncScope } from './syncLocation'
+
 export const syncChange = 'studio:drive-sync-change'
-const key = () => localNamespace() + '.drive-sync.v1'
+const key = () => {
+  const location=syncScope()
+  if(!location)throw Error()
+  return location+'.drive-sync.v1'
+}
 const idPattern = /^[\w-]{1,64}$/
 const hashPattern = /^[a-f0-9]{64}$/
-type Link = Checkpoint & { id: string }
+type Link = Checkpoint & { id: string; syncedAt?:number; direction?:'sent'|'received' }
 type Index = { folder?: DriveEntry; versions: Version[] }
 type Local = Snapshot
 
@@ -37,10 +43,12 @@ function store(rows: Link[]) {
 export function watch(id: string, enabled: boolean) {
   store(links().map((v) => v.id === id ? { ...v, auto: enabled, changed: false } : v))
 }
-function remember(id: string, remote: string, local: string) {
+function remember(id: string, remote: string, local: string, direction?:Link['direction']) {
   const previous = links()
+  const prior = previous.find(item=>item.id===id)
   store([...previous.filter((item) => item.id !== id), {
-    id, remote, local, auto: previous.some((item) => item.id === id && item.auto),
+    id, remote, local, auto: !!prior?.auto,
+    syncedAt:direction?Date.now():prior?.syncedAt, direction:direction??prior?.direction,
   }])
 }
 export function available(id: string) {
@@ -53,7 +61,7 @@ export function available(id: string) {
 }
 
 function check(scope: string, id?: string) {
-  if (scope !== localNamespace() || !navigator.onLine || (id && !available(id))) throw Error()
+  if (!scope || scope !== syncScope() || !navigator.onLine || (id && !available(id))) throw Error()
 }
 async function api(scope: string, url: string, options?: RequestInit) {
   check(scope)
@@ -69,12 +77,16 @@ async function index(scope: string, create = false): Promise<Index> {
     const path = '/api/drive' + (parent ? '?parent=' + parent.id : '')
     const { folder, entries }: Listing = await (await api(scope, path)).json()
     if (!validEntry(folder) || !folder.folder ||
-      (parent && (folder.id !== parent.id || folder.name !== syncFolder || folder.parentId !== parent.parentId)) ||
+      (parent && !sameFolder(folder,parent)) ||
       !Array.isArray(entries) || entries.some((e) => !validEntry(e) || e.parentId !== folder.id) ||
       new Set(entries.map((e) => e.id)).size !== entries.length) throw Error()
     return { folder, entries }
   }
-  const root = await list()
+  const top = await list()
+  check(scope)
+  const chosen = currentParent()
+  if (chosen && !top.entries.some(row=>sameFolder(row,chosen))) throw Error()
+  const root = chosen ? await list(chosen) : top
   const matches = root.entries.filter((e) => e.name === syncFolder)
   if (matches.length > 1) throw Error()
   let folder = matches[0]
@@ -96,7 +108,7 @@ async function index(scope: string, create = false): Promise<Index> {
 // for empty selections, guests, disconnected accounts or trashed drafts.
 let checking = false
 export async function checkDriveChanges() {
-  const scope = localNamespace()
+  const scope = syncScope()
   const watched = links().filter((v) => v.auto && available(v.id))
   if (checking || document.hidden || !navigator.onLine || !watched.length) return
   checking = true
@@ -238,7 +250,7 @@ export async function applyVersion(scope: string, review: Review, operation: Ope
     if (!parseVersion(entry) || entry.mime !== blob.type || entry.digest !== digest || entry.parentId !== folder.id ||
       entry.size !== blob.size || entry.name !== name) throw Error()
     check(scope, id)
-    remember(id, digest, local.digest)
+    remember(id, digest, local.digest,'sent')
     return
   }
   if (!head || !remote || !copy || !incoming ||
@@ -271,6 +283,6 @@ export async function applyVersion(scope: string, review: Review, operation: Ope
   window.dispatchEvent(new Event('studio:projectschange'))
   if (operation !== 'both') {
     window.dispatchEvent(new CustomEvent('studio:drive-replaced', { detail: verified.project }))
-    remember(id, head.file.digest, verified.digest)
+    remember(id, head.file.digest, verified.digest,'received')
   }
 }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import {
   Building2, CalendarDays, ChevronRight, CreditCard, FilePenLine, FolderClosed, Globe, HardDrive,
   Images, Layers2, Link2, Monitor, Pencil, Send, SlidersHorizontal, Smartphone, SwatchBook, UserRound,
-  ChevronLeft, MonitorSmartphone, LogOut, ShieldCheck, Activity,
+  ChevronLeft, MonitorSmartphone, LogOut, ShieldCheck, Activity, RefreshCw,
 } from 'lucide-react'
 import type { WorkProps } from './Workspace'
 import { sorts, type Preferences } from './workspacePreferences'
@@ -168,6 +168,7 @@ export function WorkspaceSettings({
     ['Workspace','Espace de travail',Building2,t('Workspace and members','Espace et membres')],
     ['Publishing','Publication',Send,t('Publishing','Publication')],
     ['Permissions','Autorisations',ShieldCheck,t('Permissions','Autorisations')],
+    ['Google Drive & sync','Google Drive et synchronisation',RefreshCw,t('Google Drive & sync','Google Drive et synchronisation')],
     ['Storage','Stockage',HardDrive,t('Storage','Stockage')],
     ['Offline access','Accès hors ligne',FolderClosed,t('Offline access','Accès hors ligne')],
     ['Diagnostics and recovery','Diagnostic et récupération',Activity,t('Diagnostics and recovery','Diagnostic et récupération')],
@@ -196,7 +197,7 @@ export function WorkspaceSettings({
         :<h1>{t('Settings','Paramètres')}</h1>}
       <div className="ws-config-grid">
       <nav className="s-tabs ws-sections" aria-label={t('Settings sections','Rubriques des paramètres')} hidden={compact&&!!section}>
-        {sections.map(([name,label,Icon,title])=>(name!=='Publishing'||publishing)&&
+        {sections.map(([name,label,Icon,title])=>(name!=='Publishing'||publishing)&&(name!=='Google Drive & sync'||features.drive&&features.google)&&
           <div key={name}>
             {name==='Account'&&!compact&&<small>{t('Personal','Personnel')}</small>}
             {name==='Preferences'&&compact&&<small>{t('Preferences','Préférences')}</small>}
@@ -212,6 +213,9 @@ export function WorkspaceSettings({
       </nav>
       {(!compact||section)&&<div className="ws-config-current">
       {tab!=='Storage'&&tab!=='Offline access'&&<h2>{sections.find(s=>s[0]===tab)?.[3]}</h2>}
+      {tab==='Google Drive & sync'&&features.drive&&features.google&&
+        <GoogleAccount key={x.workspace} status={status} workspace={workspaceName} fr={fr} save={x.save}
+          driveOnly projects={device.projects} openProfile={()=>choose('Account')}/>}
       {tab==='Permissions'&&<Suspense fallback={<progress/>}>
         <DevicePermissions storage={()=>choose('Storage')}/>
       </Suspense>}

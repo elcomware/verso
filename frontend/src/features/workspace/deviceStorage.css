@@ -84,3 +84,5 @@
   }
   .ss .ds-offline .ds-copy select { flex:1; max-width:300px }
 }
+.ss .ds-imports { display:flex; gap:10px; align-items:flex-start; font-size:13px }
+.ss .ds-imports input { flex:none; margin:2px 0; accent-color:var(--sv-accent) }

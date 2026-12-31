@@ -55,18 +55,42 @@ for (const file of [...publicFiles,...sources.keys()].sort()) {
 // the actual bytes and the upstream copyright notice for every supplied font.
 const variableNotice = 'studio-variable-OFL.txt'
 const licence = read('../assets/licenses/' + variableNotice).toString()
-const assets = readdirSync(join(root, 'dist/assets')).filter(file => file.endsWith('.woff2')).sort()
+const emitted = readdirSync(join(root, 'dist/assets'))
+const remainingFonts = new Set(emitted.filter(file => /\.(woff2?|[ot]tf)$/i.test(file)))
+function verifyFont(file, notice) {
+  const source = read(file)
+  const asset = [...remainingFonts].find(name => read('dist/assets/' + name).equals(source))
+  assert.ok(asset, 'Missing bundled font ' + file)
+  remainingFonts.delete(asset)
+  record(file, '[' + notice + '](../assets/licenses/' + notice + ')')
+}
+// The Review 03 shell bundles its own two files alongside the editor typefaces.
+for (const [file, notice] of [
+  ['dm-sans-latin-wght-normal.woff2', 'dm-sans-OFL.txt'],
+  ['BodoniModa_400Regular_Italic.ttf', 'bodoni-moda-OFL.txt'],
+]) {
+  const terms = path => read(path).toString().replace(/[ \t]*\r?\n/g, '\n').trim()
+  const license = terms('src/ui/folio/' + notice)
+  assert.match(license, /SIL OPEN FONT LICENSE/i)
+  assert.equal(terms('dist/fonts/' + notice), license, 'Check the distributed notice for ' + file)
+  verifyFont('src/ui/folio/' + file, notice)
+}
+for (const image of ['day.webp', 'night.webp']) {
+  const file = 'src/ui/folio/' + image
+  const art = read(file)
+  assert.ok(emitted.some(name => name.endsWith('.webp') && read('dist/assets/' + name).equals(art)), 'Missing ' + file)
+  record(file, 'Verso welcome illustration · private review')
+}
 const families = Object.keys(JSON.parse(read('package.json')).dependencies)
   .filter(name => name.startsWith('@fontsource-variable/')).sort()
-assert.equal(assets.length, families.length, 'Review all bundled variable fonts')
 for (const pkg of families) {
   const dir = 'node_modules/' + pkg + '/'
   const file = dir + 'files/' + basename(pkg) + '-latin-wght-normal.woff2'
   const [copyright, ...terms] = read(dir + 'LICENSE').toString().split('\n')
   assert.ok(licence.includes(copyright) && licence.includes(terms.join('\n')), 'Check the licence for ' + pkg)
-  assert.ok(assets.some(asset => read('dist/assets/' + asset).equals(read(file))), 'Missing font ' + pkg)
-  record(file, '[' + variableNotice + '](../assets/licenses/' + variableNotice + ')')
+  verifyFont(file, variableNotice)
 }
+assert.deepEqual([...remainingFonts], [], 'Review all bundled typefaces')
 for (const jpg of readdirSync(join(root,'../assets/builtin/images/plates')).sort()) {
   assert.match(jpg, /^[a-z]+(-world)?[.]jpg$/)
   record('../assets/builtin/images/plates/' + jpg, 'Generated editorial image · private review')

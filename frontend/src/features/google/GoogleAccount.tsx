@@ -13,6 +13,7 @@ import { ExternalLink } from 'lucide-react'
 import type { Status } from '../plans/Billing'
 import { googleAuthAddress, openGoogle, studioFetch } from '../../adapters/platform'
 import { closeOtherReviews } from '../review/reviewPreviews'
+import { DriveDisconnect, DriveSettings } from '../drive/DriveSettings'
 import { DriveFiles } from '../drive/DriveFiles'
 import './googleAccount.css'
 
@@ -28,6 +29,9 @@ type Props = {
   onBusy?: (busy:boolean)=>void
   onLocal?: () => void
   workspace?: string
+  projects?:import('../projects/model').Summary[]
+  driveOnly?:boolean
+  openProfile?:()=>void
 }
 
 export function GoogleAccount(props: Props) {
@@ -53,7 +57,7 @@ function changeProfile(destination: '' | '#home' | '#settings') {
   location.reload()
 }
 
-function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,onLocal }: Props) {
+function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,onLocal,driveOnly,openProfile,projects }: Props) {
   const rights=usePolicy()
   const tr=(en:string,french:string)=>fr?french:en
   const local = status.localGoogle === true
@@ -179,12 +183,13 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
 
   async function call(action: 'start' | 'finish' | 'disconnect' | 'cancel' | 'logout', mode?: Mode, persist = save) {
     if (working.current) return
+    if(action==='disconnect'&&(!owner||!signed||!info?.drive))return
     if(mode==='drive' && (!owner || !rights.requireAccess('sync.google')))return
     working.current = true
     block(true)
     warn('')
     try {
-      if (action === 'logout' || (mode === 'login' && action === (local ? 'start' : 'finish'))) {
+      if (action === 'logout' || action === 'disconnect' || (mode === 'login' && action === (local ? 'start' : 'finish'))) {
         try {
           await persist()
         } catch {
@@ -446,9 +451,9 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     : signed?t('linkBeforeDrive')
     : tr('Sign in to use your account on another device. Guest projects stay separate.',
       'Connectez-vous pour retrouver votre compte sur un autre appareil. Les projets invités restent séparés.')
-  return <div className="google-control ga-services">
+  return <div className="google-control ga-services" data-drive={driveOnly}>
     <div className="ga-pair">
-      <section className="ga-service" aria-label={tr('Google account','Compte Google')}>
+      {!driveOnly&&<section className="ga-service" aria-label={tr('Google account','Compte Google')}>
         <div className="ga-head"><img src={google} alt="" width={22} height={22}/>
           <h3>{tr('Google account','Compte Google')}</h3>
           <span data-connected={linked}>{linked&&<CheckCircle2 size={14}/>}{googleState}</span>
@@ -471,7 +476,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
           {serverError&&<p role="alert">{tr('Could not connect. Check your work is saved and enter the trusted HTTPS server address.',
             'Échec de connexion. Vérifiez la sauvegarde et saisissez l’adresse HTTPS du serveur de confiance.')}</p>}
         </form>}
-      </section>
+      </section>}
       {features.drive&&<section className="ga-service" aria-label="Google Drive">
         <div className="ga-head"><img src={drive} alt="" width={23} height={23}/><h3>Google Drive</h3>
           <span data-connected={canUse}>{canUse&&<CheckCircle2 size={14}/>}{driveState}</span>
@@ -486,18 +491,20 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
           : t('driveRequest')}</p>
         <div className="google-actions">
           {canUse&&<button type="button" className="sb dark" data-access="sync.google" onClick={()=>show(true)}>{t('openDrive')}</button>}
-          {connected?<button type="button" className="sb" disabled={busy} onClick={()=>leaving?void call('disconnect'):confirm(true)}>
-            {leaving?t('confirmDisconnect'):t('disconnectDrive')}</button>
+          {driveOnly&&(!signed||!linked)&&openProfile&&<button className="sb" onClick={openProfile}>{tr('Profile and sign-in','Profil et connexion')}</button>}
+          {connected&&owner?<button type="button" className="sb" disabled={busy} onClick={()=>confirm(true)}>
+            {t('disconnectDrive')}</button>
             : linked&&owner&&info?.enabled&&!challenge&&<button className="sb" type="button" data-access="sync.google"
               disabled={busy} onClick={()=>void call('start','drive')}>{t('connectDrive')}</button>}
-          {leaving&&<button className="sb" disabled={busy} type="button" onClick={()=>confirm(false)}>{t('cancel')}</button>}
         </div>
-        {leaving&&<p>{t('disconnectHelp')}</p>}
+        {leaving&&connected&&owner&&<DriveDisconnect fr={fr} label={t('confirmDisconnect')} cancel={()=>confirm(false)}
+          confirm={()=>{confirm(false);void call('disconnect')}}/>}
       </section>}
     </div>
     {consent}
     {problem}
-    {features.drive&&signed&&owner&&driveAllowed&&<DriveBackups fr={fr} connected={canUse} save={save}/>}
+    {driveOnly&&canUse&&<DriveSettings projects={projects??[]} fr={fr} save={save} workspace={workspace||t('personal')}/>}
+    {!driveOnly&&features.drive&&signed&&owner&&driveAllowed&&<DriveBackups fr={fr} connected={canUse} save={save}/>}
     {opened&&canUse&&<DriveFiles fr={fr} workspace={workspace||t('personal')} save={save} canWrite close={()=>show(false)}/>}
   </div>
 }

@@ -11,9 +11,22 @@ const out = process.env.STUDIO_RESULTS || 'test-results/drive-files'
 await mkdir(out, { recursive: true })
 const base = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-const page = await browser.newPage({ viewport: { width: 1280, height: 840 }, acceptDownloads: true })
+const page = await browser.newPage({ viewport: { width: 1280, height: 840 }, acceptDownloads: true, serviceWorkers: "block", deviceScaleFactor: 2 })
 page.setDefaultTimeout(15000)
 const errors = []
+await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
+const paired = async id => {
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+    })
+    await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
+    console.log(colorScheme,id)
+  }
+}
 
 page.on('pageerror', (e) => errors.push(e.message))
 const root = { id: 'root', name: 'Atelier', folder: true, parentId: 'app' }
@@ -98,7 +111,14 @@ await page.route(base + '/api/billing', (r) =>
     },
   }),
 )
-let checked = 0
+let checked = 0, disconnects = 0
+await page.route(base + '/api/account/google/disconnect',r=>{
+  assert.equal(r.request().method(),'POST')
+  assert.equal(r.request().headers()['x-studio-workspace'],generation)
+  disconnects++
+  consent=false
+  return r.fulfill({json:{enabled:true,linked:true,drive:false}})
+})
 await page.route(base + '/api/account/google/status', (r) => {
   checked++
   return r.fulfill({ json: { enabled: true, linked: true, drive: consent } })
@@ -353,7 +373,22 @@ try {
   assert.equal((await local()).name, concurrent.name)
   await click('Sync now', sync)
   await selectDraft(source.id)
-  await sync.getByText(/Changes overlap/).waitFor()
+  const conflict=page.getByRole('dialog',{name:'Choose a version'})
+  await conflict.getByText(/Changes overlap/).waitFor()
+  const latest=await local()
+  await click('Cancel',conflict)
+  assert.deepEqual(await local(),latest)
+  assert.equal((await projects()).length,beforeCount)
+  await page.setViewportSize({width:1480,height:960})
+  const openDrive=()=>click('Google Drive & sync',page.locator('.ws-settings'))
+  await openDrive()
+  await button('Change folder').waitFor()
+  await paired('settings-drive')
+  await click('Sync now',sync)
+  await selectDraft(source.id)
+  await conflict.getByText(/Changes overlap/).waitFor()
+  await conflict.locator('.ds-photo img[data-rendered]').nth(1).waitFor()
+  await paired('settings-conflict')
   assert.equal(await button('Use Drive version', sync).count(), 0)
   assert.equal(await button('Send to Drive', sync).count(), 0)
   await click('Keep both', sync)
@@ -373,6 +408,53 @@ try {
   await selectDraft(elsewhere.id)
   await sync.getByText('Up to date.').waitFor()
   assert.equal((await projects()).length, beforeCount + 2)
+  const allLocal=await projects()
+  const folderId='campaign_side'
+  const destination={id:folderId,name:'Spring campaign',parentId:root.id,folder:true}
+  records.set(folderId,destination)
+  const chooseParent=async(id)=>{
+    await click('Change folder')
+    const choose=page.getByRole('dialog',{name:'Change Drive folder'})
+    await choose.getByLabel('Folder for synced drafts').selectOption(id)
+    return choose
+  }
+  const savedDocument=await local()
+  const initialFiles=records.size
+  await click('Cancel',await chooseParent(folderId))
+  assert.equal(records.size,initialFiles)
+  await click('Use folder',await chooseParent(folderId))
+  await page.getByText(/Spring campaign .* Synced drafts/).waitFor()
+  await page.reload()
+  await openDrive()
+  await page.getByText(/Spring campaign .* Synced drafts/).waitFor()
+  await click('Sync now',sync)
+  await selectDraft(source.id)
+  await click('Send to Drive',sync)
+  await sync.getByText('Version saved in Drive.').waitFor()
+  const sub=[...records.values()].find(row=>row.parentId===folderId&&row.name===syncFolder)
+  assert.ok(sub?.folder)
+  assert.equal([...records.values()].filter(row=>row.parentId===sub.id).length,1)
+  assert.equal(JSON.parse(blobs.get(later.id)).name,'Workshop in Kumasi')
+  const destinationCount=records.size
+  destination.name='Moved folder'
+  await click('Sync now',sync)
+  await sync.getByRole('alert').waitFor()
+  assert.equal(records.size,destinationCount)
+  await click('Use folder',await chooseParent(''))
+  await page.locator('.ds-pref').getByText('1 watched').waitFor()
+  await click('Disconnect Drive')
+  const disconnect=page.getByRole('dialog',{name:'Disconnect Google Drive?'})
+  await disconnect.getByText(/Unsynced edits/).waitFor()
+  await paired('switchdrive')
+  await click('Cancel',disconnect)
+  assert.equal(disconnects,0)
+  await click('Disconnect Drive')
+  await click('Confirm disconnect',disconnect)
+  await button('Connect Google Drive').waitFor()
+  assert.equal(disconnects,1)
+  assert.equal(records.size,destinationCount)
+  assert.deepEqual(await local(),savedDocument)
+  assert.equal((await projects()).length,allLocal.length)
   assert.deepEqual(errors, [])
   console.log(
     'Drive fixture and local workspace passed. Folders, rename, nested move, confirmed draft, device and My uploads transfers, duplicate photo handling, corrupt download rejection, fresh copy, opt-in backup versions, French phone layout, owner consent, stable-ID import, remote comparison, metadata checks, stale save refusal and conflict copies.',

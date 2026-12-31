@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { addAudio } from '../helpers/audio-tracks.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -34,9 +36,49 @@ try {
       await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
       console.log(theme, id)
     }
+    // Tap the output in parallel. A playing clock alone cannot prove audible playback.
+    await page.addInitScript(() => {
+      const connect = AudioNode.prototype.connect
+      const paint = CanvasRenderingContext2D.prototype.fillText
+      const previewTime = () => document.querySelector('.vm-playback input')?.valueAsNumber
+      let lastCaption = -Infinity
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        const time = previewTime()
+        if (time !== undefined && /Good light|Move closer/.test(args[0])) lastCaption = time
+        return paint.apply(this, args)
+      }
+      AudioNode.prototype.connect = function (...args) {
+        if (args[0] === this.context.destination && this.context instanceof AudioContext) {
+          const meter = this.context.createAnalyser()
+          connect.call(this, meter)
+          const samples = new Float32Array(meter.fftSize)
+          const timer = setInterval(() => {
+            const time = previewTime()
+            if (!(time > 0 && Math.abs(time - lastCaption) < 0.25)) return
+            meter.getFloatTimeDomainData(samples)
+            if (samples.some((value) => Math.abs(value) > 0.0001)) {
+              window.heardDuringCaption = true
+              clearInterval(timer)
+            }
+          }, 25)
+          setTimeout(() => clearInterval(timer), 6500)
+        }
+        return connect.apply(this, args)
+      }
+    })
     await page.goto(base + '/#videos')
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
+    const sound = out + '/test-' + theme + '.wav'
+    execFileSync('ffmpeg', [
+      '-loglevel', 'error', '-y', '-f', 'lavfi', '-i',
+      'anoisesrc=amplitude=0.1:duration=4:seed=384:sample_rate=48000', sound,
+    ])
+    await button('Audio settings').click()
+    await addAudio(page, 'Voiceover')
+    await page.getByLabel('Import audio file', { exact: true }).setInputFiles(sound)
+    await page.getByRole('checkbox', { name: /I own this recording/ }).check()
+    await page.locator('.vm-modes [data-mode="edit"]').click()
     const selected = () => page.locator('.pm-clip[aria-pressed=true]').innerText()
     const before = await selected()
     const open = button('Edit captions')
@@ -70,6 +112,7 @@ try {
     const scrub = page.getByRole('slider', { name: 'Playback position' })
     await scrub.waitFor({timeout:6000})
     await page.waitForFunction(() => Number(document.querySelector('.vm-playback input')?.value) > 0)
+    await page.waitForFunction(() => window.heardDuringCaption, null, { timeout: 5500 })
     await scrub.fill('2.5')
     await button('Play',page.locator('.vm-playback')).waitFor()
     await shot('video-preview')

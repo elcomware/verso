@@ -74,6 +74,10 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `../assets/builtin/images/studio/veil.jpg` | Verso sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
 | `public/verso-inverse.svg` | Verso interface | `1eeeff1537537454fb6cef62ec2f6a53da98eaca1be26ecd4ebe127a5320d6b5` |
 | `public/verso.svg` | Verso interface | `0cf92312e38a834d706b80d6276b28acc3d6a43c52a4cc63721a8548a8716f76` |
+| `src/ui/folio/dm-sans-latin-wght-normal.woff2` | [dm-sans-OFL.txt](../assets/licenses/dm-sans-OFL.txt) | `1bb6b63b6ed0c19c6409557d6c926b6f391f8b17a0d1fcf26e8635d69433f876` |
+| `src/ui/folio/BodoniModa_400Regular_Italic.ttf` | [bodoni-moda-OFL.txt](../assets/licenses/bodoni-moda-OFL.txt) | `2593329ba8033b1ec0ec49e6135c0d1b478f6e97e4af6e6efe8cc5341eb312a0` |
+| `src/ui/folio/day.webp` | Verso welcome illustration · private review | `4fb6f5e9f607de56047b6241e5169f62cac43ddf4a40776a8649a3bd1c508fe1` |
+| `src/ui/folio/night.webp` | Verso welcome illustration · private review | `a81749ba11981b7b918a6c2aa42472d852407054cf22bb3369adcf4e2324cae3` |
 | `node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../assets/licenses/studio-variable-OFL.txt) | `64e0cfdfd2d6a58119d28f5ca308da6bef3bc42efad1f11d22db6b54a69eda2c` |
 | `node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../assets/licenses/studio-variable-OFL.txt) | `cd094dbd6cee4699482f29076813a29f1c804b9d71b3847ded2fa8529291afc0` |
 | `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../assets/licenses/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |

@@ -245,7 +245,11 @@ Compared the original two frames and the revised shared format chooser, which ta
 
 Publish exports a local ZIP. Free-position artwork is rasterised per element with accessible labels, while vertical stacks, grid and flow reflow live text using system fonts. No font binaries, accounts, hosting or live forms. This verifies the chooser and the tested prototype paths, not every custom font, mask, nesting or cross-browser layout. Physical device checks remain separate.
 
-Continue with the blank canvas, carousel editor, video, settings, publishing and device states.
+## Unselected canvas and carousel editing · 04.06/24
+
+Both theme references checked. Page inspector now covers size, background, safe area, grid, rulers, caption and alt text. Blank-design exercised insertion of four layer kinds, saving and reopening. Carousel-production used a three-page starter, retained the shared movable ribbon, and checked page tools. Focused viewport-rulers, command-bar and publish-from-blank also passed on the isolated build. The broader contextual suite needs separate replay after a shared memory failure.
+
+Continue with contextual canvas controls, video workspaces, publishing and device states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -314,8 +318,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   141 verified, 23 implemented/partial, 3 existing needing checks, 61 blocked
-   or unverified. All 87 nonverified rows still need work. Audit prior evidence
+   143 verified, 23 implemented/partial, 2 existing needing checks, 60 blocked
+   or unverified. All 85 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

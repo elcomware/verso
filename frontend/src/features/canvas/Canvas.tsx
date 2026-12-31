@@ -470,7 +470,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       pointer: e.pointerId,
       dragged: false,
       scale,
-      editOnRelease: selection === it.l.id && !resize && !cropping &&
+      editOnRelease: (selection === it.l.id ||
+        (!selection && it.l.field === 'title' && !it.raw && !p.layers?.length && p.style === 12)) &&
+        !resize && !cropping &&
         (e.pointerType === 'touch' || (!startGroup && it.l.kind === 'text' && !it.raw)),
     }
   }

@@ -116,6 +116,7 @@ import {
 } from 'lucide-react'
 import { type EditorProps } from '../../app/types'
 import { PageOrder } from './PageOrder'
+import { PageInspector, type PageView } from './PageInspector'
 import { targetOf as guideTarget } from '../publishing/placement'
 import { useCanvas } from './Canvas'
 import { type Layer, update, revise } from '../layers/layers'
@@ -785,7 +786,9 @@ export function Inspector({
   change,
   hide,
   jump,
+  view,
 }: {
+  view?: PageView
   jump?: PropertyJump
   a: Engine
   x: EditorProps
@@ -801,61 +804,8 @@ export function Inspector({
   if (a.activeFolder&&!a.group) return <EmptyInspector key={a.activeFolder} a={a} page={pg} hide={hide}/>
   if (a.group) return <GroupInspector project={x.p} page={pg} format={x.p.format} change={change} key={a.group.layer.folderId}
     a={a} hide={hide} jump={jump?.layer===a.activeFolder?jump:undefined} />
-  if (!it)
-    return (
-      <div className="pe-inspect">
-        <div className="pe-heading">
-          Page {x.i + 1}
-          <span />
-          <Tool title="Close panel" run={hide} icon={X} />
-        </div>
-        <Section title="Background">
-          <button data-access="action.canvas.colour_and_pattern" className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
-            <PanelsTopLeft />
-            {a.fr?'Choisir un arrière-plan':'Choose background'}
-          </button>
-          <button data-access="tool.media"
-            className="pe-btn outline"
-            onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
-          >
-            <Images /> Media library
-          </button>
-          <button
-            className="pe-btn outline"
-            onClick={() =>
-              x.onlineImage((picture) => change({ picture, background: undefined, shade: 0 }))
-            }
-          >
-            <Globe2 /> Find a free background
-          </button>
-
-          {(pg.picture || pg.background) && (
-            <>
-              <Num
-                text="Shade"
-                min={0}
-                max={100}
-                unit="%"
-                value={pg.shade}
-                change={(shade) => change({ shade })}
-              />
-              <button onClick={() => change({ picture: '', background: undefined })}>
-                Remove photo
-              </button>
-            </>
-          )}
-        </Section>
-        <Section title="Copy">
-          <CopyScope page={master} format={x.p.format} lang={x.p.locale} field="caption" change={change} />
-          <textarea data-access="action.canvas.caption"
-            rows={5}
-            aria-label="Caption"
-            value={pg[x.p.locale].caption}
-            onChange={(e) => change({ [x.p.locale]: { ...pg[x.p.locale], caption: e.target.value } })}
-          />
-        </Section>
-      </div>
-    )
+  if (!it) return <PageInspector x={x} pg={pg} change={change} hide={hide}
+    Section={Section} view={view} safe={a.guides} toggleSafe={a.toggleGuides}/>
   const l = it.l,
     Icon = layerIcons[l.kind]
   const t=(en:string,fr:string)=>a.fr?fr:en
@@ -1283,10 +1233,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }
   const [jump,jumpTo]=useState<PropertyJump>()
   useEffect(()=>jumpTo(undefined),[pg.id,a.selection,a.activeFolder])
-  const goTo=(tab:Tab,section:string,query?:string)=>{
+  const goTo=(tab:Tab,section:string,query?:string,layer=a.activeFolder??a.selection)=>{
     a.showPaint(undefined)
+    if(!item&&layer)a.selectMember(layer)
     details()
-    jumpTo({layer:a.activeFolder??a.selection,tab,section,query})
+    jumpTo({layer,tab,section,query})
   }
   const details = () => {
     draw(false)
@@ -1301,6 +1252,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     details()
     jumpTo({layer:id,tab:'Content',section:'Content'})
   }
+  // Search can take a blank page directly to its headline controls without
+  // selecting an empty text slot just because the page opened.
+  const searchItem=item??(!pg.layers?.length&&pg.style===12&&!pg[p.locale].title
+    ?scene.items.find(({l})=>l.field==='title'&&!l.hidden&&!l.locked):undefined)
   const active = drawing?'Draw':x.browser?'Backgrounds':gallery??panel
   useEffect(()=>{
     if(narrow==='full' && modal==='More tools') show('')
@@ -1482,7 +1437,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     </>}
   </div>
   const [gridLines, showGrid] = useState(false)
-  const [rulers, showRulers] = useState(false)
+  const [rulers, showRulers] = useState(() =>
+    p.contentType==='carousel'||(p.contentType==='poster'&&!pg.layers?.length&&!pg[p.locale].title))
   const browsingBackground = !!x.browser
   useLayoutEffect(()=>{
     if (!browsingBackground) return
@@ -1521,8 +1477,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     >
       <EditorHead x={x} layerId={item?.l.id} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
         <Rail items={rail} fr={a.fr} active={active}
-          searchResults={item&&!a.activeFolder?query=>settingResults(item.l,rights.enabled('video'),a.fr,query)
-            .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query)]):undefined}
+          searchResults={searchItem&&!a.activeFolder?query=>settingResults(searchItem.l,rights.enabled('video'),a.fr,query)
+            .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query,searchItem.l.id)]):undefined}
           shortcuts={<RibbonGroup label="Pages">
             <Tool access="page.add" title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
             <Tool access="page.copy" title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
@@ -1617,7 +1573,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               {selectionTools}
               {a.activeFolder&&<GroupContext key={a.activeFolder} a={a} details={details} inspectorOpen={inspect&&!focus}
                 page={pg} format={p.format} change={change}/>}
-              {!a.activeFolder && (!item || item.l.hidden || item.l.locked || a.cropping) &&
+              {!item&&searchItem
+                ? <Tool title={t('Edit on canvas','Modifier sur la page')} icon={Pencil}
+                    run={()=>a.select(searchItem.l.id,true)}>{t('Edit on canvas','Modifier sur la page')}</Tool>
+                : !a.activeFolder && (!item || item.l.hidden || item.l.locked || a.cropping) &&
                 <small>{a.cropping ? (a.fr?'Recadrage':'Cropping') : item?.l.locked ? (a.fr?'Calque verrouillé':'Layer locked') :
                   item?.l.hidden ? (a.fr?'Calque masqué':'Layer hidden') : (a.fr?'Sélectionnez un calque':'Select a layer to edit')}</small>}
             </div> : <span/>}
@@ -1692,7 +1651,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>
         </div>
         {inspect && <Grip side="inspector" fr={a.fr}/>}
-        {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)} />}
+        {inspect && <Inspector jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
+          view={{rulers,grid:gridLines,toggleGrid:()=>showGrid(!gridLines),toggleRulers:()=>showRulers(!rulers)}}/>}
       </div>
       {docked && browser}
       {modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (

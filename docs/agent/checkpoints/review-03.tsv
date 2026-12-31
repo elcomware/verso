@@ -70,7 +70,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.03	editor	existing	canvas	official	Starter and export checks; interaction parity not verified
 04.04	image	implemented	canvas	-	Contextual panel in progress; verify insertion and selection
 04.05	export	existing	canvas	official	Starter and export checks; interaction parity not verified
-04.06	blank	blocked	canvas	-	real transition and both themes not yet verified
+04.06	blank	verified	canvas	blank-design	tests/blank-design/blank-{theme}.png
 04.07	canvas	implemented	canvas	contextual	tests/contextual/canvas-{theme}.png; partial journey, reference parity pending
 04.08	arrange	blocked	canvas	-	real transition and both themes not yet verified
 04.09	effects	blocked	canvas	-	real transition and both themes not yet verified
@@ -88,7 +88,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 04.21	layermenu	blocked	canvas	-	real transition and both themes not yet verified
 04.22	resize	blocked	canvas	-	real transition and both themes not yet verified
 04.23	preview	blocked	canvas	-	real transition and both themes not yet verified
-04.24	carousel	existing	canvas	official	Starter and export checks; interaction parity not verified
+04.24	carousel	verified	canvas	carousel-production	tests/carousel-production/carousel-{theme}.png
 04.25	sortpages	verified	canvas	carousel-production	tests/carousel-production/sortpages-{theme}.png
 04.26	carouselexport	verified	canvas	carousel-production	tests/carousel-production/carouselexport-{theme}.png
 04.27	infographic	blocked	canvas	-	real transition and both themes not yet verified

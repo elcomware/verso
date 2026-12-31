@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { mkdir,readFile } from 'node:fs/promises'
 import { PDFDocument,PDFName,PDFDict } from 'pdf-lib'
 import { unzipSync } from 'fflate'
-import { saveLocal } from '../helpers/save-local.mjs'
 
 const root='http://127.0.0.1:'+process.env.STUDIO_PORT
 const out=process.env.STUDIO_RESULTS
@@ -72,7 +71,15 @@ try{
     await button('Save order',dialog).click()
     await active(0)
     const check=async expected=>{
-      await saveLocal(page)
+      // Wait on persisted order instead of a previous toast. An autosave
+      // may have already committed this version by the time Ctrl+S runs.
+      await page.keyboard.press('Control+s')
+      await page.waitForFunction(async ({url,expected})=>{
+        const response=await fetch(url,{cache:'no-store'})
+        if(!response.ok)return false
+        const {pages}=await response.json()
+        return pages.length===expected.length&&pages.every((p,n)=>p.id===expected[n])
+      },{url:root+'/api/projects/'+id,expected},{polling:100})
       const saved=await read()
       assert.deepEqual(saved.pages,expected.map(id=>original.pages.find(p=>p.id===id)))
     }
@@ -115,6 +122,7 @@ try{
       await dialog.waitFor({state:'hidden'})
       return readFile(await file.path())
     }
+    await page.locator('.toast').waitFor({state:'hidden'})
     const before=await read()
     await exportPages()
     await shot('carouselexport')

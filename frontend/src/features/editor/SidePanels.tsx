@@ -36,6 +36,11 @@ export function useEditorTarget(x:EditorProps, page:Page, a:Engine, writing=fals
         // headline directly editable when the manuscript first opens.
         const text = title ?? layers.find(l => l.kind === 'text' && !l.hidden && !l.locked)
         if (text) a.selectMember(text.id)
+      } else if (x.workflow!=='publish'&&x.p.contentType&&x.p.contentType!=='video'&&page.style===12&&
+        !page.layers?.length&&!page.picture&&!page.background&&!page[x.p.locale].title&&!page[x.p.locale].body) {
+        // Blank designs open on the page. The legacy text slots remain
+        // available in Layers and Write without selecting an invisible title.
+        a.reset()
       } else if (title) a.select(title.id)
     }
   }, [key, x.p.locale, x.p.format, writing])
@@ -57,6 +62,7 @@ export function PageOutline({x, select, move, sections, end}: {
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
+  const cards=x.workflow==='design'&&(p.contentType==='poster'||p.contentType==='carousel')
   const fr=p.locale==='fr'
   const [term, search] = useState('')
   const [filter, setFilter] = useState('')
@@ -128,7 +134,7 @@ export function PageOutline({x, select, move, sections, end}: {
       {end}
     </OutlineBar>
     {expanded && <>
-      <div ref={rows} className={'ss-page-list'+(video?' pm-assets':'')}>
+      <div ref={rows} data-cards={cards} className={'ss-page-list'+(video?' pm-assets':'')}>
         {list.map(({page,n,title})=><button key={page.id} title={title} aria-pressed={n===i} type="button"
           aria-label={unit+' '+(n+1)+' · '+title.slice(0,80)} onClick={()=>select(n)}
           onKeyDown={e=>{
@@ -136,6 +142,7 @@ export function PageOutline({x, select, move, sections, end}: {
             e.preventDefault()
             if(requireAccess('page.order'))move(n,n+(e.key==='ArrowUp'?-1:1))
           }}>
+          {cards&&<Preview p={page} format={p.format} lang={p.locale} scale={.1} lazy still/>}
           <small>{String(n+1).padStart(2,'0')}</small>
           {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08} video={p} lazy defer/></div>}
           <span>{title}</span>{video&&<small>{page.duration}s</small>}

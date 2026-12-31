@@ -14,9 +14,6 @@
   .pe-root.sv-workspace .pe-work .ss-outline-foot:has(.canvas-add) .ss-brand-dots button {flex:none}
 }
 @media(max-width:680px) and (min-height:531px) {
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band:not([hidden]) {
-    grid-template-columns:repeat(9,minmax(0,1fr))
-  }
   .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-band .sv-mini-name {letter-spacing:-.2px}
   .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-end {gap:0}
 

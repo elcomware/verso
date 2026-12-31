@@ -375,6 +375,8 @@
 .ss .ws-settings select {
   height: 40px;
   font: 700 13px DM;
+  /* GTK WebKit adds a vertical inset inside each fixed-height menu. */
+  padding-block: 0;
   padding-right: 16px;
 }
 .ws-controls select:first-of-type {

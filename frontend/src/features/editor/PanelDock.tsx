@@ -92,9 +92,8 @@ export function PanelDock({ role, fr, grip, size, change }: Props) {
   useLayoutEffect(() => {
     const button = handle.current!,
       work = button.parentElement!
-    const panel = work.querySelector<HTMLElement>(':scope > :is(' + panelSelectors[role] + ')')
-    if (!panel || !grip.current) return
-    const members = [button, panel, grip.current, corner.current!]
+    const selector = ':scope > :is(' + panelSelectors[role] + ')'
+    let members: HTMLElement[] = []
     const target = moving ?? (state.mode === 'max' ? { x: 5, y: 5 } : position)
     const dock = typeof target === 'string' ? target : 'float'
     const front = () => {
@@ -128,22 +127,40 @@ export function PanelDock({ role, fr, grip, size, change }: Props) {
         node.style.setProperty('--panel-height', height + 'px')
       }
     }
-    place()
-    const watch = new ResizeObserver(place)
-    watch.observe(work)
-    for (const node of members) {
-      node.addEventListener('pointerdown', front, true)
-      node.addEventListener('focusin', front)
-    }
-    return () => {
-      watch.disconnect()
+    function detach() {
       for (const node of members) {
         node.removeEventListener('pointerdown', front, true)
         node.removeEventListener('focusin', front)
         delete node.dataset.panelMode
         delete node.dataset.panelSlot
         delete node.dataset.dockRole
+        for (const key of ['width', 'height', 'x', 'y']) node.style.removeProperty('--panel-' + key)
       }
+      members = []
+    }
+    // The selection or a lazy stage can replace an inspector after the dock mounts.
+    function attach() {
+      const panel = work.querySelector<HTMLElement>(selector)
+      if (members.length && members[1] === panel && members[2] === grip.current &&
+        members[3] === corner.current) return
+      detach()
+      if (!panel || !grip.current || !corner.current) return
+      members = [button, panel, grip.current, corner.current]
+      for (const node of members) {
+        node.addEventListener('pointerdown', front, true)
+        node.addEventListener('focusin', front)
+      }
+      place()
+    }
+    attach()
+    const watch = new ResizeObserver(place)
+    watch.observe(work)
+    const children = new MutationObserver(attach)
+    children.observe(work, { childList: true })
+    return () => {
+      children.disconnect()
+      watch.disconnect()
+      detach()
     }
   }, [role, grip, size, position, moving, state])
   function point() {

@@ -120,6 +120,12 @@ try {
         const controls = [...el.querySelectorAll('input,select')].filter(node=>node.getClientRects().length)
         return el.scrollWidth > el.clientWidth+1 || controls.some(node=>{
           const box=node.getBoundingClientRect()
+          // GTK WebKit reserves its own space for native select labels.
+          if (node.matches('.ws-controls select')) {
+            const style = getComputedStyle(node)
+            const room = node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+            if (room < 2 * parseFloat(style.fontSize)) return true
+          }
           return box.x < -1 || box.right > innerWidth+1
         })
       })

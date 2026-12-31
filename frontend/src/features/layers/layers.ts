@@ -124,14 +124,17 @@ export function mark(
 ): Partial<Layer> {
   if (from === to) {
     const runs: Layer['runs'] = {}
-    for (const k of ['en', 'fr'] as const)
-      runs[k] = l.runs?.[k]
-        ?.map((r) => {
+    for (const k of ['en', 'fr'] as const) {
+      const spans = l.runs?.[k]
+      if (!spans) continue
+      runs[k] = spans
+        .map((r) => {
           const next = { ...r }
           for (const key of Object.keys(props) as (keyof Emphasis)[]) delete next[key]
           return next
         })
         .filter((r) => Object.keys(r).length > 2)
+    }
     return { ...props, runs }
   }
   const spans = applyRichStyle(l.runs?.[lang] ?? [], from, Math.min(to, n), props)

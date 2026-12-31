@@ -15,7 +15,7 @@
   font: 450 15px/1.4 var(--f-font);
   color: var(--f-ink);
 }
-.format-chooser p {
+.ss dialog .format-chooser > p {
   margin: 0 var(--format-space) 23px;
   font-size:14px;
   color: var(--f-muted);

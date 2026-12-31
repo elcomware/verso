@@ -33,9 +33,6 @@
 }
 /* Leave a gutter even when a translated label needs an ellipsis. */
 @media(max-width:430px) {
-  .pe-root.sv-workspace.sv-visual:not(.pm-root) > .sv-tools .sv-band:not([hidden]) {
-    grid-template-columns:.72fr 1.14fr 1.39fr 1.14fr .98fr 1.03fr .72fr .88fr
-  }
   .pe-root.sv-workspace.sv-visual:not(.pm-root) > .sv-tools .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] .sv-mini-name {
     max-width:calc(100% - 4px)
   }

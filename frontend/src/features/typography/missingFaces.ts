@@ -18,7 +18,7 @@ export function missingFaces(project:Project){
       if(layer.kind!=='text')continue
       const base=layer.face??(layer.field==='title'&&page.brand?.heading||page.brand?.font)
       const faces=new Set<Face|undefined>([base])
-      for(const runs of Object.values(layer.runs??{}))for(const span of runs)faces.add(span.typeface)
+      for(const runs of Object.values(layer.runs??{}))for(const span of runs??[])faces.add(span.typeface)
       const example=(content(page,layer,project.locale)||content(page,layer,project.locale==='fr'?'en':'fr')).trim().slice(0,80)
       const name=layer.name||example||layer.field||layer.id
       for(const face of faces)record(face,{page:i+1,name,example})
@@ -37,7 +37,7 @@ export function replaceInCopy(copy:Project,id:string,from:Face,to:Face){
     if(page.brand?.heading===from)page.brand.heading=to
     for(const layer of page.layers??[]){
       if(layer.face===from)layer.face=to
-      for(const runs of Object.values(layer.runs??{}))for(const span of runs){
+      for(const runs of Object.values(layer.runs??{}))for(const span of runs??[]){
         if(span.typeface===from)span.typeface=to
       }
     }

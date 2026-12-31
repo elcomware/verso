@@ -55,7 +55,7 @@ function fontList(doc: Project) {
     for (const l of p.layers || []) {
       if (l.face) fonts.add(l.face)
       for (const runs of Object.values(l.runs ?? {})) {
-        for (const span of runs) if (span.typeface) fonts.add(span.typeface)
+        for (const span of runs ?? []) if (span.typeface) fonts.add(span.typeface)
       }
     }
   }

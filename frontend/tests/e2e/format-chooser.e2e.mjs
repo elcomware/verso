@@ -21,6 +21,11 @@ try {
     page.setDefaultTimeout(12000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
+    const checkInset = async () => {
+      const description = await page.locator('.format-chooser > p').last().boundingBox()
+      const cards = await page.locator('.format-chooser .format-cards').boundingBox()
+      assert.ok(Math.abs(description.x - cards.x) < 1, 'Chooser description aligns with its cards')
+    }
     const open = async () => {
       await page.goto(url + '#home')
       await page.locator('.home-primary:visible, .ws-dock .ws-to-create:visible').click()
@@ -29,6 +34,7 @@ try {
         await document.fonts.ready
         await Promise.all([...document.querySelectorAll('.format-cards img')].map((i) => i.decode()))
       })
+      await checkInset()
     }
     const choose = (id) => page.locator('[data-format="' + id + '"]').click()
     const shot = (id) => page.screenshot({ path: out + '/' + id + '-' + colorScheme + '.png' })
@@ -79,6 +85,7 @@ try {
     assert.ok(await customOpen.evaluate(el=>el===document.activeElement))
     await choose('videos')
     await page.locator('[data-format=whiteboard]').waitFor()
+    await checkInset()
     assert.ok(await chooser.locator('[data-format=video]').evaluate(el=>el===document.activeElement))
     await shot('video-choices')
     await themeGroup.getByRole('button', { name: 'System' }).focus()

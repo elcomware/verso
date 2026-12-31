@@ -11,6 +11,7 @@ import './starterGallery.css'
 type Props<T> = {
   className?: string
   modalPreview?:boolean
+  previewTitle?: (item:T)=>string | undefined
   shelf?:{featured:number;more:number;heading:string}
   title: string
   search: {label:string;term:string;set:(value:string)=>void;external?:boolean}
@@ -25,7 +26,7 @@ type Props<T> = {
   summary: (item:T)=>string
   thumbnail: (item:T)=>ReactNode
   preview: (item:T, expanded:boolean)=>ReactNode
-  details: (item:T)=>ReactNode
+  details: (item:T, expanded:boolean)=>ReactNode
   actions: (item:T, close:()=>void)=>ReactNode
   onCurrent?: (item:T)=>void
   onExpand?: (item:T)=>void
@@ -47,6 +48,7 @@ export function StarterGallery<T>(props:Props<T>) {
   const perPage=props.shelf?props.shelf.featured+props.shelf.more:pageSize
   const shown=visible.slice(index*perPage,(index+1)*perPage)
   const current=(position.key===resultKey&&shown.find(s=>identify(s)===position.id))||shown[0]
+  const previewTitle=current && props.previewTitle?.(current)
   const activeID=current?identify(current):''
   useEffect(()=>{if(current)props.onCurrent?.(current)},[activeID])
   const [expanded,expand]=useState(false)
@@ -57,7 +59,7 @@ export function StarterGallery<T>(props:Props<T>) {
   const requirements=(item:T)=>['tool.templates'].concat(props.access?.(item)??[])
   const panel=(s:T,large:boolean)=><div className={large?'starter-expanded':'starter-panel'} key={identify(s)}>
     <div className="starter-proof">{props.preview(s,large)}</div>
-    <div className="starter-details">{props.details(s)}</div>
+    <div className="starter-details">{props.details(s,large)}</div>
     {props.previewAction?.(s)}
     {props.unavailableAction?.(s,close)??<PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>}
   </div>
@@ -114,8 +116,8 @@ export function StarterGallery<T>(props:Props<T>) {
         {!expanded&&panel(current,false)}
       </aside>}
     </div>
-    {current&&expanded&&<Dialog title={name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={props.modalPreview?840:740}>
-      <small>{summary(current)}</small>
+    {current&&expanded&&<Dialog title={previewTitle??name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={previewTitle?788:props.modalPreview?840:740}>
+      {!previewTitle&&<small>{summary(current)}</small>}
       {panel(current,true)}
     </Dialog>}
   </div>

@@ -17,7 +17,7 @@ import './official.css'
 import { PlanComparison } from '../plans/PlanComparison'
 import {plans,pageLimit,videoSceneLimit} from '../plans/plans'
 import {availabilityLabel} from '../plans/previewAvailability'
-import {LockKeyhole,SlidersHorizontal} from 'lucide-react'
+import {Copy, Globe, Layers, LockKeyhole, Package, Scaling, SlidersHorizontal} from 'lucide-react'
 import { StarterFilters } from './StarterFilters'
 import './folioGallery.css'
 
@@ -33,6 +33,39 @@ const labels:Record<string,[string,string]>={
   portrait:['Portrait','Portrait'],square:['Square','Carré'],landscape:['Landscape','Paysage'],
   short:['≤ 60 s','≤ 60 s'],long:['> 60 s','> 60 s'],print:['Print','Imprimé'],web:['Web','Web'],
 }
+function PosterFacts({doc, starter, bytes, fr, industry, style}:{
+  doc:Project; starter:Starter; bytes:number; fr:boolean; industry:string; style:string
+}) {
+  const [width,height]=formatInfo(doc.format)
+  const divisor=(a:number,b:number):number=>b?divisor(b,a%b):a
+  const unit=divisor(width,height)
+  const layers=doc.pages.flatMap(page=>page.layers??[]).filter(layer=>!layer.locked)
+  const count=layers.length
+  const t=(en:string,french:string)=>fr?french:en
+  const copy=layers.some(l=>l.kind==='text')&&layers.some(l=>l.kind==='image')
+  return <div className="poster-facts">
+    <strong>{t('Poster','Affiche')} · {industry}</strong>
+    <h3>{doc.name}</h3>
+    <p>{copy?t('Customize the text and photography to make this poster your own.',
+      'Personnalisez les textes et les photos de cette affiche.'):
+      t('Edit the layout and colours in your own copy.','Personnalisez la composition et les couleurs dans votre copie.')}</p>
+    <ul>
+      <li><Scaling/>{width} × {height} px · {width/unit}:{height/unit}</li>
+      <li><Layers/>{doc.pages.length} page{doc.pages.length>1?'s':''} · {count} {fr?
+        count===1?'calque modifiable':'calques modifiables':count===1?'editable layer':'editable layers'}</li>
+      <li><Globe/>{doc.locale==='fr'?t('French','Français'):t('English','Anglais')}</li>
+      <li><Package/>Verso · {style}</li>
+    </ul>
+    <details>
+      <summary>{t('File and licence','Fichier et licence')}</summary>
+      {t('Installed','Installé')} · {Math.ceil(bytes/1024)} {t('KB document','Ko de document')}
+      <p>{t(starter.license,'Verso · Copie modifiable dans l’application. Redistribution des médias seuls interdite.')}</p>
+    </details>
+    <p>{t('Your copy opens in Design. The original starter stays unchanged.',
+      'Votre copie s’ouvre dans Création. Le modèle original reste intact.')}</p>
+  </div>
+}
+
 function requirements(m:Starter,doc:Project|Article){
   const keys=['tool.templates',m.gate]
   if('pages' in doc){
@@ -168,6 +201,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       facets={facets} close={()=>stage(undefined)}
       apply={draft=>{language(draft.locale);filter(draft.filters);include(draft.included);stage(undefined)}}/>}
     <StarterGallery modalPreview key={locale}
+      previewTitle={row=>row.m.format==='posters'?t('Starter project','Projet modèle'):undefined}
       className={'official'+(collection||posters||templates?' folio-starters':'')+(posters||templates?' poster-shelf':'')}
       shelf={featuredView?{featured:5,more:4,heading:t('More posters','Autres affiches')}:undefined}
       filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
@@ -183,7 +217,8 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
         <details><summary>{t('Editable structure','Structure modifiable')}</summary>
           <ol>{doc.blocks.map(b=><li key={b.id}>{b.text.slice(0,60)||t('Page break','Saut de page')}</li>)}</ol>
         </details></>}
-      details={({doc,m,bytes})=>doc&&<>
+      details={({doc,m,bytes},expanded)=>expanded&&m.format==='posters'&&doc&&'pages' in doc?
+        <PosterFacts doc={doc} starter={m} bytes={bytes} fr={fr} industry={label(m.industry)} style={label(m.style)}/>:doc&&<>
         {t('Installed','Installé')} · {Math.ceil(bytes/1024)} {t('KB document','Ko de document')} · {label(m.industry)} · {label(m.style)}
         <div>{'pages' in doc?doc.pages.length+(doc.videoProject?t(' scene',' scène'):' page')+(doc.pages.length>1?'s':''):doc.blocks.length+t(' editable blocks',' blocs modifiables')}</div>
         {m.id==='moon'&&<div>{t('English voice and score on separate tracks','Voix anglaise et musique sur pistes séparées')}</div>}
@@ -206,7 +241,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       }}
       actions={(row,close)=>row.doc&&<>
         <button type="button" className="sb dark" disabled={busy||!allowed(row.m,row.doc)&&requirements(row.m,row.doc).every(k=>rights.enabled(k))}
-          onClick={()=>void launch(row,close)}>{busy?t('Opening…','Ouverture…'):t('Use starter','Utiliser le projet')}</button>
+          onClick={()=>void launch(row,close)}>{row.m.format==='posters'&&<Copy size={16} aria-hidden/>}{busy?t('Opening…','Ouverture…'):t('Use starter','Utiliser le projet')}</button>
         {!allowed(row.m,row.doc)&&<small>{t('Check plan, permissions and page limit.','Vérifiez l’offre, les droits et la limite de pages.')}</small>}
         {error&&<small role="alert">{t('Could not open a copy.','Impossible d’ouvrir une copie.')}</small>}
       </>}/>

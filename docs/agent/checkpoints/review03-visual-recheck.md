@@ -12,7 +12,7 @@ Local only, under [.local/recheck](../../../.local/recheck/). Do not ship refere
 
 ## Priority corrections
 
-Poster and Video: desktop rail, header, neutral surfaces, panel widths and handles. Poster: tool order, rulers, page strip, magnification and font chooser. Video: timeline sizing, landscape test with editable title. Preserve saved panel settings. Quick checks passed (638 frontend tests and Go domain checks). Both themes exercised for poster edits and video timing. Checked page fit across 23 viewports per editor, keyboard and pointer docking, guides and native controls with mock host.
+Desktop chrome, panel widths, rulers, magnification, font chooser and timeline sizing. Verified 23 viewports per editor, docking and native controls with mock host.
 
 First [build](../../../.local/recheck/checked/provenance.txt): 32 suites passed. The [priority comparison](../../../.local/recheck/checked/comparison.tsv) covers all 57 section 04/06 states in both themes. Fixed 12-track overlap under the pinned scene row; verified pointer, reset, keyboard maximum and visibility of all tracks.
 
@@ -31,6 +31,10 @@ First [build](../../../.local/recheck/checked/provenance.txt): 32 suites passed.
 ## Desktop toolbars
 
 [Plan](review03-closure-plan.md) · [Measurements](../../../.local/recheck/fold/measurements) · [36 pairs](../../../.local/recheck/fold/comparison.tsv). Restored inline captions and usable collapse (22px poster, 15px video). Eight suites passed after separating desktop, search and phone order expectations. GitHub main unchanged.
+
+## Starter preview
+
+[Status](../../../.local/recheck/status.html) · [Build](../../../.local/recheck/facts/provenance.txt) · [14 pairs](../../../.local/recheck/facts/comparison.tsv). Corrected capture route, metadata, button width and empty grid row. Four suites passed including 180 gallery layouts. Real starter metadata and licence remain visible.
 
 ## Open
 

@@ -1,3 +1,4 @@
+import { memberRoles, organisationDirectory, type Member } from './organisationDirectory'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -21,8 +22,6 @@ import { closeOtherReviews } from '../review/reviewPreviews'
 import { Dialog } from '../../ui/UI'
 import './organisationSwitch.css'
 
-type Member = { email: string; role: string; pending?: boolean }
-type Directory = { organisations: Organisation[]; members?: Member[]; created?: string }
 const zones = Array.from(
   new Set([
     'Africa/Lome',
@@ -48,16 +47,11 @@ export function OrganisationSwitcher({
   fr: boolean
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
-  const roles: Record<string, string> = {
-    owner: t('Owner', 'Propriétaire'),
-    editor: t('Editor', 'Éditeur'),
-    reviewer: t('Reviewer', 'Relecteur'),
-    'brand-manager': t('Brand manager', 'Responsable de marque'),
-  }
+  const roles=memberRoles(fr)
   const local = status.localWorkspaces === true
   const personal = local ? 'personal' : status.accountId!
   const active = status.localOrganisation?.id ?? status.organisationId ?? personal
-  const endpoint = local ? '/api/account/local-spaces' : '/api/account/organisations'
+  const call=organisationDirectory(local,fr)
   const canCreate = local || status.workspace?.role === 'owner' || !!status.organisationId
   const [directory, list] = useState<Organisation[]>([])
   const [mode, view] = useState<'list' | 'create' | 'manage'>(create && canCreate ? 'create' : 'list')
@@ -74,44 +68,6 @@ export function OrganisationSwitcher({
   const [remove, confirm] = useState('')
   const nameInput = useRef<HTMLInputElement>(null)
   const can = workspaceAccess(status)
-  async function call(path = '', body?: Record<string, string>): Promise<Directory> {
-    const res = await studioFetch(
-      endpoint + path,
-      body
-        ? {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          }
-        : { cache: 'no-store' },
-    )
-    if (!res.ok) {
-      if (res.status === 409)
-        throw Error(
-          path === '/invite'
-            ? t(
-                'Use an existing Verso account that has not already been invited.',
-                'Utilisez un compte Verso existant qui n’est pas déjà invité.',
-              )
-            : t('Choose a different organisation name.', 'Choisissez un autre nom.'),
-        )
-      if (local)
-        throw Error(res.status === 400
-          ? t('Check the name, language and time zone.', 'Vérifiez le nom, la langue et le fuseau horaire.')
-          : t('Could not open this local workspace. Try again.', 'Impossible d’ouvrir cet espace local. Réessayez.'))
-      if (res.status === 403)
-        throw Error(
-          t('Check your membership and refresh the list.', 'Vérifiez votre accès et actualisez la liste.'),
-        )
-      throw Error(
-        t(
-          'Connect to the account service to change workspaces.',
-          'Connectez-vous au service de comptes pour changer d’espace.',
-        ),
-      )
-    }
-    return res.json()
-  }
   async function run(fn: () => Promise<void>) {
     if (busy) return
     wait(true)

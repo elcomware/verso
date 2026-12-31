@@ -295,7 +295,11 @@ Verified both themes with channel-center and settings-health. Compared authorisa
 
 Verified both themes with the editable Coastal Forms starter on desktop and a 390 × 844 touch viewport. The compact export dialog retains access to advanced formats and watermark controls. Read back the PDF page count, half-scale PNG dimensions and the editable layers in the .verso archive. Confirmation is required for the sharing route. A copy is saved locally with eligible dependencies, without sending to anyone. Cancel and Escape preserve source pages. The test uses the browser download adapter. Phone hardware is pending. Vite, server, typecheck and poster-output passed. Updated drag and geometry tests use the mobile crop sheet and rekeyed .verso copies. Geometry, drag-preview, viewport-rulers and folders passed.
 
-Continue resize, preview, shortcuts and outstanding ledger entries.
+## Workspace members and invitations · 09.03–04 and 09.15
+
+Compared both themes and verified a disposable directory and two isolated installations. Covered role restrictions, invalid and pending invitations, cancellation, permission changes, stable IDs, unique workspace names and save failure isolation. No messages were sent to external recipients. Type, build, organisations and local-spaces checks passed.
+
+Continue canvas preview and copies, account controls and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -364,8 +368,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   199 verified, 7 implemented/partial, 1 existing needing checks, 21 blocked
-   or unverified. All 29 nonverified rows still need work. Audit prior evidence
+   202 verified, 6 implemented/partial, 1 existing needing checks, 19 blocked
+   or unverified. All 26 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

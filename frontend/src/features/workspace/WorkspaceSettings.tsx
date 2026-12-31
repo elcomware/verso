@@ -19,6 +19,7 @@ import { accountText } from '../accounts/accountMessages'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../teams/PreferenceSync'
 import { Watermarks } from '../export/Watermarks'
+const WorkspaceMembers=lazy(()=>import('../teams/WorkspaceMembers'))
 const DevicePermissions=lazy(()=>import('./DevicePermissions'))
 const DeviceDiagnostics=lazy(()=>import('./DeviceDiagnostics'))
 const DeviceStorage=lazy(()=>import('./DeviceStorage'))
@@ -102,14 +103,17 @@ export function WorkspaceSettings({
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const workspaceName = status.localOrganisation?.name || status.workspace?.organisation?.name || team.trim() || t('My workspace','Mon espace')
+  const organisation=status.localOrganisation||status.workspace?.organisation
+  const workspaceName = organisation?.name || team.trim() || t('My workspace','Mon espace')
   const workspace = (
       <div className="sx ws-identity">
+        {!organisation&&<>
         <i>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || workspaceName)[0]}</i>
         <span>
           <strong>{workspaceName}</strong>
           <small>{t('Workspace name','Nom de l’espace')}</small>
         </span>
+        </>}
         <div className="ws-identity-actions">
           {features.teams && (status.localWorkspaces || status.signedIn) && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations et clients' : 'Organisations & clients'}</button>}
           {!status.localOrganisation && !status.organisationId && <button className="sb" onClick={() => edit(false)}>
@@ -221,7 +225,10 @@ export function WorkspaceSettings({
       </Suspense>}
       {tab === 'Workspace' && (
         <>
-          <section className="ws-heading">{workspace}</section>
+          {organisation&&features.teams&&<Suspense fallback={<progress/>}>
+            <WorkspaceMembers key={organisation.id} org={organisation} status={status} refresh={x.refreshAccount}/>
+          </Suspense>}
+          <section className={organisation?"ws-workspace-actions":"ws-heading"}>{workspace}</section>
           <div className="ws-account">
             <section className="ws-pane">
               <h2>{t('Workspace tools','Outils de l’espace')}</h2>

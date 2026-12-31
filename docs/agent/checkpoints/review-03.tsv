@@ -181,8 +181,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 08.15	brand-apply	verified	media	brand-library	tests/brand-library/brand-apply-{theme}.png
 09.01	settings	verified	workspace	settings-design	tests/settings-design/settings-{theme}.png
 09.02	settings-theme	verified	workspace	settings-design	tests/settings-design/settings-theme-{theme}.png
-09.03	settings-org	blocked	workspace	-	real transition and both themes not yet verified
-09.04	settings-invite	blocked	workspace	-	real transition and both themes not yet verified
+09.03	settings-org	verified	workspace	organisations	tests/organisations/settings-org-{theme}.png
+09.04	settings-invite	verified	workspace	organisations	tests/organisations/settings-invite-{theme}.png
 09.05	settings-drive	blocked	workspace	-	real transition and both themes not yet verified
 09.06	settings-versions	blocked	workspace	-	real transition and both themes not yet verified
 09.07	settings-conflict	blocked	workspace	-	real transition and both themes not yet verified
@@ -193,7 +193,7 @@ ref	state	status	feature	scenario	evidence or remaining checks
 09.12	settings-diagnostics	verified	workspace	settings-health	tests/settings-health/settings-diagnostics-{theme}.png
 09.13	settings-recovery	blocked	workspace	-	real transition and both themes not yet verified
 09.14	editprofile	verified	workspace	settings-design	tests/settings-design/editprofile-{theme}.png
-09.15	renameorg	implemented	workspace	settings-design	Personal name only. Role and organisation rename pending.
+09.15	renameorg	verified	workspace	organisations	tests/organisations/renameorg-{theme}.png
 09.16	devices	verified	workspace	accounts	tests/accounts/devices-{theme}.png
 09.17	removedevice	verified	workspace	accounts	tests/accounts/removedevice-{theme}.png
 09.18	signout	verified	accounts	account-menu	tests/account-menu/signout-{theme}.png

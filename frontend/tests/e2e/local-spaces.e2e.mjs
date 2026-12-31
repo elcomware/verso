@@ -17,7 +17,9 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const current = page.locator('.ws-current-client')
   const badge = page.locator('#active-plan')
-  const named = (name) => current.getByText(name, { exact: true }).waitFor()
+  const named = (name) => page.viewportSize().width<=950
+    ? page.locator('.ws-current-client.mobile-client').and(page.getByTitle(name,{exact:true})).waitFor()
+    : current.getByText(name, { exact: true }).waitFor()
   const capture = (label) => page.screenshot({ animations: 'disabled', path: out + '/' + label + '.png' })
   const enter = async (name) => {
     await page.locator('.ws-current-client').click()
@@ -58,6 +60,19 @@ try {
   await page.setViewportSize({ width: 1360, height: 860 })
   await button('Account menu').click()
   await button('Account settings').click()
+  await button('Workspace').click()
+  const owner=page.locator('.ws-members')
+  await owner.getByText('North Studio',{exact:true}).waitFor()
+  assert.equal(await owner.getByRole('button',{name:'Invite member'}).count(),0)
+  for(const next of ['North Client','North Studio']){
+    await owner.getByRole('button',{name:'Rename workspace'}).click()
+    const form=page.locator('.wm-members-form')
+    await form.getByLabel('Workspace name').fill(next)
+    await form.getByRole('button',{name:'Rename'}).click()
+    await owner.getByText(next,{exact:true}).waitFor()
+    const status=await page.request.get(url+'/api/billing')
+    assert.equal(JSON.parse(decodeURIComponent(status.headers()['x-studio-local'])).name,next)
+  }
   await button('Preferences').click()
   await page.getByLabel('Default layout').selectOption('list')
   await page.locator('.ss-side').getByRole('button', { name: 'Home', exact: true }).click()

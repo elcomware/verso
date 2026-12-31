@@ -656,3 +656,7 @@ Verified both themes with channel-center and settings-health. Compared authorisa
 ## Poster output and portable copies · 04.05, 04.39 and 10.13
 
 Verified both themes with the editable Coastal Forms starter on desktop and a 390 × 844 touch viewport. The compact export dialog retains access to advanced formats and watermark controls. Read back the PDF page count, half-scale PNG dimensions and the editable layers in the .verso archive. Confirmation is required for the sharing route. A copy is saved locally with eligible dependencies, without sending to anyone. Cancel and Escape preserve source pages. The test uses the browser download adapter. Phone hardware is pending. Vite, server, typecheck and poster-output passed. Updated drag and geometry tests use the mobile crop sheet and rekeyed .verso copies. Geometry, drag-preview, viewport-rulers and folders passed.
+
+## Workspace members and invitations · 09.03–04 and 09.15
+
+Compared both themes and verified a disposable directory and two isolated installations. Covered role restrictions, invalid and pending invitations, cancellation, permission changes, stable IDs, unique workspace names and save failure isolation. No messages were sent to external recipients. Type, build, organisations and local-spaces checks passed.

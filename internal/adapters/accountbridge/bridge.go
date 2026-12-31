@@ -233,6 +233,9 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		out["deviceLimit"] = v.DeviceLimit
 		if s.Token != "" {
 			out["devicesUsed"] = v.DevicesUsed
+			if s.valid() && s.AccountID == v.AccountID && s.Email == v.Email && len(v.Sessions) > 0 && len(v.Sessions) == v.DevicesUsed && len(v.Sessions) <= v.DeviceLimit {
+				out["sessions"] = v.Sessions
+			}
 		}
 	}
 	if v.Matrix != nil {

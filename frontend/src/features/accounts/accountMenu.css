@@ -91,3 +91,26 @@
   line-height: 1.45;
   color: var(--f-muted, inherit);
 }
+.ss-header #ws-account-options .ws-menu-language {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  min-height: 40px;
+}
+.ss-header #ws-account-options .ws-menu-language select {
+  min-width: 0;
+  margin-left: auto;
+  max-width: 58%;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  border: 1px solid var(--sv-line);
+  border-radius: 6px;
+  padding: 6px;
+  font: inherit;
+}
+.ss-header #ws-account-options > button:last-of-type {
+  margin-top: 5px;
+  border-top: 1px solid var(--sv-line);
+  border-radius: 0 0 8px 8px;
+}

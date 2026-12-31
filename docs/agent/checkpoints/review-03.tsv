@@ -27,9 +27,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.05	workspace	verified	workspace	local-spaces	tests/local-spaces/workspace-{theme}.png
 02.06	newclient	verified	workspace	local-spaces	tests/local-spaces/newclient-{theme}.png
 02.07	search	verified	workspace	home-search	tests/home-search/search-{theme}.png
-02.08	account	implemented	accounts	account-menu	tests/account-menu/account-{theme}.png; Session list is still a plan summary; dedicated devices view pending
-02.09	guestaccount	implemented	workspace	welcome-states	tests/welcome-states/guestaccount-{theme}.png; Check sign-in and help routes
-02.10	plans	blocked	workspace	-	real transition and both themes not yet verified
+02.08	account	verified	accounts	account-menu	tests/account-menu/account-{theme}.png
+02.09	guestaccount	verified	workspace	account-menu	tests/account-menu/guestaccount-{theme}.png
+02.10	plans	verified	workspace	account-menu	tests/account-menu/plans-{theme}.png
 02.11	file	implemented	workspace	file-intake	tests/file-intake/file-{theme}.png; Web picker and retry exercised; rerun native picker navigation and external drop
 02.12	duplicate	verified	workspace	file-intake	tests/file-intake/duplicate-{theme}.png
 02.13	fileproblem	verified	workspace	file-intake	tests/file-intake/fileproblem-{theme}.png

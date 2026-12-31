@@ -10,6 +10,7 @@ import {incomingFile} from '../../adapters/files'
 import {projectExtension,packExtension,unpack} from '../../ports/nativeFiles'
 import type {Intent,readProject} from '../projects/verso'
 import type {Article} from '../articles/articlePlan'
+import { PlanOverview } from '../accounts/PlanOverview'
 import { AccountMenu } from '../accounts/AccountMenu'
 import { routeKey } from '../plans/catalogue'
 import { BrandChoice } from '../brand/TemplateColours'
@@ -148,6 +149,7 @@ export type WorkProps = {
   mediaProjects?:Summary[]
   incomingPack?:File
   useStarter?:(file:File,privateCopy:boolean)=>void
+  accountLanguage?: {value:string; change:(value:string)=>void}
   accountStatus: Status
   save: () => Promise<void>
   stockSearch: (query?: string, source?: string) => void
@@ -219,7 +221,7 @@ export function Workspace(x: WorkProps) {
   const closeMenu = useRef<HTMLButtonElement>(null)
   const [drawer, D] = useState(false),
     [collapsed, C] = useState(false),
-    [dialog, S] = useState(''),
+    [dialog, S] = useState<'' | 'Search Verso' | 'connections' | 'plan-summary' | 'devices'>(''),
     [settingsTab, settings] = useState(()=>({
       name:view==='settings'&&history.state?.versoSettings==='Account'?'Account':'Workspace',key:0,
     })),
@@ -673,7 +675,8 @@ export function Workspace(x: WorkProps) {
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
       <AccountMenu plannerRestricted={features.planner && !canPlan} fr={rights.fr} appearance={()=>visit('settings','Preferences')}
-        plans={plans?x.account:undefined} help={()=>visit('help')} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
+        language={x.accountLanguage} devices={()=>S('devices')}
+        plans={plans?()=>S('plan-summary'):undefined} help={()=>visit('help')} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
         localStorage.setItem(identity+'.profile',JSON.stringify(name))
         U(name)
       }:undefined} profile={profile} picture={picture} status={x.accountStatus}
@@ -901,8 +904,15 @@ export function Workspace(x: WorkProps) {
       {reading&&readingAllowed&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone}
         kind={reading.kind} onMotion={rights.enabled('video')?x.newVideo:undefined}
         initial={{row:reading.id}} close={()=>readDocument(undefined)}/>}
+      {(dialog === 'plan-summary' || dialog === 'devices') && (
+        <PlanOverview status={x.accountStatus} workspace={teamName} preview={!!x.previewPlan}
+          devices={dialog === 'devices'} close={()=>S('')}
+          toggle={()=>S(dialog === 'devices' ? 'plan-summary' : 'devices')}
+          compare={()=>{S('');x.account()}}
+          manage={()=>{S('');visit('settings','Account')}} />
+      )}
       {canPlan && dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
-      {dialog && dialog !== 'connections' && (
+      {dialog === 'Search Verso' && (
         <FindTool
           previewOf={x.previewOf}
           packs={kits.data.packs}

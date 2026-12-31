@@ -42,6 +42,11 @@ async function check(host, theme = 'light') {
         ? { localProfile: profile }
         : {
             accountId: profile.id,
+            deviceLimit:3, devicesUsed:2, device:'Web',
+            sessions:theme === 'dark' ? undefined : [
+              {device:'Web',current:true,expiresAt:'2031-02-09T08:00:00Z'},
+              {device:'Linux',current:false,expiresAt:'2031-02-07T08:00:00Z'},
+            ],
             email: profile.email,
             workspace: {
               id: profile.id,
@@ -150,6 +155,49 @@ async function check(host, theme = 'light') {
   await menu.waitFor({ state: 'hidden' })
   assert.ok(await trigger.evaluate((el) => document.activeElement === el))
   await trigger.click()
+  const overview=page.locator('.plan-overview')
+  const language=menu.locator('select')
+  await language.selectOption('fr')
+  await button(menu,'Apparence').waitFor()
+  await language.selectOption('en')
+  await button(menu,'View plan').click()
+  await overview.waitFor()
+  assert.equal(await page.locator('dialog[open]').count(),1)
+  assert.ok(await overview.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+  await shot('plans')
+  await page.keyboard.press('Escape')
+  await overview.waitFor({state:'hidden'})
+  assert.ok(await trigger.evaluate(el=>el===document.activeElement))
+  await trigger.click()
+  await button(menu,'View plan').click()
+  if (!installed) {
+    await overview.locator('button.po-row').click()
+    if (theme === 'dark') {
+      await overview.getByText(/has not provided device details/).waitFor()
+    } else {
+      await overview.getByText('Linux').waitFor()
+      assert.equal(await overview.locator('em').count(),1)
+    }
+    await button(overview,'Your plan').click()
+  }
+  await button(overview,'Compare plans').click()
+  const billing=page.locator('dialog.vp-billing[open]')
+  await billing.locator('.vp-grid').waitFor()
+  await page.keyboard.press('Escape')
+  await billing.waitFor({state:'hidden'})
+  await trigger.click()
+  if (!installed) {
+    await button(menu,'Signed-in devices · 2 / 3').click()
+    await button(overview,'Manage devices').click()
+    await button(billing,'Sign out other devices').waitFor()
+    await page.keyboard.press('Escape')
+    await billing.waitFor({state:'hidden'})
+    await trigger.click()
+  }
+  await button(menu,'View plan').click()
+  await button(overview,'Manage plan').click()
+  await page.locator('.ws-membership').waitFor()
+  await trigger.click()
   await button(menu, 'Appearance').click()
   await page
     .locator('.ws-settings')
@@ -193,6 +241,14 @@ async function check(host, theme = 'light') {
   await page.locator('.wel-guest').click()
   await trigger.click()
   assert.equal(await menu.getByText(profile.email).count(), 0)
+  await shot('guestaccount')
+  assert.equal(await menu.getByText(/Signed-in devices/).count(),0)
+  await button(menu,'Help & support').click()
+  await page.waitForURL(/#help$/)
+  await trigger.click()
+  await button(menu,'Account settings').click()
+  await page.locator('.ws-profile').waitFor()
+  await trigger.click()
   await button(menu, 'Back to start').click()
   await page.locator(installed ? '.wel-card' : '.launch-head').waitFor()
   assert.equal(requests, installed ? 1 : 2)
@@ -202,6 +258,7 @@ async function check(host, theme = 'light') {
 try {
   for (const host of ['web', 'desktop', 'phone']) await check(host)
   await check('desktop', 'dark')
+  await check('web', 'dark')
   assert.deepEqual(errors, [])
   console.log('Account menu, failed sign-out, guest navigation, landing and installed welcome passed.')
 } finally {

@@ -1135,6 +1135,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
+          accountLanguage={{value:access.language, change:access.changeLanguage}}
           accountStatus={access.status}
           previewPlan={access.preview}
           stockSearch={(query, source) => setPick({ online: true, query, source })}

@@ -446,3 +446,17 @@ at 320px, included media and an accented upload searched without accents.
 A simulated restricted role had no Planner, library or image results and could
 recover from empty results with the keyboard. Local searches use background
 metadata. The included provider shortcuts were tested with fixtures.
+
+## Account menu, guest menu and plan overview · 02.08–10
+
+Compared six screenshots with both themes. Account menu → View plan opens
+the overview. Header View plans keeps direct comparison. Membership and
+role determine the benefits. Guests retain appearance, language, help and
+plan shortcuts. Tested Escape focus return, EN/FR, comparison, management,
+failed saves and sign-out, help and guest return on disposable fixtures.
+Web and desktop ran both themes, the simulated phone ran at 320px.
+Go account and bridge tests cover distinct same-name devices, account
+isolation and revocation. Older servers still show the count without a list.
+Passed account-menu, plan-dialog, plan-routes, home-search, welcome-states,
+TypeScript and production builds. Rebuilt during the first welcome test and
+interrupted asset reads. The complete rerun on a stable build passed.

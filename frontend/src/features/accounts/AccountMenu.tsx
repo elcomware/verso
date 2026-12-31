@@ -8,6 +8,7 @@ import {
   Sun,
   CircleHelp,
   Layers2,
+  Languages,
   MonitorSmartphone,
 } from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
@@ -27,6 +28,8 @@ export function AccountMenu({
   appearance,
   help,
   plans,
+  devices,
+  language,
   keep,
   plannerRestricted,
 }: {
@@ -41,6 +44,8 @@ export function AccountMenu({
   appearance: () => void
   help: () => void
   plans?: () => void
+  devices: () => void
+  language?: {value:string; change:(value:string)=>void}
   keep?: (name: string) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
@@ -179,8 +184,8 @@ export function AccountMenu({
             <div className="ws-account-id">
               <span className="ws-account-picture">{picture}</span>
               <div>
-                <small>{identity}</small>
-                <strong>{signed && email ? email : profile}</strong>
+                <strong>{signed ? email || profile : identity}</strong>
+                <small>{signed ? identity : fr ? 'Sur cet appareil' : 'On this device'}</small>
               </div>
             </div>
             {plannerRestricted && (
@@ -224,12 +229,21 @@ export function AccountMenu({
               <Sun size={16} />
               {fr ? 'Apparence' : 'Appearance'}
             </button>
+            {language && <label className="ws-menu-language">
+              <Languages size={16}/>{fr?'Langue':'Language'}
+              <select value={language.value} onChange={e=>language.change(e.target.value)}>
+                <option value="auto">{fr?'Selon la création':'Match design'}</option>
+                <option value="en" lang="en">English</option>
+                <option value="fr" lang="fr">Français</option>
+              </select>
+            </label>}
             {plans && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => {
                   setOpen(false)
+                  trigger.current?.focus()
                   plans()
                 }}
               >
@@ -237,13 +251,14 @@ export function AccountMenu({
                 {fr ? 'Mon offre' : 'View plan'}
               </button>
             )}
-            {signed && status.deviceLimit && plans ? (
+            {signed && status.deviceLimit && status.devicesUsed != null ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => {
                   setOpen(false)
-                  plans()
+                  trigger.current?.focus()
+                  devices()
                 }}
               >
                 <MonitorSmartphone size={16} />

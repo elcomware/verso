@@ -85,7 +85,21 @@ A simulated restricted role had no Planner, library or image results and could
 recover from empty results with the keyboard. Local searches use background
 metadata. The included provider shortcuts were tested with fixtures.
 
-Continue 02.08–10 account, guest menu and plan details.
+## Account menu, guest menu and plan overview · 02.08–10
+
+Compared six screenshots with both themes. Account menu → View plan opens
+the overview. Header View plans keeps direct comparison. Membership and
+role determine the benefits. Guests retain appearance, language, help and
+plan shortcuts. Tested Escape focus return, EN/FR, comparison, management,
+failed saves and sign-out, help and guest return on disposable fixtures.
+Web and desktop ran both themes, the simulated phone ran at 320px.
+Go account and bridge tests cover distinct same-name devices, account
+isolation and revocation. Older servers still show the count without a list.
+Passed account-menu, plan-dialog, plan-routes, home-search, welcome-states,
+TypeScript and production builds. Rebuilt during the first welcome test and
+interrupted asset reads. The complete rerun on a stable build passed.
+
+Continue 02.11 and 02.14 file intake, then 02.15 project actions.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -154,8 +168,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   77 verified, 59 implemented/partial, 10 existing needing checks, 82 blocked
-   or unverified. All 151 nonverified rows still need work. Audit prior evidence
+   80 verified, 57 implemented/partial, 10 existing needing checks, 81 blocked
+   or unverified. All 148 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

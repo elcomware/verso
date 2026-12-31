@@ -71,3 +71,25 @@ func TestDeviceLimitAndExpiry(t *testing.T) {
 		t.Fatal("sign out did not release slot")
 	}
 }
+
+func TestSessionListIsPrivateAndIdentifiesCurrentDevice(t *testing.T) {
+	f, _ := sandboxFixture(t)
+	a := f.login(f.owner, "linux")
+	f.login("different@example.org", "Web")
+	b := f.login(f.owner, "linux")
+	for _, st := range []status{b, f.call("me", a.Token, "", 200)} {
+		if len(st.Sessions) != 2 || !st.Sessions[0].Current || st.Sessions[1].Current {
+			t.Fatal("same-name sessions must be distinct")
+		}
+		for _, d := range st.Sessions {
+			if d.Device != "linux" || d.ExpiresAt.IsZero() {
+				t.Fatal("incorrect session metadata")
+			}
+		}
+	}
+	f.call("logout-others", a.Token, "{}", 200)
+	st := f.call("me", a.Token, "", 200)
+	if len(st.Sessions) != 1 || !st.Sessions[0].Current {
+		t.Fatal("stale session")
+	}
+}

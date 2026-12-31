@@ -22,6 +22,8 @@ type Job = {
   state: 'rendering' | 'ready' | 'failed'
   blob?: Blob
   receipt?: VideoReceipt
+  thumbnail?: string
+  remaining?: number
   error?: string
 }
 
@@ -50,6 +52,7 @@ export function useVideoJob(workspace: string) {
     active.current = controller
     minimize(false)
     const key = id()
+    let started = 0
     set({
       id: key,
       project,
@@ -72,7 +75,27 @@ export function useVideoJob(workspace: string) {
     return {
       signal: controller.signal,
       running: () => active.current === controller,
-      frame: (frames: number, scene: number) => update({ frames, scene }),
+      frame(frames: number, scene: number, firstFrame?: HTMLCanvasElement) {
+        const now = performance.now()
+        if (frames === 1) started = now
+        const elapsed = (now - started) / 1000
+        const remaining = frames >= 3 && elapsed >= 1 && frames < total
+          ? Math.ceil(elapsed * (total - frames) / (frames - 1)) : undefined
+        const patch: Partial<Job> = { frames, scene, remaining }
+        if (firstFrame) {
+          // Keep a tiny still only. The encoder reuses its full-size canvas.
+          const thumb = document.createElement('canvas')
+          const fit = 144 / Math.max(firstFrame.width, firstFrame.height)
+          thumb.width = Math.max(1, Math.round(firstFrame.width * fit))
+          thumb.height = Math.max(1, Math.round(firstFrame.height * fit))
+          const context = thumb.getContext('2d')
+          if (context) {
+            context.drawImage(firstFrame, 0, 0, thumb.width, thumb.height)
+            patch.thumbnail = thumb.toDataURL('image/jpeg', 0.85)
+          }
+        }
+        update(patch)
+      },
       finish(blob?: Blob, receipt?: VideoReceipt) {
         update({ state: 'ready', blob, receipt, filename: receipt?.name ?? filename, frames: total })
       },
@@ -100,12 +123,12 @@ type Session = ReturnType<typeof useVideoJob>
 function Summary({ job, fr }: { job: Job; fr: boolean }) {
   return (
     <div className="vm-render-info">
-      <Film aria-hidden />
+      {job.thumbnail ? <img src={job.thumbnail} alt="" /> : <Film aria-hidden />}
       <div>
         <strong>{job.filename}</strong>
         <small>
           {job.width} × {job.height} · {!job.constant && (fr ? 'jusqu’à ' : 'up to ')}
-          {job.rate} {fr ? 'i/s' : 'fps'} · {job.duration} s
+          {job.rate} {fr ? 'i/s' : 'fps'} · H.264 · {job.duration} s
         </small>
       </div>
     </div>
@@ -144,6 +167,7 @@ export function RenderProgress({
       </div>
       <progress max={job.total} value={job.frames} aria-label={t('Rendered frames', 'Images rendues')} />
       <small>
+        {job.remaining && (fr ? `Environ ${job.remaining} s restantes · ` : `About ${job.remaining} s left · `)}
         {job.frames} / {job.total} {t('frames', 'images')}
       </small>
       <p>
@@ -250,7 +274,9 @@ function VideoResult({
   }, [job.blob])
   useEffect(() => {
     const dialog = panel.current!
+    const previous = document.activeElement
     dialog.show()
+    dialog.querySelector<HTMLButtonElement>('.vm-primary')?.focus({ preventScroll: true })
     const away = (event: PointerEvent) => {
       if (!dialog.contains(event.target as Node)) minimize()
     }
@@ -263,7 +289,10 @@ function VideoResult({
     document.addEventListener('pointerdown', away, true)
     document.addEventListener('keydown', escape, true)
     return () => {
+      const restore = dialog.contains(document.activeElement)
       dialog.close()
+      if (restore && previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true })
       document.removeEventListener('pointerdown', away, true)
       document.removeEventListener('keydown', escape, true)
     }

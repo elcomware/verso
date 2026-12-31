@@ -39,6 +39,14 @@ dialog.vm-result[open] {
     border-top: 1px solid var(--sv-line);
     padding-top: 16px;
   }
+  .vm-render-info img {
+    flex: none;
+    width: 64px;
+    height: 52px;
+    object-fit: contain;
+    border-radius: 5px;
+    background: var(--sv-line);
+  }
   .vm-render-info {
     display: flex;
     align-items: center;

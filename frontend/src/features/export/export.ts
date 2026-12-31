@@ -40,7 +40,7 @@ export async function deliver(
   progress: (t: string) => void,
   plan: Plan = 'Free',
   signal?: AbortSignal,
-  movie?: {filename:string; scale:number; frame:(frames:number,scene:number)=>void; encoded:(blob:Blob)=>void},
+  movie?: {filename:string; scale:number; frame:(frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void; encoded:(blob:Blob)=>void},
 ) {
   if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)

@@ -101,7 +101,7 @@ export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1
   return (await videoPlan(p, signal, scale)).summary
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number)=>void) {
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void) {
   const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale)
   const { width, height, rate, constant } = summary
   const text = messages[p.locale]
@@ -131,7 +131,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
           await send(canvas, first + j, timestamp, j % (2 * fps) === 0)
           if (onFrame && (!j || j + 1 === count || performance.now() - lastUpdate >= 100)) {
             lastUpdate = performance.now()
-            onFrame(first + j + 1, i + 1)
+            onFrame(first + j + 1, i + 1, first + j === 0 ? canvas : undefined)
           }
         }
       }

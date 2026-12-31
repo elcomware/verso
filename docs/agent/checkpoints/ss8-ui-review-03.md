@@ -336,3 +336,11 @@ Both browser themes passed export, playback, background and return tests.
 Missing and malformed receipts cannot produce success. Moved-file opening
 reports an error. Go native and host tests and TypeScript passed. 06.16–17
 are implemented in part. No new visual sign-offs. See review-03-next.md.
+
+06.16–17 follow-up after ede8fb5. First rendered frame supplies a bounded
+thumbnail shared by the progress and result panels. Elapsed time and frame
+progress supply the estimate after sampling. Result focus defaults to Done.
+TypeScript, desktop-video and both themes of video-output passed, including
+retained thumbnail, focus, H.264 file checks and playback. The integration
+check rejected an unmerged branch and dirty checkout, then passed on clean
+integrated main in a disposable repository. Real integration remains pending.

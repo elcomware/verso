@@ -412,12 +412,17 @@ export function Workspace(x: WorkProps) {
   const receiveLatest=useRef(receive)
   receiveLatest.current=receive
   async function incoming(pick:boolean){
+    // Returning from the mobile picker also probes the inbox. An empty
+    // response must leave the picker and any pack confirmation intact.
+    const guard = beginFile(pick ? 'replace' : 'observe')
     try{
-      const guard=beginFile()
-      const f=await incomingFile(pick)
+      const f=await incomingFile(pick, guard)
       guard()
-      if(f)await receiveLatest.current(f,'open',false,guard)
-    }catch(e){fileProblem(e)}
+      if(f)await receiveLatest.current(f,'open',false,pick ? guard : beginFile())
+    }catch(e){
+      try { guard() } catch { return }
+      fileProblem(e)
+    }
   }
   useEffect(()=>{
     if(!native)return

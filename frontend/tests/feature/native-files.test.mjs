@@ -151,6 +151,19 @@ test('renaming a workspace or passing its key cannot grant private access', asyn
 })
 
 import {operations,undoStaged} from '../../src/ports/operation.ts'
+test('passive inbox checks preserve the picker but expire on navigation or newer input', () => {
+  const gate = operations()
+  const picker = gate.begin()
+  const inbox = gate.begin('observe')
+  picker()
+  inbox()
+  gate.invalidate()
+  assert.throws(picker, {name: 'AbortError'})
+  assert.throws(inbox, {name: 'AbortError'})
+  const late = gate.begin('observe')
+  gate.begin()
+  assert.throws(late, {name: 'AbortError'})
+})
 test('deferred work cannot commit on unmount, switch, revocation or supersession',async()=>{
   for(const reason of ['scene','project','workspace','permission','unmount','newer']){
     const gate=operations(),check=gate.begin()

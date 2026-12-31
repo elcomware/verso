@@ -25,6 +25,7 @@ const videoWrites = []
 let active
 let outcome = 'decline'
 let videoFixture = false
+let inboxProbes = 0
 page.on('pageerror', (error) => errors.push(error.message))
 // WailsJSBridge.invokeAsync returns through _wailsAndroidCallback. Keep
 // @wailsio/runtime intact so a broken runtime import or dispatch fails this test.
@@ -52,6 +53,7 @@ await page.exposeFunction('deviceCall', async (name, ...args) => {
     case 'github.com/elcomware/verso/internal/adapters/host.Bridge.IncomingFile':
       // An ordinary launch probes the Android inbox without opening a picker.
       assert.deepEqual(args, [false])
+      inboxProbes++
       return ''
     case 'github.com/elcomware/verso/internal/adapters/host.Bridge.Request': {
       const [method, path, body, headers] = args
@@ -384,6 +386,55 @@ try {
   assert.equal(recorded.status, 'confirmed')
   assert.ok(recorded.confirmedAt && !recorded.verifiedAt && !recorded.receipt)
   assert.equal((await api('deliveries/due')).due, 0)
+
+  // The Android picker may resume the webview before delivering its change
+  // event. An empty inbox probe must not cancel the deliberate file selection.
+  videoFixture = false
+  await page.goto('https://wails.localhost/?picker#home')
+  await page.locator('.sh-home').waitFor()
+  const prior = await api('projects')
+  const selectFile = async (action, file) => {
+    const pending = page.waitForEvent('filechooser')
+    await tap(action, page.getByRole('dialog'))
+    const chooser = await pending
+    const probes = inboxProbes
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await chooser.setFiles(file)
+    return probes
+  }
+  // A real navigation must still invalidate an outstanding selection, even
+  // when the user returns to the same route before the OS delivers it.
+  await tap('Open file')
+  const waiting = page.waitForEvent('filechooser')
+  await tap('Choose file', page.getByRole('dialog'))
+  const stale = await waiting
+  await page.evaluate(() => { location.hash = 'projects' })
+  await page.locator('.ws-project').waitFor()
+  await page.evaluate(() => { location.hash = 'home' })
+  await page.locator('.sh-home').waitFor()
+  assert.ok(await stale.element().evaluate(n => n.isConnected))
+  await stale.setFiles({ name: 'stale.jpg', mimeType: 'image/jpeg', buffer: photo })
+  assert.deepEqual(await api('projects'), prior)
+  await tap('Open file')
+  const malformed = await selectFile('Choose file', {
+    name: 'damaged.verso', mimeType: 'application/vnd.verso.project+zip', buffer: Buffer.from('bad data'),
+  })
+  await page.getByRole('dialog').getByText(/Invalid or damaged Verso file/).waitFor()
+  assert.ok(inboxProbes > malformed)
+  assert.deepEqual(await api('projects'), prior)
+  const valid = await selectFile('Choose another file', {
+    name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo,
+  })
+  await page.locator('.pe-board canvas').first().waitFor()
+  assert.ok(inboxProbes > valid)
+  await tap('Save project')
+  await page.getByText('Saved locally', { exact: true }).waitFor()
+  const imported = (await api('projects')).filter(row => !prior.some(old => old.id === row.id))
+  assert.equal(imported.length, 1)
+  const design = await api('projects/' + imported[0].id)
+  assert.match(design.pages[0].layers.find(layer => layer.kind === 'image').photo, /^data:image\/jpeg/)
+  assert.deepEqual(await api('projects/' + row.id), original)
+  console.log('Phone resume ignored a stale selection, retained damaged-file feedback and saved a new JPEG project.')
   assert.deepEqual(errors, [])
   console.log(
     'Wails JS phone simulation, Go save/reload, cancellation, PNG/JPEG handoff, offline saved MP4 and manual confirmation passed.',

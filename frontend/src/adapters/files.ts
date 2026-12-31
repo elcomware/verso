@@ -79,7 +79,19 @@ export async function encodeDesktopVideo(
   }
 }
 
-export async function incomingFile(pick:boolean){
+// The host holds one open input stream. A resume probe and an OS file-open
+// event may arrive together, so never interleave requests for their chunks.
+let reading = Promise.resolve()
+export function incomingFile(pick: boolean, guard: () => void) {
+  const next = reading.then(() => {
+    guard()
+    return readIncoming(pick)
+  })
+  reading = next.then(() => {}, () => {})
+  return next
+}
+
+async function readIncoming(pick: boolean) {
   const name=await invoke<string>('IncomingFile',pick)
   if(!name)return
   const parts:BlobPart[]=[]

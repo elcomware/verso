@@ -5,8 +5,10 @@ export function operations() {
     invalidate() {
       generation++
     },
-    begin() {
-      const token = ++generation
+    begin(mode: 'replace' | 'observe' = 'replace') {
+      // A passive probe must respect context changes without cancelling an
+      // existing user action, such as the mobile system file picker.
+      const token = mode === 'observe' ? generation : ++generation
       return () => {
         if (generation !== token)
           throw new DOMException('Context changed / Contexte modifié', 'AbortError')

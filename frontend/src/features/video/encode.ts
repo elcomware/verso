@@ -53,7 +53,9 @@ async function unsupported(p: Project, width: number, height: number, rate: numb
   return Error(messages[p.locale].unavailable)
 }
 
-async function videoPlan(p: Project, signal?: AbortSignal, scale = 1) {
+export type RenderOptions = { includeAudio: boolean; quality: 'high' | 'standard' | 'compact' }
+
+async function videoPlan(p: Project, signal?: AbortSignal, scale = 1, options?: RenderOptions) {
   signal?.throwIfAborted()
   const text = messages[p.locale]
   const [w, h] = formatInfo(p.format)
@@ -75,12 +77,12 @@ async function videoPlan(p: Project, signal?: AbortSignal, scale = 1) {
     const error = captionProblem(captions.cues, seconds, width, height)
     if (error) throw Error(error + text.captions)
   }
-  const config = await probeH264(width, height, rate, signal)
+  const config = await probeH264(width, height, rate, signal, options?.quality)
   const nativeVideo = desktop && constant && width % 2 === 0 && height % 2 === 0
   if (!config && !nativeVideo) throw await unsupported(p, width, height, rate, signal)
   const { prepareTrack, encodeTrack } = await import('./motionAudio')
   const tracks: VideoPreflight['tracks'] = {}
-  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
+  const audio = options?.includeAudio === false ? undefined : await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
     (slot, { start, trimStart, trimEnd, muted, gain, buffer, file }) => {
       tracks[slot] = { start, trimStart, trimEnd, muted, gain, duration: buffer.duration, name: file.name }
     },
@@ -97,12 +99,12 @@ async function videoPlan(p: Project, signal?: AbortSignal, scale = 1) {
 }
 
 // Do not retain decoded audio or the PCM generator in the export dialog.
-export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1): Promise<VideoPreflight> {
-  return (await videoPlan(p, signal, scale)).summary
+export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1, options?: RenderOptions): Promise<VideoPreflight> {
+  return (await videoPlan(p, signal, scale, options)).summary
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void) {
-  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale)
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void, options?: RenderOptions) {
+  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale, options)
   const { width, height, rate, constant } = summary
   const text = messages[p.locale]
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {

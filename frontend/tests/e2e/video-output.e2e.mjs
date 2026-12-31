@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { addAudio } from '../helpers/audio-tracks.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 const out = process.env.STUDIO_RESULTS
 const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
@@ -39,15 +40,43 @@ try {
     // before the background button is exercised. Still flush the real encoder.
     await page.addInitScript(() => {
       if (!window.VideoEncoder) return
-      const flush = VideoEncoder.prototype.flush
-      VideoEncoder.prototype.flush = async function () {
-        await flush.call(this)
-        if (document.querySelector('.vm-render progress')?.value > 0) await window.renderCapture
+      // Simulate a slow device for the cancellation pass. Deliver the first
+      // encoded frame immediately so the single-frame capability probe stays real.
+      const HardwareEncoder = window.VideoEncoder
+      window.VideoEncoder = class extends HardwareEncoder {
+        constructor(init) {
+          const delay = window.cancelPass
+          super({ ...init, output(chunk, meta) {
+            if (delay && chunk.timestamp > 0) delay.then(() => init.output(chunk, meta))
+            else init.output(chunk, meta)
+          } })
+        }
+        encode(frame, options) {
+          if (frame.timestamp > 0) this.barrier = window.cancelPass ?? window.renderCapture
+          super.encode(frame, options)
+        }
+        async flush() {
+          await super.flush()
+          await this.barrier
+        }
       }
     })
     await page.goto(base + '/#videos')
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
+    await button('Edit captions').click()
+    const captions = page.getByRole('dialog', { name: 'Timed captions' })
+    await button('Add caption', captions).click()
+    await captions.getByLabel('Caption 1', { exact: true }).fill('A quiet morning')
+    await button('Save captions', captions).click()
+    await button('Audio settings').click()
+    await addAudio(page, 'Music')
+    const buffer = execFileSync('ffmpeg', ['-v','error','-f','lavfi','-i',
+      'anoisesrc=amplitude=0.1:sample_rate=48000:duration=1:seed=61','-f','wav','-'])
+    await page.getByLabel('Import audio file', {exact: true}).setInputFiles({
+      name: 'test-noise.wav', mimeType: 'audio/wav', buffer,
+    })
+    await page.getByRole('checkbox', { name: /I own this recording/ }).check()
     await saveLocal(page, false)
     await page.getByTitle('Export', { exact: true }).first().click()
     const dialog = page.locator('dialog.export-design')
@@ -61,7 +90,19 @@ try {
     await field('Resolution').selectOption('0.5')
     await field('Frame rate').selectOption('24')
     await dialog.getByText(/H.264 · 24 fps/).waitFor()
+    await field('Include audio').setChecked(theme === 'light')
+    await field('Include captions in this MP4').setChecked(theme === 'dark')
+    await dialog.getByText(theme === 'light' ? /24 fps · (Opus|AAC)/ : /24 fps · No audio/).waitFor()
+    const quality = field('Quality')
+    assert.equal(await quality.inputValue(), 'high')
+    await quality.selectOption('standard')
+    await dialog.getByText(/≈1\.26 Mb\/s/).waitFor()
+    await quality.selectOption('compact')
+    await dialog.getByText(/≈0\.72 Mb\/s/).waitFor()
     await shot('video-export')
+    await page.evaluate(() => {
+      window.cancelPass = new Promise(resolve => { window.releaseCancellation = resolve })
+    })
     await start.click()
     const rendering = dialog.locator('.vm-render')
     const background = button('Run in background', dialog)
@@ -76,6 +117,8 @@ try {
     await button('Cancel video export', dialog).click()
     await dialog.getByRole('alert').filter({ hasText: 'Export cancelled' }).waitFor()
     await page.evaluate(() => {
+      window.releaseCancellation()
+      window.cancelPass = undefined
       window.renderCapture = new Promise(resolve => { window.finishCapture = resolve })
     })
     const pending = page.waitForEvent('download', { timeout: 90000 })
@@ -93,9 +136,17 @@ try {
     assert.equal(download.suggestedFilename(), 'Film-' + theme + '.mp4')
     const path = out + '/' + download.suggestedFilename()
     await download.saveAs(path)
-    const [stream] = JSON.parse(
+    const streams = JSON.parse(
       execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', path]),
     ).streams
+    const stream = streams.find(s => s.codec_type === 'video')
+    assert.equal(streams.some(s => s.codec_type === 'audio'), theme === 'light')
+    // Inspect the subtitle band of the blank canvas inside and after the cue.
+    const ink = at => execFileSync('ffmpeg', ['-v','error','-ss',String(at),'-i',path,
+      '-frames:v','1','-vf','crop=360:120:90:660,format=gray','-f','rawvideo','-'])
+      .filter(value => value < 100).length
+    assert.equal(ink(0.5) > 500, theme === 'dark')
+    assert.equal(ink(3.5), 0)
     assert.deepEqual(
       [stream.width, stream.height, stream.codec_name, stream.avg_frame_rate, stream.nb_frames],
       [540, 960, 'h264', '24/1', '120'],
@@ -114,6 +165,7 @@ try {
     await page.reload()
     await page.locator('.pm-root').waitFor()
     await page.getByTitle('Export', { exact: true }).first().click()
+    assert.equal(await quality.inputValue(), 'high')
     assert.equal(await field('Resolution').inputValue(), '1')
     assert.equal(await field('Frame rate').inputValue(), '0')
     assert.deepEqual(errors, [])

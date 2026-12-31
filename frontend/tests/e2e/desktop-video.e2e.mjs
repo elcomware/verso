@@ -43,7 +43,7 @@ try {
     switch(method) {
       case 'BeginVideo':
         assert.match(args[0],/\.mp4$/)
-        assert.deepEqual(args.slice(1),[1080,1350,3,30])
+        assert.deepEqual(args.slice(1),[...size,frames,30])
         begins++
         index=0
         buffers=[]
@@ -174,6 +174,13 @@ try {
     await openVideo()
     await alert.filter({hasText:'Confirm permission in Audio → '+title}).waitFor()
     assert.ok(await dialog.getByRole('button',{name:'Save MP4'}).isDisabled())
+    const include=dialog.getByLabel('Include audio')
+    await include.uncheck()
+    await dialog.getByText(/H.264 · 30 fps · No audio/).waitFor()
+    assert.equal(await dialog.getByLabel('Quality').inputValue(),'native')
+    assert.ok(await dialog.getByLabel('Quality').isDisabled())
+    await include.check()
+    await alert.filter({hasText:'Confirm permission in Audio → '+title}).waitFor()
     await page.getByTitle('Close export').click()
     assert.equal(pcm.length,0)
     await rights.check()
@@ -185,11 +192,20 @@ try {
     await field('Fade out').fill('0.2')
     if (i) await field('Start at').fill('0.2')
   }
+  mode='silent'
+  await openVideo()
+  await dialog.getByLabel('Include audio').uncheck()
+  await dialog.getByText(/H.264 · 30 fps · No audio/).waitFor()
+  await click('Save MP4')
+  await ready.waitFor()
+  assert.equal(pcm.length,0)
+  await ready.getByRole('button',{name:'Dismiss'}).click()
   mode='mix'
   await openVideo()
+  assert.ok(await dialog.getByLabel('Include audio').isChecked())
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
-  assert.equal(finishes,4)
+  assert.equal(finishes,5)
   // Identical seeded recordings, panned apart and separated by 200 ms.
   // Voice gain is half the soundtrack gain throughout the same fade.
   let peak=0

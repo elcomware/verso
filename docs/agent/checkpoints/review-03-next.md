@@ -7,7 +7,7 @@ The owner authorises main integration only after UI completion, before story tes
 Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
 
-## Resume here after a73ee6a
+## Resume here after the MP4 controls batch
 
 During UI work keep main, releases, deployments and live accounts untouched. Commit and confirm
 the remote tip after each coherent batch. Preserve concurrent work.
@@ -19,9 +19,12 @@ the encoder after a real flush during screenshot capture to allow a deterministi
 background action. This affects tests only. Reference comparison still shows gaps
 in the export controls and dialog layout. A real first-frame thumbnail, time
 estimate, result focus and per-export caption switch are now implemented.
-Finish quality, audio and destination handling. Verify caption pixels in the file. Continue
+Browser encoding now offers high, standard and compact bitrate targets.
+Native FFmpeg uses its device default. Per-export audio exclusion is wired
+through preflight and both encoder paths. Pixel and stream checks passed.
+Continue dialog layout and destination handling for
 06.15–17, test focus and workspace isolation, and verify a real Linux picker.
-Keep these rows partial. All 26 suites for the historical 55 verified rows passed across this batch,
+Keep these rows partial. All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
 including two consecutive starter-shelf reruns after fixing lazy image timing.
 The coverage script passed with the regenerated local evidence. This is not
 a new visual sign-off. On clean machines rebuild the frontend and server,

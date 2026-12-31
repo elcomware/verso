@@ -310,7 +310,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const videoJob = useVideoJob(workspace)
   const rendering = videoJob.job?.state === 'rendering' ? videoJob.job : undefined
   const mp4 = useVideoCheck(
-    modal === 'export' && !rendering && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale,
+    modal === 'export' && !rendering && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale, output.options,
   )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -557,7 +557,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       const out = mode === 'verso'
         ? await (await import('../features/projects/portable')).downloadBackup(p)
         : await deliver(controller ? output.film : p, i, mode, loading, rights.plan, controller?.signal,
-            controller ? {filename: output.filename, scale: output.scale, frame: controller.frame,
+            controller ? {filename: output.filename, options: output.options, scale: output.scale, frame: controller.frame,
               encoded: blob => { encoded = blob }} : undefined)
       if (controller && !controller.running()) return
       if (out === 'cancelled') return failed(cancelled)
@@ -1270,7 +1270,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           </div>
           {mode === 'mp4' && !restricted('mp4') && (
             <>
-            <VideoOutput output={output} busy={!!busy} />
+            <VideoOutput encoder={mp4.check?.plan?.result.encoder} output={output} busy={!!busy} />
             <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
               if (scene) select(scene - 1)
               go('motion')

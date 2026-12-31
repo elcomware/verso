@@ -1,3 +1,4 @@
+import type { RenderOptions } from '../video/encode'
 import { prepareWatermark, type PaintMark } from './watermark'
 import type { Plan } from '../plans/plans'
 import { channelFor, channels } from '../publishing/copy'
@@ -40,7 +41,7 @@ export async function deliver(
   progress: (t: string) => void,
   plan: Plan = 'Free',
   signal?: AbortSignal,
-  movie?: {filename:string; scale:number; frame:(frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void; encoded:(blob:Blob)=>void},
+  movie?: {options?: RenderOptions; filename:string; scale:number; frame:(frames:number,scene:number,firstFrame?:HTMLCanvasElement)=>void; encoded:(blob:Blob)=>void},
 ) {
   if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)
@@ -111,7 +112,7 @@ export async function deliver(
   } else {
     if (!features.video) throw Error('Video export is unavailable.')
     const { video } = await import('../video/encode')
-    const output = await video(p, progress, filename, mark, signal, movie?.scale, movie?.frame)
+    const output = await video(p, progress, filename, mark, signal, movie?.scale, movie?.frame, movie?.options)
     if (typeof output === 'string') return output
     if (signal?.aborted) return 'cancelled'
     blob = output

@@ -3,12 +3,16 @@ import { desktop, native } from '../../adapters/platform'
 import { frameRates, defaults, type Timing } from '../animation/timing'
 import { formatInfo, type Project } from '../projects/model'
 import { fileStem } from '../export/export'
+import type { RenderOptions } from './encode'
 import { retrieve } from './motion'
 
 export function useVideoOutput(project: Project) {
   const [name, rename] = useState<string>()
   const [scale, resize] = useState(1)
   const [fps, rate] = useState<Timing['fps']>()
+  const [includeAudio, setAudio] = useState(true)
+  const [quality, setQuality] = useState<RenderOptions['quality']>('high')
+  const options = useMemo(() => ({ includeAudio, quality }), [includeAudio, quality])
   const [burn, setBurn] = useState<boolean>()
   const key = project.locale === 'fr' ? 'captionsFr' : 'captions'
   const track = project[key]
@@ -38,6 +42,8 @@ export function useVideoOutput(project: Project) {
     return { ...timed, [key]: { ...track, burn } }
   }, [timed, track, burn, key])
   function reset() {
+    setAudio(true)
+    setQuality('high')
     setBurn(undefined)
     rename(undefined)
     resize(1)
@@ -45,6 +51,9 @@ export function useVideoOutput(project: Project) {
   }
   return {
     film,
+    options,
+    setQuality,
+    setAudio,
     captions: track?.cues.length ? (burn ?? track.burn) : undefined,
     setBurn,
     name: name ?? fileStem(project),
@@ -62,7 +71,9 @@ export function useVideoOutput(project: Project) {
 export function VideoOutput({
   output,
   busy,
+  encoder,
 }: {
+  encoder?: 'browser' | 'desktop'
   output: ReturnType<typeof useVideoOutput>
   busy: boolean
 }) {
@@ -113,6 +124,25 @@ export function VideoOutput({
             </option>
           ))}
         </select>
+      </label>
+      <label>
+        {t('Quality', 'Qualité')}
+        <select
+          aria-label={t('Quality', 'Qualité')}
+          disabled={encoder !== 'browser'}
+          value={encoder === 'desktop' ? 'native' : output.options.quality}
+          onChange={e => output.setQuality(e.target.value as RenderOptions['quality'])}
+        >
+          {encoder === 'desktop' ? <option value="native">{t('Device default', 'Réglage de l’appareil')}</option> : <>
+            <option value="high">{t('High', 'Haute')}</option>
+            <option value="standard">{t('Standard', 'Standard')}</option>
+            <option value="compact">{t('Compact', 'Compacte')}</option>
+          </>}
+        </select>
+      </label>
+      <label className="vm-include">
+        <input type="checkbox" checked={output.options.includeAudio} onChange={e => output.setAudio(e.target.checked)} />
+        {t('Include audio', 'Inclure le son')}
       </label>
       {output.captions !== undefined && (
         <label className="vm-include">

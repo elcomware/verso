@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { motionIssues } from '../animation/fitMotion'
 import type { Project } from '../projects/model'
 import { slots, slotLabel } from './audioMix'
-import type { VideoPreflight } from './encode'
+import type { RenderOptions, VideoPreflight } from './encode'
 import { audioIssues } from './timelineSafety'
 import './videoCheck.css'
 import {missingSource, type MissingSource} from './videoSources'
@@ -17,6 +17,7 @@ type Check = {
   project: Project
   workspace: string
   scale: number
+  options: RenderOptions
   missing?: MissingSource
   error?: string
   plan?: ReturnType<typeof timing>
@@ -25,7 +26,7 @@ type Check = {
 
 // Only the current project and the current visit to Export can authorise a cut.
 // Opening another format also releases the decoded audio and cancels any probe.
-export function useVideoCheck(project: Project | undefined, workspace: string, revision: number, scale: number) {
+export function useVideoCheck(project: Project | undefined, workspace: string, revision: number, scale: number, options: RenderOptions) {
   const [state, update] = useState<Check>()
   useEffect(() => {
     update(undefined)
@@ -34,20 +35,20 @@ export function useVideoCheck(project: Project | undefined, workspace: string, r
     const { signal } = controller
     missingSource(project, signal).then(async missing => {
         if (signal.aborted) return
-        if (missing) return update({project,workspace,scale,missing})
+        if (missing) return update({project,workspace,scale,options,missing})
         const {videoPreflight} = await import('./encode')
-        const result = await videoPreflight(project, signal, scale)
-        if (!signal.aborted) update({ project, workspace, scale, plan: timing(project, result) })
+        const result = await videoPreflight(project, signal, scale, options)
+        if (!signal.aborted) update({ project, workspace, scale, options, plan: timing(project, result) })
       })
       .catch(error => {
-        if (!signal.aborted) update({ project, workspace, scale, error: error instanceof Error && error.message
+        if (!signal.aborted) update({ project, workspace, scale, options, error: error instanceof Error && error.message
           ? error.message
           : project.locale === 'fr' ? 'Impossible de vérifier la vidéo.' : 'Could not check this video.' })
       })
     return () => controller.abort()
-  }, [project, workspace, revision, scale])
+  }, [project, workspace, revision, scale, options])
 
-  const check = state && state.project === project && state.workspace === workspace && state.scale === scale ? state : undefined
+  const check = state && state.project === project && state.workspace === workspace && state.scale === scale && state.options === options ? state : undefined
   return {
     check,
     ready: !!check?.plan && (!check.plan.needsReview || !!check.keep),

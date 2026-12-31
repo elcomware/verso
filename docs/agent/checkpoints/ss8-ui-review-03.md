@@ -357,3 +357,13 @@ Wait for all loaded images with nonzero dimensions before requiring decode.
 Two consecutive reruns passed both themes. The other 25 suites passed.
 Coverage script now passes with 228 IDs, 456 frames and earlier evidence
 regenerated locally. No additional fidelity claims or J01 executions.
+
+06.15–17 after 4eea915. Export settings include sound and WebCodecs bitrate
+targets. Preflight and rendering use the same settings, cleared on reopening.
+Device fallback shows the fixed native setting. Desktop bridge exercise
+verified silent frames without PCM, permission rechecks and restoration of
+stereo audio. TypeScript, mp4-preflight, subtitle-review and desktop-video
+passed. Two consecutive video-output runs passed in both themes after fixing
+a race when backgrounding the cancellation test. Checked H.264 stream size,
+rate and frame count, audio presence, decoded caption pixels during and after
+the cue, and playback. Native picker and dialog fidelity remain open.

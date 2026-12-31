@@ -28,7 +28,7 @@ try {
       })
     if (path === '/test.js')
       return route.fulfill({ contentType: 'text/javascript', body: result.outputFiles[0].text })
-    return route.fulfill({ path: path === '/styles.css' ? 'src/style.css' : 'public' + path })
+    return route.fulfill({ path: path === '/styles.css' ? 'src/style.css' : 'dist' + path })
   })
   await page.goto('https://test.invalid/')
   await page.addScriptTag({ url: '/test.js' })

@@ -102,7 +102,7 @@ async function open({ fr = false, native = true, scope = device, configured = tr
           <body style="margin:0"><div id="root"></div><script src="/fixture.js"></script></body></html>`,
       })
       if (/^\/fonts\/[a-zA-Z0-9_-]+\.ttf$/.test(url.pathname))
-        return route.fulfill({ path: 'public' + url.pathname })
+        return route.fulfill({ path: 'dist' + url.pathname })
       if (/^\/fixture\.(js|css)$/.test(url.pathname))
         return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript',
           body: fixture.outputFiles.find(f => f.path.endsWith(url.pathname)).text })

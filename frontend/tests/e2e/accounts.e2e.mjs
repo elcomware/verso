@@ -315,7 +315,7 @@ async function testProjectHandoff(desktop, phone) {
     await button(phone, 'Audio settings').click()
     for (const [i, file] of [audio, voice].entries()) {
       await addAudio(phone, i ? 'Voiceover' : 'Music')
-      await phone.locator('input[accept="audio/*"]').setInputFiles(file)
+      await phone.getByLabel('Import audio file', { exact: true }).setInputFiles(file)
       await openVideoGroups(phone, 'Audio source', 'Volume & playback', 'Track timing')
       await permission(phone).waitFor()
       if (!i) await permission(phone).check()

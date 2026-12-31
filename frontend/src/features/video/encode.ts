@@ -101,7 +101,7 @@ export async function videoPreflight(p: Project, signal?: AbortSignal, scale = 1
   return (await videoPlan(p, signal, scale)).summary
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1) {
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal, scale = 1, onFrame?: (frames:number,scene:number)=>void) {
   const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal, scale)
   const { width, height, rate, constant } = summary
   const text = messages[p.locale]
@@ -110,6 +110,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     const motion = renderer(true)
     try {
       const canvas = document.createElement('canvas')
+      let lastUpdate = -Infinity
       for (const [i, page] of p.pages.entries()) {
         const settings = retrieve(p.id, page)
         const { fps, count, first } = clock.cuts[i]
@@ -128,6 +129,10 @@ export async function video(p: Project, progress: (t: string) => void, filename:
           if (!settings) drawCaptions(canvas, captions, at)
           mark(canvas)
           await send(canvas, first + j, timestamp, j % (2 * fps) === 0)
+          if (onFrame && (!j || j + 1 === count || performance.now() - lastUpdate >= 100)) {
+            lastUpdate = performance.now()
+            onFrame(first + j + 1, i + 1)
+          }
         }
       }
     } finally {

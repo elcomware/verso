@@ -1,0 +1,135 @@
+dialog.export-design.export-video:has(.vm-render),
+dialog.vm-result {
+  width: min(475px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  border: 1px solid var(--sv-line);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 16px 54px #08181535;
+}
+.vm-render,
+dialog.vm-result[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font:
+    13px/1.5 Inter,
+    sans-serif;
+  h2 {
+    font:
+      700 19px/1.3 Inter,
+      sans-serif;
+    margin: 0;
+  }
+  header,
+  footer,
+  .vm-progress-label,
+  .vm-output-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  footer {
+    border-top: 1px solid var(--sv-line);
+    padding-top: 16px;
+  }
+  .vm-render-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px;
+    border: 1px solid var(--sv-line);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    color: var(--sv-muted);
+  }
+  p:not([role]) {
+    margin: 0;
+    color: var(--sv-ink);
+  }
+  progress {
+    height: 10px;
+    width: 100%;
+    accent-color: var(--sv-accent);
+    margin: -6px 0;
+  }
+  video {
+    width: 100%;
+    max-height: 43dvh;
+    background: #111;
+    border-radius: 7px;
+  }
+  button {
+    color: inherit;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font:
+      600 13px Inter,
+      sans-serif;
+    border: 0;
+    cursor: pointer;
+    padding: 6px;
+  }
+  footer button {
+    padding: 10px 12px;
+    border: 1px solid var(--sv-line);
+    border-radius: 6px;
+  }
+  button.vm-primary {
+    background: var(--sv-accent);
+    color: var(--sv-on-accent);
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+}
+.vm-result-layer {
+  position: fixed;
+  inset: 0;
+  background: #0a23294f;
+  z-index: 1000;
+  pointer-events: none;
+}
+dialog.vm-result[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  pointer-events: auto;
+}
+button.vm-job-chip {
+  position: fixed;
+  bottom: 12px;
+  right: 14px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--sv-line);
+  border-radius: 9px;
+  background: var(--sv-panel);
+  color: var(--sv-ink);
+  padding: 9px 14px;
+  font:
+    600 13px Inter,
+    sans-serif;
+  box-shadow: 0 4px 18px #07181721;
+}
+.vm-job-chip svg {
+  width: 17px;
+  height: 17px;
+  color: var(--sv-accent);
+}

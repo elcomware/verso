@@ -3,8 +3,36 @@
 Resume **ss8/ui-review-03** in elcomware/verso, not main. The owner requested
 this branch handoff to GitHub. That is not approval to merge, deploy, publish,
 change accounts or push future work. Keep subsequent work local unless asked.
-Base: ss8/issue-13 at 06f3cbd; latest code at handoff: ce3838b3ab1b.
+Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
+
+## Latest handoff — owner stopped this session, work in progress
+
+Resume from the **branch tip**, not the previous checkpoint. No new build
+was made. The ledger below is unchanged; do not count 06.16/17 as verified.
+The latest commit includes an unfinished render/result implementation.
+Read this section before the earlier roadmap below.
+
+- Browser video-output passed both themes with actual frame progress, cancel,
+  minimise/reopen with stable job ID, background completion, output playback,
+  ffprobe and return. Screenshots are local. VideoJob.tsx and videoJob.css
+  under frontend/src/features/video are connected through frontend/src/app/App.tsx,
+  features/export/export.ts and features/video/encode.ts. Jobs are session-only.
+- Go tests for ./internal/adapters/native and ./internal/adapters/host passed.
+  The native exporter records an MP4 receipt after successful output. Desktop
+  bridge methods TakeVideoReceipt and OpenSavedVideo(id, folder) exist.
+- **Known failing test:** frontend/tests/e2e/desktop-video.e2e.mjs:127 times
+  out waiting for Selected output.mp4. The desktop UI does NOT yet consume
+  the receipt. Add typed wrappers in frontend/src/adapters/files.ts and expose
+  via platform.ts. On successful desktop save, obtain the receipt once, verify
+  it, and show its actual picker filename/size. Play and Open folder must use
+  the opaque receipt ID and false/true respectively, never a caller path.
+  No phantom success on missing, moved or replaced files. Keep browser Blob
+  playback and mobile sharing separate. Recheck cancellation/error, background
+  editing, project/workspace isolation, keyboard focus and result dismissal.
+- First rerun desktop-video and video-output plus TypeScript no-emit. The
+  previous tsc pass was BEFORE this WIP. Continue 06.15–17 and the full matrix
+  only when assigned. No push, merge or deployment without new authorization.
 
 ## Start here
 

@@ -4,9 +4,11 @@ package host
 
 import (
 	"github.com/elcomware/verso/internal/adapters/ffmpeg"
+	"github.com/elcomware/verso/internal/adapters/native"
 	"github.com/elcomware/verso/internal/domain/telemetry"
 	"github.com/elcomware/verso/internal/domain/video"
 	"github.com/elcomware/verso/internal/ports"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // Desktop only. Wails sees the suggested filename, timing, audio and frame chunks.
@@ -43,3 +45,15 @@ func (b *Bridge) FinishVideo() error {
 	return b.failure(telemetry.VideoFinishFailed, b.output.FinishVideo())
 }
 func (b *Bridge) AbortVideo() { b.output.AbortVideo() }
+
+func (b *Bridge) TakeVideoReceipt() (native.VideoReceipt, error) {
+	return b.output.TakeVideoReceipt()
+}
+
+func (b *Bridge) OpenSavedVideo(id string, folder bool) error {
+	path, err := b.output.VideoDestination(id, folder)
+	if err != nil {
+		return err
+	}
+	return application.Get().Browser.OpenFile(path)
+}

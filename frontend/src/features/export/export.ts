@@ -40,7 +40,7 @@ export async function deliver(
   progress: (t: string) => void,
   plan: Plan = 'Free',
   signal?: AbortSignal,
-  movie?: {filename:string; scale:number},
+  movie?: {filename:string; scale:number; frame:(frames:number,scene:number)=>void; encoded:(blob:Blob)=>void},
 ) {
   if (!['zip', 'pdf', 'mp4'].includes(kind)) {
     const file = await imageFile(p, selected, kind, plan)
@@ -111,10 +111,11 @@ export async function deliver(
   } else {
     if (!features.video) throw Error('Video export is unavailable.')
     const { video } = await import('../video/encode')
-    const output = await video(p, progress, filename, mark, signal, movie?.scale)
+    const output = await video(p, progress, filename, mark, signal, movie?.scale, movie?.frame)
     if (typeof output === 'string') return output
     if (signal?.aborted) return 'cancelled'
     blob = output
+    movie?.encoded(blob)
   }
   return saveBlob(blob, filename)
 }

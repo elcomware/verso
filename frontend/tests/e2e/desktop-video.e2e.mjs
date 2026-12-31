@@ -37,6 +37,7 @@ try {
     for (const key of ['VideoEncoder','AudioEncoder']) Object.defineProperty(window,key,{value:undefined})
   })
   let pcm = Buffer.alloc(0), frames = 3, size = [1080,1350]
+  const destinations=[]
   let mode = 'cancel-picker', index=0, buffers=[], begins=0, aborts=0, finishes=0
   await page.exposeFunction('video',async(method,...args)=>{
     switch(method) {
@@ -75,6 +76,12 @@ try {
         buffers=[]
         return
       }
+      case 'TakeVideoReceipt':
+        assert.ok(finishes)
+        return {id:'picker-'+finishes,name:'Selected output.mp4',size:4711}
+      case 'OpenSavedVideo':
+        destinations.push(args)
+        return
       case 'FinishVideo':
         assert.equal(index,frames)
         finishes++
@@ -116,6 +123,12 @@ try {
   mode='save'
   await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
+  const ready=page.getByRole('dialog',{name:'Video exported'})
+  await ready.getByText('Selected output.mp4').waitFor()
+  await ready.getByRole('button',{name:'Play video'}).click()
+  await ready.getByRole('button',{name:'Open folder'}).click()
+  await ready.getByRole('button',{name:'Done'}).click()
+  assert.deepEqual(destinations,[['picker-1',false],['picker-1',true]])
   assert.equal(finishes,1)
   assert.equal(aborts,1)
   // No browser codec. Require approval for each source before opening

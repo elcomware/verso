@@ -21,6 +21,7 @@ import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialD
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { RenderProgress, VideoJobStatus, useVideoJob } from '../features/video/VideoJob'
 import { VideoOutput, useVideoOutput } from '../features/video/VideoOutput'
 import { MissingMedia } from '../features/video/MissingMedia'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
@@ -249,7 +250,6 @@ function EditorStudio({ access, can, beforeLeaving }: {
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
     [note, tell] = useState('')
-  const videoExport = useRef<AbortController | null>(null)
   const editorTarget = useRef<import('../features/editor/SidePanels').EditorMemory | null>(null)
   const exportPanel = useRef<HTMLDialogElement>(null)
   React.useLayoutEffect(() => {
@@ -307,8 +307,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
   const [mediaRevision, refreshMedia] = useState(0)
   const output = useVideoOutput(p)
+  const videoJob = useVideoJob(workspace)
+  const rendering = videoJob.job?.state === 'rendering' ? videoJob.job : undefined
   const mp4 = useVideoCheck(
-    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale,
+    modal === 'export' && !rendering && mode === 'mp4' && features.video && !restricted('mp4') ? output.film : undefined, workspace, mediaRevision, output.scale,
   )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -542,28 +544,36 @@ function EditorStudio({ access, can, beforeLeaving }: {
     if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
-    const controller = mode === 'mp4' ? new AbortController() : null
-    videoExport.current = controller
+    const controller = mode === 'mp4' && mp4.check?.plan
+      ? videoJob.start(p.id, output.filename, p.pages.length, mp4.check.plan.result) : null
+    let encoded: Blob | undefined
+    const cancelled = lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
+    function failed(reason: string) {
+      if (controller && !controller.running()) return
+      controller?.fail(reason)
+      if (!controller || !videoJob.hidden.current) warn(reason)
+    }
     try {
       const out = mode === 'verso'
         ? await (await import('../features/projects/portable')).downloadBackup(p)
         : await deliver(controller ? output.film : p, i, mode, loading, rights.plan, controller?.signal,
-            controller ? {filename: output.filename, scale: output.scale} : undefined)
-      if (out !== 'cancelled') {
-        show('')
+            controller ? {filename: output.filename, scale: output.scale, frame: controller.frame,
+              encoded: blob => { encoded = blob }} : undefined)
+      if (controller && !controller.running()) return
+      if (out === 'cancelled') return failed(cancelled)
+      if (!controller || !videoJob.hidden.current) show('')
+      if (controller && out === 'saved') controller.finish(encoded)
+      else {
+        if (controller) videoJob.clear()
         notify(out === 'shared'
           ? lang === 'fr' ? 'Partage demandé' : 'Share requested'
           : lang === 'fr' ? 'Export prêt' : 'Export ready')
-      } else {
-        warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
       }
     } catch (e) {
-      if (controller && !controller.signal.aborted) refreshMedia(n => n + 1)
-      warn(controller?.signal.aborted
-        ? lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
-        : errMsg(e))
+      if (controller?.running() && !controller.signal.aborted) refreshMedia(n => n + 1)
+      failed(controller?.signal.aborted ? cancelled : errMsg(e))
     } finally {
-      videoExport.current = null
+      controller?.release()
       loading('')
     }
   }
@@ -1022,6 +1032,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
     publish: () => go('publish'),
     queueAvailable: features.planner && can('jobs.write'),
     exportAs: format => {
+      if (rendering) {videoJob.minimize(false); show('export'); return}
+      if (videoJob.job) videoJob.minimize(true)
       if(!types.some(([t])=>t===format)) return
       if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
       kind(format)
@@ -1047,6 +1059,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
     },
     openTool,
     exportDesign: () => {
+      if (rendering) {videoJob.minimize(false); show('export'); return}
+      if (videoJob.job) videoJob.minimize(true)
       if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
       else if (mode === 'mp4') kind('png')
       warn('')
@@ -1185,7 +1199,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           ref={exportPanel}
           className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
           aria-labelledby={mp4.check?.missing ? 'video-source-title' : undefined}
-          aria-label={exportHeading}
+          aria-label={rendering ? (lang === 'fr' ? 'Exportation de la vidéo' : 'Exporting video') : exportHeading}
           aria-busy={!!busy}
           onCancel={(e) => {
             e.preventDefault()
@@ -1199,7 +1213,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
               show('')
           }}
         >
-          {mp4.check?.missing ? <MissingMedia project={p} source={mp4.check.missing} workspace={workspace}
+          {rendering ? <RenderProgress job={rendering} fr={lang === 'fr'} message={busy} cancel={videoJob.cancel}
+            background={() => {videoJob.minimize(true); show('')}} /> :
+            mp4.check?.missing ? <MissingMedia project={p} source={mp4.check.missing} workspace={workspace}
             formats={() => {warn(''); kind('png')}} back={() => show('')} restored={() => {warn(''); refreshMedia(n => n + 1)}} /> : <>
           <div className="section">
             <h2>{exportHeading}</h2>
@@ -1263,11 +1279,6 @@ function EditorStudio({ access, can, beforeLeaving }: {
               : 'Private .verso file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
           </small>}
           {error && <p role="alert">{error}</p>}
-          {busy && videoExport.current && (
-            <button className="lineBtn" type="button" onClick={() => videoExport.current?.abort()}>
-              {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
-            </button>
-          )}
           <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && (!mp4.ready || !output.valid))} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'verso' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
@@ -1275,6 +1286,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           </>}
         </dialog>
       )}
+      {!modal && <VideoJobStatus session={videoJob} fr={lang === 'fr'} reopen={() => show('export')}/>}
       {note && (
         <div role="status" className="toast">
           {note}

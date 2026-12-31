@@ -235,6 +235,13 @@ func TestVideoFFmpeg(t *testing.T) {
 		}
 		clean()
 	}
+	receipt, err := e.TakeVideoReceipt()
+	if err != nil || receipt.Name != filepath.Base(dest) || receipt.Size <= 0 {
+		t.Fatal(receipt, err)
+	}
+	if got, err := e.VideoDestination(receipt.ID, false); err != nil || got != dest {
+		t.Fatal(got, err)
+	}
 	raw, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-threads", "1", "-filter_threads", "1", "-i", dest, "-vf", "scale=1:1", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1").Output()
 	if err != nil || len(raw) != 6 || raw[0] < 230 || raw[2] > 20 || raw[3] > 20 || raw[5] < 230 {
 		t.Fatal("frame sequence", err, raw)

@@ -17,6 +17,7 @@ type Destination func(filename string) (path string, err error)
 type Notify func(path string, mime string) error
 
 type Exporter struct {
+	saved             savedVideo
 	Choose            Destination
 	Share             Notify
 	mu                sync.Mutex
@@ -134,6 +135,7 @@ func (e *Exporter) Finish() (string, error) {
 		}
 		return "shared", nil
 	}
+	e.rememberVideo(e.target)
 	return "saved", nil
 }
 

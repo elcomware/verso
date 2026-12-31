@@ -19,6 +19,7 @@ import { accountText } from '../accounts/accountMessages'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../teams/PreferenceSync'
 import { Watermarks } from '../export/Watermarks'
+const PlanAdmin=lazy(()=>import('../plans/PlanAdmin').then(m=>({default:m.PlanAdmin})))
 const WorkspaceMembers=lazy(()=>import('../teams/WorkspaceMembers'))
 const DevicePermissions=lazy(()=>import('./DevicePermissions'))
 const DeviceDiagnostics=lazy(()=>import('./DeviceDiagnostics'))
@@ -67,6 +68,7 @@ export function WorkspaceSettings({
   look: ReturnType<typeof useWorkspaceLook>
 }) {
   const {tab,section,compact,back,choose}=useSettingsSection(initialTab)
+  const [admin,showAdmin]=useState(false)
   const [modal,M]=useState<'profile'|'workspace'>()
   const edit=(profile:boolean)=>M(profile?'profile':'workspace')
   const currentRights=usePolicy()
@@ -314,6 +316,12 @@ export function WorkspaceSettings({
               <button className="sb" onClick={x.account}>
                 <CreditCard /> {fr ? 'Détails de l’offre' : 'Plan details'}
               </button>
+              {status.planOwner&&status.signedIn&&!status.organisationId&&<>
+                <button className="sb" onClick={()=>{choose('Account');showAdmin(true)}}>{t('Manage plan settings','Gérer les offres')}</button>
+                {admin&&<Suspense fallback={<progress/>}>
+                  <PlanAdmin quick={{fr}} refresh={x.refreshAccount} close={()=>showAdmin(false)}/>
+                </Suspense>}
+              </>}
             </aside>}
           </div>
           {features.google && (localGoogle || features.teams) &&

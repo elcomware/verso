@@ -668,3 +668,7 @@ Compared Coastal Forms in both themes. Verified editable text and undo, filters 
 ## Publishing studio · 07.13
 
 Verified single-page composition and channel previews in both themes, drag and keyboard panel resizing, copy and export bytes, responsive widths, named review, a future local reminder, stale-source handling and source preservation. Automated confirmation uses intercepted writes. No live publication. The preview uses real uncropped media and does not imply carousel delivery. Extracted queue, channel, layout and variant controls from Planner. Build and type, publish-studio, planner-preview, planner, delivery-approval, release-setup, delivery-evidence, social-profiles, preview-delivery, caption-workflow and brief-rehearsal checks passed.
+
+## Plan administration · 09.19–20
+
+Verified both themes on a disposable account service with accounts --admin-only. Checked denial to non-admins in both UI and API, draft cancellation, preserving the draft when returning from confirmation, explicit authority, versioned changes, audit actor and diff, and 320 px layout. Vite build and typecheck passed. No real subscriber or billing changes.

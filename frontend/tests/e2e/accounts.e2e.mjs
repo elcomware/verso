@@ -1277,6 +1277,86 @@ async function testAccounts(accounts, studio, origin, first, second) {
   )
 }
 
+// This entire policy store belongs to a temporary loopback test host, including
+// the administrator role, ordinary subscriber and audit history.
+async function testAdminSettings(accounts,studio){
+  const out=process.env.STUDIO_RESULTS||'test-results/accounts'
+  await mkdir(out,{recursive:true})
+  const start=children.length
+  const original=await launch(accounts,'plan-directory')
+  const owner=await open(await launch(studio,'plan-owner',original),1440)
+  const subscriber=await open(await launch(studio,'plan-subscriber',original))
+  const ownerID=await signIn(owner,'administrator@example.test')
+  await signIn(subscriber,'subscriber@example.test')
+  const service=children[start]
+  const stopped=once(service,'exit')
+  service.kill('SIGINT')
+  await stopped
+  await launch(accounts,'plan-directory',undefined,ownerID,new URL(original).port)
+  const action='Manage plan settings'
+  await subscriber.reload()
+  await subscriber.locator('.ws-membership').waitFor()
+  assert.equal(await button(subscriber,action).count(),0)
+  const response=await subscriber.request.get(new URL('/api/billing',subscriber.url()).href)
+  const denied=await subscriber.request.get(new URL('/api/account/policy',subscriber.url()).href,{headers:{[header]:response.headers()[header]}})
+  assert.equal(denied.status(),403)
+  await owner.reload()
+  const profile=owner.locator('.ws-membership')
+  const settings=owner.locator('.pa-simple:not(.pa-confirm)')
+  const confirm=owner.locator('.pa-confirm')
+  const openAdmin=async()=>{
+    await button(profile,action).click()
+    await settings.getByLabel('Articles',{exact:true}).waitFor()
+  }
+  const state=()=>snapshot(owner,'account/policy')
+  const toggle=settings.getByLabel('Articles',{exact:true})
+  for(const theme of ['light','dark']){
+    const shot=async id=>{
+      await owner.evaluate(()=>document.fonts.ready)
+      await owner.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,id)
+    }
+    await owner.emulateMedia({colorScheme:theme})
+    const before=await state()
+    await openAdmin()
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles===1)
+    await toggle.click()
+    await button(settings,'Cancel').click()
+    assert.equal((await state()).version,before.version)
+    await openAdmin()
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles===1)
+    await toggle.click()
+    await shot('plansadmin')
+    await button(settings,'Review changes').click()
+    await confirm.getByText(/Mini · Articles/).waitFor()
+    await shot('adminconfirm')
+    assert.ok(await button(confirm,'Save changes').isDisabled())
+    assert.equal((await state()).version,before.version)
+    await button(confirm,'Back').click()
+    await confirm.waitFor({state:'hidden'})
+    assert.equal(await toggle.isChecked(),before.current.matrix.mini.articles!==1)
+    await owner.setViewportSize({width:320,height:640})
+    assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await button(settings,'Review changes').click()
+    await confirm.getByRole('checkbox').check()
+    assert.ok(await confirm.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await owner.setViewportSize({width:1440,height:850})
+    await button(confirm,'Save changes').click()
+    await settings.getByText('Published version '+(before.version+1)).waitFor()
+    const after=await state()
+    assert.equal(after.version,before.version+1)
+    assert.equal(after.current.matrix.mini.articles,1-before.current.matrix.mini.articles)
+    assert.equal(after.history[0].actor,ownerID)
+    assert.deepEqual(after.history[0].changes,['mini · articles  '+before.current.matrix.mini.articles+' → '+after.current.matrix.mini.articles])
+    await button(settings,'Cancel').click()
+  }
+  await owner.close()
+  await subscriber.close()
+  await stopServers(children.slice(start))
+  children.length=start
+  console.log('Disposable admin and subscriber, explicit confirmation, audit and reversible draft checks passed.')
+}
+
 async function stopServers(servers){
   await Promise.all(
     servers.map(async (server) => {
@@ -1293,8 +1373,11 @@ try {
   const accounts = build('accounts', './internal/adapters/accounthost')
   const studio = build('studio', '-tags', 'server', '.')
   browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-  await testDeviceSettings(accounts,studio)
-  if(!process.argv.includes('--devices-only')){
+  const deviceCheck=process.argv.includes('--devices-only')
+  const adminCheck=process.argv.includes('--admin-only')
+  if(!adminCheck)await testDeviceSettings(accounts,studio)
+  if(!deviceCheck)await testAdminSettings(accounts,studio)
+  if(!deviceCheck&&!adminCheck){
     const origin = await launch(accounts, 'central')
     const first = await launch(studio, 'first', origin)
     const second = await launch(studio, 'second', origin)

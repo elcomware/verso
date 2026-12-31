@@ -307,7 +307,11 @@ Compared Coastal Forms in both themes. Verified editable text and undo, filters 
 
 Verified single-page composition and channel previews in both themes, drag and keyboard panel resizing, copy and export bytes, responsive widths, named review, a future local reminder, stale-source handling and source preservation. Automated confirmation uses intercepted writes. No live publication. The preview uses real uncropped media and does not imply carousel delivery. Extracted queue, channel, layout and variant controls from Planner. Build and type, publish-studio, planner-preview, planner, delivery-approval, release-setup, delivery-evidence, social-profiles, preview-delivery, caption-workflow and brief-rehearsal checks passed.
 
-Continue canvas preview and copies, recovery and outstanding criteria.
+## Plan administration · 09.19–20
+
+Verified both themes on a disposable account service with accounts --admin-only. Checked denial to non-admins in both UI and API, draft cancellation, preserving the draft when returning from confirmation, explicit authority, versioned changes, audit actor and diff, and 320 px layout. Vite build and typecheck passed. No real subscriber or billing changes.
+
+Continue canvas preview, recovery, storage and remaining ledger entries.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -376,8 +380,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   208 verified, 6 implemented/partial, 0 existing needing checks, 14 blocked
-   or unverified. All 20 nonverified rows still need work. Audit prior evidence
+   210 verified, 6 implemented/partial, 0 existing needing checks, 12 blocked
+   or unverified. All 18 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

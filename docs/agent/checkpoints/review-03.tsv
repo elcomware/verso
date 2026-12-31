@@ -51,9 +51,9 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.08	projectInfo	implemented	workspace	home-projects	tests/home-projects/projectInfo-{theme}.png; Add version review, folder navigation and full metadata layout
 03.09	projectHistory	blocked	workspace	-	real transition and both themes not yet verified
 03.10	projectRevert	blocked	workspace	-	real transition and both themes not yet verified
-03.11	projectBin	existing	workspace	trash	Related functional scenario passed; capture both themes and compare target state
-03.12	projectPurge	blocked	workspace	-	real transition and both themes not yet verified
-03.13	projectRecover	blocked	workspace	-	real transition and both themes not yet verified
+03.11	projectBin	implemented	workspace	trash-confirm	tests/trash-confirm/projectBin-{theme}.png; Deletion time unavailable for legacy entries; no automatic expiry policy
+03.12	projectPurge	verified	workspace	trash-confirm	tests/trash-confirm/projectPurge-{theme}.png
+03.13	projectRecover	verified	workspace	trash-confirm	tests/trash-confirm/projectRecover-{theme}.png
 03.14	projectResults	blocked	workspace	-	real transition and both themes not yet verified
 03.15	projectStarters	existing	workspace	official	Starter and export checks; interaction parity not verified
 03.16	projectNoResults	blocked	workspace	-	real transition and both themes not yet verified

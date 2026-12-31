@@ -1,13 +1,11 @@
-import { ArrowRight, ArrowUpRight, FolderOpen, Plus, FileText } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, FolderOpen, Plus } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { entries } from '../creative/starterSources'
 import { readStarter } from '../creative/official'
 import { canReuseLayers, layerAccessKeys } from '../creative/access'
-import { request } from '../projects/project'
-import type { Project } from '../projects/model'
-import { Preview } from '../rendering/Preview'
+import { RecentCover } from './ProjectCover'
 import { categoryNames, type LibraryItem } from './projectLibrary'
 import type { WorkProps } from './Workspace'
 import { RecentActions, type ProjectOperations } from './RecentActions'
@@ -27,36 +25,6 @@ type Props = Omit<ProjectOperations, 'bookmark'> &
 const featured = ['coastal-forms', 'in-good-hands', 'room-to-grow', 'flux-studio']
   .map((id) => entries.find((e) => e.m.id === 'showcase-' + id)!)
   .filter(Boolean)
-
-function RecentCover({
-  item,
-  workspace,
-  previewOf,
-}: { item: LibraryItem } & Pick<Props, 'workspace' | 'previewOf'>) {
-  const [doc, set] = useState<Project>()
-  useEffect(() => {
-    if (item.document || !previewOf) return
-    const ac = new AbortController()
-    const row = { ...item, contentType: undefined }
-    const cached = previewOf?.(row, workspace)
-    if (cached) set(cached)
-    else
-      request<Project>('/' + encodeURIComponent(item.id), { signal: ac.signal })
-        .then((p) => {
-          if (!ac.signal.aborted && p.id === item.id) set(p)
-        })
-        .catch(() => {})
-    return () => ac.abort()
-  }, [item.id, item.revision, workspace, previewOf])
-  return doc?.pages[0] ? (
-    <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} still />
-  ) : (
-    <span className="recent-paper">
-      <FileText />
-      {item.document?.excerpt || item.name}
-    </span>
-  )
-}
 
 export function Home({
   go,

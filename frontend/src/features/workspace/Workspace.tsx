@@ -664,7 +664,7 @@ export function Workspace(x: WorkProps) {
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='trash'?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
@@ -761,7 +761,7 @@ export function Workspace(x: WorkProps) {
             />
           )}
           {view === 'trash' && (
-            <WorkspaceTrash items={list.filter(v => trash.includes(v.id))} available={trashAvailable}
+            <WorkspaceTrash previewOf={x.previewOf} workspace={workspace} active={x.p.id} save={x.save} removed={id=>L(rows=>rows.filter(row=>row.id!==id))} items={list.filter(v => trash.includes(v.id))} available={trashAvailable}
               restore={id => moveToTrash(id, true)} projects={() => visit('projects')}
               language={prefs.language} zone={prefs.zone} />
           )}

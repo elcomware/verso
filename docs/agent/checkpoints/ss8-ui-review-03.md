@@ -128,3 +128,13 @@ home-projects suite verified persisted IDs, unchanged originals, cancel and
 restart. Project-library and trash regressions passed; quick passed (608 JS +
 Go domain) and frontend/server built. Writing-project mutations, folder targeting
 and full history/details are not yet covered by this Home path.
+
+## Trash and recovery
+
+Scoped restore and permanent removal use live thumbnails and explicit confirmation.
+Check access, pending deliveries, trash membership and project revisions; only
+remove local metadata for acknowledged deletes. Both themes reviewed with
+trash-confirm (isolated projects; cancellation, stale edit, queue refusal and
+purge). Standard trash and home-projects passed; quick: 608 JS + Go domain.
+Existing trash IDs carry no deletion date. Show last edit, not invented expiry.
+The owner preview is still 1eef875; rebuild after library changes.

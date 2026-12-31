@@ -117,3 +117,14 @@ account-menu, installed-google, web-google, google-settings, preferences and
 private-reviews passed. The accounts suite found a fourth-device retry regression:
 restored inline Billing login separately from full-screen recovery and reran the
 loopback suite including slot release, replacement, isolation and revocation.
+
+## Home project actions
+
+Real visual-project menus expose open, rename, copy, favourites, independent
+starters, native backup, details and recoverable trash. Matching clean editor
+revisions adopt a rename without resetting undo or selection. Copy and starter
+use validated new identities and existing asset/plan checks. The two-theme
+home-projects suite verified persisted IDs, unchanged originals, cancel and
+restart. Project-library and trash regressions passed; quick passed (608 JS +
+Go domain) and frontend/server built. Writing-project mutations, folder targeting
+and full history/details are not yet covered by this Home path.

@@ -126,6 +126,20 @@ export function useProjects() {
       document.removeEventListener('visibilitychange', persist)
     }
   }, [ready, save])
+  // Adopt only the receipt for the exact clean revision renamed from Home.
+  // Keep the editor's history and selection, and never replace a newer edit.
+  const renamed = useCallback((row: Summary) => {
+    const doc = current.current
+    if (doc !== saved.current || row.id !== doc.id || row.revision !== rev.current + 1) return
+    const next = { ...doc, name:row.name, revision:row.revision, updated:row.updated }
+    rev.current = row.revision
+    stamp.current = {workspace:localNamespace(),updated:row.updated}
+    saved.current = next
+    editGroup.current = undefined
+    H(previous=>[...previous.slice(-39),doc])
+    F([])
+    update(next)
+  }, [])
   const previewOf = useCallback<PreviewLookup>((row, workspace) => {
     const doc = current.current
     // SQLite list timestamps have millisecond precision, PUT receipts can include nanoseconds.
@@ -180,6 +194,7 @@ export function useProjects() {
     ready,
     status,
     dirty: () => saved.current !== current.current,
+    renamed,
     lastRevision: () => rev.current,
     previewOf,
     canUndo: !!history.length,

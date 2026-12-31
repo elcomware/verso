@@ -220,7 +220,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
   useEffect(() => {
     if (!ready) return
     beforeLeaving.current = save
@@ -1059,6 +1059,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           {...common}
           media={media}
           workspace={workspace}
+          renamed={renamed}
           previewOf={rights.can('projects.read') ? previewOf : undefined}
           kits={kits}
           account={() => plan()}

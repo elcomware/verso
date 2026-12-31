@@ -34,10 +34,10 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.12	duplicate	blocked	workspace	-	real transition and both themes not yet verified
 02.13	fileproblem	blocked	workspace	-	real transition and both themes not yet verified
 02.14	pack	blocked	workspace	-	real transition and both themes not yet verified
-02.15	project	blocked	workspace	-	real transition and both themes not yet verified
-02.16	rename	blocked	workspace	-	real transition and both themes not yet verified
-02.17	starter	existing	workspace	official	Starter and export checks; interaction parity not verified
-02.18	trash	blocked	workspace	-	real transition and both themes not yet verified
+02.15	project	implemented	workspace	home-projects	tests/home-projects/project-{theme}.png; Verify writing-project actions and export; visual menu checked
+02.16	rename	verified	workspace	home-projects	tests/home-projects/rename-{theme}.png
+02.17	starter	verified	workspace	home-projects	tests/home-projects/starter-{theme}.png
+02.18	trash	verified	workspace	home-projects	tests/home-projects/trash-{theme}.png
 02.19	help	blocked	workspace	-	real transition and both themes not yet verified
 02.20	close	blocked	workspace	-	real transition and both themes not yet verified
 02.21	saveerror	blocked	workspace	-	real transition and both themes not yet verified
@@ -47,8 +47,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 03.04	projectFolder	blocked	workspace	-	real transition and both themes not yet verified
 03.05	projectMove	blocked	workspace	-	real transition and both themes not yet verified
 03.06	projectNewFolder	blocked	workspace	-	real transition and both themes not yet verified
-03.07	projectCopy	blocked	workspace	-	real transition and both themes not yet verified
-03.08	projectInfo	blocked	workspace	-	real transition and both themes not yet verified
+03.07	projectCopy	implemented	workspace	home-projects	tests/home-projects/projectCopy-{theme}.png; Add destination folder and open option; independent IDs checked
+03.08	projectInfo	implemented	workspace	home-projects	tests/home-projects/projectInfo-{theme}.png; Add version review, folder navigation and full metadata layout
 03.09	projectHistory	blocked	workspace	-	real transition and both themes not yet verified
 03.10	projectRevert	blocked	workspace	-	real transition and both themes not yet verified
 03.11	projectBin	existing	workspace	trash	Related functional scenario passed; capture both themes and compare target state

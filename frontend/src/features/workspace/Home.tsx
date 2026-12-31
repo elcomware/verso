@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, FolderOpen, Plus, FileText, Bookmark, Ellipsis } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, FolderOpen, Plus, FileText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
@@ -10,19 +10,20 @@ import type { Project } from '../projects/model'
 import { Preview } from '../rendering/Preview'
 import { categoryNames, type LibraryItem } from './projectLibrary'
 import type { WorkProps } from './Workspace'
+import { RecentActions, type ProjectOperations } from './RecentActions'
+import { useSaved } from '../creation/savedTemplates'
 import './home.css'
 
-type Props = Pick<WorkProps, 'go' | 'workspace' | 'previewOf' | 'createStarter' | 'notify'> & {
-  username: string
-  zone: string
-  recent: LibraryItem[]
-  show: (id: string) => void
-  stars: string[]
-  toggle: (id: string) => void
-  openFile: () => void
-  browse: () => void
-  children?: ReactNode
-}
+type Props = Omit<ProjectOperations, 'bookmark'> &
+  Pick<WorkProps, 'go' | 'workspace' | 'previewOf' | 'createStarter' | 'notify'> & {
+    username: string
+    zone: string
+    recent: LibraryItem[]
+    stars: string[]
+    openFile: () => void
+    browse: () => void
+    children?: ReactNode
+  }
 const featured = ['coastal-forms', 'in-good-hands', 'room-to-grow', 'flux-studio']
   .map((id) => entries.find((e) => e.m.id === 'showcase-' + id)!)
   .filter(Boolean)
@@ -67,6 +68,9 @@ export function Home({
   zone,
   recent,
   show,
+  save,
+  renamed,
+  remove,
   stars,
   toggle,
   openFile,
@@ -78,7 +82,7 @@ export function Home({
     locale = fr ? 'fr' : 'en',
     t = (en: string, french: string) => (fr ? french : en)
   const [busy, wait] = useState(false)
-  const [menu, select] = useState('')
+  const { toggle: bookmark } = useSaved(workspace, notify)
   const [now, tick] = useState(() => new Date())
   useEffect(() => {
     const clock = setInterval(() => tick(new Date()), 60000)
@@ -199,19 +203,7 @@ export function Home({
                   </button>
                 ))
               : recent.map((item) => (
-                  <div
-                    className="home-record"
-                    key={item.id}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        select('')
-                        e.currentTarget.querySelector('button.home-more')?.closest('button')?.focus()
-                      }
-                    }}
-                    onBlur={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget)) select('')
-                    }}
-                  >
+                  <div className="home-record" key={item.id}>
                     <button className="home-tile" onClick={() => show(item.id)}>
                       <span className="recent-cover">
                         <RecentCover {...{ item, workspace, previewOf }} />
@@ -224,28 +216,11 @@ export function Home({
                         · {new Date(item.updated).toLocaleDateString(locale, { timeZone: zone })}
                       </small>
                     </button>
-                    <button
-                      className="home-more"
-                      aria-expanded={menu === item.id}
-                      aria-label={t('Options for ', 'Options pour ') + item.name}
-                      onClick={() => select(menu === item.id ? '' : item.id)}
-                    >
-                      <Ellipsis size={17} />
-                    </button>
-                    {menu === item.id && (
-                      <button
-                        className="home-pin"
-                        onClick={() => {
-                          toggle(item.id)
-                          select('')
-                        }}
-                      >
-                        <Bookmark size={16} />
-                        {stars.includes(item.id)
-                          ? t('Remove favourite', 'Retirer des favoris')
-                          : t('Add favourite', 'Ajouter aux favoris')}
-                      </button>
-                    )}
+                    <RecentActions
+                      cover={<RecentCover {...{ item, workspace, previewOf }} />}
+                      {...{ item, workspace, save, renamed, bookmark, remove, notify, show, toggle }}
+                      starred={stars.includes(item.id)}
+                    />
                   </div>
                 ))}
           </div>

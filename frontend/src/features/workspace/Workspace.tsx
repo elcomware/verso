@@ -123,6 +123,7 @@ export type WorkProps = {
   kits: KitData
   workspace: string
   previewOf?: PreviewLookup
+  renamed:(row:Summary)=>void
   open: (p: Project) => void
   windows: ReactNode
   currentPlan: Plan
@@ -694,7 +695,7 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {view === 'home' && <Home {...common} go={visit} key={workspace} zone={org?.zone||prefs.zone}
+          {view === 'home' && <Home {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{scheduleView(true)}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>

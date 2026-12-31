@@ -96,9 +96,9 @@ try {
   // A different local client can save and see the same document ID.
   await go('home')
   await page.locator('.ws-current-client').click()
-  await button('Create organisation').click()
+  await button('Add a client').click()
   await page.getByLabel('Organisation name').fill('Atelier')
-  await button('Create and open').click()
+  await button('Create workspace').click()
   await page.locator('.ws-current-client').getByText('Atelier', { exact: true }).waitFor()
   const twin = { ...latest, name: 'Atelier de juillet', locale: 'fr' }
   await save(twin)

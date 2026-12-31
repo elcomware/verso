@@ -125,6 +125,7 @@ export function OrganisationSwitcher({
       wait(false)
     }
   }
+  const addButton = useRef<HTMLButtonElement>(null)
   const refresh = async () => list((await call()).organisations)
   useEffect(() => {
     void run(refresh)
@@ -135,6 +136,7 @@ export function OrganisationSwitcher({
     if (mode === 'create' && !busy && !error) nameInput.current?.focus()
   }, [mode, busy, error])
   function back() {
+    if (mode === 'create') requestAnimationFrame(() => addButton.current?.focus())
     view('list')
     select(undefined)
     show([])
@@ -231,35 +233,25 @@ export function OrganisationSwitcher({
   }
   const title =
     mode === 'list'
-      ? t('Workspaces', 'Espaces de travail')
+      ? t('Switch workspace', 'Changer d’espace')
       : mode === 'create'
-        ? t('New organisation', 'Nouvelle organisation')
+        ? t('Add a client', 'Ajouter un client')
         : (current?.name ?? '')
   return (
     <Dialog
       title={title}
-      width={658}
+      width={mode === 'manage' ? 658 : 510}
+      closeLabel={t('Close', 'Fermer')}
       close={() => {
         if (!busy) close()
       }}
     >
-      <fieldset disabled={busy} className="org-panel">
+      <fieldset disabled={busy} className="org-panel" data-mode={mode}>
         {mode === 'list' ? (
           <>
-            <p>
-              {local ? t(
-                'Each client has separate designs, media, branding and schedules on this device. Team invitations require a shared account.',
-                'Chaque client garde ses créations, médias, marques et publications sur cet appareil. Les invitations nécessitent un compte partagé.',
-              ) : t(
-                'Choose where to work. Each workspace keeps its own designs, media, brand kits and posting queue.',
-                'Chaque espace conserve ses créations, médias, kits de marque et publications.',
-              )}
-            </p>
+            <h3>{t('Personal', 'Personnel')}</h3>
             {entry(personal, t('Personal workspace', 'Espace personnel'),
               local ? status.localProfile?.email || t('On this device', 'Sur cet appareil') : status.email ?? '')}
-            {brand && <button className="sb org-back" onClick={brand}>
-              <SwatchBook />{t('Edit current brand kit', 'Modifier le kit de marque actif')}
-            </button>}
             <div className="org-row">
               <h3>{t('Organisations & clients', 'Organisations et clients')}</h3>
               <button className="sb" onClick={() => void run(refresh)}>
@@ -284,9 +276,12 @@ export function OrganisationSwitcher({
             {!directory.length && !busy && !error && (
               <p>{t('Add your first client or business here.', 'Ajoutez votre première entreprise ici.')}</p>
             )}
-            <div className="org-actions">
+            <div className="org-actions org-footer">
+            {brand && <button className="sb org-back" onClick={brand}>
+              <SwatchBook />{t('Edit current brand kit', 'Modifier le kit de marque actif')}
+            </button>}
               {canCreate && (
-                <button
+                <button ref={addButton}
                   className="sb dark"
                   onClick={() => {
                     rename('')
@@ -297,7 +292,7 @@ export function OrganisationSwitcher({
                   }}
                 >
                   <Plus />
-                  {t('Create organisation', 'Créer une organisation')}
+                  {t('Add a client', 'Ajouter un client')}
                 </button>
               )}
               {!local && can('projects.sync') && (
@@ -339,10 +334,10 @@ export function OrganisationSwitcher({
           </>
         ) : (
           <>
-            <button className="sb org-back" onClick={back}>
+            {current && <button className="sb org-back" onClick={back}>
               <ArrowLeft />
               {t('All workspaces', 'Tous les espaces')}
-            </button>
+            </button>}
             <form
               className="org-form"
               onSubmit={(e) => {
@@ -404,9 +399,12 @@ export function OrganisationSwitcher({
                   )}
                 </p>
               )}
+              <div className="org-actions org-footer">
+              {!current && <button type="button" className="sb" onClick={back}>{t('Cancel', 'Annuler')}</button>}
               <button className="sb dark" disabled={!name.trim()}>
-                {current ? t('Save settings', 'Enregistrer') : t('Create and open', 'Créer et ouvrir')}
+                {current ? t('Save settings', 'Enregistrer') : t('Create workspace', 'Créer l’espace')}
               </button>
+              </div>
             </form>
             {current && !local && (
               <>

@@ -92,7 +92,7 @@ const list = async (page) => {
   const toggle = button(page, 'Switch workspace')
   if (!(await toggle.isVisible())) await page.getByTitle('Toggle sidebar').click()
   await toggle.click()
-  const dialog = page.getByRole('dialog', { name: 'Workspaces' })
+  const dialog = page.getByRole('dialog', { name: 'Switch workspace' })
   await dialog.locator('fieldset:enabled').waitFor()
   return dialog
 }
@@ -117,7 +117,7 @@ try {
   const welcome = await browser.newPage({ viewport: { width: 360, height: 790 } })
   await welcome.goto(url)
   await welcome.locator('.launch-head').getByRole('button',{name:'Sign in',exact:true}).click()
-  await welcome.getByRole('heading', { name: 'Sign in or sign up' }).waitFor()
+  await welcome.getByRole('heading', { name: 'Welcome to Verso' }).waitFor()
   await welcome.getByRole('button', { name: 'Sign in with Google' }).waitFor()
   await welcome.getByRole('button', { name: /as a guest/ }).waitFor()
   await welcome.screenshot({ path: out + '/account.png' })
@@ -127,9 +127,9 @@ try {
   const { page: mobile } = await signIn(other, guest, 360)
   const create = async (name) => {
     const dialog = await list(page)
-    await click(dialog, 'Create organisation')
+    await click(dialog, 'Add a client')
     await page.getByLabel('Organisation name').fill(name)
-    await enter(page, button(page, 'Create and open'))
+    await enter(page, button(page, 'Create workspace'))
     const info = await credentials(page, url)
     assert.equal(info.profile.workspace.organisation.name, name)
     assert.notEqual(info.profile.accountId, info.profile.workspace.id)

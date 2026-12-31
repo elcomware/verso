@@ -63,10 +63,20 @@ The actual project thumbnails, roles, status and timing reflect the test data.
 Home groups filters and restores settings on empty queues. Split presentation,
 date controls, sample data and queue helpers out of Agenda. TypeScript, Vite,
 server build, schedule-browser (38 posts), home-routes, home-releases, planner
-and account-menu passed. No real delivery. The separate local-spaces scenario
-needs its media import and video helper brought up to date.
+and account-menu passed. No real delivery. The local-spaces helper was updated in the following batch.
 
-Continue 02.05–06 workspace switching and client creation, then Home search.
+## Workspace switcher and client creation · 02.05–06
+
+Compared both local-spaces dialogs against both themes. Verified cancel and focus
+return, duplicate and blank names, zone and language, brand navigation and access.
+The same project ID across three local stores kept distinct audio, scene edits,
+uploads, brands and schedules. A simulated save failure prevented switching until
+the edit was saved. The helper now confirms a reviewed upload. The organisations
+test used disposable account and installation fixtures with loopback sign-in.
+Local-spaces, organisations, trash, vocabulary, TypeScript and builds passed.
+The broader accounts suite has updated button locators and has not run in this batch.
+
+Continue 02.07 Home search, then account and plan details.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -135,8 +145,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   74 verified, 59 implemented/partial, 12 existing needing checks, 83 blocked
-   or unverified. All 154 nonverified rows still need work. Audit prior evidence
+   76 verified, 59 implemented/partial, 10 existing needing checks, 83 blocked
+   or unverified. All 152 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

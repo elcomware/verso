@@ -426,3 +426,14 @@ date controls, sample data and queue helpers out of Agenda. TypeScript, Vite,
 server build, schedule-browser (38 posts), home-routes, home-releases, planner
 and account-menu passed. No real delivery. The separate local-spaces scenario
 needs its media import and video helper brought up to date.
+
+## Workspace switcher and client creation · 02.05–06
+
+Compared both local-spaces dialogs against both themes. Verified cancel and focus
+return, duplicate and blank names, zone and language, brand navigation and access.
+The same project ID across three local stores kept distinct audio, scene edits,
+uploads, brands and schedules. A simulated save failure prevented switching until
+the edit was saved. The helper now confirms a reviewed upload. The organisations
+test used disposable account and installation fixtures with loopback sign-in.
+Local-spaces, organisations, trash, vocabulary, TypeScript and builds passed.
+The broader accounts suite has updated button locators and has not run in this batch.

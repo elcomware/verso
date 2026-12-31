@@ -24,8 +24,8 @@ ref	state	status	feature	scenario	evidence or remaining checks
 02.02	empty	verified	workspace	home-routes	tests/home-routes/empty-{theme}.png
 02.03	limited	verified	workspace	home-routes	tests/home-routes/limited-{theme}.png
 02.04	fold	verified	workspace	folio	tests/folio/fold-{theme}.png
-02.05	workspace	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
-02.06	newclient	existing	workspace	local-spaces	Related functional scenario passed; capture both themes and compare target state
+02.05	workspace	verified	workspace	local-spaces	tests/local-spaces/workspace-{theme}.png
+02.06	newclient	verified	workspace	local-spaces	tests/local-spaces/newclient-{theme}.png
 02.07	search	blocked	workspace	-	real transition and both themes not yet verified
 02.08	account	implemented	accounts	account-menu	tests/account-menu/account-{theme}.png; Session list is still a plan summary; dedicated devices view pending
 02.09	guestaccount	implemented	workspace	welcome-states	tests/welcome-states/guestaccount-{theme}.png; Check sign-in and help routes

@@ -255,3 +255,9 @@ Review writing: inspector uses the real workspace lexicon and grammar engine,
 12 blocks at a time. EN/light and FR/dark accepted corrections, ignore, caret,
 undo/redo, save and reopening passed. Compared screenshots; TypeScript passed.
 The first dev dictionary request builds both lexicons; tested after warmup.
+
+Translation review: local versioned approvals, stale-source checks and explicit
+save as a separate draft without CMS or publication state. Paired captures
+compared; writing-language, writing-flow (200-page navigation), TypeScript and
+six translation/grammar tests passed. Development typing p95 was 287 ms over
+two frames; remeasure in production. Next: book and caption surfaces.

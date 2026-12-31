@@ -47,6 +47,7 @@ import { DocumentInspector, DocumentPanel, type InspectorLink } from './Document
 import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
+import { TranslationReview } from './TranslationReview'
 import { WritingProof } from './WritingProof'
 import { WebPreview } from './WebPreview'
 import { ArticleTransfer } from './ArticleTransfer'
@@ -92,6 +93,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const { can, enabled } = usePolicy()
   const book=kind==='book'
   const [ribbon,setRibbon]=useState<HTMLDivElement|null>(null)
+  const [translating,translate]=useState(false)
   const [webPreview,showWebPreview]=useState(false)
   const [flow,setFlow]=useState(false)
   const [showTree,showOutline]=useState(true)
@@ -661,6 +663,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         }
       }}
     >
+      {translating&&a&&mutable&&<TranslationReview key={a.id} article={a} fr={fr} close={()=>translate(false)}
+        save={async draft=>{
+          if(!write||new Blob([JSON.stringify(draft)]).size>4194304)throw Error()
+          remember(await api<Article>('/'+draft.id,'PUT',draft))
+        }}/>}
       {webPreview&&a&&<WebPreview article={a} fr={fr} changed={changed||!a.revision}
         close={()=>showWebPreview(false)} tools={()=>{showWebPreview(false);go('preview')}}/>}
       <div className="ar-window">
@@ -733,6 +740,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>book?go('preview'):showWebPreview(true)}/>
               {!coverMode&&<Command label={t('Review writing','Réviser le texte')} icon={SpellCheck}
                 active={activeTab==='.wr-proof'} onMouseDown={e=>e.preventDefault()} onClick={()=>property('.wr-proof')}/>}
+              {!coverMode&&<Command label={t('Translation review','Réviser la traduction')} icon={Languages} onClick={()=>translate(true)}/>}
               {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
             </Group>}
             {stage==='design'&&<Group label={t('Layout','Disposition')}>

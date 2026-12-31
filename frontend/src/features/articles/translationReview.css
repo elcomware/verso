@@ -1,0 +1,175 @@
+.studio-articles.ss dialog.wr-translation {
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--f-paper);
+  color: var(--f-ink);
+  font: 450 15px/1.5 var(--f-font);
+  border-radius: 0;
+}
+.studio-articles.ss dialog.wr-translation[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.wr-translation :is(header, footer, .tr-languages label) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  flex-wrap: wrap;
+}
+.wr-translation header {
+  border-bottom: 1px solid var(--f-line);
+}
+.wr-translation footer {
+  border-top: 1px solid var(--f-line);
+  justify-content: space-between;
+}
+.studio-articles.ss .wr-translation h2 {
+  font: 600 16px var(--f-font);
+  margin-right: auto;
+}
+.studio-articles.ss .wr-translation :is(button, select) {
+  border: 1px solid var(--f-line);
+  padding: 9px 13px;
+  border-radius: 8px;
+  color: inherit;
+  background: var(--f-paper);
+  cursor: pointer;
+  font: 600 14px var(--f-font);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.studio-articles.ss .wr-translation button:hover {
+  background: var(--f-hover);
+}
+.studio-articles.ss .wr-translation button.tr-action {
+  color: var(--f-on);
+  background: var(--f-primary);
+}
+.studio-articles.ss .wr-translation button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tr-layout {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+}
+.tr-layout > aside,
+.tr-layout > main {
+  overflow: auto;
+  min-width: 0;
+}
+.tr-layout > aside {
+  padding: 24px 14px;
+  background: var(--f-side);
+}
+.studio-articles.ss .tr-layout > aside button {
+  display: flex;
+  width: 100%;
+  text-align: start;
+  margin-top: 10px;
+  border: none;
+  background: none;
+}
+.studio-articles.ss .tr-layout > aside button[aria-current='step'] {
+  background: var(--f-active);
+}
+.tr-layout > aside button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-layout main :is(section, .tr-languages) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--f-line);
+}
+.tr-languages {
+  position: sticky;
+  top: 0;
+  background: var(--f-bg);
+  z-index: 1;
+}
+.tr-layout section[data-current='true'] {
+  background: var(--f-active);
+}
+.studio-articles.ss .tr-layout section :is(div, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  border: none;
+  min-width: 0;
+  background: none;
+  font:
+    400 20px/1.6 Georgia,
+    serif;
+  white-space: pre-wrap;
+  color: inherit;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  padding: 24px 32px;
+  scroll-margin-top: 90px;
+  resize: vertical;
+}
+.studio-articles.ss .tr-layout section textarea {
+  border-left: 1px solid var(--f-line);
+  outline-offset: -3px;
+}
+.studio-articles.ss .tr-layout section[data-title='true'] :is(div, textarea) {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 880px) {
+  .tr-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tr-layout > aside {
+    display: none;
+  }
+  .wr-translation header .smark {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .tr-layout main section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wr-translation :is(header, footer, .tr-languages label) {
+    padding: 8px;
+    gap: 5px;
+  }
+  .studio-articles.ss .tr-layout section :is(div, textarea) {
+    padding: 12px;
+    font-size: 17px;
+  }
+  .wr-translation header h2,
+  .tr-languages svg {
+    display: none;
+  }
+}
+.studio-articles.ss.sv-workspace .tr-layout > aside {
+  display: block;
+  padding: 22px 12px;
+  background: var(--f-side);
+  border-right: 1px solid var(--f-line);
+}
+.studio-articles.ss.sv-workspace .tr-layout > aside button {
+  height: auto;
+  padding: 9px;
+  margin: 6px 0;
+}
+.studio-articles.ss .tr-layout textarea:focus-visible {
+  outline: 2px solid var(--f-green);
+}
+@media (max-width: 880px) {
+  .studio-articles.ss.sv-workspace .tr-layout > aside {
+    display: none;
+  }
+}

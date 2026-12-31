@@ -1,0 +1,67 @@
+.ss .ds-settings,
+.ss .ds-dialog {
+  --ds-rule:var(--sv-line);
+  --ds-soft:color-mix(in srgb,var(--sv-panel),var(--sv-field) 60%);
+  color:var(--sv-ink);
+  font:500 14px/1.45 var(--f-font,DM,sans-serif);
+  overflow-wrap:anywhere;
+}
+.ss .ws-config .ds-settings { max-width:795px; margin-inline:auto; padding-block:4px 24px }
+.ss .ws-config .ds-settings h2 { font-size:24px; margin:0 0 20px; letter-spacing:-.035em }
+.ss .ws-config .ds-settings h3 { font-size:15px; margin:22px 0 10px; font-weight:650 }
+.ss .ds-box {
+  padding:0 18px;
+  background:var(--ds-soft);
+  border:1px solid var(--ds-rule);
+  border-radius:12px;
+}
+.ss .ds-row, .ss .ds-copy, .ss .ds-overview, .ss .ds-legend, .ss .ds-dialog footer {
+  display:flex; align-items:center; flex-wrap:wrap;
+  gap:10px 14px;
+}
+.ss .ds-row { min-height:66px; padding-block:12px }
+.ss .ds-row + .ds-row,.ss .ds-copy + .ds-row { border-top:1px solid var(--ds-rule) }
+.ss .ds-row > span { flex:1 1 180px; min-width:0 }
+.ss .ds-row > i { display:grid; color:var(--sv-muted); place-items:center }
+.ss .ds-row strong { display:block; font-size:14px; font-weight:620 }
+.ss :is(.ds-row,.ds-dialog,.ds-settings) small {
+  display:block; color:var(--sv-muted); font-size:13px; line-height:1.4;
+}
+.ss .ds-row small { margin-top:2px }
+.ss .ds-overview { justify-content:space-between; padding-top:18px }
+.ss .ds-overview strong { font-size:24px; letter-spacing:-.035em }
+.ss .ds-meter {
+  margin:12px 0; height:12px; background:var(--sv-line);
+  display:flex; overflow:hidden; border-radius:8px;
+}
+.ss .ds-legend { padding-bottom:18px }
+.ss .ds-legend small { display:flex; gap:6px; align-items:center; font-size:12px }
+.ss .ds-legend i { width:8px; height:8px; border-radius:50% }
+.ss :is(.ds-settings,.ds-dialog) .sb { min-height:36px; max-width:100%; font-size:13px; white-space:normal }
+.ss .ds-dialog { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:20px }
+.ss .ds-dialog .ds-row {
+  border:1px solid var(--ds-rule); border-radius:10px; padding:14px;
+}
+.ss .ds-dialog .ds-row > i {
+  width:38px; height:38px; border-radius:8px; background:var(--sv-soft); color:var(--sv-accent)
+}
+.ss .ds-dialog ul { max-height:30vh; overflow:auto }
+.ss .ds-dialog footer { border-top:1px solid var(--ds-rule); padding-top:14px; justify-content:flex-end }
+.ss .ds-settings p,.ss .ds-dialog p {
+  font-size:13px; line-height:1.5; background:var(--sv-soft);
+  padding:14px 16px; border-radius:10px; margin:0;
+}
+.ss .ds-settings p { margin-top:16px }
+.ss .ds-copy { align-items:end; padding-block:13px }
+.ss .ds-copy label { display:grid; gap:6px; flex:1 1 190px; min-width:0 }
+.ss .ds-copy select {
+  width:100%; min-width:0; height:38px;
+  border-radius:7px; border:1px solid var(--ds-rule); background:var(--sv-field); color:inherit;
+  padding-inline:8px; text-overflow:ellipsis;
+}
+@media (max-width:620px) {
+  .ss .ds-box { padding-inline:12px }
+  .ss :is(.ds-settings,.ds-dialog) .sb { min-height:42px }
+  .ss .ds-row .sb,.ss .ds-copy .sb { flex:auto }
+  .ss .ds-row > span { flex-basis:140px }
+}

@@ -12,7 +12,7 @@ type Props<T> = {
   className?: string
   modalPreview?:boolean
   title: string
-  search: {label:string;term:string;set:(value:string)=>void}
+  search: {label:string;term:string;set:(value:string)=>void;external?:boolean}
   filters?: ReactNode
   clear: ()=>void
   items: readonly T[]
@@ -60,7 +60,7 @@ export function StarterGallery<T>(props:Props<T>) {
     {props.unavailableAction?.(s,close)??<PreviewActions className="starter-actions" access={requirements(s)}>{props.actions(s,close)}</PreviewActions>}
   </div>
   return <div className={'sh-templates starter-gallery '+(props.className??'')}>
-    <GalleryBar title={title} search={search}>
+    <GalleryBar title={title} search={search.external?undefined:search}>
       {filters}
       <button type="button" className="sb sh-bookmarks" aria-pressed={only}
         title={fr?'Modèles enregistrés':'Saved templates'} aria-label={fr?'Enregistrés':'Saved'}

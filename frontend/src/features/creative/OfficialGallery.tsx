@@ -58,15 +58,16 @@ export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   </>
 }
 
-type Props={compare?:()=>void;collection?:boolean;initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
-export default function OfficialGallery({compare,collection,kind,writing,workspace,zone,open,video,initialFormat}:Props){
+type Props={sharedSearch?:{term:string;clear:()=>void};compare?:()=>void;collection?:boolean;initialFormat?:Starter['format'];kind?:string;writing:boolean;workspace:string;zone:string;open:(p:Project,available:()=>boolean)=>Promise<void>;video:(p:Project)=>void}
+export default function OfficialGallery({sharedSearch,compare,collection,kind,writing,workspace,zone,open,video,initialFormat}:Props){
   const rights=usePolicy(),{fr}=rights,t=(a:string,b:string)=>fr?b:a
   const [included,include]=useState(false)
   const [pending,stage]=useState<{locale:Locale;filters:Record<string,string>}>()
   const [locale,language]=useState<Locale>(fr?'fr':'en')
   const [filters,filter]=useState<Record<string,string>>(initialFormat?{format:initialFormat}:{})
   const [comparing,setComparing] = useState(false)
-  const [term,search]=useState(''),[draft,edit]=useState<Article>()
+  const [localTerm,search]=useState(''),[draft,edit]=useState<Article>()
+  const term=sharedSearch?.term??localTerm
   const [busy,wait]=useState(false),[error,warn]=useState(false)
   const active=useRef(true),current=useRef(rights)
   current.current=rights
@@ -107,7 +108,7 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
     }
     return ()=>{live=false}
   },[locale,kind,writing,focused?.m.id,included])
-  const reset=()=>{filter({});search('');include(false)}
+  const reset=()=>{filter({});search('');include(false);sharedSearch?.clear()}
   const unavailable=t('Missing or incompatible source or asset.','Source ou ressource absente ou incompatible.')
   function allowed(m:Starter,doc:Project|Article){
     const r=current.current
@@ -138,6 +139,7 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
     <div className="sh-find official-filters">
       <GalleryFilter label={t('Language','Langue')} value={draftLanguage} set={setLanguage} options={[[ 'en','English'],['fr','Français']]}/>
       {Object.entries({format:'Format',industry:t('Industry','Secteur'),style:'Style',capability:t('Editor','Éditeur'),size:t('Size or duration','Taille ou durée')}).map(([key,title])=>{
+        if(sharedSearch&&key==='format')return null
         const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
         return values.length>1&&<GalleryFilter key={key} label={title} value={draftFilters[key]??''}
           set={v=>change({...draftFilters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>
@@ -158,8 +160,8 @@ export default function OfficialGallery({compare,collection,kind,writing,workspa
     </Dialog>}
     <StarterGallery modalPreview key={locale} className={'official'+(collection||kind==='poster'?' folio-starters':'')}
       filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
-      <button type="button" className="sb" onClick={()=>stage({locale,filters})}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Starter collection','Collection de modèles'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
-      search={{label:t('Find a project','Chercher un projet'),term,set:search}} clear={reset}
+      <button type="button" className="sb" onClick={()=>stage({locale,filters})}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
+      search={{label:t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}

@@ -1,6 +1,9 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { seedDesign } from '../helpers/bundled-design.mjs'
+import { projectInput,envelope } from '../helpers/native.mjs'
+import { unzipSync } from 'fflate'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
@@ -40,8 +43,11 @@ try {
       await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
       console.log(theme, id)
     }
-    await page.goto(root + '/#projects')
-    await btn('Starters', page.locator('.ws-project')).click()
+    const project=await seedDesign(page,root,theme==='light'?'field':'clay')
+    const library=page.locator('.ws-project')
+    await btn('Options for '+project.name,library).click()
+    await btn('Save as template',dialog).click()
+    await btn('Starters', library).click()
     await tile.waitFor()
     await shot('projectStarters')
     await tile.click()
@@ -49,6 +55,55 @@ try {
     await shot('starterpreview')
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
+    const query=library.getByRole('searchbox',{name:'Search starters and templates'})
+    const source=library.getByLabel('Starter collection',{exact:true})
+    const kind=library.getByLabel('Starter format',{exact:true})
+    assert.equal(await library.getByRole('searchbox').count(),1)
+    await query.fill('Coastal Forms')
+    await tile.waitFor()
+    assert.equal(await gallery.locator('.sh-tile').count(),1)
+    assert.equal(await library.locator('.ws-open').count(),0)
+    await kind.selectOption('book')
+    await tile.waitFor({state:'detached'})
+    await source.selectOption('mine')
+    await kind.selectOption('all')
+    await query.fill(project.name)
+    await library.locator('.ws-open').filter({hasText:project.name}).waitFor()
+    assert.equal(await gallery.count(),0)
+    await source.selectOption('installed')
+    await library.getByText('No matching installed starters.').waitFor()
+    const original=await (await page.request.get(root+'/api/projects/'+project.id)).json()
+    const input=projectInput(original)
+    const {projectType}=JSON.parse(Buffer.from(unzipSync(input.buffer)['manifest.json']))
+    const path='projects/starter.verso'
+    const pack={name:'Fieldwork.versopack',mimeType:'application/vnd.verso.pack+zip',buffer:envelope({
+      format:'verso.pack',packId:'local.fieldwork',name:'Fieldwork',
+      packKind:'starter-projects',releaseStatus:'local',visibility:'local',catalogs:[],
+      projects:[{path,starterId:'local.fieldwork',projectType,locales:['en','fr']}],
+    },{[path]:input.buffer})}
+    await btn('Import starter',library).click()
+    const picking=page.waitForEvent('filechooser')
+    await btn('Choose file',dialog).click()
+    await (await picking).setFiles(pack)
+    await btn('Install starters',dialog).click()
+    await dialog.waitFor({state:'hidden'})
+    await page.goto(root+'/#projects')
+    await btn('Starters',library).click()
+    await source.selectOption('installed')
+    const installed=library.locator('.ml-portable summary').filter({hasText:project.name}).first()
+    await query.fill('nonexistent title')
+    await library.getByText('No matching installed starters.').waitFor()
+    await query.fill(project.name)
+    await kind.selectOption(projectType)
+    await installed.click()
+    await library.getByText(/Archive verified/).waitFor()
+    assert.deepEqual(await (await page.request.get(root+'/api/projects/'+project.id)).json(),original)
+    await btn('Reset',library.locator('.starter-bar')).click()
+    assert.equal(await query.inputValue(),'')
+    await tile.waitFor()
+    await page.setViewportSize({width:320,height:680})
+    assert.ok(await library.locator('.starter-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await page.setViewportSize({width:1480,height:960})
     await page.goto(root + '/#create')
     await btn('Official projects').click()
     await tile.waitFor()
@@ -85,8 +140,8 @@ try {
     const response = await saved
     assert.ok(response.ok())
     const { id } = await response.json()
-    const project = await (await page.request.get(root + '/api/projects/' + id)).json()
-    assert.ok(project.pages[0].layers?.length)
+    const copy = await (await page.request.get(root + '/api/projects/' + id)).json()
+    assert.ok(copy.pages[0].layers?.length)
     await page.locator('.pe-board canvas').first().waitFor()
     assert.deepEqual(errors, [])
     await page.close()

@@ -285,3 +285,11 @@
     & .library-match svg { grid-row:1;grid-column:3 }
   }
 }
+.ss.s-shell.folio .ws-project .starter-bar {
+  & label, & input[type='search'] { min-width:0 }
+  & select { width:auto; max-width:100%; min-width:160px }
+  @media (max-width:560px) {
+    & input[type='search'] { width:100% }
+    & select { flex:1 1 100%; min-width:0 }
+  }
+}

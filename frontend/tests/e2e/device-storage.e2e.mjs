@@ -1,0 +1,167 @@
+// Disposable guest profiles. Only the OS directory chooser is substituted,
+// using Chromium's real, temporary private file system for all I/O.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { unzipSync } from 'fflate'
+import { mkdir, readFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { seedDesign } from '../helpers/bundled-design.mjs'
+import { versopack } from '../helpers/native.mjs'
+
+const origin = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+const out = process.env.STUDIO_RESULTS
+await mkdir(out, {recursive:true})
+const bytes = Buffer.from('{"ink":"#185e58","paper":"#fafafa","accent":"#cc9911"}')
+const digest = createHash('sha256').update(bytes).digest('hex')
+const pack = {
+  name:'Studio.versopack',
+  mimeType:'application/vnd.verso.pack+zip',
+  buffer:versopack({
+    schema:1,id:'local-palette',version:1,source:'Studio palette',license:'CC0-1.0',plan:'free',
+    assets:[{id:'ink',type:'palette',mime:'application/json',file:'colors.json',sha256:digest,
+      names:{en:'Ink',fr:'Encre'},keywords:{en:['green'],fr:['vert']},dependencies:[],category:'Print'}],
+  },{'colors.json':bytes}),
+}
+const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
+try {
+  for (const theme of ['light','dark']) {
+    const page = await browser.newPage({colorScheme:theme,viewport:{width:1480,height:960},deviceScaleFactor:2})
+    page.setDefaultTimeout(16000)
+    const errors = []
+    page.on('pageerror',e=>errors.push(e.message))
+    const button = (name,scope=page) => scope.getByRole('button',{name,exact:true})
+    const dialog = page.getByRole('dialog')
+    const pane = page.locator('.ds-settings')
+    const section = async name => {
+      await page.goto(origin+'/#settings')
+      await button(name,page.locator('.ws-sections')).click()
+      await pane.getByRole('heading',{name,exact:true}).waitFor()
+    }
+    const shot = async name => {
+      await page.evaluate(()=>document.fonts.ready)
+      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,name)
+    }
+    try {
+      const project = await seedDesign(page,origin,theme==='light'?'field':'clay')
+      await section('Storage')
+      await button('Manage',pane).click()
+      await button('Open',dialog).click()
+      await page.waitForURL('**/#media')
+      await page.getByLabel('Upload images',{exact:true}).setInputFiles('../assets/builtin/images/photographs/facade.jpg')
+      await dialog.getByRole('checkbox').check()
+      await button('Import 1 file',dialog).click()
+      await dialog.waitFor({state:'hidden'})
+      await section('Storage')
+      await button('Manage',pane).click()
+      const chooser = page.waitForEvent('filechooser')
+      await button('Import pack',dialog).click()
+      await (await chooser).setFiles(pack)
+      await button('Install pack',dialog).click()
+      await page.waitForURL('**/#packs')
+      await page.locator('.pack-row').getByText('Studio palette').waitFor()
+      await section('Storage')
+      await pane.getByText('1 pack · '+bytes.length+' B').waitFor()
+      await page.getByText('Pack installed',{exact:true}).waitFor({state:'hidden'})
+      await shot('settings-storage')
+      await button('Manage',pane).click()
+      await dialog.getByText(/^1 file ·/).waitFor()
+      await shot('installpack')
+      await button('Manage',dialog).click()
+      await page.locator('.pack-row').getByText('Studio palette').waitFor()
+      await section('Storage')
+      await button('Clear cache',pane).click()
+      await pane.getByText('Preview memory cleared.').waitFor()
+      await button('Review files',pane).click()
+      await dialog.getByText('facade',{exact:true}).waitFor()
+      await button('Close',dialog).click()
+      await page.evaluate(()=>{
+        window.showDirectoryPicker = async () => { throw new DOMException('Denied','NotAllowedError') }
+      })
+      await button('Mirror folder',pane).click()
+      await button('Choose folder',dialog).click()
+      await dialog.getByRole('alert').waitFor()
+      assert.ok(await button('Start mirror',dialog).isDisabled())
+      await button('Cancel',dialog).click()
+      await page.evaluate(()=>{
+        window.showDirectoryPicker = async () => {
+          const parent = await navigator.storage.getDirectory()
+          return parent.getDirectoryHandle('Studio',{create:true})
+        }
+      })
+      await button('Mirror folder',pane).click()
+      assert.equal(await button('Start mirror',dialog).isDisabled(), true)
+      await button('Choose folder',dialog).click()
+      await dialog.getByText('Studio',{exact:true}).waitFor()
+      await shot('settings-location')
+      await button('Cancel',dialog).click()
+      await button('Mirror folder',pane).click()
+      await button('Choose folder',dialog).click()
+      await button('Start mirror',dialog).click()
+      await pane.getByText('External mirror active').waitFor()
+      const mirror = () => page.evaluate(async digest=>{
+        const parent = await navigator.storage.getDirectory()
+        const studio = await parent.getDirectoryHandle('Studio')
+        for await (const entry of studio.values()) {
+          if(entry.name.startsWith('Verso-')) return (await (await entry.getFileHandle(digest)).getFile()).text()
+        }
+      },digest)
+      assert.equal(await mirror(),bytes.toString())
+      await page.reload()
+      await section('Storage')
+      await pane.getByText('External mirror active').waitFor()
+      await button('Mirror folder',pane).click()
+      await button('Use device copy',dialog).click()
+      await pane.getByText('On this device',{exact:true}).waitFor()
+      assert.equal(await mirror(),bytes.toString())
+      await page.evaluate(()=>{window.showDirectoryPicker = undefined})
+      await button('Mirror folder',pane).click()
+      const download = page.waitForEvent('download')
+      await button('Back up packs',dialog).click()
+      const file = await download
+      assert.equal(file.suggestedFilename(), 'Verso-library.versopack')
+      const payload = unzipSync(await readFile(await file.path()))
+      assert.equal(Buffer.from(payload['0/colors.json']).toString(), bytes.toString())
+      await section('Offline access')
+      await button('Check again',pane).click()
+      await pane.locator('select').selectOption(project.id)
+      await button('Save offline copy',pane).click()
+      await pane.getByText(/^Saved offline/).waitFor({timeout:45000})
+      await pane.getByText('Offline drafts ready').waitFor()
+      await shot('settings-offline')
+      await page.context().setOffline(true)
+      const opened = page.waitForEvent('popup')
+      await pane.getByText('Open drafts',{exact:true}).click()
+      const offline = await opened
+      await offline.locator('.pe-board').waitFor({timeout:20000})
+      assert.ok(offline.url().includes('/offline/studio.html'))
+      const local = await offline.evaluate(() => new Promise((resolve,reject)=>{
+        const db = indexedDB.open('social-studio:guest-drafts:v1')
+        db.onerror=()=>reject(db.error)
+        db.onsuccess=()=>{
+          const drafts=db.result.transaction('drafts').objectStore('drafts').getAll()
+          drafts.onsuccess=()=>{
+            db.result.close()
+            resolve(drafts.result.map(doc=>({id:doc.id,title:doc.pages[0].en.title})))
+          }
+          drafts.onerror=()=>reject(drafts.error)
+        }
+      }))
+      assert.equal(local.length,1)
+      assert.notEqual(local[0].id,project.id)
+      assert.equal(local[0].title,project.pages[0].en.title)
+      await offline.close()
+      await page.context().setOffline(false)
+      assert.ok((await page.request.get(origin+'/api/projects/'+project.id)).ok())
+      await page.setViewportSize({width:320,height:700})
+      for (const tab of ['Storage','Offline access']) {
+        await section(tab)
+        assert.ok(await pane.evaluate(e=>e.scrollWidth<=e.clientWidth+1), tab)
+      }
+      assert.deepEqual(errors,[])
+    } catch (error) {
+      console.error(errors, (await page.locator('body').innerText().catch(()=>'' )).slice(-720))
+      throw error
+    } finally {await page.context().close()}
+  }
+} finally {await browser.close()}

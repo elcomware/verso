@@ -193,7 +193,17 @@ reused the unchanged dictionary output to limit peak build memory.
 This is a content conversion. Complex layouts, unsupported objects and
 non-body matter may be omitted. Conversion is local and preview precedes save.
 
-Continue 03.15 starter search, 09.26 asset sources and Home across devices.
+## Starter collections and asset sources · 03.15 and 09.26
+
+Compared both themes. Starter-shelf exercised the shared search and
+format filters on personal, built-in and installed projects, including
+pack import, preview, reset and 320px. Device-storage tested asset routes,
+picker denial, a verified pack mirror in browser storage, original retention,
+backup content and opening an independent guest copy with networking off.
+Combined TypeScript, build and both suites passed. The mirror is not full
+workspace relocation. Keep 09.08–10 partial until their ledger gaps close.
+
+Continue responsive Home and navigation, 03.24 and the design states.
 Save verified increments on the review branch. Keep main unchanged until UI completion.
 
 All 26 suites for the historical 55 verified rows passed in the earlier recovery batch,
@@ -262,8 +272,8 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   104 verified, 39 implemented/partial, 10 existing needing checks, 75 blocked
-   or unverified. All 124 nonverified rows still need work. Audit prior evidence
+   106 verified, 41 implemented/partial, 10 existing needing checks, 71 blocked
+   or unverified. All 122 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where
    applicable. No screenshots as UI, fixture-only features or invented data.

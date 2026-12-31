@@ -14,6 +14,8 @@ type Props = {
   privateWorkspace?: string
   fr: boolean
   kind?: string
+  sharedQuery?: string
+  showEmpty?: boolean
   useStarter?: (file: File, restricted: boolean) => void
 }
 function matches(
@@ -147,24 +149,31 @@ export function StarterButtons({
   )
 }
 export function InstalledStarters(props: Props) {
-  const [query, search] = useState('')
+  const [term, search] = useState('')
+  const query=props.sharedQuery??term
   const [packs, set] = useState<Installed[]>([])
+  const [state,status]=useState<'loading'|'ready'|'error'>('loading')
   useEffect(() => {
     set([])
+    status('loading')
     let active = true
     creativeLibrary(props.workspace)
       .list()
       .then((rows) => {
         if (active) set(rows.map(p=>p.manifest.id==='verso.starters.showcase.03'?{...p,manifest:{...p.manifest,starters:p.manifest.starters?.filter(s=>!sharedPosters.has(s.starterId))}}:p))
+        if(active)status('ready')
       })
-      .catch(() => {})
+      .catch(() => {if(active)status('error')})
     return () => {
       active = false
     }
   }, [props.workspace])
+  const available=packs.filter(({manifest:m})=>
+    (!m.privateWorkspace||m.privateWorkspace===props.privateWorkspace)
+    &&m.starters?.some(s=>matches(s,query,props.kind)))
   return (
     <>
-      {packs.some((p) => p.manifest.starters?.length) && (
+      {props.sharedQuery===undefined && packs.some((p) => p.manifest.starters?.length) && (
         <input
           type="search"
           value={query}
@@ -173,13 +182,11 @@ export function InstalledStarters(props: Props) {
           aria-label={props.fr ? 'Rechercher un projet installé' : 'Search installed starters'}
         />
       )}
-      {packs
-        .filter(
-          ({ manifest: m }) =>
-            (!m.privateWorkspace || m.privateWorkspace === props.privateWorkspace) &&
-            m.starters?.some((s) => matches(s, query, props.kind)),
-        )
-        .map((pack) => (
+      {state==='error'&&<p role="alert">{props.fr?'Impossible de lire les packs installés.':'Installed packs are unavailable.'}</p>}
+      {props.showEmpty&&state==='ready'&&!available.length&&<p role="status">
+        {props.fr?'Aucun modèle installé ne correspond.':'No matching installed starters.'}
+      </p>}
+      {available.map((pack) => (
           <section key={pack.manifest.id} className="ml-portable">
             <strong>
               {props.fr ? 'Pack installé' : 'Installed pack'} · {pack.manifest.source}

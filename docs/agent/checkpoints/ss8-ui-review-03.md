@@ -554,3 +554,13 @@ alone after a concurrent browser crash. TypeScript passed. Focused builds
 reused the unchanged dictionary output to limit peak build memory.
 This is a content conversion. Complex layouts, unsupported objects and
 non-body matter may be omitted. Conversion is local and preview precedes save.
+
+## Starter collections and asset sources · 03.15 and 09.26
+
+Compared both themes. Starter-shelf exercised the shared search and
+format filters on personal, built-in and installed projects, including
+pack import, preview, reset and 320px. Device-storage tested asset routes,
+picker denial, a verified pack mirror in browser storage, original retention,
+backup content and opening an independent guest copy with networking off.
+Combined TypeScript, build and both suites passed. The mirror is not full
+workspace relocation. Keep 09.08–10 partial until their ledger gaps close.

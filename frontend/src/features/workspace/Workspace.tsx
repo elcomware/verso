@@ -113,6 +113,7 @@ import {RecentActions} from './RecentActions'
 import {RecentCover} from './ProjectCover'
 import { ProjectTextSearch, normalized } from './ProjectTextSearch'
 import { ProjectMove } from './ProjectMove'
+import { StarterBar, type StarterFilter } from './StarterBar'
 import {FolderEditor} from './FolderEditor'
 import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
 import './settings.css'
@@ -121,6 +122,8 @@ import '../publishing/releaseDesk.css'
 const OfficialGallery = lazy(() => import('../creative/OfficialGallery'))
 const CreativeGallery = lazy(() => import('../creative/CreativeGallery'))
 const GeneratedOptions=features.packs ? lazy(()=>import('../composition/Ideas')) : null
+const DeviceStorage=lazy(()=>import('./DeviceStorage'))
+const DeviceOffline=lazy(()=>import('./DeviceOffline'))
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
 const WritingSettings=lazy(()=>import('../spelling/WritingSettings'))
 const ContentWizard=lazy(()=>import('../wizard/Wizard'))
@@ -866,12 +869,16 @@ export function Workspace(x: WorkProps) {
             tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}
             useStarter={(f,restricted)=>receive(f,'starter',restricted)}>{guided}</PackHub>:guided}
           {view === 'projects' && (
-            <Projects key={workspace} collection={<GalleryContext.Provider value={{workspace,section:'create',notify,ideas:false,switchSource}}>
+            <Projects key={workspace} collection={({source,kind,term,clear})=><GalleryContext.Provider value={{workspace,section:'create',notify,ideas:false,switchSource}}>
               <Suspense fallback={<progress/>}>
-                {rights.enabled('packs')&&<InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
-                  fr={rights.fr} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
-                <OfficialGallery compare={plans?x.account:undefined} collection writing={visible('articles')} workspace={teamName} zone={org?.zone||prefs.zone}
-                  video={x.newVideo} open={x.createStarter}/>
+                {rights.enabled('packs')&&(source==='all'||source==='installed')&&
+                  <InstalledStarters workspace={workspace} privateWorkspace={privateWorkspace}
+                    kind={kind} sharedQuery={term} showEmpty={source==='installed'}
+                    fr={rights.fr} useStarter={(f,restricted)=>receive(f,'starter',restricted)}/>}
+                {(source==='all'||source==='builtin')&&
+                  <OfficialGallery key={kind} kind={kind} sharedSearch={{term,clear}}
+                    compare={plans?x.account:undefined} collection writing={visible('articles')} workspace={teamName}
+                    zone={org?.zone||prefs.zone} video={x.newVideo} open={x.createStarter}/>}
               </Suspense>
             </GalleryContext.Provider>} initialFolder={initialFolder} historyOf={historyOf} documents={documents} onMotion={rights.enabled('video')?x.newVideo:undefined}
               {...common}
@@ -894,6 +901,10 @@ export function Workspace(x: WorkProps) {
               manage={manage}
               key={settingsTab.key}
               initialTab={settingsTab.name}
+              device={{projects,stars,actions:{
+                projects:()=>visit('projects'), media:()=>visit('media'), install:()=>pickPack(),
+                packs:()=>{selectPackTab('installed');visit('packs')},
+              }}}
               x={x}
               prefs={prefs}
               onPrefs={P}
@@ -1022,7 +1033,7 @@ function Projects({
   notify,
 }: Pick<WorkProps, 'workspace' | 'save' | 'renamed' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus' | 'openDraft' | 'account'> & {
   projects: Summary[]
-  collection:ReactNode
+  collection:(value:StarterFilter)=>ReactNode
   initialFolder:string
   historyOf:(item:LibraryItem)=>void
   documents: ReturnType<typeof useDocuments>
@@ -1097,6 +1108,9 @@ function Projects({
   type Thumbnail = Pick<Project, 'format' | 'locale'> & { page: Project['pages'][number]; count: number }
   const [docs, D] = useState<Record<string, Thumbnail>>({})
   const starters=tab==='Starters'||tab==='My templates'
+  const [source,chooseSource]=useState('all')
+  const shelfSource=source==='installed'&&!enabled('packs')?'all':source
+  const personal=tab!=='Starters'||shelfSource==='mine'||(shelfSource==='all'&&saved.length>0)
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
   const needle = normalized(query)
@@ -1111,7 +1125,7 @@ function Projects({
     (!starters||(!v.document && saved.includes(v.id))) &&
     (category==='all'||v.contentType===category) &&
     (format==='All formats'||(format==='custom'?v.format?.startsWith('custom-'):v.format===format)))
-  const searchContent = needle && candidates.length>0 && tab!=='Shared with me' && can('projects.read')
+  const searchContent = personal && needle && candidates.length>0 && tab!=='Shared with me' && can('projects.read')
   const rows = candidates.filter(v=>match(v.name))
   rows.sort((a,b)=>{
     if(sort===sorts[2]||sort===sorts[3])return a.name.localeCompare(b.name,fr?'fr':'en')*(sort===sorts[2]?1:-1)
@@ -1142,6 +1156,7 @@ function Projects({
     shelf.current?.querySelector('.ws-designs')?.scrollIntoView({block:'start'})
   }
   const reset = (tab: string, folder = '') => {
+    chooseSource('all')
     T(tab)
     F(folder)
     P(0)
@@ -1214,6 +1229,9 @@ function Projects({
     close()
     notify(t('Moved to ','Déplacé vers ')+(folders.find(f=>f.id===destination)?.name??t('My projects','Mes projets')))
   }
+  const starterFilter:StarterFilter={
+    term:query,kind:category==='all'?undefined:category,source:shelfSource,clear:()=>reset('Starters'),
+  }
   const date = (v: string) =>
     new Date(v).toLocaleString(prefs.language, {
       dateStyle: 'medium',
@@ -1250,14 +1268,16 @@ function Projects({
         select={(t) => reset(t)}
       />
       {tab==='Starters'&&<section className="starter-collection">
+        <StarterBar {...starterFilter} categories={categories}
+          search={v=>{Q(v);P(0)}} category={v=>{filter(v);P(0)}}
+          choose={v=>{chooseSource(v);P(0);select([])}}/>
         <div className="sx"><p>{t('Using a starter creates a new project. The original stays in this collection.','Un modèle crée une copie. L’original reste dans la collection.')}</p>
         <span className="spacer"/><button className="sb" onClick={openFile}><Upload size={16}/>{t('Import starter','Importer un modèle')}</button></div>
-        {collection}
-        {saved.length>0&&<h2>{t('My templates','Mes modèles')}</h2>}
+        {collection(starterFilter)}
       </section>}
       {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
         <SharedReviews email={accountStatus.email} fr={fr}/>}
-      {tab==='Starters'&&!saved.length?null:tab === 'Shared with me' ? (
+      {!personal?null:tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
           <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
@@ -1265,7 +1285,7 @@ function Projects({
         </div>
       ) : (
         <>
-          <div className="sx ws-controls">
+          {tab!=='Starters'&&<div className="sx ws-controls">
             <label className="sx sfield">
               <Search size={17} />
               <input
@@ -1330,7 +1350,7 @@ function Projects({
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
           {documents.state==='failed'&&<div role="alert" className="sx ws-library-error">
             {t('Could not load saved documents.','Impossible de charger les documents.')}
             <button className="sb" onClick={documents.refresh}>{t('Retry','Réessayer')}</button>
@@ -1391,7 +1411,7 @@ function Projects({
                 <ChevronLeft />
               </button>
             )}
-            <h2>{root?.name || (query.trim()?t('Matching projects','Projets correspondants'):category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
+            <h2>{root?.name || (tab==='Starters'?t('My templates','Mes modèles'):query.trim()?t('Matching projects','Projets correspondants'):category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
               tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):
                 starters?t('My templates','Mes modèles'):t(tab,'Favoris'))}</h2>
             <span className="spacer" />
@@ -1478,7 +1498,7 @@ function Projects({
                     ? t('No matching projects.','Aucun projet correspondant.')
                     : root
                       ? t('Choose a project’s options to move it into this folder.', 'Utilisez les options d’un projet pour le déplacer dans ce dossier.')
-                      : tab === 'My templates'
+                      : starters
                         ? t('Choose Save as template in a project’s options.', 'Sélectionnez Enregistrer comme modèle dans les options du projet.')
                       : tab === 'Favourites'
                         ? t('Choose a project’s options and select Add to favourites.', 'Dans les options du projet, sélectionnez Ajouter aux favoris.')
@@ -1589,6 +1609,7 @@ function Projects({
 }
 
 function Settings({
+  device,
   connections,
   x,
   manage,
@@ -1604,6 +1625,7 @@ function Settings({
   look,
 }: {
   x: WorkProps
+  device: {projects:Summary[]; stars:string[]; actions:import('./DeviceStorage').DeviceActions}
   connections: () => void
   manage: () => void
   initialTab?: string
@@ -1722,6 +1744,8 @@ function Settings({
     ['Preferences','Préférences',SlidersHorizontal],
     ['Writing','Rédaction',FilePenLine],
     ['Publishing','Publication',Send],
+    ['Storage','Stockage',HardDrive],
+    ['Offline access','Accès hors ligne',FolderClosed],
   ] as const
   const link=(Icon:typeof FolderClosed,name:string,hint:string,run:()=>void,accessKey?:string)=>(
     <button type="button" className="ws-destination" aria-label={name} data-access={accessKey} onClick={run}>
@@ -1749,6 +1773,13 @@ function Settings({
             <Icon aria-hidden size={16}/>{t(name,label)}
           </button>)}
       </nav>
+      {tab === 'Storage' && <Suspense fallback={<progress/>}>
+        <DeviceStorage key={x.workspace} workspace={x.workspace} actions={device.actions}/>
+      </Suspense>}
+      {tab === 'Offline access' && <Suspense fallback={<progress/>}>
+        <DeviceOffline key={x.workspace} workspace={x.workspace} projects={device.projects} stars={device.stars}
+          status={status} open={device.actions.projects}/>
+      </Suspense>}
       {tab === 'Workspace' && (
         <>
           <section className="ws-heading">{workspace}</section>

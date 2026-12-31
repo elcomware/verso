@@ -210,7 +210,7 @@ export function Workspace(x: WorkProps) {
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
   const manage = () => { D(false); choose('list') }
-  const [wizard, showWizard]=useState(false)
+  const [wizard, showWizard]=useState<boolean|'guided'>(false)
   const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
@@ -750,7 +750,7 @@ export function Workspace(x: WorkProps) {
       style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||view==='media'||view==='brand'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
-      {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
+      {view==='home'&&chooser&&<FormatChooser wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)
         if(route==='create'){go('create');return}
         visit(route)
@@ -760,7 +760,7 @@ export function Workspace(x: WorkProps) {
         }
       }}/>}
       {wizard&&rights.enabled('wizard')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
-        <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
+        <ContentWizard key={workspace} guided={wizard==='guided'?modes:undefined} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
       </Suspense>}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}

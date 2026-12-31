@@ -25,11 +25,13 @@ const motion = [
   ['animation-3d', '3D animation', 'Animation 3D', 'orbit'],
 ] as const
 type Props = {
+  wizard?: () => void
+  resume?: boolean
   modes: Modes
   close: () => void
   choose: (route: Modes[number][0], format?: Starter['format']) => void
 }
-export function FormatChooser({ modes, close, choose }: Props) {
+export function FormatChooser({ modes, close, choose, wizard, resume }: Props) {
   const { fr, requireAccess } = usePolicy()
   const appearance = useDisplayMode(fr)
   const [video, step] = useState(false)
@@ -79,7 +81,7 @@ export function FormatChooser({ modes, close, choose }: Props) {
                 data-access={routeKey(route)}
                 onClick={() => {
                   if (!requireAccess(routeKey(route))) return
-                  if (key === 'videos') {
+                  if (key === 'videos' && !resume) {
                     step(true)
                     return
                   }
@@ -106,7 +108,7 @@ export function FormatChooser({ modes, close, choose }: Props) {
               </button>
             )
           })}
-          {!video && (
+          {!video && !resume && (
             <div className="format-missing">
               <MonitorSmartphone size={27} />
               <strong>{t('Mockup', 'Maquette')}</strong>
@@ -117,12 +119,27 @@ export function FormatChooser({ modes, close, choose }: Props) {
         <footer>
           <button type="button" onClick={() => (video ? step(false) : close())}>
             <ArrowLeft size={16} />
-            {video ? t('All formats', 'Tous les formats') : t('Home', 'Accueil')}
+            {video
+              ? t('All formats', 'Tous les formats')
+              : resume
+                ? t('Back', 'Retour')
+                : t('Home', 'Accueil')}
           </button>
-          <button type="button" onClick={() => choose('create')}>
-            {t('Browse templates', 'Voir les modèles')}
-            <ChevronRight size={16} />
-          </button>
+          {wizard && !video && (
+            <button
+              type="button"
+              data-access="wizard"
+              onClick={() => requireAccess('wizard') && wizard()}
+            >
+              {t('Open wizard', 'Ouvrir l’assistant')}
+            </button>
+          )}
+          {!resume && (
+            <button type="button" onClick={() => choose('create')}>
+              {t('Browse templates', 'Voir les modèles')}
+              <ChevronRight size={16} />
+            </button>
+          )}
         </footer>
       </section>
     </Dialog>

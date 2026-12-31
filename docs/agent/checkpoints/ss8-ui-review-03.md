@@ -243,3 +243,10 @@ entry. Shared timeline waveform and WAV renderer; inserted clips store only
 the chosen range. Paired captures, caret split, undo/redo, 200ms playback
 metadata, cancellation, bilingual and rich writing, generation, TypeScript
 and 14 audio tests passed. No live provider calls. See ledger for gaps.
+
+New project → Open wizard: brief, local text/photo intake, suggested formats,
+reorderable outlines and review use the shared agent and typed editor handoff.
+Both themes compared; brief-review, format-chooser, wizard-documents and
+TypeScript passed. Cancel wrote nothing; returning retained edits and saving
+created one article with the expected media, headings and text. The original
+multi-format wizard remains available. Other guided output types need sampling.

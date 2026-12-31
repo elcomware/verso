@@ -118,10 +118,10 @@ ref	state	status	feature	scenario	evidence or remaining checks
 05.12	wrPrint	blocked	articles	-	real transition and both themes not yet verified
 05.13	wrEbook	blocked	articles	-	real transition and both themes not yet verified
 05.14	wrTransfer	implemented	articles	writing-review	tests/writing-review/wrTransfer-{theme}.png; Native print and optional byline controls still outstanding
-05.15	wrBrief	blocked	articles	-	real transition and both themes not yet verified
-05.16	wrFormat	blocked	articles	-	real transition and both themes not yet verified
-05.17	wrOutline	blocked	articles	-	real transition and both themes not yet verified
-05.18	wrReview	blocked	articles	-	real transition and both themes not yet verified
+05.15	wrBrief	verified	articles	brief-review	tests/brief-review/wrBrief-{theme}.png
+05.16	wrFormat	verified	articles	brief-review	tests/brief-review/wrFormat-{theme}.png
+05.17	wrOutline	verified	articles	brief-review	tests/brief-review/wrOutline-{theme}.png
+05.18	wrReview	verified	articles	brief-review	tests/brief-review/wrReview-{theme}.png
 06.01	video	blocked	video	-	real transition and both themes not yet verified
 06.02	video-trim	blocked	video	-	real transition and both themes not yet verified
 06.03	video-record	blocked	video	-	real transition and both themes not yet verified

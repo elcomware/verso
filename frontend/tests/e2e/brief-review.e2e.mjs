@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { mkdir, readFile } from 'node:fs/promises'
+const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+const out = process.env.STUDIO_RESULTS
+await mkdir(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+try {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({
+      colorScheme: theme,
+      viewport: { width: 1480, height: 960 },
+      deviceScaleFactor: 2,
+    })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('**/*', (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(root + '/')
+        ? r.continue()
+        : r.abort(),
+    )
+    const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
+    const wizard = page.locator('.guided-flow')
+    const field = (name) => wizard.getByLabel(name, { exact: true })
+    const shot = async (id) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
+      console.log(theme, id)
+    }
+    const open = async () => {
+      await page.locator('.home-primary').click()
+      await button('Open wizard').click()
+      await wizard.waitFor()
+    }
+    const rows = async () => await (await page.request.get(root + '/api/articles')).json()
+    await page.goto(root + '/#home')
+    const before = await rows()
+    await open()
+    await field('Project name').fill('Do not create')
+    await button('Cancel', wizard).click()
+    assert.deepEqual(await rows(), before)
+    await open()
+    const title = 'Courtyard study · ' + theme
+    await field('Project name').fill(title)
+    await field('Brief').fill('How can shade change the way people use a courtyard?')
+    await field('Audience').fill('Teachers and architects')
+    await wizard.locator('input[type=file]').setInputFiles([
+      { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Observe a courtyard at noon.') },
+      {
+        name: 'facade.jpg',
+        mimeType: 'image/jpeg',
+        buffer: await readFile('../assets/builtin/images/photographs/facade.jpg'),
+      },
+    ])
+    await field('Image description').fill('Sunlight on concrete')
+    await field('I can use this image').check()
+    await shot('wrBrief')
+    await button('Choose format', wizard).click()
+    await shot('wrFormat')
+    await button('Browse all formats', wizard).click()
+    await page.locator('.format-chooser [data-format=articles]').click()
+    await button('Build outline', wizard).click()
+    await field('Heading 1').fill('Before the sun rises')
+    await button('Move section 1 down', wizard).click()
+    assert.equal(await field('Heading 2').inputValue(), 'Before the sun rises')
+    await button('Add section', wizard).click()
+    await wizard.locator('input[aria-label^="Heading "]').last().fill('A different afternoon')
+    await wizard.locator('textarea').last().fill('The courtyard is full again.')
+    await wizard.locator('main').evaluate((el) => (el.scrollTop = 0))
+    await shot('wrOutline')
+    await button('Back', wizard).click()
+    await button('Back', wizard).click()
+    assert.equal(await field('Project name').inputValue(), title)
+    await field('Audience').fill('An updated audience')
+    await button('Choose format', wizard).click()
+    await button('Build outline', wizard).click()
+    assert.equal(await field('Heading 2').inputValue(), 'Before the sun rises')
+    await button('Start with a blank page', wizard).click()
+    await wizard.getByText('Blank page', { exact: true }).waitFor()
+    await button('Back', wizard).click()
+    assert.equal(await field('Heading 2').inputValue(), 'Before the sun rises')
+    await button('Review project', wizard).click()
+    await wizard.getByText('An updated audience', { exact: true }).waitFor()
+    await shot('wrReview')
+    await page.setViewportSize({ width: 360, height: 740 })
+    assert.ok(await wizard.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+    await button('Create project', wizard).click()
+    const editor = page.locator('dialog.studio-articles')
+    await editor.getByLabel('Headline', { exact: true }).waitFor()
+    assert.equal(await editor.getByLabel('Headline', { exact: true }).inputValue(), title)
+    await page.setViewportSize({ width: 1480, height: 960 })
+    await button('Save draft', editor).click()
+    await editor.getByText(/Draft saved/).waitFor()
+    const after = await rows()
+    assert.equal(after.length, before.length + 1)
+    const item = after.find((row) => row.title === title)
+    const doc = await (await page.request.get(root + '/api/articles/' + item.id)).json()
+    assert.equal(doc.blocks[0].alt, 'Sunlight on concrete')
+    assert.equal(doc.blocks.filter((b) => b.kind === 'h2')[1].text, 'Before the sun rises')
+    assert.equal(doc.blocks.at(-1).text, 'The courtyard is full again.')
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}

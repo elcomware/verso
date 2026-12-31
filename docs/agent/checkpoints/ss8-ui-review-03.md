@@ -350,3 +350,10 @@ subtitle-review scenario toggled the option and checked reset and persisted
 project data in both themes. TypeScript and mp4-preflight passed. Native
 GTK 3 compatibility preview smoke tested from Login to guest Home. This
 does not verify native export or full visual compliance.
+
+Evidence recovery. Ran 26 distinct suites backing the original 55 rows across
+the video batches. Starter shelf failed decoding a lazy cover on navigation.
+Wait for all loaded images with nonzero dimensions before requiring decode.
+Two consecutive reruns passed both themes. The other 25 suites passed.
+Coverage script now passes with 228 IDs, 456 frames and earlier evidence
+regenerated locally. No additional fidelity claims or J01 executions.

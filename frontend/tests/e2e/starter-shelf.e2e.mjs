@@ -25,6 +25,12 @@ try {
     const btn = (name, scope = page) => scope.getByRole('button', { name, exact: true })
     const tile = gallery.locator('[data-starter="official:showcase-coastal-forms"] .sh-open')
     const shot = async (id) => {
+      // decode() can reject before lazy loading starts after navigation.
+      // Wait for real pixels on the current tiles, then require valid decoding.
+      await page.waitForFunction(() => {
+        const covers = [...document.querySelectorAll('.official .sh-cover img')]
+        return covers.length > 0 && covers.every(i => i.complete && i.naturalWidth > 0)
+      })
       await page.evaluate(async () => {
         await document.fonts.ready
         await Promise.all(

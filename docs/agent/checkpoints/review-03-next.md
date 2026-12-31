@@ -21,7 +21,18 @@ in the export controls and dialog layout. A real first-frame thumbnail, time
 estimate, result focus and per-export caption switch are now implemented.
 Finish quality, audio and destination handling. Verify caption pixels in the file. Continue
 06.15–17, test focus and workspace isolation, and verify a real Linux picker.
-Keep these rows partial. Recreate missing prior evidence in an isolated profile.
+Keep these rows partial. All 26 suites for the historical 55 verified rows passed across this batch,
+including two consecutive starter-shelf reruns after fixing lazy image timing.
+The coverage script passed with the regenerated local evidence. This is not
+a new visual sign-off. On clean machines rebuild the frontend and server,
+then recreate missing evidence with this command from the repo root.
+
+```bash
+mapfile -t suites < <(awk -F '\t' '$3=="verified" {print $5}' docs/agent/checkpoints/review-03.tsv | sort -u)
+STUDIO_RESULTS="$PWD/.local/design/evidence/tests" bash packaging/checks/acceptance.sh "${suites[@]}" &&
+python3 scripts/review03-coverage.py
+```
+
 The default GTK 4 build compiled but could not launch on this GTK 3 host.
 The compatibility build from the a73ee6a tree opened Login and entered Home
 through Continue as guest in a disposable virtual display. This predates the

@@ -329,3 +329,10 @@ apply only to the output. video-output compared both themes, cancelled and
 retried, verified each downloaded H.264 file with ffprobe (540×960, 24 fps,
 120 frames), then reopened at original settings. mp4-preflight and tsc passed.
 No full rebuild or suite for this increment. Continue via review-03-next.md.
+
+Desktop receipt integration 8768d9b and browser video-output follow-up.
+The previous timeout was reproduced before connecting the native bridge.
+Both browser themes passed export, playback, background and return tests.
+Missing and malformed receipts cannot produce success. Moved-file opening
+reports an error. Go native and host tests and TypeScript passed. 06.16–17
+are implemented in part. No new visual sign-offs. See review-03-next.md.

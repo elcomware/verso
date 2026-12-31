@@ -35,6 +35,16 @@ try {
       await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
       console.log(theme, id)
     }
+    // Hold finalisation during screenshots so fast encoders cannot finish
+    // before the background button is exercised. Still flush the real encoder.
+    await page.addInitScript(() => {
+      if (!window.VideoEncoder) return
+      const flush = VideoEncoder.prototype.flush
+      VideoEncoder.prototype.flush = async function () {
+        await flush.call(this)
+        if (document.querySelector('.vm-render progress')?.value > 0) await window.renderCapture
+      }
+    })
     await page.goto(base + '/#videos')
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
@@ -65,13 +75,18 @@ try {
     assert.equal(await rendering.getAttribute('data-job'), job)
     await button('Cancel video export', dialog).click()
     await dialog.getByRole('alert').filter({ hasText: 'Export cancelled' }).waitFor()
+    await page.evaluate(() => {
+      window.renderCapture = new Promise(resolve => { window.finishCapture = resolve })
+    })
     const pending = page.waitForEvent('download', { timeout: 90000 })
+    pending.catch(() => {}) // Preserve the primary assertion error on browser teardown.
     await start.click()
     await rendering.waitFor()
     assert.notEqual(await rendering.getAttribute('data-job'), job)
     await page.waitForFunction(() => document.querySelector('.vm-render progress')?.value > 0)
     await shot('video-render')
     if (theme === 'dark') await background.click()
+    await page.evaluate(() => window.finishCapture())
     const download = await pending
     assert.equal(download.suggestedFilename(), 'Film-' + theme + '.mp4')
     const path = out + '/' + download.suggestedFilename()

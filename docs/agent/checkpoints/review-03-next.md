@@ -8,7 +8,23 @@ change accounts or push future work. Keep subsequent work local unless asked.
 Base: ss8/issue-13 at 06f3cbd; last checkpoint before the unfinished render changes: c663a80.
 This is an ongoing redesign, **not** a completed release.
 
-## Latest handoff — owner stopped this session, work in progress
+## Resume here after 8768d9b
+
+The owner subsequently authorised verified pushes to ss8/ui-review-03 only.
+Keep main, releases, deployments and live accounts untouched. Commit and confirm
+the remote tip after each coherent batch. Preserve concurrent work.
+
+The desktop regression below is fixed. TypeScript, native/host Go checks,
+desktop-video (simulated bridge) and video-output passed. Both browser themes
+produced H.264 at 540 × 960, 24 fps and 120 frames with playback. The test holds
+the encoder after a real flush during screenshot capture to allow a deterministic
+background action. This affects tests only. Reference comparison still shows gaps
+in the summary thumbnail, timing, export controls and dialog layout. Continue
+06.15–17, test focus and workspace isolation, and verify a real Linux picker.
+Keep these rows partial. Recreate missing prior evidence in an isolated profile.
+J01–J15 stay queued until all UI work is complete.
+
+## Historical handoff at 8e8d791 (superseded)
 
 Resume from the **branch tip**, not the previous checkpoint. No new build
 was made. The ledger below is unchanged; do not count 06.16/17 as verified.
@@ -53,7 +69,7 @@ Read this section before the earlier roadmap below.
 3. Use [the ledger](review-03.tsv) and [branch history](ss8-ui-review-03.md),
    newest entries last. Run python3 scripts/review03-coverage.py locally.
    This checks IDs/reference availability, not app behavior. At handoff:
-   55 verified, 75 implemented/partial, 12 existing needing checks, 86 blocked
+   55 verified, 77 implemented/partial, 12 existing needing checks, 84 blocked
    or unverified. All 173 nonverified rows still need work. Audit prior evidence
    rather than assuming a count proves fidelity. Goal: 228 real states across
    12 groups, both themes against 456 references, desktop and narrow where

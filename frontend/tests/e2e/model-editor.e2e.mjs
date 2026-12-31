@@ -98,6 +98,7 @@ try {
     await button('Assets / Packs').click()
     await local.locator('.ml-portable:not([disabled])').waitFor()
     await local.getByLabel('Verso pack or backup', { exact: true }).setInputFiles(process.env.SS8_COLLECTION)
+    await local.locator('.file-review').getByRole('button',{name:/^Install (pack|starters)$/}).click({timeout:90000})
     await local.getByText('Local only', { exact: true }).waitFor({ timeout: 90000 })
     await local.goto('about:blank')
     await local.goto(root + '/#videos')

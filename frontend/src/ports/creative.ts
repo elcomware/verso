@@ -77,7 +77,7 @@ export type Installed = Revision & { previous?: Revision }
 export type Bundle = Installed & { blobs: Map<string, Blob> }
 export interface LibraryPort {
   list(): Promise<Installed[]>
-  install(packs: Bundle[]): Promise<void>
+  install(packs: Bundle[], expected?: PackManifest): Promise<void>
   rollback(pack: Installed): Promise<void>
   remove(id: string, version: number): Promise<void>
   open(pack: Installed): Promise<Bundle>

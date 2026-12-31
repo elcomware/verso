@@ -233,6 +233,7 @@ function Catalogue(props:Props) {
       ...p.media.flatMap(m=>['photo',...m.label,m.keywords])))
   if(sort==='A to Z')results.sort((a,b)=>a.name.localeCompare(b.name))
   if(sort==='Included first')results.sort((a,b)=>Number(entitled(b.name,rights))-Number(entitled(a.name,rights)))
+  const featured=lines.find(row=>row.media.some(photo=>photo.id==='plate-hotel'))??lines.find(row=>row.media.length)
   const filtered=tier!=='All plans'||sector!=='All industries'||!!query||view!=='All items'
   function clear(){search('');choose('All items');plan('All plans');industry('All industries')}
   const inspect=(name:string)=>{
@@ -251,8 +252,15 @@ function Catalogue(props:Props) {
     <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect}/>
   </section>
   return <section className="pack-store">
+    {featured&&section==='All packs'&&!filtered&&<section className="pack-hero">
+      <img src={featured.media[0].preview} alt=""/>
+      <small>{t('Verso collection','Collection Verso')}</small>
+      <h2>{featured.name}</h2>
+      <span>{featured.tags[Number(fr)]}</span>
+      <button className="sb" onClick={()=>show(featured)}>{t('Explore pack','Explorer le pack')} →</button>
+    </section>}
     <div className="pk-head">
-      <div><h1>{t('Pack store','Boutique')}</h1></div>
+      <h2>{t('Curated collections','Collections choisies')}</h2>
       <div className="pk-shelves" role="group" aria-label={t('Pack library','Packs')}>
         {shelves.map(tab=><button key={tab} aria-pressed={section===tab} onClick={()=>{go(tab);clear()}}>
           {display(tab)}<span>{(tab==='Installed'?shelf.installed:tab==='Saved'?shelf.saved:lines).length}</span>

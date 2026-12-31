@@ -74,7 +74,12 @@ try {
   await page.goto(url + '/#media')
   await manage()
   await page.locator('.ml-portable:not([disabled])').waitFor()
+  const allow = () => page.locator('dialog.file-review,dialog:has(.file-review)').getByRole('button',{name:/^Install (pack|starters)$/}).click({timeout:90000})
   await input.setInputFiles(fixture())
+  await button('Cancel').click()
+  assert.equal(await button('Uninstall').count(),0)
+  await input.setInputFiles(fixture())
+  await allow()
   await button('Browse images').waitFor()
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(
@@ -84,11 +89,13 @@ try {
   await page.getByText('Verso test · v1').waitFor()
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
+  await allow()
   await page.getByText('Verso test · v2').waitFor()
   await button('Restore v1').click()
   await page.getByText('Verso test · v1').waitFor()
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
+  await allow()
   await page.getByText('Verso test · v2').waitFor()
   await page.getByText('Inspect assets (2)').click()
   const filter = page.getByLabel('Name, format or capability')
@@ -108,6 +115,7 @@ try {
     mimeType: 'application/vnd.verso.pack+zip',
     buffer: await readFile(archive),
   })
+  await allow()
   await button('Browse images').click()
   await button('Preview Test disc').waitFor()
   await button('Insert as layer').click()
@@ -144,10 +152,12 @@ try {
   assert.deepEqual(await api('/' + design.id), edited)
   await page.locator('.ml-portable:not([disabled])').waitFor()
   await input.setInputFiles(fixture(2))
+  await allow()
   await button('Browse images').waitFor()
   if (process.env.SS8_EDITORIAL) {
     await page.locator('.ml-portable:not([disabled])').waitFor()
     await input.setInputFiles(process.env.SS8_EDITORIAL)
+    await allow()
     await page.getByText('Local only', { exact: true }).waitFor()
     assert.equal(await button('Export pack').count(), 1)
     await page.locator('.ml-portable section').filter({hasText:'Local only'}).getByRole('button',{name:'Browse images'}).click()
@@ -187,6 +197,13 @@ try {
     const library = qa.creativeLibrary('qa')
     await library.install([pack])
     await library.install([pack])
+    const upgrade=structuredClone(pack)
+    upgrade.manifest.version++
+    const stale={...pack.manifest,source:'Not the installed version'}
+    let refused=false
+    try {await library.install([upgrade],stale)} catch(e){refused=e.message==='Stale revision'}
+    if(!refused || (await library.list())[0].manifest.version!==pack.manifest.version)
+      throw Error('Stale update replaced a different pack')
     const parent = await navigator.storage.getDirectory()
     await library.relocate(parent)
     const restored = await library.open(pack)
@@ -250,6 +267,7 @@ try {
   const wrapped = await readPack(new Blob([data]))
   assert.deepEqual(await wrapped.blobs.get(wrapped.manifest.starters[0].sha256).arrayBuffer(),await bookFile.arrayBuffer())
   await input.setInputFiles({name:pack.suggestedFilename(),mimeType:'application/vnd.verso.pack+zip',buffer:data})
+  await allow()
   await page.locator('summary').filter({hasText:'Guide de formation'}).first().click()
   await page.getByRole('button',{name:/Use starter.*Guide de formation/}).click()
   const headline = page.getByPlaceholder('Book title', { exact: true })

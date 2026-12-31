@@ -53,8 +53,8 @@ try {
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.locator('.pack-store h1').scrollIntoViewIfNeeded()
-    await page.locator('.g-pack canvas').first().waitFor()
+    await page.locator('.pack-hub h1').scrollIntoViewIfNeeded()
+    await page.locator('.g-pack :is(img, canvas):visible').first().waitFor()
     await dimensions('.pack-store,.pk-grid,.pk-head,.pk-filters,.pk-summary,.pk-shelves,.pk-label,.g-pack')
     await page.screenshot({ path: out + '/' + width + '-store.png' })
     await card('Violet Grid')

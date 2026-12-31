@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
 import { seedDesign } from '../helpers/bundled-design.mjs'
-import { projectInput, versopack } from '../helpers/native.mjs'
+import { envelope, projectInput, versopack } from '../helpers/native.mjs'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
@@ -79,14 +79,14 @@ try {
     assert.deepEqual(await load('/' + doc.id), original)
     await page.goto(root + '/#home')
     await page.reload()
-    const pack = {
+    const edition = (version) => ({
       name: 'Editorial.versopack',
       mimeType: 'application/vnd.verso.pack+zip',
       buffer: versopack(
         {
           schema: 1,
           id: 'atelier-' + theme,
-          version: 1,
+          version,
           source: 'Original',
           license: 'CC0-1.0',
           plan: 'free',
@@ -94,7 +94,8 @@ try {
         },
         { 'colors.json': palette },
       ),
-    }
+    })
+    const pack = edition(1)
     await choose(pack)
     await dialog.getByText('CC0-1.0', { exact: true }).waitFor()
     await shot('pack')
@@ -102,8 +103,81 @@ try {
     await dialog.waitFor({ state: 'hidden' })
     await choose(pack)
     await btn('Install pack', dialog).click()
-    await page.waitForURL('**/#media')
-    await dialog.waitFor({ state: 'hidden' })
+    await page.waitForURL('**/#packs')
+    const rows = page.locator('.pack-row')
+    await rows.getByText('Version 1').waitFor()
+    await shot('packs-installed')
+    await rows.getByRole('button', { name: /Original/ }).click()
+    await dialog.locator('summary').click()
+    await dialog.getByText(/Ink ·/).waitFor()
+    await shot('packs-detail')
+    await btn('Close preview', dialog).click()
+    await btn('Discover').click()
+    await page.locator('.g-pack').first().waitFor()
+    await shot('packs')
+    const fromDisk = async (file, action = 'Install from file') => {
+      const wait = page.waitForEvent('filechooser')
+      await btn(action).click()
+      const picker = await wait
+      assert.equal(await picker.element().getAttribute('accept'), '.versopack')
+      await picker.setFiles(file)
+    }
+    await fromDisk(edition(2))
+    await btn('Install pack', dialog).waitFor()
+    await shot('packs-import')
+    await btn('Cancel', dialog).click()
+    await btn('Installed packs').click()
+    await rows.getByText('Version 1').waitFor()
+    await fromDisk(edition(2), 'Update')
+    await btn('Install pack', dialog).click()
+    await rows.getByText('Version 2').waitFor()
+    await btn('Updates').click()
+    await btn('Restore v1').click()
+    await btn('Restore version', dialog).click()
+    await rows.getByText('Version 1').waitFor()
+    await btn('Installed packs').click()
+    await btn('Remove', rows).click()
+    await dialog.getByText(/original files/).waitFor()
+    await shot('packs-remove')
+    await btn('Cancel', dialog).click()
+    await btn('Remove', rows).click()
+    await btn('Remove pack', dialog).click()
+    await rows.waitFor({ state: 'detached' })
+    await btn('Discover').click()
+    const path = 'projects/starter.verso'
+    await fromDisk({
+      ...pack,
+      buffer: envelope(
+        {
+          format: 'verso.pack',
+          packId: 'local.editorial',
+          name: 'Editorial',
+          packKind: 'starter-projects',
+          releaseStatus: 'local',
+          visibility: 'local',
+          catalogs: [],
+          projects: [
+            {
+              path,
+              starterId: 'local.editorial',
+              projectType: JSON.parse(
+                Buffer.from((await import('fflate')).unzipSync(input.buffer)['manifest.json']),
+              ).projectType,
+              locales: ['en', 'fr'],
+            },
+          ],
+        },
+        { [path]: input.buffer },
+      ),
+    })
+    await btn('Install starters', dialog).waitFor()
+    await shot('starterinstall')
+    await btn('Install starters', dialog).click()
+    await rows.getByText('Version 1').waitFor()
+    await page.reload()
+    await btn('Installed packs').click()
+    await rows.getByText('Version 1').waitFor()
+    assert.equal((await load()).length, next.length)
     assert.deepEqual(await load('/' + doc.id), original)
     assert.deepEqual(errors, [])
     await page.close()

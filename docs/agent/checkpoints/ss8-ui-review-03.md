@@ -189,3 +189,13 @@ IDs offer a fresh independent copy. General collections are validated before a
 licence/scope confirmation, not installed on selection. File-intake, home-projects
 and trash passed; tsc and Vite/server passed. Compared pairs for file, duplicate,
 fileproblem and pack. Native chooser and pack-store integration still pending.
+
+## Pack store
+
+Discover keeps bundled pinning, purchases and downloads distinct from the
+installed catalogue. File intake and Media share a cancellable verified review.
+Local updates check identity and revision inside the transaction; rollback and
+removal preserve originals. Both themes compared for six more states. TypeScript,
+Vite/server, file-intake, creative-packs, pack-store (six sizes) and pack-media
+passed, including stale revision rejection and saved-project isolation.
+Remaining: usage counts, cover previews, list metrics, compact filters; see ledger.

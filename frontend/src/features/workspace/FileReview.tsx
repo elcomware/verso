@@ -1,3 +1,4 @@
+import type { Bundle } from '../../ports/creative'
 import { useState } from 'react'
 import { CheckCircle, FileWarning, FolderOpen, PackageOpen, UploadCloud } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
@@ -9,15 +10,14 @@ export type FileStep =
   | { kind: 'picker' }
   | { kind: 'error'; message: string }
   | { kind: 'duplicate'; name: string; copy: () => Promise<void> }
-  | {
-      kind: 'pack'
-      name: string
-      size: number
-      licenses: string[]
-      count: number
-      starters: number
-      install: () => Promise<void>
-    }
+  | PackReviewStep
+
+export type PackReviewStep = {
+  kind: 'pack'
+  file: File
+  packs: Bundle[]
+  install: () => Promise<void>
+}
 
 export function FileReview({
   step,
@@ -28,23 +28,38 @@ export function FileReview({
   recent,
   show,
   workspace,
-}: {
-  step: FileStep
-  fr: boolean
-  close: () => void
-  pick: (copy: boolean) => void
-  drop: (file: File) => void
-  recent: Summary[]
-  show: (id: string) => void
-  workspace: string
-}) {
+}: (
+  | {
+      step: Exclude<FileStep, PackReviewStep>
+      pick: (copy: boolean) => void
+      drop: (file: File) => void
+      recent: Summary[]
+      show: (id: string) => void
+    }
+  | { step: PackReviewStep; pick?: never; drop?: never; recent?: never; show?: never }
+) & { workspace: string; fr: boolean; close: () => void }) {
   const [busy, wait] = useState(false)
   const t = (en: string, french: string) => (fr ? french : en)
+  const packs = step.kind === 'pack' ? step.packs : []
+  const manifests = packs.map((p) => p.manifest)
+  const previews = packs
+    .flatMap((p) => p.assets.map((a) => a.preview).filter((src): src is string => !!src))
+    .slice(0, 3)
+  const colors = packs
+    .flatMap((p) => p.assets.flatMap((a) => [a.recipe?.ink, a.recipe?.paper, a.recipe?.accent]))
+    .filter(Boolean)
+    .slice(0, 6)
+  const licenses = [...new Set(manifests.map((m) => m.license))]
+  const count = packs.reduce((n, p) => n + p.assets.length, 0)
+  const starters = manifests.reduce((n, m) => n + (m.starters?.length ?? 0), 0)
   const title = {
     picker: t('Open a file', 'Ouvrir un fichier'),
     duplicate: t('Project already exists', 'Ce projet existe déjà'),
     error: t('Couldn’t open this file', 'Ouverture impossible'),
-    pack: t('Install this pack?', 'Installer ce pack ?'),
+    pack:
+      step.kind === 'pack' && starters
+        ? t('Install starter projects?', 'Installer les modèles ?')
+        : t('Install a pack', 'Installer un pack'),
   }
   const cancel = () => {
     if (!busy) close()
@@ -77,7 +92,7 @@ export function FileReview({
                 e.preventDefault()
                 e.stopPropagation()
                 const f = e.dataTransfer.files[0]
-                if (f) drop(f)
+                if (f) drop?.(f)
               }}
             >
               <UploadCloud size={32} />
@@ -88,13 +103,13 @@ export function FileReview({
                   'Projets Verso (.verso) et packs (.versopack)',
                 )}
               </small>
-              <button className="sb dark" onClick={() => pick(false)}>
+              <button className="sb dark" onClick={() => pick?.(false)}>
                 <FolderOpen size={17} />
                 {t('Choose file', 'Choisir un fichier')}
               </button>
             </div>
             <FileLocationHelp fr={fr} />
-            {recent.length > 0 && (
+            {recent && recent.length > 0 && (
               <div className="file-recent">
                 <strong>{t('Recent on this device', 'Récents sur cet appareil')}</strong>
                 {recent.map((v) => (
@@ -102,7 +117,7 @@ export function FileReview({
                     key={v.id}
                     onClick={() => {
                       close()
-                      show(v.id)
+                      show?.(v.id)
                     }}
                   >
                     <span>{v.name}</span>
@@ -140,38 +155,93 @@ export function FileReview({
           <>
             <strong className="file-note">
               <PackageOpen size={24} />
-              {step.name}
+              {step.file.name}
             </strong>
+            {!!previews.length && (
+              <div className="pack-samples">
+                {previews.map((src, i) => (
+                  <img key={i} src={src} alt="" />
+                ))}
+              </div>
+            )}
+            {!previews.length && !!colors.length && (
+              <div className="pack-swatches">
+                {colors.map((color, i) => (
+                  <span key={i} title={color} style={{ backgroundColor: color }} />
+                ))}
+              </div>
+            )}
+            {!!starters && (
+              <div className="pack-starters">
+                {manifests
+                  .flatMap((m) => m.starters ?? [])
+                  .slice(0, 3)
+                  .map((s) => (
+                    <strong key={s.starterId}>
+                      {s.name}
+                      <small>
+                        {s.projectType} · {s.locales.join(', ')}
+                      </small>
+                    </strong>
+                  ))}
+              </div>
+            )}
             <dl>
+              <dt>{t('Collection', 'Collection')}</dt>
+              <dd>
+                {manifests.map((m) => (
+                  <span key={m.id}>
+                    {m.source} · v{m.version}
+                  </span>
+                ))}
+              </dd>
               <dt>{t('Destination', 'Destination')}</dt>
-              <dd>{workspace}</dd>
+              <dd>
+                {workspace} ·{' '}
+                {starters
+                  ? t('Installed starters', 'Modèles installés')
+                  : t('Media library', 'Médiathèque')}
+              </dd>
               <dt>{t('Size', 'Taille')}</dt>
               <dd>
-                {new Intl.NumberFormat(fr ? 'fr' : 'en').format(step.size)} {t('bytes', 'octets')}
+                {new Intl.NumberFormat(fr ? 'fr' : 'en').format(step.file.size)} {t('bytes', 'octets')}
               </dd>
               <dt>{t('Assets', 'Ressources')}</dt>
-              <dd>{step.count}</dd>
-              {!!step.starters && (
+              <dd>{count}</dd>
+              {!!starters && (
                 <>
                   <dt>{t('Starters', 'Modèles')}</dt>
-                  <dd>{step.starters}</dd>
+                  <dd>{starters}</dd>
                 </>
               )}
               <dt>{t('Licence', 'Licence')}</dt>
               <dd>
-                {step.licenses.map((l) => (
+                {licenses.map((l) => (
                   <span key={l}>{l}</span>
                 ))}
               </dd>
             </dl>
-            <small>
-              {t('Check the licence before publishing.', 'Vérifiez la licence avant toute publication.')}
-            </small>
+            <div>
+              {!!starters && (
+                <p>
+                  {t(
+                    'Opening a starter creates an editable copy. Installed originals stay unchanged.',
+                    'Ouvrir un modèle crée une copie modifiable. Les originaux installés restent intacts.',
+                  )}
+                </p>
+              )}
+              <small>
+                {t(
+                  'Check the licence before publishing.',
+                  'Vérifiez la licence avant toute publication.',
+                )}
+              </small>
+            </div>
           </>
         )}
         <footer>
           {step.kind === 'picker' && (
-            <button className="sb" onClick={() => pick(true)}>
+            <button className="sb" onClick={() => pick?.(true)}>
               {t('Import a copy', 'Importer une copie')}
             </button>
           )}
@@ -179,7 +249,7 @@ export function FileReview({
             {t('Cancel', 'Annuler')}
           </button>
           {step.kind === 'error' && (
-            <button className="sb dark" onClick={() => pick(false)}>
+            <button className="sb dark" onClick={() => pick?.(false)}>
               {t('Choose another file', 'Choisir un autre fichier')}
             </button>
           )}
@@ -189,7 +259,9 @@ export function FileReview({
                 ? t('Working…', 'Traitement…')
                 : step.kind === 'duplicate'
                   ? t('Import a copy', 'Importer une copie')
-                  : t('Install pack', 'Installer le pack')}
+                  : starters
+                    ? t('Install starters', 'Installer les modèles')
+                    : t('Install pack', 'Installer le pack')}
             </button>
           )}
         </footer>

@@ -1,3 +1,4 @@
+import {FileReview,type PackReviewStep} from '../workspace/FileReview'
 import { FileLocationHelp } from '../../ui/FileLocationHelp'
 import { useOperation } from '../../ui/useOperation'
 import { usePolicy } from '../../app/Policy'
@@ -39,6 +40,7 @@ export function CreativePacks({
     privateWorkspace,
     policy.plan,
     policy.can('assets.read'),
+    policy.can('assets.write'),
     policy.can('projects.write'),
     policy.enabled('packs'),
   )
@@ -49,6 +51,8 @@ export function CreativePacks({
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [review, setReview]=useState<PackReviewStep>()
+  useEffect(()=>setReview(undefined),[workspace,privateWorkspace,policy.plan,policy.can('assets.write'),policy.can('assets.read')])
   const [remove, confirm] = useState('')
   const picker = (
     window as Window & {
@@ -130,6 +134,7 @@ export function CreativePacks({
           </button>
         </div>
       )}
+      {review&&<div className="ss folio"><FileReview step={review} fr={fr} workspace={t('This device','Cet appareil')} close={()=>setReview(undefined)}/></div>}
       <fieldset className="ml-portable" disabled={busy}>
         <legend>{t('Portable library', 'Bibliothèque portable')}</legend>
         <input
@@ -155,7 +160,13 @@ export function CreativePacks({
                 const packs = await restoreContents(contents, privateWorkspace)
                 pending.current()
                 setStep('')
-                await library.install(packs)
+                if(!policy.can('assets.write'))throw Error('Read only')
+                setReview({kind:'pack',file,packs,install:async()=>{
+                  if(!policy.can('assets.write'))return
+                  await run(async()=>library.install(packs))
+                  setReview(undefined)
+                }})
+                return 'cancelled'
               })
           }}
         />
@@ -183,7 +194,7 @@ export function CreativePacks({
           </button>
         </details>
         <div>
-          <button className="sb" onClick={() => input.current?.click()}>
+          <button className="sb" disabled={!policy.can('assets.write')} onClick={() => input.current?.click()}>
             {t('Install or restore', 'Installer ou restaurer')}
           </button>
           <FileLocationHelp fr={fr} />
@@ -342,12 +353,13 @@ export function CreativePacks({
                     <small>{t('Local only', 'Usage local')}</small>
                   )}
                   {pack.previous && (
-                    <button className="sb" onClick={() => run(() => library.rollback(pack))}>
+                    <button className="sb" disabled={!policy.can('assets.write')} onClick={() => run(() => library.rollback(pack))}>
                       {t('Restore', 'Rétablir')} v{pack.previous.manifest.version}
                     </button>
                   )}
                   <button
                     className="sb"
+                    disabled={!policy.can('assets.write')}
                     onClick={() =>
                       remove === m.id ? run(() => library.remove(m.id, m.version)) : confirm(m.id)
                     }

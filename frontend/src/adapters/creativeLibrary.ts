@@ -135,7 +135,9 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
       // if the drive is gone. Never switch roots in response to an I/O error.
       await commit({ ...snapshot, dir }, async () => {})
     },
-    async install(packs) {
+    async install(packs, expected) {
+      if(expected && (packs.length !== 1 || packs[0].manifest.id !== expected.id || packs[0].manifest.version <= expected.version))
+        throw Error('Invalid update')
       const snapshot = await read(location)
       for (const { manifest } of packs)
         if (!allowed(manifest))
@@ -147,6 +149,8 @@ export function creativeLibrary(workspace: string, guard:()=>void=()=>{}): Libra
         for (const { manifest, assets, blobs } of packs) {
           if(!allowed(manifest)) throw Error('Private workspace only')
           const previous: Installed = await request(catalog.get(manifest.id))
+          if(expected && JSON.stringify(previous?.manifest) !== JSON.stringify(expected))
+            throw Error('Stale revision')
           if (
             previous &&
             (!allowed(previous.manifest) || previous.manifest.version > manifest.version ||

@@ -1,3 +1,5 @@
+import {PackHub,type PackTab} from '../packs/PackHub'
+import type {Installed} from '../../ports/creative'
 import {FileReview,type FileStep} from './FileReview'
 import {FileLocationHelp} from '../../ui/FileLocationHelp'
 import {useOperation} from '../../ui/useOperation'
@@ -284,6 +286,16 @@ export function Workspace(x: WorkProps) {
   useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
   const privateWorkspace=ownerScope(workspace)
   const beginFile=useOperation(workspace,x.p.id,view,rights.plan,rights.can('projects.write'),rights.can('assets.read'),rights.can('assets.write'),rights.enabled('packs'),rights.can('articles.write'),rights.can('jobs.write'),privateWorkspace)
+  const [packTab,selectPackTab]=useState<PackTab>('discover')
+  const [libraryVersion,refreshLibrary]=useState(0)
+  const packFile=useRef<HTMLInputElement>(null)
+  const updateTarget=useRef<Installed|undefined>(undefined)
+  function pickPack(target?:Installed){
+    if(!rights.requireAccess('packs')||!rights.can('assets.write'))return
+    updateTarget.current=target
+    pickerCheck.current=beginFile()
+    packFile.current?.click()
+  }
   const pickerCheck=useRef<()=>void>(()=>{})
   const [fileStep,reviewFile]=useState<FileStep>()
   useEffect(()=>reviewFile(undefined),[workspace,view,rights.plan])
@@ -301,7 +313,7 @@ export function Workspace(x: WorkProps) {
   function duplicate(input:File,name:string){
     reviewFile({kind:'duplicate',name,copy:()=>receive(input,'copy')})
   }
-  async function receive(input:File,action:Intent,privateCopy=false,guard=beginFile()){
+  async function receive(input:File,action:Intent,privateCopy=false,guard=beginFile(),expected?:Installed){
 
     try{
       guard()
@@ -314,7 +326,9 @@ export function Workspace(x: WorkProps) {
         if(contents.info.visibility==='private-elcomware-only'&&!privateWorkspace)
           throw Error(rights.fr?'Espace privé requis':'Private workspace required')
         const catalogs=contents.info.catalogs
+        const wrongVersion=rights.fr?'Sélectionnez une version plus récente du même pack.':'Choose a newer version of the same pack.'
         if(Array.isArray(catalogs)&&catalogs.length===1&&['brand.json','backgrounds.json'].includes(catalogs[0])){
+          if(expected)throw Error(wrongVersion)
           const destination=catalogs[0]==='brand.json'?'brand':'media'
           if(!visible(destination))throw Error('Unavailable / Indisponible')
           panel({view:destination,file:input})
@@ -325,20 +339,21 @@ export function Workspace(x: WorkProps) {
         const packs=await restoreContents(contents,privateWorkspace)
         guard()
         if(!rights.can('assets.write'))throw Error(rights.fr?'Importation non autorisée.':'No permission to install assets.')
-        reviewFile({kind:'pack',name:String(contents.info.name),size:input.size,
-          licenses:[...new Set(packs.map(p=>p.manifest.license))],
-          count:packs.reduce((n,p)=>n+p.assets.length,0),
-          starters:packs.reduce((n,p)=>n+(p.manifest.starters?.length??0),0),
+        if(expected&&(packs.length!==1||packs[0].manifest.id!==expected.manifest.id||packs[0].manifest.version<=expected.manifest.version))
+          throw Error(wrongVersion)
+        reviewFile({kind:'pack',file:input,packs,
           install:async()=>{
             try{
               guard()
               const {creativeLibrary}=await import('../../adapters/creativeLibrary')
               guard()
-              await creativeLibrary(workspace,guard).install(packs)
+              await creativeLibrary(workspace,guard).install(packs,expected?.manifest)
               guard()
               reviewFile(undefined)
               notify(rights.fr?'Pack installé':'Pack installed')
-              go('media')
+              selectPackTab('installed')
+              refreshLibrary(v=>v+1)
+              go('packs')
             }catch(e){fileProblem(e)}
           }})
         return
@@ -710,10 +725,25 @@ export function Workspace(x: WorkProps) {
     label: blankFormats[blankKind][rights.fr ? 1 : 0],
     open: () => startBlank(blankKind),
   }
+  const guided=(composing||view==='packs')&&<Guided
+              newBlank={newBlank}
+              mode={view as 'quick' | 'info' | 'packs'}
+              initialKind={builder?.kind}
+              back={()=>build(undefined)}
+              onMode={key=>key==='packs'?go(key):startBuilder(key)}
+              open={openGenerated}
+              currentPlan={currentPlan}
+              plan={plans ? x.account : () => visit('settings', 'Account')}
+              media={x.media}
+              previewPlan={!!x.previewPlan}
+              templates={() => go('create')}
+              workspace={workspace}
+              brand={kits.data.brand}
+            />
   return (
     <div onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
       onDrop={e=>{const f=e.dataTransfer.files[0];if(f&&[projectExtension,packExtension].some(ext=>f.name.toLowerCase().endsWith(ext))){e.preventDefault();void receive(f,'open')}}}
-      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+      style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (view==='home'||view==='projects'||view==='trash'||view==='packs'||galleryOpen?'folio ':'') + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
@@ -744,7 +774,14 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {fileStep&&<FileReview step={fileStep} fr={rights.fr} workspace={teamName} recent={projects.slice(0,3)}
+          <input ref={packFile} hidden type="file" accept={packExtension} onChange={e=>{
+            const f=e.target.files?.[0]
+            e.target.value=''
+            if(!f)return
+            if(!f.name.toLowerCase().endsWith(packExtension))return fileProblem(Error(rights.fr?'Sélectionnez un fichier .versopack.':'Select a .versopack file.'))
+            void receive(f,'open',false,pickerCheck.current,updateTarget.current)
+          }}/>
+          {fileStep?.kind==='pack'?<FileReview step={fileStep} fr={rights.fr} workspace={teamName} close={()=>{beginFile();reviewFile(undefined)}}/>:fileStep&&<FileReview step={fileStep} fr={rights.fr} workspace={teamName} recent={projects.slice(0,3)}
             pick={pickFile} show={show} drop={f=>void receive(f,'open')} close={()=>{beginFile();reviewFile(undefined)}}/>}
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
@@ -784,23 +821,9 @@ export function Workspace(x: WorkProps) {
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
-          {(composing || view==='packs') && (
-            <Guided
-              newBlank={newBlank}
-              mode={view as 'quick' | 'info' | 'packs'}
-              initialKind={builder?.kind}
-              back={()=>build(undefined)}
-              onMode={key=>key==='packs'?go(key):startBuilder(key)}
-              open={openGenerated}
-              currentPlan={currentPlan}
-              plan={plans ? x.account : () => visit('settings', 'Account')}
-              media={x.media}
-              previewPlan={!!x.previewPlan}
-              templates={() => go('create')}
-              workspace={workspace}
-              brand={kits.data.brand}
-            />
-          )}
+          {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
+            tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}
+            useStarter={(f,restricted)=>receive(f,'starter',restricted)}>{guided}</PackHub>:guided}
           {view === 'projects' && (
             <Projects key={workspace} collection={<GalleryContext.Provider value={{workspace,section:'create',notify,ideas:false,switchSource}}>
               <Suspense fallback={<progress/>}>

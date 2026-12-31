@@ -1,3 +1,4 @@
+import { ModelReview, type ModelCandidate } from './ModelReview'
 import {useOperation} from '../../../ui/useOperation'
 import { saveBlob } from '../../../adapters/platform'
 import { usePolicy } from '../../../app/Policy'
@@ -43,6 +44,8 @@ export function ModelControls({
     [error, warn] = useState(''),
     [busy, wait] = useState(false)
   const [packs, list] = useState<Installed[]>([])
+  const [candidate, review] = useState<ModelCandidate>()
+  useEffect(() => { review(undefined); warn('') }, [project, workspace, model?.asset])
   const picker = useRef<HTMLInputElement>(null)
   useEffect(() => {
     let live = true
@@ -80,7 +83,6 @@ export function ModelControls({
     const guard=begin()
     wait(true)
     warn('')
-    const scope = clipKey(project, '')
     try {
       const file = await read()
       if (file.size > modelLimit) throw Error('32 MiB maximum')
@@ -90,22 +92,14 @@ export function ModelControls({
       const { binary, clips } = loaded.info
       loaded.dispose()
       const asset = await hash(new Uint8Array(data))
-      const key = scope + asset
-      if (scope !== clipKey(project, '')) return
       guard()
-      const existing=await saveClip(key)
-      guard()
-      if(!existing)await saveClip(
-        key,
-        new File([data], binary ? 'model.glb' : 'model.gltf', {
-          type: binary ? 'model/gltf-binary' : 'model/gltf+json',
-        }),true,guard
-      )
-      guard()
-      if (scope === clipKey(project, '')) {
-        set(loaded.info)
-        change({ ...newModel(asset), ...model, asset, clip: clips.length ? 0 : -1 })
-      }
+      const name = file instanceof File ? file.name : binary ? 'model.glb' : 'model.gltf'
+      review({
+        file: new File([data], name, { type: binary ? 'model/gltf-binary' : 'model/gltf+json' }),
+        info: loaded.info,
+        placement: { ...newModel(asset), ...model, asset, clip: clips.length ? 0 : -1 },
+        guard,
+      })
     } catch (e) {
       warn(
         e instanceof Error && /Unsupported|maximum/.test(e.message)
@@ -118,6 +112,26 @@ export function ModelControls({
     } finally {
       wait(false)
     }
+  }
+  async function confirm(placement: Model3D) {
+    if (!candidate || busy || !policy.requireAccess('video.stage')) return
+    const { file, guard } = candidate
+    wait(true)
+    try {
+      guard()
+      const key = clipKey(project, placement.asset)
+      if (!(await saveClip(key))) {
+        const name = candidate.info.binary ? 'model.glb' : 'model.gltf'
+        await saveClip(key, new File([file], name, { type: file.type }), true, guard)
+      }
+      guard()
+      change(placement)
+      review(undefined)
+      warn('')
+    } catch {
+      warn(t('Could not store this model. Check storage and choose the file again.',
+        'Stockage impossible. Vérifiez l’espace libre et resélectionnez le fichier.'))
+    } finally { wait(false) }
   }
   async function exportImage(kind: 'still' | 'outline' | 'strip') {
     if (!model || !policy.requireAccess('export.png')) return
@@ -180,7 +194,11 @@ export function ModelControls({
                 </button>
               )),
           )}
-      {error && <small role="alert">{error}</small>}
+      {candidate ? <ModelReview key={candidate.placement.asset} candidate={candidate} busy={busy}
+        fr={fr} replacing={!!model} error={error} time={time} duration={duration}
+        choose={() => picker.current?.click()} confirm={confirm}
+        close={() => { if (!busy) { review(undefined); warn('') } }} />
+        : error && <small role="alert">{error}</small>}
       {model && (
         <>
           {info && (

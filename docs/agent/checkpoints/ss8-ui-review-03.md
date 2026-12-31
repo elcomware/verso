@@ -309,3 +309,9 @@ audio-device output and rendering still need owner-platform verification.
 and restores the editor at the scrubbed frame. Both themes compared.
 subtitle-review passed caption playback, scrub, Back and Escape; video-editor
 passed eight layouts, editing, undo and separate Focus controls.
+
+06.09 GLB/glTF: inspect and render a candidate, choose clip and camera,
+then explicitly commit the current scene only. Both themes compared.
+model-review passed cancel, malformed input, replace, undo/redo and save;
+model-editor passed reload, derived images, poses and narrow layout.
+Next: 06.15–18 video export, job controls, results and relink.

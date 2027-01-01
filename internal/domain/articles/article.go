@@ -78,16 +78,27 @@ type Summary struct {
 
 // Article is the stored document. Books share its block model and cannot be
 // submitted to a publication queue. A missing kind denotes a legacy article.
+type EditorialComment struct {
+	ID       string `json:"id"`
+	BlockID  string `json:"blockId"`
+	Revision int64  `json:"revision"`
+	Created  int64  `json:"created"`
+	Anchor   string `json:"anchor"`
+	Text     string `json:"text"`
+	State    string `json:"state"`
+}
+
 type EditorialDetails struct {
-	Author   string   `json:"author,omitempty"`
-	Category string   `json:"category,omitempty"`
-	Date     string   `json:"date,omitempty"`
-	Tags     []string `json:"tags,omitempty"`
-	Notes    string   `json:"notes,omitempty"`
+	Author   string             `json:"author,omitempty"`
+	Category string             `json:"category,omitempty"`
+	Date     string             `json:"date,omitempty"`
+	Tags     []string           `json:"tags,omitempty"`
+	Notes    string             `json:"notes,omitempty"`
+	Comments []EditorialComment `json:"comments,omitempty"`
 }
 
 func (d EditorialDetails) valid() bool {
-	if !short(d.Author, 160, false) || !short(d.Category, 100, false) || !short(d.Notes, 16000, true) || len(d.Tags) > 12 {
+	if !short(d.Author, 160, false) || !short(d.Category, 100, false) || !short(d.Notes, 16000, true) || len(d.Tags) > 12 || len(d.Comments) > 100 {
 		return false
 	}
 	if d.Date != "" {
@@ -103,6 +114,15 @@ func (d EditorialDetails) valid() bool {
 			return false
 		}
 		seen[key] = true
+	}
+	comments := map[string]bool{}
+	for _, c := range d.Comments {
+		if !ValidID(c.ID) || !ValidID(c.BlockID) || comments[c.ID] || c.Revision < 0 || c.Revision > 9007199254740991 ||
+			c.Created <= 0 || c.Created > 9007199254740991 || !short(c.Anchor, 160, true) ||
+			!short(c.Text, 1200, true) || strings.TrimSpace(c.Text) == "" || (c.State != "open" && c.State != "resolved") {
+			return false
+		}
+		comments[c.ID] = true
 	}
 	return true
 }

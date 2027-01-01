@@ -449,22 +449,24 @@ func TestPrivateEditorialMetadataPersistsWithoutListOrPublicationLeak(t *testing
 	now := start
 	s := setup(t, filepath.Join(t.TempDir(), "editorial.db"), &now, nil)
 	a := sample("editorial")
-	a.Editorial = &articles.EditorialDetails{Author: "Amara Koffi", Category: "Architecture", Date: "2026-05-17", Tags: []string{"Courtyard", "Schools"}, Notes: "Private editorial note"}
+	a.Editorial = &articles.EditorialDetails{Author: "Amara Koffi", Category: "Architecture", Date: "2026-05-17", Tags: []string{"Courtyard", "Schools"}, Notes: "Private editorial note", Comments: []articles.EditorialComment{{ID: "review-1", BlockID: a.Blocks[0].ID, Revision: 0, Created: 1770000000000, Anchor: "First passage", Text: "Private anchored comment", State: "open"}}}
 	saved := s.read("PUT", "/editorial", a)
 	got := s.read("GET", "/editorial", nil)
 	if !reflect.DeepEqual(got.Editorial, a.Editorial) || saved.Revision != got.Revision {
 		t.Fatal("editorial metadata not persisted", got.Editorial)
 	}
 	raw := s.call("GET", "", nil, 200)
-	if bytes.Contains(raw, []byte("Private editorial note")) || bytes.Contains(raw, []byte("editorial\":{")) {
+	if bytes.Contains(raw, []byte("Private anchored comment")) || bytes.Contains(raw, []byte("Private editorial note")) || bytes.Contains(raw, []byte("editorial\":{")) {
 		t.Fatal("private metadata in summary list")
 	}
 	approved := s.decide(s.decide(saved, "submit", ""), "approve", "Reviewer")
 	preview := s.call("GET", "/editorial/wordpress?revision=3", nil, 200)
-	if approved.Editorial == nil || bytes.Contains(preview, []byte("Private editorial note")) || bytes.Contains(preview, []byte("Amara Koffi")) {
+	if approved.Editorial == nil || bytes.Contains(preview, []byte("Private anchored comment")) || bytes.Contains(preview, []byte("Private editorial note")) || bytes.Contains(preview, []byte("Amara Koffi")) {
 		t.Fatal("metadata missing or automatically published")
 	}
 	bad := sample("bad-editorial")
 	bad.Editorial = &articles.EditorialDetails{Date: "2026-02-30"}
+	s.call("PUT", "/bad-editorial", bad, 400)
+	bad.Editorial = &articles.EditorialDetails{Comments: []articles.EditorialComment{{ID: "invalid", BlockID: "block", Revision: 0, Created: 1, Text: " ", State: "open"}}}
 	s.call("PUT", "/bad-editorial", bad, 400)
 }

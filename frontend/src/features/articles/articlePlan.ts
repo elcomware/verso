@@ -6,13 +6,29 @@ import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleU
 
 export type ArticleKind = 'article' | 'book'
 export type ArticleLocale = 'en' | 'fr'
-export type EditorialDetails = {author?:string;category?:string;date?:string;tags?:string[];notes?:string}
+export type EditorialComment = {id:string;blockId:string;revision:number;created:number;anchor:string;text:string;state:'open'|'resolved'}
+export type EditorialDetails = {author?:string;category?:string;date?:string;tags?:string[];notes?:string;comments?:EditorialComment[]}
+const commentId=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(value)
+export function validEditorialComments(value:unknown):value is EditorialComment[] {
+  if(!Array.isArray(value)||value.length>100)return false
+  const field=(v:unknown,max:number)=>typeof v==='string'&&[...v].length<=max&&
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(v)
+  const ids=new Set<string>()
+  return value.every((c:EditorialComment)=>{
+    if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['id','blockId','revision','created','anchor','text','state'].includes(k))||
+      !commentId(c.id)||!commentId(c.blockId)||ids.has(c.id)||!Number.isSafeInteger(c.revision)||c.revision<0||
+      !Number.isSafeInteger(c.created)||c.created<=0||!field(c.anchor,160)||!field(c.text,1200)||!c.text.trim()||
+      !['open','resolved'].includes(c.state))return false
+    ids.add(c.id);return true
+  })
+}
 export function validEditorial(value:unknown):value is EditorialDetails {
   if(!value||typeof value!=='object'||Array.isArray(value))return false
   const d=value as EditorialDetails
-  if(Object.keys(d).some(k=>!['author','category','date','tags','notes'].includes(k)))return false
+  if(Object.keys(d).some(k=>!['author','category','date','tags','notes','comments'].includes(k)))return false
   const field=(v:unknown,max:number,multi=false)=>v===undefined||typeof v==='string'&&[...v].length<=max&&
     !(multi?/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/:/[\p{Cc}]/u).test(v)
+  if(d.comments!==undefined&&!validEditorialComments(d.comments))return false
   if(!field(d.author,160)||!field(d.category,100)||!field(d.notes,16000,true)||!field(d.date,10))return false
   if(d.date){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||d.date.startsWith('0000'))return false
@@ -231,9 +247,17 @@ export function readArticleFile(source: string): Article {
     if (canonical.slice(0, 19) !== next.scheduledAt.slice(0, 19)) throw Error()
     next.scheduledAt = canonical
   }
+  const anchors=new Map<string,string>()
+  const referenced=new Set(next.editorial?.comments?.map(c=>c.blockId)||[])
   next.blocks = doc.blocks.map((block: Block) => {
     if (!articleKinds.includes(block?.kind)) throw Error()
     const row = makeBlock(block.kind)
+    // Copies already regenerate all block IDs. Preserve genuine comment
+    // anchors through that remap and never guess when source IDs collide.
+    if(referenced.has(block.id)){
+      if(anchors.has(block.id))throw Error('Ambiguous comment anchor')
+      anchors.set(block.id,row.id)
+    }
     if (block.print!==undefined) {
       if (doc.kind!=='book'||!validPrint(block.print)) throw Error()
       row.print=block.print
@@ -254,5 +278,6 @@ export function readArticleFile(source: string): Article {
     return row
   })
   if (articleIssue(next.blocks, false, next.kind==='book')) throw Error()
+  if(next.editorial?.comments)next.editorial={...next.editorial,comments:next.editorial.comments.map(c=>({...c,blockId:anchors.get(c.blockId)??c.blockId}))}
   return next
 }

@@ -55,6 +55,7 @@ import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
 import { TranslationReview } from './TranslationReview'
+import { EditorialReview } from './EditorialReview'
 import { WritingProof } from './WritingProof'
 import { WebPreview } from './WebPreview'
 import { ArticleTransfer } from './ArticleTransfer'
@@ -1067,8 +1068,13 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   <EditorialDetails value={a.editorial||{}} fr={fr} cover={cover} sharing={()=>property('.ar-feature')} change={mutable?editorial=>edit({editorial}):undefined}/>
                 </DocumentPanel>}
                 {writing&&!coverMode&&<DocumentPanel name=".wr-proof" current={activeTab}>
-                  {activeTab==='.wr-proof'&&<WritingProof key={a.id+':'+a.locale} fr={fr} lang={a.locale||(fr?'fr':'en')}
-                    blocks={a.blocks} start={body.current?.active??0} locate={item=>body.current?.locateCorrection(item)} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>}
+                  {activeTab==='.wr-proof'&&(()=>{
+                    const checks=<WritingProof key={a.id+':'+a.locale} fr={fr} lang={a.locale||(fr?'fr':'en')}
+                      blocks={a.blocks} start={body.current?.active??0} locate={item=>body.current?.locateCorrection(item)} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>
+                    return book?checks:<EditorialReview key={a.id} article={a} fr={fr} checks={checks}
+                      active={()=>body.current?.active??0} jump={index=>body.current?.jump(index)}
+                      change={mutable?comments=>edit({editorial:{...a.editorial,comments}}):undefined}/>
+                  })()}
                 </DocumentPanel>}
                 {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
                   <div ref={setInspector}/>

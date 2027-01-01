@@ -386,3 +386,9 @@ next-window-brand-relink-1800	timing	0	Wrong source rejected, original exact ide
 next-window-brand-relink-1800	video-relink	0	Actual both-theme missing source recovery and alternate format controls.
 next-window-brand-relink-1800	frontend-unit	0	720 frontend checks passed.
 next-window-brand-relink-1800	go-project-kit-drive	0	Go project, kit and Drive packages all passed.
+next-editorial-comments-1809	writing-proof	0	Exact both themes grammar/spelling/style, real comments resolve/reopen, save GET, removed passage/undo and mobile accessibility.
+next-editorial-comments-1806	article-outline-reference	0	Both themes, actual article outlines/caption/mobile.
+next-editorial-comments-1806	article-bilingual	0	Actual bilingual article flows.
+next-editorial-comments-1806	book-review	0	Actual both-theme book edit, cover, contents, print and EPUB.
+next-editorial-comments-1806	frontend-unit	0	722 frontend checks including portable anchor ID remap.
+next-editorial-comments-1806	go-articles	0	All article domain/adapter checks, no public metadata leak.

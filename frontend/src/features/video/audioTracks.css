@@ -74,16 +74,20 @@
 }
 .pm-root .pm-empty-audio svg {flex:none;width:15px;height:15px}
 .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound:is([aria-pressed=true],:hover:enabled) {
-  box-shadow:inset 0 0 0 1.5px var(--tone)
+  box-shadow:inset 0 0 0 1px var(--tone)
 }
 .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound>svg {
   position:absolute;bottom:1px;height:55%;max-width:none;
-  color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,transparent);pointer-events:none;
+  color:var(--tone);background:transparent;pointer-events:none;
+  box-sizing:border-box;border-inline:1px solid color-mix(in srgb,var(--tone) 32%,transparent);
 }
 .pe-root.pm-root .pm-timeline .pm-sound>span {
   display:flex;align-items:center;gap:8px;min-width:0;max-width:min(85%,300px);border-radius:3px;
   align-self:flex-start;padding:1px 2px;position:sticky;left:calc(var(--labels) + 5px);line-height:1.25
 }
+.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--tone)}
+.pe-root.pm-root .pm-timeline .pm-sound[data-overhang=true]>span {max-width:min(70%,300px)}
+.pm-root .pm-sound .pm-audio-overhang {position:absolute;right:2px;top:1px;z-index:1;padding:1px 4px;background:var(--bed);color:var(--tone);border-inline-end:2px dashed currentColor;border-radius:2px;pointer-events:none;font-variant-numeric:tabular-nums}
 .pm-root .pm-sound b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pm-root .pm-sound small {font:550 10px Inter;white-space:nowrap}
 
@@ -189,9 +193,9 @@
   background:#172723;box-shadow:inset 0 0 0 1px #0002
 }
 .pe-root.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready]) .pm-scene-info {
-  position:absolute;bottom:2px;left:13px;max-width:calc(100% - 26px);
-  display:flex;align-items:center;gap:5px;padding:2px 5px;border-radius:3px;
-  color:white;background:#0b171bc9;pointer-events:none
+  position:absolute;bottom:0;left:0;right:0;max-width:none;
+  display:flex;align-items:center;gap:6px;padding:3px 13px;border-radius:0 0 3px 3px;
+  color:white;background:linear-gradient(90deg,#0b171bed,#0b171bbf 70%,#0b171b70);pointer-events:none
 }
 .pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready])>svg {
   position:absolute;top:4px;right:14px;left:auto;color:white;filter:drop-shadow(0 1px 2px black)

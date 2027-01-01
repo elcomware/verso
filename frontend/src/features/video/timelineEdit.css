@@ -66,3 +66,17 @@
   .pm-root .pm-mark-controls {font-size:10px;gap:3px;white-space:normal}
   .pm-root .pm-mark-controls button {padding-inline:6px;font-size:11px}
 }
+
+/* A single wide ribbon import menu owns the three existing media actions.
+   Use the same real media command routes, not new file inputs. */
+.pm-root .pe-popup:has(.pm-import-menu) {width:min(92vw,320px)}
+.pm-root .pe-popup .pm-import-menu {display:grid;gap:6px;padding:3px 0}
+.pe-root.pm-root .pe-popup .pm-import-menu>button {
+  display:flex;align-items:center;justify-content:flex-start;min-height:40px;gap:9px;padding:8px 10px;
+  color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-line);border-radius:5px;
+  font:550 13px/1.35 Inter,sans-serif;text-align:left
+}
+.pe-root.pm-root .pe-popup .pm-import-menu>button svg {width:17px;height:17px;flex:none}
+.pe-root.pm-root .pe-popup .pm-import-menu>button:enabled:is(:hover,:focus-visible) {
+  color:var(--sv-accent);background:var(--sv-hover);border-color:var(--sv-accent)
+}

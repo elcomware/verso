@@ -389,8 +389,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
       'Google n’a pas accordé l’accès. Réessayez ou continuez en local.',
     )
     if (welcome && flow === 'failed' && error === 'connectionFailed') return tr(
-      'Google sign-in was interrupted. Check your connection, then try again or work locally.',
-      'Connexion Google interrompue. Vérifiez votre connexion, puis réessayez ou travaillez en local.',
+      'Google sign-in was interrupted. Try again or continue locally.',
+      'Connexion Google interrompue. Réessayez ou continuez en local.',
     )
     const limit = status.deviceLimit
     if (flow === 'limit' && limit && Number.isSafeInteger(limit) && limit > 0) return tr(
@@ -412,7 +412,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
   </div>
   if(welcome){
     const retry=()=>{warn('');if(info?.enabled)void call('start','login');else again(v=>v+1)}
-    const back=<button type="button" className="sb wel-quiet" disabled={busy} onClick={()=>{
+    const back=<button type="button" className={"sb wel-quiet"+(flow==='failed'&&!setup?' wel-error-back':'')} disabled={busy} onClick={()=>{
       if(serverError){invalid(false);return}
       if(setup){editServer(false);return}
       warn('');enter('')
@@ -426,10 +426,10 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
          <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?<><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</>:<>{tr('Use this server','Utiliser ce serveur')}<ArrowRight size={16} aria-hidden/></>}</button>
          {back}
        </form>:consent?<>{consent}{problem}</>:error?<>
-         {problem}
+         {flow==='failed'?<div className="wel-error-recovery">{problem}{back}</div>:problem}
          <button type="button" className="sb dark" disabled={busy} onClick={retry}><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</button>
          {onLocal&&flow!=='limit'&&flow!=='expired'&&<button type="button" className="sb" onClick={onLocal}><Monitor size={16} aria-hidden/>{tr('Create a local profile','Créer un profil local')}</button>}
-         {back}
+         {flow!=='failed'&&back}
        </>:info?.enabled?<div className="google-actions">{login}</div>:
         info&&configured?<p>{t(disabled)}</p>:null}
       {canEditServer && !setup && !challenge && (!error || flow==='failed') &&

@@ -107,3 +107,31 @@ next-1501	canvas-phone	0	Exact 1501 browser replay
 next-1501	geometry	0	Exact 1501 browser replay
 next-1501	canvas-type	0	Exact 1501 browser replay
 next-1506	account-menu	0	Exact corrected neutral dialog replay, all account flows both themes
+owner-edit-1511	timeline-edit	0	Exact 1511 browser/domain replay
+owner-edit-1511	audio-cuts	0	Exact 1511 browser/domain replay
+owner-edit-1511	audio-tracks	0	Exact 1511 browser/domain replay
+owner-edit-1511	video-first-use	0	Exact 1511 browser/domain replay
+owner-edit-1511	trim-review	0	Exact 1511 browser/domain replay
+owner-edit-1511	timeline-review	0	Exact 1511 browser/domain replay
+owner-edit-1511	video-output	0	Exact 1511 browser/domain replay
+owner-edit-1511	clip-edit	0	Exact 1511 browser/domain replay
+owner-edit-1511	audio-mix	0	Exact 1511 browser/domain replay
+owner-edit-1511	motion-audio	0	Exact 1511 browser/domain replay
+owner-edit-1511	go-video-domain-ffmpeg	0	Exact 1511 browser/domain replay
+owner-edit-1511	video-landscape-review	0	Exact 1511 browser/domain replay
+owner-edit-1511	ribbon-actions	0	Exact 1511 browser/domain replay
+owner-edit-1511	ribbon-locales	0	Exact 1511 browser/domain replay
+owner-edit-1511	timeline-resize	0	Exact 1511 browser/domain replay
+owner-edit-1511	voice-review	1	Real recording second-take duration contrast failed; adjusted test to wait longer and compare actual decoded sources; pending replay with monitor.
+owner-edit-1511	poster-catalog-reference	0	Exact 1511 browser/domain replay
+owner-edit-1511	welcome-states	0	Exact 1511 browser/domain replay
+owner-edit-1518	voice-review	0	Exact 1518 browser replay
+owner-edit-1518	audio-cuts	0	Exact 1518 browser replay
+owner-edit-1518	timeline-edit	0	Exact 1518 browser replay
+owner-edit-1518	video-landscape-review	1	Actual added monitoring squeezed recording Start below dock; compressed setup and reran 1521.
+owner-edit-1518	preview-monitor-graph	0	Exact 1518 browser replay
+owner-edit-1518	mixer-review	0	Exact 1518 browser replay
+owner-edit-1518	video-output	0	Exact 1518 browser replay
+owner-edit-1518	audio-tracks	0	Exact 1518 browser replay
+owner-edit-1521	voice-review	0	Exact actual two-take and monitor playback/release both themes.
+owner-edit-1521	video-landscape-review	0	Exact compact recording setup reachable both themes, populated editor and real exports.

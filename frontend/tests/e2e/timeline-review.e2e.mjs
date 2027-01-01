@@ -57,6 +57,15 @@ try{
       for(const clip of await clips.all()){
         const strip=clip.locator('.vm-filmstrip[data-ready]')
         await strip.waitFor()
+        assert.ok(Number(await strip.getAttribute('data-frame-count'))>=1,'Only real decoded frame cells')
+        assert.ok(await strip.evaluate(canvas=>{
+          const count=Number(canvas.dataset.frameCount)
+          if(count===1)return true
+          const ctx=canvas.getContext('2d'), x=canvas.width/count
+          const px=n=>ctx.getImageData(n,canvas.height/2,1,1).data
+          const sum=p=>p[0]+p[1]+p[2]
+          return sum(px(x))<sum(px(x+3)) || sum(px(x-1))<sum(px(x-4))
+        }),'An actual sampled-frame seam separates neighbouring footage cells')
         const durationLabel=clip.locator('.pm-scene-info small')
         assert.equal(await durationLabel.evaluate(el=>getComputedStyle(el).color),'rgb(245, 247, 246)',
           'Duration remains legible on the dark filmstrip label in both themes')

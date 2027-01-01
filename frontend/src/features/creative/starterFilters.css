@@ -78,3 +78,12 @@
   .ss.s-shell.folio dialog.verso-dialog:has(.facet-sheet)::backdrop {background:#0c211f80}
   .ss.s-shell.folio .facet-sheet select {font-size:16px}
 }
+
+/* Poster-only filters describe the real single-orientation inventory
+   without inventing unavailable formats. Keep the value legible. */
+.ss.s-shell.folio .facet-sheet select:disabled {opacity:1;color:var(--f-text);cursor:default}
+@media(min-width:561px) {
+  .ss.s-shell.folio .facet-sheet[data-compact=true] {gap:9px}
+  .ss.s-shell.folio .facet-sheet[data-compact=true]>label {gap:4px;font-size:13px}
+  .ss.s-shell.folio .facet-sheet[data-compact=true] select {height:36px;font-size:14px}
+}

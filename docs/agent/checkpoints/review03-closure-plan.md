@@ -26,6 +26,8 @@ As of 14:56 UTC, 136 of the 228 pairs have scoped browser visual acceptance and 
 
 - Owner further requested a compact professional inspector, more mature muted audio kinds, recognizable dots in the thin resize mark, directional panel move handle, genuine labelled/icon-only floating dock and four distinct desktop/laptop/tablet/mobile preview icons with Fit independent. Preserve content, data and touch targets.
 
+- Owner 15:01 requests professional temporal editing, no duplicate inspector/timeline commands, mature video and audio waves. The actual timeline uses selected picture vs selected audio, two marks (including I/O and playhead), split, range removal, direct trim/move and source-aware extension. A picture-only removal closes the picture gap without silently retiming independent audio/captions; audio removal affects the selected track only. Wide timeline owns temporal commands, the ribbon owns media intake, and the inspector owns precise source settings. Audio undo/redo are session-scoped, restoring stored source/mix snapshots without overwriting library originals. Overhanging audio is visibly identified; its real right-hand trim handle only appears when the film includes the actual end. No claims of ripple-all, full frame-granular subsecond picture cuts, master DSP or unlimited source extension: current scene model retains its 1–15 second bounds and source limits. Keep these limitations explicit and make further timeline-engine changes only with cross-format/persistence/export proof.
+
 ## Repeat for each state
 
 1. Open both pairs at reference dimensions. Record the specific differences in the queue, including any wrong scenario or fixture. Check layout, hierarchy, typography, icons, palette, clipping and control positions.

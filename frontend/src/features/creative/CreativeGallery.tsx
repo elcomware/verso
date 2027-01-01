@@ -203,11 +203,13 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
     }catch{if(alive.current)say(t('Could not open this design.','Impossible d’ouvrir cette création.'))}
     finally{if(alive.current){wait(false);updateProgress('')}}
   }
-  return <section className="cg-library">
-    <GalleryBar title={kind==='all'?t('Template library','Bibliothèque de modèles'):types[kind][i]}
+  return <section className="cg-library" data-kind={kind}>
+    <GalleryBar title={kind==='all'?t('Template library','Bibliothèque de modèles'):kind==='poster'?t('Page templates','Modèles de page'):types[kind][i]}
       search={{term:query,label:t('Search templates','Rechercher un modèle'),set:value=>{search(value);go(0);say('')}}}>
       {builder&&<button className="sb" onClick={builder}>{t('Build from text','À partir du texte')}</button>}
     </GalleryBar>
+    {kind==='poster'&&<p className="cg-description">{t('Reusable page layouts. Choose Official projects for complete editable poster starters.',
+      'Compositions réutilisables. Choisissez Projets officiels pour des affiches complètes et modifiables.')}</p>}
     <div className="tc-row"><SourceSwitch value="visual" change={switchSource} ideas={ideas}/><BrandChoice/></div>
     {kind==='video'&&<div className="cg-groups" role="group" aria-label={t('Video categories','Catégories de vidéo')}>
       {groups.map(([value,label])=><button type="button" className="sb" key={value} aria-pressed={filter===value}

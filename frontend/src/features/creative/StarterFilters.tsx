@@ -3,10 +3,11 @@ import { Dialog } from '../../ui/UI'
 import type { Locale } from '../projects/model'
 import './starterFilters.css'
 
-export type Facet = {key:string; title:string; values:readonly string[]}
+export type Facet = {key:string; title:string; values:readonly string[];fixed?:boolean}
 type Filters = {locale:Locale; filters:Record<string,string>; included:boolean}
 type Props = {
   fr:boolean
+  compact?:boolean
   anchor:HTMLButtonElement
   facets:Facet[]
   initial:Filters
@@ -17,7 +18,7 @@ type Props = {
 
 // Keep a native modal for focus and Escape. At phone widths the sheet
 // centres itself so the relevant controls remain visible above the keyboard.
-export function StarterFilters({fr,anchor,facets,initial,label,close,apply}:Props) {
+export function StarterFilters({fr,compact,anchor,facets,initial,label,close,apply}:Props) {
   const [draft,change]=useState(initial)
   const form=useRef<HTMLFormElement>(null)
   const t=(en:string,french:string)=>fr?french:en
@@ -45,15 +46,16 @@ export function StarterFilters({fr,anchor,facets,initial,label,close,apply}:Prop
     }
   },[anchor])
   return <Dialog width={334} title={t('Filters','Filtres')} close={close} closeLabel={t('Close','Fermer')}>
-    <form ref={form} className="facet-sheet" onSubmit={e=>{e.preventDefault();apply(draft)}}>
+    <form ref={form} className="facet-sheet" data-compact={compact||undefined} onSubmit={e=>{e.preventDefault();apply(draft)}}>
       <button type="button" className="facet-reset"
         onClick={()=>change({locale:fr?'fr':'en',filters:{},included:false})}>
         {t('Reset','Réinitialiser')}
       </button>
-      {facets.map(({key,title,values})=><label key={key}>{title}
-        <select aria-label={title} value={draft.filters[key]??''}
+      {facets.map(({key,title,values,fixed})=><label key={key}>{title}
+        <select aria-label={title} disabled={fixed} value={fixed?values[0]:draft.filters[key]??''}
+          title={fixed?t('Only available orientation','Seule orientation disponible'):undefined}
           onChange={e=>change({...draft,filters:{...draft.filters,[key]:e.target.value}})}>
-          <option value="">{t('All','Tous')}</option>
+          {!fixed&&<option value="">{t('All','Tous')}</option>}
           {values.map(value=><option value={value} key={value}>{label(value)}</option>)}
         </select>
       </label>)}

@@ -241,7 +241,7 @@ const commandFrench: Record<string,string> = {
   'Creative library':'Bibliothèque', Templates:'Modèles', Shapes:'Formes',Layouts:'Disposition',Elements:'Éléments',Graphics:'Graphiques',Reuse:'Réutiliser','Text styles':'Styles de texte', Text:'Texte', 'Free images':'Images libres',
   Draw:'Dessiner', Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
   Inspector:'Propriétés', Effects:'Effets', Split:'Scinder', Clips:'Clips', Audio:'Audio',
-  'Help & shortcuts':'Aide et raccourcis', 'Import video':'Importer une vidéo', Resize:'Redimensionner',
+  'Help & shortcuts':'Aide et raccourcis', 'Import video':'Importer une vidéo', 'Import media':'Importer des médias', Resize:'Redimensionner',
   'New page':'Nouvelle page','Copy this page':'Dupliquer cette page','See all pages':'Afficher toutes les pages',
   'Find free images':'Images libres','Media library':'Médiathèque','Used in this design':'Dans cette création','My elements':'Mes éléments',
   Rulers:'Règles', Grid:'Grille', 'Safe area':'Zone de sécurité', 'Fit canvas':'Ajuster à la fenêtre', 'Focus canvas':'Plein écran',
@@ -316,7 +316,7 @@ export function Rail({
   }
   const video=items.some(([name])=>name==='Clips')
   const groups = video ? [
-    [fr?'Sources':'Sources',['Templates','Media','Free images','Clips']],
+    [fr?'Sources':'Sources',['Templates','Media','Free images','Clips','Import media']],
     [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
     [fr?'Projet':'Project',['Brand','More']],
   ] as const : phone ? [
@@ -339,7 +339,7 @@ export function Rail({
       </>}>
         {groups.map(([label,names])=><RibbonGroup key={label} label={label}>
           {items.filter(([name])=>(names as readonly string[]).includes(name)).map(([name,Icon,fn,title,access])=>{
-            const gallery=video?undefined:galleries[name as Gallery]?.[0]
+            const gallery=video?(name==='Import media'?'import-media':undefined):galleries[name as Gallery]?.[0]
             const split=gallery==='text'
             return <Tool key={name} access={access??railKey(name)} title={title??name} hint={fr?caption(name):undefined} active={active===name||undefined}
               kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>

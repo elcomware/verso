@@ -51,3 +51,6 @@
   .cg-content {flex-shrink:0}
   .cg-selected {position:sticky;top:10px}
 }
+
+.cg-library[data-kind=poster] .cg-description {margin:0;color:var(--sv-muted);font:450 13px/1.4 Inter,sans-serif}
+.cg-library[data-kind=poster] .cg-art {aspect-ratio:4/5}

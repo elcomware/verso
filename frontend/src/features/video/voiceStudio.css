@@ -191,3 +191,33 @@
 .pm-root .vm-voice .vm-input-check .pe-btn {min-height:32px;padding:4px 8px;font-size:11px;white-space:normal}
 .pm-root .vm-voice .vm-input-check small {font-size:11px;color:var(--sv-muted);line-height:1.4}
 .pm-root .vm-voice .vm-input-check meter {width:100%;height:13px}
+
+.pm-root .vm-voice .vm-session-takes {
+  box-sizing:border-box;width:100%;min-width:0;padding:8px 10px;text-align:start;
+  border:1px solid var(--sv-line);border-radius:8px;background:var(--sv-panel);
+}
+.pm-root .vm-voice .vm-session-takes summary {cursor:pointer;font-size:12px;font-weight:650;padding:4px 0}
+.pm-root .vm-voice .vm-session-takes small {display:block;color:var(--sv-muted);font-size:11px;line-height:1.4}
+.pm-root .vm-voice .vm-session-takes ol {display:grid;gap:3px;list-style:none;margin:6px 0 0;padding:0;max-height:165px;overflow:auto}
+.pm-root .vm-voice .vm-session-takes button {
+  width:100%;min-height:36px;display:grid;gap:2px;justify-items:start;padding:5px 7px;text-align:start;
+  color:var(--sv-ink);background:var(--sv-bg);border:1px solid var(--sv-line);border-radius:5px;
+}
+.pm-root .vm-voice .vm-session-takes button[aria-pressed=true] {border-color:var(--sv-accent);background:var(--sv-soft)}
+.pm-root .vm-voice .vm-session-takes button:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+.pm-root .vm-voice .vm-take-selection {font-size:12px;font-weight:600;margin:0}
+
+.pm-root .vm-voice .vm-record-monitor {
+  box-sizing:border-box;width:100%;min-width:0;text-align:start;display:grid;gap:2px;
+}
+.pm-root .vm-voice .vm-record-monitor label {display:flex;align-items:center;gap:7px;min-height:36px;font-size:12px;font-weight:600}
+.pm-root .vm-voice .vm-record-monitor input {accent-color:var(--sv-accent)}
+.pm-root .vm-voice .vm-record-monitor small,.pm-root .vm-voice .vm-monitor-status {
+  display:block;color:var(--sv-muted);font-size:11px;text-align:start;line-height:1.4;
+}
+
+.pe-root.pm-root dialog.pe-popup[data-docked]:has(.vm-voice[data-source="record"]) {
+  .vm-voice .vm-record-monitor {padding:3px 6px;gap:2px}
+  .vm-voice .vm-record-monitor label,.vm-voice .vm-record-countdown {min-height:28px}
+  .vm-take {gap:7px;padding-block:8px}
+}

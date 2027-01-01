@@ -189,7 +189,11 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
     .flatMap(([key,title])=>{
       if(sharedSearch&&key==='format')return []
       const values=[...new Set(rows.map(row=>value(row,key)).filter(Boolean))]
-      return values.length>1?[{key,title,values}]:[]
+      // The actual poster inventory currently has one orientation. Show that
+      // factual restriction instead of hiding the field or offering a fake
+      // alternative. Other collection filters retain their original behavior.
+      const fixed=posters&&key==='orientation'&&values.length===1&&rows.every(row=>value(row,key)===values[0])
+      return values.length>1||fixed?[{key,title,values,fixed}]:[]
     })
   return <>
     {!collection&&!posters&&!templates&&<div className="sh-find official-filters">
@@ -197,7 +201,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       {facets.map(({key,title,values})=><GalleryFilter key={key} label={title} value={filters[key]??''}
         set={v=>filter({...filters,[key]:v})} options={[[ '',title],...values.map(v=>[v,label(v)] as const)]}/>)}
     </div>}
-    {anchor&&<StarterFilters fr={fr} initial={{locale,filters,included}} anchor={anchor} label={label}
+    {anchor&&<StarterFilters fr={fr} compact={posters} initial={{locale,filters,included}} anchor={anchor} label={label}
       facets={facets} close={()=>stage(undefined)}
       apply={draft=>{language(draft.locale);filter(draft.filters);include(draft.included);stage(undefined)}}/>}
     <StarterGallery modalPreview key={locale}

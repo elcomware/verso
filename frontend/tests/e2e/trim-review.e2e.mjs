@@ -61,7 +61,7 @@ try {
     await openVideoGroups(page, 'Clip timing')
     const start = page.getByLabel('Trim start', { exact: true })
     await start.waitFor()
-    const open = button('Trim clip')
+    const open = button('Open clip trimmer',page.locator('.pm-options'))
     const dialog = page.getByRole('dialog', { name: 'Trim clip' })
     const inspector=page.locator('.pm-options')
     await button('Crop video',inspector).click()

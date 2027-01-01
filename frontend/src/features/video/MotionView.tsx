@@ -1260,6 +1260,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   },[narrow,dialog])
   const templates=()=>{play(false);show('');x.openTool('Templates')}
   const tabs=inspectorTabs(mode,fr)
+  const importMediaLabel=fr?'Importer des médias':'Import media'
+  const openMediaImport=()=>{play(false);show('Import media')}
   const focusLabel=mode==='doodle'?(fr?'Dessiner':'Draw'):mode==='animate'?(fr?'Animer':'Animate'):'Motion'
   const actions: RailAction[] = [
     ...(narrow==='full'?[['Templates',LayoutTemplate,templates] as RailAction]:[]),
@@ -1276,10 +1278,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       },
       'Browse project media',
     ],
+    ...(wideTools?[['Import media',Upload,openMediaImport,importMediaLabel] as RailAction]:[]),
     ['Text', Type, editHeading, undefined, 'video.text'],
     ['Audio', AudioLines, audio, undefined, 'video.audio'],
     ['Effects', Spline, () => open('Motion'), undefined, 'motion.scene'],
-    [audioSelected?(fr?'Scinder la piste':'Split audio'):'Split', Scissors, splitSelected, undefined, audioSelected?'audio.split':'video.split'],
+    ...(!wideTools?[[audioSelected?(fr?'Scinder la piste':'Split audio'):'Split', Scissors, splitSelected, undefined, audioSelected?'audio.split':'video.split'] as RailAction]:[]),
     [
       'Brand',
       SwatchBook,
@@ -1362,14 +1365,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     play(false)
     void soundtrack.undoAudio(fr)
   }
+  function redoAudio(){
+    play(false)
+    void soundtrack.redoAudio(fr)
+  }
   useEffect(()=>{
     function keys(e:KeyboardEvent){
       if (cinema) return
       const el=e.target
       if(e.defaultPrevented||dialog||x.sheetOpen||deleting||busy||importing||!(el instanceof HTMLElement)||
           el.isContentEditable||el.closest('input,select,textarea,dialog,[role=textbox]')||document.querySelector('dialog[open]'))return
-      if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&audioSelected&&soundtrack.canUndoAudio){
-        e.preventDefault();e.stopImmediatePropagation();undoAudio()
+      if((e.metaKey||e.ctrlKey)&&audioSelected&&['z','y'].includes(e.key.toLowerCase())){
+        e.preventDefault();e.stopImmediatePropagation()
+        const redo=e.shiftKey||e.key.toLowerCase()==='y'
+        if(redo?soundtrack.canRedoAudio:soundtrack.canUndoAudio)redo?redoAudio():undoAudio()
         return
       }
       if(!el.closest('.pm-timeline')||e.metaKey||e.ctrlKey||e.altKey)return
@@ -1401,7 +1410,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       }}/>
   const audioEnd=sound?sound.start+sound.buffer.duration-sound.trimEnd-sound.trimStart:0
   const audioHandles=audioSelected&&sound&&!busy&&!playing&&!marks&&
-    <TimelineHandles from={sound.start} to={Math.min(duration,audioEnd)} duration={duration} fr={fr} movable
+    <TimelineHandles from={sound.start} to={audioEnd} duration={duration} fr={fr} movable
       stop={()=>play(false)} guide={guideDrag}
       calculate={(edge,delta,commit)=>{
         const d=Math.round(delta*100)/100
@@ -1412,7 +1421,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           if(commit)void soundtrack.moveTo(from,fr)
         }else{
           if(edge==='start')from=limit(from+d,Math.max(0,from-sound.trimStart),Math.min(to-.05,duration-.05))
-          else to=limit(Math.min(duration,to)+d,from+.05,to+sound.trimEnd)
+          else to=limit(to+d,from+.05,to+sound.trimEnd)
           if(commit)void soundtrack.trimRange(from,to,fr)
         }
         return {from,to,label:edge==='move'?timer(from):(to-from).toFixed(2)+' s'}
@@ -1463,7 +1472,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         pauseNotes={() => play(false)}
         x={{
           ...x,
-          ...(audioSelected&&soundtrack.canUndoAudio?{undo:undoAudio,canUndo:true}:{}),
+          ...(audioSelected?{undo:undoAudio,canUndo:!busy&&soundtrack.canUndoAudio,redo:redoAudio,canRedo:!busy&&soundtrack.canRedoAudio}:{}),
           sourcesChanged: () => {play(false);setMissing('');reloaded(n=>n+1)},
           canvas: design,
           exportDesign: () => {
@@ -1556,6 +1565,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           }}
           extra={[
             ...(narrow==='full'?[]:[['Templates',LayoutTemplate,templates] as RailAction]),
+            ...(wideTools?[[audioSelected?(fr?'Scinder la piste':'Split audio'):'Split',Scissors,splitSelected,undefined,audioSelected?'audio.split':'video.split'] as RailAction]:[]),
             [fr?'Montage vidéo':'Edit video',Clapperboard,()=>chooseMode('edit'),undefined,modeAccess.edit],
             [fr?'Dessin':'Doodle',Spline,()=>chooseMode('doodle'),undefined,modeAccess.doodle],
             [fr?'Animation 2D':'2D animation',Component,()=>chooseMode('animate'),undefined,modeAccess.animate],
@@ -1578,12 +1588,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           ]}
           shortcuts={<RibbonGroup label={mode==='edit'?(fr?'Séquences':'Footage'):mode==='3d'?'3D':focusLabel}>
             {mode==='edit'?<>
-            <Tool title={fr?'Ajouter une vidéo':'Import footage'} icon={Upload} access="video.import" run={pickClip}>{fr?'Importer':'Import clip'}</Tool>
+            {!wideTools&&<Tool title={fr?'Ajouter une vidéo':'Import footage'} icon={Upload} access="video.import" run={pickClip}>{fr?'Importer':'Import clip'}</Tool>}
             <Tool title={fr?'Parcourir les exemples':'Browse sample clips'} icon={Clapperboard} access="video.samples" run={showSamples}>{fr?'Exemples':'Samples'}</Tool>
             <Tool title={animateLabel} icon={Spline} active={tab==='Animate'} access="motion.enabled" run={animateLayers}>{fr?'Animer':'Animate'}</Tool>
             </>:mode==='3d'?<>
               <Tool title={fr?'Scène 3D':'3D stage'} icon={Component} access="video.stage" run={()=>open('Stage','pm-stage-controls')}>{fr?'Scène 3D':'3D stage'}</Tool>
-              <Tool title={newSceneLabel} icon={Plus} access="video.new" run={newScene}>{newSceneLabel}</Tool>
+              {!wideTools&&<Tool title={newSceneLabel} icon={Plus} access="video.new" run={newScene}>{newSceneLabel}</Tool>}
             </>:mode==='doodle'?<>
               {draw&&<Tool title={drawLabel} icon={Spline} access="video.draw" run={draw}>{fr?'Dessiner':'Draw'}</Tool>}
               <Tool title={fr?'Main de dessin':'Drawing hand'} icon={MousePointer2} access="video.doodle" run={()=>open('Animate','om-hand')}>{fr?'Main':'Hand'}</Tool>
@@ -1594,7 +1604,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             {!wideTools&&soundTools(false)}
           </RibbonGroup>}
           items={actions}
-          active={tab === 'Motion' ? 'Effects' : tab === 'Audio' && voice ? '' : tab}
+          active={dialog==='Import media'?'Import media':tab === 'Motion' ? 'Effects' : tab === 'Audio' && voice ? '' : tab}
           help={() => show('Help & shortcuts')}
         />
       <div className="pe-work">
@@ -1731,10 +1741,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               }}
             />
             <span />
-            {mode==='edit'?<button type="button" className="pm-import-mobile"  data-access="video.import" onClick={pickClip}>
+            {mode==='edit'?(!wideTools&&<button type="button" className="pm-import-mobile" data-access="video.import" onClick={pickClip}>
               <Upload />
               {fr?'Importer':'Import video'}
-            </button>:<button type="button" className="pm-import-mobile" data-access={modeAccess[mode]} onClick={()=>chooseMode(mode)}>
+            </button>):<button type="button" className="pm-import-mobile" data-access={modeAccess[mode]} onClick={()=>chooseMode(mode)}>
               {mode==='3d'?(fr?'Scène 3D':'3D stage'):focusLabel}
             </button>}
             {wideTools&&mode!=='edit'&&<div className="vm-device-area"><VideoDevice device={device} fr={fr}/></div>}
@@ -2052,7 +2062,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           ) : tab === 'Audio' ? (
             <div className="pe-section pm-cuts pm-mixer pm-folds">
               <ProjectTracks {...trackControls} remove={key=>{play(false);confirmRemove(key)}}/>
-              {sound&&<AudioCutTools editor={soundtrack} time={time} duration={duration} stop={()=>play(false)} fr={fr}/>}
+              {sound&&<AudioCutTools timelineCommands={wideTools} editor={soundtrack} time={time} duration={duration} stop={()=>play(false)} fr={fr}/>}
               {!sound&&!failure&&!busy&&<div className="pm-audio-types" role="group" aria-label={fr?'Type de son':'Audio type'}>
                 {kinds.map(key=><button key={key} type="button" data-access={'audio.'+key} aria-pressed={kind===key} data-kind={key}
                   disabled={!availableSlot(key)} onClick={()=>addTrack(key)}>
@@ -2389,13 +2399,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                         {fr ? 'Reculer' : 'Later'} <ChevronRight />
                       </Tool>
                     </div>
-                    <Tool title={fr ? 'Scinder à la tête de lecture' : 'Split at playhead'} icon={Scissors} access="video.split" run={split}>
+                    {!wideTools?<><Tool title={fr ? 'Scinder à la tête de lecture' : 'Split at playhead'} icon={Scissors} access="video.split" run={split}>
                       {fr ? 'Scinder à la tête de lecture' : 'Split at playhead'}
                     </Tool>
                     <div className="pm-action-pair">
                       <button data-access="video.cut" onClick={selectRange}><Scissors/>{fr?'Couper un extrait':'Cut a section'}</button>
                       <button data-access="video.join" onClick={uploads}><Film/>{fr?'Joindre les clips':'Join clips'}</button>
-                    </div>
+                    </div></>:<button data-access="video.join" onClick={uploads}><Film/>{fr?'Joindre les clips':'Join clips'}</button>}
                     {m.source && <button data-access="video.relink" onClick={() => linkInput.current?.click()}>{fr?'Relier la vidéo':'Relink video'}</button>}
                   </InspectorFold>
                   {clipSound}
@@ -2432,7 +2442,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             {marks?<div className="pm-mark-controls">
               <span role="status">{range?timer(range[0])+' – '+timer(range[1]):marks.length?(fr?'Choisir la fin':'Pick end point'):(fr?'Choisir le début':'Pick start point')}</span>
               {!range&&<button type="button" onClick={()=>selectPoint(time)}>{fr?'Curseur':'Use playhead'}</button>}
-              {range&&<button type="button" data-access={cutKey} disabled={busy||range[0]===range[1]} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
+              {range&&<span className="pm-cut-target">{audioSelected?(fr?'Piste sélectionnée':'Selected audio only'):(fr?'Image uniquement':'Picture only')}</span>}
+              {range&&<button type="button" title={audioSelected?(fr?'Coupe uniquement la piste sélectionnée':'Cuts only the selected audio track'):(fr?'Referme le vide dans l’image ; sons et sous-titres gardent leurs positions':'Closes the picture gap; independent audio and captions retain their timecodes')} data-access={cutKey} disabled={busy||range[0]===range[1]} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
               <button type="button" onClick={()=>mark(undefined)}>{fr?'Annuler':'Cancel'}</button>
             </div>:<>
               <Tool title={audioSelected?(fr?'Scinder la piste':'Split audio here'):(fr?'Scinder le clip':'Split clip')} kind="pm-split-clip"
@@ -2440,17 +2451,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 disabled={audioSelected?busy||!sound:p.pages.length>=rights.videoScenes}><span>{fr?'Scinder':'Split'}</span></Tool>
               <Tool title={fr?'Sélectionner une plage':'Select range'} kind="pm-select-range" icon={BetweenVerticalStart} access={cutKey}
                 run={selectRange} disabled={audioSelected&&!sound}><span>{fr?'Plage':'Range'}</span></Tool>
-              {audioSelected?<Tool title={fr?'Annuler le montage audio':'Undo track edit'} icon={Undo2} run={undoAudio} disabled={busy||!soundtrack.canUndoAudio}/>:
+              {audioSelected?(!wideTools&&<Tool title={fr?'Annuler le montage audio':'Undo track edit'} icon={Undo2} run={undoAudio} disabled={busy||!soundtrack.canUndoAudio}/>):
                 <Tool access="video.duplicate" title={fr?'Dupliquer le clip':'Duplicate clip'} kind="pm-copy" icon={CopyPlus} run={() => insert(clonePage(pg), m)}/>}
               <Tool access={audioSelected?'audio.remove':'video.delete'} title={audioSelected?(fr?'Supprimer la piste sélectionnée':'Delete selected track'):(fr?'Supprimer le clip':'Delete clip')} icon={Trash2}
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
-              {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
+              {!wideTools&&!audioSelected&&m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
                 run={trimClip}><span>{fr?'Rogner':'Trim'}</span></Tool>}
               {wideTools&&<i className="pe-sep" aria-hidden="true"/>}
               <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{fr?'Ajouter une scène':'Add scene'}</span>
               </Tool>
-              <Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.videoScenes}>
+              {!wideTools&&<><Tool title={newSceneLabel} kind="pm-new-scene" icon={Plus} access="video.new" run={newScene} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{newSceneLabel}</span>
               </Tool>
               <i className="pe-sep"/>
@@ -2462,7 +2473,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </Tool>
               <Tool title={fr?'Fichiers du projet':'Project uploads'} kind="pm-file-list" icon={FolderOpen} access="video.uploads" run={uploads}>
                 <span>{fr?'Fichiers':'Uploads'}</span>
-              </Tool>
+              </Tool></>}
             </>}
           </div>
           <div className="pe-row">
@@ -2642,7 +2653,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </div>
       </Popup>}
-      {dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
+      {dialog==='Import media'?<Popup key="import-media" title={importMediaLabel} close={()=>show('')}>
+        <div className="pm-import-menu">
+          <button type="button" data-access="video.import" disabled={importing||busy}
+            onClick={()=>{show('');pickClip()}}><Film/>{fr?'Importer un clip':'Import clip'}</button>
+          <button type="button" data-access="audio.import" disabled={importing||busy}
+            onClick={()=>{show('');uploadAudio()}}><AudioLines/>{fr?'Importer un son':'Upload audio'}</button>
+          <button type="button" data-access="video.uploads" onClick={uploads}>
+            <FolderOpen/>{fr?'Fichiers du projet':'Project uploads'}
+          </button>
+        </div>
+      </Popup>:dialog==='Uploads'?<Popup title={fr?'Fichiers du projet':'Project uploads'} close={()=>show('')}>
         {p.narrationScript&&<details><summary>{fr?'Texte de narration · sans audio':'Narration script · no audio'}</summary>
           {(['en','fr'] as const).map(lang=>p.narrationScript?.[lang]?.map((line,n)=>
             <label key={lang+n}>{lang.toUpperCase()} · {n+1}
@@ -2706,6 +2727,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           seek(target)
           return target
         }}
+        canMonitor={at=>soundtrack.canMonitorRecording(at,slot)} startMonitor={at=>soundtrack.monitorRecording(at,slot)}
         close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
         remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
           if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return

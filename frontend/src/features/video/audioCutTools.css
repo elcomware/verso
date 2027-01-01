@@ -100,3 +100,5 @@
 @container (max-width: 205px) {
   .pm-root .pm-audio-cuts .pm-cut-points { grid-template-columns: minmax(0, 1fr) }
 }
+
+.pm-root .pm-cut-bar.pm-cut-precision {grid-template-columns:repeat(2,minmax(0,1fr))}

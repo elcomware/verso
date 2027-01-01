@@ -4,11 +4,11 @@ import { Generate, type Mode } from '../ai/Generate'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
 import { decodeTrack } from './motionAudio'
-import { readMix, maxAudioSeconds } from './audioMix'
+import { readMix, maxAudioSeconds, maxAudioBytes, mixRate } from './audioMix'
 import { excerptAudio } from './audioCuts'
 import './voiceStudio.css'
 import {useStudioBounds} from './useStudioBounds'
-import { microphoneChoices,microphoneConstraints } from './recordingSetup'
+import { microphoneChoices,microphoneConstraints,type RecordingMonitor } from './recordingSetup'
 import type { Cue } from '../animation/captions'
 
 type Props = {
@@ -20,11 +20,15 @@ type Props = {
   time: number
   seekCue: (at:number)=>number|undefined
   replace: boolean
+  canMonitor:(at:number)=>boolean
+  startMonitor:(at:number)=>RecordingMonitor|undefined
   close: () => void
   insert: (file: File, start?:number) => Promise<boolean>
 }
 type Source = 'record' | 'generate' | 'import'
-export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seekCue, replace, close, insert }: Props) {
+type RecordingTake={number:number;file:File;start:number;duration:number}
+const maxTakes=5
+export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seekCue, replace, canMonitor,startMonitor,close, insert }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const [source, select] = useState<Source>(rights.enabled('ai') ? 'generate' : 'record')
@@ -33,6 +37,20 @@ export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seek
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
   const [scope] = useState(localNamespace)
+  // Completed takes are private to this open studio; switching source tabs
+  // releases live capture but does not destroy completed recordings.
+  const [takes,setTakes]=useState<RecordingTake[]>([])
+  const [selectedTake,selectTake]=useState<number>()
+  const nextTake=useRef(1)
+  function recorded(file:File,start:number,duration:number){
+    const take={number:nextTake.current++,file,start,duration}
+    setTakes(previous=>[...previous,take])
+    selectTake(take.number)
+  }
+  function discardTake(number:number){
+    setTakes(previous=>previous.filter(take=>take.number!==number))
+    selectTake(selected=>selected===number?undefined:selected)
+  }
   async function save(file: File, start?:number) {
     if (busy || scope !== localNamespace()) return
     wait(true)
@@ -122,7 +140,8 @@ export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seek
             />
           </label>
         )}
-        {source === 'record' && <Recorder fr={fr} initial={initial} script={script} startAt={startAt} playhead={playhead} time={time} seekCue={seekCue} replace={replace} busy={busy} insert={save} />}
+        {source === 'record' && <Recorder fr={fr} initial={initial} script={script} startAt={startAt} playhead={playhead} time={time} seekCue={seekCue} replace={replace} busy={busy} insert={save}
+          takes={takes} selected={selectedTake} selectTake={selectTake} recorded={recorded} discardTake={discardTake} canMonitor={canMonitor} startMonitor={startMonitor} />}
       </div>
     </Popup>
   )
@@ -139,6 +158,7 @@ function Recorder({
   replace,
   busy,
   insert,
+  takes,selected,selectTake,recorded,discardTake,canMonitor,startMonitor,
 }: {
   fr: boolean
   initial: string
@@ -150,6 +170,13 @@ function Recorder({
   replace: boolean
   busy: boolean
   insert: (file: File, start?:number) => Promise<void>
+  takes:RecordingTake[]
+  selected?:number
+  selectTake:(number?:number)=>void
+  recorded:(file:File,start:number,duration:number)=>void
+  discardTake:(number:number)=>void
+  canMonitor:(at:number)=>boolean
+  startMonitor:(at:number)=>RecordingMonitor|undefined
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
   const [phase, set] = useState<'idle' | 'asking' | 'countdown' | 'recording' | 'preparing' | 'failed'>('idle')
@@ -157,7 +184,18 @@ function Recorder({
   const [input,setInput]=useState('')
   const [inputs,setInputs]=useState<ReturnType<typeof microphoneChoices>>([])
   const [position,setPosition]=useState(startAt)
-  const takeStart=useRef(startAt)
+  const [monitor,setMonitor]=useState(false)
+  const [monitorState,setMonitorState]=useState<'off'|'active'|'unavailable'>('off')
+  const monitorAvailable=canMonitor(position)
+  const latestMonitor=useRef(startMonitor)
+  latestMonitor.current=startMonitor
+  const take=takes.find(item=>item.number===selected)
+  const remainingBytes=maxAudioBytes-takes.reduce((total,item)=>total+item.file.size,0)
+  // A stereo 48 kHz WAV consumes at most four bytes per frame. Bound the
+  // capture before allocating PCM; do not silently evict earlier takes.
+  const captureLimit=Math.min(maxAudioSeconds-1,Math.floor((remainingBytes-44)/(mixRate*4)))
+  const canRecord=takes.length<maxTakes&&captureLimit>=1
+  const [limitError,setLimitError]=useState(false)
   useEffect(()=>{
     const media=navigator.mediaDevices
     if(!media?.enumerateDevices)return
@@ -226,7 +264,6 @@ function Recorder({
   }
   const [countdown, setCountdown] = useState(true)
   const [remaining, count] = useState(3)
-  const [take, review] = useState<File>()
   const player = useRef<HTMLAudioElement>(null)
   const elapsed = useRef<HTMLOutputElement>(null)
   const meter = useRef<HTMLMeterElement>(null)
@@ -235,24 +272,37 @@ function Recorder({
   useEffect(() => () => cancel.current(), [])
   useEffect(() => {
     if (!take || !player.current) return
-    const src = URL.createObjectURL(take)
-    player.current.src = src
-    return () => URL.revokeObjectURL(src)
+    const audio=player.current
+    const src = URL.createObjectURL(take.file)
+    audio.src = src
+    return () => {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+      URL.revokeObjectURL(src)
+    }
   }, [take])
   async function begin() {
     // A check is independent of a recording. Release it before opening the
     // actual capture, so only one microphone stream is live.
+    if(!canRecord)return
     stopCheck()
-    takeStart.current=position
+    setLimitError(false)
+    setMonitorState('off')
+    const recordingStart=position
+    const requestedMonitor=monitor&&monitorAvailable
     set('asking')
     let active = true
     let stream: MediaStream | undefined
     let recorder: MediaRecorder | undefined
     let context: AudioContext | undefined
+    let filmMonitor:RecordingMonitor|undefined
     let timer = 0
     function release() {
       clearInterval(timer)
       stream?.getTracks().forEach((track) => track.stop())
+      try{filmMonitor?.stop()}catch{/* Still release the recorder and mic. */}
+      filmMonitor=undefined
       if (context && context.state !== 'closed') void context.close()
       context = undefined
     }
@@ -290,7 +340,12 @@ function Recorder({
           if (!active) return
           const sound = { file, buffer, ...readMix({ gain: 1, muted: false }, buffer.duration) }
           const wav = excerptAudio(sound, 0, buffer.duration, fr)
-          review(new File([wav], fr ? 'Voix.wav' : 'Voice.wav', { type: wav.type }))
+          if(wav.size>remainingBytes){
+            setLimitError(true)
+            set('failed')
+            return
+          }
+          recorded(new File([wav], fr ? 'Voix.wav' : 'Voice.wav', { type: wav.type }),recordingStart,buffer.duration)
           set('idle')
         } catch {
           error()
@@ -310,15 +365,22 @@ function Recorder({
         clearInterval(timer)
         const start = performance.now()
         capture.start(1000)
+        // Only an actual active capture may hear the film. The countdown,
+        // permission request and microphone check remain completely silent.
+        if(requestedMonitor){
+          try{filmMonitor=latestMonitor.current(recordingStart)}catch{/* Recording may continue without playback. */}
+          setMonitorState(filmMonitor?.active()?'active':'unavailable')
+        }
         set('recording')
         timer = window.setInterval(() => {
+        if(requestedMonitor)setMonitorState(filmMonitor?.active()?'active':'unavailable')
         const seconds = (performance.now() - start) / 1000
         if (elapsed.current) elapsed.current.value = seconds.toFixed(1) + ' s'
         analyser.getByteTimeDomainData(data)
         let peak = 0
         for (const sample of data) peak = Math.max(peak, Math.abs(sample - 128) / 128)
         if (meter.current) meter.current.value = peak
-        if (seconds >= maxAudioSeconds - 1) stop.current()
+        if (seconds >= captureLimit) stop.current()
         }, 80)
       }
       if (countdown) {
@@ -356,19 +418,23 @@ function Recorder({
       {phase === 'failed' && (
         <p role="alert">
           {t(
-            'Recording unavailable. Check microphone permission or import an audio file.',
-            'Enregistrement indisponible. Vérifiez l’accès au microphone ou importez un fichier audio.',
+            limitError?'Recording exceeds the remaining session size. Discard a take or insert an existing one.':'Recording unavailable. Check microphone permission or import an audio file.',
+            limitError?'La prise dépasse l’espace restant. Supprimez une prise ou insérez-en une existante.':'Enregistrement indisponible. Vérifiez l’accès au microphone ou importez un fichier audio.',
           )}
         </p>
       )}
       {take ? (
         <>
-          <audio controls ref={player} aria-label={t('Review take', 'Écouter la prise')} />
+          <p className="vm-take-selection">{t('Take','Prise')} {take.number} · {take.duration.toFixed(1)} s · {t('Start','Début')} {clock(take.start)}</p>
+          <audio key={take.number} controls ref={player} aria-label={t('Review take', 'Écouter la prise')} />
           <div>
-            <button className="pe-btn" disabled={busy} onClick={() => review(undefined)}>
+            <button className="pe-btn" disabled={busy} onClick={() => discardTake(take.number)}>
               {t('Discard take', 'Supprimer la prise')}
             </button>
-            <button className="pe-btn black" disabled={busy} onClick={() => insert(take,replace?undefined:takeStart.current)}>
+            <button className="pe-btn" disabled={busy||!canRecord} onClick={()=>{
+              setPosition(take.start);selectTake(undefined);set('idle');setLimitError(false)
+            }}>{t('Record another take','Enregistrer une autre prise')}</button>
+            <button className="pe-btn black" disabled={busy} onClick={() => insert(take.file,replace?undefined:take.start)}>
               {t('Insert recording', 'Insérer la prise')}
             </button>
           </div>
@@ -377,6 +443,9 @@ function Recorder({
         <>
           <output ref={elapsed}>0.0 s</output>
           <meter ref={meter} aria-label={t('Input level', 'Niveau d’entrée')} min={0} max={1} />
+          {monitorState!=='off'&&<small className="vm-monitor-status" role="status">{monitorState==='active'?
+            t('Film audio monitor active. Microphone is not played.','Écoute du film active. Le microphone n’est pas diffusé.'):
+            t('Film audio monitor unavailable. Recording continues.','Écoute du film indisponible. L’enregistrement continue.')}</small>}
           <button className="pe-btn black" onClick={() => stop.current()}>
             {t('Stop recording', 'Arrêter l’enregistrement')}
           </button>
@@ -404,7 +473,8 @@ function Recorder({
               <select data-access="audio.start" aria-label={t('Start at','Commencer à')} value={position}
                 onChange={event=>{if(rights.requireAccess('audio.start'))setPosition(Number(event.target.value))}}>
                 <option value={0}>{t('Beginning','Début')} · {clock(0)}</option>
-                <option value={playhead}>{t('Playhead','Curseur')} · {clock(playhead)}</option>
+                {playhead!==0&&<option value={playhead}>{t('Playhead','Curseur')} · {clock(playhead)}</option>}
+                {position!==0&&position!==playhead&&<option value={position}>{t('Selected start','Début choisi')} · {clock(position)}</option>}
               </select>:<><span>{clock(position)}</span>{replace&&<small>{t('Original voice track start','Début de la piste vocale d’origine')}</small>}</>}</dd></div>
           </dl>
           <section className="vm-input-check" aria-label={t('Microphone check','Test du microphone')}>
@@ -419,18 +489,29 @@ function Recorder({
               checkStatus==='failed'?<small role="alert">{t('Microphone check unavailable. Check permission or choose another input.','Test indisponible. Vérifiez l’autorisation ou changez d’entrée.')}</small>:
               <small>{t('Microphone off. Check the level before recording.','Microphone désactivé. Testez le niveau avant d’enregistrer.')}</small>}
           </section>
+          <section className="vm-record-monitor">
+            <label title={monitorAvailable?t('Headphones avoid speaker bleed. Preview mix excludes this voice and never plays the microphone.','Le casque évite la reprise du son. L’aperçu exclut cette voix et le microphone.'):t('No audible audio at this start; check mute, solo and tracks.','Aucun son audible ici : vérifiez sourdine, solo et pistes.')}>
+              <input type="checkbox" checked={monitor&&monitorAvailable} disabled={!monitorAvailable||busy}
+              onChange={event=>setMonitor(event.target.checked)} aria-description={t('Use headphones; no microphone playback.','Utilisez un casque ; le microphone n’est pas diffusé.')}/>{t('Monitor film audio (headphones)','Écouter le film (casque)')}</label>
+            {monitor&&monitorAvailable&&<small>{t('Headphones on. No microphone playback.','Casque conseillé. Micro non diffusé.')}</small>}
+            {!monitorAvailable&&<small>{t('No other audible audio here.','Aucun autre son audible ici.')}</small>}
+          </section>
           <label className="vm-record-countdown"><input type="checkbox" checked={countdown} onChange={event=>setCountdown(event.target.checked)}/>{t('3-second countdown','Compte à rebours de 3 secondes')}</label>
-          <p>
-            {t(
-              'Review your take before adding it to the timeline.',
-              'Écoutez votre prise avant de l’ajouter au montage.',
-            )}
-          </p>
-          <button className="pe-btn black" onClick={begin}>
+          <button className="pe-btn black" title={t("Review the take before inserting it","Écoutez la prise avant de l’insérer")} disabled={!canRecord||busy} onClick={begin}>
             {t('Start recording', 'Démarrer l’enregistrement')}
           </button>
         </>
       )}
+      {(phase==='idle'||phase==='failed')&&<details className="vm-session-takes" open={takes.length>0}>
+        <summary>{t('Previous takes','Prises précédentes')} · {takes.length}</summary>
+        <small>{t('Only kept in this studio session. Closing discards unused takes.','Conservées uniquement dans ce studio ouvert. La fermeture supprime les prises inutilisées.')}</small>
+        {!takes.length?<small>{t('No recorded takes yet.','Aucune prise enregistrée.')}</small>:
+          <ol>{takes.map(item=><li key={item.number}><button type="button" disabled={busy} aria-pressed={selected===item.number}
+            aria-label={t('Review take ','Écouter la prise ')+item.number} onClick={()=>{
+              stopCheck();selectTake(item.number);set('idle');setLimitError(false)
+            }}><strong>{t('Take','Prise')} {item.number}</strong><small>{item.duration.toFixed(1)} s · {t('Start','Début')} {clock(item.start)}</small></button></li>)}</ol>}
+      </details>}
+      {!canRecord&&<small role="status">{t('Session limit reached. Discard a take or insert the one you want.','Limite de session atteinte. Supprimez une prise ou insérez celle souhaitée.')}</small>}
     </div>
   )
 }

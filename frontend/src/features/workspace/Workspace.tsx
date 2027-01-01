@@ -532,10 +532,15 @@ export function Workspace(x: WorkProps) {
     section==='videos'?'video':section==='books'?'book':section==='articles'?'article':undefined
   const showSources = galleryOpen && GeneratedOptions && rights.enabled('packs')
     && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
-  const official = sourceMode==='official:'+section
+  // Posters have a rich real official catalogue. Open that same source from
+  // Home, the category tab and a direct route, not the old two-page layout
+  // collection. Keep reusable page templates a distinct explicit choice.
+  const posterSources=section==='posters'
   const generating = !!showSources && sourceMode===section
+  const official = sourceMode==='official:'+section||
+    (posterSources&&sourceMode!=='visual:'+section&&!generating)
   const switchSource = (source:string) => {
-    setSourceMode(source==='ideas'?section:'')
+    setSourceMode(source==='ideas'?section:posterSources?'visual:'+section:'')
     describe('')
   }
   const startBuilder = (mode:'quick'|'info',kind?:Procedure) => {
@@ -755,9 +760,13 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       <ModeLinks modes={modes} go={visit} section={section} fr={rights.fr}/>
-      <div className="sv-library-switch" role="group" aria-label={rights.fr?'Bibliothèque':'Library'}>
-        <button type="button" aria-pressed={!official} onClick={()=>switchSource('visual')}>{rights.fr?'Modèles':'Templates'}</button>
+      <div className="sv-library-switch" data-poster-sources={posterSources||undefined} role="group" aria-label={rights.fr?'Bibliothèque':'Library'}>
+        <button type="button" aria-pressed={!official&&(!posterSources||!generating)} onClick={()=>switchSource('visual')}>
+          {posterSources?(rights.fr?'Modèles de page':'Page templates'):(rights.fr?'Modèles':'Templates')}
+        </button>
         <button type="button" aria-pressed={official} onClick={()=>setSourceMode('official:'+section)}>{rights.fr?'Projets officiels':'Official projects'}</button>
+        {posterSources&&showSources&&<button type="button" aria-pressed={generating} onClick={()=>switchSource('ideas')}>
+          {rights.fr?'Idées de création':'Design ideas'}</button>}
       </div>
     </header>
   )
@@ -856,7 +865,7 @@ export function Workspace(x: WorkProps) {
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
-          <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official,switchSource}}>
+          <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official&&!posterSources,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
             hideGallery={official||generating} header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
@@ -866,7 +875,7 @@ export function Workspace(x: WorkProps) {
               term:brief,set:describe,label:rights.fr?'Sujet, format ou style':'Topic, format or style'}}/>
             <div className="sh-results">
             <div className="sh-find" data-compact="true">
-              <div className="tc-row" style={{width:'100%'}}><SourceSwitch value="ideas" ideas change={switchSource}/><BrandChoice/></div>
+              <div className="tc-row" style={{width:'100%'}}><SourceSwitch value="ideas" ideas={!posterSources} change={switchSource}/><BrandChoice/></div>
             </div>
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
               <GeneratedOptions key={section} fixed={generatorKind} query={brief} reset={()=>describe('')}

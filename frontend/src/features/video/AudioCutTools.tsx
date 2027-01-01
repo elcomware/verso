@@ -14,6 +14,7 @@ type Props = {
   duration: number
   stop: () => void
   fr: boolean
+  timelineCommands?: boolean
 }
 
 const display = (v: number) => String(Math.round(v * 1000) / 1000)
@@ -24,7 +25,7 @@ export function AudioCutTools(props: Props) {
   return <CutControls key={slot} {...props} sound={sound}/>
 }
 
-function CutControls({editor, time, duration, stop, fr, sound}: Props & {sound: Soundtrack}) {
+function CutControls({editor, time, duration, stop, fr, sound, timelineCommands}: Props & {sound: Soundtrack}) {
   const t = (en: string, french: string) => fr ? french : en
   const rights = usePolicy()
   const { slot, tracks, busy } = editor
@@ -86,21 +87,21 @@ function CutControls({editor, time, duration, stop, fr, sound}: Props & {sound: 
     }
   }
   const split = t('Split audio at playhead', 'Scinder le son au curseur')
-  const cut = t('Cut out a section', 'Retirer un passage')
+  const cut = timelineCommands?t('Enter exact audio cut points','Saisir les points de coupe exacts'):t('Cut out a section', 'Retirer un passage')
   const join = t('Join audio', 'Assembler les pistes')
   const undo = t('Undo audio edit', 'Annuler le montage audio')
   return <div className="pm-audio-cuts" data-kind={slot.split('-')[0]}>
-    <div className="pm-cut-bar" role="group" aria-label={t('Audio editing','Montage audio')}>
-      <button type="button" data-access="audio.split" title={split} aria-label={split} disabled={disabled}
+    <div className={'pm-cut-bar'+(timelineCommands?' pm-cut-precision':'')} role="group" aria-label={t('Audio editing','Montage audio')}>
+      {!timelineCommands&&<button type="button" data-access="audio.split" title={split} aria-label={split} disabled={disabled}
         onClick={() => { stop(); void editor.splitAt(time, fr) }}>
         <Split/>{t('Split', 'Scinder')}
-      </button>
+      </button>}
       <button type="button" data-access="audio.cut" title={cut} aria-label={cut} aria-expanded={mode === 'cut'}
-        disabled={disabled} onClick={() => toggle('cut')}><Scissors/>{t('Cut','Couper')}</button>
+        disabled={disabled} onClick={() => toggle('cut')}><Scissors/>{timelineCommands?t('Exact cut','Coupe précise'):t('Cut','Couper')}</button>
       <button type="button" data-access="audio.join" title={join} aria-label={join} aria-expanded={mode === 'join'}
         disabled={disabled} onClick={() => toggle('join')}><Combine/>{t('Join', 'Joindre')}</button>
-      <button type="button" title={undo} aria-label={undo} disabled={disabled || !editor.canUndoAudio}
-        onClick={() => { stop(); void editor.undoAudio(fr) }}><Undo2/></button>
+      {!timelineCommands&&<button type="button" title={undo} aria-label={undo} disabled={disabled || !editor.canUndoAudio}
+        onClick={() => { stop(); void editor.undoAudio(fr) }}><Undo2/></button>}
     </div>
     {mode === 'cut' && <div className="pm-cut-card">
       <CutWave sound={sound} from={begin} to={until} change={(a, value) => (a ? setFrom : setTo)(display(clamp(value)))}

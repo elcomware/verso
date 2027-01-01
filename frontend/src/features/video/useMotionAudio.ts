@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
+import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
 import { usePolicy } from '../../app/Policy'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio } from './audioCuts'
 import type { Page } from '../projects/model'
@@ -26,7 +27,10 @@ export function useMotionAudio(
   sync?: import('../../app/types').EditorProps['audioSync'],
 ) {
   const rights = usePolicy()
+  const currentRights=useRef(rights)
+  currentRights.current=rights
   const history = useRef<{ changes: AudioEdit; slot: Slot }[]>([])
+  const future = useRef<{ changes: AudioEdit; slot: Slot }[]>([])
   const writing = useRef(false)
   const [tracks, setTracks] = useState<Partial<Record<Slot, Soundtrack>>>({})
   const [slot, selectSlot] = useState<Slot>('soundtrack')
@@ -116,7 +120,7 @@ export function useMotionAudio(
       selectedProject.current=project
       selectSlot('soundtrack')
     }
-    history.current = []
+    history.current = []; future.current = []
     setTracks({})
     problem({})
     wait(true)
@@ -164,7 +168,7 @@ export function useMotionAudio(
       if (version === revision.current) {
         mixEdits.current.delete(target)
         setTracks(prev=>({...prev,[target]:next}))
-        history.current = []
+        history.current = []; future.current = []
         selectSlot(target)
         problem((prev) => ({ ...prev, [target]: '' }))
         return true
@@ -186,7 +190,7 @@ export function useMotionAudio(
   // A conflicting edit clears history. The original recordings also survive
   // a reload in My audio, independent of this in-session undo.
   async function editAudio(changes: AudioEdit, next: Slot, fr: boolean,
-    originals: { slot: Slot; sound: Soundtrack }[] = [], undo = false) {
+    originals: { slot: Slot; sound: Soundtrack }[] = [], direction: 'edit' | 'undo' | 'redo' = 'edit') {
     if (busy || decoding || writing.current) return false
     const version = ++revision.current
     const alive = () => version === revision.current
@@ -202,8 +206,12 @@ export function useMotionAudio(
       const result = await writeAudioEdit(project, tracks, changes, originals, alive)
       if (!alive()) return false
       for (const key of changes.keys()) mixEdits.current.delete(key)
-      if (undo) history.current.pop()
-      else {
+      if (direction === 'undo') {
+        history.current.pop()
+        future.current.push({ changes: before, slot })
+      } else {
+        if (direction === 'redo') future.current.pop()
+        else future.current = []
         history.current.push({ changes: before, slot })
         if (history.current.length > 12) history.current.shift()
       }
@@ -300,12 +308,17 @@ export function useMotionAudio(
   async function undoAudio(fr: boolean) {
     const last = history.current.at(-1)
     if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
-    return editAudio(last.changes, last.slot, fr, [], true)
+    return editAudio(last.changes, last.slot, fr, [], 'undo')
+  }
+  async function redoAudio(fr: boolean) {
+    const last = future.current.at(-1)
+    if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
+    return editAudio(last.changes, last.slot, fr, [], 'redo')
   }
   function mix(change: Partial<Mix>, target: Slot = slot) {
     const track = tracks[target]
     if (!track || busy || writing.current) return
-    history.current = []
+    history.current = []; future.current = []
     const controls = readMix({ ...track, ...change }, track.buffer.duration)
     // A quick mute on another lane must not mask a failed save on this one.
     const version = Symbol()
@@ -336,7 +349,22 @@ export function useMotionAudio(
   }, [tracks,solo,clipBus])
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
-  function start(offset: number) {
+  function monitorInputs(offset:number,excluded:Slot){
+    const authority=currentRights.current
+    if(busy||decoding||clipFailure||!authority.enabled('video.audio')||!authority.enabled('audio.'+audioKind(excluded)))return []
+    const clipsAllowed=authority.enabled('audio.clip')
+    // Missing/relinking clip data must not throw while opening the recorder.
+    try{
+      return recordingMonitorInputs({tracks,clips:clipsAllowed?clipSegments(pages,buffers):[],
+        duration:pages.reduce((sum,page)=>sum+page.duration,0),offset,excluded,solo,
+        previewMuted:monitorMuted.current,allowed:key=>authority.enabled('audio.'+audioKind(key)),clipsAllowed})
+    }catch{return []}
+  }
+  function canMonitorRecording(offset:number,excluded:Slot){return monitorInputs(offset,excluded).length>0}
+  function start(offset: number,excluded?:Slot) {
+    const monitor=excluded===undefined?undefined:monitorInputs(offset,excluded)
+    // A recording with no eligible audible film input never opens a graph.
+    if(monitor&&!monitor.length)return undefined
     silence()
     if (!slots.some(key => tracks[key]) && !buffers.size) return undefined
     try {
@@ -407,17 +435,42 @@ export function useMotionAudio(
         voices.current.push(node)
       }
       const duration = pages.reduce((sum, page) => sum + page.duration, 0)
-      for (const slot of slots) {
-        const track = tracks[slot]
-        const segment = track && trackSegment(track, duration)
-        if (segment) schedule(segment, slot)
+      if(monitor){
+        for(const {cut,slot} of monitor)schedule(cut,slot)
+      }else{
+        for (const slot of slots) {
+          const track = tracks[slot]
+          const segment = track && trackSegment(track, duration)
+          if (segment) schedule(segment, slot)
+        }
+        for (const cut of clipSegments(pages, buffers)) schedule(cut)
       }
-      for (const cut of clipSegments(pages, buffers)) schedule(cut)
       return () => offset + c.currentTime - initial
     } catch {
       silence()
       notify('Cannot play audio here. The saved track remains available for export.')
       return undefined
+    }
+  }
+  function monitorRecording(offset:number,excluded:Slot):RecordingMonitor|undefined {
+    const inputs=monitorInputs(offset,excluded)
+    if(!inputs.length||!start(offset,excluded))return undefined
+    const lease=monitorBus.current
+    if(!lease)return undefined
+    // Close only this monitor graph. A later ordinary playback has its own
+    // bus and must not be stopped by a stale recorder cleanup.
+    return {
+      active:()=>{
+        if(monitorBus.current!==lease)return false
+        const authority=currentRights.current
+        if(!authority.enabled('video.audio')||!authority.enabled('audio.'+audioKind(excluded))||
+          inputs.some(({slot})=>!authority.enabled(slot?'audio.'+audioKind(slot):'audio.clip'))){
+          silence()
+          return false
+        }
+        return context.current?.state==='running'&&!monitorMuted.current
+      },
+      stop:()=>{if(monitorBus.current===lease)silence()},
     }
   }
   return {
@@ -439,8 +492,11 @@ export function useMotionAudio(
     joinWith,
     undoAudio,
     canUndoAudio: !!history.current.length,
+    redoAudio,
+    canRedoAudio: !!future.current.length,
     mix,
     start,
+    canMonitorRecording,monitorRecording,
     silence,
     previewMuted, mutePreview, readPreviewPeaks, hasClipAudio: buffers.size>0,
   }

@@ -94,6 +94,22 @@ try {
       assert.equal(await button.locator('b').isVisible(),false)
     }
     assert.equal(await clips.count(),6)
+    const timelineControls=page.locator('.pm-controls')
+    const ribbon=page.locator('.sv-ribbon')
+    for(const name of ['Split clip','Select range','Duplicate clip','Delete clip','Add scene']) {
+      assert.equal(await timelineControls.getByRole('button',{name,exact:true}).count(),1)
+    }
+    for(const name of ['Import clip','Upload audio','Project uploads','New scene','Trim clip','Undo track edit']) {
+      assert.equal(await timelineControls.getByRole('button',{name,exact:true}).count(),0,name+' is not duplicated in the wide timeline')
+    }
+    assert.equal(await ribbon.getByRole('button',{name:'Split',exact:true}).count(),0)
+    const importer=btn('Import media',ribbon)
+    assert.equal(await importer.getAttribute('aria-haspopup'),'dialog')
+    await importer.click()
+    const importMenu=page.getByRole('dialog',{name:'Import media',exact:true})
+    assert.deepEqual(await importMenu.locator('.pm-import-menu button').allInnerTexts(),['Import clip','Upload audio','Project uploads'])
+    await page.keyboard.press('Escape')
+    await importMenu.waitFor({state:'hidden'})
     await clips.first().click()
     await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
     await clips.first().locator('.vm-filmstrip[data-ready]').waitFor()

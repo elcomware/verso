@@ -26,8 +26,8 @@ const labels={
   design:['Text','Text styles','Elements','Media','Draw','Brand','Templates','Shapes','Layouts','Graphics',
     'Creative library','Reuse','Backgrounds','Layers',
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
-  video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
-    'Import footage','Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
+  video:['Templates','Media library','Find free images','Browse project media','Import media','Text','Audio','Effects','Brand',
+    'Browse sample clips','Animate layers','Mixer','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
   publish:['Image','Export pages','PDF','MP4','Send a copy','Backup','Platform & size','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
@@ -237,7 +237,7 @@ async function tools() {
   const entries=await finder.locator('.ss-commands button').allInnerTexts()
   assert.equal(new Set(entries).size,entries.length,'Duplicate command in tool search')
   report[mode].finderInventory=entries
-  const paletteOnly=mode==='video'?['Edit video','Doodle','2D animation','3D studio','New scene','Animated lesson','Photo movie','2D character',
+  const paletteOnly=mode==='video'?['Split','Edit video','Doodle','2D animation','3D studio','New scene','Animated lesson','Photo movie','2D character',
     'Animate layers','Voiceover','Captions','Import video','Upload audio','Project uploads','Safe area','Change platform and size']:
     ['New page','Copy this page','See all pages','Find free images','Media library','Used in this design','My elements',
       'Change platform and size','Safe area','Rulers','Grid','Fit canvas','Focus canvas','Inspector']
@@ -245,7 +245,7 @@ async function tools() {
   const commands=mode==='design'?
     ['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
       'Media','Backgrounds','Draw','Brand','Layers']:
-    labels.video.slice(0,labels.video.indexOf('Import footage'))
+    labels.video.slice(0,labels.video.indexOf('Browse sample clips'))
   assert.deepEqual(entries,[...commands,...paletteOnly,'Help & shortcuts'])
   await search.fill('unknown operation')
   assert.equal(await finder.getByRole('status').innerText(),'No matching tools')
@@ -487,7 +487,10 @@ try {
   const clips=loc('.pm-clip')
   const n=await clips.count()
   const chooser=page.waitForEvent('filechooser')
-  await click('Import footage')
+  await click('Import media')
+  const imports=dialog('Import media')
+  assert.deepEqual(await imports.locator('.pm-import-menu button').allInnerTexts(),['Import clip','Upload audio','Project uploads'])
+  await button('Import clip',imports).click()
   const picker=await chooser
   assert.match(await picker.element().getAttribute('accept'),/video/)
   const {default:encoded}=await import('../../src/features/video/samples/crossing.ts')
@@ -495,11 +498,11 @@ try {
   await clips.nth(n).waitFor()
   const playhead=page.getByRole('slider',{name:'Timeline playhead'})
   await playhead.press('End')
-  await click('Split')
+  await find('Split')
   await page.getByText('Move the playhead at least one second inside the clip.',{exact:true}).first().waitFor()
   assert.equal(await clips.count(),n+1)
   await playhead.press('PageDown')
-  await click('Split')
+  await button('Split clip',loc('.pm-controls')).click()
   assert.equal(await clips.count(),n+2)
 
   await loc('.sv-modes [data-stage="publish"]').click()

@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { AudioLines, Captions, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
+import { envelopePath, peakEnvelope, sourceOverhang } from './timelineWave'
 
 const icons = { soundtrack: Music2, voice: Mic, effects: AudioLines }
 export const kinds = Object.keys(icons) as AudioKind[]
@@ -58,26 +59,16 @@ export const Wave = memo(function Wave({track,duration}:{track:Soundtrack;durati
     if(!cut)return null
     const span=cut.end-cut.at
     const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c))
-    const samples=Array.from({length:800},(_,i)=>{
-      const begin=cut.at+i*span/800, end=begin+span/800
-      let peak=0
-      for(let t=begin;t<end;t+=12/buffer.sampleRate){
-        const index=Math.floor((cut.source+t-cut.at)*buffer.sampleRate)
-        for(const channel of channels)peak=Math.max(peak,Math.abs(channel[index]??0))
-      }
-      return peak*level(cut,begin)
-    })
-    const scale=17/Math.max(.01,...samples)
-    const path=samples.map((peak,i)=>{
-      const h=Math.max(.45,peak*scale)
-      return 'M'+i+' '+(18-h).toFixed(1)+'v'+(2*h).toFixed(1)
-    }).join('')
+    const samples=peakEnvelope(channels,cut.source*buffer.sampleRate,span*buffer.sampleRate,800,
+      fraction=>level(cut,cut.at+fraction*span))
+    const path=envelopePath(samples)
     return {path,left:100*cut.at/duration+'%',width:100*span/duration+'%'}
   },[buffer,start,trimStart,trimEnd,fadeIn,fadeOut,duration])
   if(!wave)return null
   return <svg aria-hidden viewBox="0 0 800 36" preserveAspectRatio="none"
     style={{left:wave.left,width:wave.width,opacity:track.muted||!track.gain?0.22:0.95}}>
-    <path d={wave.path} stroke="currentColor" fill="none" strokeWidth=".75"/>
+    <line x1="0" y1="18" x2="800" y2="18" stroke="currentColor" strokeWidth="1" strokeOpacity=".28" vectorEffect="non-scaling-stroke"/>
+    <path d={wave.path} fill="currentColor" fillOpacity=".86"/>
   </svg>
 })
 
@@ -103,14 +94,18 @@ export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,poi
     const track=tracks[key], name=slotLabel(key,fr)
     const file=track?.file.name??(fr?'Source indisponible':'Source unavailable')
     const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
-    return <button key={key} type="button" className="pm-sound" data-slot={key} data-kind={audioKind(key)}
-      ref={selected===key?current:undefined} title={[name,file,status].join(' · ')}
+    const beyond=track?sourceOverhang(track.start,track.buffer.duration,track.trimStart,track.trimEnd,duration):0
+    const more=beyond<=.0001?'':beyond<.01?(fr?'<0,01':'<0.01'):new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:2}).format(beyond)
+    const continuation=more?(fr?`Se poursuit hors du film · +${more} s`:`Continues beyond film · +${more} s`):''
+    return <button key={key} type="button" className="pm-sound" data-overhang={more?'true':undefined} data-slot={key} data-kind={audioKind(key)}
+      ref={selected===key?current:undefined} title={[name,file,status,continuation].filter(Boolean).join(' · ')} aria-description={continuation||undefined}
       aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={e=>{
         const r=e.currentTarget.getBoundingClientRect()
         point(key,e.detail?duration*(e.clientX-r.x)/r.width:undefined)
       }}>
       {track&&<Wave track={track} duration={duration}/>}
       <span><b>{file}</b><small>{status}</small></span>
+      {more&&<small className="pm-audio-overhang" aria-hidden title={continuation}>+{more} s ›</small>}
       {show&&key===selected&&handles}
     </button>
   })}</>

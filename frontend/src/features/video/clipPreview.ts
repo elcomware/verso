@@ -238,7 +238,7 @@ export async function makePreview(file: File, cut: PreviewCut, signal: AbortSign
 // Sample the centres of equal time intervals, without stretching portrait footage.
 export async function sampleStrip(
   video: HTMLVideoElement, canvas: HTMLCanvasElement, start: number, length: number,
-  cells: number, locale: Locale, signal: AbortSignal,
+  cells: number, locale: Locale, signal: AbortSignal, frameDividers = false,
 ) {
   const context = canvas.getContext('2d')
   if (!context) return
@@ -251,5 +251,11 @@ export async function sampleStrip(
     context.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2,
       sw, sh, i * w, 0, w, h)
   }
+  if (frameDividers && cells > 1) {
+    // A quiet seam between actual sampled frames, never a repeated poster.
+    context.fillStyle = '#0b171b99'
+    for (let i = 1; i < cells; i++) context.fillRect(i * w - 1, 0, 2, h)
+  }
+  canvas.dataset.frameCount = String(cells)
   canvas.dataset.ready = 'true'
 }

@@ -273,6 +273,16 @@ try {
         await page.locator('[data-welcome-state=' + id + ']').waitFor()
         if (id === 'limit') await page.getByRole('alert').filter({hasText:'(3)'}).waitFor()
         if (id === 'denied') await page.getByText(/did not grant access/).waitFor()
+        if(id==='failed'){
+          const notice=page.locator('.wel-error-recovery')
+          await notice.getByRole('alert').filter({hasText:'Google sign-in was interrupted. Try again or continue locally.'}).waitFor()
+          const back=notice.getByRole('button',{name:'Back',exact:true})
+          assert.ok(await back.isVisible())
+          assert.ok(await back.evaluate(el=>{
+            const r=el.getBoundingClientRect(), group=el.parentElement.getBoundingClientRect()
+            return r.left>=group.left&&r.right<=group.right&&r.top>=group.top&&r.bottom<=group.bottom&&r.height>=38
+          }),'Recovery action stays in the compact alert, not a separate oversized row')
+        }
         await shot(id)
         await click('Back')
         await google.waitFor()

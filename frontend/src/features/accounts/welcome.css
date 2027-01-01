@@ -665,3 +665,32 @@
   flex: none;
   margin-top: 2px;
 }
+
+
+/* A failed sign-in is one compact recovery notice, not a fourth large
+   action in the primary sign-in stack. Back remains visible and keyboard
+   accessible beside the plain-language error. */
+.ss.folio .wel-card[data-welcome-state='failed'] .wel-error-recovery {
+  --recovery-fill:#fbe9e2;--recovery-ink:#952d1b;
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  margin:0 0 2px;border-radius:8px;background:var(--recovery-fill);color:var(--recovery-ink)
+}
+[data-theme=dark] .ss.folio .wel-card[data-welcome-state='failed'] .wel-error-recovery {
+  --recovery-fill:#402b29;--recovery-ink:#ffc3b3
+}
+.ss.folio .wel-card[data-welcome-state='failed'] .google-welcome .wel-error-recovery [role='alert'] {
+  min-width:0;flex:1;background:none;color:inherit;padding:0;margin:0;font-size:14px
+}
+.ss.folio .wel-card[data-welcome-state='failed'] .google-welcome button.wel-error-back {
+  flex:none;width:auto;min-height:38px;padding:4px 7px;margin:0;
+  font:600 12px/1.3 var(--f-font);color:var(--recovery-ink);box-shadow:none;gap:5px;
+  border-radius:4px;white-space:nowrap
+}
+.ss.folio .wel-card[data-welcome-state='failed'] .google-welcome button.wel-error-back:focus-visible {
+  outline:2px solid currentColor;outline-offset:2px
+}
+@media(max-width:420px) {
+  .ss.folio .wel-card[data-welcome-state='failed'] .wel-error-recovery {align-items:flex-start;flex-wrap:wrap;gap:4px}
+  .ss.folio .wel-card[data-welcome-state='failed'] .google-welcome .wel-error-recovery [role='alert'] {flex-basis:100%}
+  .ss.folio .wel-card[data-welcome-state='failed'] .google-welcome button.wel-error-back {min-height:44px;margin-left:auto}
+}

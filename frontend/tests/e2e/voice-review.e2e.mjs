@@ -2,9 +2,19 @@ import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { addAudio } from '../helpers/audio-tracks.mjs'
 const out = process.env.STUDIO_RESULTS
 const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 await mkdir(out, { recursive: true })
+// Deterministic non-musical noise as a separate real imported film input.
+const frames=48000*4.5
+const bed=Buffer.alloc(44+frames*2)
+bed.write('RIFF');bed.writeUInt32LE(bed.length-8,4);bed.write('WAVEfmt ',8)
+bed.writeUInt32LE(16,16);bed.writeUInt16LE(1,20);bed.writeUInt16LE(1,22)
+bed.writeUInt32LE(48000,24);bed.writeUInt32LE(96000,28);bed.writeUInt16LE(2,32);bed.writeUInt16LE(16,34)
+bed.write('data',36);bed.writeUInt32LE(frames*2,40)
+let noiseSeed=372
+for(let i=0;i<frames;i++){noiseSeed=(noiseSeed*1664525+1013904223)>>>0;bed.writeInt16LE(Math.round((noiseSeed/0xffffffff-.5)*8000),44+i*2)}
 const browser = await chromium.launch({
   executablePath: process.env.STUDIO_BROWSER || undefined,
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
@@ -41,6 +51,32 @@ try {
       window.micConstraints = []
       window.micStreams = []
       window.captureRequests = 0
+      window.filmStarts=[]
+      const sourceStart=AudioBufferSourceNode.prototype.start,sourceStop=AudioBufferSourceNode.prototype.stop
+      const entries=new WeakMap()
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const entry={duration:this.buffer?.duration,offset:args[1]??0,stopped:false}
+        entries.set(this,entry)
+        window.filmStarts.push(entry)
+        return sourceStart.apply(this,args)
+      }
+      AudioBufferSourceNode.prototype.stop=function(...args){
+        const entry=entries.get(this)
+        if(entry&&args.length===0)entry.stopped=true
+        return sourceStop.apply(this,args)
+      }
+      window.takeURLs = new Set()
+      window.revokedTakeURLs = new Set()
+      const createURL=URL.createObjectURL.bind(URL),revokeURL=URL.revokeObjectURL.bind(URL)
+      URL.createObjectURL=value=>{
+        const url=createURL(value)
+        if(value instanceof File&&value.name==='Voice.wav')window.takeURLs.add(url)
+        return url
+      }
+      URL.revokeObjectURL=url=>{
+        if(window.takeURLs.has(url))window.revokedTakeURLs.add(url)
+        return revokeURL(url)
+      }
       window.MediaRecorder = new Proxy(window.MediaRecorder,{construct(target,args){
         window.captureRequests++
         return Reflect.construct(target,args)
@@ -67,6 +103,11 @@ try {
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
     await page.getByRole('slider',{name:'Timeline playhead'}).press('PageUp')
+    await button('Voiceover').click()
+    await addAudio(page,'Music')
+    await page.getByLabel('Import audio file',{exact:true}).setInputFiles({name:'Monitor test noise.wav',mimeType:'audio/wav',buffer:bed})
+    await page.getByLabel(/I own this recording/).check()
+    await page.locator('.pm-sound[data-kind=soundtrack] svg').waitFor()
     await button('Voiceover').click()
     await button('Voice studio').click()
     const voice = page.getByRole('dialog', { name: 'Voice studio' })
@@ -144,6 +185,8 @@ try {
     assert.equal(await page.evaluate(() => window.micRequests), 0)
     await voice.getByRole('heading', { name: 'Script' }).waitFor()
     await voice.getByLabel('3-second countdown').waitFor()
+    const headphones=voice.getByLabel('Monitor film audio (headphones)',{exact:true})
+    assert.equal(await headphones.isChecked(),false,'Playback during capture is opt-in')
     const input=voice.getByLabel('Input',{exact:true})
     await input.locator('option[value="usb-test"]').waitFor({state:'attached'})
     assert.equal(await input.inputValue(),'')
@@ -184,11 +227,15 @@ try {
     await button('Record',voice).click()
     await input.selectOption('usb-test')
     await placement.selectOption({label:'Playhead · 00:01.00'})
+    await headphones.check()
+    const beforeCapture=await page.evaluate(()=>window.filmStarts.length)
     await button('Check microphone',voice).click()
     await checkMeter.waitFor()
+    assert.equal(await page.evaluate(()=>window.filmStarts.length),beforeCapture,'Microphone check must not start film playback')
     const checked=await page.evaluate(()=>window.micStreams.length-1)
     await button('Start recording', voice).click()
     await button('Cancel countdown', voice).waitFor()
+    assert.equal(await page.evaluate(()=>window.filmStarts.length),beforeCapture,'Countdown does not start film playback')
     assert.deepEqual(await page.evaluate(()=>window.micConstraints.at(-1)),{audio:{deviceId:{exact:'usb-test'}}})
     assert.equal(await page.evaluate(i=>window.micStreams[i].getTracks()[0].readyState,checked),'ended','Starting recording releases the check stream first')
     await button('Cancel countdown', voice).click()
@@ -196,33 +243,95 @@ try {
     await voice.getByLabel('3-second countdown').uncheck()
     await button('Start recording', voice).click()
     await button('Stop recording', voice).waitFor()
+    await voice.getByText('Film audio monitor active. Microphone is not played.',{exact:true}).waitFor()
+    let started=await page.evaluate(i=>window.filmStarts.slice(i),beforeCapture)
+    assert.equal(started.length,1,'Only the real imported film bed is scheduled')
+    assert.ok(Math.abs(started[0].duration-4.5)<.02&&Math.abs(started[0].offset-1)<.02,JSON.stringify(started))
     await voice.locator('meter').waitFor()
-    await page.waitForFunction(() =>
-      document.querySelector('.vm-take output')?.textContent.includes('1.'),
-    )
     assert.equal(await voice.getAttribute('data-docked'),'')
     assert.ok(await voice.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    // Take capture evidence before waiting for the short recording target.
+    // A large screenshot after the timer reaches 1s lengthens this take.
     await shot('video-record-active')
+    await page.waitForFunction(()=>parseFloat(document.querySelector('.vm-take output')?.textContent??'0')>=1)
     await button('Stop recording', voice).click()
     await voice.locator('audio').waitFor()
+    assert.equal(await page.evaluate(i=>window.filmStarts[i].stopped,beforeCapture),true,'Stop releases the film source immediately')
     assert.equal(await page.evaluate(() => window.testMic.getTracks()[0].readyState), 'ended')
-    await button('Discard take', voice).click()
+    const takePlayer=voice.getByLabel('Review take',{exact:true})
+    await page.waitForFunction(()=>document.querySelector('audio[aria-label="Review take"]')?.duration>0)
+    const first=await takePlayer.evaluate(el=>({duration:el.duration,url:el.src}))
+    assert.ok(first.duration>=.8&&first.duration<2)
+    await voice.getByText('Previous takes · 1',{exact:true}).waitFor()
+    await button('Record another take',voice).click()
+    assert.ok(await page.evaluate(url=>window.revokedTakeURLs.has(url),first.url),'Retake releases old preview URL')
+    await placement.selectOption({label:'Beginning · 00:00.00'})
     await button('Start recording', voice).click()
     await button('Stop recording', voice).waitFor()
-    await page.waitForFunction(() =>
-      document.querySelector('.vm-take output')?.textContent.includes('1.'),
-    )
+    await page.waitForFunction(()=>parseFloat(document.querySelector('.vm-take output')?.textContent??'0')>=3)
     await button('Stop recording', voice).click()
+    await voice.getByText('Previous takes · 2',{exact:true}).waitFor()
+    await page.waitForFunction(()=>document.querySelector('audio[aria-label="Review take"]')?.duration>2.7)
+    const second=await takePlayer.evaluate(el=>({duration:el.duration,url:el.src}))
+    console.log(theme,'Actual recorded durations',JSON.stringify({first:first.duration,second:second.duration,distinctSources:first.url!==second.url}))
+    assert.notEqual(second.url,first.url,'Two actual recordings have distinct preview sources')
+    assert.ok(second.duration>first.duration+.5,'Second actual recording is longer by at least 0.5s: '+JSON.stringify({first:first.duration,second:second.duration}))
+    const recordedCount=await page.evaluate(()=>window.captureRequests)
+    await button('Review take 1',voice).click()
+    await page.waitForFunction(expected=>{
+      const audio=document.querySelector('audio[aria-label="Review take"]')
+      return !!audio&&Math.abs(audio.duration-expected)<.02
+    },first.duration)
+    assert.ok(await page.evaluate(url=>window.revokedTakeURLs.has(url),second.url))
+    assert.equal(await button('Review take 1',voice).getAttribute('aria-pressed'),'true')
+    assert.match(await voice.locator('.vm-take-selection').textContent(),/Take 1.*00:01.00/)
+    assert.equal(await page.evaluate(()=>window.captureRequests),recordedCount,'Reviewing an earlier take never opens a recorder')
+    assert.equal(await page.locator('.pm-sound[data-kind=voice]').count(),0,'No audio is inserted before explicit confirmation')
+    await takePlayer.evaluate(async el=>{
+      await el.play()
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error('Preview did not advance')),3000)
+        el.ontimeupdate=()=>{if(el.currentTime>0){el.pause();clearTimeout(timeout);resolve()}}
+      })
+    })
+    await shot('video-record-takes')
+    const priorURL=await takePlayer.evaluate(el=>el.src)
+    await button('Import',voice).click()
+    assert.ok(await page.evaluate(url=>window.revokedTakeURLs.has(url),priorURL),'Leaving Record releases the preview URL but not the actual take')
+    assert.equal(await page.evaluate(()=>window.testMic.getTracks()[0].readyState),'ended')
+    await button('Record',voice).click()
+    await voice.getByText('Previous takes · 2',{exact:true}).waitFor()
+    await button('Review take 2',voice).click()
+    await button('Discard take',voice).click()
+    await voice.getByText('Previous takes · 1',{exact:true}).waitFor()
+    assert.equal(await button('Review take 2',voice).count(),0)
+    await button('Review take 1',voice).click()
+    await page.waitForFunction(expected=>Math.abs(document.querySelector('audio[aria-label="Review take"]')?.duration-expected)<.02,first.duration)
+    const chosenURL=await takePlayer.evaluate(el=>el.src)
     await button('Insert recording', voice).click()
     await voice.waitFor({ state: 'hidden' })
+    assert.ok(await page.evaluate(url=>window.revokedTakeURLs.has(url),chosenURL),'Insertion closes and revokes the final preview URL')
     await page.locator('.pm-track-name').waitFor()
     const storedStart=await page.locator('.pm-sound[data-kind=voice] svg').evaluate(el=>parseFloat(el.style.left))
     assert.ok(storedStart>0,'Recording is actually placed after the beginning: '+storedStart)
     await button('Voice studio').click()
     await button('Record', voice).click()
+    await voice.getByText('Previous takes · 0',{exact:true}).waitFor()
     assert.equal(await voice.getByLabel('Start at',{exact:true}).count(),0,'Replacing an existing take preserves its original insertion start')
     await voice.getByText('00:01.00',{exact:true}).waitFor()
     await voice.getByText('Original voice track start',{exact:true}).waitFor()
+    assert.equal(await headphones.isChecked(),false,'A new studio never starts with monitoring on')
+    await headphones.check()
+    await voice.getByLabel('3-second countdown').uncheck()
+    const beforeReplace=await page.evaluate(()=>window.filmStarts.length)
+    await button('Start recording',voice).click()
+    await voice.getByText('Film audio monitor active. Microphone is not played.',{exact:true}).waitFor()
+    started=await page.evaluate(i=>window.filmStarts.slice(i),beforeReplace)
+    assert.equal(started.length,1,'Existing selected voice is excluded during replacement monitoring')
+    assert.ok(Math.abs(started[0].duration-4.5)<.02&&Math.abs(started[0].offset-1)<.02,JSON.stringify(started))
+    await button('Import',voice).click()
+    assert.equal(await page.evaluate(i=>window.filmStarts[i].stopped,beforeReplace),true,'Leaving Record immediately stops the monitor')
+    await button('Record',voice).click()
     await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('Denied', 'NotAllowedError'))

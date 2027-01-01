@@ -46,7 +46,7 @@ export function Filmstrip({ project, timing, duration, revision, locale }: {
           if (signal.aborted || start + duration * speed > video.duration + .0001) return
           canvas.width = cells * 120
           canvas.height = 78
-          await sampleStrip(video, canvas, start, duration * speed, cells, locale, signal)
+          await sampleStrip(video, canvas, start, duration * speed, cells, locale, signal, true)
         } finally {
           releaseVideo(video)
         }
@@ -58,6 +58,7 @@ export function Filmstrip({ project, timing, duration, revision, locale }: {
       clearTimeout(timer)
       controller.abort()
       delete canvas.dataset.ready
+      delete canvas.dataset.frameCount
       canvas.width = 0
     }
   }, [address, revision, start, duration, speed, locale, visible, cells])

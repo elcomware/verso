@@ -38,8 +38,8 @@ const labels={
   design:['Texte','','Éléments','Médias','Dessiner','Marque','Modèles','Formes','Disposition','Graphiques',
     'Bibliothèque','Réutiliser','Fonds','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
-  video:['Modèles','Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
-    'Importer','Exemples','Animer','Mixeur','Voix off','Sous-titres','',''],
+  video:['Modèles','Médias','Images libres','Clips','Importer des médias','Texte','Audio','Effets','Marque',
+    'Exemples','Animer','Mixeur','Voix off','Sous-titres','',''],
   publish:['Image','Carrousel','PDF','MP4','Envoyer une copie','Sauvegarde','Plateforme et taille','Légende','Planifier'],
 }
 async function record(name,selector){
@@ -228,6 +228,11 @@ try {
   assert.ok(await remove.isEnabled())
 
   await inspect('video')
+  await tool('Importer des médias').click()
+  const imports=page.getByRole('dialog',{name:'Importer des médias',exact:true})
+  assert.deepEqual(await imports.locator('.pm-import-menu button').allInnerTexts(),['Importer un clip','Importer un son','Fichiers du projet'])
+  await page.keyboard.press('Escape')
+  await imports.waitFor({state:'hidden'})
   assert.ok(await tool('Rechercher un outil').locator('svg').isVisible())
   const options=loc('.pm-options')
   const tabs=options.locator('.pm-tabs button:visible')

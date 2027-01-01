@@ -22,6 +22,25 @@ func (c *ContentsOptions) valid() bool {
 		option(c.List, "plain", "numbered") && option(c.Font, "serif", "sans") && option(c.Leader, "none", "dots", "rule")
 }
 
+// BookMargins are measured in integer millimetres inside the trimmed paper.
+// Missing margins keep the legacy format-dependent print defaults.
+type BookMargins struct {
+	Top     int  `json:"top"`
+	Bottom  int  `json:"bottom"`
+	Inside  int  `json:"inside"`
+	Outside int  `json:"outside"`
+	Mirror  bool `json:"mirror,omitempty"`
+}
+
+func (m *BookMargins) valid() bool {
+	for _, n := range []int{m.Top, m.Bottom, m.Inside, m.Outside} {
+		if n < 8 || n > 32 {
+			return false
+		}
+	}
+	return true
+}
+
 type BookLayout struct {
 	Columns         int              `json:"columns"`
 	Accent          string           `json:"accent"`
@@ -31,6 +50,7 @@ type BookLayout struct {
 	Paper           string           `json:"paper,omitempty"`
 	Cover           *BookCover       `json:"cover,omitempty"`
 	ContentsOptions *ContentsOptions `json:"contents,omitempty"`
+	Margins         *BookMargins     `json:"margins,omitempty"`
 }
 
 type CoverElement struct {
@@ -92,7 +112,7 @@ type PrintBlock struct {
 
 func option(value string, options ...string) bool { return slices.Contains(options, value) }
 func (l *BookLayout) valid() bool {
-	return (l.ContentsOptions == nil || l.ContentsOptions.valid()) && l.Columns >= 1 && l.Columns <= 3 && hexColour.MatchString(l.Accent) && short(l.Author, 160, false) &&
+	return (l.ContentsOptions == nil || l.ContentsOptions.valid()) && (l.Margins == nil || l.Margins.valid()) && l.Columns >= 1 && l.Columns <= 3 && hexColour.MatchString(l.Accent) && short(l.Author, 160, false) &&
 		option(l.Style, "classic", "journal", "modern") && option(l.Paper, "", "A4", "A5", "Letter") && (l.Cover == nil || l.Cover.valid())
 }
 func (c *BookCover) valid() bool {

@@ -86,6 +86,21 @@ try {
     await openDocumentGroups(page,'Page layout')
     await board.getByRole('combobox',{name:'Paper',exact:true}).waitFor()
     await shot('wrBook')
+    await openDocumentGroups(page,'Page margins')
+    await board.getByLabel('Mirror margins',{exact:true}).check()
+    for(const [label,value] of [['Inside','26'],['Outside','12']]){
+      const input=board.getByLabel(label+' margin in mm',{exact:true})
+      await input.fill(value)
+      await input.press('Enter')
+    }
+    const sides=await pages.evaluateAll(rows=>rows.slice(0,2).map(el=>{
+      const style=getComputedStyle(el)
+      return {left:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight)}
+    }))
+    assert.ok(sides[0].left<sides[0].right&&sides[1].left>sides[1].right,'Real mirrored custom margins on facing editable sheets')
+    await shot('wrBook-margins')
+    await button('Reset to paper margins').click()
+    assert.equal(await pages.first().getAttribute('data-custom-margins'),'false','Restores the original authored format defaults')
     await page.setViewportSize({width:390,height:844})
     assert.ok(await pages.first().evaluate(el=>{
       const r=el.getBoundingClientRect()

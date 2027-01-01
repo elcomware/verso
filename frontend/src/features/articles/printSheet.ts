@@ -1,7 +1,7 @@
 import { bookCoverSVG, coverSize, type CoverPaper } from './bookCover.ts'
 import { type Article } from './articlePlan.ts'
 import { articleBook } from './articleBook.ts'
-import { defaultLayout } from './bookDesign.ts'
+import { defaultLayout, printMargins } from './bookDesign.ts'
 
 export type PrintSettings = {
   paper: CoverPaper
@@ -44,15 +44,16 @@ export function printSheet(a:Article,fr:boolean,settings:PrintSettings) {
   const whole=first===1&&last===count
   const source=articleBook({...a,layout},fr,'book',whole?undefined:{first,last})
   const {trim,height,allowance,border,widthMM,heightMM}=sheetSize(paper,settings.bleed,settings.marks)
-  const [top,x,bottom]=paper==='A5'?[13,13,16]:[16,18,19]
+  const margins=printMargins(layout,border)
   const cover=layout.cover&&settings.cover&&first===1?
     encodeURIComponent(bookCoverSVG(layout.cover,a.title,layout.author,paper,'front')):''
   const page=border?widthMM+'mm '+heightMM+'mm':paper
   const marks=cropMarks(allowance)
   const styles=`
-    @page {size:${page}; margin:${top+border}mm ${x+border}mm ${bottom+border}mm;
+    @page {size:${page}; margin:${margins.normal};
       ${settings.marks?marks.margins:''}
     }
+    ${margins.mirror}
     @page jacket {size:${page};margin:0}
     @media print {
       .print-jacket {page:jacket;position:relative;height:${heightMM-0.5}mm;break-after:page;overflow:hidden}

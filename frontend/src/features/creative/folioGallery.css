@@ -290,3 +290,24 @@
     margin-top:12px;
   }
 }
+
+/* Projects > Starters has one shared search/format/source row. Keep the
+   additional built-in section's own advanced filters and saved switch, but
+   use the same compact heading row as the creation catalogue. */
+.ss.s-shell.folio .starter-collection .official .sv-gallery-bar {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;margin-bottom:12px;
+}
+.ss.s-shell.folio .starter-collection .official .sv-gallery-bar h2 {
+  margin:0 auto 0 0;font:600 17px/1.35 var(--f-font);min-width:0;
+}
+.ss.s-shell.folio .starter-collection .official .sv-gallery-bar>button {
+  flex:none;min-height:36px;display:flex;align-items:center;gap:6px;
+}
+@media(max-width:560px){
+  .ss.s-shell.folio .starter-collection .official .sv-gallery-bar>button {min-height:44px}
+}
+@media(min-width:810px){
+  .ss.s-shell.folio .starter-collection{margin-block:12px}
+  .ss.s-shell.folio .starter-collection>.sx:not(.starter-bar){margin-bottom:10px}
+  .ss.s-shell.folio .starter-collection>.sx:not(.starter-bar)>p{margin:0}
+}

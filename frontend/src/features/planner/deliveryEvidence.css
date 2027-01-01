@@ -13,8 +13,16 @@
 .ss .agenda .ag-evidence p {margin:0;font-size:14px}
 .ss .agenda .ag-evidence textarea {width:100%;background:var(--f-paper);color:var(--f-ink)}
 .ss .agenda .ag-recover {width:100%;min-height:40px;margin-top:8px}
-.ss .agenda .ag-proof-image .ag-picture {width:100%;height:clamp(130px,25dvh,260px);border-radius:8px;overflow:hidden;background:var(--sv-bg)}
-.ss .agenda .ag-proof-image img {width:100%;height:100%;object-fit:contain}
+/* The full saved proof must fit: a grid's implicit auto track can enlarge
+   to the intrinsic portrait image and clip it despite object-fit:contain. */
+.ss .agenda .ag-proof-image .ag-picture {
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:clamp(130px,25dvh,260px);min-width:0;min-height:0;
+  border-radius:8px;overflow:hidden;background:var(--sv-bg);
+}
+.ss .agenda .ag-proof-image img {
+  width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;
+}
 .ss .agenda .ag-release[data-proof] {
   & .ag-summary {padding:8px 0;background:none;border:0;display:flex;align-items:center;gap:10px}
   & .ag-summary .ag-badge {margin-inline-start:auto}
@@ -63,10 +71,10 @@
 /* Wide Queue evidence is a real third pane of the workspace, not a drawer
    covering the rows. Full mutation/review dialogs remain unchanged. */
 .ss.folio .agenda .ag-inspector {
-  position:sticky;top:12px;max-height:calc(100dvh - 190px);overflow:auto;
+  position:sticky;top:12px;max-height:calc(100dvh - 190px);overflow:hidden;
   display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;
   background:var(--f-paper);padding:14px 16px;
-  & .ag-preview-head {justify-content:space-between;gap:12px}
+  & .ag-preview-head {justify-content:space-between;gap:12px;flex:none}
   & .ag-preview-head h2 {margin:0;font:600 18px/1.3 var(--f-font);letter-spacing:-.025em}
   & .ag-preview-head .iconbtn {flex:none}
   & .ag-release .ag-summary {align-items:flex-start;padding-top:0}
@@ -78,5 +86,8 @@
   & .ag-inspector-approval div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px}
   & .ag-inspector-approval dt {color:var(--sv-muted)}
   & .ag-inspector-approval dd {margin:0;overflow-wrap:anywhere}
-  & .ag-inspector-manage {width:100%;margin-top:9px;min-height:40px;justify-content:center}
+  & .ag-inspector-body {min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:2px}
+  & .ag-inspector-body:focus-visible {outline:2px solid var(--f-green);outline-offset:-2px;border-radius:6px}
+  & .ag-inspector-footer {flex:none;min-width:0;padding-top:6px;border-top:1px solid var(--f-line)}
+  & .ag-inspector-manage {width:100%;min-height:40px;justify-content:center;white-space:normal}
 }

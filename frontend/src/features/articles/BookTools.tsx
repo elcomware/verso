@@ -2,7 +2,8 @@ import { InspectorFold } from '../editor/InspectorFold'
 import { useState } from 'react'
 import { Bookmark, BookOpen, LayoutPanelTop, Plus, Printer } from 'lucide-react'
 import { makeBlock, type Block } from './articleText.ts'
-import { defaultLayout, roleNames, type BookLayout, type Columns, type PrintBlock } from './bookDesign.ts'
+import { defaultLayout, roleNames, bookMargins, type BookMargins, type BookLayout, type Columns, type PrintBlock } from './bookDesign.ts'
+import { Num } from '../../ui/NumberField'
 import './bookTools.css'
 
 export function BookProperties({value=defaultLayout,onChange,fr}:{
@@ -10,6 +11,13 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
 }) {
   const t=(en:string,f:string)=>fr?f:en
   const patch=(p:Partial<BookLayout>)=>onChange({...value,...p})
+  const margins=bookMargins(value)
+  const margin=(p:Partial<BookMargins>)=>patch({margins:{...margins,...p}})
+  const fields:[keyof Omit<BookMargins,'mirror'>,string][]=[
+    ['top',t('Top','Haut')],['bottom',t('Bottom','Bas')],
+    ['inside',margins.mirror?t('Inside','Intérieure'):t('Left','Gauche')],
+    ['outside',margins.mirror?t('Outside','Extérieure'):t('Right','Droite')],
+  ]
   return <section className="bk-design">
     <InspectorFold icon={LayoutPanelTop} title={t('Page layout','Mise en page')} summary={value.paper||'A4'}>
       <div className="bk-pair">
@@ -33,6 +41,18 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
         </label>
         <label>{t('Accent','Accent')}<input data-access="action.articles.accent" type="color" value={value.accent} onChange={e=>patch({accent:e.target.value})}/></label>
       </div>
+    </InspectorFold>
+    <InspectorFold icon={LayoutPanelTop} title={t('Page margins','Marges de page')} summary={value.margins?t('Custom','Personnalisées'):t('Paper defaults','Par défaut')}>
+      <label className="bk-toggle"><input type="checkbox" checked={!!margins.mirror}
+        onChange={e=>margin({mirror:e.target.checked})}/>{t('Mirror margins','Marges en miroir')}</label>
+      <div className="bk-margin-fields">
+        {fields.map(([field,label])=><Num key={field} text={label+' '+t('margin in mm','(mm)')} caption={label} unit="mm"
+          min={8} max={32} value={margins[field]} change={n=>margin({[field]:Math.round(n)})}
+          stepLabels={[t('Decrease','Diminuer')+' '+label,t('Increase','Augmenter')+' '+label]}/>)}
+      </div>
+      <small>{t('Print margins at trim size. Wide editor sheets approximate facing pages; printed page breaks may differ. EPUB reflows.',
+        'Marges au format de coupe. Les pages larges de l’éditeur simulent les vis-à-vis ; la pagination imprimée peut différer. EPUB adaptable.')}</small>
+      {value.margins&&<button className="sb" type="button" onClick={()=>patch({margins:undefined})}>{t('Reset to paper margins','Rétablir les marges du format')}</button>}
     </InspectorFold>
     <InspectorFold icon={BookOpen} title={t('Book details','Détails du livre')} summary={value.author}>
       <label>{t('Author or organisation','Auteur ou organisme')}

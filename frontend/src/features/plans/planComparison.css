@@ -4,6 +4,20 @@
   border:1px solid var(--f-line,var(--sv-line));
 }
 .ss dialog:has(.plan-comparison)::backdrop {backdrop-filter:blur(3px)}
+/* The starter preview remains mounted/open beneath the native comparison
+   dialog so closing it restores the exact opener and selected starter. Only
+   paint the active modal and its scrim; stacked panels and scrims obscured
+   the user's actual plan comparison. Opacity does not alter native focus. */
+body:has(dialog.verso-dialog[open] .plan-comparison) dialog.verso-dialog[open]:has(.starter-expanded) {
+  opacity:0;
+  pointer-events:none;
+}
+body:has(dialog.verso-dialog[open] .plan-comparison) dialog.verso-dialog[open]:has(.starter-expanded)::backdrop,
+:root[data-theme=dark] body:has(dialog.verso-dialog[open] .plan-comparison) .ss.s-shell.folio .official dialog.verso-dialog[open]:has(.starter-expanded)::backdrop {
+  background:transparent;
+  backdrop-filter:none;
+}
+
 .ss dialog:has(.plan-comparison) .sdhead {padding:22px 26px;margin:0}
 .ss .plan-comparison {
   --secondary:var(--f-text,var(--sv-muted));

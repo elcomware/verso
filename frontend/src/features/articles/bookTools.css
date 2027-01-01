@@ -4,6 +4,10 @@
 .studio-articles .bk-insert {grid-template-columns:minmax(0,1fr) auto}
 .studio-articles .bk-insert button {align-self:stretch;display:flex;align-items:center;gap:4px}
 .studio-articles .bk-pair label {min-width:0}
+.studio-articles.ss #wr-properties .bk-margin-fields {display:grid;gap:7px;min-width:0}
+.studio-articles.ss #wr-properties .bk-margin-fields .pe-num {min-width:0;align-items:end}
+.studio-articles.ss #wr-properties .bk-margin-fields .pe-num label {min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 56px 23px;align-items:center;gap:5px}
+.studio-articles.ss #wr-properties .bk-margin-fields .pe-num input {min-width:0;width:100%;padding-inline:4px;text-align:center}
 .studio-articles .bk-pair input[type=color] {width:100%;height:36px;padding:3px;cursor:pointer}
 .studio-articles.ss .bk-toggle {display:flex;flex-direction:row;align-items:center;gap:8px}
 .studio-articles.ss .bk-toggle input {min-height:16px;accent-color:#18654f;width:16px;height:16px;flex:none}

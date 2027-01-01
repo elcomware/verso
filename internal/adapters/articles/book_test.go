@@ -13,7 +13,7 @@ func TestPrintBookReopenAndBounds(t *testing.T) {
 	now := start
 	path := filepath.Join(t.TempDir(), "books.db")
 	client := setup(t, path, &now, nil)
-	l := articles.BookLayout{Columns: 2, Accent: "#195743", Author: "The editors", Style: "modern", Contents: true, Paper: "A5"}
+	l := articles.BookLayout{Columns: 2, Accent: "#195743", Author: "The editors", Style: "modern", Contents: true, Paper: "A5", Margins: &articles.BookMargins{Top: 18, Bottom: 22, Inside: 26, Outside: 12, Mirror: true}}
 	b := articles.Article{Summary: articles.Summary{ID: "guide", Kind: "book", Locale: "fr", Title: "Guide", CMS: "manual", Zone: "Africa/Lome", Layout: &l}}
 	for i := 0; i < 92; i++ {
 		id := strconv.Itoa(i)
@@ -28,6 +28,11 @@ func TestPrintBookReopenAndBounds(t *testing.T) {
 	if got := client.read("GET", "/guide", nil); !reflect.DeepEqual(b, got) {
 		t.Fatal("lost book layout, bookmark or section")
 	}
+	for _, margin := range []int{0, 7, 33, -1} {
+		b.Layout.Margins.Inside = margin
+		client.call("PUT", "/guide", b, 400)
+	}
+	b.Layout.Margins.Inside = 26
 	b.Layout.Columns = 4
 	client.call("PUT", "/guide", b, 400)
 	b.Layout.Columns = 2

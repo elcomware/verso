@@ -1,4 +1,4 @@
-import { isBookCover, type BookCover } from './bookCover.ts'
+import { isBookCover, coverSize, type BookCover } from './bookCover.ts'
 import type { Block } from './articleText.ts'
 
 export type Columns = 1 | 2 | 3
@@ -15,6 +15,9 @@ export type ContentsOptions = {
 export const defaultContents:ContentsOptions = {
   title:'',include:'pages',front:true,numbers:true,links:true,list:'plain',font:'serif',leader:'none',
 }
+/** Physical trim margins in millimetres. In fixed mode inside/outside
+ * mean left/right; mirror mode swaps them on physical verso pages. */
+export type BookMargins = {top:number;bottom:number;inside:number;outside:number;mirror?:boolean}
 export type BookLayout = {
   columns: Columns
   accent: string
@@ -24,6 +27,7 @@ export type BookLayout = {
   contents?: ContentsOptions
   paper?: 'A4'|'A5'|'Letter'
   cover?: BookCover
+  margins?: BookMargins
 }
 export type PrintBlock = {
   division?: string
@@ -40,16 +44,52 @@ export const defaultLayout:BookLayout = { columns:1,accent:'#176857',author:'',t
 const short=(v:unknown,n:number)=>typeof v==='string'&&[...v].length<=n&&!/[\p{Cc}]/u.test(v)
 const color=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
 const fields=(v:object, keys:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k))
+export function bookMargins(layout:BookLayout):BookMargins {
+  return layout.margins ?? (layout.paper==='A5' ?
+    {top:13,bottom:16,inside:13,outside:13,mirror:false} :
+    {top:16,bottom:19,inside:18,outside:18,mirror:false})
+}
+export function validBookMargins(m:BookMargins):boolean {
+  return fields(m,['top','bottom','inside','outside','mirror']) &&
+    [m.top,m.bottom,m.inside,m.outside].every(n=>Number.isInteger(n)&&n>=8&&n<=32) &&
+    (m.mirror===undefined||typeof m.mirror==='boolean')
+}
+// CSS :left/:right use physical pages after fragmentation (including ranges
+// and covers), not editorial folio numbers. Bleed/crop allowances add outside trim.
+export function printMargins(layout:BookLayout,border=0) {
+  const m=bookMargins(layout),mm=(v:number)=>v+border+'mm'
+  const normal=layout.margins?
+    [m.top,m.outside,m.bottom,m.inside].map(mm).join(' '):
+    [m.top,m.outside,m.bottom].map(mm).join(' ')
+  return {normal,mirror:m.mirror?[
+    '@page :left {margin-left:'+mm(m.outside)+';margin-right:'+mm(m.inside)+';}',
+    '@page :right {margin-left:'+mm(m.inside)+';margin-right:'+mm(m.outside)+';}',
+  ].join('\n'):''}
+}
+// The editor is an approximation of explicit authored sheets, not the
+// browser's physical print pagination. Facing view starts with a left sheet.
+// Use proportional trim-width padding, including vertical dimensions.
+export function editorialMargins(layout:BookLayout,page:number) {
+  const m=layout.margins
+  if(!m)return undefined
+  const {trim,height}=coverSize(layout.paper||'A4',0)
+  const verso=!!m.mirror&&page%2===0
+  const scaled=(v:number)=>'min('+v/trim*100+'%, '+v/trim*824+'px)'
+  return {'--book-margin-top':scaled(m.top),'--book-margin-bottom':scaled(m.bottom),
+    '--book-margin-left':scaled(verso?m.outside:m.inside),'--book-margin-right':scaled(verso?m.inside:m.outside),
+    '--book-trim-ratio':trim+' / '+height}
+}
 export function validBookLayout(v:BookLayout):boolean {
   const c=v?.contents
-  return fields(v,['columns','accent','author','style','toc','paper','cover','contents']) &&
+  return fields(v,['columns','accent','author','style','toc','paper','cover','contents','margins']) &&
     (c===undefined || (fields(c,Object.keys(defaultContents)) && short(c.title,100) &&
       ['pages','chapters','sections'].includes(c.include) && ['plain','numbered'].includes(c.list) &&
       ['sans','serif'].includes(c.font) && ['none','dots','rule'].includes(c.leader) &&
       [c.front,c.numbers,c.links].every(x=>typeof x==='boolean'))) &&
     [1,2,3].includes(v.columns) && color(v.accent) && short(v.author,160) &&
     ['classic','journal','modern'].includes(v.style) && typeof v.toc==='boolean' &&
-    [undefined,'A4','A5','Letter'].includes(v.paper) && (v.cover===undefined||isBookCover(v.cover))
+    [undefined,'A4','A5','Letter'].includes(v.paper) && (v.cover===undefined||isBookCover(v.cover)) &&
+    (v.margins===undefined||validBookMargins(v.margins))
 }
 export function validPrint(v:PrintBlock):boolean {
   return fields(v,['division','pageTitle','part','role','mark','rule','bookmark','columns','accent']) &&

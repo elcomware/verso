@@ -113,6 +113,14 @@ try {
     await btn('Compare plans', preview).click()
     const compact = page.locator('dialog:has(.plan-comparison)')
     await compact.locator('.vp-grid').waitFor()
+    // Native starter remains open underneath for precise keyboard focus
+    // restoration, but its panel and scrim must not be painted a second time.
+    assert.deepEqual(await preview.evaluate(el=>({
+      open:el.open,opacity:getComputedStyle(el).opacity,
+      backdrop:getComputedStyle(el,'::backdrop').backgroundColor,
+      blur:getComputedStyle(el,'::backdrop').backdropFilter,
+    })),{open:true,opacity:'0',backdrop:'rgba(0, 0, 0, 0)',blur:'none'})
+    assert.equal(await compact.evaluate(el=>getComputedStyle(el).opacity),'1')
     await page.mouse.move(10,10)
     await shot('upgrades')
     assert.equal(await compact.locator('.vp-summary').count(),4)
@@ -131,6 +139,9 @@ try {
     await page.keyboard.press('Escape')
     await compact.waitFor({state:'hidden'})
     assert.ok(await btn('Compare plans',preview).evaluate(el=>el===document.activeElement))
+    assert.equal(await preview.evaluate(el=>getComputedStyle(el).opacity),'1')
+    assert.ok(await preview.evaluate(el=>el.open),'Closing comparison restores the same starter')
+
     await page.setViewportSize({width:1480,height:960})
     await btn('Compare plans',preview).click()
     await btn('Manage plan',compact).click()

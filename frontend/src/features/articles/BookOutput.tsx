@@ -39,7 +39,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const sheet = sheetSize(paper, bleed, marks)
   // GTK's print dialog applies its own page size and printer margins even on named CSS pages.
   const systemPaper = desktop && navigator.userAgent.includes('Linux')
-  const portable = mode === 'print' && systemPaper && (bleed || marks)
+  const portable = mode === 'print' && systemPaper && (bleed || marks || !!layout.margins)
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState('')
   const print = mode === 'print'
@@ -200,8 +200,8 @@ export function BookOutput({ a, fr, mode, close }: Props) {
                   {t('Add 3 mm bleed','Ajouter 3 mm de fond perdu')}
                 </label>
                 {systemPaper && <small>{portable ?
-                  t('The system dialog overrides bleed and marks. Extract the ZIP, open print.html in Chromium and use Save as PDF.',
-                  'Le système ignore le fond perdu et les traits de coupe. Extrayez le ZIP puis imprimez print.html en PDF dans Chromium.') :
+                  t('The system dialog may override bleed, marks and custom margins. Extract the ZIP, open print.html in Chromium and use Save as PDF.',
+                  'Le système peut modifier le fond perdu, les traits de coupe et les marges personnalisées. Extrayez le ZIP puis imprimez print.html en PDF dans Chromium.') :
                   t('The system controls paper size and printable margins. Confirm this sheet in Page Setup.',
                     'Le système contrôle le format et les marges imprimables. Confirmez cette feuille dans Mise en page.')}</small>}
                 <small>{t('Fonts, images and layout are checked before printing. Use actual size and turn off browser headers.',

@@ -4,13 +4,13 @@ import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spac
 import { InspectorFold } from '../editor/InspectorFold'
 import { Group,Command } from '../editor/Workflow'
 import { BookBlockTools } from './BookTools'
-import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
+import { bookStructure, editorialMargins, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
 import { sheetsOf, pageInfo, moveLayer, withLabels, pageLabels, type Update } from './documentPages.ts'
 import { DocumentOutline } from './DocumentOutline'
 import { InlineInsert } from './InlineInsert'
 import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import {
   AudioLines, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
   ListTree, Search, Type, X, CodeXml, Copy, Eraser, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
@@ -526,7 +526,9 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
         <button type="button" onClick={saveLink} disabled={!link.label.trim()||!articleURL(link.url)}>{t('Apply link','Appliquer')}</button>
         <button type="button" onClick={()=>prompt(undefined)}>{t('Cancel','Annuler')}</button>
       </div>}
-    {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={structure[sheet[0]?.index]?.folio??page+1}>
+    {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={structure[sheet[0]?.index]?.folio??page+1}
+      data-custom-margins={book&&!!layout?.margins}
+      style={book&&layout?editorialMargins(layout,page) as CSSProperties|undefined:undefined}>
     {page===0&&children}
     {sheet.map(({block:b,index:i})=>{
       const info=structure[i]

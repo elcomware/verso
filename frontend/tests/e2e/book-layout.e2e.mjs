@@ -46,6 +46,15 @@ try {
   await openDocumentGroups(page, 'Page layout', 'Book details')
   await field('Columns').selectOption('2')
   await field('Paper').selectOption('A5')
+  await openDocumentGroups(page,'Page margins')
+  assert.equal(await field('Top margin in mm').inputValue(),'13')
+  await dlg.getByLabel('Mirror margins',{exact:true}).check()
+  for(const [name,value] of [['Top','18'],['Bottom','22'],['Inside','26'],['Outside','12']]){
+    const input=field(name+' margin in mm')
+    await input.fill(value)
+    await input.press('Enter')
+    assert.equal(await input.inputValue(),value)
+  }
   await field('Author or organisation').fill('The readers')
   await dlg.getByRole('tab',{name:'Content'}).click()
   assert.equal(await dlg.locator('.wr-sheet').first().getAttribute('data-page'),'i')
@@ -86,6 +95,19 @@ try {
   await openDocumentGroups(page, 'Page layout')
   await field('Columns').waitFor()
   assert.equal(await field('Columns').inputValue(),'2')
+  await openDocumentGroups(page,'Page margins')
+  assert.ok(await dlg.getByLabel('Mirror margins',{exact:true}).isChecked())
+  assert.equal(await field('Inside margin in mm').inputValue(),'26')
+  assert.equal(await field('Outside margin in mm').inputValue(),'12')
+  // The same actual authoring sheets reflect the saved facing margins.
+  await click('Spread')
+  const sheets=await dlg.locator('.wr-sheet').evaluateAll(rows=>rows.slice(0,2).map(row=>{
+    const style=getComputedStyle(row)
+    return {left:parseFloat(style.paddingLeft),right:parseFloat(style.paddingRight),guide:style.backgroundOrigin,pattern:style.backgroundImage}
+  }))
+  assert.ok(sheets[0].left<sheets[0].right&&sheets[1].left>sheets[1].right)
+  assert.ok(sheets.every(s=>s.guide.split(',').every(v=>v.trim()==='content-box')&&s.pattern.includes('repeating-linear-gradient')))
+  await click('Spread')
   await click('Preview')
   await page.frameLocator('.bk-preview iframe').locator('#contents').waitFor()
   await fit('preview')

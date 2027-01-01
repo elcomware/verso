@@ -114,6 +114,25 @@
   }
 }
 
+/* Custom physical margins affect wide paged authoring, scaled from trim
+   width. Compact/continuous editing retains legible existing padding.
+   A content-heavy explicit sheet can grow vertically; it is not print pagination. */
+@media(min-width:1101px) {
+  .studio-articles.ss .ar-columns[data-kind=book][data-flow=false] .ar-story .wr-sheet[data-custom-margins=true] {
+    padding:var(--book-margin-top) var(--book-margin-right) var(--book-margin-bottom) var(--book-margin-left);
+    min-height:0;aspect-ratio:var(--book-trim-ratio);
+    /* Guides originate at the actual content box, so vertical padding
+       percentages resolve from width just like physical trim margins. */
+    background-image:repeating-linear-gradient(to right,var(--wr-rule) 0 4px,transparent 4px 8px),
+      repeating-linear-gradient(to right,var(--wr-rule) 0 4px,transparent 4px 8px),
+      repeating-linear-gradient(to bottom,var(--wr-rule) 0 4px,transparent 4px 8px),
+      repeating-linear-gradient(to bottom,var(--wr-rule) 0 4px,transparent 4px 8px);
+    background-size:100% 1px,100% 1px,1px 100%,1px 100%;
+    background-position:top,bottom,left,right;
+    background-origin:content-box;
+    background-repeat:no-repeat;
+  }
+}
 /* Use the same editable sheets; collapse to single pages when the docks leave too little room. */
 .studio-articles.ss .ar-columns[data-spread='true'] .ar-story {
   container-type: inline-size;

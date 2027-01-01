@@ -63,6 +63,18 @@ try{
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
       assert.ok(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      if(scope===inspector){
+        const geometry=await inspector.evaluate(el=>{
+          const box=el.getBoundingClientRect(),action=el.querySelector('.ag-inspector-manage').getBoundingClientRect()
+          const frame=el.querySelector('.ag-proof-image .ag-picture'),img=frame?.querySelector('img')
+          const fr=frame?.getBoundingClientRect(),ir=img?.getBoundingClientRect()
+          return {action:action.top>=box.top&&action.bottom<=Math.min(box.bottom,innerHeight)&&action.height>=40,
+            fullProof:!img||(getComputedStyle(img).objectFit==='contain'&&img.naturalWidth>0&&
+              ir.left>=fr.left-1&&ir.right<=fr.right+1&&ir.top>=fr.top-1&&ir.bottom<=fr.bottom+1)}
+        })
+        assert.ok(geometry.action,'Guarded action is fully visible in the inspector')
+        assert.ok(geometry.fullProof,'Full saved proof image fits its frame, without cropping')
+      }
       if (id === 'pubRetry'&&scope===sheet) {
         const { bottom, edge } = await button('Done').evaluate(el => ({
           bottom: el.getBoundingClientRect().bottom,
@@ -145,6 +157,24 @@ try{
   await showEvidence(sample.project,'Manual post')
   await inspector.locator('.ag-proof-image img').waitFor()
   await shot('pubManual',inspector)
+  // A shallow but wide workstation must keep the guarded path reachable
+  // while the same exact evidence (including caption/copy) can scroll.
+  await page.setViewportSize({width:1480,height:550})
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
+    const body=inspector.locator('.ag-inspector-body')
+    const action=button('Manage manual post',inspector)
+    const before=await action.boundingBox()
+    await body.focus()
+    await body.evaluate(el=>el.scrollTop=el.scrollHeight)
+    const after=await action.boundingBox()
+    assert.ok(await body.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollTop>0),'Complete evidence scrolls independently')
+    assert.equal(after.y,before.y,'Guarded action does not scroll with the evidence')
+    assert.ok(after.height>=40&&after.y+after.height<=550)
+    await body.evaluate(el=>el.scrollTop=0)
+  }
+  await page.setViewportSize({width:1480,height:960})
   await click('Manage manual post',inspector)
   await click('Copy caption')
   await sheet.getByText('Copied',{exact:true}).waitFor()

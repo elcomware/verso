@@ -40,7 +40,7 @@ export function QueueEvidenceInspector({row,lang,zone,publish,scheduling,close,m
       <h2 id={heading}>{title}</h2>
       <button className="iconbtn" aria-label={t('close')} onClick={close}><X size={18}/></button>
     </header>
-    <section className="ag-release" aria-labelledby={heading} data-proof={row.status} data-view="actions">
+    <section className="ag-release ag-inspector-body" aria-labelledby={heading} data-proof={row.status} data-view="actions" tabIndex={0}>
       <div className="ag-summary">
         <div>
           <strong>{row.project}</strong>
@@ -64,7 +64,9 @@ export function QueueEvidenceInspector({row,lang,zone,publish,scheduling,close,m
           <dt>{txt('Review invalidated','Validation invalidée')}</dt><dd>{dateTime(approval.invalidatedAt)}</dd>
         </div>}
       </dl>}
-      <button className="sb dark ag-inspector-manage" onClick={manage}><Settings2 size={16}/>{action}</button>
     </section>
+    <footer className="ag-inspector-footer">
+      <button className="sb dark ag-inspector-manage" onClick={manage}><Settings2 size={16}/>{action}</button>
+    </footer>
   </aside>
 }

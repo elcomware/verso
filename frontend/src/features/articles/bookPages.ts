@@ -1,6 +1,6 @@
 import { articleSpans, htmlBody, type Block } from './articleText.ts'
 import type { Article } from './articlePlan.ts'
-import { bookStructure, defaultContents, defaultLayout, partNames, validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
+import { bookStructure, defaultContents, defaultLayout, partNames, validBookLayout, validPrint, printMargins, type BookLayout } from './bookDesign.ts'
 
 const esc = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const readable = (b:Block) => (b.rich || b.runs?.length ? b.text : articleSpans(b.text).map(s=>s.text).join('')).trim()
@@ -23,10 +23,12 @@ export function bookStyles(layout:BookLayout) {
   if (!validBookLayout(layout)) throw Error('Invalid layout')
   const paper=layout.paper||'A4'
   const small=paper==='A5'
+  const margins=printMargins(layout)
   const face=layout.style==='modern'?'system-ui, sans-serif':'Georgia, serif'
   return `
-  @page {size:${paper}; margin:${small?'13mm 13mm 16mm':'16mm 18mm 19mm'};
+  @page {size:${paper}; margin:${margins.normal};
   }
+  ${margins.mirror}
   :root {--accent:${layout.accent}}
   body {font-family:${face};font-size:17px;line-height:1.55;color:#1a2426}
   article {max-width:${small?'148mm':paper==='Letter'?'215.9mm':'210mm'};border-top:9px solid var(--accent);padding:clamp(16px,6vw,15mm)}

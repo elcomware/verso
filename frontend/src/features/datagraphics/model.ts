@@ -1,7 +1,7 @@
 import type {Layer} from '../layers/layers.ts'
 
 export type Entry={label:string;value:number;colour:string}
-export type Chart={kind:'chart';rows:Entry[];note:string;layout:'bars'|'columns';values:boolean;grid:boolean}
+export type Chart={showLabels?:boolean;axisTicks?:boolean;axisMax?:number;labelSize?:number;kind:'chart';rows:Entry[];note:string;layout:'bars'|'columns';values:boolean;grid:boolean}
 export const shapes=['terminal','process','decision','data','note'] as const
 export type Block={kind:'block';shape:typeof shapes[number];label:string}
 export const ports=['top','right','bottom','left'] as const
@@ -18,10 +18,15 @@ export function validGraphic(layer:Layer,layers:Layer[]){
   const g=layer.visual
   if(g===undefined)return true
   if(!g||layer.kind!=='box')return false
-  if(g.kind!=='connector'&&('fromPort' in g||'toPort' in g||'avoidShapes' in g||'lineWidth' in g||'lineStyle' in g||'labelSize' in g))return false
+  if(g.kind!=='connector'&&('fromPort' in g||'toPort' in g||'avoidShapes' in g||'lineWidth' in g||'lineStyle' in g))return false
+  if(g.kind!=='chart'&&('showLabels' in g||'axisTicks' in g||'axisMax' in g))return false
+  if(g.kind==='block'&&'labelSize' in g)return false
   switch(g.kind){
     case 'chart':return validRows(g.rows)&&text(g.note,500)&&['bars','columns'].includes(g.layout)&&
-      typeof g.grid==='boolean'&&typeof g.values==='boolean'
+      typeof g.grid==='boolean'&&typeof g.values==='boolean'&&
+      (g.showLabels===undefined||typeof g.showLabels==='boolean')&&(g.axisTicks===undefined||typeof g.axisTicks==='boolean')&&
+      (g.axisMax===undefined||Number.isFinite(g.axisMax)&&g.axisMax>=Math.max(1,...g.rows.map(r=>r.value))&&g.axisMax<=1e9)&&
+      (g.labelSize===undefined||Number.isFinite(g.labelSize)&&g.labelSize>=8&&g.labelSize<=64)
     case 'block':return shapes.includes(g.shape)&&text(g.label,240)
     case 'connector':return g.from!==g.to&&[g.from,g.to].every(endpoint=>layers.some(l=>l?.id===endpoint&&l?.visual?.kind==='block'))&&
       text(g.label,240)&&['elbow','direct'].includes(g.path)&&['end','both','none'].includes(g.arrow)&&

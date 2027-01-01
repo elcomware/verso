@@ -116,3 +116,15 @@ test('connector stroke and label styling survive portable copy and reject invali
     const old=g[key];g[key]=value;await assert.rejects(open());g[key]=old
   }
 })
+
+test('chart axis and label presentation persist with exact range validation, without changing chart data',async()=>{
+  const doc=sample(),chart=doc.pages[0].layers[3].visual
+  Object.assign(chart,{showLabels:false,axisTicks:true,axisMax:800,labelSize:20})
+  const open=()=>readProject(new Blob([projectInput(doc).buffer]),'copy')
+  const saved=(await open()).project.pages[0].layers[3].visual
+  assert.equal(saved.axisMax,800);assert.equal(saved.axisTicks,true);assert.equal(saved.showLabels,false);assert.equal(saved.labelSize,20)
+  assert.deepEqual(saved.rows,example(true).rows)
+  for(const [key,value] of [['axisMax',400],['axisMax',1e10],['axisTicks','yes'],['showLabels',1],['labelSize',100]]){
+    const old=chart[key];chart[key]=value;await assert.rejects(open());chart[key]=old
+  }
+})

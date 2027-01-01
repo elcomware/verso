@@ -27,6 +27,9 @@ type DataGraphic struct {
 	LineWidth   *float64     `json:"lineWidth,omitempty"`
 	LineStyle   string       `json:"lineStyle,omitempty"`
 	LabelSize   *float64     `json:"labelSize,omitempty"`
+	ShowLabels  *bool        `json:"showLabels,omitempty"`
+	AxisTicks   *bool        `json:"axisTicks,omitempty"`
+	AxisMax     *float64     `json:"axisMax,omitempty"`
 	To          string       `json:"to,omitempty"`
 	Path        string       `json:"path,omitempty"`
 	Arrow       string       `json:"arrow,omitempty"`
@@ -42,10 +45,13 @@ func (l Layer) validGraphic(layers []Layer) bool {
 	if l.Kind != "box" || len(g.Label) > 240 || len(g.Note) > 500 {
 		return false
 	}
-	if g.Kind != "connector" && (g.FromPort != "" || g.ToPort != "" || g.AvoidShapes != nil || g.LineWidth != nil || g.LineStyle != "" || g.LabelSize != nil) {
+	if g.Kind != "connector" && (g.FromPort != "" || g.ToPort != "" || g.AvoidShapes != nil || g.LineWidth != nil || g.LineStyle != "") {
 		return false
 	}
-	if g.Kind != "chart" && g.Rows != nil {
+	if g.Kind != "chart" && (g.Rows != nil || g.ShowLabels != nil || g.AxisTicks != nil || g.AxisMax != nil) {
+		return false
+	}
+	if g.LabelSize != nil && (!(*g.LabelSize >= 8 && *g.LabelSize <= 64) || g.Kind == "block") {
 		return false
 	}
 	switch g.Kind {
@@ -62,8 +68,11 @@ func (l Layer) validGraphic(layers []Layer) bool {
 		if len(g.Rows) < 1 || len(g.Rows) > 12 || g.Values == nil || g.Grid == nil || !(g.Layout == "bars" || g.Layout == "columns") {
 			return false
 		}
+		if g.AxisMax != nil && !(*g.AxisMax >= 1 && *g.AxisMax <= 1e9) {
+			return false
+		}
 		for _, row := range g.Rows {
-			if strings.TrimSpace(row.Label) == "" || len(row.Label) > 160 || !chartInk.MatchString(row.Colour) || row.Value == nil || !(*row.Value >= 0 && *row.Value <= 1e9) {
+			if strings.TrimSpace(row.Label) == "" || len(row.Label) > 160 || !chartInk.MatchString(row.Colour) || row.Value == nil || !(*row.Value >= 0 && *row.Value <= 1e9) || (g.AxisMax != nil && *row.Value > *g.AxisMax) {
 				return false
 			}
 		}

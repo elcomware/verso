@@ -61,3 +61,12 @@
 @media(max-width:1100px) {
   .pe-root.sv-workspace .dg-properties :is(.dg-series-colours,.dg-connections)>button {min-width:44px;min-height:44px}
 }
+
+.pe-root.sv-workspace .dg-properties .dg-detail{border-top:1px solid var(--el);padding-top:6px;min-width:0}
+.dg-detail>summary{font-size:12px;font-weight:650;cursor:pointer;min-height:30px;align-content:center}
+.dg-detail-body{display:grid;gap:8px;padding:6px 0 2px;min-width:0}
+.pe-root.sv-workspace .dg-detail-body>label{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;min-width:0}
+.dg-detail-body>label:has(input[type=checkbox]){flex-direction:row-reverse;justify-content:space-between}
+.dg-detail-body input[type=number]{width:42%;min-width:0;max-width:100%}
+.dg-detail-body>small{color:var(--em);font-size:11px;line-height:1.35}
+@media(max-width:1100px){.dg-detail>summary{min-height:44px}}

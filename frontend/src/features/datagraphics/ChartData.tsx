@@ -13,7 +13,8 @@ export function ChartData({fr,chart,close,apply,focusColour}:{fr:boolean;chart:C
   const [error,report]=useState('')
   const [busy,wait]=useState(false)
   const entries=rows.map(r=>({...r,label:r.label.trim(),value:r.value.trim()?Number(r.value):NaN}))
-  const valid=validRows(entries)&&new TextEncoder().encode(note).length<=500
+  const fitsAxis=chart.axisMax===undefined||entries.every(row=>!Number.isFinite(row.value)||row.value<=chart.axisMax!)
+  const valid=validRows(entries)&&new TextEncoder().encode(note).length<=500&&fitsAxis
   const replace=(i:number,key:keyof typeof rows[number],value:string)=>{
     report('')
     set(rows.map((r,index)=>i===index?{...r,[key]:value}:r))
@@ -59,7 +60,7 @@ export function ChartData({fr,chart,close,apply,focusColour}:{fr:boolean;chart:C
         {valid&&<output>Total &nbsp;{entries.reduce((s,r)=>s+r.value,0).toLocaleString(fr?'fr':'en')}</output>}
       </div>
       <label>{t('Source note','Source')}<input value={note} maxLength={200} onChange={e=>source(e.target.value)}/></label>
-      {(error||!valid)&&<p role="alert">{error||t('Check each label and value (0 to 1 billion).','Vérifiez les libellés et les valeurs (0 à 1 milliard).')}</p>}
+      {(error||!valid)&&<p role="alert">{error||(!fitsAxis?t('A value exceeds the fixed axis maximum. Increase it in Axes before editing these values.','Une valeur dépasse le maximum fixe de l’axe. Augmentez-le dans Axes avant de modifier ces valeurs.'):t('Check each label and value (0 to 1 billion).','Vérifiez les libellés et les valeurs (0 à 1 milliard).'))}</p>}
     </fieldset>
     <footer><button type="button" onClick={close}>{t('Cancel','Annuler')}</button>
       <button type="button" disabled={!!error||busy||!valid} onClick={()=>apply({...chart,rows:entries,note})}>

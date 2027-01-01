@@ -249,3 +249,21 @@ next-routing-1619	canvas-review	0	Exact integrated browser replay.
 next-routing-1619	graphics-reference-retry	1	Locator needed accessible combobox role; fixed.
 next-routing-1619	graphics-reference-retry2	0	Both-theme actual chart and diagram, chosen sides/style, saved values, rendered canvas changed, unrelated layers unchanged.
 next-routing-1619	trash-confirm	0	Both-theme actual rows and guarded recovery/deletion.
+next-chart-1626	frontend-unit	0	706 frontend tests, chart axis presentation model red-green.
+next-chart-1626	go-domain	0	Go domain packages passed; fixed maximum and range validation.
+next-chart-1626	canvas-arrange	0	Exact integrated browser replay.
+next-chart-1626	canvas-phone	0	Exact integrated browser replay.
+next-chart-1626	graphics-reference	0	Exact integrated browser replay.
+next-chart-1626	home-projects	0	Exact integrated browser replay.
+next-chart-1626	data-graphics	0	Exact integrated browser replay.
+next-chart-1626	device-history	0	Exact integrated browser replay.
+next-chart-1626	canvas-guides	1	Locator/load timed out; replayed exact corrected UI in 1631.
+next-chart-1626	canvas-sources	1	Locator/load timed out; replayed exact corrected UI in 1631.
+next-chart-1626	file-intake	0	Exact integrated browser replay.
+next-chart-1626	graphics-detail-red	1	Real row-overlap assertion reproduced packed label/axes layout.
+next-chart-layout-1631	frontend-unit	0	706 exact frontend tests; no failures.
+next-chart-layout-1631	canvas-sources	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
+next-chart-layout-1631	graphics-reference	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
+next-chart-layout-1631	data-graphics	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
+next-chart-layout-1631	canvas-phone	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
+next-chart-layout-1631	canvas-guides	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.

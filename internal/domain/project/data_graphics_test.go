@@ -65,6 +65,25 @@ func TestDataGraphics(t *testing.T) {
 		t.Error("non-connector routing option accepted")
 	}
 	layers[0].Visual.AvoidShapes = nil
+	chart := layers[3].Visual
+	fixed := 800.0
+	chart.AxisMax = &fixed
+	chart.ShowLabels, chart.AxisTicks = &avoid, &avoid
+	chart.LabelSize = &size
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	fixed = 0
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid axis maximum accepted")
+	}
+	fixed = 1
+	excessive := 2.0
+	chart.Rows[0].Value = &excessive
+	if err := doc.Validate(); err == nil {
+		t.Error("chart value above fixed axis maximum accepted")
+	}
+	chart.AxisMax = nil
 	row := &layers[3].Visual.Rows[0]
 	for _, n := range []float64{-1, 1e10} {
 		row.Value = &n

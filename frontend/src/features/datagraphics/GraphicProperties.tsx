@@ -58,6 +58,20 @@ export function GraphicProperties({page,layer,fr,patch,select}:{
             onClick={()=>openData(i)}><span aria-hidden="true" style={{backgroundColor:row.colour}}/></button>)}
         </div>
       </div>
+      <details className="dg-detail">
+        <summary>{t('Labels','Libellés')}</summary>
+        <div className="dg-detail-body"><label><input type="checkbox" checked={g.showLabels!==false} onChange={e=>update({...g,showLabels:e.target.checked?undefined:false})}/>{t('Show category labels','Afficher les libellés')}</label>
+        <label>{t('Label size (px)','Taille des libellés (px)')}<input type="number" min="8" max="64" value={g.labelSize??28}
+          onChange={e=>update({...g,labelSize:e.target.valueAsNumber})}/></label>
+        <small>{t('Labels fit within the chart bounds.','Les libellés s’adaptent aux limites du graphique.')}</small></div>
+      </details>
+      <details className="dg-detail">
+        <summary>{t('Axes','Axes')}</summary>
+        <div className="dg-detail-body"><label><input type="checkbox" checked={!!g.axisTicks} onChange={e=>update({...g,axisTicks:e.target.checked||undefined})}/>{t('Show axis values','Afficher les valeurs des axes')}</label>
+        <label><input type="checkbox" checked={g.axisMax!==undefined} onChange={e=>update({...g,axisMax:e.target.checked?Math.max(1,...g.rows.map(r=>r.value)):undefined})}/>{t('Use fixed maximum','Maximum fixe')}</label>
+        {g.axisMax!==undefined&&<label>{t('Axis maximum','Maximum de l’axe')}<input type="number" min={Math.max(1,...g.rows.map(r=>r.value))} max="1000000000" step="any" value={g.axisMax}
+          onChange={e=>update({...g,axisMax:e.target.valueAsNumber})}/></label>}</div>
+      </details>
       {g.note&&<small className="dg-source"><b>{t('Source note','Source')}</b> · {g.note}</small>}
       {editing&&<ChartData chart={g} fr={fr} focusColour={editing.colour} close={()=>edit(undefined)} apply={next=>{update(next);edit(undefined)}}/>}
     </>:<>

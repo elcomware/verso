@@ -92,6 +92,37 @@ try{
     const saved=(await readChart()).pages[0]
     assert.equal(saved.layers.find(l=>l.id===chart.id).visual.rows[0].value,490)
     assert.deepEqual(saved.layers.filter(l=>l.id!==chart.id),green.layers.filter(l=>l.id!==chart.id))
+    await page.getByTitle('Undo',{exact:true}).first().click()
+    await saveLocal(page)
+    const baseline=(await readChart()).pages[0].layers.find(l=>l.id===chart.id).visual
+    assert.deepEqual(baseline.rows,canonicalChart.rows)
+    const chartArtwork=page.locator('.pe-board canvas').first()
+    const chartBeforeStyle=await chartArtwork.evaluate(el=>el.toDataURL())
+    await props.getByText('Labels',{exact:true}).click()
+    await props.getByLabel('Label size (px)',{exact:true}).fill('24')
+    await props.getByLabel('Show category labels',{exact:true}).uncheck()
+    await props.getByText('Axes',{exact:true}).click()
+    await props.getByLabel('Show axis values',{exact:true}).check()
+    await props.getByLabel('Use fixed maximum',{exact:true}).check()
+    await props.getByLabel('Axis maximum',{exact:true}).fill('800')
+    await saveLocal(page)
+    await page.waitForFunction(previous=>document.querySelector('.pe-board canvas')?.toDataURL()!==previous,chartBeforeStyle)
+    const styled=(await readChart()).pages[0].layers.find(l=>l.id===chart.id).visual
+    assert.equal(styled.labelSize,24);assert.equal(styled.showLabels,false);assert.equal(styled.axisTicks,true);assert.equal(styled.axisMax,800)
+    assert.deepEqual(styled.rows,baseline.rows)
+    await props.getByLabel('Show category labels',{exact:true}).check()
+    await saveLocal(page)
+    for(const section of await props.locator('details.dg-detail[open]').all()){
+      const rects=await section.locator('label').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {y:r.y,bottom:r.bottom}}))
+      assert.ok(rects.every((r,i)=>!i||r.y>=rects[i-1].bottom+2),'Inspector controls are separate rows, not packed together')
+    }
+    await shot('infographic-axes')
+    await button('Edit data',props).click()
+    await chartDialog.getByLabel('Value 1',{exact:true}).fill('900')
+    await chartDialog.getByText(/exceeds the fixed axis maximum/).waitFor()
+    assert.equal(await button('Update chart',chartDialog).isEnabled(),false)
+    await button('Cancel',chartDialog).click()
+    assert.equal((await readChart()).pages[0].layers.find(l=>l.id===chart.id).visual.rows[0].value,480)
     // Use the original geometry and labels, while making nodes/edges genuinely
     // connected editable types (not independent line/box pixels).
     const flow=await original('showcase-from-brief-to-launch')

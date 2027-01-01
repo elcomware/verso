@@ -4,6 +4,8 @@ import type {Point} from './route.ts'
 
 type Pen=CanvasRenderingContext2D
 function chart(c:Pen,g:Chart,w:number,h:number,ink:string,fr:boolean){
+  if(g.showLabels!==undefined||g.axisTicks!==undefined||g.axisMax!==undefined||g.labelSize!==undefined)
+    return styledChart(c,g,w,h,ink,fr)
   const column=g.layout==='columns'
   const max=Math.max(1,...g.rows.map(r=>r.value))
   const fmt=new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:3})
@@ -40,6 +42,44 @@ function chart(c:Pen,g:Chart,w:number,h:number,ink:string,fr:boolean){
       c.textAlign='left'
       c.fillText(label,0,middle,left-font*.4)
       if(g.values)c.fillText(fmt.format(value),left+bar+font*.35,middle,w*.15)
+    }
+  })
+}
+// The original chart geometry is intentionally retained for existing projects.
+// Explicit presentation options use a plot safe area with real numeric ticks.
+function styledChart(c:Pen,g:Chart,w:number,h:number,ink:string,fr:boolean){
+  const column=g.layout==='columns',labels=g.showLabels!==false,ticks=!!g.axisTicks
+  const max=g.axisMax??Math.max(1,...g.rows.map(r=>r.value))
+  const fmt=new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:3})
+  const tickFormat=new Intl.NumberFormat(fr?'fr':'en',{notation:'compact',maximumFractionDigits:1})
+  const font=Math.max(1,Math.min(g.labelSize??28,(column?w:h)/g.rows.length*.30,w*.055,h*.115))
+  const left=column?(ticks?Math.min(w*.23,font*4):0):(labels?w*.25:font*.35)
+  const right=column?w:Math.max(left+1,w-(g.values?w*.16:font*.55))
+  const top=column?(g.values?font*1.4:font*.35):0
+  const bottom=Math.max(top+1,h-(column?(labels?font*1.5:font*.35):(ticks?font*1.85:0)))
+  const length=column?bottom-top:right-left,step=(column?right-left:bottom-top)/g.rows.length
+  c.font='500 '+font+'px Inter,sans-serif';c.textBaseline='middle';c.fillStyle=ink
+  for(let i=0;i<=4;i++){
+    const fraction=i/4,x=left+length*fraction,y=bottom-length*fraction
+    if(g.grid){c.save();c.globalAlpha*=.19;if(column)c.fillRect(left,y,right-left,1.5);else c.fillRect(x,top,1.5,bottom-top);c.restore()}
+    if(ticks){
+      c.font='500 '+font*.85+'px Inter,sans-serif';c.fillStyle=ink
+      if(column){c.textAlign='right';c.fillText(tickFormat.format(max*fraction),left-font*.3,y,Math.max(1,left-font*.5))}
+      else {c.textAlign=i===0?'left':i===4?'right':'center';c.fillText(tickFormat.format(max*fraction),x,bottom+font*.8,Math.max(1,length/4))}
+      c.font='500 '+font+'px Inter,sans-serif'
+    }
+  }
+  g.rows.forEach(({label,value,colour},i)=>{
+    const middle=(column?left:top)+(i+.5)*step,bar=length*value/max
+    c.fillStyle=colour
+    if(column){
+      c.fillRect(middle-step*.32,bottom-bar,step*.64,bar);c.fillStyle=ink;c.textAlign='center'
+      if(labels)c.fillText(label,middle,bottom+font*.85,step*.92)
+      if(g.values)c.fillText(fmt.format(value),middle,bottom-bar-font*.65,step*.94)
+    }else{
+      c.fillRect(left,middle-step*.33,bar,step*.66);c.fillStyle=ink;c.textAlign='left'
+      if(labels)c.fillText(label,0,middle,Math.max(1,left-font*.4))
+      if(g.values)c.fillText(fmt.format(value),left+bar+font*.25,middle,Math.max(1,w-right-font*.25))
     }
   })
 }

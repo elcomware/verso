@@ -36,6 +36,7 @@ export function ToolGallery({name,project,page,group,basic,photos,close,media,fr
   const rights=usePolicy(),fr=project.locale==='fr'
   const [kind,en,french]=galleries[name]
   const title=fr?french:en
+  const posterElements=kind==='elements'&&project.contentType==='poster'
   const [mine,choose]=useState(saved&&rights.can('assets.read'))
   const ref=useRef<HTMLDivElement>(null)
   const dismiss=useRef(close)
@@ -96,7 +97,7 @@ export function ToolGallery({name,project,page,group,basic,photos,close,media,fr
       e.stopPropagation()
       if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Home','End'].includes(e.key))return
       e.preventDefault()
-      const buttons=Array.from(ref.current!.querySelectorAll<HTMLButtonElement>('.sv-options button:enabled'))
+      const buttons=Array.from(ref.current!.querySelectorAll<HTMLButtonElement>('.sv-options button:enabled')).filter(button=>button.getClientRects().length)
       const index=buttons.indexOf(e.target as HTMLButtonElement)
       const next=e.key==='End'?buttons.length-1:e.key==='Home'?0:index+(e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1)
       buttons[(next+buttons.length)%buttons.length]?.focus()
@@ -117,9 +118,13 @@ export function ToolGallery({name,project,page,group,basic,photos,close,media,fr
         <button data-access="action.editor.row" type="button" onClick={()=>create('row')}><Columns2/>{fr?'Rangée':'Row'}</button>
         <button data-access="action.editor.column" type="button" onClick={()=>create('column')}><Rows2/>{fr?'Colonne':'Column'}</button>
       </div>}
-      {(kind==='elements'||kind==='graphics')&&<GraphicTools page={page} fr={fr} charts={kind==='graphics'} insert={l=>insert([l],l.name!)}/>}
+      {!posterElements&&(kind==='elements'||kind==='graphics')&&<GraphicTools page={page} fr={fr} charts={kind==='graphics'} insert={l=>insert([l],l.name!)}/>}
       <InsertBlocks fr={fr} view={kind} page={page} format={project.format} group={group}
-        media={pick=>{close();media(pick)}} insert={insert} addText={addText}/>
+        media={pick=>{close();media(pick)}} insert={insert} addText={addText} elementOverview={posterElements}/>
+      {posterElements&&<details className="sv-semantic-elements">
+        <summary>{fr?'Graphiques et blocs de diagramme':'Charts & diagram blocks'}</summary>
+        <GraphicTools page={page} fr={fr} charts={false} insert={l=>insert([l],l.name!)}/>
+      </details>}
       {kind==='graphics'&&<VisualObjects page={page} format={project.format} lang={project.locale}
         insert={added=>insert(added,added[0]?.folderName || (fr?'Graphique':'Graphic'))}/>}
       {kind==='reuse'&&<>

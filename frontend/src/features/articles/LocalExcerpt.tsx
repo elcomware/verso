@@ -9,7 +9,7 @@ import type { Block } from './articleText'
 
 const mime = (kind: string) => kind === 'audio' ? 'audio/wav' : 'video/mp4'
 
-export function ExcerptPlayer({ b }: { b: Block }) {
+export function ExcerptPlayer({ b,metadata=false }: { b: Block; metadata?:boolean }) {
   const [url, set] = useState('')
   useEffect(() => {
     if (!validRecording(b.kind, b.src)) return
@@ -19,7 +19,7 @@ export function ExcerptPlayer({ b }: { b: Block }) {
     return () => URL.revokeObjectURL(object)
   }, [b.kind, b.src])
   const Player = b.kind === 'audio' ? 'audio' : 'video'
-  return url ? <Player controls playsInline preload="none" style={{maxWidth:'100%'}} aria-label={b.alt} src={url}/> : null
+  return url ? <Player controls playsInline preload={metadata?'metadata':'none'} style={{maxWidth:'100%'}} aria-label={b.alt} src={url}/> : null
 }
 
 export function LocalExcerpt({ b, fr, patch, loading }: {
@@ -77,7 +77,7 @@ export function LocalExcerpt({ b, fr, patch, loading }: {
     <legend>{t('Offline playback','Lecture hors ligne')} · {format}</legend>
     <small>{t('Up to 2.3 MB · 4 MiB per document. Only include clips you may copy.',
       '2,3 Mo maximum · 4 Mio par document. Vérifiez vos droits de copie.')}</small>
-    {b.src && <ExcerptPlayer b={b}/>}
+    {b.src && <ExcerptPlayer b={b} metadata={!!loading}/>}
     <input hidden type="file" ref={input} accept={mime(b.kind)} onChange={e=>{
       const file=e.target.files?.[0]
       e.target.value=''

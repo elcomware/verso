@@ -65,6 +65,7 @@ try{
     const done=async panel=>{
       await button('Done',panel).tap()
       await panel.waitFor({state:'hidden'})
+      assert.ok(await page.locator('.pe-root > .sv-tools').isVisible(),'Done returns the full tool ribbon')
     }
     await inspector.waitFor({state:'hidden'})
     await hit.tap()
@@ -80,6 +81,8 @@ try{
       assert.ok(panelBounds.y>=420,'Tall phone drawer should preserve the upper canvas; actual '+panelBounds.y)
       assert.ok(fitted.width>=260,'Tall phone split must leave room for artwork; actual '+fitted.width)
       assert.ok(fitted.y+fitted.height<=panelBounds.y,'Artwork should not run underneath drawer')
+      assert.ok(!(await page.locator('.pe-root > .sv-tools').isVisible()),'Open tall-phone sheet should reclaim the separate bottom tool ribbon')
+      assert.ok(panelBounds.y+panelBounds.height>=842,'Tall-phone sheet should occupy the bottom of the display')
     }
     await splitClearance(inspector)
     // The first typography view must expose the typeface, size and emphasis at
@@ -137,12 +140,20 @@ try{
     await save(pg=>edited(pg).padding?.top>0)
     await button('Effects',inspector).tap()
     await button('Small',inspector).tap()
-    const styled=await save(pg=>edited(pg).shadow==='small')
+    let styled=await save(pg=>edited(pg).shadow==='small')
     assert.deepEqual(styled.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
     await button('Style',inspector).tap()
     assert.equal(await size.inputValue(),'173')
+    const textBox=inspector.locator('[data-setting="Text box"] .pe-summary')
+    if(await textBox.getAttribute('aria-expanded')==='false')await textBox.tap()
+    await inspector.getByTitle('Auto width',{exact:true}).tap()
+    styled=await save(pg=>edited(pg).w===undefined)
     await done(inspector)
     assert.equal(await board.locator('.hit.picked').getAttribute('data-layer'),text.id)
+    const compactActions=page.getByRole('toolbar',{name:'Text actions',exact:true})
+    assert.ok(await compactActions.isVisible(),'Idle phone selection uses one compact action row')
+    assert.equal(await compactActions.getByRole('button').count(),4)
+    assert.ok((await compactActions.boundingBox()).height<=56)
     // A phone should reserve its narrow display for the real artwork by default.
     // Rulers remain a user-controlled precision overlay, and can reclaim their
     // normal clearance when explicitly enabled.
@@ -150,6 +161,16 @@ try{
     const fitWidth=(await board.boundingBox()).width
     assert.ok(fitWidth>=344,'Fitted portrait should use at least the approved 344px of 390px; actual '+fitWidth)
     await shot('canvas-mobile')
+    await compactActions.getByRole('button',{name:'More typography settings',exact:true}).tap()
+    const textSettings=page.getByRole('dialog',{name:'Text settings',exact:true})
+    await textSettings.waitFor()
+    await button('Close',textSettings).tap()
+    await textSettings.waitFor({state:'hidden'})
+    await compactActions.getByRole('button',{name:'Edit on canvas',exact:true}).tap()
+    await board.locator('.direct-copy').waitFor()
+    await title('Finish editing').tap()
+    await board.locator('.direct-copy').waitFor({state:'detached'})
+    assert.deepEqual((await read()).pages[0].layers,styled.layers)
     await button('Canvas view').tap()
     const rulerToggle=page.locator('.ss-view-menu').getByTitle('Rulers',{exact:true})
     assert.equal(await rulerToggle.getAttribute('aria-pressed'),'false')

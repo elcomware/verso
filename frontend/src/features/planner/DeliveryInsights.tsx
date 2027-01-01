@@ -4,23 +4,14 @@ import { saveBlob } from '../../adapters/platform'
 import { Network } from '../../ui/UI'
 import { Badge } from './AgendaPreview'
 import type { agendaMessages } from './agendaMessages'
-import { type Job, dateOf, key, phase } from './agendaModel'
+import { type Job, dateOf, key, phase, clock } from './agendaModel'
+import { totals, scheduledCounts } from './deliveryInsights.ts'
 
 type Props={
   messages: ReturnType<typeof agendaMessages>; fr:boolean; zone:string; items:Job[]
   names:Record<string,string>; queue:()=>void; select:(job:Job)=>void
 }
 
-// A verified delivery and a user's manual confirmation are distinct events.
-// Never count a replaced job or an unconfirmed attempt as published.
-function totals(rows:Job[]){
-  const count=(kind:ReturnType<typeof phase>)=>rows.filter(r=>phase(r)===kind).length
-  return {
-    posted:count('completed'),attention:count('attention'),upcoming:count('scheduled'),
-    manual:rows.filter(r=>!r.replacedBy && r.status==='confirmed').length,
-    ready:count('ready'),cancelled:count('cancelled'),
-  }
-}
 export function DeliveryInsights({messages,fr,zone,items,names,queue,select}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [notice,say]=useState('')
@@ -33,15 +24,11 @@ export function DeliveryInsights({messages,fr,zone,items,names,queue,select}:Pro
     const rows=filtered.filter(row=>row.channel===id)
     return {id,name:names[id]||id,...totals(rows)}
   }).sort((a,b)=>b.posted-a.posted||a.name.localeCompare(b.name))
-  const counts=new Map<string,number>()
-  for(const row of filtered){
-    if(phase(row)!=='completed')continue
-    const day=key(dateOf(row,zone))
-    counts.set(day,(counts.get(day)||0)+1)
-  }
+  const counts=scheduledCounts(filtered,zone)
   const daily=month?Array.from({length:new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate()},
     (_,i)=>month+'-'+String(i+1).padStart(2,'0')):[...counts.keys()].sort().slice(-31)
   const peak=Math.max(1,...counts.values())
+  const scale=[...new Set([peak,Math.floor(peak/2),0])]
   const exportData=async()=>{
     // Export the aggregate only. Exclude private captions, account IDs and handles.
     const fields=['month','channel','posted','manual_confirmations','upcoming','attention','ready','cancelled']
@@ -53,9 +40,9 @@ export function DeliveryInsights({messages,fr,zone,items,names,queue,select}:Pro
     }catch{say(t('Could not save the CSV.','Enregistrement du CSV impossible.'))}
   }
   const metrics=[
-    [t('Posted','Publiées'),data.posted,data.manual+' '+t('manual confirmations','confirmations manuelles')],
-    [t('Needs attention','À vérifier'),data.attention,data.ready+' '+t('ready to post','prêtes à publier')],
-    [t('Upcoming','À venir'),data.upcoming,data.cancelled+' '+t('cancelled or replaced','annulées ou remplacées')],
+    [t('Posted','Publiées'),data.posted,data.verified+' '+t('verified receipts','reçus vérifiés')+' · '+data.manual+' '+t('manual confirmations','confirmations manuelles')],
+    [t('Needs attention','À vérifier'),data.attention,data.failed+' '+t('failed','échouées')+' · '+data.held+' '+t('on hold','suspendues')+' · '+data.awaiting+' '+t('awaiting review','à approuver')],
+    [t('Upcoming','À venir'),data.upcoming,data.ready+' '+t('ready to post','prêtes à publier')+' · '+data.cancelled+' '+t('cancelled or replaced','annulées ou remplacées')],
     [t('Channels','Réseaux'),channels.length,filtered.length+' '+t('releases','publications')],
   ] as const
   return <section className="ag-insights">
@@ -69,15 +56,20 @@ export function DeliveryInsights({messages,fr,zone,items,names,queue,select}:Pro
       <button className="sb" disabled={!channels.length} onClick={exportData}><Download size={15}/>{t('Export CSV','Exporter CSV')}</button>
     </header>
     {notice&&<small role="status">{notice}</small>}
+    <small className="ag-insight-note">{t('Local delivery records · Manual confirmations are self-reported, not provider receipts.','Enregistrements locaux · Les confirmations manuelles ne sont pas des reçus du réseau.')}</small>
     <dl>{metrics.map(([title,value,info])=><div key={title}><dt>{title}</dt><dd>{value}</dd><small>{info}</small></div>)}</dl>
     <div className="ag-graphs">
       <section><h3>{t('Published posts','Publications envoyées')}</h3>
         <small>{month?t('By scheduled day','Par date planifiée'):t('Last 31 scheduled dates with completed posts','31 dernières dates planifiées avec des envois terminés')}</small>
-        {counts.size?<div className="ag-bars">
-          {daily.map(d=><div key={d} title={d+' · '+messages.posts(counts.get(d)??0)} aria-label={d+' · '+messages.posts(counts.get(d)??0)}>
-            <i style={{height:100*(counts.get(d)||0)/peak+'%'}}/>
-            <small>{d.slice(-2)}</small>
-          </div>)}
+        {counts.size?<div className="ag-chart">
+          <div className="ag-axis" aria-hidden="true">{scale.map(n=><span key={n} style={{top:100*(peak-n)/peak+'%'}}>{n}</span>)}</div>
+          <div className="ag-bars" aria-label={t('Completed posts by scheduled date','Publications terminées par date planifiée')}>
+            {scale.map(n=><span key={'line-'+n} className="ag-grid-line" aria-hidden="true" style={{top:100*(peak-n)/peak+'%'}}/>)}
+            {daily.map((d,i)=><div key={d} data-date={d} data-count={counts.get(d)??0} title={d+' · '+messages.posts(counts.get(d)??0)} aria-label={d+' · '+messages.posts(counts.get(d)??0)}>
+              <i style={{height:100*(counts.get(d)||0)/peak+'%'}}/>
+              {(i===0||i===daily.length-1||i%7===0&&i<daily.length-3)&&<small>{messages.when(new Date(d+'T12:00'),{day:'numeric',month:'short'})}</small>}
+            </div>)}
+          </div>
         </div>:<p>{t('No published posts in this selection.','Aucune publication envoyée pour cette sélection.')}</p>}
       </section>
       <section><h3>{t('Posted by channel','Publications par réseau')}</h3>
@@ -90,7 +82,8 @@ export function DeliveryInsights({messages,fr,zone,items,names,queue,select}:Pro
       <header><h3>{t('Needs attention','À vérifier')}</h3><button className="sb" onClick={queue}>{t('Open queue','Ouvrir la file')}<ArrowRight size={14}/></button></header>
       {!attention.length&&<small>{t('No releases need attention.','Aucune publication à vérifier.')}</small>}
       {attention.slice(0,8).map(row=><button key={row.id} className="ag-attention" onClick={()=>select(row)}>
-        <Network id={row.channel} decorative/><strong>{row.project}</strong><Badge t={messages.t} row={row}/>
+        <Network id={row.channel} decorative/><div className="ag-attention-description"><strong>{row.project}</strong>
+          <small>{names[row.channel]||row.channel} · {messages.when(dateOf(row,zone),{day:'numeric',month:'short'})} · {clock(row,zone)}</small></div><Badge t={messages.t} row={row}/>
       </button>)}
     </section>
   </section>

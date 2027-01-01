@@ -283,5 +283,85 @@ try{
   await click(sheet,'Open project')
   await phone.locator('.pe-board').waitFor()
   await touchOpened
+  await phone.close()
+  // Rich local delivery evidence for Insights, isolated from the original
+  // calendar/queue/mobile assertions above. Never call a provider, manufacture
+  // a failed network attempt, or backdate historical publication records.
+  const evidence=await session()
+  await evidence.goto(root+'/#planner')
+  assert.ok((await (await evidence.request.get(root+'/api/channels')).json()).every(c=>!c.connected))
+  const image='data:image/jpeg;base64,'+(await readFile('../assets/builtin/images/studio/arch.jpg')).toString('base64')
+  const saved=await (await evidence.request.get(root+'/api/projects/'+design.id)).json()
+  const review={projectId:design.id,pageId:saved.pages[0].id,revision:saved.revision,audience:'limited'}
+  const fixture='Local Insights review fixture'
+  const create=async(id,project,channel,scheduledAt='',reviewSource)=>{
+    const result=await evidence.request.post(root+'/api/deliveries',{data:{
+      id,project,channel,scheduledAt,timeZone:'Africa/Lome',auto:false,alt:project,
+      caption:fixture+' · '+project,image,...(reviewSource?{review:reviewSource}:{})
+    }})
+    assert.ok(result.ok(),await result.text())
+    return result.json()
+  }
+  for(const [i,[name,channel]] of [
+    ['Courtyard notes','linkedin'],['A considered space','linkedin'],['Field journal','linkedin'],
+    ['Studio materials','facebook'],['The open workshop','facebook'],['Coastal textures','instagram']
+  ].entries()){
+    const id='insight-confirmed-'+i
+    await create(id,name,channel)
+    assert.ok((await evidence.request.post(root+'/api/deliveries/'+id+'/confirm',{data:{posted:true}})).ok())
+  }
+  await create('insight-ready','Summer lookbook','instagram')
+  // The actual review contract binds the title as well as saved revision/page.
+  // Both review records refer to this genuine Field Notes design; their
+  // destinations distinguish them, not fictional source-project labels.
+  const held=await create('insight-held',saved.name,'facebook','',review)
+  const heldReview=(await (await evidence.request.get(root+'/api/deliveries')).json()).find(r=>r.id===held.id)
+  assert.equal(heldReview.status,'awaiting')
+  assert.ok(heldReview.approval.fingerprint)
+  assert.ok((await evidence.request.post(root+'/api/deliveries/insight-held/approve',{data:{
+    reviewed:true,approver:'Local fixture reviewer',fingerprint:heldReview.approval.fingerprint
+  }})).ok())
+  assert.ok((await evidence.request.post(root+'/api/deliveries/insight-held/withdraw',{data:{fingerprint:heldReview.approval.fingerprint}})).ok())
+  await create('insight-review',saved.name,'linkedin','',review)
+  for(const [i,name] of ['An evening at the studio','Meet the makers','Summer journal','Open workshop'].entries()){
+    await create('insight-upcoming-'+i,name,['instagram','linkedin','facebook','linkedin'][i],new Date(Date.now()+(i+1)*3600000).toISOString())
+  }
+  const local=(await (await evidence.request.get(root+'/api/deliveries')).json()).filter(r=>r.id.startsWith('insight-'))
+  assert.equal(local.length,13)
+  assert.deepEqual(local.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}),{confirmed:6,manual:1,held:1,awaiting:1,queued:4})
+  assert.ok(local.every(r=>!r.auto&&!r.receipt&&!r.verifiedAt))
+  await evidence.reload()
+  const insights=evidence.locator('.agenda')
+  await click(insights,'Queue')
+  await insights.getByLabel('Search releases').fill(fixture)
+  await click(insights,'Insights')
+  const summary=insights.locator('.ag-insights')
+  await summary.getByText('Delivery overview').waitFor()
+  assert.deepEqual(await summary.locator('dd').allTextContents(),['6','2','4','3'])
+  await summary.getByText('0 verified receipts · 6 manual confirmations',{exact:true}).waitFor()
+  await summary.getByText('0 failed · 1 on hold · 1 awaiting review',{exact:true}).waitFor()
+  await summary.getByText('1 ready to post · 0 cancelled or replaced',{exact:true}).waitFor()
+  assert.equal(await summary.locator('.ag-attention').count(),2)
+  const sampleMonth=local.find(r=>r.status==='confirmed').scheduledAt.slice(0,7)
+  await summary.getByLabel('Schedule month').selectOption(sampleMonth)
+  const inMonth=local.filter(r=>r.scheduledAt.startsWith(sampleMonth))
+  const posted=inMonth.filter(r=>r.status==='confirmed')
+  assert.equal(await summary.locator('.ag-bars>div').count(),new Date(Number(sampleMonth.slice(0,4)),Number(sampleMonth.slice(5)),0).getDate())
+  assert.equal(await summary.locator('.ag-bars>div').evaluateAll(nodes=>nodes.reduce((n,e)=>n+Number(e.dataset.count),0)),posted.length)
+  assert.equal(await summary.locator('.ag-attention').count(),inMonth.filter(r=>r.status==='held'||r.status==='awaiting').length)
+  const channelCounts=[...new Set(inMonth.map(r=>r.channel))].map(channel=>posted.filter(r=>r.channel===channel).length).sort((a,b)=>b-a).map(String)
+  assert.deepEqual(await summary.locator('.ag-count b').allTextContents(),channelCounts)
+  await capture(evidence,'pubInsights-local')
+  await summary.getByLabel('Schedule month').selectOption('')
+  await summary.locator('.ag-attention').filter({hasText:saved.name}).filter({hasText:'Facebook'}).click()
+  const detail=evidence.getByRole('dialog')
+  await detail.getByText(/On hold|Post on hold/).first().waitFor()
+  assert.equal(await detail.getByRole('button',{name:'Download image',exact:true}).count(),0)
+  await click(detail,'Close')
+  for(const width of [320,390]){
+    await evidence.setViewportSize({width,height:844})
+    assert.ok(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  assert.deepEqual((await (await evidence.request.get(root+'/api/deliveries')).json()).filter(r=>r.id.startsWith('insight-')),local)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

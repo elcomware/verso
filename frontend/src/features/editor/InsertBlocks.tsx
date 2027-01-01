@@ -21,6 +21,7 @@ type Props = {
   media: (pick:(url:string)=>void)=>void
   group?: LayerGroup
   addText?:()=>void
+  elementOverview?:boolean
   insert: (add:Layer[], label:string, target?:Layer)=>void
 }
 const types = [
@@ -84,7 +85,7 @@ function LayoutSample({kind}: {kind:Layout}) {
   </svg>
 }
 
-export function InsertBlocks({view, fr, page, format, group, media, insert, addText}:Props) {
+export function InsertBlocks({view, fr, page, format, group, media, insert, addText,elementOverview}:Props) {
   const rights=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   const [textFilter,filter]=useState('')
@@ -115,7 +116,7 @@ export function InsertBlocks({view, fr, page, format, group, media, insert, addT
   </section> : null
   if (view==='elements') return <div className="ss-blocks">
     <Suspense fallback={<small role="status">{t('Loading…', 'Chargement…')}</small>}>
-      <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert}/>
+      <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert} overview={elementOverview}/>
     </Suspense>
   </div>
   if (view==='text') {

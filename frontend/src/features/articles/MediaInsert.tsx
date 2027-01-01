@@ -147,6 +147,7 @@ export function MediaInsert({
   return (
     <dialog
       className="wr-media-insert"
+      data-voice={!image}
       ref={ref}
       aria-labelledby="wr-media-heading"
       onKeyDown={(e) => e.stopPropagation()}
@@ -212,6 +213,12 @@ export function MediaInsert({
         />
         {clip && (
           <section className="wr-clip">
+            <div className="wr-clip-summary">
+              <span>{t('Local WAV','WAV local')} · {clip.sound.buffer.numberOfChannels===1?t('Mono','Mono'):t('Stereo','Stéréo')}
+                {' · '+(clip.sound.file.size/1e6).toFixed(2)+' MB'}</span>
+              <output aria-label={t('Source duration','Durée de la source')}>{clip.sound.buffer.duration.toFixed(2)} s</output>
+              {!invalid&&<output aria-label={t('Selected duration','Durée sélectionnée')}>{t('Selected:','Sélection :')} {(to-from).toFixed(2)} s</output>}
+            </div>
             <CutWave
               sound={clip.sound}
               from={from || 0}

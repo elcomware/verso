@@ -92,3 +92,16 @@ export function elementFrame(item: ElementAsset, format: Format) {
   const h = w * aspect
   return { w, h, x: (1 - w) / 2, y: (1 - h) / 2 }
 }
+
+// The poster's first browse surface uses existing permanent catalogue IDs.
+// This is a shortlist, never a second asset catalogue or new project kind.
+export function elementOverview(items:ElementAsset[]){
+  const picks=(ids:number[],category:ElementAsset['category'])=>ids.flatMap(id=>{
+    const item=items.find(a=>a.id===id&&a.category===category)
+    return item?[item]:[]
+  })
+  return {
+    shapes:picks([59,50,49,47,53,51,48,56],'Geometry'),
+    illustrations:picks([238,233,191,221],'Illustrations'),
+  }
+}

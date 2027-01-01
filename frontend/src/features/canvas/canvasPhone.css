@@ -42,8 +42,16 @@
 /* On a tall phone, keep more of the selected artwork above the scrollable
    inspector/layer drawer. Short screens retain the larger editing panel. */
 @media (max-width:530px) and (min-height:760px) {
+  /* A focused inspector or layer sheet owns the bottom of a tall phone.
+     Done gives the canvas and primary tool ribbon back, without duplicates. */
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']:has(.pe-work .canvas-done)>.sv-tools.pe-rail {
+    display:none;
+  }
   .pe-root.sv-visual:not(.pm-root)[data-layout='split']>.pe-work {
     grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);
+  }
+  .pe-root.sv-visual:not(.pm-root)[data-layout='split']:has(.pe-work .canvas-done)>.pe-work {
+    grid-template-rows:minmax(0,.91fr) minmax(0,1fr);
   }
 }
 
@@ -71,4 +79,15 @@
   .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.pe-row>span:empty {display:none}
   .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.vf-type {display:contents}
   .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.vf-type>.vf-options:last-child {grid-column:1/-1}
+}
+
+/* On a phone, idle selected text has a compact action strip; the full
+   typeface/size/emphasis bar is restored during inline editing. */
+@media(max-width:680px) and (orientation:portrait){
+  .pe-root.pe-root .pe-centre>.pe-text-tools.ss-mobile-text-actions{
+    display:flex;height:50px;padding:3px 10px;gap:6px;justify-content:center;
+  }
+  .pe-root.pe-root .pe-centre>.pe-text-tools.ss-mobile-text-actions button.pe-btn{
+    flex:none;min-width:44px;height:44px;padding-inline:8px;
+  }
 }

@@ -141,3 +141,11 @@ Status (`.local/recheck/status.html`, local evidence) · Build (`.local/recheck/
 ## Open
 
 Resolve toolbar density, panel content, title and audio lanes, waveforms and dialog differences against matching fixtures. No visual sign-off or J01 restart.
+
+## 13:23 – Elements, phone text actions and local voice excerpt
+
+124/228 scoped accepted, 104 OPEN. Exact next-1317 executable and index verified; 676 frontend tests and eleven targeted browser suites passed. Direct both-theme captures and individual remaining disparities in [follow-up manifest](review03-followup-1317-captures.tsv). Actual 18-second original local speech excerpt with source and duration checks, compact idle mobile text actions with Auto width and real Edit/Finish, populated curated Shapes/Illustrations with original canvas and real insertion/undo. Phone type/layers, laptop fixture and typed diagram menu remain open. No J01 restart or main changes.
+
+## 13:32 – Brand workspace and mobile sheets
+
+126/228 scoped accepted, 102 OPEN. Real 1480px desktop Brand Kits density brings all four decoded photography previews and full preview/Apply control into the initial viewport; authentic saved Maison Ora kit instead of private reference logo. The tall-phone sheet reclaims the secondary ribbon while open and restores it after Done; 5 real rows initially visible in Layers. Both themes and all five exact next-1330 suites passed (677 frontend tests). Actual article/media and planner actions retained. 1323 initial approval fixture and selector failures reproduced and corrected on unchanged binary; true local delivery counts and brand panel proof remain open for reference differences. [1323 initial/retry ledger](review03-followup-1323-replay.tsv) · [1330 capture manifest](review03-followup-1330-captures.tsv). Owner 13:26 new unification and numeric adjustments implemented next; no completion claim before live verification.

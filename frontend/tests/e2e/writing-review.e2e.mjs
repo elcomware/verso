@@ -170,19 +170,54 @@ try {
     await insert.getByRole('button',{name:/AI · Piper/}).click()
     await insert.getByLabel('Start (s)').waitFor()
     await action('Cancel').click()
+    // Genuine 32-second mono WAV from three original locally synthesized
+    // speech segments. No music, remote voice provider or fictitious signal.
+    // Pad each original phrase to the exact authored source boundary so the
+    // selected 18 seconds contain the actual supplied transcript.
+    const longClip=out+'/courtyard-field-note.wav'
+    const transcript='At noon, every shaded seat offers a place to rest, read and talk. A tree can make the whole courtyard welcoming. Look for places where students gather and follow the shade as the day changes.'
+    execFileSync('ffmpeg',[
+      '-loglevel','error','-y',
+      '-f','lavfi','-i','flite=text=Welcome to our courtyard field note.:voice=slt',
+      '-f','lavfi','-i','flite=text='+transcript.replaceAll(',', '\\,')+':voice=slt',
+      '-f','lavfi','-i','flite=text=Take these ideas into your next school visit.:voice=slt',
+      '-filter_complex','[0:a]apad,atrim=duration=6[a];[1:a]apad,atrim=duration=18[b];[2:a]apad,atrim=duration=8[c];[a][b][c]concat=n=3:v=0:a=1[out]',
+      '-map','[out]','-ar','16000','-ac','1','-c:a','pcm_s16le',longClip,
+    ])
     await button('Insert voice excerpt').click()
-    await insert.locator('input[type=file]').setInputFiles(clip)
-    await insert.locator('audio').waitFor()
+    await insert.locator('input[type=file]').setInputFiles(longClip)
+    const sourcePlayer=insert.locator('audio')
+    await sourcePlayer.waitFor()
+    await insert.getByLabel('Source duration',{exact:true}).filter({hasText:'32.00 s'}).waitFor()
+    await sourcePlayer.evaluate(async el=>{
+      if(!el.readyState)await new Promise(resolve=>el.addEventListener('loadedmetadata',resolve,{once:true}))
+    })
+    assert.equal(await sourcePlayer.evaluate(el=>el.duration),32)
+    const wave=insert.locator('.pm-cut-wave path')
+    assert.ok((await wave.getAttribute('d')).length>100)
     await insert.getByLabel(/· Title/).fill('Courtyard field note')
-    await insert.getByLabel(/^Caption /).fill('A quiet corner at midday')
-    await insert.getByLabel('Start (s)').fill('0.4')
-    await insert.getByLabel('End (s)').fill('0.3')
+    await insert.getByLabel(/^Caption /).fill('Why the courtyard matters')
+    await insert.getByLabel('Start (s)').fill('25')
+    await insert.getByLabel('End (s)').fill('24')
     assert.ok(await action('Insert excerpt').isDisabled())
-    await insert.getByLabel('Start (s)').fill('0.1')
+    await insert.getByLabel('Start (s)').fill('6')
+    await insert.getByLabel('End (s)').fill('6.2')
+    await sourcePlayer.evaluate(el=>el.play())
+    await page.waitForFunction(()=>{const el=document.querySelector('.wr-media-insert audio');return el?.paused&&el.currentTime>=6.2&&el.currentTime<7})
+    await insert.getByLabel('End (s)').fill('24')
+    assert.equal(await insert.getByLabel('Selected duration',{exact:true}).innerText(),'Selected: 18.00 s')
+    const selected=await insert.locator('.pm-cut-wave span').evaluate(el=>({left:parseFloat(el.style.left),width:parseFloat(el.style.width)}))
+    assert.ok(Math.abs(selected.left-18.75)<.01&&Math.abs(selected.width-56.25)<.01)
     await insert.getByLabel(/Include transcript/).check()
     assert.ok(await action('Insert excerpt').isDisabled())
-    await insert.getByLabel('Transcript of selected range').fill('No speech. A quiet courtyard.')
+    await insert.getByLabel('Transcript of selected range').fill(transcript)
+    await sourcePlayer.evaluate(el=>{el.currentTime=6})
+    const bounds=await insert.boundingBox(),footer=await insert.locator('footer').boundingBox()
+    assert.ok(bounds&&footer&&footer.y+footer.height<=bounds.y+bounds.height+1,'Range and insert action are visible together')
     await shot('wrVoice')
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await insert.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await page.setViewportSize({width:1480,height:960})
     await action('Insert excerpt').click()
     const player = page.locator('.ab-block audio').first()
     await player.waitFor()
@@ -192,9 +227,9 @@ try {
         await new Promise((resolve) => el.addEventListener('loadedmetadata', resolve, { once: true }))
       return el.duration
     })
-    assert.ok(Math.abs(duration - 0.2) < 0.002, duration)
+    assert.ok(Math.abs(duration - 18) < 0.002, duration)
     assert.equal(await field('Paragraph 2').innerText(), 'A')
-    assert.equal(await field('Paragraph 4').innerText(), 'No speech. A quiet courtyard.')
+    assert.equal(await field('Paragraph 4').innerText(), transcript)
     assert.equal(await field('Paragraph 5').innerText(), sentence.slice(1))
     await button('Undo body edit').click()
     assert.equal(await field('Paragraph 2').innerText(), sentence)

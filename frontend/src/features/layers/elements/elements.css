@@ -66,3 +66,21 @@
 @media(max-width:400px) {
   .ve-elements .ve-search {grid-template-columns:minmax(0,1fr)}
 }
+
+/* First-view shortlist in Poster Maker. These are the same draggable,
+   permission-checked editable objects as the complete searchable catalogue. */
+.pe-root .ve-overview{display:grid;gap:8px}
+.pe-root .ve-overview section{min-width:0;display:grid;gap:5px;border-bottom:1px solid var(--el);padding-bottom:8px}
+.pe-root .ve-elements .ve-category,.pe-root .ve-elements .ve-overview-back{
+  display:flex;flex-direction:row;justify-content:space-between;min-height:36px;padding:6px 3px;
+  background:transparent;border:0;text-align:start;font-weight:600
+}
+.pe-root .ve-elements .ve-overview-back{justify-content:flex-start;color:var(--sv-accent)}
+.pe-root .ve-elements .ve-quick-shapes{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.pe-root .sv-gallery .ve-elements .ve-quick-shapes button{min-height:42px;padding:3px}
+.pe-root .ve-elements .ve-quick-shapes svg{height:30px;padding:3px}
+.pe-root .ve-elements .ve-quick-illustrations{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pe-root .sv-gallery .ve-elements .ve-quick-illustrations button{min-height:74px;font-size:11px;padding:4px}
+.pe-root .ve-elements .ve-quick-illustrations svg{height:56px}
+.sv-gallery .sv-semantic-elements>summary{cursor:pointer;padding:10px 4px;border-top:1px solid var(--el);font-size:12px;font-weight:650}
+.sv-gallery .sv-semantic-elements[open] .dg-gallery{padding-top:8px}

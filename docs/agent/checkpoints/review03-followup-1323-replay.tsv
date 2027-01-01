@@ -1,0 +1,11 @@
+batch	suite	result	note
+next-1323	planner-views	1	approval source name did not match saved project; corrected test-only fixture
+next-1323	canvas-sources	1	ambiguous disclosure locator; corrected direct-child selector
+next-1323	writing-review	0	initial exact replay
+next-1323	brand-library	0	initial exact replay
+next-1323	canvas-phone	0	initial exact replay
+next-1323	canvas-review	0	initial exact replay
+next-1323	editor-fit	0	initial exact replay
+next-1323-retry	planner-views	0	corrected test-only fixture/selector; same binary
+next-1323-retry	canvas-sources	0	corrected test-only fixture/selector; same binary
+phone-sheet-red	canvas-phone	1	real bottom ribbon remains visible while tall phone sheet open; reproducible red before CSS correction

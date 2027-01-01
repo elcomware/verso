@@ -247,3 +247,41 @@
 @media(max-width:480px){
   .wr-media-insert .wr-included-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:180px}
 }
+
+/* The voice chooser retains the actual file, History and generation paths.
+   Fit the genuine player, source metadata, range and transcript into one
+   compact dialog without removing optional links or accessible labels. */
+.studio-articles.ss dialog.wr-media-insert[data-voice=true] {
+  width:min(590px,96vw);padding:clamp(12px,1.8vw,20px)
+}
+.wr-media-insert[data-voice=true]::backdrop {
+  background:rgb(12 20 19 / 40%);backdrop-filter:blur(3px)
+}
+.wr-media-insert[data-voice=true] header {margin-bottom:10px;padding-bottom:9px}
+.wr-media-insert[data-voice=true] footer {margin-top:10px;padding-top:10px}
+.studio-articles.ss .wr-media-insert[data-voice=true] .ab-meta {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+.studio-articles.ss .wr-media-insert[data-voice=true] .ab-meta > :is(fieldset,label:last-of-type,small) {
+  grid-column:1/-1
+}
+.studio-articles.ss .wr-media-insert[data-voice=true] fieldset {
+  gap:6px
+}
+.wr-media-insert[data-voice=true] fieldset .ab-controls {order:-1;gap:5px}
+.studio-articles.ss .wr-media-insert[data-voice=true] .ab-controls button {
+  padding:6px 8px;min-height:32px;font-size:12px
+}
+.wr-media-insert[data-voice=true] fieldset small {font-size:11px;line-height:1.35}
+.wr-media-insert[data-voice=true] .wr-clip {gap:8px;margin:10px 0}
+.wr-media-insert[data-voice=true] .wr-clip .pm-cut-wave {height:64px}
+.wr-clip-summary {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  flex-wrap:wrap;grid-column:1/-1;color:var(--f-muted);font-size:12px;font-variant-numeric:tabular-nums
+}
+.wr-clip-summary output:last-child {color:var(--f-ink);font-weight:600}
+.wr-media-insert[data-voice=true] .wr-words {gap:6px;margin-top:8px}
+@media(max-width:480px) {
+  .studio-articles.ss .wr-media-insert[data-voice=true] .ab-meta {grid-template-columns:minmax(0,1fr)}
+  .studio-articles.ss .wr-media-insert[data-voice=true] .ab-controls button {min-height:38px}
+}

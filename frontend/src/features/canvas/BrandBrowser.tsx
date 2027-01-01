@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import {useState,type ReactNode} from 'react'
 import { ArrowLeft, X } from 'lucide-react'
-import type { Brand } from '../brand/brand'
+import {contrast,type Brand} from '../brand/brand'
+import {fontLabel,renderFace,fontAvailable} from '../typography/localFonts'
+import {useLocalFaces} from '../typography/FontPicker'
 import type { useCanvas } from './Canvas'
 import { usePolicy } from '../../app/Policy'
 import './brandBrowser.css'
@@ -11,6 +13,9 @@ export function BrandBrowser({a,brand,swatches,close,children}:{
 }){
   const {can}=usePolicy()
   const {fr,item}=a
+  useLocalFaces()
+  const [themeOpen,showTheme]=useState(true)
+  const t=(en:string,french:string)=>fr?french:en
   const layer=item?.l
   const compatible=can('projects.write')&&layer&&!layer.locked&&!layer.hidden&&!a.group&&
     layer.kind!=='image'&&layer.kind!=='brand'
@@ -30,17 +35,33 @@ export function BrandBrowser({a,brand,swatches,close,children}:{
     </header>
     <div className="tool-body">
       {brand&&<section className="brand-selection">
-        <strong>{brand.name}</strong>
+        <small>{t('Applied page brand','Marque appliquée à la page')}</small>
+        <div className="brand-applied-proof" role="group" aria-label={t('Applied brand proof','Aperçu de marque appliquée')}
+          style={{backgroundColor:brand.accent,color:contrast(brand.accent,brand.ink)>contrast(brand.accent,brand.paper)?brand.ink:brand.paper}}>
+          {brand.logo&&<img src={brand.logo} alt={t('Applied logo','Logo appliqué')}/>}
+          <strong style={{fontFamily:renderFace(brand.heading??brand.font)}}>{brand.name}</strong>
+          {!brand.logo&&<small>{t('No logo assigned','Aucun logo attribué')}</small>}
+        </div>
         <small>{fr?'Couleurs de la sélection':'Selection colours'}</small>
         <div>{swatches.map(ink=><button type="button" key={ink} disabled={!compatible}
           style={{background:ink}} aria-label={(fr?'Appliquer à la sélection ':'Apply to selection ')+ink}
           title={ink} onClick={()=>apply(ink)}/>)}</div>
-        {compatible&&layer.kind==='text'?<div>
-          <button type="button" onClick={()=>a.patch({face:brand.heading??brand.font,bold:true})}>{fr?'Titre':'Heading'}</button>
-          <button type="button" onClick={()=>a.patch({face:brand.font,bold:false})}>{fr?'Corps du texte':'Body text'}</button>
-        </div>:!compatible&&<small>{fr?'Sélectionnez un texte ou une forme déverrouillée.':'Select unlocked text or a shape.'}</small>}
+        <small>{t('Applied text styles','Styles de texte appliqués')}</small>
+        <div className="brand-type-samples">
+          {([{label:t('Heading','Titre'),face:brand.heading??brand.font,bold:true,sample:t('Heading','Titre')},
+            {label:t('Body text','Corps du texte'),face:brand.font,bold:false,sample:t('Supporting text','Texte complémentaire')}]).map(style=>
+            <button type="button" key={style.label} disabled={!compatible||layer?.kind!=='text'||!fontAvailable(style.face)}
+              aria-label={style.label} onClick={()=>a.patch({face:style.face,bold:style.bold})}>
+              <span style={{fontFamily:renderFace(style.face)}}>{style.sample}</span>
+              <small>{fontLabel(style.face,fr)}</small>
+            </button>)}
+        </div>
+        {!compatible&&<small>{t('Select unlocked text or a shape.','Sélectionnez un texte ou une forme déverrouillée.')}</small>}
       </section>}
-      {children}
+      <details className="brand-theme-editor" open={themeOpen} onToggle={e=>showTheme(e.currentTarget.open)}>
+        <summary>{t('Design theme & defaults','Thème et réglages par défaut')}</summary>
+        {children}
+      </details>
     </div>
   </dialog>
 }

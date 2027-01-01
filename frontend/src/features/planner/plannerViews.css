@@ -105,7 +105,7 @@
     & .ag-job .ag-thumb {width:42px;height:55px}
     & .ag-pick .ag-badge {font-size:11px}
   }
-  .ss.folio .agenda .ag-insights .ag-bars>div:not(:nth-child(4n+1)) small {display:none}
+  .ss.folio .agenda .ag-insights .ag-bars>div:not(:first-child):not(:last-child):not(:nth-child(15)) small {display:none}
   .ss.folio .agenda .ag-insights :is(dl,section) {padding:14px}
   .ss.folio .agenda .ag-insights dl div {padding:0;border:0}
   .ss.folio .agenda .ag-insights header h2 {flex-basis:100%}
@@ -194,4 +194,27 @@
     & .ag-job .ag-thumb {width:42px;height:51px}
     & .ag-job .ag-badge {padding-block:2px}
   }
+}
+
+/* Keep the actual schedule chart readable with integer counts and a few
+   truthful localized date ticks, rather than overlapping 31 day labels. */
+.ss.folio .agenda .ag-insights {
+  gap:14px;padding-top:14px;
+  & .ag-insight-note {margin-top:-7px}
+  & .ag-chart {display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px;margin:18px 0 26px;min-width:0}
+  & .ag-axis {position:relative;color:var(--muted);font-size:11px;text-align:right}
+  & .ag-axis span {position:absolute;inset-inline-end:0;transform:translateY(-50%);font-variant-numeric:tabular-nums}
+  & .ag-bars {height:164px;margin:0;gap:3px;min-width:0;
+    background:none;position:relative}
+  & .ag-grid-line {position:absolute;inset-inline:0;border-top:1px solid var(--edge);pointer-events:none}
+  & .ag-bars>div {min-width:0}
+  & .ag-bars>div:first-child small {inset-inline-start:0}
+  & .ag-bars>div:last-child small {inset-inline-end:0}
+  & .ag-bars small {white-space:nowrap;font-size:10px}
+  & .ag-attention-description {display:grid;gap:2px;min-width:0;flex:1}
+  & .ag-attention-description strong {overflow-wrap:anywhere}
+}
+@container ag(max-width:680px) {
+  .ss.folio .agenda .ag-insights .ag-chart {grid-template-columns:18px minmax(0,1fr);margin-bottom:20px}
+  .ss.folio .agenda .ag-insights .ag-bars {height:126px;gap:2px}
 }

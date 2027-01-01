@@ -655,9 +655,21 @@ const typeNames = {
   box: 'Rectangle',
   image: 'Image',
 }
-function TextTools({ a, more }: { a: Engine; more: () => void }) {
+function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => void; compactActions?:boolean }) {
   const it = a.item
   if (a.group || !it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
+  if(compactActions&&!a.editing){
+    const t=(en:string,french:string)=>a.fr?french:en
+    return <div className="pe-text-tools pe-image-tools ss-mobile-text-actions" role="toolbar"
+      aria-label={t('Text actions','Actions de texte')}>
+      <Tool title="Edit on canvas" hint={a.fr?'Modifier le texte':undefined} icon={Pencil} run={()=>a.select(it.l.id,true)}>
+        {t('Edit text','Modifier')}
+      </Tool>
+      <Tool access="layer.duplicate" title={t('Duplicate selected text','Dupliquer le texte')} icon={CopyPlus} run={a.duplicate}/>
+      <Tool title={t('Delete selected text','Supprimer le texte')} icon={Trash2} run={a.remove}/>
+      <Tool title="More typography settings" hint={a.fr?'Autres réglages du texte':undefined} icon={Ellipsis} run={more}/>
+    </div>
+  }
   const al = ['left', 'center', 'right'] as const
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
   return (
@@ -1498,7 +1510,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const selectionTools = a.multiple?<Tool title={a.fr?'Disposition de la sélection':'Arrange selection'} icon={Group}
     run={details}>{a.multi.length} {a.fr?'calques':'layers'}</Tool>:(
     <>
-      <TextTools a={a} more={() => docked?show('Text settings'):goTo('Type','Typography')} />
+      <TextTools a={a} compactActions={phone&&!split&&!a.editing} more={() => docked?show('Text settings'):goTo('Type','Typography')} />
       {docked && a.group && <GroupBar a={a} details={details} />}
       {!a.group && item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
         <div
@@ -1594,7 +1606,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   },[browsingBackground,x.brandBrowser])
   const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
   const embedded=x.brandBrowser
-    ? <BrandBrowser a={a} brand={brand??neutral} swatches={brand?swatches:[neutral.ink,neutral.paper,neutral.accent]} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
+    ? <BrandBrowser a={a} brand={brand??neutral} swatches={[...new Set([(brand??neutral).ink,(brand??neutral).accent,(brand??neutral).paper])]} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
     : x.browser
   const browser = embedded || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
         basic={gallery==='Shapes'?a.shapes:gallery==='Media'&&!replacing?a.upload:null}

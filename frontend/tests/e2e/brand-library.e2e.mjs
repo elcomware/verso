@@ -82,7 +82,7 @@ try {
     assert.equal(await dialog.getByLabel('Display title',{exact:true}).inputValue(),'DM')
     await btn('Cancel',dialog).click()
     await page.locator('.ss-body').evaluate(e=>e.scrollTop=0)
-    await shot('brand')
+    await shot('brand-custom')
     assert.deepEqual(await load(), original)
     await btn('Apply to project').click()
     await dialog.getByRole('combobox', { name: 'Project', exact: true }).selectOption(doc.id)
@@ -107,6 +107,51 @@ try {
       console.error((await page.locator('body').innerText()).slice(0, 300), errors)
       throw e
     })
+    assert.deepEqual((await load()).pages, original.pages)
+    // Save a copy of the actual bundled Maison Ora sample rather than imitate
+    // the private reference brand. Preserve editable wordmark and palette.
+    await page.goto(root+'/#brand')
+    await btn('Workspace default').click()
+    await btn('New kit').click()
+    await dialog.getByLabel('Kit name').fill('Maison Ora')
+    await dialog.getByLabel('Copy · Maison Ora').check()
+    await btn('Create kit',dialog).click()
+    await btn('Maison Ora').waitFor()
+    await btn('Manage fonts').click()
+    await btn('Apply fonts',dialog).click()
+    await btn('Manage media').click()
+    for(const name of ['Coastal forms','Quiet retreat','In the making','Light & shadow'])await btn(name,dialog).click()
+    await btn('Apply photos',dialog).click()
+    await btn('Save kit').click()
+    await btn('Save kit').waitFor({state:'hidden'})
+    await page.reload()
+    await btn('Maison Ora').click()
+    await page.locator('.kit-photos img').nth(3).waitFor()
+    await page.locator('.bv-swatches button').nth(4).waitFor()
+    await btn('Manage fonts').click()
+    assert.equal(await dialog.getByLabel('Display title',{exact:true}).inputValue(),'CormorantGaramond')
+    assert.equal(await dialog.getByLabel('Body',{exact:true}).inputValue(),'DM')
+    await btn('Cancel',dialog).click()
+    await page.locator('.ss-body').evaluate(e=>e.scrollTop=0)
+    await page.locator('.toast').waitFor({state:'hidden'})
+    const photos=page.locator('.kit-photos .kit-photo-grid > img')
+    assert.equal(await photos.count(),4)
+    await photos.evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
+    const desktopFit=await page.evaluate(()=>{
+      const body=document.querySelector('.ss-body.ss-brand')
+      const boundary=body.getBoundingClientRect()
+      const targets=[...document.querySelectorAll('.kit-photos .kit-photo-grid > img'),document.querySelector('.bv-live .kit-apply')]
+      return targets.map(el=>{
+        const box=el.getBoundingClientRect()
+        return {name:el.getAttribute('alt')||el.textContent.trim(),top:box.top,bottom:box.bottom,
+          within:box.height>0&&box.top>=Math.max(0,boundary.top)-1&&box.bottom<=Math.min(innerHeight,boundary.bottom)+1&&
+            box.x>=boundary.x&&box.right<=boundary.right+1,
+          hit:el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))}
+      })
+    })
+    assert.equal(desktopFit.length,5)
+    assert.ok(desktopFit.every(item=>item.within&&item.hit),'Initial desktop kit must expose all four photos and Apply to project: '+JSON.stringify(desktopFit))
+    await shot('brand')
     assert.deepEqual((await load()).pages, original.pages)
     assert.deepEqual(errors, [])
     await page.close()

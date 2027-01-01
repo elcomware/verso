@@ -61,12 +61,14 @@
 .ss.folio .agenda .ag-setup footer button {min-height:42px;white-space:normal;padding-inline:12px}
 .ss.folio .agenda .ag-setup p {display:flex;gap:8px;padding:12px;margin:0;background:var(--sv-bg);border-radius:7px;font-size:13px}
 .ss.folio .agenda .ag-setup p svg {flex-shrink:0}
-.ss.folio .agenda .ag-networks {display:grid;list-style:none;gap:0;padding:0;margin:0;max-height:min(240px,24dvh);overflow:auto}
-.ss.folio .agenda .ag-networks li {display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--f-line);padding:6px}
-.ss.folio .agenda .ag-networks li>.ag-network-name {flex:1;min-width:0}
-.ss.folio .agenda .ag-networks li>small {padding:3px 7px;border-radius:6px;background:var(--sv-bg);font-weight:550;font-size:12px}
+.ss.folio .agenda .ag-networks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;gap:0 12px;padding:0;margin:0;max-height:none;overflow:visible}
+.ss.folio .agenda .ag-networks li {display:flex;align-items:center;gap:6px;min-height:40px;border-bottom:1px solid var(--f-line);padding:5px 2px}
+.ss.folio .agenda .ag-networks li>.ag-network-name {flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.ss.folio .agenda .ag-networks li>small {flex-shrink:0;max-width:48%;text-align:end;overflow-wrap:anywhere;padding:3px 5px;border-radius:6px;background:var(--sv-bg);font-weight:550;font-size:12px}
 .ss.folio .agenda .ag-networks li>small[data-connected=true] {color:var(--f-green);background:var(--sv-soft)}
-@media(max-width:480px) {
+@media(max-width:580px) {
+  .ss.folio .agenda .ag-networks {grid-template-columns:minmax(0,1fr)}
+  .ss.folio .agenda .ag-networks li {min-height:44px}
   .ss.folio .agenda .ag-setup .ag-source {grid-template-columns:56px minmax(0,1fr)}
   .ss.folio .agenda .ag-setup .ag-source label:nth-child(3) {grid-column:1/-1}
   .ss.folio .agenda .ag-setup .ag-duo {grid-template-columns:minmax(0,1fr)}

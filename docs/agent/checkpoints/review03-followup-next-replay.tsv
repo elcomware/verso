@@ -284,3 +284,22 @@ next-settings-1638	accounts	1	Incorrect host Go executable; rerun with pinned Go
 next-settings-1638	account-menu	0	Exact 1636 build; actual disposable browser/loopback fixture, no external provider writes.
 next-settings-1638	organisations-retry	0	Exact 1636 build; actual disposable browser/loopback fixture, no external provider writes.
 next-settings-1638	accounts-retry	0	Exact 1636 build; actual disposable browser/loopback fixture, no external provider writes.
+next-publish-1642	delivery-evidence	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	agenda-review	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	channel-center	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	release-setup	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	publish-studio	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	planner-views	0	Exact prior 1636 binary, disposable loopback/browser provider fixtures only.
+next-publish-1642	release-list-red	1	Desktop nested list cropping reproduced.
+next-publish-1642	reschedule-fields-red	1	Date/time separate field assertion failed on previous joined input.
+next-release-1646	frontend-unit	0	707 exact frontend checks.
+next-release-1646	release-setup	0	Exact corrected build; split date/time, DST/UTC and provider authority retained.
+next-release-1646	planner-views	0	Exact corrected build; split date/time, DST/UTC and provider authority retained.
+next-release-1646	planner	0	Exact corrected build; split date/time, DST/UTC and provider authority retained.
+next-release-1646	workspace-actions	1	Host Go executable incorrect; verified retry with pinned Go separately.
+next-release-1646	agenda-review	0	Exact corrected build; split date/time, DST/UTC and provider authority retained.
+next-release-1646	home-releases	0	Exact corrected build; split date/time, DST/UTC and provider authority retained.
+next-structure-1648	folders	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
+next-structure-1648	document-structure	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
+next-structure-1648	workspace-actions	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
+next-structure-1648	book-review	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.

@@ -82,7 +82,8 @@ try {
   await button('Actions for Summer collection · 15').click()
   await button('Reschedule',dialog).click()
   const newTime = year + '-04-07T11:30'
-  await dialog.getByLabel(/New date and time in/).fill(newTime)
+  await dialog.getByLabel('Date',{exact:true}).fill(newTime.split('T')[0])
+  await dialog.getByLabel('Time',{exact:true}).fill(newTime.split('T')[1])
   await button('Save time',dialog).click()
   await home.getByText('New delivery time saved.').waitFor()
   const moved = await queue()

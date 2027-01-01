@@ -135,10 +135,17 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
         </>:!active.example&&dialog!=='preview'&&<>
           {dialog==='time'?<div className="ag-change">
             {retryTime(active)>Date.now()&&<p>{messages.cooldown(active.retryAt!)}</p>}
-            <label>{t('newDate')} {target}
-              <input type="datetime-local" disabled={busy} value={time}
-                onChange={e=>{setTime(e.target.value);choose('');approve(false)}}/>
-            </label>
+            <div className="ag-change-zone">{t('newDate')} {target}</div>
+            <div className="ag-change-duo">
+              <label>{txt('Date','Date')}
+                <input type="date" disabled={busy} value={time.split('T')[0]??''}
+                  onChange={e=>{setTime(e.target.value+'T'+(time.split('T')[1]??''));choose('');approve(false)}}/>
+              </label>
+              <label>{txt('Time','Heure')}
+                <input type="time" disabled={busy} value={time.split('T')[1]??''}
+                  onChange={e=>{setTime((time.split('T')[0]??'')+'T'+e.target.value);choose('');approve(false)}}/>
+              </label>
+            </div>
             <label>{txt('Time zone','Fuseau horaire')}
               <select aria-label={txt('Time zone','Fuseau horaire')} value={target} disabled={busy} onChange={e=>{setTarget(e.target.value);choose('');approve(false)}}>
                 {zones.map(z=><option key={z}>{z}</option>)}

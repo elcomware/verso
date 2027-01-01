@@ -53,8 +53,16 @@ try{
   await setup.getByLabel('Display time zone').selectOption('Asia/Tokyo')
   await setup.getByLabel('Default time').fill('11:20')
   await setup.getByLabel('Default channel').selectOption('linkedin')
+  const assertNetworkList=async()=>{
+    const list=setup.locator('.ag-networks')
+    assert.equal(await list.locator('li').count(),accounts.length)
+    const geometry=await list.evaluate(el=>({height:el.clientHeight,scroll:el.scrollHeight,width:el.clientWidth,scrollWidth:el.scrollWidth}))
+    assert.ok(geometry.scroll<=geometry.height+1&&geometry.scrollWidth<=geometry.width+1,'Every real channel is visible in desktop settings without a cropped nested list')
+  }
+  await assertNetworkList()
   await shot('releaseprefs')
   await tap('Connected accounts')
+  await assertNetworkList()
   await shot('accounts')
   await tap('Connect account')
   await modal.locator('.cc-choices button').filter({hasText:'LinkedIn'}).click()

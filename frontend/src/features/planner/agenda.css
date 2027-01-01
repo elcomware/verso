@@ -424,11 +424,14 @@
   margin: 16px 0 2px;
   overflow-wrap: anywhere;
 }
+.ag-change-duo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:10px}
+.ag-change .ag-change-duo>label{margin:6px 0 0;min-width:0}
+.ag-change-zone{font-size:12px;color:var(--sv-muted);overflow-wrap:anywhere}
 .ag-change label {
   display: block;
   margin: 15px 0;
 }
-.ag-change input[type='datetime-local'] {
+.ag-change :is(input[type='date'],input[type='time']) {
   display: block;
   width: 100%;
   margin-top: 8px;
@@ -680,7 +683,7 @@
     flex-wrap: wrap;
   }
   .ss .agenda dialog .ag-actions .sb { min-height: 44px; }
-  .ag-change input[type='datetime-local'] { min-height: 44px; font-size: 16px; }
+  .ag-change :is(input[type='date'],input[type='time']) { min-height: 44px; font-size: 16px; }
   .ag-change input[type='checkbox'] { width: 19px; height: 19px; vertical-align: middle; }
 }
 @media (max-width: 620px) {
@@ -720,3 +723,5 @@
   .ag-large .ag-bottom { top: 52px; bottom: auto; flex-direction: column; align-items: stretch; }
   .ag-large .ag-bottom > svg { display: none; }
 }
+
+@media(max-width:360px){.ag-change-duo{grid-template-columns:minmax(0,1fr)}}

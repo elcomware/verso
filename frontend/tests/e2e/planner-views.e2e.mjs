@@ -121,7 +121,7 @@ try{
   assert.equal(await weeklyCard.getAttribute('draggable'),'true')
   const weeklyTarget=expectedWeek(date).find(day=>day!==date)
   await weeklyCard.dragTo(board.locator('.ag-cell[data-date="'+weeklyTarget+'"]'))
-  assert.equal(await modal.locator('input[type=datetime-local]').inputValue(),weeklyTarget+'T10:30')
+  assert.equal((await modal.getByLabel('Date',{exact:true}).inputValue())+'T'+(await modal.getByLabel('Time',{exact:true}).inputValue()),weeklyTarget+'T10:30')
   await click(modal,'Cancel')
   await click(modal,'Close')
   assert.deepEqual(await queue(),original)
@@ -157,7 +157,7 @@ try{
   const card=board.locator('.ag-card').first()
   const target=date.slice(0,-2)+'17'
   await card.dragTo(board.locator('.ag-cell[data-date="'+target+'"]'))
-  assert.equal(await modal.locator('input[type=datetime-local]').inputValue(),target+'T10:30')
+  assert.equal((await modal.getByLabel('Date',{exact:true}).inputValue())+'T'+(await modal.getByLabel('Time',{exact:true}).inputValue()),target+'T10:30')
   await click(modal,'Cancel')
   await click(modal,'Close')
   assert.deepEqual(await queue(),original)

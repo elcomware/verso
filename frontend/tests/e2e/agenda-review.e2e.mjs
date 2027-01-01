@@ -112,7 +112,9 @@ try {
   await btn('Open project',modal).waitFor()
   await click('Manage post',modal)
   await click('Reschedule',modal)
-  const dateTime=modal.getByLabel(/New date and time in/)
+  const dateInput=modal.getByLabel('Date',{exact:true}),timeInput=modal.getByLabel('Time',{exact:true})
+  assert.equal(await dateInput.count(),1);assert.equal(await timeInput.count(),1)
+  const dateTime={fill:async value=>{const [date,time]=value.split('T');await dateInput.fill(date);await timeInput.fill(time)}}
   await dateTime.fill('2001-01-01T09:30')
   assert.ok(await btn('Save time',modal).isDisabled())
   await modal.getByLabel('Time zone',{exact:true}).selectOption('America/New_York')

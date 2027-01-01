@@ -1089,6 +1089,19 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     busy, full:activeTracks.length===slots.length,
   }
   const [mixing,setMixing]=useState(false)
+  function openMixer(){
+    show('')
+    setMixing(true)
+    // On a roomy editor, the selected real audio track belongs in the
+    // inspector alongside its mixer strip. On a phone, keep the mixer open
+    // until the person explicitly chooses a channel to edit.
+    if (!window.matchMedia('(max-width:810px), (max-width:1100px) and (max-height:530px)').matches) {
+      const target = tracks.voice && rights.enabled('audio.voice') ? 'voice'
+        : tracks[slot] && rights.enabled('audio.'+audioKind(slot)) ? slot
+        : activeTracks.find(k=>tracks[k]&&rights.enabled('audio.'+audioKind(k)))
+      if(target)editTrack(target)
+    }
+  }
   function closeMixer(){
     soundtrack.setSolo(undefined)
     setMixing(false)
@@ -1519,7 +1532,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               <Tool title={fr?'Images clés':'Keyframes'} icon={DiamondPlus} access="motion.scene" run={()=>open('Motion','vm-keys')}>{fr?'Images clés':'Keyframes'}</Tool>
             </>}
             <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
-              run={()=>{if(mixing)closeMixer();else{show('');setMixing(true)}}}>{fr?'Mixeur':'Mixer'}</Tool>
+              run={()=>{if(mixing)closeMixer();else openMixer()}}>{fr?'Mixeur':'Mixer'}</Tool>
             <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
               run={editNarration}>{narrationLabel}</Tool>
             <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>
@@ -1531,7 +1544,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       <div className="pe-work">
         <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}>
           {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
-            toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}/>:<>
+            toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
+            selected={tab==='Audio'?slot:undefined} select={editTrack}/>:<>
           <div className="pe-row pm-source-heading">
             {dialog === 'Project media' && (
               <Tool title={fr?'Fermer les médias du projet':'Close project media'} icon={ChevronRight} run={() => show('')}>
@@ -1701,6 +1715,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
 
         <Grip side="inspector" standardWidth={282} fr={fr}/>
         <div className="pm-options" ref={options} key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
+          {mixing&&audioSelected?<><div className="sv-property-caption"><AudioIcon slot={slot}/>{slotName(slot)}</div>
+            <div className="pe-row vm-mixer-inspect-close"><span/><button type="button" className="pm-options-close" onClick={()=>showOptions(false)}>{fr?'Terminé':'Done'}</button></div></>:<>
           <div className="sv-property-caption"><Film/>{m.source&&tab==='Video'?(fr?'Clip vidéo':'Video clip'):(fr?'Inspecteur vidéo':'Video inspector')}<span>{w} × {h} px</span></div>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
@@ -1717,6 +1733,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             {artwork.item && <Tool title={fr?'Inspecter le calque':'Inspect layer'} icon={MousePointer2}
               active={tab==='Object'} run={()=>open('Object')}/>}
           </div>
+          </>}
           <div className="pm-tabs">
             {tabs.map(({key, title, label}) => (
               <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || (tab==='Animate' && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>

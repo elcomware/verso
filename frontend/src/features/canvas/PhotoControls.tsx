@@ -366,12 +366,14 @@ export function PhotoBar({ fr, host, item, pixelWidth, feathering, patch, finish
       <button type="button" title={resetLabel} aria-label={resetLabel} onClick={reset}>
         <RotateCcw />
       </button>
-      <button type="button" title={cancelLabel} aria-label={cancelLabel} onClick={() => finish(true)}>
-        <X />
-      </button>
-      <button type="button" title={applyLabel} aria-label={applyLabel} onClick={() => finish()}>
-        <Check />
-      </button>
+      <div className="crop-actions">
+        <button type="button" title={cancelLabel} aria-label={cancelLabel} onClick={() => finish(true)}>
+          <X aria-hidden />{fr?'Annuler':'Cancel'}
+        </button>
+        <button type="button" className="crop-apply" title={applyLabel} aria-label={applyLabel} onClick={() => finish()}>
+          <Check aria-hidden />{fr?'Appliquer':feathering?'Apply feather':'Apply crop'}
+        </button>
+      </div>
     </div>
   )
   return host ? createPortal(controls, host) : controls

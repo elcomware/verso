@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { slotLabel, slots, trackSegment, level, balance } from './audioMix'
+import { slotLabel, slots, trackSegment, level, balance, audioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
 import { Wave } from './AudioTracks'
@@ -15,6 +15,8 @@ type Props = {
   toggle: () => void
   close: () => void
   add: () => void
+  selected?: Slot
+  select: (key: Slot) => void
 }
 
 // Measure a short source window at the current film clock, including trim,
@@ -35,7 +37,7 @@ function peak(track: Soundtrack, time: number, duration: number) {
   return result * track.gain * level(cut, time)
 }
 
-export function Mixer({ audio, time, duration, playing, fr, toggle, close, add }: Props) {
+export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const { busy, tracks, solo, setSolo, mix } = audio
@@ -66,7 +68,8 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add }
         const audible = playing && !track.muted && (!solo || solo === key)
         return (
           <section key={key} aria-label={name}>
-            <strong>{name}</strong>
+            <button type="button" className="vm-channel-select" data-access={'audio.'+audioKind(key)} aria-label={t('Inspect track','Inspecter la piste')+' · '+name}
+              aria-pressed={selected===key} onClick={()=>select(key)}>{name}</button>
             <small>{track.file.name}</small>
             <div className="vm-wave">
               <Wave track={track} duration={duration} />

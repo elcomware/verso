@@ -38,6 +38,17 @@ try {
         await Promise.all([...document.querySelectorAll('.home-record img[data-rendered],.ag-preview img,dialog img')].map(i=>i.decode()))
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
+      if(id==='filters'){
+        const filterSurface=await modal.locator('.ag-filter-form').evaluate(form=>{
+          const dialog=form.closest('dialog')
+          const submit=form.querySelector('button[type=submit]')
+          return {backdrop:getComputedStyle(dialog,'::backdrop').backgroundColor,
+            action:getComputedStyle(submit).backgroundColor}
+        })
+        assert.equal(filterSurface.backdrop,'rgba(0, 0, 0, 0)','Anchored filters should not obscure the calendar')
+        assert.equal(filterSurface.action,colorScheme==='dark'?'rgb(150, 207, 179)':'rgb(17, 87, 66)',
+          'Valid Apply filters should use the primary action color')
+      }
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)
     }

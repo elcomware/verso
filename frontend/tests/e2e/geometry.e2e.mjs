@@ -90,6 +90,18 @@ try {
   // A phone tap opens the selected layer's sheet. Crop is an explicit mode.
   await page.locator('.photo-preview-source').getByRole('button',{name:'Crop',exact:true}).tap()
   await field('Crop zoom').waitFor()
+  const phoneCrop=page.locator('.crop-controls')
+  const exit=phoneCrop.getByRole('button',{name:'Cancel crop',exact:true})
+  const apply=phoneCrop.getByRole('button',{name:'Apply crop',exact:true})
+  assert.equal(await exit.innerText(),'Cancel')
+  assert.equal(await apply.innerText(),'Apply crop')
+  for(const action of [exit,apply]){
+    assert.ok(await action.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width>39&&r.height>=34&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&
+        el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }),'Phone crop actions should be labelled and reachable without hidden overflow')
+  }
   await field('Crop zoom').focus()
   await page.keyboard.press('PageUp')
   await tool('Apply crop').tap()

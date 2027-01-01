@@ -35,6 +35,11 @@
   background: var(--f-side);
   padding-inline: 28px;
 }
+.guided-flow > main {
+  /* The work surface follows the Folio paper rather than the legacy
+     dialog background. Authored artwork and image colours are untouched. */
+  background: var(--f-paper);
+}
 .guided-flow > main > * {
   flex: none;
 }
@@ -301,6 +306,12 @@
 }
 .guided-flow .gw-browse { align-self: flex-start; }
 @media (min-width: 721px) {
+  .ss.folio .guided-flow[data-step='0'] > main {
+    padding-top: 32px;
+    gap: 10px;
+  }
+  .guided-flow[data-step='0'] fieldset { gap: 9px; }
+  .guided-flow[data-step='0'] .gw-source { padding-block: 3px; }
   .ss.folio .guided-flow[data-step='2'] > main { padding-top: 32px; gap: 8px; }
   .guided-flow[data-step='2'] .gw-section { padding: 6px 9px; gap: 8px; border-radius: 8px; }
   .guided-flow[data-step='2'] .gw-section > div:first-of-type { gap: 3px; }

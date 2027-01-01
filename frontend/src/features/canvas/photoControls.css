@@ -322,3 +322,18 @@
   .photo-sizing {grid-template-columns:repeat(2,minmax(0,1fr)) 36px 36px}
   .pe-root :is(.pe-inspect,.sv-draft-photo) :is(.photo-actions,.photo-replace,.photo-sizing) button {min-height:38px}
 }
+
+/* The commit/cancel actions are not icon-only: keep both visibly named,
+   together when the existing crop toolbar wraps on a narrow touch display. */
+.pe-root .crop-controls .crop-actions {
+  display:flex;align-items:center;gap:5px;flex:none;
+}
+.pe-root .crop-controls .crop-actions button {
+  display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:0;
+  padding-inline:10px;white-space:nowrap;font:600 12px Inter,sans-serif;
+}
+.pe-root .crop-controls .crop-actions button svg {width:16px;height:16px;flex:none}
+.pe-root .crop-controls .crop-actions button.crop-apply,
+.pe-root .crop-controls .crop-actions button.crop-apply:hover:enabled {
+  background:var(--sv-accent,#105e4a);color:var(--sv-on-accent,#fff);
+}

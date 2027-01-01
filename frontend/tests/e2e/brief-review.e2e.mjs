@@ -59,6 +59,19 @@ try {
     await field('I can use this image').check()
     assert.equal(await wizard.locator('.gw-source-info').count(), 2)
     assert.match(await wizard.locator('.gw-source-info').first().innerText(), /Photograph.*(KB|MB|B)/s)
+    const sourceRect = await wizard.locator('.gw-source').last().boundingBox()
+    const briefFooter = await wizard.locator('footer').boundingBox()
+    assert.ok(sourceRect && briefFooter && sourceRect.y + sourceRect.height <= briefFooter.y + 2,
+      'Both attached source rows should fit above the footer on desktop')
+    if (theme === 'dark') {
+      const fill = await wizard.locator('main').evaluate(e => {
+        const own = getComputedStyle(e).backgroundColor
+        return own === 'rgba(0, 0, 0, 0)' ? getComputedStyle(e.parentElement).backgroundColor : own
+      })
+      const rgb = fill.match(/\d+/g)?.map(Number) ?? []
+      assert.ok(rgb.length >= 3 && Math.max(...rgb.slice(0, 3)) - Math.min(...rgb.slice(0, 3)) <= 8,
+        'Dark guided flow uses a graphite work surface, not a blue panel: ' + fill)
+    }
     await shot('wrBrief')
     await button('Choose format', wizard).click()
     assert.equal(await wizard.locator('.gw-format-description').count(), await wizard.locator('.gw-card').count())

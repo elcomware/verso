@@ -135,3 +135,16 @@
   .vm-switches button {font-size:10px;min-width:0}
   output {min-width:0;font-size:11px}
 }
+
+/* Channel names select the actual track inspector; leave the fader controls untouched. */
+.pm-root .pm-bin .vm-mixer .vm-channel-select {
+  min-width:0; min-height:32px; padding:4px 2px; font:650 11px Inter,sans-serif;
+  overflow-wrap:anywhere; background:transparent; color:var(--sv-ink);
+}
+.pm-root .pm-bin .vm-mixer .vm-channel-select[aria-pressed=true] {
+  background:var(--sv-soft);color:var(--sv-ink);border-color:var(--sv-accent);
+}
+
+@media (min-width:811px) and (min-height:531px) {
+  .pm-root .pm-options .vm-mixer-inspect-close {display:none}
+}

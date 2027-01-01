@@ -53,7 +53,7 @@
     overflow:hidden;
   }
 }
-.ss.folio .agenda dialog:has(.ag-filter-form)::backdrop {background:transparent;backdrop-filter:none}
+:root[data-theme] .ss.folio .agenda dialog:has(.ag-filter-form)::backdrop {background:transparent;backdrop-filter:none}
 .ss.folio .agenda dialog:has(.ag-filter-form) {
   padding:18px;
   box-shadow:0 12px 34px #0002;
@@ -135,6 +135,9 @@
   margin-top:19px;
 }
 .ss .ag-filter-form footer {margin-top:2px;padding-top:0;border:0}
+.ss.folio .agenda .ag-filter-form footer .sb.dark:not(:disabled) {
+  background:var(--f-primary);color:var(--f-on);border-color:transparent
+}
 .ss .ag-filter-form footer .sb:first-child,
 .ss .ag-release[data-view=preview] footer .sb:not(.dark) {margin-inline-end:auto}
 .ss .agenda .ag-release .ag-destructive.sb.dark {background:#af352b;color:#fff;border-color:transparent}

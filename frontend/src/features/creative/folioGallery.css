@@ -254,3 +254,33 @@
   }
 }
 :root[data-theme=dark] .ss.s-shell.folio .official dialog:has(.poster-facts)::backdrop {background:#05090bb5}
+
+/* A locked poster should show the artwork, all factual metadata and the plan
+   decision together, without turning a brief preview into a tall editor sheet.
+   Keep the full unlocked preview and phone layout unchanged. */
+@media (min-width:800px) {
+  .ss.s-shell.folio .official dialog:has(.poster-facts):has(.locked-starter) {
+    max-width:min(94vw,748px)!important;
+    padding:0 24px 20px;
+    & .sdhead {min-height:64px;margin:0 -24px 16px;padding:0 24px}
+    & .starter-expanded {
+      grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);
+      grid-template-rows:auto auto;
+      gap:10px 24px;
+    }
+    & .starter-proof {--starter-h:min(38dvh,345px)}
+    & .starter-proof summary {margin-top:6px}
+    & .starter-details {align-self:start}
+    & .poster-facts h3 {font-size:21px;margin:4px 0 8px}
+    & .poster-facts ul {
+      margin:10px 0 8px;padding:9px 0;gap:6px 12px;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    & .poster-facts li {min-width:0;align-items:flex-start;gap:6px}
+    & .poster-facts details {margin-bottom:6px}
+    & .locked-starter {gap:6px}
+    & .locked-starter p {margin:0;padding:9px 10px;gap:7px}
+    & .locked-starter p small {margin-top:2px}
+    & .locked-starter button.sb {min-height:40px}
+  }
+}

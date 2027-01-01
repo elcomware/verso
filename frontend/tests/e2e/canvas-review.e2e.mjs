@@ -105,6 +105,18 @@ try{
     assert.deepEqual(photo(neutral),portrait)
     const crop=async()=>{
       await button('Crop',source).click()
+      const toolbar=page.locator('.crop-controls')
+      const cancel=button('Cancel crop',toolbar)
+      const apply=button('Apply crop',toolbar)
+      assert.equal(await cancel.innerText(),'Cancel')
+      assert.equal(await apply.innerText(),'Apply crop')
+      for(const action of [cancel,apply]){
+        assert.ok(await action.evaluate(el=>{
+          const r=el.getBoundingClientRect()
+          return r.width>39&&r.height>=34&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&
+            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }),'Named crop action must be fully visible and hit-testable')
+      }
       const grip=await title('Crop left').boundingBox()
       await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
       await page.mouse.down()

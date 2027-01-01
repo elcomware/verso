@@ -69,6 +69,22 @@ try {
       assert.match(await preview.locator('.locked-starter').innerText(), /This starter is outside your current plan/)
       assert.match(await preview.locator('.locked-starter').innerText(), /Announcement · From Max/)
       assert.equal(await btn('Use starter',preview).count(),0)
+      // Keep the real locked starter facts, but remove avoidable vertical
+      // whitespace from the desktop preview. Never hide policy or purchase actions.
+      const metrics=await preview.evaluate(el=>{
+        const box=n=>n.getBoundingClientRect()
+        const dialog=box(el)
+        const proof=box(el.querySelector('.starter-proof canvas[data-rendered]'))
+        return {height:dialog.height,proofHeight:proof.height,clientHeight:el.clientHeight,scrollHeight:el.scrollHeight,
+          controls:[...el.querySelectorAll('.locked-starter button')].map(b=>({top:box(b).top,bottom:box(b).bottom,height:box(b).height})),
+          top:dialog.top,bottom:dialog.bottom}
+      })
+      console.log(theme,'locked poster geometry',JSON.stringify(metrics))
+      assert.ok(metrics.height<=570,'Locked poster dialog must fit concise desktop composition')
+      assert.ok(metrics.proofHeight>=280&&metrics.proofHeight<=365,'Real poster preview stays legible without dominating the modal')
+      assert.ok(metrics.scrollHeight<=metrics.clientHeight+2,'Initial desktop preview fits without hidden overflow')
+      assert.ok(metrics.controls.every(r=>r.height>=40&&r.top>=metrics.top&&r.bottom<=metrics.bottom),'Both real locked-plan actions fit inside the dialog')
+      assert.equal(await preview.locator('.poster-facts li').count(),4,'All four genuine format/layer/locale/source facts remain')
     } else {
       await btn('Starters', page.locator('.ws-project')).click()
       await page.getByRole('searchbox',{ name: 'Search starters and templates' }).fill('The Moon That Almost Missed Class')
@@ -76,6 +92,24 @@ try {
     }
     await btn('Compare plans', preview).waitFor()
     await shot('planlocked')
+    if(scenario==='poster'){
+      const licence=preview.locator('.poster-facts details')
+      const structure=preview.locator('.starter-proof details')
+      for(const disclosure of [licence,structure]){
+        await disclosure.locator('summary').click()
+        assert.ok(await disclosure.evaluate(el=>el.open),'Metadata remains available on demand')
+        await disclosure.locator('summary').click()
+      }
+      for(const width of [320,390]){
+        await page.setViewportSize({width,height:680})
+        assert.ok(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Locked preview fits phone width')
+        const browse=btn('Browse included starters',preview)
+        await browse.scrollIntoViewIfNeeded()
+        assert.ok(await browse.evaluate(el=>el.getBoundingClientRect().height>=40),'Mobile lock action still has adequate target')
+        assert.equal(await btn('Use starter',preview).count(),0)
+      }
+      await page.setViewportSize({width:1480,height:960})
+    }
     await btn('Compare plans', preview).click()
     const compact = page.locator('dialog:has(.plan-comparison)')
     await compact.locator('.vp-grid').waitFor()

@@ -34,7 +34,7 @@ export function brandTypePair(page:Page,format:Format,brand:Brand,fr=false,point
     {...head,name:fr?'Titre de marque':'Brand heading',libraryItem:'preset.text.headline',
       x,y,w:width,h:.14,size:Math.max(8,Math.round(head.size!*scale)),face:brand.heading??brand.font,ink},
     {...label,name:fr?'Libellé de marque':'Brand label',libraryItem:'preset.text.kicker',
-      x,y:y+.17,w:width,h:.08,size:Math.max(8,Math.round(label.size!*scale)),face:brand.font,ink},
+      x,y:y+.17,w:width,h:.08,size:Math.max(8,Math.round(label.size!*scale)),face:brand.labelStyle?.face??brand.font, ...(brand.labelStyle?{bold:brand.labelStyle.bold}:{}),ink},
   ]
 }
 export function containerChild(group:LayerGroup, format:Format, page:Page, photo?:string): Layer {

@@ -9,6 +9,7 @@ export interface Brand {
   paper: string
   font: Face
   heading?: Face
+  labelStyle?: {face:Face;bold:boolean}
   extraSwatches?: string[]
 }
 export interface Background {
@@ -93,8 +94,21 @@ export function validExtraSwatches(roles:string[],extra:unknown){
     seen.add(key);return true
   })
 }
+// The optional label role is only applied to actual label fields or explicitly
+// inserted brand labels. Old documents retain their previous body-font fallback.
+export function brandFieldFace(brand:Brand|undefined,field?:string):Face|undefined{
+  return field==='label'&&brand?.labelStyle ? brand.labelStyle.face :
+    field==='title' ? brand?.heading??brand?.font : brand?.font
+}
+export function validLabelStyle(value:unknown):boolean{
+  if(value==null)return true
+  if(!value||typeof value!=='object'||Array.isArray(value))return false
+  const s=value as Record<string,unknown>
+  return Object.keys(s).length===2&&validFace(s.face)&&typeof s.bold==='boolean'
+}
 export function sameBrand(a:Brand,b:Brand){
   return (['name','logo','accent','ink','paper','font','heading'] as const).every(k=>a[k]===b[k])&&
+    a.labelStyle?.face===b.labelStyle?.face&&a.labelStyle?.bold===b.labelStyle?.bold&&
     JSON.stringify(a.extraSwatches??[])===JSON.stringify(b.extraSwatches??[])
 }
 // Extended profiles predate portable extra swatches. Retain their named rows
@@ -114,7 +128,7 @@ export const validBrand = (b: Brand) =>
   !!b &&
   validName(b.name) &&
   validFace(b.font) &&
-  (b.heading === undefined || validFace(b.heading)) &&
+  (b.heading === undefined || validFace(b.heading)) && validLabelStyle(b.labelStyle) &&
   typeof b.logo === 'string' &&
   (!b.logo || /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(b.logo)) &&
   [b.ink, b.accent, b.paper].every(isHex) && validExtraSwatches([b.ink,b.accent,b.paper],b.extraSwatches)

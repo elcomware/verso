@@ -67,7 +67,7 @@ export function ColourShortcut({a, details}:{a:Engine; details:()=>void}) {
   </button>
 }
 
-export function SelectionColours({a,fill=false,phone=false}:{a:Engine;fill?:boolean;phone?:boolean}) {
+export function SelectionColours({a,fill=false,phone=false,hideLabel=false}:{a:Engine;fill?:boolean;phone?:boolean;hideLabel?:boolean}) {
   const {brand}=useTemplateColours()
   const palette=[a.pageBrand,brand].flatMap(b=>b?[b.accent,b.ink,b.paper]:[])
   const host=useRef<HTMLDivElement>(null)
@@ -86,8 +86,8 @@ export function SelectionColours({a,fill=false,phone=false}:{a:Engine;fill?:bool
   const label=fill?(fr?'Remplissage':'Fill'):(fr?'Couleurs':'Colours')
   const clear=selected&&!group&&['elementPaper','textBackground','highlight','framePaper'].includes(selected.targets[0].field)
   return <div className="ss-selection-colours" ref={host} role="group" aria-label={label}>
-    <div className="ss-colour-row">
-      <strong>{!fill&&<Palette size={15}/>}{label}</strong>
+    <div className="ss-colour-row" data-hide-label={hideLabel||undefined}>
+      {!hideLabel&&<strong>{!fill&&<Palette size={15}/>}{label}</strong>}
       <div className="ss-colour-list">
         {entries.map((s,index)=>{
           const text=caption(a,s)

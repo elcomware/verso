@@ -1,7 +1,8 @@
 import {fields,labels,categories,sectionTerms,normalise,type Tab,type PropertyJump,type Key} from './settingIndex'
 import { useHints } from './OutlineBar'
 import { createContext, useContext, useRef, useState, useLayoutEffect, type ReactNode } from 'react'
-import { RotateCcw, Search, History, X } from 'lucide-react'
+import { RotateCcw, Search, History, X, SwatchBook, Layers } from 'lucide-react'
+import {InspectorFold} from './InspectorFold'
 import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
 import { FlatTabStrip } from '../../ui/FlatTabStrip'
@@ -10,9 +11,12 @@ const tabs: Record<Tab,string> = {Content:'Contenu',Type:'Police',Photo:'Photo',
 const settings=createContext<{typeFill?:boolean;locked?:boolean;kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
 // Poster text places its paint controls alongside typography. Keep one
 // live picker when switching tabs, searching or reviewing overrides.
-export function TypeFill({children}:{children:ReactNode}) {
-  const {typeFill}=useContext(settings)
-  return typeFill ? <div className="vf-fill">{children}</div> : null
+export function TypeFill({children,style}:{children:ReactNode;style?:ReactNode}) {
+  const {typeFill,fr}=useContext(settings)
+  return typeFill ? <div className="vf-fill">
+    <InspectorFold icon={SwatchBook} title={fr?'Remplissage':'Fill'} className="vf-fill-section" initiallyOpen>{children}</InspectorFold>
+    {style&&<InspectorFold icon={Layers} title="Style" className="vf-style" initiallyOpen>{style}</InspectorFold>}
+  </div> : null
 }
 
 export function useSection(title:string) {
@@ -81,7 +85,7 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
   const changedLabel=fr?'Modifications depuis la sélection':'Changes since selection'
   const typeFill=posterText && tab==='Type' && !changed && !query.trim()
   return <settings.Provider value={{typeFill,locked:layer.locked,kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
-    <div className="pe-heading sv-layer-heading" {...hints.events}>
+    <div data-panel-heading="true" className="pe-heading sv-layer-heading" {...hints.events}>
       {hints.tooltip}
       {searching?<div className="ss-search">
         <Search aria-hidden/>

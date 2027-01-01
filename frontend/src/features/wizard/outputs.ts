@@ -302,7 +302,7 @@ export function visual(copy: Copy, kind: Kind, brief: Brief, platform: Platform,
   const config = { original, kit: palette(original), lang, format, platform, photo, whiteboard }
   let pages: Page[]
   if(reviewedSeed!==undefined&&!photo&&(kind==='post'||kind==='carousel'||kind==='infographic')){
-    if(brand&&(!fontAvailable(brand.font)||!fontAvailable(brand.heading??brand.font)))
+    if(brand&&(!fontAvailable(brand.font)||!fontAvailable(brand.heading??brand.font)||!fontAvailable(brand.labelStyle?.face??brand.font)))
       throw Error(lang==='fr'?'Restaurez les polices du kit avant de préparer cet ensemble.':'Restore the selected brand fonts before preparing this set.')
     const styled=reviewedTemplate(copy,kind,brief,platform,format,reviewedSeed,brand,brand?config.kit:undefined)
     if(!styled)throw Error(lang==='fr'?'Aucune composition lisible. Raccourcissez le texte ou choisissez un format plus long.':'No readable composition. Shorten the approved text or choose a longer format.')

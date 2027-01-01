@@ -32,9 +32,9 @@ export function KitReleases({ draft, ready, page, format, locale, migrate }: Pro
   const preview = useMemo(() => selected && withBrand(page, selected.brand), [page, selected])
   const fields: [keyof Brand, string][] = [
     ['name', t('Name', 'Nom')], ['ink', t('Ink', 'Encre')], ['paper', t('Paper', 'Papier')],
-    ['accent', 'Accent'], ['extraSwatches',t('Extra swatches','Couleurs supplémentaires')], ['font', t('Body', 'Corps')], ['heading', t('Heading', 'Titre')], ['logo', 'Logo'],
+    ['accent', 'Accent'], ['extraSwatches',t('Extra swatches','Couleurs supplémentaires')], ['font', t('Body', 'Corps')], ['heading', t('Heading', 'Titre')], ['labelStyle',t('Label','Libellé')], ['logo', 'Logo'],
   ]
-  const differences = fields.filter(([key]) => key==='extraSwatches'?JSON.stringify(current.extraSwatches??[])!==JSON.stringify(selected?.brand.extraSwatches??[]):current[key] !== selected?.brand[key])
+  const differences = fields.filter(([key]) => key==='extraSwatches'?JSON.stringify(current.extraSwatches??[])!==JSON.stringify(selected?.brand.extraSwatches??[]):key==='labelStyle'?current.labelStyle?.face!==selected?.brand.labelStyle?.face||current.labelStyle?.bold!==selected?.brand.labelStyle?.bold:current[key] !== selected?.brand[key])
   const base = versions?.[0]?.version ?? 0
   const identical = selected && selected.version === base && sameBrand(draft,selected.brand)
   if (!features.teams || !rights.signedIn || !rights.can('projects.write')) return null
@@ -138,6 +138,7 @@ export function KitReleases({ draft, ready, page, format, locale, migrate }: Pro
                     {key === 'logo'
                       ? !selected.brand.logo ? t('removed', 'retiré') : current.logo ? t('replaced', 'remplacé') : t('added', 'ajouté')
                       : key==='extraSwatches' ? <>{current.extraSwatches?.join(', ')||t('None','Aucune')} → {selected.brand.extraSwatches?.join(', ')||t('None','Aucune')}</>
+                      : key==='labelStyle' ? <>{current.labelStyle?current.labelStyle.face+' · '+(current.labelStyle.bold?t('Bold','Gras'):t('Regular','Normal')):t('Default','Par défaut')} → {selected.brand.labelStyle?selected.brand.labelStyle.face+' · '+(selected.brand.labelStyle.bold?t('Bold','Gras'):t('Regular','Normal')):t('Default','Par défaut')}</>
                       : <>{current[key] || current.font} → {selected.brand[key] || selected.brand.font}</>}
                   </li>
                 ))}

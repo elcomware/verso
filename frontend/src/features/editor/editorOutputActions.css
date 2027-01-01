@@ -56,7 +56,13 @@
 :root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action):is(:hover:enabled,[aria-expanded=true]) {background:var(--sv-hover);color:var(--sv-ink)}
 :root .sv-workspace :is(.pe-head,.ar-top) button.sv-output-action.pe-export-action:not(:disabled) {color:var(--sv-accent)}
 :root .sv-workspace :is(.pe-head,.ar-top) button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action):disabled {opacity:.42}
-.sv-output-divider {width:1px;height:20px;flex:none;background:var(--sv-line);margin-inline:3px}
+.sv-output-divider {width:1px;height:20px;flex:none;background:var(--sv-line);margin-inline:0}
+/* One tight right-hand command rhythm, preserving the central native
+   drag area and the separate system window-control cluster. */
+@media(min-width:941px) {
+  :root .pe-root.pe-root.sv-workspace .pe-head {column-gap:4px}
+  :root .pe-root.pe-root.sv-workspace .pe-head:not(:has(.win-controls)) {padding-right:8px}
+}
 @media(max-width:940px) {.sv-output-divider {display:none}}
 @media(max-width:400px) {
   :root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.sv-output-action),

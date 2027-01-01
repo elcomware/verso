@@ -1,3 +1,4 @@
+import { EditorSidePanel } from './EditorSidePanel'
 import { InspectorFold, revealSetting } from './InspectorFold'
 import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
@@ -90,10 +91,10 @@ function useFlowLayers(x:EditorProps,page:Page,i:number,closePanel:()=>void,writ
 function FlowOutline({close,...props}:React.ComponentProps<typeof ProjectOutline>&{close:()=>void}) {
   const fr=props.a.fr
   return <>
-    <section className="sv-outline pe-layers">
+    <EditorSidePanel as="section" side="outline" className="sv-outline pe-layers">
       <button type="button" className="sv-close" onClick={close}><X/>{fr?'Fermer':'Close'}</button>
       <ProjectOutline {...props}/>
-    </section>
+    </EditorSidePanel>
     <Grip side="outline" fr={fr}/>
   </>
 }
@@ -319,9 +320,9 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
         done={l=>{if(l&&!l.hidden)jump(i,l);else show('')}}/>
       {body}
       <Grip side="inspector" fr={fr}/>
-      <aside className="sv-inspector">
+      <EditorSidePanel as="aside" side="inspector" className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
-        <h3 className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{video?t('Scene','Scène'):'Page'} {i+1} / {p.pages.length}</span></h3>
+        <h3 data-panel-heading="true" className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{video?t('Scene','Scène'):'Page'} {i+1} / {p.pages.length}</span></h3>
         <InspectorFold className="sv-writing-meta" title={t('Language & counts','Langue et statistiques')} icon={Languages} summary={lang.toUpperCase()}>
           <label>{t('Language','Langue')}<select value={lang} onChange={e=>{x.edit({locale:e.target.value as 'en'|'fr'});selectRange([0,0])}}>
             <option value="en">English</option><option value="fr">Français</option>
@@ -337,7 +338,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
           <button className="sv-proof-link" onClick={x.canvas} title={t('Open Design','Ouvrir Création')}><Artwork x={x}/></button>
           <button type="button" className="sv-edit-mode" onClick={x.canvas}>{t('Edit in Design','Modifier dans Création')}<ChevronRight/></button>
         </InspectorFold>
-      </aside>
+      </EditorSidePanel>
     </div>
     {anchor&&<InlineInsert anchor={anchor} fr={fr} kinds={writingKinds} choose={kind=>{
       if(writingKinds.some(k=>k===kind))insert(kind as WritingKind)
@@ -625,9 +626,9 @@ export function Publication({x}:{x:EditorProps}) {
         </article>
       </div>
       <Grip side="inspector" fr={fr}/>
-      <aside className="sv-inspector">
+      <EditorSidePanel as="aside" side="inspector" className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
-        <h3><ProviderMark id={network} decorative/>{channel.name} · {t('Post details','Détails de publication')}</h3>
+        <h3 data-panel-heading="true"><ProviderMark id={network} decorative/>{channel.name} · {t('Post details','Détails de publication')}</h3>
         <PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
           inspector={{source:<>
             {mode==='album'&&<p className="svp-source">{t(`Caption from page ${i+1} · Description for slide ${sheet+1}`,`Légende de la page ${i+1} · Description de la diapositive ${sheet+1}`)}</p>}
@@ -662,7 +663,7 @@ export function Publication({x}:{x:EditorProps}) {
           {manual ? t('Export and share this format manually.','Exportez et partagez ce format manuellement.') :
             t('Planner attaches the current page as a JPEG. Choose the account and audience there.','Le planning joint la page active en JPEG. Choisissez le compte et le public dans le planning.')}
         </section>
-      </aside>
+      </EditorSidePanel>
     </div>
     </>}
     {preview&&<Popup title={channel.name+' · '+t('Post preview','Aperçu de publication')} close={()=>review(false)}>{post()}</Popup>}

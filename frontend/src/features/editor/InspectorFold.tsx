@@ -1,19 +1,21 @@
 import { ActionIcon } from '../../ui/ActionIcon'
-import type { ReactNode, SyntheticEvent } from 'react'
+import {useRef,type ReactNode,type SyntheticEvent} from 'react'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import './inspectorFold.css'
 
 // Keep controls mounted so folding never discards a draft, selection or file input.
 // Let each disclosure own its open state, independently of inspector re-renders.
-export function InspectorFold({title,icon:Icon,summary,children,className='',onToggle}:{
+export function InspectorFold({title,icon:Icon,summary,children,className='',onToggle,initiallyOpen=false}:{
   title:string
   icon:LucideIcon
   summary?:ReactNode
   children:ReactNode
   className?:string
   onToggle?:(event:SyntheticEvent<HTMLDetailsElement>)=>void
+  initiallyOpen?:boolean
 }) {
-  return <details className={'sv-fold '+className} onToggle={onToggle}>
+  const initialized=useRef(false)
+  return <details ref={el=>{if(el&&!initialized.current){el.open=initiallyOpen;initialized.current=true}}} className={'sv-fold '+className} onToggle={onToggle}>
     <summary aria-label={title}>
       <ActionIcon icon={Icon}/><b>{title}</b><span>{summary}</span><ChevronDown aria-hidden/>
     </summary>

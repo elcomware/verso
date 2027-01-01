@@ -82,30 +82,40 @@
  .sv-workspace .pe-work > button.sv-panel-handle[data-panel-mode=max]{z-index:19!important}
 }
 
-/* The docked video rails already have a useful tab/header row. Put the
-   docking command in the leading end of that row rather than reserving
-   a full-width empty strip. Floating/minimized/maximized panes keep their
-   existing handles; the mixer (without the outline tabs) retains its strip. */
+/* The shared side-panel surface declares whether its current content has
+   an inline header. Every editor stage uses this contract; no duplicate
+   video/design header strip. Floating/min/max and touch retain their own
+   shared resize/dock affordances. */
 @media(min-width:1120px) {
- .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work>
- :is(.pm-bin:has(>.pm-bin-nav),.pm-options)[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
+ .sv-workspace:not(.pe-focus,.pm-full) .pe-work>
+ [data-editor-panel][data-inline-dock=true][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
    margin-top:0!important;height:100%!important;
  }
- .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work:has(>.pm-bin>.pm-bin-nav)>
+ .sv-workspace:not(.pe-focus,.pm-full) .pe-work:has(>[data-editor-panel=outline][data-inline-dock=true])>
  button.sv-panel-handle[data-dock-role=outline][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]),
- .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work>
+ .sv-workspace:not(.pe-focus,.pm-full) .pe-work:has(>[data-editor-panel=inspector][data-inline-dock=true])>
  button.sv-panel-handle[data-dock-role=inspector][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
    width:24px!important;height:28px;justify-self:start;
    z-index:5;border-radius:4px;background:transparent;box-shadow:none;
  }
- .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]):has(>.pm-bin-nav){
+ .sv-workspace:not(.pe-focus,.pm-full) .pe-work:has(>[data-editor-panel=outline][data-inline-dock=true])>
+ button.sv-panel-handle[data-dock-role=outline][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
+   justify-self:end;
+ }
+ .sv-workspace:not(.pe-focus,.pm-full) .pe-work>button.sv-panel-handle[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]):is(:hover,:focus-visible,:active){
+   background:var(--sv-soft);
+ }
+ .pe-root.sv-workspace .pe-work>[data-editor-panel=outline][data-inline-dock=true][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]) [data-panel-heading=true] {
+   padding-inline-end:28px;
+ }
+ .pe-root.sv-workspace .pe-work>[data-editor-panel=inspector][data-inline-dock=true][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]) [data-panel-heading=true] {
+   padding-inline-start:28px;
+ }
+ /* A tabbed video navigator already has horizontal panel padding. */
+ .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-inline-dock=true][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
    padding-top:0;gap:4px;
  }
- .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right])>.pm-bin-nav{
-   padding-inline-start:18px;
- }
- .pe-root.pm-root.sv-workspace .pe-work>.pm-options[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right])>
- :is(.pm-tabs,.sv-property-caption){
-   padding-inline-start:28px;
+ .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-inline-dock=true][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right])>.pm-bin-nav{
+   padding-inline-end:18px;
  }
 }

@@ -14,7 +14,7 @@ import { renderFace } from '../typography/localFonts'
 import { animateLine, titleProgress, type TitleMotion } from '../animation/brandMotion'
 import { pageForSize } from '../projects/copyVariants'
 import { layoutFormat } from '../projects/formats'
-import { readable, mix } from '../brand/brand'
+import { readable, mix, brandFieldFace } from '../brand/brand'
 import { formatInfo, accents, type Page, type Format, type Locale } from '../projects/model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from '../layers/layers'
 import { photoSourceWindow } from '../canvas/geometry'
@@ -211,8 +211,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       raw: wheelLabel(content(p, l, lang), p.timing?.wheel, lang),
       face:
         l.face ??
-        (f === 'title' ? p.brand?.heading : undefined) ??
-        p.brand?.font ??
+        brandFieldFace(p.brand,f) ??
         (f === 'title' ? 'Montserrat' : 'Inter'),
       size,
       nominal,
@@ -220,7 +219,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       leading,
       tracking,
       ink,
-      bold: l.bold ?? f !== 'body',
+      bold: l.bold ?? (f==='label'?p.brand?.labelStyle?.bold:undefined) ?? f !== 'body',
       rows: [],
     }
     if (l.kind === 'text') {

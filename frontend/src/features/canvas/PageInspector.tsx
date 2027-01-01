@@ -1,3 +1,4 @@
+import {EditorSidePanel} from '../editor/EditorSidePanel'
 import type { ComponentType, ReactNode } from 'react'
 import { Columns3, MoveHorizontal, Globe2, Images, PanelsTopLeft, X } from 'lucide-react'
 import type { EditorProps } from '../../app/types'
@@ -38,8 +39,8 @@ export function PageInspector({x,pg,change,hide,safe,toggleSafe,Section,view}:Pr
       rows={5} aria-label={label} value={pg[p.locale][field]}
       onChange={e=>change({[p.locale]:{...pg[p.locale],[field]:e.target.value}})}/>
   </>
-  return <div className="pe-inspect design-page">
-    <div className="pe-heading">
+  return <EditorSidePanel side="inspector" className="pe-inspect design-page">
+    <div data-panel-heading="true" className="pe-heading">
       {t('Inspector','Inspecteur')}
       <small>Page {x.i+1}</small>
       <span/>
@@ -112,5 +113,5 @@ export function PageInspector({x,pg,change,hide,safe,toggleSafe,Section,view}:Pr
     <Section title="Accessibility" caption={t('Accessibility','Accessibilité')}>
       {text('alt',t('Image description','Description de l’image'))}
     </Section>
-  </div>
+  </EditorSidePanel>
 }

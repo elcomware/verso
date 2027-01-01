@@ -1,3 +1,4 @@
+import {EditorSidePanel} from '../editor/EditorSidePanel'
 import { ActionIcon } from '../../ui/ActionIcon'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Folder, Search, X, type LucideIcon } from 'lucide-react'
@@ -40,8 +41,8 @@ export function GroupSections({a,name,hide,actions,colours,path,children,footer,
     setTerm('')
     if(focus)requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))
   }
-  return <div className="pe-inspect pe-group-inspector" role="region" aria-label={fr?'Inspecteur':'Inspector'}>
-    <div className="pe-heading sv-layer-heading" {...hints.events}>
+  return <EditorSidePanel side="inspector" className="pe-inspect pe-group-inspector" role="region" aria-label={fr?'Inspecteur':'Inspector'}>
+    <div data-panel-heading="true" className="pe-heading sv-layer-heading" {...hints.events}>
       {hints.tooltip}
       {searching?<div className="ss-search">
         <Search aria-hidden/>
@@ -82,7 +83,7 @@ export function GroupSections({a,name,hide,actions,colours,path,children,footer,
       </div>
     </context.Provider>
     {footer}
-  </div>
+  </EditorSidePanel>
 }
 
 // Keep drafts and disclosure state intact when the user switches tabs or searches.

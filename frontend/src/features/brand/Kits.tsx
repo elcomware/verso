@@ -132,7 +132,7 @@ export function BrandPanel({
       const input = await kitCatalog(file,'brand')
       if (!isBrandFormat(input?.format) || !validBrand(input.brand))
         throw Error('Choose a valid Verso brand file.')
-      const { name, logo, ink, paper, accent, font, heading,extraSwatches } = input.brand as Brand
+      const { name, logo, ink, paper, accent, font, heading,labelStyle,extraSwatches } = input.brand as Brand
       if (logo) {
         if (logo.length > 600000) throw Error('Logo is too large.')
         const image = new Image()
@@ -141,7 +141,7 @@ export function BrandPanel({
         if (image.naturalWidth > 640 || image.naturalHeight > 640)
           throw Error('Choose a Verso logo up to 640 pixels.')
       }
-      set({ name, logo, ink, paper, accent, font, heading, ...(extraSwatches?.length?{extraSwatches}:{}) })
+      set({ name, logo, ink, paper, accent, font, heading, ...(labelStyle?{labelStyle}:{}), ...(extraSwatches?.length?{extraSwatches}:{}) })
       notify('Preview loaded. Choose Apply theme or Save as default to keep it.')
     } catch (e) {
       notify(message(e))

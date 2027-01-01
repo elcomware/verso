@@ -105,7 +105,8 @@ try {
           : kind==='voice'
           ? 'flite=text=Recording '+number+'. This is a genuine local speech take for the timeline and mixing check.'+(number===3?' Our next step is a real recording that can be trimmed and moved across the full timeline. Each spoken phrase adds a useful cue. We save the original recording and verify its start and duration and only change the selected track. Other recordings remain exactly where they were.':'')+':voice=slt'
           : 'aevalsrc=0.3*sin(2*PI*'+(180+number*80)+'*t)*exp(-5*mod(t\\,1.5)):s=48000:d='+(7+number)
-      execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',input,'-ar','48000','-ac','1',file])
+      const shaping=kind==='soundtrack'?['-af','volume=0.12+0.88*abs(sin(2*PI*'+(.25+.09*number)+'*t)):eval=frame']:[]
+      execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',input,...shaping,'-ar','48000','-ac','1',file])
       sourceNames.set(slot,basename)
       await page.getByLabel('Import audio file',{exact:true}).setInputFiles(file)
       await existing.locator('.pm-audio-clip-name').waitFor({state:'attached'})
@@ -122,6 +123,14 @@ try {
   for(const kind of ['soundtrack','voice','effects'])assert.equal(await page.locator('.pm-sound[data-kind='+kind+']').count(),4)
   const paths=await lanes.evaluateAll(items=>items.map(el=>el.querySelector('svg path').getAttribute('d')))
   assert.equal(new Set(paths).size,12,'All twelve actual decoded recordings have distinct waveform silhouettes')
+  assert.equal(await page.locator('.pm-sound svg polygon[data-wave=rms]').count(),12)
+  const beds=await page.locator('.pm-sound[data-kind=soundtrack]').evaluateAll(items=>items.map(row=>{
+    const points=row.querySelector('polygon[data-wave=rms]').getAttribute('points').split(' ').slice(1,801)
+    const levels=points.map(p=>18-Number(p.split(',')[1]))
+    return {span:Math.max(...levels)-Math.min(...levels),max:Math.max(...levels)}
+  }))
+  assert.ok(beds.every(b=>b.max>0&&b.span>b.max*.5),'Each imported, dynamically shaped synthetic bed has a real varying energy contour rather than a solid block: '+JSON.stringify(beds))
+
 
   await mixer.getByText('All 12 tracks are in use.').waitFor()
   for (const root of [mixer, page.locator('.pm-names')])
@@ -280,7 +289,7 @@ try {
       const r=panel.getBoundingClientRect(),h=handle.getBoundingClientRect(),w=work.getBoundingClientRect()
       const nav=panel.querySelector(role==='outline'?'.pm-bin-nav':'.pm-tabs')
       const boxes=[...nav.querySelectorAll('button')].map(b=>b.getBoundingClientRect())
-      return {role,compact:h.width<=26&&Math.abs(r.top-w.top)<=1,reachable:handle.contains(document.elementFromPoint(h.x+h.width/2,h.y+h.height/2)),noOverlap:boxes.every(b=>b.bottom<=h.top||b.top>=h.bottom||b.left>=h.right-1||b.right<=h.left)}
+      return {role,compact:h.width<=26&&Math.abs(r.top-w.top)<=1&&(role==='outline'?Math.abs(h.right-r.right)<=1:Math.abs(h.left-r.left)<=1),reachable:handle.contains(document.elementFromPoint(h.x+h.width/2,h.y+h.height/2)),noOverlap:boxes.every(b=>b.bottom<=h.top||b.top>=h.bottom||b.left>=h.right-1||b.right<=h.left)}
     })
   })
   assert.ok((await compactDock()).every(x=>x.compact&&x.reachable&&x.noOverlap),'Dock controls share the header row without covering the tabs '+JSON.stringify(await compactDock()))

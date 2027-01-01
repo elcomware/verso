@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {neutral,validBrand,brandSwatches,brandWithPalette,sameBrand} from '../../src/features/brand/brand.ts'
+import {neutral,validBrand,brandSwatches,brandWithPalette,sameBrand,brandFieldFace} from '../../src/features/brand/brand.ts'
 
 test('extra swatches are optional, bounded and unique case-insensitively including roles',()=>{
   const extras=['#ABCDEF','#123456']
@@ -25,4 +25,18 @@ test('a named profile uses only actual authored colours and leaves semantic role
   assert.equal(next.ink,neutral.ink)
   assert.equal(next.paper,neutral.paper)
   assert.equal(brandWithPalette(next,profile.slice(0,3)).extraSwatches,undefined)
+})
+
+test('optional brand label resolves explicit native roles without changing legacy fonts or copy',()=>{
+  const branded={...neutral,font:'DM',heading:'Fraunces',labelStyle:{face:'Mono',bold:false}}
+  assert.ok(validBrand(branded))
+  assert.equal(brandFieldFace(branded,'label'),'Mono')
+  assert.equal(brandFieldFace(branded,'title'),'Fraunces')
+  assert.equal(brandFieldFace(branded,'footer'),'DM')
+  assert.equal(brandFieldFace(neutral,'label'),'Inter')
+  assert.equal(brandFieldFace(undefined,'label'),undefined)
+  assert.ok(sameBrand(branded,JSON.parse(JSON.stringify(branded))))
+  assert.ok(!sameBrand(branded,{...branded,labelStyle:{face:'Mono',bold:true}}))
+  for(const invalid of [{}, {face:'Mono'}, {face:'bogus',bold:false}, {face:'Mono',bold:0}, {face:'Mono',bold:false,example:'invented'}])
+    assert.equal(validBrand({...branded,labelStyle:invalid}),false)
 })

@@ -12,15 +12,25 @@ import (
 
 // Brand and Background are page snapshots. Custom typefaces are referenced
 // by content ID. Projects never embed private font files.
+type BrandLabelStyle struct {
+	Face string `json:"face"`
+	Bold *bool  `json:"bold"`
+}
+
+func ValidBrandLabelStyle(s *BrandLabelStyle) bool {
+	return s == nil || (ValidTypeface(s.Face) && s.Bold != nil)
+}
+
 type Brand struct {
-	Name          string   `json:"name"`
-	Logo          string   `json:"logo"`
-	Accent        string   `json:"accent"`
-	Ink           string   `json:"ink"`
-	Paper         string   `json:"paper"`
-	Heading       string   `json:"heading,omitempty"`
-	Font          string   `json:"font"`
-	ExtraSwatches []string `json:"extraSwatches,omitempty"`
+	Name          string           `json:"name"`
+	Logo          string           `json:"logo"`
+	Accent        string           `json:"accent"`
+	Ink           string           `json:"ink"`
+	Paper         string           `json:"paper"`
+	Heading       string           `json:"heading,omitempty"`
+	Font          string           `json:"font"`
+	ExtraSwatches []string         `json:"extraSwatches,omitempty"`
+	LabelStyle    *BrandLabelStyle `json:"labelStyle,omitempty"`
 }
 
 type Background struct {
@@ -33,7 +43,7 @@ func ValidBrandSnapshot(b Brand) bool { return b.valid() }
 
 func (b Brand) valid() bool {
 	return validAssetName(b.Name) && ValidTypeface(b.Font) &&
-		(b.Heading == "" || ValidTypeface(b.Heading)) && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
+		(b.Heading == "" || ValidTypeface(b.Heading)) && ValidBrandLabelStyle(b.LabelStyle) && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
 		(b.Logo == "" || validRaster(b.Logo, "png")) && ValidExtraSwatches([]string{b.Ink, b.Accent, b.Paper}, b.ExtraSwatches)
 }
 

@@ -67,7 +67,7 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
   }
   return <>
     {canvasStructure&&<>
-      <div className="canvas-structure-head">
+      <div data-panel-heading="true" className="canvas-structure-head">
         <b>Structure</b><span/>
         <button type="button" data-access="page.add" title={fr?'Nouvelle page':'New page'}
           aria-label={fr?'Ajouter une page dans la structure':'Add page in structure'}

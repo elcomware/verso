@@ -70,6 +70,11 @@ try {
         assert.equal(await projects.innerText(),'','Editor project navigation is icon-only with an accessible name')
         assert.equal(await projects.getAttribute('title'),label('My projects','Mes projets'))
         assert.ok(await projects.locator('svg').count() >= 1)
+        const brand=btn(head,label('Return to workspace','Retour à l’espace de travail'))
+        assert.equal(await brand.count(),1)
+        assert.equal(await brand.innerText(),'','All four editing workspaces use only the Verso mark, not the wordmark')
+        assert.equal(await brand.locator('img').count(),1)
+
         const preview=btn(head,label('Preview','Aperçu'))
         const output=btn(head,label('Export','Exporter'))
         assert.equal(await preview.count(),1)
@@ -82,6 +87,13 @@ try {
         }))
         assert.ok(chrome.length>=3&&chrome.every(c=>c.width===chrome[0].width&&c.height===chrome[0].height&&c.stroke===chrome[0].stroke&&c.icon===chrome[0].icon&&c.bg===chrome[0].bg&&c.border===chrome[0].border),'Common aligned header icon geometry and treatments: '+JSON.stringify(chrome))
         if((await page.viewportSize()).width>=941)assert.ok(await head.locator('.sv-output-divider').isVisible())
+        const distances=await head.evaluate(h=>{
+          const buttons=[...h.querySelectorAll('button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action)')].filter(b=>b.getBoundingClientRect().width>0)
+          const rs=buttons.map(b=>b.getBoundingClientRect()), right=h.getBoundingClientRect().right
+          return {gaps:rs.slice(1).map((r,i)=>r.left-rs[i].right),edge:right-rs.at(-1).right}
+        })
+        assert.ok(distances.gaps.every(g=>g<=10.5&&g>=0)&&distances.edge<=9,'Consistent compact header command spacing: '+JSON.stringify(distances))
+
         assert.equal(await page.getByRole('button',{name:label('Preview','Aperçu'),exact:true}).count(),1,'No duplicate preview command')
         assert.equal(await page.getByRole('button',{name:label('Export','Exporter'),exact:true}).count(),1,'No duplicate export command')
         await preview.click()

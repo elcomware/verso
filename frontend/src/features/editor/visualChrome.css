@@ -38,7 +38,6 @@
   .pe-root.sv-workspace.sv-visual .pe-head .pe-product {
     display:inline-flex; width:auto; gap:8px; align-items:center; color:var(--sv-ink);
   }
-  .pe-root.sv-visual .pe-head .pe-wordmark {display:inline; font:700 21px/1 DM,sans-serif; letter-spacing:-.04em}
   .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black):not(.sv-output-action) {
     width:auto; height:35px; gap:8px; padding-inline:14px; font-size:14px; border-radius:7px;
   }

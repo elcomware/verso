@@ -1,17 +1,35 @@
 // Clip-relative display only. The path follows the actual decoded sample
 // envelope and never creates a minimum height when a bin contains silence.
-export function peakEnvelope(channels:Float32Array[], start:number, length:number, bins:number, fade:(t:number)=>number) {
-  return Array.from({length:bins},(_,i)=>{
-    const left=Math.floor(start+i*length/bins)
-    const right=Math.ceil(start+(i+1)*length/bins)
-    // Scan every sample in ordinary clips, cap reads for very long recordings.
+export function signalEnvelope(channels:Float32Array[],start:number,length:number,bins:number,fade:(t:number)=>number) {
+  const peaks:number[]=[], rms:number[]=[]
+  for(let i=0;i<bins;i++){
+    const left=Math.floor(start+i*length/bins),right=Math.ceil(start+(i+1)*length/bins)
+    // Same bounded sample sweep for peaks and energy; no synthetic bars.
     const stride=Math.max(1,Math.floor((right-left)/2048))
-    let peak=0
+    let peak=0,sum=0,count=0
     for(let n=left;n<right;n+=stride){
-      for(const channel of channels) peak=Math.max(peak,Math.abs(channel[n]??0))
+      for(const channel of channels){
+        const value=channel[n]??0
+        peak=Math.max(peak,Math.abs(value));sum+=value*value;count++
+      }
     }
-    return peak*fade(i/bins)
-  })
+    const gain=fade(i/bins)
+    peaks.push(peak*gain);rms.push(count?Math.sqrt(sum/count)*gain:0)
+  }
+  return {peak:peaks,rms}
+}
+export function peakEnvelope(channels:Float32Array[],start:number,length:number,bins:number,fade:(t:number)=>number) {
+  return signalEnvelope(channels,start,length,bins,fade).peak
+}
+
+// Overlay real RMS on the same peak-relative scale, never normalize each
+// envelope independently (which would make quiet and loud windows look alike).
+export function envelopePoints(values:number[],referencePeak:number){
+  const n=values.length
+  if(!values.some(Boolean))return `0,18 ${n},18 ${n},18 0,18`
+  const scale=17/Math.max(.01,referencePeak),y=(v:number,sign:number)=>+(18+v*scale*sign).toFixed(2)
+  const top=values.map((v,i)=>`${i+.5},${y(v,-1)}`),bottom=values.map((v,i)=>`${i+.5},${y(v,1)}`).reverse()
+  return [`0,${y(values[0],-1)}`,...top,`${n},${y(values[n-1],-1)}`,`${n},${y(values[n-1],1)}`,...bottom,`0,${y(values[0],1)}`].join(' ')
 }
 
 export function envelopePath(values:number[]) {

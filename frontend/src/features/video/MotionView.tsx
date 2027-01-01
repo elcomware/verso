@@ -1,3 +1,4 @@
+import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
 import {describeClip,verifyClipIdentity} from './clipIdentity'
 import {mergeVideoSource} from '../animation/videoSource'
@@ -1701,14 +1702,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           help={() => show('Help & shortcuts')}
         />
       <div className="pe-work">
-        <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}
+        <EditorSidePanel side="outline" inlineDock={wideBin&&!mixing} className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}
           data-scenes-first={wideBin&&!mediaControls&&!mixing}>
           {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
             selected={tab==='Audio'?slot:undefined} select={editTrack}
             masterGain={p.masterGain??1} changeMaster={value=>{setTab('Video');edit({masterGain:value,videoProject:true})}}
             clipGain={m.source?(m.clipGain??0):undefined} changeClip={value=>{setTab('Video');patch({clipGain:value})}}/>:<>
-          {wideBin&&<div className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>
+          {wideBin&&<div data-panel-heading="true" className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>
             {(['pages','layers','media'] as const).map(panel=>{
               const label=panel==='pages'?(fr?'Scènes':'Scenes'):panel==='layers'?(fr?'Calques':'Layers'):(fr?'Médias':'Media')
               return <button type="button" className="pe-btn" key={panel}
@@ -1823,7 +1824,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </button>}
           </>}
           </>}
-        </div>
+        </EditorSidePanel>
         <Grip side="outline" standardWidth={245} fr={fr}/>
         <div className="pm-monitor">
           {!wideTools&&<StudioModes fr={fr} mode={mode} select={chooseMode} device={device}/>}
@@ -1896,10 +1897,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         </div>
 
         <Grip side="inspector" standardWidth={282} fr={fr}/>
-        <div className="pm-options" ref={options} key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
-          {mixing&&audioSelected?<><div className="sv-property-caption"><AudioIcon slot={slot}/>{slotName(slot)}</div>
+        <EditorSidePanel side="inspector" className="pm-options" ref={options} key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
+          {mixing&&audioSelected?<><div data-panel-heading="true" className="sv-property-caption"><AudioIcon slot={slot}/>{slotName(slot)}</div>
             <div className="pe-row vm-mixer-inspect-close"><span/><button type="button" className="pm-options-close" onClick={()=>showOptions(false)}>{fr?'Terminé':'Done'}</button></div></>:<>
-          <div className="sv-property-caption"><Film/>{m.source&&tab==='Video'?(fr?'Clip vidéo':'Video clip'):(fr?'Inspecteur vidéo':'Video inspector')}<span>{w} × {h} px</span></div>
+          <div data-panel-heading="true" className="sv-property-caption"><Film/>{m.source&&tab==='Video'?(fr?'Clip vidéo':'Video clip'):(fr?'Inspecteur vidéo':'Video inspector')}<span>{w} × {h} px</span></div>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
@@ -1916,7 +1917,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               active={tab==='Object'} run={()=>open('Object')}/>}
           </div>
           </>}
-          <div className="pm-tabs">
+          <div data-panel-heading="true" className="pm-tabs">
             {tabs.map(({key, title, label}) => (
               <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || ((tab==='Animate'||(mode==='animate'&&tab==='Cast')) && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
                 {label}
@@ -2225,6 +2226,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <button type="button" data-access="audio.replace"
                   title={fr?'Égalisation fixe en cloche : 3 kHz, −3 dB, Q 0,9. Crée un fichier dérivé ; aucune réduction de bruit automatique.':'Fixed bell EQ: 3 kHz, −3 dB, Q 0.9. Creates a derived file; no automatic noise reduction.'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('eq-presence-cut',fr)}}>{fr?'Égalisation · 3 kHz −3 dB':'EQ · 3 kHz −3 dB'}</button>
+                <button type="button" data-access="audio.replace"
+                  title={fr?'Compresseur stéréo lié : seuil −18 dBFS, ratio 3:1, attaque 10 ms, relâchement 150 ms. Sans gain de compensation ; crée un fichier dérivé.':'Stereo-linked compressor: −18 dBFS threshold, 3:1 ratio, 10 ms attack, 150 ms release. No makeup gain; creates a derived file.'}
+                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('compress-recording',fr)}}>{fr?'Compression · 3:1':'Compress recording · 3:1'}</button>
                 {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
                   <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
               </InspectorFold>}
@@ -2535,7 +2539,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               )}
             </div>
           )}
-        </div>
+        </EditorSidePanel>
       </div>
       {cinema && <div className="vm-playback">
         <Tool title={playing ? 'Pause' : fr ? 'Lire' : 'Play'} icon={playing ? Pause : Play} run={() => toggle()} />

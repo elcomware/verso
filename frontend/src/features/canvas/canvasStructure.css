@@ -2,7 +2,7 @@
    with an explicit structure view. Page filtering and ordering remain
    available on Pages; Layers retains a truthful preview of the active page. */
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head {
-  display:flex;align-items:center;gap:7px;padding:0 12px 0 17px;height:46px;flex:none;
+  display:flex;align-items:center;gap:5px;padding:0 10px 0 12px;height:34px;flex:none;
   color:var(--sv-ink);font:650 15px/1.2 DM,sans-serif;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>span {flex:1}
@@ -12,8 +12,8 @@
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>button svg {width:17px;height:17px}
  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs {
-  --flat-tab-strip-padding:0 17px;--flat-tab-gap:22px;--flat-tab-flex:0 0 auto;
-  --flat-tab-padding:0 1px;--flat-tab-font:550 14px/1 DM,sans-serif;min-height:36px
+  --flat-tab-strip-padding:0 12px;--flat-tab-gap:18px;--flat-tab-flex:0 0 auto;
+  --flat-tab-padding:0 1px;--flat-tab-font:550 14px/1 DM,sans-serif;min-height:32px
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>button:hover {
   background:var(--sv-soft);color:var(--sv-accent)
@@ -34,10 +34,10 @@
   min-height:10px;padding:0;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button:not(.ss-page-group-heading) {
-  min-height:100px;gap:13px;padding:14px 17px;border-radius:0;
+  min-height:76px;gap:10px;padding:7px 12px;border-radius:0;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button>img {
-  width:56px;height:70px;
+  width:46px;height:58px;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list>button[aria-pressed=true] {
   background:transparent;color:var(--sv-ink)

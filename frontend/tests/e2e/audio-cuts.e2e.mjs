@@ -141,6 +141,98 @@ try {
   assert.ok(Math.abs(restoredEQ.presence-equalized.presence)<.05,'Persisted equalized recording survives reload')
   console.log('Derived audio RMS, low-frequency and fixed EQ response',JSON.stringify({source,normalized,filtered,equalized,presenceRatio}))
 
+  // Independent diagnostic square wave, not musical material: quiet opening,
+  // loud middle and quiet release. Write an actual 16-bit PCM WAV fixture.
+  // Mute the other existing lanes through their real controls so this source
+  // alone contributes to the actual film's preview and exported audio.
+  while(await page.locator('.pm-lane-name button[aria-label^="Mute · "]').count())await page.locator('.pm-lane-name button[aria-label^="Mute · "]').first().click()
+  await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
+  const wave=Buffer.alloc(44+3*48000*2)
+  wave.write('RIFF',0);wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8)
+  wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22)
+  wave.writeUInt32LE(48000,24);wave.writeUInt32LE(96000,28);wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34)
+  wave.write('data',36);wave.writeUInt32LE(wave.length-44,40)
+  for(let i=0;i<3*48000;i++)wave.writeInt16LE((i%96<48?1:-1)*(i>=24000&&i<72000?16384:2048),44+2*i)
+  const importDynamic=page.waitForEvent('filechooser')
+  await page.locator('.sv-ribbon').getByRole('button',{name:'Import media',exact:true}).click()
+  await page.getByRole('dialog',{name:'Import media',exact:true}).getByRole('button',{name:'Upload audio',exact:true}).click()
+  await (await importDynamic).setFiles({name:'Dynamics diagnostic.wav',mimeType:'audio/wav',buffer:wave})
+  await lanes(4)
+  const newLane=page.locator('.pm-sound[aria-label$=" · Dynamics diagnostic.wav"]')
+  await newLane.click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source','Audio processing','Track timing')
+  const owner=page.getByRole('checkbox',{name:/I own this recording/})
+  if(!(await owner.isChecked()))await owner.check()
+  const slot=await newLane.getAttribute('data-slot')
+  const lane=page.locator('.pm-sound[data-slot="'+slot+'"]')
+  const position=()=>lane.locator('.pm-audio-clip').evaluate(el=>[Number(el.dataset.start),Number(el.dataset.end)])
+  const originalInterval=await position()
+  assert.ok(Math.abs(originalInterval[0])<.01&&Math.abs(originalInterval[1]-3)<.01,JSON.stringify(originalInterval))
+  const dynamics=()=>page.locator('.pm-audio-source audio').evaluate(async el=>{
+    const context=new AudioContext({sampleRate:48000})
+    try {
+      const buffer=await context.decodeAudioData(await (await fetch(el.src)).arrayBuffer())
+      const samples=buffer.getChannelData(0)
+      const rms=(a,b)=>{let sum=0;for(let i=a*48000;i<b*48000;i++)sum+=samples[i]**2;return Math.sqrt(sum/((b-a)*48000))}
+      return {duration:buffer.duration,quiet:rms(.1,.4),loud:rms(.9,1.3),recovered:rms(2.5,2.9)}
+    }finally {await context.close()}
+  })
+  const before=await dynamics()
+  await control('Compress recording · 3:1').click()
+  const compressedName='Dynamics diagnostic · Compression 3-1.wav'
+  await lane.locator('.pm-audio-clip').getByText(compressedName,{exact:true}).waitFor()
+  await openVideoGroups(page,'Audio source')
+  const compressed=await dynamics()
+  const expectedGain=(.5/(10**(-18/20)))**(-2/3)
+  assert.ok(Math.abs(compressed.loud/before.loud-expectedGain)<.015,JSON.stringify({before,compressed,expectedGain}))
+  assert.ok(Math.abs(compressed.quiet-before.quiet)<.001)
+  assert.ok(Math.abs(compressed.recovered-before.recovered)<.001)
+  assert.deepEqual(await position(),originalInterval)
+  assert.ok(await owner.isChecked())
+  await shot('audio-compression')
+  await page.getByRole('button',{name:'Undo',exact:true}).first().click()
+  await newLane.waitFor()
+  await openVideoGroups(page,'Audio source')
+  assert.ok(Math.abs((await dynamics()).loud-before.loud)<.001)
+  await page.getByRole('button',{name:'Redo',exact:true}).first().click()
+  const compressedLane=page.locator('.pm-sound[aria-label$=" · '+compressedName+'"]')
+  await compressedLane.waitFor()
+  await openVideoGroups(page,'Audio source')
+  assert.ok(Math.abs((await dynamics()).loud-compressed.loud)<.001)
+  await page.reload()
+  await compressedLane.click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source')
+  assert.ok(Math.abs((await dynamics()).loud-compressed.loud)<.001)
+  assert.deepEqual(await position(),originalInterval)
+  // Encoder proof: the actual MP4 must retain the same dynamics between
+  // steady quiet/loud windows, allowing codec loss and uniform track gain.
+  await page.getByTitle('Export',{exact:true}).first().click()
+  const output=page.locator('dialog.export-design')
+  const resolution=output.getByLabel('Resolution',{exact:true})
+  await resolution.waitFor()
+  const smallest=await resolution.locator('option').last().getAttribute('value')
+  assert.ok(smallest)
+  await resolution.selectOption(smallest)
+  await output.getByLabel('Frame rate',{exact:true}).selectOption('24')
+  await output.getByLabel('File name',{exact:true}).fill('linked-compression')
+  const downloaded=page.waitForEvent('download',{timeout:90000});downloaded.catch(()=>{})
+  await output.getByRole('button',{name:'Save MP4',exact:true}).click()
+  const file=await downloaded,mp4=out+'/'+file.suggestedFilename()
+  await file.saveAs(mp4)
+  const streams=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',mp4])).streams
+  assert.ok(streams.some(stream=>stream.codec_type==='video'&&stream.codec_name==='h264'))
+  assert.ok(streams.some(stream=>stream.codec_type==='audio'&&['aac','opus'].includes(stream.codec_name)))
+  const exportedRms=(start,duration)=>{
+    const pcm=execFileSync('ffmpeg',['-v','error','-ss',String(start),'-i',mp4,'-t',String(duration),'-vn','-ac','1','-ar','48000','-f','f32le','-'])
+    assert.ok(pcm.length>=duration*48000*4*.95)
+    let sum=0;for(let i=0;i<pcm.length;i+=4)sum+=pcm.readFloatLE(i)**2
+    return Math.sqrt(sum/(pcm.length/4))
+  }
+  const encodedRatio=exportedRms(.95,.3)/exportedRms(.12,.25),sourceRatio=compressed.loud/compressed.quiet
+  assert.ok(Math.abs(encodedRatio/sourceRatio-1)<.12,JSON.stringify({encodedRatio,sourceRatio}))
+  console.log('Actual linked compression and decoded H.264 audio dynamics',JSON.stringify({before,compressed,encodedRatio,sourceRatio}))
+  await page.getByRole('dialog',{name:'Video exported'}).getByRole('button',{name:'Done',exact:true}).click()
+
   assert.deepEqual(errors,[])
   console.log('Multiple audio imports, split, ripple cut, two join modes, upload permission and undo passed.')
 } catch(e) {

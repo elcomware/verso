@@ -175,7 +175,7 @@ export function PageOutline({x, select, move, sections, end, canvasStructure=fal
   },[i,p.pages.length,filter,term,expanded,fill])
   return <section className="ss-pages" aria-label={label} data-fill={fill} data-split={!sections.compact}
     data-structure-current={canvasStructure?currentOnly:undefined}>
-    {!currentOnly&&<OutlineBar label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
+    {!currentOnly&&<OutlineBar dockHeader={!canvasStructure&&!x.inVideo} label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
       fr={fr} term={term} search={search} hint={hint}
       searchLabel={fr?hint:video?'Search scenes':'Search pages'}>
       <div className="ss-page-kind" data-filtered={!!filter}>

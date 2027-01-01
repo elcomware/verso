@@ -80,6 +80,16 @@ try{
       return r.top>=bounds.top&&r.bottom<=bounds.bottom+1
     }),'Letter styling disclosure is visible without scrolling the laptop inspector')
     await shot('editor-laptop')
+    const fillFold=laptopInspector.locator('.vf-fill-section')
+    assert.ok(await fillFold.evaluate(el=>el.open),'Fill is initially open in the shared inspector')
+    await fillFold.locator('summary').click()
+    assert.ok(!await fillFold.evaluate(el=>el.open))
+    assert.ok(!await fillFold.getByRole('spinbutton',{name:'Opacity',exact:true}).isVisible())
+    assert.ok(await laptopInspector.locator('.vf-style summary').isVisible(),'Style remains an independent disclosure')
+    await fillFold.locator('summary').click()
+    assert.ok(await fillFold.getByRole('spinbutton',{name:'Opacity',exact:true}).isVisible())
+    assert.deepEqual((await read()).pages[0].layers,original.layers,'Folding properties never mutates authored data')
+
     await button('Canvas view').click()
     const rulerToggle=page.locator('.ss-view-menu').getByTitle('Rulers',{exact:true})
     await rulerToggle.click()

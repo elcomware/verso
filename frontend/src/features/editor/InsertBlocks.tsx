@@ -5,6 +5,7 @@ import { usePolicy } from '../../app/Policy'
 import type { Page, Format } from '../projects/model'
 import { stack, type Layer } from '../layers/layers'
 import { neutral } from '../brand/brand'
+import {fontAvailable,renderFace} from '../typography/localFonts'
 import type { Face } from '../typography/faces'
 import { blockLayers, brandTypePair, brandPairAccess, brandPairText, containerChild, type InsertKind } from './insertLayouts'
 import type { LayerGroup } from '../layers/layerGroupGeometry'
@@ -93,11 +94,11 @@ export function InsertBlocks({view, fr, page, format, group, media, insert, addT
   if (!rights.enabled('tool.graphics') || !['shapes','text','layouts','elements'].includes(view)) return null
   const room = 64 - stack(page).length
   const locked = !!group?.locked
-  function place(kind:InsertKind, label:string, point?:{x:number;y:number}, face?:Face) {
+  function place(kind:InsertKind, label:string, point?:{x:number;y:number}, face?:Face,bold?:boolean) {
     if(view==='text'&&(!rights.can('projects.write')||locked||room<1))return
     const libraryItem=(view==='text'?'preset.text.':'preset.layout.')+kind
     if(!rights.requireAccess(libraryItem))return
-    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...(view==='text'?placed(l,point):l),...(face?{face}:{}),libraryItem})),label)
+    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...(view==='text'?placed(l,point):l),...(face?{face}:{}),...(bold!==undefined?{bold}:{}),libraryItem})),label)
     if(kind==='aside'||kind==='feature'||kind==='briefing') media(add)
     else add()
   }
@@ -129,19 +130,21 @@ export function InsertBlocks({view, fr, page, format, group, media, insert, addT
     // Use only the actual applied page brand and its stored fonts. The neutral
     // default is not a brand kit. Any pairing uses the actual brand fonts.
     const brand=page.brand
-    const hasBrand=!!brand&&(brand.name!==neutral.name||brand.font!==neutral.font||!!brand.heading)
+    const hasBrand=!!brand&&(brand.name!==neutral.name||brand.font!==neutral.font||!!brand.heading||!!brand.labelStyle)
     const branded=hasBrand?([
-      ['headline',t('Brand heading','Titre de marque'),brand.heading??brand.font],
-      ['paragraph',t('Brand body text','Corps de texte de marque'),brand.font],
+      ['headline',t('Brand heading','Titre de marque'),brand.heading??brand.font,true],
+      ['paragraph',t('Brand body text','Corps de texte de marque'),brand.font,false],
+      ...(brand.labelStyle?[['kicker',t('Brand label','Libellé de marque'),brand.labelStyle.face,brand.labelStyle.bold] as const]:[]),
     ] as const).filter(([,label])=>matchesLabel(label)||matchesLabel(brand.name)):[]
     const disabled=locked||room<1||!rights.can('projects.write')
     const pairingLabel=t('Insert brand pairing','Insérer une association typographique')
     const pairingTitle=t('Brand type pairing','Association typographique')
+    const pairFonts=hasBrand&&fontAvailable(brand.heading??brand.font)&&fontAvailable(brand.labelStyle?.face??brand.font)
     const pairing=hasBrand&&brandPairAccess.every(key=>rights.enabled(key))&&
       [pairingLabel,pairingTitle,brand.name].some(matchesLabel)
     const [pairHead,pairLabel]=brandPairText(fr)
     function placePair(point?:{x:number;y:number}){
-      if(!brand||!pairing||disabled||room<2||!brandPairAccess.every(key=>rights.requireAccess(key)))return
+      if(!brand||!pairing||!pairFonts||disabled||room<2||!brandPairAccess.every(key=>rights.requireAccess(key)))return
       insert(brandTypePair(page,format,brand,fr,point),pairingTitle)
     }
     const hint=t('Search text styles','Rechercher des styles')
@@ -162,20 +165,20 @@ export function InsertBlocks({view, fr, page, format, group, media, insert, addT
         <h3>{t('Brand styles','Styles de marque')}</h3>
         <small className="ss-text-brand-name">{brand!.name}</small>
         <div className="ss-block-grid ss-text-add">
-          {branded.map(([kind,label,face])=><button key={kind} type="button" data-sample={kind}
-            style={{fontFamily:face}} data-access={'preset.text.'+kind}
-            disabled={disabled} {...drag(point=>place(kind,label,point,face))}
-            onClick={()=>place(kind,label,undefined,face)}>{label}</button>)}
+          {branded.map(([kind,label,face,bold])=><button key={kind} type="button" data-sample={kind}
+            style={{fontFamily:renderFace(face),fontWeight:bold?700:400}} data-access={'preset.text.'+kind}
+            disabled={disabled||!fontAvailable(face)} {...drag(point=>{if(fontAvailable(face))place(kind,label,point,face,bold)})}
+            onClick={()=>place(kind,label,undefined,face,bold)}>{label}</button>)}
         </div>
       </section>}
       {pairing&&<section className="ss-text-section" aria-label={t('Pairings','Associations')}>
         <h3>{t('Pairings','Associations')}</h3>
         <button className="ss-brand-pair" type="button" aria-label={pairingLabel}
-          data-access="layer.group" disabled={disabled||room<2} {...drag(placePair)}
+          data-access="layer.group" disabled={disabled||room<2||!pairFonts} {...drag(placePair)}
           style={{backgroundColor:page.light?brand!.paper:brand!.ink,color:page.light?brand!.ink:brand!.paper}}
           onClick={()=>placePair()}>
-          <span aria-hidden style={{fontFamily:brand!.heading??brand!.font,fontWeight:700}}>{pairHead}</span>
-          <small aria-hidden style={{fontFamily:brand!.font}}>{pairLabel}</small>
+          <span aria-hidden style={{fontFamily:renderFace(brand!.heading??brand!.font),fontWeight:700}}>{pairHead}</span>
+          <small aria-hidden style={{fontFamily:renderFace(brand!.labelStyle?.face??brand!.font),fontWeight:brand!.labelStyle?.bold?700:400}}>{pairLabel}</small>
           <span className="ss-pair-note" aria-hidden>{t('2 editable layers','2 calques modifiables')}</span>
         </button>
       </section>}

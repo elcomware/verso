@@ -241,3 +241,39 @@ test('3 kHz EQ impulse response persists across chunk boundaries, isolates chann
   const safe=await read((await processRecording(full,'eq-presence-cut')).file)
   assert.ok(Array.from({length:500},(_,n)=>Math.abs(pcm(safe,n))).every(v=>v<=Math.ceil(.999*32768)),'Actual peak-safe derived file')
 })
+
+test('Linked recording compression preserves quiet material, applies 3:1 dynamics with continuous attack and release, and retains source settings',async()=>{
+  // A square diagnostic signal with an exact per-frame detector input;
+  // this is not a musical phrase or a recording taken from outside the app.
+  const n=mixRate*3
+  const left=Float32Array.from({length:n},(_,i)=>(i%96<48?1:-1)*(i>=mixRate/2&&i<mixRate*1.5?.5:.0625))
+  const right=Float32Array.from(left,v=>v/4)
+  const original=source({start:.1,trimStart:.1,trimEnd:.2,gain:.61,muted:true,approved:false,pan:-.4,fadeIn:.1,fadeOut:.2,polarityInverted:true},[left,right])
+  const result=await processRecording(original,'compress-recording')
+  assert.ok(result)
+  assert.match(result.file.name,/Compression 3:1|Compression 3-1/)
+  assert.deepEqual(result.mix,readMix(original,original.buffer.duration))
+  assert.equal(result.file.size,44+n*4)
+  assert.equal(await original.file.text(),'original')
+  const view=await read(result.file)
+  const g=i=>pcm(view,2*i)/32768/left[i]
+  const threshold=10**(-18/20),target=(.5/threshold)**(-2/3)
+  const tolerance=.0006
+  const at=(i,expected)=>assert.ok(Math.abs(g(i)-expected)<tolerance,'Actual gain at '+i+' = '+g(i)+' vs '+expected)
+  at(0,1);at(mixRate/2-1,1)
+  at(mixRate/2,target+(1-target)*Math.exp(-1/(mixRate*.01)))
+  at(mixRate/2+479,target+(1-target)*Math.exp(-1))
+  at(mixRate*1.25,target)
+  at(mixRate-1,target);at(mixRate,target) // No block reset
+  at(mixRate*1.5+7199,1+(target-1)*Math.exp(-1))
+  at(mixRate*2.5,1+(target-1)*Math.exp(-(mixRate+1)/(mixRate*.15)))
+  for(let i=0;i<n;i+=121)assert.ok(Math.abs(pcm(view,2*i)-4*pcm(view,2*i+1))<=3,'Same linked gain in both channels')
+  assert.equal(await processRecording(source({},[new Float32Array(mixRate).fill(.05)]),'compress-recording'),undefined)
+  assert.equal(await processRecording(original,'compress-recording',false,()=>false),undefined)
+  let checks=0
+  assert.equal(await processRecording(original,'compress-recording',false,()=>++checks<3),undefined)
+  const over=source({},[new Float32Array(mixRate).fill(1.3)])
+  const safe=await read((await processRecording(over,'compress-recording')).file)
+  const safePeak=Array.from({length:mixRate},(_,i)=>Math.abs(pcm(safe,i))).reduce((a,b)=>Math.max(a,b),0)
+  assert.ok(safePeak<=Math.ceil(.999*32768))
+})

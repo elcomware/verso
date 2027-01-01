@@ -53,6 +53,7 @@ function fontList(doc: Project) {
     if (p.brand) {
       fonts.add(p.brand.font)
       if (p.brand.heading) fonts.add(p.brand.heading)
+      if (p.brand.labelStyle) fonts.add(p.brand.labelStyle.face)
     }
     for (const l of p.layers || []) {
       if (l.face) fonts.add(l.face)

@@ -91,3 +91,13 @@
     }
   }
 }
+
+/* Fill and Style now use the same accessible disclosure as the other
+   inspector property groups. The colour controls remain mounted. */
+.pe-root .vf-fill .vf-fill-section {border-top:0}
+.pe-root .vf-fill .vf-fill-section>summary {min-height:25px}
+.pe-root .vf-fill .sv-fold-body {gap:6px;padding-block:3px 4px}
+.pe-root .vf-fill .ss-colour-row[data-hide-label=true] .ss-colour-list {grid-row:1;grid-column:1/-1}
+.pe-root .vf-fill .ss-colour-row[data-hide-label=true]:has(.ss-paint-close) .ss-colour-list {grid-column:1}
+.pe-root .vf-fill .vf-style>summary {min-height:25px}
+.pe-root .vf-fill .vf-style .vf-value {margin-top:0}

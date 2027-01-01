@@ -49,6 +49,14 @@ async function at(role,slot){
     return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
   })
   assert.ok(hit,role+' handle covered')
+  if(slot!=='float'&&await p.getAttribute('data-inline-dock')==='true'&&(await page.viewportSize()).width>=1120){
+    assert.ok(bar.width<=26&&Math.abs(box.y-work.y)<=1,role+' uses shared inline pane docking')
+    const heading=await p.locator('[data-panel-heading=true]').first().boundingBox()
+    assert.ok(heading&&heading.y<=bar.y+bar.height+8,role+' docking grip is in actual header row')
+    const controls=await p.locator('[data-panel-heading=true]').first().locator('button,select,input').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}))
+    assert.ok(controls.every(r=>r.right<=bar.x+.5||r.left>=bar.x+bar.width-.5||r.bottom<=bar.y||r.top>=bar.y+bar.height),role+' inline docking must not cover controls')
+  }
+
   await thinGrip(grip(role),slot!=='float')
   return {x:bar.x-work.x,y:bar.y-work.y,width:box.width}
 }
@@ -60,8 +68,11 @@ async function docked(reverse=false){
 }
 async function drag(role,destination,cancel=false){
   const h=handle(role),work=await works.boundingBox(),bar=await h.boundingBox()
-  const x=typeof destination==='string'?work.x+(destination==='left'?12:work.width-12):work.x+destination.x+bar.width/2
-  const y=work.y+(destination.y??45)+bar.height/2
+  const surface=await panel(role).boundingBox()
+  const inline=bar.width<=26&&surface.width>bar.width+1
+  const ox=inline?bar.x-surface.x:0,oy=inline?bar.y-surface.y:0
+  const x=typeof destination==='string'?work.x+(destination==='left'?12:work.width-12):work.x+destination.x+ox+bar.width/2
+  const y=work.y+(destination.y??45)+oy+bar.height/2
   await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2)
   await page.mouse.down()
   await page.mouse.move(x,y,{steps:6})

@@ -1,3 +1,4 @@
+import {brandFieldFace} from '../brand/brand.ts'
 import { content,stack } from '../layers/layers.ts'
 import type { Project } from '../projects/model.ts'
 import type { Face } from './faces.ts'
@@ -14,9 +15,10 @@ export function missingFaces(project:Project){
   project.pages.forEach((page,i)=>{
     record(page.brand?.font)
     record(page.brand?.heading)
+    record(page.brand?.labelStyle?.face)
     for(const layer of stack(page)){
       if(layer.kind!=='text')continue
-      const base=layer.face??(layer.field==='title'&&page.brand?.heading||page.brand?.font)
+      const base=layer.face??brandFieldFace(page.brand,layer.field)
       const faces=new Set<Face|undefined>([base])
       for(const runs of Object.values(layer.runs??{}))for(const span of runs??[])faces.add(span.typeface)
       const example=(content(page,layer,project.locale)||content(page,layer,project.locale==='fr'?'en':'fr')).trim().slice(0,80)
@@ -35,6 +37,7 @@ export function replaceInCopy(copy:Project,id:string,from:Face,to:Face){
   for(const page of copy.pages){
     if(page.brand?.font===from)page.brand.font=to
     if(page.brand?.heading===from)page.brand.heading=to
+    if(page.brand?.labelStyle?.face===from)page.brand.labelStyle.face=to
     for(const layer of page.layers??[]){
       if(layer.face===from)layer.face=to
       for(const runs of Object.values(layer.runs??{}))for(const span of runs??[]){

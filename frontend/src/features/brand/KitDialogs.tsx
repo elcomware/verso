@@ -7,7 +7,7 @@ import { photo } from '../rendering/render'
 import { Preview } from '../rendering/Preview'
 import { request, type EditTarget } from '../projects/project'
 import type { Project, Summary } from '../projects/model'
-import { contrast, brandLocked, neutral, withBrand, brandWithPalette, validBrand } from './brand'
+import { contrast, brandLocked, neutral, withBrand, brandWithPalette, validBrand, brandFieldFace } from './brand'
 import { pageColours } from './templatePalette'
 import { stack } from '../layers/layers'
 import type { Kit } from './BrandView'
@@ -294,7 +294,7 @@ function stylePages(doc: Project, kit: Kit, scope: Scope, index: number) {
       name: brand.name,
       ...(scope.logo ? { logo: brand.logo } : {}),
       ...(scope.colors ? { accent: brand.accent, paper: brand.paper, ink: brand.ink, extraSwatches:brand.extraSwatches?.length?[...brand.extraSwatches]:undefined } : {}),
-      ...(scope.fonts ? { font: brand.font, heading: brand.heading } : {}),
+      ...(scope.fonts ? { font: brand.font, heading: brand.heading,labelStyle:brand.labelStyle?{...brand.labelStyle}:undefined } : {}),
     }
     const styled = scope.colors ? pageColours(page, next) : page
     let result = scope.logo ? withBrand(styled, next) : { ...styled, brand: next }
@@ -314,7 +314,7 @@ function stylePages(doc: Project, kit: Kit, scope: Scope, index: number) {
         ...result,
         layers: result.layers.map((l) =>
           l.kind === 'text' && !l.locked
-            ? { ...l, face: l.field === 'title' ? (brand.heading ?? brand.font) : brand.font }
+            ? { ...l, face: brandFieldFace(brand,l.field)??brand.font, ...(l.field==='label'&&brand.labelStyle?{bold:brand.labelStyle.bold}:{}) }
             : l,
         ),
       }

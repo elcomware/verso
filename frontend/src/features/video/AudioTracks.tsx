@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { AudioLines, Captions, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
-import { envelopePath, peakEnvelope, sourceOverhang } from './timelineWave'
+import { envelopePath, envelopePoints, signalEnvelope, sourceOverhang } from './timelineWave'
 
 const icons = { soundtrack: Music2, voice: Mic, effects: AudioLines }
 export const kinds = Object.keys(icons) as AudioKind[]
@@ -64,16 +64,17 @@ export const Wave = memo(function Wave({track,duration}:{track:Soundtrack;durati
     if(!cut)return null
     const span=cut.end-cut.at
     const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c))
-    const samples=peakEnvelope(channels,cut.source*buffer.sampleRate,span*buffer.sampleRate,800,
+    const samples=signalEnvelope(channels,cut.source*buffer.sampleRate,span*buffer.sampleRate,800,
       fraction=>level(cut,cut.at+fraction*span))
-    const path=envelopePath(samples)
-    return {path,left:100*cut.at/duration+'%',width:100*span/duration+'%'}
+    const path=envelopePath(samples.peak), energy=envelopePoints(samples.rms,Math.max(.01,...samples.peak))
+    return {path,energy,left:100*cut.at/duration+'%',width:100*span/duration+'%'}
   },[buffer,start,trimStart,trimEnd,fadeIn,fadeOut,duration])
   if(!wave)return null
   return <svg aria-hidden viewBox="0 0 800 36" preserveAspectRatio="none"
     style={{left:wave.left,width:wave.width,opacity:track.muted||!track.gain?0.22:0.95}}>
     <line x1="0" y1="18" x2="800" y2="18" stroke="currentColor" strokeWidth="1" strokeOpacity=".28" vectorEffect="non-scaling-stroke"/>
-    <path d={wave.path} fill="currentColor" fillOpacity=".86"/>
+    <path d={wave.path} fill="currentColor" fillOpacity=".43"/>
+    <polygon data-wave="rms" points={wave.energy} fill="currentColor" fillOpacity=".9"/>
   </svg>
 })
 

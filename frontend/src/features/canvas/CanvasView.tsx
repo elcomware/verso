@@ -1,3 +1,4 @@
+import { EditorSidePanel } from '../editor/EditorSidePanel'
 import { ActionIcon, type ActionTone } from '../../ui/ActionIcon'
 import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
@@ -413,7 +414,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
       <div className="pe-head" {...hints.events}>
         {hints.tooltip}
         <button className="pe-product" aria-label={workspaceTitle} title={workspaceTitle} onClick={x.home}>
-          <img alt="Verso" src="/verso.svg" /><span className="pe-wordmark">Verso</span>
+          <img alt="" src="/verso.svg" />
         </button>
         <Tool title={projectsTitle} icon={FolderClosed} run={() => x.openTool('Projects')} kind="pe-projects" />
         <ChevronRight aria-hidden className="sv-breadcrumb-arrow" />
@@ -895,7 +896,7 @@ export function Inspector({
   const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
   const layerTone:ActionTone=l.visual?'infographic':l.kind==='text'||l.kind==='brand'?'article':l.kind==='image'?'diagram':'infographic'
   return (
-    <div className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
+    <EditorSidePanel side="inspector" className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
       <InspectorTools posterText={posterText} phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
@@ -975,8 +976,8 @@ export function Inspector({
               </div>
             </div>
           </Section>
-          <TypeFill>
-            <SelectionColours a={a} fill/>
+          <TypeFill style={<fieldset disabled={l.locked} className="vf-fields"><BlendField a={a}/></fieldset>}>
+            <SelectionColours a={a} fill hideLabel/>
             <fieldset disabled={l.locked} className="vf-fields">
               <div className="pe-row">
                 <small>{t('Opacity','Opacité')}</small><span/>
@@ -985,10 +986,6 @@ export function Inspector({
                   hint={a.fr?(l.hidden?'Afficher le calque':'Masquer le calque'):undefined}
                   run={()=>a.patch({hidden:!l.hidden})}/>
               </div>
-              <details className="vf-style" open>
-                <summary>Style<ChevronDown aria-hidden/></summary>
-                <BlendField a={a}/>
-              </details>
             </fieldset>
           </TypeFill>
           <Section title="Text box" caption={t('Text box','Zone de texte')}>
@@ -1186,7 +1183,7 @@ export function Inspector({
           Delete
         </Tool>
       </div>
-    </div>
+    </EditorSidePanel>
   )
 }
 export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean; brandBrowser?: boolean; browser?: ReactNode; closeBrowser?: () => void }) {
@@ -1741,7 +1738,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       </Suspense>}
       <div className="pe-work">
         {panel && (
-          <div className="pe-layers" data-canvas-structure={structured||undefined}>
+          <EditorSidePanel side="outline" inlineDock={!!structured&&!browser} className="pe-layers" data-canvas-structure={structured||undefined}>
             {!docked && browser ? browser : <>
                 <ProjectOutline a={a} x={x} page={pg} select={inspectPage} move={movePage} sections={sections}
                   change={change} search={search} query={query} done={()=>{if(docked&&!phone)setPanel('')}}
@@ -1802,7 +1799,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               </label>
             </div>
             </>}
-          </div>
+          </EditorSidePanel>
         )}
         {panel && <Grip side="outline" standardWidth={249} fr={a.fr}/>}
         <div className="pe-centre">

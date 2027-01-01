@@ -43,6 +43,7 @@ function briefSnapshot(b:Brief):Brief {
 function brandSnapshot(b:Brand):Brand {
   return {name:b.name,logo:b.logo,accent:b.accent,ink:b.ink,paper:b.paper,font:b.font,
     ...(b.heading!==undefined?{heading:b.heading}:{}),
+    ...(b.labelStyle!==undefined?{labelStyle:{...b.labelStyle}}:{}),
     ...(b.extraSwatches!==undefined?{extraSwatches:[...b.extraSwatches]}:{})}
 }
 function variantSnapshot(v:Variant,kind:Kind,locale:Language,key:string):SelectedVariant {

@@ -166,3 +166,26 @@ func TestExtraSwatchesStoredAndValidated(t *testing.T) {
 		t.Fatal("invalid write changed swatches")
 	}
 }
+
+func TestLabelStyleStoredAndValidated(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "studio.db")
+	h, db := open(t, path)
+	style := `{"face":"Mono","bold":false}`
+	body := `{"brand":{"name":"Atelier","logo":"","accent":"#84Af05","ink":"#113355","paper":"#fefefe","font":"Inter","labelStyle":` + style + `},"packs":[]}`
+	if got := request(t, h, "PUT", body, 200); !strings.Contains(got, `"labelStyle":`+style) {
+		t.Fatal("label style lost")
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	h, _ = open(t, path)
+	if got := request(t, h, "GET", "", 200); !strings.Contains(got, `"labelStyle":`+style) {
+		t.Fatal("label style lost on reopen")
+	}
+	for _, replacement := range []string{`{}`, `{"face":"Mono"}`, `{"face":"invalid","bold":true}`, `{"face":"Mono","bold":0}`, `{"face":"Mono","bold":false,"example":"unsupported"}`} {
+		request(t, h, "PUT", strings.Replace(body, style, replacement, 1), 400)
+	}
+	if got := request(t, h, "GET", "", 200); !strings.Contains(got, `"labelStyle":`+style) {
+		t.Fatal("invalid write changed label style")
+	}
+}

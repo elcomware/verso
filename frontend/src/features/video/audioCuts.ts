@@ -38,7 +38,7 @@ function header(samples: number, channels: number) {
 
 export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 
-export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut'
+export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording'
 // These operations derive a new full-duration source, preserving every trim and
 // mix control. The same decoded WAV is used in preview and either export path.
 export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true):Promise<AudioSource|undefined> {
@@ -49,7 +49,8 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
   const data=Array.from({length:channels},(_,ch)=>buffer.getChannelData(ch))
   if(data.some(samples=>samples.length!==count))throw short(fr)
   const lowCut=kind==='high-pass-80',presenceCut=kind==='eq-presence-cut',filtered=lowCut||presenceCut
-  if(!filtered&&kind!=='normalize-rms')throw Error(fr?'Traitement audio inconnu.':'Unknown audio treatment.')
+  const compressed=kind==='compress-recording',shaped=filtered||compressed
+  if(!shaped&&kind!=='normalize-rms')throw Error(fr?'Traitement audio inconnu.':'Unknown audio treatment.')
   // Standard second-order biquads at the fixed 48 kHz render clock:
   // Butterworth 80 Hz high-pass, or a subtractive 3 kHz peaking filter
   // (−3 dB, Q=.9). This is a real derived-source EQ, not a live bus DSP.
@@ -74,40 +75,62 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
       return y
     }
   }
-  const filter=biquad()
+  // Peak-sensing hard-knee compressor. One gain state per frame links
+  // stereo channels, not two independent detectors that move the image.
+  // Exponential attack/release preserve state across all processing blocks.
+  // No makeup gain, no lookahead/true-peak limiter, no live bus treatment.
+  const threshold=10**(-18/20),attack=Math.exp(-1/(.01*mixRate)),release=Math.exp(-1/(.15*mixRate))
+  function dynamics(){
+    let gain=1
+    return (n:number)=>{
+      let magnitude=0
+      for(let ch=0;ch<channels;ch++)magnitude=Math.max(magnitude,Math.abs(data[ch][n]))
+      const target=magnitude>threshold?(magnitude/threshold)**(-2/3):1
+      const smoothing=target<gain?attack:release
+      gain=target+(gain-target)*smoothing
+      return gain
+    }
+  }
+  const filter=biquad(),compress=dynamics()
   let sum=0,peak=0,outputPeak=0
   const yieldBlock=()=>new Promise<void>(resolve=>setTimeout(resolve,0))
   for(let block=0;block<count;block+=mixRate){
     if(!alive())return
     const stop=Math.min(count,block+mixRate)
-    for(let n=block;n<stop;n++)for(let ch=0;ch<channels;ch++){
-      const value=data[ch][n]
-      if(!Number.isFinite(value))throw short(fr)
-      peak=Math.max(peak,Math.abs(value));sum+=value*value
-      if(filtered)outputPeak=Math.max(outputPeak,Math.abs(filter(value,ch)))
+    for(let n=block;n<stop;n++){
+      const gain=compressed?compress(n):1
+      for(let ch=0;ch<channels;ch++){
+        const value=data[ch][n]
+        if(!Number.isFinite(value))throw short(fr)
+        peak=Math.max(peak,Math.abs(value));sum+=value*value
+        if(shaped)outputPeak=Math.max(outputPeak,Math.abs(filtered?filter(value,ch):value*gain))
+      }
     }
     if(block%(4*mixRate)===0)await yieldBlock()
   }
-  if(!alive()||peak<1e-8)return
+  if(!alive()||peak<1e-8||(compressed&&peak<=threshold))return
   const rms=Math.sqrt(sum/(count*channels))
   // RMS, not LUFS: target −20 dBFS and peak ceiling −1 dBFS.
-  const factor=filtered?(outputPeak>0?Math.min(1,.999/outputPeak):1):
+  const factor=shaped?(outputPeak>0?Math.min(1,.999/outputPeak):1):
     Math.min(10**(12/20),10**(-20/20)/rms,10**(-1/20)/peak)
-  if(!filtered&&Math.abs(20*Math.log10(factor))<.1)return
-  const output:BlobPart[]=[header(count,channels)], process=biquad()
+  if(!shaped&&Math.abs(20*Math.log10(factor))<.1)return
+  const output:BlobPart[]=[header(count,channels)], process=biquad(),compressAgain=dynamics()
   for(let block=0;block<count;block+=mixRate){
     if(!alive())return
     const stop=Math.min(count,block+mixRate),chunk=new DataView(new ArrayBuffer((stop-block)*channels*2))
-    for(let n=block;n<stop;n++)for(let ch=0;ch<channels;ch++){
-      const x=data[ch][n],y=(filtered?process(x,ch):x)*factor
-      chunk.setInt16(((n-block)*channels+ch)*2,Math.max(-32768,Math.min(32767,Math.round(y*32768))),true)
+    for(let n=block;n<stop;n++){
+      const gain=compressed?compressAgain(n):1
+      for(let ch=0;ch<channels;ch++){
+        const x=data[ch][n],y=(filtered?process(x,ch):x*gain)*factor
+        chunk.setInt16(((n-block)*channels+ch)*2,Math.max(-32768,Math.min(32767,Math.round(y*32768))),true)
+      }
     }
     output.push(chunk.buffer)
     if(block%(4*mixRate)===0)await yieldBlock()
   }
   if(!alive())return
   const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
-  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':(fr?'Normalisé RMS':'Normalized RMS')
+  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':compressed?'Compression 3-1':(fr?'Normalisé RMS':'Normalized RMS')
   return {file:new File(output,label+' · '+effect+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
 }
 

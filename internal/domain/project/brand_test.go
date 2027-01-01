@@ -126,3 +126,32 @@ func TestAdditionalBrandSwatches(t *testing.T) {
 		}
 	}
 }
+
+func TestBrandLabelStyleRoundTrip(t *testing.T) {
+	doc := brandFixture(t)
+	regular := false
+	doc.Pages[0].Brand.LabelStyle = &BrandLabelStyle{Face: "Mono", Bold: &regular}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var copy Project
+	if err = json.Unmarshal(data, &copy); err != nil {
+		t.Fatal(err)
+	}
+	if err = copy.Validate(); err != nil || !reflect.DeepEqual(doc, copy) {
+		t.Fatalf("label style changed: %v", err)
+	}
+	doc.Pages[0].Brand.LabelStyle.Bold = nil
+	if doc.Validate() == nil {
+		t.Fatal("missing bold allowed")
+	}
+	doc.Pages[0].Brand.LabelStyle = &BrandLabelStyle{Face: "InvalidFace", Bold: &regular}
+	if doc.Validate() == nil {
+		t.Fatal("invalid face allowed")
+	}
+	doc.Pages[0].Brand.LabelStyle = nil
+	if err = doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

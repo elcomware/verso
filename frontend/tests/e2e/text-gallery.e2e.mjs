@@ -135,6 +135,9 @@ try{
     })
     assert.ok(distinct.pages[0].brand?.heading)
     assert.notEqual(distinct.pages[0].brand.heading,distinct.pages[0].brand.font)
+    // Synthetic typography customization on this independent test project;
+    // never alter the installed starter or its authored content/rights.
+    distinct.pages[0].brand.labelStyle={face:'Mono',bold:true}
     assert.ok((await page.request.put(root+'/api/projects/'+distinct.id,{data:distinct})).ok())
     const baseline=await read(distinct.id)
     const source=baseline.pages[0], kit=source.brand
@@ -144,6 +147,18 @@ try{
     await page.goto(root+'/#canvas')
     await open()
     await gallery.getByText(kit.name,{exact:true}).waitFor()
+    await btn('Brand label',gallery).waitFor()
+    await btn('Brand label',gallery).click()
+    await edit('An editable campaign label')
+    const label=await save(distinct.id,p=>p.layers.at(-1)?.en==='An editable campaign label')
+    assert.equal(label.layers.at(-1).face,'Mono')
+    assert.equal(label.layers.at(-1).bold,true)
+    assert.deepEqual(label.layers.slice(0,-1),source.layers)
+    await undo.click()
+    await save(distinct.id,p=>p.layers.at(-1)?.en==='FIELD NOTES   /   01')
+    await undo.click()
+    await save(distinct.id,p=>p.layers.length===source.layers.length)
+    await open()
     const pairing=btn('Insert brand pairing',gallery)
     await pairing.waitFor()
     await gallery.getByRole('searchbox',{name:'Search text styles'}).fill('pairing')
@@ -156,7 +171,7 @@ try{
       const inserted=await save(distinct.id,p=>p.layers.length===source.layers.length+2)
       const [head,kicker]=inserted.layers.slice(-2)
       assert.equal(head.kind,'text');assert.equal(kicker.kind,'text')
-      assert.equal(head.face,kit.heading);assert.equal(kicker.face,kit.font)
+      assert.equal(head.face,kit.heading);assert.equal(kicker.face,kit.labelStyle.face);assert.equal(kicker.bold,kit.labelStyle.bold)
       assert.equal(head.libraryItem,'preset.text.headline');assert.equal(kicker.libraryItem,'preset.text.kicker')
       assert.equal(head.en,'A clear idea');assert.equal(kicker.en,'FIELD NOTES   /   01')
       assert.ok(head.folderId&&head.folderId===kicker.folderId)

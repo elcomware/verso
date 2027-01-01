@@ -46,14 +46,15 @@ type library struct {
 }
 
 type brand struct {
-	Name          string   `json:"name"`
-	Logo          *string  `json:"logo"`
-	Accent        string   `json:"accent"`
-	Ink           string   `json:"ink"`
-	Paper         string   `json:"paper"`
-	Heading       string   `json:"heading,omitempty"`
-	Font          string   `json:"font"`
-	ExtraSwatches []string `json:"extraSwatches,omitempty"`
+	Name          string                   `json:"name"`
+	Logo          *string                  `json:"logo"`
+	Accent        string                   `json:"accent"`
+	Ink           string                   `json:"ink"`
+	Paper         string                   `json:"paper"`
+	Heading       string                   `json:"heading,omitempty"`
+	Font          string                   `json:"font"`
+	ExtraSwatches []string                 `json:"extraSwatches,omitempty"`
+	LabelStyle    *project.BrandLabelStyle `json:"labelStyle,omitempty"`
 }
 
 type pack struct {
@@ -126,7 +127,7 @@ func parseBrand(raw []byte) (brand, error) {
 	var b brand
 	if !decode(raw, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
 		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || !project.ValidTypeface(b.Font) || !project.ValidExtraSwatches([]string{b.Ink, b.Accent, b.Paper}, b.ExtraSwatches) ||
-		(b.Heading != "" && !project.ValidTypeface(b.Heading)) || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
+		(b.Heading != "" && !project.ValidTypeface(b.Heading)) || !project.ValidBrandLabelStyle(b.LabelStyle) || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
 		return brand{}, errBrand
 	}
 	return b, nil

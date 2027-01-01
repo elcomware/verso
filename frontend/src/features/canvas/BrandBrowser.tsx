@@ -53,10 +53,11 @@ export function BrandBrowser({a,brand,applied,swatches,close,editPhoto,children}
         <small>{t('Page text styles','Styles de texte de la page')}</small>
         <div className="brand-type-samples">
           {([{label:t('Heading','Titre'),face:brand.heading??brand.font,bold:true,sample:t('Heading','Titre')},
-            {label:t('Body text','Corps du texte'),face:brand.font,bold:false,sample:t('Supporting text','Texte complémentaire')}]).map(style=>
+            {label:t('Body text','Corps du texte'),face:brand.font,bold:false,sample:t('Supporting text','Texte complémentaire')},
+            ...(brand.labelStyle?[{label:t('Brand label','Libellé de marque'),...brand.labelStyle,sample:t('Campaign label','Libellé de campagne')}]:[])]).map(style=>
             <button type="button" key={style.label} disabled={!compatible||layer?.kind!=='text'||!fontAvailable(style.face)}
               aria-label={style.label} onClick={()=>a.patch({face:style.face,bold:style.bold})}>
-              <span style={{fontFamily:renderFace(style.face)}}>{style.sample}</span>
+              <span style={{fontFamily:renderFace(style.face),fontWeight:style.bold?700:400}}>{style.sample}</span>
               <small>{fontLabel(style.face,fr)}</small>
             </button>)}
         </div>

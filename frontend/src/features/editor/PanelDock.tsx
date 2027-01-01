@@ -46,8 +46,8 @@ type Props = {
   resetWidth: () => void
 }
 const panelSelectors = {
-  inspector: '.sv-inspector,.pe-inspect,.pm-options,#wr-properties',
-  outline: '.pe-layers,.pm-bin,.wr-outline',
+  inspector: '[data-editor-panel=inspector],.sv-inspector,.pe-inspect,.pm-options,#wr-properties',
+  outline: '[data-editor-panel=outline],.pe-layers,.pm-bin,.wr-outline',
 }
 const titleHeight = 18
 
@@ -166,8 +166,13 @@ export function PanelDock({ role, fr, grip, size, change, resetWidth }: Props) {
   }, [role, grip, size, position, moving, state])
   function point() {
     const el = handle.current!
-    const b = el.getBoundingClientRect(),
-      root = el.parentElement!.getBoundingClientRect()
+    const work=el.parentElement!
+    // Inline docking handles can occupy an edge of the panel. The drag
+    // origin is the panel, not the narrow handle's local offset.
+    const docked=el.dataset.panelMode==='normal'&&(el.dataset.panelSlot==='left'||el.dataset.panelSlot==='right')&&el.getBoundingClientRect().width<40
+    const panel=docked?work.querySelector<HTMLElement>(':scope > :is('+panelSelectors[role]+')'):null
+    const b = (panel??el).getBoundingClientRect(),
+      root = work.getBoundingClientRect()
     return { x: b.left - root.left, y: b.top - root.top }
   }
   function end(commit: boolean) {

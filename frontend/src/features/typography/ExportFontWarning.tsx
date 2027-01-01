@@ -1,3 +1,4 @@
+import {brandFieldFace} from '../brand/brand'
 import { useMemo } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { pageForSize } from '../projects/copyVariants'
@@ -19,7 +20,7 @@ export function unavailable(project: Project, page: number, mode: string) {
     for (const layer of stack(item)) {
       if (layer.kind !== 'text' || layer.hidden || layer.opacity === 0) continue
       const text = content(item, layer, locale)
-      const base = layer.face ?? (layer.field === 'title' && item.brand?.heading || item.brand?.font)
+      const base = layer.face ?? brandFieldFace(item.brand,layer.field)
       let cursor = 0
       for (const run of layer.runs?.[locale] ?? []) {
         if (base && text.slice(cursor, run.from).trim()) faces.add(base)

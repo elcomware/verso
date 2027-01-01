@@ -92,7 +92,7 @@ const spacer = <span className="spacer" />
 function fromBrand(b: Brand | null, fr: boolean): Kit {
   const t = (en: string, french: string) => fr ? french : en
   const sample = !b
-  const brand = b || {...maison,extraSwatches:['#E2C6A4','#729DB9']}
+  const brand = b || {...maison,labelStyle:{face:'DM' as Face,bold:true},extraSwatches:['#E2C6A4','#729DB9']}
   return {
     brand,
     series: undefined,
@@ -113,7 +113,7 @@ function fromBrand(b: Brand | null, fr: boolean): Kit {
         example: t('Discover', 'Découvrir'),
       },
       { name: t('Body', 'Corps du texte'), face: sample ? 'DM' : brand.font, bold: false, example: t('Ask the team', 'Voir avec l’équipe') },
-      { name: t('Label', 'Libellé'), face: sample ? 'DM' : brand.font, bold: true, example: t('OUR APPROACH', 'NOTRE MÉTHODE') },
+      { name: t('Label', 'Libellé'), face: sample ? 'DM' : brand.labelStyle?.face??brand.font, bold: brand.labelStyle?.bold??true, example: t('OUR APPROACH', 'NOTRE MÉTHODE') },
     ],
     rules: sample
       ? t('Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.', 'Utilisez le logo principal sur fond sombre et sa version inversée sur fond clair. Laissez une marge autour du logo.')
@@ -164,6 +164,7 @@ function validProfile(k: Kit) {
         c.name.length <= 40 &&
         (!c.role || ['ink', 'accent', 'paper'].includes(c.role)),
     ) &&
+    (!k.brand.labelStyle || (k.brand.labelStyle.face===k.styles[2].face&&k.brand.labelStyle.bold===k.styles[2].bold)) &&
     (!k.brand.extraSwatches?.length || sameBrand(k.brand,brandWithPalette(k.brand,k.colors))) &&
     (['ink', 'accent', 'paper'] as const).every(
       (role) => k.colors.filter(c => c.role === role).length === 1 &&
@@ -171,7 +172,10 @@ function validProfile(k: Kit) {
     )
   )
 }
-function canonicalKit(k:Kit):Kit {return {...k,brand:brandWithPalette(k.brand,k.colors)}}
+function canonicalKit(k:Kit):Kit {
+  const label=k.styles[2]
+  return {...k,brand:{...brandWithPalette(k.brand,k.colors),labelStyle:{face:label.face,bold:label.bold}}}
+}
 function retrieve(key: string, b: Brand | null, fr: boolean): Kit {
   if (key && b)
     try {
@@ -469,14 +473,16 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     if (!validProfile(kit)) return report(t('Review the brand name, artwork and colour values.', 'Vérifiez le nom de la marque, les visuels et les couleurs.'))
     wait(true)
     try {
-      await kits.save({ brand: b })
+      const saved=canonicalKit(kit)
+      await kits.save({ brand: saved.brand })
+      set(saved)
       defaults.setEnabled(true)
       markDirty(false)
       markSample(false)
       close()
       if (!key) return notify(t('Default saved. Export the kit to retain its extended styles.', 'Kit par défaut enregistré. Exportez-le pour conserver ses styles supplémentaires.'))
       try {
-        localStorage.setItem(key, JSON.stringify(kit))
+        localStorage.setItem(key, JSON.stringify(saved))
         notify(t('Brand saved. Extended styles are stored on this device.', 'Marque enregistrée. Les styles supplémentaires sont conservés sur cet appareil.'))
       } catch {
         notify(t('Default saved. Local storage is full. Export the kit to keep its extended styles.', 'Kit par défaut enregistré. Le stockage local est plein. Exportez le kit pour conserver ses styles supplémentaires.'))
@@ -616,7 +622,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   function saveFont() {
     const styles = kit.styles.slice()
     styles[editing] = { ...font, name: font.name.trim() }
-    patch({ styles, brand: { ...b, heading: styles[0].face, font: styles[1].face } })
+    patch({ styles, brand: { ...b, heading: styles[0].face, font: styles[1].face, labelStyle:{face:styles[2].face,bold:styles[2].bold} } })
   }
   function start(source: Project, selection?: Set<string>) {
     const proj = apply(kit, source, preserve, selection)

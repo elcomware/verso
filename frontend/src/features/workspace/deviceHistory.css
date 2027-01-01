@@ -34,9 +34,13 @@
     min-height: 0;
     overflow-wrap: anywhere;
   }
+  & .history-proof-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  & .history-proof-heading small {color:var(--f-muted);font-size:12px;white-space:nowrap}
   & .history-proof {
-    position: relative;
+    position: relative;min-width:0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain;
   }
+  & .history-proof:focus-visible {outline:2px solid var(--f-green);outline-offset:2px}
+  & .history-artboard {position:relative;flex:0 0 auto;width:100%;height:100%;margin:auto}
   & .history-proof canvas {
     position: absolute;
     inset: 0;
@@ -45,9 +49,12 @@
     object-fit: contain;
     filter: drop-shadow(0 5px 12px #13292024);
   }
-  & figcaption {
-    justify-content: center;
-  }
+  & figcaption {justify-content:center;gap:12px}
+  & .history-zoom,& .history-page-controls {display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  & .history-zoom button,& .history-page-controls button {display:grid;place-items:center;min-width:32px;min-height:32px;border-radius:6px}
+  & .history-zoom output {font:500 13px var(--f-font);min-width:40px;text-align:center}
+  & .history-zoom button:hover:not(:disabled),& .history-page-controls button:hover:not(:disabled){background:var(--f-hover)}
+
   & aside {
     display: flex;
     flex-direction: column;

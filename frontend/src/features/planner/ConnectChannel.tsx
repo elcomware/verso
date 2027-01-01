@@ -42,15 +42,26 @@ export function ConnectChannel({fr,workspace,channels,initial,close}:Props){
     choose(0)
     select(id)
   }
+  const available=channels.filter(c=>enabled('network.'+c.id))
+  // The three approved quick providers are shown first; the real remaining
+  // services and existing per-network eligibility are retained in a disclosure.
+  const first=['linkedin','facebook','instagram'].flatMap(id=>available.filter(c=>c.id===id))
+  const prominent=first.length?first:available.slice(0,3)
+  const additional=available.filter(c=>!prominent.includes(c))
+  const provider=(c:SocialNetwork)=><button key={c.id} type="button" data-channel={c.id} onClick={()=>enter(c.id)}>
+    <Network id={c.id} size={30} decorative/>
+    <span>{c.name}<small>{channelScopes(c.id).map(item=>item.label[Number(fr)]).join(' · ')||t('Manual profile','Profil manuel')}</small></span>
+    <ChevronRight size={16}/>
+  </button>
   if(!current||!scope)return <Dialog title={t('Connect a channel','Associer un réseau')} width={518} close={dismiss} closeLabel={t('Close','Fermer')}>
     <div className="cc-connect">
       <p>{t('Choose a service for ','Choisissez un service pour ')}{workspace}.</p>
       <div className="cc-choices">
-        {channels.filter(c=>enabled('network.'+c.id)).map(c=><button key={c.id} onClick={()=>enter(c.id)}>
-          <Network id={c.id} size={30} decorative/>
-          <span>{c.name}<small>{channelScopes(c.id).map(item=>item.label[Number(fr)]).join(' · ')||t('Manual profile','Profil manuel')}</small></span>
-          <ChevronRight size={16}/>
-        </button>)}
+        {prominent.map(provider)}
+        {!!additional.length&&<details className="cc-more-providers">
+          <summary>{t('More services','Autres services')} <small>{additional.length}</small></summary>
+          <div>{additional.map(provider)}</div>
+        </details>}
       </div>
       <div className="cc-notice"><ShieldCheck size={17}/>{t('Never enter a social password in Verso. The host verifies automatic access.',
         'Ne saisissez jamais votre mot de passe dans Verso. Le serveur vérifie les accès automatiques.')}</div>

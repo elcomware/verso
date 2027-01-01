@@ -4,6 +4,26 @@
   font-family: var(--f-font);
   padding: clamp(16px, 2.4vw, 42px);
 }
+
+/* Pack Store's own page heading begins directly below its workspace bar.
+   Only this route changes; the catalogue, feature artwork and other desks keep
+   their existing layout. */
+:root .ss.s-shell.folio .ss-body.ss-packs {
+  padding-block-start:12px;
+}
+@media (min-width:1101px) {
+  :root .ss.s-shell.folio:not(.ws-compact,.s-collapse) .ws-stage:has(> .ss-body.ss-packs) > .ss-header {
+    padding-inline-start:max(clamp(20px,2.1vw,38px),calc((100% - 1600px)/2));
+  }
+  .ss.folio .ws-stage:has(> .ss-body.ss-packs) > .ss-header .ws-crumb strong {
+    color:var(--f-muted);
+    font-weight:500;
+  }
+  .ss.folio .ws-stage:has(> .ss-body.ss-packs) > .ss-header > b {
+    color:var(--f-ink);
+    font-weight:650;
+  }
+}
 .ss.folio .pack-hub {
   max-width: 1600px;
   margin: auto;
@@ -27,22 +47,50 @@
     font: 700 29px/1.2 var(--f-font);
     letter-spacing: -0.04em;
   }
+  & > header {
+    gap:8px 12px;
+    min-width:0;
+  }
+  & > header h1 {
+    font-size:clamp(24px,2.1vw,29px);
+    min-width:0;
+  }
+  & > header .sb {
+    min-height:36px;
+    padding:6px 12px;
+  }
   & > nav {
     border-bottom: 1px solid var(--f-line);
-    margin: 18px 0 24px;
-    gap: clamp(10px, 2vw, 28px);
+    margin: 6px 0 12px;
+    gap: clamp(12px, 1.8vw, 26px);
+    flex-wrap:nowrap;
+    min-width:0;
   }
   & > nav button {
-    background: none;
-    padding: 14px 0;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    color: var(--f-text);
-    font: 600 14px var(--f-font);
+    position:relative;
+    background:transparent;
+    padding:0;
+    min-height:40px;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    color:var(--f-text);
+    font:600 14px/1.25 var(--f-font);
+    border-bottom:0;
+    white-space:normal;
   }
   & > nav button[aria-pressed='true'] {
-    border-color: currentColor;
-    color: var(--f-green);
+    color:var(--f-green);
+    background:transparent;
+  }
+  & > nav button[aria-pressed='true']::after {
+    content:'';
+    position:absolute;
+    inset-inline:0;
+    bottom:-1px;
+    height:2px;
+    background:currentColor;
+    border-radius:0;
   }
   & .pack-hero {
     isolation: isolate;
@@ -183,9 +231,28 @@
   border-bottom: 1px solid var(--f-line);
 }
 @media (max-width: 560px) {
+  :root .ss.s-shell.folio .ss-body.ss-packs {
+    padding-block-start:10px;
+  }
   .ss.folio .pack-hub nav button {
     font-size: 12px;
     padding-block: 10px;
+  }
+  .ss.folio .pack-hub > nav {
+    margin:4px 0 10px;
+    gap:3px;
+  }
+  .ss.folio .pack-hub > nav button {
+    flex:1 1 0;
+    min-width:0;
+    min-height:44px;
+    padding:0 3px;
+    overflow-wrap:anywhere;
+  }
+  .ss.folio .pack-hub > header .sb {
+    min-height:38px;
+    padding-inline:8px;
+    font-size:13px;
   }
   .ss.folio .pack-hub .pack-row > button {
     width: 100%;

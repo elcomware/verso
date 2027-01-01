@@ -1,0 +1,34 @@
+.ss.folio .project-file-menu {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:9px;
+}
+.ss.folio .project-file-menu > button.sb {
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  width:100%;
+  text-align:start;
+  padding:13px;
+  gap:12px;
+  white-space:normal;
+  color:var(--f-ink);
+  background:var(--f-paper);
+  border:1px solid var(--f-line);
+  border-radius:8px;
+  min-height:59px;
+}
+.ss.folio .project-file-menu > button.sb:hover {
+  background:var(--f-hover);
+  border-color:var(--f-border);
+}
+.ss.folio .project-file-menu button svg {flex:none;color:var(--f-green);margin-top:2px}
+.ss.folio .project-file-menu button span {
+  display:grid;
+  min-width:0;
+  gap:5px;
+  overflow-wrap:anywhere;
+}
+.ss.folio .project-file-menu button strong {font:650 14px/1.3 var(--f-font)}
+.ss.folio .project-file-menu small {color:var(--f-muted);font:450 12px/1.45 var(--f-font)}
+.ss.folio .project-file-menu > small {padding:4px 2px}

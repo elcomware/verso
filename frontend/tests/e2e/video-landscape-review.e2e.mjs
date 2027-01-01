@@ -1,3 +1,4 @@
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 // A populated local review fixture, separate from the blank/trim/export functional tests.
 import { blankPage, createProject, id } from '../../src/features/projects/model.ts'
 import { defaultCaptionStyle } from '../../src/features/animation/captions.ts'
@@ -24,7 +25,12 @@ const scenePhotos=[await localPhoto('facade'),photo,await localPhoto('clay'),pho
 const durations=[4,6,5,7,5,3]
 const still=out+'/workshop.jpg', clip=out+'/workshop.webm'
 await writeFile(still,Buffer.from(scenePhotos[0].split(',')[1],'base64'))
-execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',still,'-t',String(durations[0]),'-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime',clip])
+// The clip contains a real deterministic non-musical noise signal, separate
+// from the spoken and bed recordings. Never claim authentic workshop audio.
+execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',still,
+  '-f','lavfi','-i','anoisesrc=amplitude=0.12:duration=4:seed=517:sample_rate=48000',
+  '-t',String(durations[0]),'-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720',
+  '-pix_fmt','yuv420p','-c:v','libvpx','-c:a','libopus','-threads','2','-deadline','realtime',clip])
 // Two locally generated and intentionally distinct test signals: real synthesized
 // speech and non-musical amplitude-modulated noise. No commercial soundtrack.
 const voice=out+'/Workshop voice.wav',bed=out+'/Test bed.wav'
@@ -74,6 +80,19 @@ try {
     await page.goto(base+'/#motion')
     const clips=page.locator('.pm-clip')
     await clips.nth(5).waitFor()
+    // The default desktop workflow rail belongs to the left, not above the canvas.
+    const rail=page.locator('.pm-root > .sv-stage[data-dock=left]')
+    const work=page.locator('.pm-root > .pe-work')
+    const rb=await rail.boundingBox(), wb=await work.boundingBox()
+    assert.ok(rb.height>rb.width&&wb.x>=rb.x+rb.width-2, 'Vertical stage rail owns its own space')
+    const modes=await rail.locator('.sv-modes button[data-stage]').evaluateAll(buttons=>buttons.map(el=>({x:el.getBoundingClientRect().x,y:el.getBoundingClientRect().y})))
+    assert.ok(modes.length>1&&modes.every((m,i)=>Math.abs(m.x-modes[0].x)<2&&(!i||m.y>modes[i-1].y)),JSON.stringify(modes))
+    for(const selector of ['.pe-head .pe-preview-play','.pe-head .pe-btn.black']){
+      const button=page.locator(selector).first()
+      assert.ok(await button.isVisible()&&await button.locator('svg').first().isVisible())
+      assert.ok(await button.getAttribute('title')||await button.getAttribute('aria-label'))
+      assert.equal(await button.locator('b').isVisible(),false)
+    }
     assert.equal(await clips.count(),6)
     await clips.first().click()
     await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
@@ -82,6 +101,11 @@ try {
     await page.getByLabel('Scene text',{exact:true}).fill('The workshop')
     await page.locator('.pm-options .pm-tabs').getByText('Video',{exact:true}).click()
     assert.equal(await clips.count(),6)
+    await btn('Cut video').click()
+    await openVideoGroups(page,'Clip audio')
+    await btn('Include clip sound').click()
+    await page.getByLabel('Clip volume',{exact:true}).fill('55')
+    await btn('Mute clip sound').waitFor()
     // Seed the actual editable approved title art after the genuine clip import.
     // The existing poster's independent text layers are adapted to a landscape
     // frame; no reference raster is set as a fake preview and clip media stays live.
@@ -102,8 +126,7 @@ try {
           ...layer,x:.08,y:[.23,.34,.53][index],w:.8,align:'left',
           size:index===0?32:205,tracking:index===0?4:-7
         }))
-        // Select the actual headline first when these coincident title layers
-        // are represented as a single editable timeline interval.
+        // Keep the actual headline first in the editable scene text stack.
         current.pages[n].layers=[picture,adapted[1],adapted[0],adapted[2]]
       }else current.pages[n].layers=[picture,
         {...textLayers[1],id:id(),name:names[n],en:names[n],fr:names[n],
@@ -119,6 +142,7 @@ try {
     assert.deepEqual(authored.pages.map(page=>page.duration),durations)
     assert.deepEqual(authored.pages[1].layers.filter(layer=>layer.kind==='text').map(layer=>layer.en),['In Good','A STUDIO FILM','Hands'])
     assert.ok(authored.pages[0].timing.source,'Original imported footage remains linked after the real title adaptation')
+    assert.equal(authored.pages[0].timing.clipGain,.55,'Real original clip remains configured for the preview and export')
     assert.equal(authored.pages.slice(1).filter((item,n)=>item.layers.some(l=>l.kind==='image'&&l.photo===scenePhotos[n+1])).length,5)
     // Desktop Scenes-first navigation exposes every real scene while retaining
     // the ordinary layer tree and media source actions via its adjacent tabs.
@@ -163,17 +187,23 @@ try {
       }
       return palette.size>16&&difference>data.length*5
     },previous)
-    const titles=page.getByLabel('Titles and text track',{exact:true})
-    assert.equal(await titles.getByRole('button').count(),6)
-    const openingTitle=titles.getByRole('button',{name:'Edit text In Good · A STUDIO FILM · Hands',exact:true})
-    await openingTitle.click()
-    assert.equal(await openingTitle.getAttribute('aria-pressed'),'true')
+    // The scene already identifies its authored title. No duplicate timeline lane.
+    assert.equal(await page.getByLabel('Titles and text track',{exact:true}).count(),0)
+    assert.equal(await page.locator('.pm-title-lane,.pm-title-name,[data-title-track]').count(),0)
+    await clips.nth(1).click()
+    await clips.nth(1).dblclick()
     assert.equal(await clips.nth(1).getAttribute('aria-pressed'),'true')
-    await page.getByRole('textbox',{name:'Scene text',exact:true}).waitFor()
-    assert.equal(await page.getByRole('textbox',{name:'Scene text',exact:true}).inputValue(),'In Good')
-    assert.equal(await page.getByLabel('Text layer',{exact:true}).inputValue(),authored.pages[1].layers[1].id)
-    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.left))-100*4/30)<.001)
-    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.width))-100*6/30)<.001)
+    const sceneText=page.getByRole('textbox',{name:'Scene text',exact:true})
+    const textLayer=page.getByLabel('Text layer',{exact:true})
+    await sceneText.waitFor()
+    // Select the actual headline even if the inspector defaults to a different
+    // authored text member. Each remains independently editable.
+    await textLayer.selectOption(authored.pages[1].layers[1].id)
+    assert.equal(await sceneText.inputValue(),'In Good')
+    await textLayer.selectOption(authored.pages[1].layers[3].id)
+    assert.equal(await sceneText.inputValue(),'Hands')
+    await textLayer.selectOption(authored.pages[1].layers[1].id)
+    assert.equal(await sceneText.inputValue(),'In Good')
     await clips.first().click()
     await btn('Audio settings').click()
     for(const label of ['Voiceover','Music']){
@@ -189,6 +219,20 @@ try {
       await wave.waitFor()
       assert.ok(await wave.evaluate(el=>parseFloat(el.style.width)>=99.9),'Actual full-duration '+kind+' recording')
     }
+    const checkTrackLabels=async max=>{
+      const names=page.locator('.pm-names')
+      const info=await names.evaluate(el=>{
+        const bounds=el.getBoundingClientRect()
+        return {width:bounds.width,controls:[...el.querySelectorAll('button')].map(button=>{
+          const r=button.getBoundingClientRect(), span=button.querySelector('span')
+          return r.width>=23&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&
+            (!span||span.scrollWidth<=span.clientWidth+1)
+        })}
+      })
+      assert.ok(info.width<=max&&info.controls.length>=6&&info.controls.every(Boolean),JSON.stringify(info))
+      assert.equal(await page.locator('.pm-title-lane,.pm-title-name,[data-title-track]').count(),0)
+    }
+    await checkTrackLabels(132)
     await lane.getByRole('button').nth(1).click()
     assert.equal(await lane.getByRole('button').nth(1).getAttribute('aria-pressed'),'true')
     assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
@@ -240,8 +284,13 @@ try {
     assert.match(await page.locator('.pm-options .sv-property-caption').innerText(),/Voiceover/)
     assert.equal(await clips.count(),6,'Review the selected mixer on the populated real landscape film')
     await mixer.getByLabel('Music',{exact:true}).waitFor()
+    await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
     await btn('Play mix',mixer).click()
+    await page.waitForFunction(()=>['Clip peak','Master peak'].every(name=>document.querySelector('.vm-mixer meter[aria-label="'+name+'"]')?.value>0))
+    await shot('video-mix-clip')
     await page.waitForFunction(()=>document.querySelector('.vm-mixer meter[aria-label="Level · Voiceover"]')?.value>0)
+    await page.waitForFunction(()=>document.querySelector('.vm-mixer meter[aria-label="Clip peak"]')?.value===0)
+    assert.ok(await mixer.getByLabel('Master peak',{exact:true}).evaluate(el=>el.value)>0)
     await shot('video-mix')
     await btn('Close mixer',mixer).click()
     await saveLocal(page,false)
@@ -285,12 +334,13 @@ try {
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     const fit=await tracks.evaluate(el=>{
       const viewport=el.getBoundingClientRect()
-      return [...el.querySelectorAll('.pm-caption-lane,.pm-title-lane,.pm-sound')].map(track=>{
+      return [...el.querySelectorAll('.pm-caption-lane,.pm-sound')].map(track=>{
         const box=track.getBoundingClientRect()
         return box.top>=viewport.top-1&&box.bottom<=viewport.top+el.clientHeight+1
       })
     })
-    assert.deepEqual(fit,[true,true,true,true],'At the approved 390×844 review viewport real titles, captions and two audio lanes must fit without scrolling')
+    assert.deepEqual(fit,[true,true,true],'At the approved 390×844 review viewport real captions and two audio lanes must fit without scrolling')
+    await checkTrackLabels(104)
     const monitor=await page.locator('.pm-screen canvas').first().boundingBox()
     assert.ok(monitor&&monitor.height>=180,'Keep a substantial landscape preview while exposing both audio lanes, even with the export receipt: '+JSON.stringify(monitor))
     const formatBar=await page.locator('.pm-monitor .pe-tools').boundingBox()
@@ -308,6 +358,7 @@ try {
     await shot('timeline-mobile-populated')
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:740})
+      await checkTrackLabels(104)
       assert.ok(await tracks.evaluate(el=>el.clientWidth<=innerWidth && el.scrollHeight>=el.clientHeight))
       for(const lane of await tracks.locator('.pm-sound').all()){
         await lane.scrollIntoViewIfNeeded()

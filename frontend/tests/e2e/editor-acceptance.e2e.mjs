@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import { envelope, readVisual } from '../helpers/native.mjs'
 import { projectMime } from '../../src/ports/nativeFiles.ts'
 import { importProject } from '../../src/features/projects/model.ts'
@@ -60,7 +61,7 @@ const output = async (ext) => {
 }
 const importFile = async (buffer) => {
   const choose = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import project', exact: true }).click()
+  await openProjectFileAction(page,'Import project')
   await (await choose).setFiles({ name: 'project.verso', mimeType: projectMime, buffer })
 }
 function checkCopy(copy, original) {

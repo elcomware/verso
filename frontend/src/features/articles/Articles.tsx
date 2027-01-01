@@ -1043,7 +1043,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </section>:<>
                 {writing&&!coverMode&&<DocumentPanel name=".wr-proof" current={activeTab}>
                   {activeTab==='.wr-proof'&&<WritingProof key={a.id+':'+a.locale} fr={fr} lang={a.locale||(fr?'fr':'en')}
-                    blocks={a.blocks} start={body.current?.active??0} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>}
+                    blocks={a.blocks} start={body.current?.active??0} locate={item=>body.current?.locateCorrection(item)} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>}
                 </DocumentPanel>}
                 {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
                   <div ref={setInspector}/>

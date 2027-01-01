@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { peakBar, peakDb } from './previewMonitor'
 import { slotLabel, slots, trackSegment, level, balance, audioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
@@ -37,6 +39,40 @@ function peak(track: Soundtrack, time: number, duration: number) {
   return result * track.gain * level(cut, time)
 }
 
+function PreviewLevels({audio,playing,fr}:Pick<Props,'audio'|'playing'|'fr'>) {
+  const [peaks, sample]=useState<ReturnType<Props['audio']['readPreviewPeaks']>>({})
+  const read=audio.readPreviewPeaks
+  const t=(en:string,french:string)=>fr?french:en
+  useEffect(()=>{
+    if(!playing){sample({});return}
+    // The analyser returns a bounded window from the already playing graph.
+    // Meter sampling has its own rate, separate from film frame rendering.
+    const measure=()=>sample(read())
+    measure()
+    const interval=setInterval(measure,80)
+    return ()=>clearInterval(interval)
+  },[playing,read])
+  return <div className="vm-monitor" aria-label={t('Preview output peaks','Crêtes de sortie de l’aperçu')}>
+    <strong>{t('Preview peaks','Crêtes de l’aperçu')}</strong>
+    <div className="vm-monitor-buses">
+      {(['clip','master'] as const).map(bus=>{
+        const peak=playing?peaks[bus]:0
+        const db=peak===undefined?undefined:peakDb(peak)
+        const text=db===undefined?'—':db===-Infinity?'−∞':(db>0?'+':'')+db
+        const name=bus==='clip'?t('Clip audio','Son des clips'):t('Master output','Sortie générale')
+        return <div key={bus} className="vm-monitor-bus" data-over={peak!==undefined&&peak>=1}>
+          <span>{name}</span>
+          <meter aria-label={bus==='clip'?t('Clip peak','Crête des clips'):t('Master peak','Crête générale')}
+            min={0} max={1} value={peakBar(peak??0)}
+            aria-valuetext={db===undefined?t('Unavailable','Indisponible'):text+' dBFS'}/>
+          <output>{text} {db===undefined?'':'dBFS'}</output>
+        </div>
+      })}
+    </div>
+    <small>{t('Clip before preview mute · Master after mute','Clips avant sourdine · Sortie après sourdine')}</small>
+  </div>
+}
+
 export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
@@ -50,18 +86,20 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
           <X size={16} />
         </button>
       </header>
-      {keys.length ? (
+      {(keys.length||audio.hasClipAudio) && (
         <>
           <button className="pe-btn black" disabled={busy} onClick={toggle}>
             {playing ? 'Pause' : t('Play mix', 'Lire le mixage')}
           </button>
           <small>{t('Solo affects preview only.', 'Solo ne modifie que l’aperçu.')}</small>
         </>
-      ) : (
+      )}
+      {!keys.length&&(
         <button className="pe-btn" disabled={busy} onClick={add}>
           {t('Add audio', 'Ajouter un son')}
         </button>
       )}
+      <PreviewLevels audio={audio} playing={playing} fr={fr}/>
       {keys.map((key) => {
         const track = tracks[key]!
         const name = slotLabel(key, fr)

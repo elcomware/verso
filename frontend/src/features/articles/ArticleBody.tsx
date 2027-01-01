@@ -35,6 +35,7 @@ export type BodyCommands = {
   insertImage:()=>void
   active:number
   correct:(item:Correction,replacement:string)=>void
+  locateCorrection:(item:Correction)=>void
 }
 type Props = {
   resume?:BodySession; commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
@@ -339,6 +340,12 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
     snapshot:()=>({blocks,undo:undo.current,redo:redo.current,id,range}),
     restoreCaret:()=>focus(active,range),
     active,
+    locateCorrection:({index,id,from,to,original})=>{
+      const old=blocks[index]
+      if(readOnly||old?.id!==id||old.text.slice(from,to)!==original)return
+      act(old)
+      focus(index,{from,to})
+    },
     correct:({index,id,from,to,original},replacement)=>{
       const old=blocks[index]
       if(readOnly||old?.id!==id||old.text.slice(from,to)!==original)return

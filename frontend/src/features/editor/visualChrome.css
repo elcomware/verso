@@ -50,26 +50,26 @@
     width:auto; height:35px; gap:8px; padding-inline:14px; font-size:14px; border-radius:7px;
   }
   .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) b {font-weight:600}
-  .pe-root.sv-workspace.sv-visual:not(.pm-full):has(>.sv-stage[data-dock=left]) {padding-left:0}
-  .pe-root.sv-workspace.sv-visual:not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head {margin-left:0;width:100%}
-  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root):not(.pm-full):has(>.sv-stage[data-dock=left]) {padding-left:0}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root):not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head {margin-left:0;width:100%}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] {
     flex-direction:row; align-items:center; height:var(--tool-height); bottom:auto;
     width:max-content; gap:3px; padding:0 5px; background:var(--studio-tools);
   }
-  .pe-root.sv-visual>.sv-stage[data-dock=left] :is(.sv-modes,.sv-aids) {
+  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] :is(.sv-modes,.sv-aids) {
     flex-direction:row; gap:2px; border:0; padding:0; margin:0;
   }
-  .pe-root.sv-visual>.sv-stage[data-dock=left] button:is(.sv-labels,.sv-grab) {width:22px; margin:0; height:32px}
-  .pe-root.sv-visual>.sv-stage[data-dock=left] .sv-grab svg {transform:rotate(90deg)}
-  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] :is(.sv-modes button[data-stage],.sv-aids button.pe-btn) {
+  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] button:is(.sv-labels,.sv-grab) {width:22px; margin:0; height:32px}
+  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-grab svg {transform:rotate(90deg)}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] :is(.sv-modes button[data-stage],.sv-aids button.pe-btn) {
     width:51px; height:43px; padding:0; font-size:min(10px,var(--label-size)); gap:2px;
   }
-  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left] .sv-aids button.pe-btn,
-  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left][data-icons=true] .sv-modes button[data-stage] {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-aids button.pe-btn,
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left][data-icons=true] .sv-modes button[data-stage] {
     width:31px; height:32px; font-size:0; gap:0;
   }
-  .pe-root.sv-visual>.sv-stage[data-dock=left] .sv-aids {align-items:center}
-  .pe-root.sv-workspace.sv-visual>.sv-stage[data-dock=left]~.sv-tools.pe-rail {
+  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-aids {align-items:center}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left]~.sv-tools.pe-rail {
     box-sizing:border-box; padding-left:var(--stage-inline-size);
   }
   .pe-root.sv-visual>.sv-tools .sv-ribbon.sv-ribbon {
@@ -84,7 +84,7 @@
   .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true]) {
     --tool-height:32px;
   }
-  .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true])>.sv-stage[data-dock=left] .sv-modes button[data-stage] {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root):has(>.sv-tools>.sv-ribbon[data-folded=true])>.sv-stage[data-dock=left] .sv-modes button[data-stage] {
     height:30px; width:32px; font-size:0; gap:0;
   }
   .pe-root.sv-visual>.sv-tools .sv-ribbon[data-folded=true] button.sv-fold {
@@ -160,4 +160,13 @@
   .pe-root.pm-root.sv-visual .pm-monitor .platform-mark[data-network=other] {
     color:var(--sv-ink); background:transparent;
   }
+}
+
+/* Video header actions remain real, labelled buttons; the compact icons
+   make room for the project name and keep the toolbar uncluttered. */
+.pe-root.sv-workspace.sv-visual.pm-root .pe-head button.pe-btn:is(.pe-preview-play,.black) {
+  width:36px;min-width:36px;height:36px;padding:0;gap:0;justify-content:center;
+}
+.pe-root.sv-workspace.sv-visual.pm-root .pe-head button.pe-btn:is(.pe-preview-play,.black) b {
+  display:none;
 }

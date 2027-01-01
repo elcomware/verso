@@ -109,3 +109,16 @@
   & .ws-pages button { min-width:35px; min-height:40px; padding:4px }
   & .ws-pages { justify-content:center }
 }
+
+
+.ss.folio .mobile-projects .mobile-project-title .mobile-project-file-menu {
+  width:auto;
+  min-width:62px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 6px;
+  font:600 12px/1.2 var(--f-font);
+}
+.ss.folio .mobile-projects .mobile-project-title .mobile-project-file-menu svg {flex:none}
+.ss.folio .mobile-projects .mobile-project-title h1 {min-width:0}

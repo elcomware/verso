@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import { openExportFormats } from '../helpers/poster-export.mjs'
 import { projectInput, packInput, readVisual, backgroundCatalog } from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -27,7 +28,7 @@ try {
     await click('My projects')
     await click('Shared with me')
     const choose = page.waitForEvent('filechooser')
-    await click('Import project')
+    await openProjectFileAction(page,'Import project')
     await (await choose).setFiles(input)
     await save()
   }

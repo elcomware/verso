@@ -50,11 +50,12 @@ type Props = {
   select:()=>void
   selecting:boolean
   open:()=>void
+  filesOpen:boolean
   views:string[]
   labels:Record<string,string>
 }
 
-export function MobileProjects({title,tab,change,header,filters,sort,filtered,clear,layout,swap,select,selecting,open,views,labels}:Props) {
+export function MobileProjects({title,tab,change,header,filters,sort,filtered,clear,layout,swap,select,selecting,open,filesOpen,views,labels}:Props) {
   const {fr}=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   const [panel,show]=useState<'menu'|'filter'>()
@@ -66,7 +67,9 @@ export function MobileProjects({title,tab,change,header,filters,sort,filtered,cl
   return <header className="mobile-projects">
     <div className="mobile-project-title">
       <h1>{title}</h1>
-      <button aria-label={t('Open file','Ouvrir un fichier')} onClick={open}><FolderOpen size={21}/></button>
+      <button className="mobile-project-file-menu" aria-label={t('Import / Open','Importer / Ouvrir')}
+        title={t('Import / Open','Importer / Ouvrir')} aria-haspopup="dialog" aria-expanded={filesOpen}
+        onClick={open}><FolderOpen size={18}/><span>{t('Import','Importer')}</span></button>
       <button aria-label={menu} onClick={()=>show('menu')}><Ellipsis size={21}/></button>
     </div>
     <div className="mobile-project-tabs">

@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
 import { usePolicy } from '../../app/Policy'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio } from './audioCuts'
 import type { Page } from '../projects/model'
@@ -36,6 +37,15 @@ export function useMotionAudio(
   const context = useRef<AudioContext | null>(null)
   // A monitor-only bus. Never change persisted track gains or export mixes.
   const monitorBus = useRef<GainNode | null>(null)
+  const clipOutput = useRef<GainNode | null>(null)
+  const peakMonitors = useRef<{master?:PeakMonitor;clip?:PeakMonitor}>({})
+  const readPreviewPeaks = useCallback(()=>{
+    if(context.current?.state!=='running')return {}
+    const read=(meter?:PeakMonitor)=>{
+      try{return meter?.read()}catch{return undefined}
+    }
+    return {master:read(peakMonitors.current.master),clip:read(peakMonitors.current.clip)}
+  },[])
   const monitorMuted = useRef(false)
   const [previewMuted, setPreviewMuted] = useState(false)
   function mutePreview(value: boolean) {
@@ -62,6 +72,11 @@ export function useMotionAudio(
     voices.current = []
     gains.current.clear()
     clipBus.clear()
+    peakMonitors.current.master?.dispose()
+    peakMonitors.current.clip?.dispose()
+    peakMonitors.current={}
+    clipOutput.current?.disconnect()
+    clipOutput.current=null
     monitorBus.current?.disconnect()
     monitorBus.current = null
   }
@@ -333,6 +348,13 @@ export function useMotionAudio(
       master.gain.value = monitorMuted.current ? 0 : 1
       master.connect(c.destination)
       monitorBus.current = master
+      // The single clip bus only sums the already scheduled clip gains. Its
+      // peak is pre-preview mute; master measures actual preview output after
+      // all track/clip gains and preview mute. No persisted/export controls.
+      const clips=c.createGain()
+      clips.connect(master)
+      clipOutput.current=clips
+      peakMonitors.current={master:createPeakMonitor(c,master),clip:createPeakMonitor(c,clips)}
       const initial = c.currentTime
       function schedule(cut: Segment, slot?: Slot) {
         if (offset >= cut.end) return
@@ -362,7 +384,7 @@ export function useMotionAudio(
           ramp.gain.value=1
           const volume=c.createGain()
           volume.gain.value=cut.gain
-          ramp.connect(volume).connect(bus).connect(master)
+          ramp.connect(volume).connect(bus).connect(clips)
           outputs.push(volume,bus)
         }
         // On a seek into a fade, start at the current envelope level.
@@ -420,6 +442,6 @@ export function useMotionAudio(
     mix,
     start,
     silence,
-    previewMuted, mutePreview,
+    previewMuted, mutePreview, readPreviewPeaks, hasClipAudio: buffers.size>0,
   }
 }

@@ -2,7 +2,7 @@
    the user zooms horizontally or scrolls through a stack of recordings. */
 .pe-root.pm-root:not(.pm-full) .pm-timeline {
   --transport:44px;--lane-h:32px;--scene-h:40px;--ruler-h:26px;--lane-gap:3px;
-  --labels:166px;min-height:0;
+  --labels:132px;min-height:0;
   position:relative;height:var(--timeline-h,194px);
 }
 .pe-root.pm-root .pm-timeline .pm-scroll {
@@ -20,7 +20,7 @@
 }
 .pe-root.pm-root .pm-timeline .pm-names {
   position:sticky;left:0;z-index:4;width:var(--labels);box-sizing:border-box;
-  padding:0 5px;background:var(--sv-panel);border-right:1px solid var(--sv-line)
+  padding:0 3px;background:var(--sv-panel);border-right:1px solid var(--sv-line)
 }
 .pe-root.pm-root .pm-timeline .pm-names>b {padding-left:7px;color:var(--sv-muted)}
 .pe-root.pm-root .pm-timeline .pm-ruler,
@@ -51,12 +51,12 @@
 .pe-root.pm-root .pm-timeline .pm-names button {
   display:flex;align-items:center;justify-content:flex-start;font:600 11.5px/1.2 Inter;
   min-height:0;min-width:0;padding:0 5px;height:100%;color:var(--sv-ink);background:transparent;
-  gap:6px;white-space:nowrap;flex:1;border:0;border-radius:4px;
+  gap:4px;white-space:nowrap;flex:1;border:0;border-radius:4px;
 }
 .pe-root.pm-root .pm-timeline .pm-names button svg {height:15px;width:15px;flex:none}
 .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {color:var(--tone)}
 .pe-root.pm-root .pm-timeline .pm-lane-name button span {overflow:hidden;text-overflow:ellipsis}
-.pe-root.pm-root .pm-timeline .pm-lane-name button+button {flex:0 0 29px;justify-content:center;color:var(--sv-muted)}
+.pe-root.pm-root .pm-timeline .pm-lane-name button+button {flex:0 0 27px;justify-content:center;color:var(--sv-muted)}
 .pe-root.pm-root .pm-timeline .pm-lane-name button+button[aria-pressed=true] {color:var(--pm-accent)}
 .pe-root.pm-root .pm-timeline .pm-names button.pm-add-audio {color:var(--sv-accent);background:var(--sv-panel)}
 .pe-root.pm-root .pm-timeline .pm-names button:is([aria-pressed=true],:hover:enabled) {background:var(--sv-hover)}
@@ -163,7 +163,7 @@
 .pm-root .pm-remove-audio button {gap:6px;min-height:36px;padding:6px 12px;border-radius:4px;background:var(--sv-hover)}
 .pm-root .pm-remove-audio button:last-child {background:#ad3525;color:white}
 @media(max-width:810px){
-  .pe-root.pm-root:not(.pm-full) .pm-timeline {--labels:112px;--scene-h:35px;--lane-h:31px}
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {--labels:104px;--scene-h:35px;--lane-h:31px}
   .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound {font-size:10px}
   .pe-root.pm-root .pm-timeline .pm-names {padding:0 2px}
   .pe-root.pm-root .pm-timeline .pm-names button {font-size:11px;gap:3px;padding:0 3px}
@@ -172,7 +172,7 @@
 }
 @media(max-height:530px) {
   .pe-root.pm-root:not(.pm-full) .pm-timeline {
-    --transport:36px;--labels:110px;--scene-h:29px;--lane-h:23px;--ruler-h:21px;--lane-gap:1px;height:var(--timeline-h,143px)
+    --transport:36px;--labels:104px;--scene-h:29px;--lane-h:23px;--ruler-h:21px;--lane-gap:1px;height:var(--timeline-h,143px)
   }
   .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {display:none}
   .pe-root.pm-root .pm-line .pm-clip .pm-scene-info {gap:0}
@@ -231,37 +231,6 @@
 }
 .pe-root.pm-root .pm-caption-lane button[aria-pressed=true] {box-shadow:inset 0 0 0 1px #9477c6}
 
-/* Authored title text uses one optional lane, with the same clock and
-   sticky header layout as captions. Never allocate an empty media track. */
-.pe-root.pm-root .pm-tracks[data-title-track=true] {
-  --caption-offset:0px;
-}
-.pe-root.pm-root .pm-tracks[data-title-track=true][data-caption-track=true] {
-  --caption-offset:calc(var(--lane-h) + var(--lane-gap));
-}
-.pe-root.pm-root .pm-tracks[data-title-track=true] :is(.pm-names,.pm-rows) {
-  grid-template-rows:var(--ruler-h) var(--lane-h) var(--scene-h);
-}
-.pe-root.pm-root .pm-tracks[data-title-track=true][data-caption-track=true] :is(.pm-names,.pm-rows) {
-  grid-template-rows:var(--ruler-h) var(--lane-h) var(--lane-h) var(--scene-h);
-}
-.pe-root.pm-root .pm-tracks[data-title-track=true] .pm-scroll {
-  scroll-padding-top:calc(var(--ruler-h) + var(--caption-offset) + var(--lane-h) + var(--scene-h) + 3 * var(--lane-gap));
-}
-.pe-root.pm-root .pm-tracks[data-title-track=true] :is(.pm-line,.pm-scenes-name) {
-  position:sticky;top:calc(var(--ruler-h) + var(--caption-offset) + var(--lane-h) + 2 * var(--lane-gap));
-  z-index:1;background:var(--sv-panel);
-}
-.pe-root.pm-root :is(.pm-caption-name,.pm-title-name,.pm-title-lane) {
+.pe-root.pm-root .pm-caption-name {
   position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:2;background:var(--sv-panel);
 }
-.pe-root.pm-root :is(.pm-title-name,.pm-title-lane) {
-  top:calc(var(--ruler-h) + var(--caption-offset,0px) + var(--lane-gap));
-}
-.pe-root.pm-root .pm-title-lane button {
-  position:absolute;height:100%;min-width:0;min-height:0;padding:0 6px;border-radius:4px;
-  border:1px solid color-mix(in srgb,var(--sv-accent) 48%,transparent);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;display:block;
-  background:color-mix(in srgb,var(--sv-accent) 19%,var(--sv-panel));color:var(--sv-ink);font:500 11px Inter,sans-serif;
-}
-.pe-root.pm-root .pm-title-lane button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--sv-accent)}

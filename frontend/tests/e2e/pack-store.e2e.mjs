@@ -41,8 +41,55 @@ const dimensions = async (selector) => {
     )
   assert.deepEqual(clipping, [])
 }
+const hub=page.locator('.pack-hub')
+const hubTabs=hub.locator(':scope > nav')
+const tab=name=>hubTabs.getByRole('button',{name,exact:true})
+async function assertPackHeader(){
+  const result=await hub.evaluate(el=>{
+    const head=el.querySelector(':scope > header'),nav=el.querySelector(':scope > nav')
+    const hero=el.querySelector('.pack-hero')
+    const h=head.getBoundingClientRect(),n=nav.getBoundingClientRect(),p=hero.getBoundingClientRect()
+    const active=nav.querySelector('[aria-pressed=true]'),style=getComputedStyle(active)
+    const underline=getComputedStyle(active,'::after')
+    const tabs=[...nav.querySelectorAll('button')].map(b=>b.getBoundingClientRect())
+    const crumb=document.querySelector('.ws-stage > .ss-header .ws-crumb')?.getBoundingClientRect()
+    return {
+      gap:p.top-h.top,ordered:h.bottom<=n.top+1&&n.bottom<=p.top+1,
+      tabs:tabs.length,selection:nav.querySelectorAll('[aria-pressed=true]').length,
+      fits:tabs.every((box,i)=>box.left>=n.left-1&&box.right<=n.right+1&&
+        (!i||tabs[i-1].right<=box.left+1)),
+      flat:style.borderRadius==='0px'&&underline.borderRadius==='0px'&&
+        underline.height==='2px'&&underline.backgroundColor===style.color,
+      crumbAlignment:crumb?Math.abs(crumb.left-h.left):0,
+      collapsed:!!el.closest('.s-collapse,.ws-compact'),
+    }
+  })
+  assert.deepEqual([result.tabs,result.selection,result.fits,result.ordered,result.flat],[3,1,true,true,true])
+  const {width}=page.viewportSize()
+  assert.ok(result.gap<=(width>=1101?108:154),'Pack Store title and tabs stay compact before the unchanged catalogue')
+  if(width>=1101&&!result.collapsed)assert.ok(result.crumbAlignment<=2,'Pack Store breadcrumb uses the actual content gutter')
+}
 try {
   await store()
+  // Exercise the actual guarded top-level routes; these remain ordinary
+  // keyboard-operable buttons with one active, square-edged underline.
+  await page.setViewportSize({width:1480,height:960})
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme})
+    await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
+    await tab('Installed packs').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await tab('Installed packs').getAttribute('aria-pressed'),'true')
+    assert.equal(await page.locator('.pack-store').isVisible(),false)
+    await tab('Updates').click()
+    assert.equal(await tab('Updates').getAttribute('aria-pressed'),'true')
+    await hub.getByText(/Choose a newer \.versopack/).waitFor()
+    await tab('Discover').click()
+    await page.locator('.pack-hero').waitFor()
+    assert.equal(await tab('Discover').getAttribute('aria-pressed'),'true')
+    await assertPackHeader()
+  }
+  await page.emulateMedia({colorScheme:'light'})
   await page.locator('.show-plans').tap()
   await plan('Free')
   for (const [width, height] of [
@@ -56,7 +103,8 @@ try {
     await page.setViewportSize({ width, height })
     await page.locator('.pack-hub h1').scrollIntoViewIfNeeded()
     await page.locator('.g-pack :is(img, canvas):visible').first().waitFor()
-    await dimensions('.pack-store,.pk-grid,.pk-head,.pk-filters,.pk-summary,.pk-shelves,.pk-label,.g-pack')
+    await dimensions('.pack-hub > header,.pack-hub > nav,.pack-store,.pk-grid,.pk-head,.pk-filters,.pk-summary,.pk-shelves,.pk-label,.g-pack')
+    await assertPackHeader()
     await page.screenshot({ path: out + '/' + width + '-store.png' })
     await card('Violet Grid')
     await page.locator('.pk-artwork canvas').waitFor()

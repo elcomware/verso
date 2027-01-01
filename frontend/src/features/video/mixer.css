@@ -148,3 +148,31 @@
 @media (min-width:811px) and (min-height:531px) {
   .pm-root .pm-options .vm-mixer-inspect-close {display:none}
 }
+
+/* Real two-channel-bus peak readings. These are monitor-only, not faders. */
+.pm-root .pm-bin .vm-mixer .vm-monitor {
+  min-width:0;
+  display:grid;
+  gap:5px;
+  padding:7px;
+  border:1px solid var(--sv-line);
+  border-radius:6px;
+}
+.pm-root .pm-bin .vm-mixer .vm-monitor > strong {font-size:12px}
+.pm-root .pm-bin .vm-mixer .vm-monitor-buses {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.pm-root .pm-bin .vm-mixer .vm-monitor-bus {
+  min-width:0;
+  display:grid;
+  gap:3px;
+}
+.pm-root .pm-bin .vm-mixer .vm-monitor-bus span {font-size:11px;overflow-wrap:anywhere}
+.pm-root .pm-bin .vm-mixer .vm-monitor-bus meter {width:100%;height:9px}
+.pm-root .pm-bin .vm-mixer .vm-monitor-bus output {
+  min-width:0;text-align:start;font-size:11px;font-variant-numeric:tabular-nums
+}
+.pm-root .pm-bin .vm-mixer .vm-monitor-bus[data-over=true] output {color:#dc604d;font-weight:700}
+.pm-root .pm-bin .vm-mixer .vm-monitor > small {font-size:10px;line-height:1.35}

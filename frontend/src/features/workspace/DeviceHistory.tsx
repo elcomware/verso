@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Copy } from 'lucide-react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Copy, Plus, Minus, Maximize2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { Dialog } from '../../ui/UI'
 import { Preview } from '../rendering/Preview'
 import { request } from '../projects/project'
-import type { Project, Summary } from '../projects/model'
+import { formatInfo, type Project, type Summary } from '../projects/model'
 import { prepareProject } from './projectReuse'
 import { HistoryThumbnail } from './HistoryThumbnail'
 import './deviceHistory.css'
@@ -32,6 +32,20 @@ export function DeviceHistory({
   const [selected, select] = useState(item.revision)
   const [preview, show] = useState<Project>()
   const [page, jump] = useState(0)
+  const [zoom, setZoom] = useState(1)
+  const [bounds, setBounds] = useState({width:0,height:0})
+  const proof=useRef<HTMLDivElement>(null)
+  const [artWidth,artHeight]=formatInfo(preview?.format??'portrait')
+  const fit=bounds.width&&bounds.height?Math.min(bounds.width/artWidth,bounds.height/artHeight):0
+  const adjustZoom=(step:number)=>setZoom(value=>Math.max(.5,Math.min(2,value+step)))
+  useLayoutEffect(()=>{
+    const node=proof.current
+    if(!node)return
+    const measure=()=>{const r=node.getBoundingClientRect();setBounds({width:r.width,height:r.height})}
+    const observer=new ResizeObserver(measure)
+    observer.observe(node);measure()
+    return ()=>observer.disconnect()
+  },[!!preview])
   const [confirm, ask] = useState<'restore' | 'copy'>()
   const [name, rename] = useState('')
   const [busy, lock] = useState(false)
@@ -157,17 +171,27 @@ export function DeviceHistory({
         <figure aria-busy={!preview && !error}>
           {preview && (
             <>
-              <strong>{preview.name}</strong>
-              <div className="history-proof">
+              <div className="history-proof-heading"><strong>{preview.name}</strong>
+                <small>{artWidth} × {artHeight} px</small></div>
+              <div className="history-proof" ref={proof} aria-label={t('Version artwork preview','Aperçu de la version')} tabIndex={0}>
+                <div className="history-artboard" style={fit?{width:artWidth*fit*zoom,height:artHeight*fit*zoom}:undefined}>
                 <Preview
                   key={selected + ':' + page}
                   p={preview.pages[page]}
                   format={preview.format}
                   lang={preview.locale}
-                  scale={0.85}
+                  scale={Math.max(.85,Math.min(1,fit*zoom))}
                 />
+                </div>
               </div>
               <figcaption>
+                <div className="history-zoom">
+                  <button type="button" aria-label={t('Zoom out','Zoom arrière')} disabled={zoom<=.5} onClick={()=>adjustZoom(-.1)}><Minus size={16}/></button>
+                  <output aria-label={t('Preview magnification','Agrandissement de l’aperçu')}>{fit?Math.round(fit*zoom*100)+'%':'—'}</output>
+                  <button type="button" aria-label={t('Zoom in','Zoom avant')} disabled={zoom>=2} onClick={()=>adjustZoom(.1)}><Plus size={16}/></button>
+                  <button type="button" aria-label={t('Fit artwork','Ajuster l’œuvre')} title={t('Fit artwork','Ajuster l’œuvre')} onClick={()=>setZoom(1)}><Maximize2 size={16}/></button>
+                </div>
+                <div className="history-page-controls">
                 <button
                   aria-label={t('Previous page', 'Page précédente')}
                   disabled={!page}
@@ -183,6 +207,7 @@ export function DeviceHistory({
                 >
                   <ChevronRight />
                 </button>
+                </div>
               </figcaption>
             </>
           )}
@@ -200,6 +225,7 @@ export function DeviceHistory({
                   if (selected !== v.revision) {
                     show(undefined)
                     jump(0)
+                    setZoom(1)
                     select(v.revision)
                     fail('')
                   }

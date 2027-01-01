@@ -5,7 +5,7 @@ import type {Placement} from '../media/MediaDestination'
 import {PackHub,type PackTab} from '../packs/PackHub'
 import type {Installed} from '../../ports/creative'
 import {FileReview,type FileStep} from './FileReview'
-import {FileLocationHelp} from '../../ui/FileLocationHelp'
+import { ProjectFileMenu } from './ProjectFileMenu'
 import {useOperation} from '../../ui/useOperation'
 import { ownerScope } from '../../adapters/ownerScope.ts'
 import {InstalledStarters} from '../media/InstalledStarters'
@@ -1067,6 +1067,7 @@ function Projects({
   const t=(en:string,french:string)=>fr?french:en
   const [writing,write]=useState<{kind:ArticleKind;row?:string;pack?:Article}>()
   const [chooseImport,showImport]=useState(false)
+  const [filesOpen,showFiles]=useState(false)
   const phone=useNarrowTools()==='phone'
   const now=useMobileClock(phone)
   const [returning]=useState(()=>!initialFolder?resumeProjects(workspace):undefined)
@@ -1285,14 +1286,6 @@ function Projects({
     Starters:'Modèles prêts à utiliser','Shared with me':'Partagés avec moi',Favourites:'Favoris',Folders:'Dossiers',
   }:{}
   const header=<>
-        <button className="sb" onClick={openFile}>{t('Open .verso / install .versopack','Ouvrir .verso / installer .versopack')}</button>
-        <button className="sb" title={t('Import a .verso copy','Importer une copie .verso')} onClick={importFile}>
-          <Upload size={17} />{t('Import project','Importer un projet')}
-        </button>
-        {(documents.articles||documents.books)&&(can('articles.write')||can('jobs.write'))&&
-          <button className="sb ws-document-import" onClick={()=>showImport(true)}>
-            <FilePenLine size={16}/>{t('Import document','Importer un document')}
-          </button>}
         <button data-access="tool.folders" className="sb" onClick={() => M('New folder')}>
           <FolderPlus size={17} />
           {t('New folder','Nouveau dossier')}
@@ -1373,14 +1366,15 @@ function Projects({
         sort={sortSelect} change={name=>reset(name)} filtered={!!needle||category!=='all'||format!=='All formats'}
         clear={()=>reset(tab,folder)} swap={()=>L(layout==='grid'?'list':'grid')}
         selecting={selecting||!!chosen.length}
-        select={()=>{toggleSelection(!selecting&&!chosen.length);select([])}} open={openFile}/>:
+        select={()=>{toggleSelection(!selecting&&!chosen.length);select([])}} open={()=>showFiles(true)} filesOpen={filesOpen}/>:
       <>
         <div className="sx">
           <h1>{title}</h1>
           <span className="spacer"/>
+          <button type="button" className="sb ws-file-menu-trigger" aria-haspopup="dialog" aria-expanded={filesOpen}
+            onClick={()=>showFiles(true)}><Upload size={16}/>{t('Import / Open','Importer / Ouvrir')}<ChevronDown size={14}/></button>
           {header}
         </div>
-        <FileLocationHelp fr={fr}/>
         <Tabs tabs={views} value={tab} labels={labels} select={name=>reset(name)}/>
       </>}
       {tab==='Starters'&&<section className="starter-collection">
@@ -1396,8 +1390,8 @@ function Projects({
       {!personal?null:tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>{t('Open a shared project','Ouvrir un projet partagé')}</h2>
-          <p>{t('Use Import project to open a Verso project (.verso) as a new copy.',
-            'Utilisez Importer un projet pour ouvrir une copie d’un projet Verso (.verso).')}</p>
+          <p>{t('Choose Import / Open, then Import project, to open a .verso file as a new copy.',
+            'Choisissez Importer / Ouvrir, puis Importer un projet, pour ouvrir un fichier .verso comme nouvelle copie.')}</p>
         </div>
       ) : (
         <>
@@ -1618,6 +1612,8 @@ function Projects({
       )}
       {template&&<PersonalTemplatePreview doc={template} close={()=>inspect(undefined)} plan={account}
         open={openDraft??(async copy=>open(copy))}/>}
+      {filesOpen&&<ProjectFileMenu fr={fr} close={()=>showFiles(false)} openFile={openFile} importProject={importFile}
+        importDocument={writableDocument&&(documents.articles||documents.books)?()=>showImport(true):undefined}/>}
       {chooseImport&&writableDocument&&(documents.articles||documents.books)&&
         <DocumentImport fr={fr} zone={prefs.zone} articles={documents.articles} books={documents.books}
           initial={category==='book'||!documents.articles?'book':'article'}

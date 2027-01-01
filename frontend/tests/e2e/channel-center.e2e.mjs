@@ -50,11 +50,15 @@ try{
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme})
       await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
-      await page.evaluate(async()=>{
-        await document.fonts.ready
-        await Promise.all([...document.querySelectorAll('.channel-center img')].map(i=>i.decode()))
-        await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
-      })
+      await page.evaluate(()=>document.fonts.ready)
+      await page.evaluate(()=>Promise.all([...document.querySelectorAll('.channel-center img')].map(i=>i.decode())))
+      // A disclosure can leave a hidden transition's finished promise pending.
+      // Wait for active transitions for at most half a second, then let
+      // Playwright's animations-disabled screenshot settle the finite ones.
+      await page.evaluate(()=>Promise.race([
+        Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{}))),
+        new Promise(resolve=>setTimeout(resolve,500))
+      ]))
       assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
       if(id==='pubConnect'||id==='pubAuth'){
         const portal=await page.locator('dialog[open]:has(.cc-connect)').evaluate(el=>({
@@ -83,6 +87,15 @@ try{
   fixture=true
   await page.reload()
   await click('Connect account',main)
+  const primary=dialog.locator('.cc-choices>button')
+  assert.deepEqual(await primary.evaluateAll(rows=>rows.map(row=>row.dataset.channel)),['linkedin','facebook','instagram'])
+  const additional=dialog.locator('.cc-more-providers')
+  assert.equal(await additional.getAttribute('open'),null)
+  await additional.locator('summary').click()
+  const other=additional.locator('[data-channel=mastodon]')
+  assert.ok(await other.isVisible(),'Other real services remain accessible')
+  await additional.locator('summary').click()
+  assert.equal(await other.isVisible(),false)
   await capture('pubConnect')
   await choose()
   await button('Continue in browser').waitFor()

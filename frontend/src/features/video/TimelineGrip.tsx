@@ -6,7 +6,7 @@ const clamp = (n:number, min:number, max:number) => Math.max(min,Math.min(max,Ma
 
 // Preserve a usable preview after window, screen orientation and ribbon changes.
 // The automatic height follows the first four tracks. Larger mixes can scroll.
-export function TimelineGrip({fr,tracks,captions=false,titles=false}:{fr:boolean;tracks:number;captions?:boolean;titles?:boolean}) {
+export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:number;captions?:boolean}) {
   const grip=useRef<HTMLDivElement>(null)
   const [preferred,set]=useState(()=>{
     try {return Number(localStorage.getItem(preference))||0} catch {return 0}
@@ -24,7 +24,7 @@ export function TimelineGrip({fr,tracks,captions=false,titles=false}:{fr:boolean
       const min=short?115:150
       const max=Math.max(min,Math.floor(available-(short?126:root.clientWidth<=1100?206:172)))
       const narrowPhone=root.clientWidth<560&&height>=740
-      const lanes=tracks+Number(captions)+Number(titles)
+      const lanes=tracks+Number(captions)
       // A tall phone has enough unused monitor margin to present captions and
       // the first two audio tracks together. Keep compact empty projects and
       // short/split windows unchanged; larger mixes still scroll.
@@ -39,7 +39,7 @@ export function TimelineGrip({fr,tracks,captions=false,titles=false}:{fr:boolean
     observer.observe(root)
     update()
     return ()=>observer.disconnect()
-  },[tracks,captions,titles])
+  },[tracks,captions])
   const {min,max,normal}=bounds
   const size=preferred&&!bounds.split?clamp(preferred,min,max):normal
   const change=(value?:number)=>{
@@ -57,18 +57,14 @@ export function TimelineGrip({fr,tracks,captions=false,titles=false}:{fr:boolean
     // that dragging never changes the playhead, time scale or clip offsets.
     const short=min===115
     const scale=clamp((size-min)*100/Math.max(1,normal-min),0,100)/100
-    const extra=Math.max(0,size-normal), count=Math.max(1,tracks+Number(captions)+Number(titles))
+    const extra=Math.max(0,size-normal), count=Math.max(1,tracks+Number(captions))
     const gap=short?1:Math.round(1+scale*2)
     const transport=short?36:Math.round(40+scale*4+Math.min(8,extra/18))
     const ruler=Math.round(21+scale*(short?1:5)+Math.min(8,extra/20))
     const scene=Math.round(28+scale*(short?2:normal>=232?28:12)+Math.min(134,extra/(count+1)))
     const room=(size-transport-ruler-scene-gap*(count+1)-12)/count
     // Give a dense stack some growth even before all tracks fit on screen.
-    // At the approved tall-phone width a populated title/caption mix has
-    // just under 29px per lane with an export receipt. Preserve monitor
-    // space and fit all four rows instead of forcing a 32px minimum.
-    const compactTitlePhone=titles&&count===4&&panel.closest<HTMLElement>('.pm-root')!.clientWidth<560&&normal>=232
-    const base=short?24:compactTitlePhone?27:Math.max(27,32-Math.max(0,count-4))
+    const base=short?24:Math.max(27,32-Math.max(0,count-4))
     // Once every lane fits, do not grow past the available space and
     // leave the first track underneath the sticky scene strip.
     const minimum=23+scale*(base-23)
@@ -82,7 +78,7 @@ export function TimelineGrip({fr,tracks,captions=false,titles=false}:{fr:boolean
       for(const key of Object.keys(values))panel.style.removeProperty('--'+key)
       delete panel.dataset.density
     }
-  },[size,normal,min,tracks,captions,titles])
+  },[size,normal,min,tracks,captions])
   const label=fr?'Redimensionner la timeline':'Resize timeline'
   const hint=fr?'Glisser pour redimensionner. Double-cliquer pour rétablir la taille automatique.':
     'Drag to resize the timeline. Double-click for automatic height.'

@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 // CW-33. Run from the repository root with two extracted loopback builds.
 // node frontend/tests/e2e/r5-compat.mjs ../v5-native/extracted/Verso/verso-server bin/verso-server
 // Each boot gets a fresh browser context. Only the disposable server profile is reused.
@@ -112,14 +113,15 @@ async function boot(browser, executable, run) {
   }
 }
 
-async function articles(page, origin) {
+async function articles(page, origin, legacy=false) {
   await page.goto(origin + '/#articles')
   await page.locator('.ss-writing').waitFor()
   if (await button(page, 'Browse & import').count()) {
     await button(page, 'Browse & import').click()
   } else {
     await page.goto(origin + '/#projects')
-    await button(page, 'Import document').click()
+    if(legacy)await button(page, 'Import document').click()
+    else await openProjectFileAction(page,'Import document')
     await button(page, 'Import article').click()
   }
   return page.locator('dialog.studio-articles')
@@ -163,7 +165,7 @@ async function createR5(page, origin, api) {
   assert.ok(!job.auto && !job.receipt && !job.confirmedAt)
   await page.keyboard.press('Escape')
 
-  const draft = await articles(page, origin)
+  const draft = await articles(page, origin,true)
   await button(draft, 'New article').click()
   await draft.getByRole('textbox', { name:'Headline', exact:true }).fill(article)
   await draft.getByLabel('Paragraph 1', {exact:true}).fill(paragraph)

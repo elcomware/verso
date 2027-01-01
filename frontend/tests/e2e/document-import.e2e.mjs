@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import assert from 'node:assert/strict'
 import { mkdir,readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -41,13 +42,13 @@ try{
       return route.abort()
     })
     await page.goto(url+'/#projects')
-    const start=page.locator('.ws-document-import')
+    const start=()=>openProjectFileAction(page,'Import document')
     const box=page.locator('.document-import')
     const input=box.locator('input[type=file]')
     const open=box.getByRole('button',{name:'Import document',exact:true})
     const rows=async()=>await (await page.request.get(url+'/api/articles')).json()
     const initial=(await rows()).length
-    await start.click()
+    await start()
     if(theme==='light'){
       for(const invalid of [
         file(Buffer.from('invalid')),
@@ -72,7 +73,7 @@ try{
       await box.waitFor({state:'hidden'})
       assert.equal((await rows()).length,initial)
       await page.setViewportSize({width:1480,height:960})
-      await start.click()
+      await start()
     }
     const wordFile=process.env.STUDIO_DOCX_FIXTURE
     await input.setInputFiles(wordFile?file(await readFile(wordFile)):valid)

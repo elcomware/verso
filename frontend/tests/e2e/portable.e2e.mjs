@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 // Two separate browser profiles. Only the local test host is reachable.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { addAudio } from '../helpers/audio-tracks.mjs'
@@ -62,7 +63,7 @@ async function backup(page) {
 }
 async function upload(page, bytes) {
   const choose = page.waitForEvent('filechooser')
-  await click(page, 'Import project')
+  await openProjectFileAction(page,'Import project')
   await (await choose).setFiles({
     name: 'campaign.verso',
     mimeType: 'application/zip',

@@ -1,3 +1,4 @@
+import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import { openExportFormats } from '../helpers/poster-export.mjs'
 import {projectInput} from '../helpers/native.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
@@ -114,7 +115,7 @@ try {
   if (process.env.STUDIO_EXAMPLE) {
     await button('Shared with me').click()
     const picker = page.waitForEvent('filechooser')
-    await button('Import project').click()
+    await openProjectFileAction(page,'Import project')
     await (await picker).setFiles(process.env.STUDIO_EXAMPLE)
     await save()
     const base = await stored()

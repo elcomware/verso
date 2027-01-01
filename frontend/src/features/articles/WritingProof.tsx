@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LocateFixed } from 'lucide-react'
 import { localNamespace } from '../../adapters/platform'
 import { versoAgent, type Language, type Speller } from '../../verso-agent/index'
 import { loadSpeller } from '../spelling/dictionary'
@@ -24,12 +24,14 @@ export function WritingProof({
   fr,
   start,
   accept,
+  locate,
 }: {
   blocks: Block[]
   lang: Language
   fr: boolean
   start: number
   accept: (item: Correction, text: string) => void
+  locate: (item: Correction) => void
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
   const root = useRef<HTMLElement>(null)
@@ -37,7 +39,8 @@ export function WritingProof({
   const [failed, fail] = useState(false)
   const [ignored, ignore] = useState<string[]>([])
   const [page, turn] = useState(Math.floor(start / chunk))
-  const offset = Math.min(page, Math.floor((blocks.length - 1) / chunk)) * chunk
+  const [selected, select] = useState('')
+  const offset = Math.max(0, Math.min(page, Math.floor((blocks.length - 1) / chunk))) * chunk
   const extra = useSavedWords(localNamespace(), lang)
   useEffect(() => {
     let live = true
@@ -101,24 +104,55 @@ export function WritingProof({
     }
     return list
   }, [blocks, book, extra, lang, offset, ignored])
+  const activeIndex = Math.max(0, offers.findIndex(item => signature(item) === selected))
+  const active = offers[activeIndex]
+  // The navigator never changes the draft or keyboard focus. Only the
+  // explicit Show passage action hands the exact validated span to the editor.
+  function rangeFor(item: Correction) {
+    const field = root.current?.closest('dialog')?.querySelector<HTMLElement>('[data-block-index="' + item.index + '"] .ab-field')
+    if (!field || field.textContent?.slice(item.from,item.to) !== item.original) return
+    const range = textRange(field,item)
+    if (range.toString() === item.original) return {field,range}
+  }
+  function navigate(delta: number) {
+    const index = activeIndex + delta
+    const item = offers[index]
+    if (!item) return
+    select(signature(item))
+    const card = root.current?.querySelectorAll<HTMLElement>('[data-issue]')[index]
+    const inspector = root.current?.closest<HTMLElement>('#wr-properties')
+    if (card && inspector) {
+      const r = card.getBoundingClientRect(), viewport = inspector.getBoundingClientRect()
+      if (r.bottom > viewport.bottom) inspector.scrollTop += r.bottom - viewport.bottom + 12
+      else if (r.top < viewport.top) inspector.scrollTop += r.top - viewport.top - 12
+    }
+    if (!matchMedia('(min-width:1101px)').matches) return
+    const target = rangeFor(item)
+    const story = target?.field.closest<HTMLElement>('.ar-story')
+    if (target && story) {
+      const r = target.range.getBoundingClientRect(), viewport = story.getBoundingClientRect()
+      if (r.bottom > viewport.bottom - 20 || r.top < viewport.top + 20)
+        story.scrollTop += r.top - viewport.top - viewport.height / 3
+    }
+  }
   useLayoutEffect(() => {
     if (!CSS.highlights || typeof Highlight === 'undefined') return
-    const owner = root.current?.closest('dialog')
-    const spelling = new Highlight(),
-      grammar = new Highlight()
+    const spelling = new Highlight(), grammar = new Highlight(), current = new Highlight()
     for (const item of offers) {
-      const el = owner?.querySelector<HTMLElement>('[data-block-index="' + item.index + '"] .ab-field')
-      if (!el || el.textContent?.slice(item.from, item.to) !== item.original) continue
-      const range = textRange(el, item)
-      if (range.toString() === item.original) (item.kind === 'spelling' ? spelling : grammar).add(range)
+      const target = rangeFor(item)
+      if (!target) continue
+      (item.kind === 'spelling' ? spelling : grammar).add(target.range)
+      if (active === item) current.add(target.range)
     }
     CSS.highlights.set('wr-spelling', spelling)
     CSS.highlights.set('wr-grammar', grammar)
+    CSS.highlights.set('wr-current-issue', current)
     return () => {
       CSS.highlights.delete('wr-spelling')
       CSS.highlights.delete('wr-grammar')
+      CSS.highlights.delete('wr-current-issue')
     }
-  }, [offers])
+  }, [offers,active])
   return (
     <section className="wr-proof" ref={root}>
       <header>
@@ -126,9 +160,14 @@ export function WritingProof({
           {offers.length === 20 ? '20+' : offers.length} {t('suggestions', 'suggestions')}
         </strong>
         <small>{lang.toUpperCase()}</small>
+        <div className="wr-proof-navigation" role="group" aria-label={t('Suggestion navigation','Navigation des suggestions')}>
+          <small aria-live="polite">{offers.length ? activeIndex + 1 : 0} / {offers.length}{offers.length === 20 ? '+' : ''}</small>
+          <button type="button" disabled={!activeIndex} aria-label={t('Previous suggestion','Suggestion précédente')} onClick={()=>navigate(-1)}><ChevronUp size={16}/></button>
+          <button type="button" disabled={!active || activeIndex >= offers.length - 1} aria-label={t('Next suggestion','Suggestion suivante')} onClick={()=>navigate(1)}><ChevronDown size={16}/></button>
+        </div>
       </header>
-      {blocks.length > chunk && (
-        <nav>
+      {!!blocks.length && (
+        <nav aria-label={t('Review range','Plage de révision')}>
           <button
             disabled={!offset}
             aria-label={t('Previous passages', 'Passages précédents')}
@@ -136,7 +175,7 @@ export function WritingProof({
           >
             <ChevronLeft size={16} />
           </button>
-          {offset + 1}–{Math.min(offset + chunk, blocks.length)} / {blocks.length}
+          <small>{t('Blocks','Blocs')} {offset + 1}–{Math.min(offset + chunk, blocks.length)} / {blocks.length}</small>
           <button
             disabled={offset + chunk >= blocks.length}
             aria-label={t('Next passages', 'Passages suivants')}
@@ -166,9 +205,11 @@ export function WritingProof({
         <Suggestion
           key={signature(item)}
           item={item}
+          current={active===item}
+          locate={()=>locate(item)}
           fr={fr}
           accept={(value) => accept(item, value)}
-          ignore={() => ignore([...ignored, signature(item)])}
+          ignore={() => ignore(previous=>[...previous, signature(item)])}
         />
       ))}
     </section>
@@ -176,11 +217,15 @@ export function WritingProof({
 }
 function Suggestion({
   item,
+  current,
+  locate,
   fr,
   accept,
   ignore,
 }: {
   item: Offer
+  current:boolean
+  locate:()=>void
   fr: boolean
   accept: (value: string) => void
   ignore: () => void
@@ -188,7 +233,8 @@ function Suggestion({
   const t = (en: string, f: string) => (fr ? f : en)
   const [value, choose] = useState(item.choices[0] || '')
   return (
-    <section data-issue={item.kind}>
+    <section data-issue={item.kind} data-current={current} aria-current={current ? 'true' : undefined}>
+      <header>
       <strong>
         {item.kind === 'spelling'
           ? t('Spelling', 'Orthographe')
@@ -196,6 +242,8 @@ function Suggestion({
             ? t('Grammar', 'Grammaire')
             : 'Style'}
       </strong>
+      <small>{t('Passage','Passage')} {item.index+1}</small>
+      </header>
       <div>
         <del>{item.original}</del> →
         {item.choices.length > 1 ? (
@@ -214,8 +262,9 @@ function Suggestion({
       </div>
       {item.explanation && <p>{item.explanation}</p>}
       <footer>
-        {value && <button onClick={() => accept(value)}>{t('Accept', 'Accepter')}</button>}
+        {value && <button className="wr-proof-accept" onClick={() => accept(value)}>{t('Accept', 'Accepter')}</button>}
         <button onClick={ignore}>{t('Ignore', 'Ignorer')}</button>
+        {current&&<button type="button" className="wr-proof-locate" onClick={locate}><LocateFixed size={14}/>{t('Show passage','Afficher le passage')}</button>}
       </footer>
     </section>
   )

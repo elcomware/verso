@@ -86,6 +86,18 @@ try{
     await rows.first().click()
     assert.equal(await rows.first().getAttribute('aria-pressed'),'true')
     await shot('carousel')
+    // Show the genuine five editable approved poster pages in Studio Board.
+    const storedBeforeBoard=await get()
+    await strip.locator(':scope > button').first().click()
+    const artboard=page.getByRole('dialog',{name:'Studio board',exact:true})
+    await artboard.locator('.studio-board-card img[data-rendered]').last().waitFor()
+    assert.equal(await artboard.locator('.studio-board-card').count(),5)
+    assert.deepEqual(await artboard.locator('.studio-board-card').evaluateAll(rows=>rows.map(el=>el.dataset.boardPage)),p.pages.map(pg=>pg.id))
+    await artboard.locator('.studio-board-card').nth(2).click()
+    await shot('premium-studio-board')
+    await artboard.getByRole('button',{name:'Close',exact:true}).click()
+    await artboard.waitFor({state:'hidden'})
+    assert.deepEqual((await get()).pages,storedBeforeBoard.pages)
     // Exercise the actual editor, not a rendered collage.
     await strip.getByTitle('Reorder pages',{exact:true}).click()
     const dialog=page.getByRole('dialog')

@@ -231,7 +231,7 @@ function LocalCard({ scope, entry, fr, project, page, apply, remove, fail }: Loc
     void loadPart(scope, entry).then(part => {
       if (!live) return
       if (!validPart(part)) return set(null)
-      const source = { ...blankPage(), layers: part.layers }
+      const source = { ...blankPage(), layers: part.layers, containers: part.containers }
       set({ source, scene: compose(source, part.format, project.locale) })
     }).catch(() => { if (live) set(null) })
     return () => { live = false }
@@ -245,9 +245,9 @@ function LocalCard({ scope, entry, fr, project, page, apply, remove, fail }: Loc
   function add() {
     if (!sample || scope !== localNamespace()) return fail()
     if(!requireLayers(sample.source.layers!,rights))return
-    const result = placePart(sample.scene, page, project.format, layers => canReuseLayers(layers, rights))
+    const result = placePart(sample.scene, page, project.format, layers => canReuseLayers(layers, rights), sample.source.containers)
     if (!result) return fail()
-    apply(result.layers, result.selection, result.folder)
+    apply(result.layers, result.selection, result.folder, 'containers' in result ? result.containers : undefined)
   }
   const label = t('Remove from My elements', 'Retirer de Mes éléments')
   return <div className="ve-used-card">

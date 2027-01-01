@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, FileClock, FolderOpen, History, RotateCcw } from 'lucide-react'
+import { Download, FileClock, FolderOpen, History, RotateCcw, ShieldCheck } from 'lucide-react'
 import { saveBlob } from '../../adapters/files'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
@@ -7,26 +7,35 @@ import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
 import { projectExtension } from '../../ports/nativeFiles'
 import { changed, historyEntries, readSchedule, setSchedule, type Entry, type Schedule } from './backupStore'
-import { allowed, backUp, canRestore, readBackup, recover } from './workspaceBackup'
+import { allowed, backUp, canRestore, readBackup, recover, recoveryInventory } from './workspaceBackup'
 import { formatSize } from './deviceUsage'
+import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventory'
 import { DeviceRow } from './DeviceRow'
 import './deviceStorage.css'
 import './backupHistory.css'
 
 type Props={fr:boolean;save:()=>Promise<void>}
-export function BackupHistory({fr,save}:Props){
+export function BackupHistory(props:Props){
+  const workspace=localNamespace()
+  return <ScopedBackupHistory key={workspace} workspace={workspace} {...props}/>
+}
+function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const t=(en:string,french:string)=>fr?french:en
   const rights=usePolicy()
-  const workspace=localNamespace()
   const read=allowed(rights)
   const [schedule,update]=useState<Schedule>()
-  const [rows,list]=useState<Entry[]>([])
+  const [history,list]=useState<Entry[]>([])
+  const rows=read?history.filter(e=>e.kind==='visual'||rights.enabled(e.kind==='book'?'books':'articles')):[]
   const [status,note]=useState('')
   const [error,warn]=useState('')
   const [busy,wait]=useState(false)
   const [selected,choose]=useState<Entry>()
   const [name,rename]=useState('')
   const [folder,browse]=useState(false)
+  const [inventoryKeys,selectInventory]=useState<string[]>([])
+  const inventoryRows=rows.filter(row=>inventoryKeys.includes(row.key))
+  const inventorySize=inventoryRows.reduce((total,row)=>total+row.size,0)
+  const validInventory=inventoryRows.length>0&&inventoryRows.length===inventoryKeys.length&&inventoryRows.length<=inventoryLimit&&inventorySize<=inventoryBytes
   const [historyProject,filterHistory]=useState('')
   const writable=selected&&canRestore(selected.kind,rights)
   const begin=useOperation(workspace,read,rights.plan,rights.matrix,JSON.stringify(rights.licences),
@@ -60,7 +69,7 @@ export function BackupHistory({fr,save}:Props){
   },[workspace,read,rights.enabled('books'),rights.enabled('articles')])
   const close=()=>{
     if(busy)return
-    browse(false);choose(undefined);warn('')
+    browse(false);choose(undefined);selectInventory([]);warn('')
   }
   function configure(patch:Partial<Schedule>){
     if(!schedule||!read||busy)return
@@ -69,7 +78,7 @@ export function BackupHistory({fr,save}:Props){
     warn('')
     try{setSchedule(workspace,next);update(next)}catch{warn(unavailable)}
   }
-  async function run(action:'save'|'restore'|'download',row?:Entry){
+  async function run(action:'save'|'restore'|'download'|'inventory',row?:Entry){
     if(!read||busy)return
     const guard=begin()
     wait(true);note('');warn('')
@@ -85,7 +94,13 @@ export function BackupHistory({fr,save}:Props){
       }else if(action==='download'&&row){
         const {file}=await readBackup(workspace,row,rights,guard)
         guard()
-        await saveBlob(file,(row.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,64)||'Verso')+'-v'+row.revision+projectExtension)
+        await saveBlob(file,backupFilename(row))
+      }else if(action==='inventory'&&validInventory){
+        const receipt=await recoveryInventory(workspace,inventoryRows,rights,guard)
+        guard()
+        const result=await saveBlob(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}),'Verso-recovery-inventory.json')
+        guard()
+        if(result!=='cancelled')note(t('Verification manifest exported. Keep the corresponding .verso files separately.','Manifeste de vérification exporté. Conservez les fichiers .verso séparément.'))
       }else if(action==='restore'&&selected&&writable){
         await save()
         guard()
@@ -95,7 +110,7 @@ export function BackupHistory({fr,save}:Props){
         note(t('Recovered copy saved in My projects.','Copie restaurée dans Mes projets.'))
       }
     }catch{
-      warn(action==='save'?unavailable:t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
+      warn(action==='save'?unavailable:action==='inventory'?t('Could not verify the selected backups. Refresh and choose available versions.','Vérification des sauvegardes impossible. Actualisez puis choisissez des versions disponibles.'):t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
         'Ouverture impossible. Vérifiez le fichier, les polices, les droits et l’espace libre. L’original reste inchangé.'))
     }finally{wait(false)}
   }
@@ -131,7 +146,7 @@ export function BackupHistory({fr,save}:Props){
       </DeviceRow>
       <DeviceRow title={folderTitle} note={t('Verso on this device · Download important copies before clearing app data.',
         'Verso sur cet appareil · Téléchargez les copies importantes avant tout effacement des données.')}>
-        <button className="sb" disabled={busy} onClick={()=>{warn('');browse(true)}}><FolderOpen size={16}/>{t('Open folder','Ouvrir le dossier')}</button>
+        <button className="sb" disabled={busy} onClick={()=>{warn('');note('');selectInventory([]);browse(true)}}><FolderOpen size={16}/>{t('Open folder','Ouvrir le dossier')}</button>
       </DeviceRow>
     </div>
     <div className="bh-history-head"><h3>{t('Backup history','Historique des sauvegardes')}</h3><small>{rows.length} {t('versions','versions')} · {formatSize(rows.reduce((total,row)=>total+row.size,0),fr)}</small></div>
@@ -156,12 +171,22 @@ export function BackupHistory({fr,save}:Props){
       <button type="button" className="sb dark" disabled={busy} onClick={()=>run('save')}><History size={16}/>{t('Back up now','Sauvegarder')}</button>
     </div>
     {folder&&<Dialog title={folderTitle} width={570} close={close} closeLabel={closeLabel} onEscape={close}>
-      <div className="ds-dialog">
-        {rows.length?rows.map(row=><DeviceRow key={row.key} title={row.name+projectExtension} note={details(row)}>
+      <div className="ds-dialog bh-folder">
+        {rows.length>0&&<p>{t('Choose saved versions to verify their exact file hashes. The manifest is not a backup; download the corresponding .verso files separately.',
+          'Choisissez des versions pour vérifier leurs empreintes exactes. Le manifeste n’est pas une sauvegarde : téléchargez les fichiers .verso séparément.')}</p>}
+        <div className="bh-folder-rows">{rows.length?rows.map(row=><DeviceRow key={row.key} title={row.name+projectExtension} note={details(row)}>
+          <input className="bh-select-version" type="checkbox" checked={inventoryKeys.includes(row.key)}
+            aria-label={t('Select backup ','Sélectionner la sauvegarde ')+row.name+' · '+date(row.time)+' · v'+row.revision}
+            disabled={busy||(!inventoryKeys.includes(row.key)&&(inventoryKeys.length>=inventoryLimit||inventorySize+row.size>inventoryBytes))}
+            onChange={()=>selectInventory(keys=>keys.includes(row.key)?keys.filter(key=>key!==row.key):[...keys,row.key])}/>
           <button type="button" disabled={busy} className="sb" onClick={()=>run('download',row)}>
             <Download size={16}/>{t('Download','Télécharger')}</button>
-        </DeviceRow>):<p>{t('This folder is empty.','Ce dossier est vide.')}</p>}
+        </DeviceRow>):<p>{t('This folder is empty.','Ce dossier est vide.')}</p>}</div>
         {report}
+        {status&&<p role="status">{status}</p>}
+        {rows.length>0&&<footer><small>{inventoryRows.length} / {inventoryLimit} · {formatSize(inventorySize,fr)} / 128 MiB</small>
+          <button className="sb dark" type="button" disabled={!validInventory||busy} onClick={()=>run('inventory')}><ShieldCheck size={16}/>{t('Export verification manifest','Exporter le manifeste de vérification')}</button>
+        </footer>}
       </div>
     </Dialog>}
     {selected&&<Dialog title={restoreTitle} width={514} closeLabel={closeLabel} close={close} onEscape={close}>

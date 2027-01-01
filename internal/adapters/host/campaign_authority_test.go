@@ -52,7 +52,10 @@ func TestControlledCampaignSelectedWorkspaceAuthority(t *testing.T) {
 	body := `{"source":{"id":"school","revision":1,"facts":[{"id":"date","kind":"date","date":"2027-02-12"}]},"targets":[{"id":"title","factId":"date","projectId":"post","projectRevision":1,"pageId":"page","field":"title","locale":"en"}]}`
 	owner.call("POST", path+"/campaigns", body, 201)
 	owner.call("GET", path+"/campaigns/school", "", 200)
+	owner.call("GET", path+"/campaigns/project/post", "", 200)
 	other.call("GET", path+"/campaigns/school", "", 403)
+	other.call("GET", path+"/campaigns/project/post", "", 403)
+	other.call("GET", "campaigns/project/post", "", 404)
 	other.call("GET", "campaigns/school", "", 404)
 	other.call("POST", "campaigns", body, 404)
 	correction := `{"id":"school","revision":2,"facts":[{"id":"date","kind":"date","date":"2027-02-19"}]}`
@@ -64,6 +67,7 @@ func TestControlledCampaignSelectedWorkspaceAuthority(t *testing.T) {
 	}
 	change("reviewer")
 	owner.call("GET", path+"/campaigns/school", "", 403)
+	owner.call("GET", path+"/campaigns/project/post", "", 403)
 	owner.call("GET", "campaigns/school", "", 403)
 	owner.call("POST", path+"/campaigns/school/correct", correction, 403)
 	owner.call("POST", "campaigns", body, 403)

@@ -1,6 +1,6 @@
 import {rekey} from '../projects/verso.ts'
 import { readArticleFile } from '../articles/articlePlan.ts'
-import { importProject, type Locale } from '../projects/model.ts'
+import { importProject, type Locale, type Project } from '../projects/model.ts'
 
 export const formats = {
   posters:'poster', carousels:'carousel', diagrams:'diagram', infographics:'infographic',
@@ -31,4 +31,16 @@ export function readStarter(m:Starter, raw:string, locale:Locale, resources:read
   if(p.contentType!==kind||!!p.videoProject!==(kind==='video')||m.capability!==(p.videoProject?'video':'design')||
     !p.pages[m.preview]||p.pages.some(page=>page.timing?.source))throw Error('Invalid design starter')
   return rekey({...p,locale,name:m.names[locale]})
+}
+
+
+// Bound rendered thumbnails without losing access to the authored sequence.
+export function starterStoryboard(doc:Project, selected:number) {
+  const first=Math.min(Math.max(0,selected-2),Math.max(0,doc.pages.length-5))
+  return doc.pages.slice(first,first+5).map((page,offset)=>{
+    const index=first+offset
+    const text=page[doc.locale]
+    const fallback=doc.videoProject?(doc.locale==='fr'?'Scène':'Scene'):'Page'
+    return {page,index,title:text.title?.trim()||text.alt?.trim()||fallback+' '+(index+1)}
+  })
 }

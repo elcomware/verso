@@ -56,7 +56,38 @@ func (s ProjectService) Load(ctx context.Context, id string) (project.Project, e
 	}
 	return p, nil
 }
+
+// PrepareNewProject shares the native revision-zero validation with scoped
+// compound creation. It never writes or authorizes an existing document.
+func PrepareNewProject(p project.Project, owner bool, now time.Time) (project.Project, error) {
+	if p.Revision != 0 {
+		return project.Project{}, project.ErrConflict
+	}
+	if err := p.Validate(); err != nil {
+		return project.Project{}, err
+	}
+	if p.PrivateOwner() {
+		if !owner {
+			return project.Project{}, projectsync.ErrAccess
+		}
+		p.OwnerRestricted = true
+	}
+	p.Revision = 1
+	p.Updated = now.UTC()
+	return p, nil
+}
 func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Summary, error) {
+	if p.Revision == 0 {
+		next, err := PrepareNewProject(p, s.Owner, s.Now())
+		if err != nil {
+			return project.Summary{}, err
+		}
+		if err = s.Repo.Put(ctx, next, 0); err != nil {
+			return project.Summary{}, err
+		}
+		return project.Summary{ContentType: next.Category(), Format: next.Format, ID: next.ID, Name: next.Name, Revision: next.Revision, Updated: next.Updated}, nil
+	}
+
 	if err := p.Validate(); err != nil {
 		return project.Summary{}, err
 	}

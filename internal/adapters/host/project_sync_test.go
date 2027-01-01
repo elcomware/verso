@@ -464,7 +464,7 @@ func checkAudioMix(t *testing.T, phone, linux, other *testDevice) {
 		}
 		return projectsync.Piece{Metadata: projectsync.Metadata{
 			Name: fmt.Sprintf("Scène %d.wav", i), Hash: hex.EncodeToString(h.Sum(nil)), Size: len(data), MIME: "audio/wav", Gain: float64(i) / 12, Muted: i%2 == 1,
-			AudioMix: projectsync.AudioMix{Approved: true, Start: float64(i), TrimStart: float64(i) * .05, TrimEnd: float64(i) * .03, FadeIn: float64(i) * .02, FadeOut: float64(i) * .04},
+			AudioMix: projectsync.AudioMix{Approved: true, Start: float64(i), TrimStart: float64(i) * .05, TrimEnd: float64(i) * .03, FadeIn: float64(i) * .02, FadeOut: float64(i) * .04, PolarityInverted: projectsync.InvertedPolarity(i%3 == 1)},
 		}, ShareAudio: true, Data: data[:min(len(data), projectsync.Chunk)]}
 	}
 	slots := []string{"audio", "voice", "effects", "audio-2", "voice-2", "effects-2", "audio-3", "voice-3", "effects-3", "audio-4", "voice-4", "effects-4"}

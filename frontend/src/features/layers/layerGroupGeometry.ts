@@ -2,6 +2,7 @@ import { folderAt, inFolder, pathOf } from './folderTree.ts'
 import type { Grip } from '../canvas/geometry.ts'
 import type { Layer } from './layers.ts'
 import type { Item, Scene } from '../rendering/scene.ts'
+import type {FlowOptions} from './containers.ts'
 
 type Frame = { x: number; y: number; w: number; h: number }
 export type LayerGroup = Frame & { layer: Layer; items: Item[]; locked: boolean }
@@ -162,8 +163,11 @@ export function fitIntoGroup(scene: Scene, parent: LayerGroup): Layer[] | undefi
 
 // Automatic rows and columns have no fixed background or frame. Start at
 // natural size and use the page as the limit, never the previous group size.
-export function flowGroup(scene: Scene, group: LayerGroup, mode: 'row' | 'column', previous?: Frame) {
-  if (group.locked) return
+export function flowGroup(scene: Scene, group: LayerGroup, mode: 'row' | 'column', previous?: Frame,options:FlowOptions={}) {
+  if (group.locked||options.gap!=null&&(!Number.isInteger(options.gap)||options.gap<0||options.gap>240)||
+    options.align!=null&&!['start','center','end'].includes(options.align)) return
+  const preferredGap=options.gap??16
+  const alignment=options.align==='start'?0:options.align==='end'?1:.5
   const row = mode === 'row'
   const along = row ? scene.w : scene.h, across = row ? scene.h : scene.w
   const blocks = groupBlocks(group, group.items).map(items => {
@@ -186,7 +190,7 @@ export function flowGroup(scene: Scene, group: LayerGroup, mode: 'row' | 'column
   const minimumLength = occupied(0)
   if (minimumLength > along + 1e-8) return
   const spaces = blocks.length - 1
-  const gap = spaces ? Math.max(0, Math.min(16, along / (3 * spaces), (along - minimumLength) / spaces)) : 0
+  const gap = spaces ? Math.max(0, Math.min(preferredGap, along / (3 * spaces), (along - minimumLength) / spaces)) : 0
   const available = along - gap * spaces
   let cap = along
   if (occupied(cap) > available + 1e-8) {
@@ -208,7 +212,7 @@ export function flowGroup(scene: Scene, group: LayerGroup, mode: 'row' | 'column
   const changes = new Map<string, Layer>()
   for (const b of blocks) {
     const k = factor(b)
-    const side = center - b.cross * k / 2
+    const side = alignment===.5 ? center-b.cross*k/2 : center-breadth/2+(breadth-b.cross*k)*alignment
     for (const it of b.items) {
       const x = (row ? cursor : side) + (it.x - b.x) * k
       const y = (row ? side : cursor) + (it.y - b.y) * k

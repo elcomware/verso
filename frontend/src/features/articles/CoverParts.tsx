@@ -37,11 +37,11 @@ export function CoverParts({cover,author,fr,side,current,choose,set}:PartProps) 
       </select>
     </label>
     <div className="bc-row" key={key}>
-      <Percent name="X (%)" n={b.x} min={0} max={100-b.w} update={x=>update({x})}/>
-      <Percent name="Y (%)" n={b.y} min={0} max={100-b.h} update={y=>update({y})}/>
+      <Percent fr={fr} name="X (%)" n={b.x} min={0} max={100-b.w} update={x=>update({x})}/>
+      <Percent fr={fr} name="Y (%)" n={b.y} min={0} max={100-b.h} update={y=>update({y})}/>
       {key!=='isbn'&&<>
-        <Percent name={t('Width (%)','Largeur (%)')} n={b.w} min={1} max={100} update={w=>update({w,x:Math.min(b.x,100-w)})}/>
-        <Percent name={t('Height (%)','Hauteur (%)')} n={b.h} min={1} max={100} update={h=>update({h,y:Math.min(b.y,100-h)})}/>
+        <Percent fr={fr} name={t('Width (%)','Largeur (%)')} n={b.w} min={1} max={100} update={w=>update({w,x:Math.min(b.x,100-w)})}/>
+        <Percent fr={fr} name={t('Height (%)','Hauteur (%)')} n={b.h} min={1} max={100} update={h=>update({h,y:Math.min(b.y,100-h)})}/>
       </>}
     </div>
     <button type="button" disabled={!cover.positions?.[key]} onClick={()=>set(key)}>

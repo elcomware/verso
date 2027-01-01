@@ -28,6 +28,9 @@ type Background struct {
 	Src  string `json:"src"`
 }
 
+// ValidBrandSnapshot reuses the portable native brand validator.
+func ValidBrandSnapshot(b Brand) bool { return b.valid() }
+
 func (b Brand) valid() bool {
 	return validAssetName(b.Name) && ValidTypeface(b.Font) &&
 		(b.Heading == "" || ValidTypeface(b.Heading)) && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&

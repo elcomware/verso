@@ -44,15 +44,16 @@ type bundle struct {
 			original
 			Slot string `json:"slot"`
 			Mix  struct {
-				Approved  bool     `json:"approved"`
-				Gain      *float64 `json:"gain"`
-				Muted     *bool    `json:"muted"`
-				Start     *float64 `json:"start"`
-				TrimStart *float64 `json:"trimStart"`
-				TrimEnd   *float64 `json:"trimEnd"`
-				FadeIn    *float64 `json:"fadeIn"`
-				FadeOut   *float64 `json:"fadeOut"`
-				Pan       float64  `json:"pan,omitempty"`
+				Approved         bool                         `json:"approved"`
+				Gain             *float64                     `json:"gain"`
+				Muted            *bool                        `json:"muted"`
+				Start            *float64                     `json:"start"`
+				TrimStart        *float64                     `json:"trimStart"`
+				TrimEnd          *float64                     `json:"trimEnd"`
+				FadeIn           *float64                     `json:"fadeIn"`
+				FadeOut          *float64                     `json:"fadeOut"`
+				Pan              float64                      `json:"pan,omitempty"`
+				PolarityInverted projectsync.InvertedPolarity `json:"polarityInverted,omitempty"`
 			} `json:"mix"`
 		} `json:"tracks"`
 	} `json:"media"`
@@ -159,7 +160,7 @@ func validateBundle(b []byte) error {
 		m := projectsync.Metadata{
 			AudioMix: projectsync.AudioMix{
 				Approved: mix.Approved, Start: *mix.Start, TrimStart: *mix.TrimStart, TrimEnd: *mix.TrimEnd,
-				FadeIn: *mix.FadeIn, FadeOut: *mix.FadeOut, Pan: mix.Pan,
+				FadeIn: *mix.FadeIn, FadeOut: *mix.FadeOut, Pan: mix.Pan, PolarityInverted: mix.PolarityInverted,
 			},
 			Gain: *mix.Gain, Muted: *mix.Muted, Name: t.Name, MIME: t.Type, Size: t.Size, Hash: t.Digest,
 		}

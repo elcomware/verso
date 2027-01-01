@@ -284,3 +284,78 @@ func (r Repository) Correct(ctx context.Context, source core.Snapshot) (Record, 
 	}
 	return v, nil
 }
+
+// List is a bounded private project-scoped index. The cursor is a visible
+// campaign ID, not a hidden project's identity or a workspace selector.
+type Summary struct {
+	ID       string    `json:"id"`
+	Revision int64     `json:"revision"`
+	Fact     core.Fact `json:"fact"`
+}
+type Page struct {
+	Items []Summary `json:"items"`
+	Next  string    `json:"next,omitempty"`
+}
+
+func (r Repository) List(ctx context.Context, projectID, after string) (Page, error) {
+	if after != "" && !project.ValidID(after) {
+		return Page{}, core.ErrInvalid
+	}
+	tx, e := r.db.BeginTx(ctx, nil)
+	if e != nil {
+		return Page{}, e
+	}
+	defer tx.Rollback()
+	if _, e = r.project(ctx, tx, projectID); e != nil {
+		return Page{}, e
+	}
+	page := Page{Items: []Summary{}}
+	// Read batches; filter authorization before emitting results. Never expose
+	// hidden IDs as cursors. Stable lexical ordering survives reloads.
+	cursor := after
+	for {
+		rows, e := tx.QueryContext(ctx, `SELECT c.id FROM campaign_sources c
+ WHERE c.revision=(SELECT max(v.revision) FROM campaign_sources v WHERE v.id=c.id)
+ AND c.id>? AND EXISTS(SELECT 1 FROM json_each(c.body,'$.links') l WHERE json_extract(l.value,'$.projectId')=?)
+ ORDER BY c.id LIMIT 64`, cursor, projectID)
+		if e != nil {
+			return Page{}, e
+		}
+		ids := []string{}
+		for rows.Next() {
+			var id string
+			if e = rows.Scan(&id); e != nil {
+				rows.Close()
+				return Page{}, e
+			}
+			ids = append(ids, id)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return Page{}, e
+		}
+		for _, id := range ids {
+			cursor = id
+			v, e := r.read(ctx, tx, id)
+			if errors.Is(e, ErrMissing) {
+				continue
+			}
+			if e != nil {
+				return Page{}, e
+			}
+			if len(v.Source.Facts) == 0 {
+				return Page{}, ErrMissing
+			}
+			if len(page.Items) == 30 {
+				page.Next = page.Items[len(page.Items)-1].ID
+				return page, tx.Commit()
+			}
+			page.Items = append(page.Items, Summary{v.Source.ID, v.Source.Revision, v.Source.Facts[0]})
+		}
+		if len(ids) < 64 {
+			break
+		}
+	}
+	return page, tx.Commit()
+}

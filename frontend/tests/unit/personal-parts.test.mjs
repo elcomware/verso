@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { blankPage } from '../../src/features/projects/model.ts'
+import { blankPage, createProject, importProject } from '../../src/features/projects/model.ts'
 import { reusePart } from '../../src/features/layers/partIndex.ts'
 import { capturePart, placePart, validPart } from '../../src/features/layers/personalParts.ts'
 
@@ -86,4 +86,43 @@ test('inserts independent copies with circular geometry across page formats, rec
   assert.equal(saved.layers[1].runs.en[0].bold, true)
   dest.layers = Array.from({length:63}, (_, i) => ({id:'x'+i,kind:'box'}))
   assert.equal(insert(), undefined)
+})
+
+test('personal copies preserve only the captured registered branch, including empty children and layout preferences', () => {
+  const {page,scene}=example()
+  for (const l of page.layers) l.ancestors=[{id:'outer',name:'Parent'}]
+  page.containers=[
+    {id:'sale',name:'Offer',parent:'outer',layout:'row',gap:40,align:'end'},
+    {id:'empty',name:'Empty details',parent:'sale',layout:'column',gap:0,align:'start'},
+    {id:'outside',name:'Unrelated',layout:'column'},
+    {id:'outer',name:'Parent',layout:'column'},
+  ]
+  const original=structuredClone(page)
+  const captured=capturePart(page,scene,'group-sale','square',yes)
+  const [{parent:ignored,...detachedRoot},empty]=original.containers
+  assert.deepEqual(JSON.parse(JSON.stringify(captured.containers)),[detachedRoot,empty])
+  const saved=JSON.parse(JSON.stringify(captured))
+  assert.ok(validPart(saved))
+  const source={...blankPage(),layers:saved.layers,containers:saved.containers}
+  const pasted=placePart({...scene,items:scene.items.map((it,i)=>({...it,l:source.layers[i]}))},blankPage(),'portrait',yes,source.containers)
+  const [root,child]=pasted.containers
+  assert.notEqual(root.id,'sale')
+  assert.notEqual(child.id,'empty')
+  assert.equal(root.id,pasted.folder)
+  assert.equal(child.parent,root.id)
+  assert.deepEqual([root.layout,root.gap,root.align,child.layout,child.gap,child.align],['row',40,'end','column',0,'start'])
+  assert.ok(pasted.layers.slice(-2).every(l=>l.folderId===root.id))
+  assert.deepEqual(page,original)
+  const again=JSON.parse(JSON.stringify(pasted))
+  assert.deepEqual(again.containers,JSON.parse(JSON.stringify(pasted.containers)))
+  const copy=importProject(JSON.stringify({...createProject(),format:'portrait',pages:[{...blankPage(),...pasted}]}))
+  assert.deepEqual(copy.pages[0].containers,again.containers)
+  const direct=reusePart(page,scene,'group-sale',blankPage(),yes)
+  assert.deepEqual(direct.containers.map(c=>[c.layout,c.gap,c.align]),[['row',40,'end'],['column',0,'start']])
+  assert.equal(validPart({...saved,containers:[...saved.containers,{id:'outside',name:'Unrelated'}]}),false)
+  assert.equal(validPart({...saved,containers:[{...saved.containers[0],parent:'outside'},saved.containers[1]]}),false)
+  assert.equal(validPart({...saved,containers:[saved.containers[0],{...saved.containers[1],gap:241}]}),false)
+  const full={...blankPage(),layers:[],containers:Array.from({length:63},(_,i)=>({id:'c'+i,name:'Existing '+i}))}
+  assert.equal(placePart({...scene,items:scene.items.map((it,i)=>({...it,l:source.layers[i]}))},full,'portrait',yes,source.containers),undefined)
+  assert.equal(capturePart(page,scene,'layer-shape','square',yes).containers,undefined)
 })

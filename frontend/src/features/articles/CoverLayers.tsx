@@ -1,9 +1,11 @@
 import { InspectorFold } from '../editor/InspectorFold'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Circle, Move, Settings2, Image as Photo, Minus, RectangleHorizontal, Type } from 'lucide-react'
 import { maxCoverElements, type BookCover, type CoverElement, type CoverPanel } from './bookCover'
 import { localPhoto } from './ArticleElements'
-import { clamp } from './CoverSurface'
+import { StepControl } from '../../ui/StepControl'
+import { stepValue } from '../../ui/stepValue'
+import { coverNumberDraft } from './coverNumber'
 
 type Kind=CoverElement['kind']
 export function coverKinds(fr:boolean){
@@ -63,23 +65,31 @@ type EditorProps={
   move:(i:number,to:number)=>void
 }
 
-export function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:number)=>void;min:number;max:number}){
+export function Percent({n,name,update,min,max,fr}:{n:number;name:string;update:(n:number)=>void;min:number;max:number;fr:boolean}){
   const [draft,setDraft]=useState<string>()
+  const id=useId()
   useEffect(()=>setDraft(undefined),[n])
-  return <label className="bc-field">
-    <span>{name}</span>
-    <input type="number" min={min} max={max} step={1} value={draft??n}
-      onChange={e=>setDraft(e.currentTarget.value)}
-      onBlur={e=>{
-        const v=e.currentTarget.valueAsNumber
-        if(Number.isFinite(v)&&clamp(v,max,min)!==n)update(clamp(v,max,min))
-        setDraft(undefined)
-      }}
-      onKeyDown={e=>{
-        if(e.key==='Enter')e.currentTarget.blur()
-        if(e.key==='Escape'){e.stopPropagation();setDraft(undefined)}
-      }}/>
-  </label>
+  const effective=coverNumberDraft(draft,n,min,max)
+  const apply=(next:number)=>{
+    if(next!==n)update(next)
+    setDraft(undefined)
+  }
+  return <div className="bc-field bc-number">
+    <label htmlFor={id}>{name}</label>
+    <StepControl name={name} fr={fr} value={effective} min={min} max={max} change={apply}>
+      <input id={id} type="number" min={min} max={max} step={1} value={draft??n}
+        onChange={e=>setDraft(e.currentTarget.value)}
+        onBlur={()=>apply(effective)}
+        onKeyDown={e=>{
+          if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}
+          else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setDraft(undefined)}
+          else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+            e.preventDefault();e.stopPropagation()
+            apply(stepValue(effective,e.key==='ArrowUp'?1:-1,1,min,max,e.shiftKey))
+          }
+        }}/>
+    </StepControl>
+  </div>
 }
 
 export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
@@ -122,10 +132,10 @@ export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
       </InspectorFold>
       <InspectorFold icon={Move} title={t('Position & size','Position et taille')} summary={layer.w+' × '+layer.h+'%'}>
         <div className="bc-row">
-          <Percent name="X (%)" n={layer.x} min={0} max={100-layer.w} update={x=>patch({x})}/>
-          <Percent name="Y (%)" n={layer.y} min={0} max={100-layer.h} update={y=>patch({y})}/>
-          <Percent name={t('Width (%)','Largeur (%)')} n={layer.w} min={1} max={100} update={w=>patch({w,x:Math.min(layer.x,100-w)})}/>
-          <Percent name={t('Height (%)','Hauteur (%)')} n={layer.h} min={1} max={100} update={h=>patch({h,y:Math.min(layer.y,100-h)})}/>
+          <Percent fr={fr} name="X (%)" n={layer.x} min={0} max={100-layer.w} update={x=>patch({x})}/>
+          <Percent fr={fr} name="Y (%)" n={layer.y} min={0} max={100-layer.h} update={y=>patch({y})}/>
+          <Percent fr={fr} name={t('Width (%)','Largeur (%)')} n={layer.w} min={1} max={100} update={w=>patch({w,x:Math.min(layer.x,100-w)})}/>
+          <Percent fr={fr} name={t('Height (%)','Hauteur (%)')} n={layer.h} min={1} max={100} update={h=>patch({h,y:Math.min(layer.y,100-h)})}/>
         </div>
         <div className="bc-order">
           <button data-access="action.articles.lower" type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>

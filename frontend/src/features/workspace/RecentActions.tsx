@@ -10,12 +10,15 @@ import {
   FolderInput,
   Info,
   LayoutTemplate,
+  Link2,
   Pencil,
   Trash2,
 } from 'lucide-react'
 import {ReadOnlyProject} from './ReadOnlyProject'
 import { prepareProject } from './projectReuse'
 import { ProjectDetails } from './ProjectDetails'
+import {CampaignSource} from '../campaign/CampaignSource'
+import {browserDrafts} from '../../adapters/platform'
 import { foldersOf, storeFolders, folderLabel, type Folder } from './workspaceFolders'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
@@ -68,6 +71,7 @@ export function RecentActions({
     trigger = useRef<HTMLButtonElement>(null)
   const [menu, setMenu] = useState(false)
   const [viewOnly,view]=useState(false)
+  const [campaign,campaignOpen]=useState(false)
   const [action, choose] = useState<Action>()
   const [name, setName] = useState('')
   const [language, setLanguage] = useState(fr ? 'fr' : 'en')
@@ -310,6 +314,8 @@ export function RecentActions({
         {t('Export .verso', 'Exporter .verso')}
       </button>
     )}
+    {!browserDrafts && !item.document && !!item.updated && item.contentType!=='mockup' && rights.can('projects.read') &&
+      <button onClick={()=>{setMenu(false);campaignOpen(true)}}><Link2/>{t('Controlled sources','Sources contrôlées')}</button>}
     <button onClick={() => open('details')}>
       <Info />
       {title.details}
@@ -352,7 +358,9 @@ export function RecentActions({
       {viewOnly&&rights.can('projects.read')&&<ReadOnlyProject key={workspace+item.id+item.revision}
         workspace={workspace} item={item} close={()=>{view(false);dismiss()}}
         duplicate={()=>{view(false);open('copy');after(true)}}/>}
-      {shelf && !action && !viewOnly && (
+      {campaign&&rights.can('projects.read')&&<CampaignSource key={workspace+item.id} workspace={workspace} projectId={item.id}
+        close={()=>{campaignOpen(false);dismiss()}}/>}
+      {shelf && !action && !viewOnly && !campaign && (
         <Dialog title={item.name} width={480} closeLabel={t('Close','Fermer')} close={dismiss}>
           <fieldset className="library-commands" disabled={busy}>{commands}</fieldset>
         </Dialog>

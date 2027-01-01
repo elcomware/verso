@@ -1,0 +1,39 @@
+.ss.folio dialog:has(.campaign-source){padding:0;background:var(--f-paper);max-height:92dvh}
+.ss.folio dialog:has(.campaign-source) .sdhead{position:sticky;top:0;z-index:2;margin:0;padding:18px 22px;background:var(--f-paper);border-bottom:1px solid var(--f-line)}
+.campaign-source{display:grid;gap:12px;padding:18px 22px 22px;min-width:0;color:var(--f-ink);font:500 14px/1.45 var(--f-font)}
+.campaign-source fieldset{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}
+.campaign-source h3,.campaign-source p{margin:0}
+.cs-intro,.cs-notice,.cs-error,.cs-heading,.cs-fact-row{display:flex;gap:10px;align-items:center;min-width:0}
+.cs-intro svg,.cs-notice svg,.cs-error svg{flex:none}
+.campaign-source small{display:block;color:var(--f-muted);font-size:12px;overflow-wrap:anywhere}
+.cs-intro{padding:10px 0}
+.cs-intro strong,.cs-fact-row span{overflow-wrap:anywhere}
+.cs-notice,.cs-error{padding:12px;border:1px solid var(--f-line);border-radius:7px;background:var(--f-fill);align-items:flex-start}
+.cs-error{border-color:#b83725}
+.cs-heading,.cs-fact-row{justify-content:space-between;flex-wrap:wrap}
+.cs-list,.cs-fact,.cs-correction{display:grid;gap:10px;min-width:0}
+.cs-list .sb{display:flex;justify-content:space-between;text-align:start;gap:12px}
+.cs-list .sb span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.campaign-source label{display:grid;gap:5px;min-width:0}
+.campaign-source input,.campaign-source select,.campaign-source textarea{width:100%;min-width:0;box-sizing:border-box;background:var(--f-paper);color:var(--f-ink);border:1px solid var(--f-border);border-radius:6px;min-height:42px;padding:8px;font:inherit}
+.campaign-source textarea{resize:vertical;min-height:75px}
+.cs-target,.cs-impact,.cs-fact-row,.cs-correction{padding:12px;border:1px solid var(--f-line);border-radius:8px;display:grid;gap:10px;min-width:0}
+.cs-fact-row{display:flex}
+.cs-fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.cs-preview,.cs-diff{background:var(--f-fill);padding:8px;border-radius:5px;overflow-wrap:anywhere}
+.cs-preview p{white-space:pre-wrap;max-height:100px;overflow:auto}
+.cs-impact{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.cs-badge{border:1px solid var(--f-line);padding:5px 8px;border-radius:5px;font-size:12px}
+.cs-impact[data-state=review] .cs-badge,.cs-impact[data-state=conflict] .cs-badge{border-color:#b98537}
+.cs-diff{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;white-space:pre-wrap}
+.cs-diff>small{grid-column:1/-1}
+.campaign-source footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.campaign-source .cs-back{justify-self:start}
+.campaign-source button{min-height:40px}
+@media(max-width:520px){
+ .campaign-source{padding:12px;gap:10px}
+ .ss.folio dialog:has(.campaign-source) .sdhead{padding:12px}
+ .cs-fields,.cs-impact,.cs-diff{grid-template-columns:minmax(0,1fr)}
+ .cs-badge{justify-self:start}
+ .campaign-source footer .sb{flex:1}
+}

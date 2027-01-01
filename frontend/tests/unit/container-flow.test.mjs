@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { blankPage } from '../../src/features/projects/model.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
-import { moveContainer } from '../../src/features/layers/containers.ts'
+import { moveContainer,validContainers,editContainer } from '../../src/features/layers/containers.ts'
 
 // Bundle the same measured scene used by canvas and motion. The deterministic
 // canvas ruler below avoids depending on installed fonts in the Node suite.
@@ -133,4 +133,24 @@ test('ordinary edits, manual arrangements, disabled layouts, empty groups and lo
   for(const patch of unchanged)assert.equal(flowPatch(page,patch,'square','en'),patch)
   const add={layers:[...page.layers,box('new')]}
   assert.equal(flowPatch({...page,containers:[root]},add,'square','en'),add)
+})
+
+test('preferred flow options persist, reflow on explicit option change, and clear when switching Free',()=>{
+  const page=example([row],[box('a',{x:.2,y:.2,w:.2,h:.18}),box('b',{x:.5,y:.5,w:.1,h:.1})])
+  const patch=editContainer(page,'main','Main','row',{gap:40,align:'end'})
+  assert.ok(patch)
+  const updated=edit(page,patch)
+  assert.deepEqual(updated.containers[0],{...row,gap:40,align:'end'})
+  const [a,b]=updated.layers
+  close((b.x-a.x-a.w)*1080,40)
+  close(a.y+a.h,b.y+b.h)
+  assert.deepEqual(JSON.parse(JSON.stringify(updated.containers)),updated.containers)
+  const free=editContainer(updated,'main','Main',undefined)
+  assert.deepEqual(free.containers[0],{...root,layout:undefined})
+  assert.deepEqual(free.layers,updated.layers)
+  assert.equal(editContainer(page,'main','Main','row',{gap:241}),undefined)
+  assert.equal(editContainer(page,'main','Main','column',{align:'left'}),undefined)
+  assert.equal(validContainers({...page,containers:[{...root,gap:10}]}),false)
+  const renamed=editContainer(updated,'main','Renamed','row')
+  assert.deepEqual(renamed.containers[0],{...row,name:'Renamed',gap:40,align:'end'})
 })

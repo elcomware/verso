@@ -1,4 +1,4 @@
-import { balance, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
+import { channelGain, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
 
 export const spanOf = (s: Soundtrack) => s.buffer.duration - s.trimStart - s.trimEnd
@@ -126,7 +126,9 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
       for (let n = block; n < stop; n++) {
         const amplitude = scale * level(cut, seconds(n))
         for (let ch = 0; ch < channels; ch++) {
-          const value = (data[ch][first + n] ?? 0) * amplitude * (different ? balance(track.pan,ch) : 1)
+          // A newly derived WAV bakes the original lane polarity exactly
+          // once; non-rendering trims retain the optional control.
+          const value = (data[ch][first + n] ?? 0) * channelGain(amplitude,different?track.pan:undefined,ch,track.polarityInverted)
           chunk.setInt16(((n - block) * channels + ch) * 2, Math.max(-32768, Math.min(32767, Math.round(value * 32768))), true)
         }
       }
@@ -207,7 +209,7 @@ export function joinAudio(a: Soundtrack, b: Soundtrack, fr = false): AudioSource
   if (a.muted !== b.muted)
     throw Error(fr ? 'Activez les deux pistes ou rendez-les toutes deux muettes.'
       : 'Use two audible tracks or mute both before joining.')
-  if (a.file === b.file && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
+  if (a.file === b.file && !!a.polarityInverted===!!b.polarityInverted && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
     frames(a.buffer.duration - a.trimEnd) === frames(b.trimStart)) {
     return trimmed(a, { trimEnd: b.trimEnd, fadeOut: b.fadeOut, approved: a.approved && b.approved })
   }

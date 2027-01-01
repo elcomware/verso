@@ -2,6 +2,7 @@ import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { chromium } from 'playwright'
 import { mkdir,readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { unzipSync } from 'fflate'
 import { seedDesign } from '../helpers/bundled-design.mjs'
 import { writingDraft } from '../../src/features/articles/writingStarters.ts'
@@ -69,8 +70,38 @@ try{
     await button('Download',dialog.locator('.ds-row').filter({hasText:name+'.verso'})).click()
     const file=await download
     assert.ok(file.suggestedFilename().endsWith('.verso'))
-    const archive=unzipSync(await readFile(await file.path()))
+    const originalBytes=await readFile(await file.path())
+    const archive=unzipSync(originalBytes)
     assert.equal(JSON.parse(new TextDecoder().decode(archive['project.json'])).id,source.id)
+    const visualRow=dialog.locator('.ds-row').filter({hasText:name+'.verso'})
+    const writingRow=dialog.locator('.ds-row').filter({hasText:books[0].title+'.verso'})
+    const exportManifest=button('Export verification manifest',dialog)
+    assert.equal(await exportManifest.isDisabled(),true)
+    await visualRow.getByRole('checkbox').check()
+    await writingRow.getByRole('checkbox').check()
+    const writingDownload=page.waitForEvent('download')
+    await button('Download',writingRow).click()
+    const writingFile=await writingDownload
+    const writingBytes=await readFile(await writingFile.path())
+    const manifestDownload=page.waitForEvent('download')
+    await exportManifest.click()
+    const manifestFile=await manifestDownload
+    assert.equal(manifestFile.suggestedFilename(),'Verso-recovery-inventory.json')
+    const manifest=JSON.parse(await readFile(await manifestFile.path(),'utf8'))
+    assert.equal(manifest.format,'verso.recovery-inventory')
+    assert.equal(manifest.version,1)
+    assert.equal(manifest.scope,'selected-local-project-backups')
+    assert.equal(manifest.entries.length,2)
+    assert.equal(manifest.totalBytes,originalBytes.length+writingBytes.length)
+    for(const [id,bytes] of [[source.id,originalBytes],[books[0].id,writingBytes]]){
+      const proof=manifest.entries.find(entry=>entry.projectId===id)
+      assert.equal(proof.bytes,bytes.length)
+      assert.equal(proof.sha256,createHash('sha256').update(bytes).digest('hex'))
+      assert.ok(proof.filename.endsWith('.verso'))
+    }
+    assert.deepEqual(await get(doc.id),initial,'verification does not change the saved project')
+    await dialog.getByText(/Verification manifest exported/).waitFor()
+    await shot('backup-verification-manifest')
     await button('Close',dialog).click()
     assert.ok((await page.request.put(api+doc.id,{data:{...initial,name:name+' revised'}})).ok())
     const latest=await get(doc.id)

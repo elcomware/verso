@@ -46,7 +46,7 @@ import { FeatherGuide, PhotoBar } from './PhotoControls'
 import {containerPaths} from '../layers/containers'
 import { inFolder, maxDepth, pathOf, withPath } from '../layers/folderTree'
 import { groupInsert, moveFolder } from '../layers/layerFolders'
-import { fitIntoGroup, layerGroup, scaleGroup, arrangeGroup, type LayerGroup, type GroupLayout } from '../layers/layerGroupGeometry'
+import { fitIntoGroup, layerGroup, scaleGroup, arrangeGroup, flowGroup, type LayerGroup, type GroupLayout } from '../layers/layerGroupGeometry'
 import { pigments, recolour } from '../layers/elements/elementPalette'
 import { fillPaint, replaceGroupPaint, type Swatch } from '../layers/selectionPaint'
 import { useLayerActions } from '../layers/layerActions'
@@ -319,6 +319,15 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     change({logo:'full',layers:[...layers,layer]})
     selectMember(layer.id)
     return true
+  }
+  // Explicit reflow uses the same solver and transaction as structural edits.
+  // A text edit remains a normal edit; users opt in to reflow afterwards.
+  function reflowGroup(){
+    const node=p.containers?.find(c=>c.id===activeFolder)
+    if(inactive||editing||cropping||!group||group.locked||!node?.layout||
+      !rights.can('projects.write')||!rights.requireAccess('layer.group')||!requireLayers(group.items.map(it=>it.l),rights))return
+    const layers=flowGroup(scene,group,node.layout,group,node)
+    if(layers)change({layers})
   }
   function changePaint(target:Swatch, hex?:string, step?:symbol, opacity?:number) {
     if (!item || !l || l.locked) return
@@ -1321,6 +1330,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     selectGroup,
     insertLayers,
     layoutGroup,
+    reflowGroup,
     arrangeDiagram,
     insertPageLogo,
     placeGroup,

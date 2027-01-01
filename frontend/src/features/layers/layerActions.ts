@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { captureLayers, duplicateLayers, pasteLayers, removeLayer, removeGroup, lockGroup, toggleGroupVisibility, ungroup, type LayerClip } from './layerFolders'
 import { inFolder, pathOf, withPath } from './folderTree'
 import { stack } from './layers'
-import {containerPaths,createContainer,editContainer,reorderEmpty,withoutContainer,validContainers,type Flow} from './containers'
+import {containerPaths,createContainer,editContainer,reorderEmpty,withoutContainer,validContainers,type Flow,type FlowOptions} from './containers'
 import { id, type Page } from '../projects/model'
 import type { Scene } from '../rendering/scene'
 
@@ -74,8 +74,9 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     select('',false,false,key)
     return true
   }
-  function updateGroup(key:string,name:string,layout?:Flow) {
-    const patch=editContainer(p,key,name,layout)
+  function updateGroup(key:string,name:string,layout?:Flow,options?:FlowOptions) {
+    if(!rights.can('projects.write')||!rights.requireAccess('layer.group'))return false
+    const patch=editContainer(p,key,name,layout,options)
     if(!patch)return limit()
     change(patch)
     return true

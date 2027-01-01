@@ -71,6 +71,15 @@ func (s Store) Put(ctx context.Context, v project.Project, expected int64) error
 	return put(ctx, s.DB, v, expected)
 }
 
+// InsertPreparedProject allows a host compound transaction to share native
+// create-only persistence; the caller must use the application validation.
+func InsertPreparedProject(ctx context.Context, tx *sql.Tx, p project.Project) error {
+	if p.Revision != 1 {
+		return project.ErrConflict
+	}
+	return put(ctx, tx, p, 0)
+}
+
 type writer interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }

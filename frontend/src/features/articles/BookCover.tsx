@@ -1,5 +1,5 @@
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode, BookOpen, LayoutGrid, Move, Type, ImageIcon } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
@@ -11,6 +11,8 @@ import { AddCoverElement, CoverLayers, coverKinds } from './CoverLayers'
 import { maxCoverElements, type CoverElement } from './bookCover'
 import { MediaInsert } from './MediaInsert'
 import type { Block } from './articleText'
+import { activeNumericGesture } from '../../ui/numericGesture'
+import { coverNumericCheckpoint } from './coverNumber'
 import './bookCover.css'
 
 type Props = {
@@ -43,6 +45,7 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
   const [current,setCurrent]=useState<Piece>()
   const [past,undo]=useState<(BookCover|undefined)[]>([])
   const [future,redo]=useState<(BookCover|undefined)[]>([])
+  const lastNumeric=useRef<symbol|undefined>(undefined)
   const [focus, setFocus] = useState(false)
   const [removing, setRemoving] = useState(false)
   const t = (en:string, french:string) => fr ? french : en
@@ -61,13 +64,16 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
   const preview = useMemo(()=>picture(c,title,author,paper,face),[value,title,author,paper,face])
   const save = (next:BookCover|undefined) => {
     setRemoving(false)
-    undo(list=>[...list.slice(-23),value])
+    const checkpoint=coverNumericCheckpoint(lastNumeric.current,activeNumericGesture())
+    if(checkpoint.save)undo(list=>[...list.slice(-23),value])
+    lastNumeric.current=checkpoint.group
     redo([])
     onChange(next)
   }
   const history=(reverse=false)=>{
     const from=reverse?future:past
     if(!from.length)return
+    lastNumeric.current=undefined
     if(reverse){redo(from.slice(0,-1));undo([...past,value])}
     else{undo(from.slice(0,-1));redo([...future,value])}
     setRemoving(false);select(-1);setCurrent(undefined);setFocus(false)

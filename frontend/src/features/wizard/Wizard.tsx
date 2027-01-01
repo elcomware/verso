@@ -12,6 +12,9 @@ import { Review,type Handoff } from './Review'
 import { read,storeDraft,imageStore,storageKey } from './storage'
 import { versoAgent, approvalIssue, formats, type Campaign } from '../../verso-agent/index.ts'
 import { useChecking } from '../spelling/preferences'
+import { studioFetch, organisationZone } from '../../adapters/platform'
+import type { Project } from '../projects/model'
+import type { SavedDraft } from './draftSetApi'
 import { GuidedWizard } from './GuidedWizard'
 import type { Modes } from '../creation/CreationModes'
 import './wizard.css'
@@ -28,7 +31,7 @@ export default function Wizard(props:Props){
     createPortal(<WorkspaceWizard {...props} edit={edit}/>,document.body)
 }
 
-function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'article'|'book'})=>void}){
+function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kind:'article'|'book'})=>void}){
   const {workspace}=x
   const {fr,pages,can,enabled}=usePolicy()
   const t:Text=(en,f)=>fr?f:en
@@ -37,6 +40,10 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
     if(k==='video'&&!enabled('video'))return false
     return !['video','carousel'].includes(k)||pages>=3
   })
+  const batchAllowed=enabled('wizard')&&can('projects.read')&&can('projects.write')
+  const batchAvailable=available.filter(k=>batchAllowed&&(k==='article'||k==='book'?
+    can('articles.write'):enabled('tool.graphics')&&enabled(k==='video'?'video':'create.'+(k==='post'?'poster':k))))
+  const batchZone=organisationZone()||zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
   const [initial]=useState(()=>read(workspace,fr?'fr':'en'))
   const [s,set]=useState<Campaign>(()=>{
     const saved=initial.state
@@ -50,6 +57,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
   const [storage,status]=useState<'ok'|'unavailable'|'invalid'|'conflict'>(initial.failed?'invalid':'ok')
   const [reset,confirm]=useState(false)
   const [opening,openingNow]=useState(false)
+  const [singleBlocked,blockSingle]=useState(false)
   const [handoff,allow]=useState<()=>void>()
   const ready=useCallback((run:(()=>void)|undefined)=>allow(()=>run),[])
   const root=useModalFocus()
@@ -108,6 +116,8 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
   useEffect(()=>{if(issue)root.current?.querySelector<HTMLElement>('.cw-warning')?.focus({preventScroll:true})},[issue])
 
   function change(patch:Partial<Campaign>){
+    if(opening)return
+    if(patch.stage!==undefined&&patch.stage!==4)blockSingle(false)
     if((patch.selectedPoints?.length??0)>(s.selectedPoints?.length??0)&&!currentLibrary())return
     say('');confirm(false)
     set(value=>({...value,...patch}))
@@ -129,6 +139,26 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
     if(!discard&&(s.brief.topic||s.prefs.facts.length)&&!flush()){askDiscard(true);return}
     close()
   }
+  function batchGuard(){
+    if(opening||reset||discard||stale||!batchAllowed||!currentLibrary()||!flush())return false
+    return true
+  }
+  async function openSaved(saved:SavedDraft){
+    if(opening||!can('projects.read'))return
+    if(saved.kind==='article'||saved.kind==='book'){
+      if(!features.articles||!enabled(saved.kind+'s'))return
+      edit({doc:{row:saved.id},kind:saved.kind});return
+    }
+    openingNow(true)
+    try{
+      const response=await studioFetch('/api/projects/'+encodeURIComponent(saved.id),{cache:'no-store'})
+      if(!response.ok)throw Error()
+      const doc=await response.json() as Project
+      if(doc.id!==saved.id||doc.revision<saved.revision)throw Error()
+      x.open(doc)
+    }catch{say(t('Saved project could not be opened. Find it in My projects.','Impossible d’ouvrir le projet enregistré. Retrouvez-le dans Mes projets.'))}
+    finally{openingNow(false)}
+  }
   function next(){
     if(stale||((s.prefs.facts.length||s.selectedPoints?.length)&&!currentLibrary()))return
     const issue=approvalIssue(s,fr)
@@ -141,7 +171,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
       change(result.state)
       const warning=result.warnings[result.state.active]
       if(warning)say(warning)
-    }else if(handoff){
+    }else if(handoff&&!singleBlocked){
       if(!flush()&&!discard){askDiscard(true);return}
       handoff()
     }
@@ -160,7 +190,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
       <span className="cw-team">{team}</span>
       <button className="cw-start" onClick={()=>{confirm(true);askDiscard(false)}} disabled={opening}>
         <Plus/>{t('New brief','Nouveau sujet')}</button>
-      <button title={t('Close wizard','Fermer l’assistant')} aria-label={t('Close wizard','Fermer l’assistant')} onClick={leave}><X/></button>
+      <button title={t('Close wizard','Fermer l’assistant')} aria-label={t('Close wizard','Fermer l’assistant')} onClick={leave} disabled={opening}><X/></button>
     </header>
     <div className="cw-middle">
       <nav className="cw-progress" aria-label={t('Steps','Étapes')}>
@@ -177,7 +207,8 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
           {stage===1&&<FormatsPanel {...props} available={available}/>}
           {stage===2&&<TitlePanel {...props}/>}
           {stage===3&&<Drafts key={active} {...props}/>}
-          {stage===4&&<Review {...props} brand={x.kits.data.brand??undefined} send={send} ready={ready}/>}
+          {stage===4&&<Review {...props} brand={x.kits.data.brand??undefined} send={send} ready={ready}
+            batch={{available:batchAvailable,allowed:batchAllowed,zone:batchZone,guard:batchGuard,busy:opening,wait:openingNow,singleBlocked,blockSingle,open:openSaved}}/>}
           </>}
         </div>
       </div>
@@ -194,7 +225,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
         const result=storeDraft(workspace,blank,expected.current)
         if(result.error){status(result.error);cancelConfirmation();return}
         expected.current=result.text
-        say('');confirm(false);set(blank)
+        say('');confirm(false);blockSingle(false);set(blank)
         if(stage===0)root.current?.querySelector('textarea')?.focus()
         void imageStore(workspace,null).catch(()=>say(t('Could not remove the old photo.','Impossible de retirer l’ancienne photo.')))
       }}>{discard?t('Leave','Quitter'):t('Start again','Recommencer')}</button>
@@ -203,7 +234,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
       {stage===4&&<small><FolderOpen/>{names(t)[active]}</small>}
       <button disabled={opening} onClick={()=>stage?change({stage:stage-1}):leave()}>
         {stage>0&&<ArrowLeft/>}{stage?t('Back','Retour'):t('Close','Fermer')}</button>
-      <button className="cw-primary" onClick={next} disabled={opening||stale||stage===4&&!handoff}>
+      <button className="cw-primary" onClick={next} disabled={opening||stale||stage===4&&(!handoff||singleBlocked)}>
         {action}<ArrowRight/></button>
     </footer>}
   </dialog>

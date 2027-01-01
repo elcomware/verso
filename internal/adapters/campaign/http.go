@@ -62,6 +62,16 @@ func Mount(mux *http.ServeMux, database *sql.DB, owner bool) error {
 		}
 		reply(w, 201, v)
 	})
+	list := func(w http.ResponseWriter, r *http.Request) {
+		v, e := repo.List(r.Context(), r.PathValue("projectId"), r.PathValue("cursor"))
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		reply(w, 200, v)
+	}
+	mux.HandleFunc("GET /api/campaigns/project/{projectId}", list)
+	mux.HandleFunc("GET /api/campaigns/project/{projectId}/after/{cursor}", list)
 	mux.HandleFunc("GET /api/campaigns/{id}", func(w http.ResponseWriter, r *http.Request) {
 		v, e := repo.Get(r.Context(), r.PathValue("id"))
 		if e != nil {

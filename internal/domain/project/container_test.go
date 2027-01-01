@@ -121,3 +121,39 @@ func TestContainerAndLayerPathsMustAgree(t *testing.T) {
 		t.Fatal("an implicit layer folder was accepted as a registered parent")
 	}
 }
+
+func TestFlowSpacingAndAlignment(t *testing.T) {
+	doc := designFixture(t)
+	gap := 40
+	doc.Pages[0].Containers = []Container{{ID: "row", Name: "Row", Layout: "row", Gap: &gap, Align: "end"}}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var copy Project
+	if err = json.Unmarshal(data, &copy); err != nil {
+		t.Fatal(err)
+	}
+	if err = copy.Validate(); err != nil || !reflect.DeepEqual(doc, copy) {
+		t.Fatalf("flow options failed round trip: %v", err)
+	}
+	for _, bad := range []int{-1, 241} {
+		gap = bad
+		if !errors.Is(doc.Validate(), ErrInvalid) {
+			t.Fatal("invalid flow gap accepted")
+		}
+	}
+	gap = 0
+	if err = doc.Validate(); err != nil {
+		t.Fatal("zero gap must be retained")
+	}
+	doc.Pages[0].Containers[0].Align = "left"
+	if !errors.Is(doc.Validate(), ErrInvalid) {
+		t.Fatal("invalid flow alignment accepted")
+	}
+	doc.Pages[0].Containers[0].Align = "center"
+	doc.Pages[0].Containers[0].Layout = ""
+	if !errors.Is(doc.Validate(), ErrInvalid) {
+		t.Fatal("free container accepted flow-only settings")
+	}
+}

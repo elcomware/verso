@@ -409,6 +409,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				fail(w, status)
 				return
 			}
+			if path == "/api/draft-sets/mixed" && r.Method == "POST" && !membership.Allows("articles.write") {
+				fail(w, 403)
+				return
+			}
 			if draft != "" {
 				w = &draftResponse{ResponseWriter: w, workspace: active, id: draft, remove: r.Method == "DELETE"}
 			}

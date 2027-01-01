@@ -39,3 +39,27 @@ for(const file of files) test(file,()=>{
   assert.throws(()=>readStarter({...m,dependencies:[{id:'missing',revision:'bad'}]},raw,lang,resources))
  }
 })
+
+test('Storyboard previews the actual native three-page carousel in authored order without mutating it',async()=>{
+  const {starterStoryboard}=await import('../../src/features/creative/official.ts')
+  const folder=root+'starters/carousels/seeds/'
+  const manifest=JSON.parse(readFileSync(folder+'manifest.json'))
+  const doc=readStarter(manifest,readFileSync(folder+manifest.documents.en,'utf8'),'en',resources)
+  const before=JSON.stringify(doc)
+  const scenes=starterStoryboard(doc,1)
+  assert.deepEqual(scenes.map(s=>s.index),[0,1,2])
+  assert.deepEqual(scenes.map(s=>s.title),['Save seeds','Rinse','Dry'])
+  assert.deepEqual(scenes.map(s=>s.page.id),doc.pages.map(p=>p.id))
+  assert.equal(JSON.stringify(doc),before)
+})
+test('Long storyboards retain selected native scene and bound preview work to five items',async()=>{
+  const {starterStoryboard}=await import('../../src/features/creative/official.ts')
+  const file=files.find(f=>f.endsWith('/wheel/manifest.json'))
+  const m=JSON.parse(readFileSync(file))
+  const doc=readStarter(m,readFileSync(file.slice(0,-13)+m.documents.fr,'utf8'),'fr',resources)
+  assert.ok(doc.pages.length>5)
+  assert.deepEqual(starterStoryboard(doc,0).map(s=>s.index),[0,1,2,3,4])
+  assert.deepEqual(starterStoryboard(doc,8).map(s=>s.index),[6,7,8,9,10])
+  assert.equal(starterStoryboard(doc,doc.pages.length-1).at(-1).index,doc.pages.length-1)
+  assert.ok(starterStoryboard(doc,8).every(s=>s.title&&s.page.duration>0))
+})

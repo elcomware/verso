@@ -760,7 +760,7 @@ function Browser({
   const onlineNote = choice?.credit && <small className="ml-credit">{t('Photo credit','Crédit photo')} · {choice.credit}</small>
   const useActions = choice && !missing(choice) && (
     <div className="ml-use">
-      <PreviewActions access={localAccess(choice)} fr={fr}>
+      <PreviewActions access={localAccess(choice)} fr={fr} planContext>
         <button type="button" className="sb dark" disabled={busy} onClick={() => use(choice)}>
           <ImageIcon />
           {picker ? t('Choose image','Choisir l’image') : t('Use as background','Utiliser en fond')}

@@ -3,7 +3,16 @@ import {stack, type Layer} from './layers.ts'
 import {inFolder, pathOf, withPath, maxDepth, validPath, type Folder, type FolderIndex, type MoveSource} from './folderTree.ts'
 
 export type Flow='row'|'column'
-export type Container=Folder & {parent?:string;layout?:Flow}
+export type FlowAlign='start'|'center'|'end'
+// Layout gap is in the canonical 1080-wide scene coordinate system. The
+// inspector presents current-format pixels; export scaling stays consistent.
+export type FlowOptions={gap?:number;align?:FlowAlign}
+export type Container=Folder & {parent?:string;layout?:Flow} & FlowOptions
+export const maxFlowGap=240
+export function validFlowOptions(options:FlowOptions){
+  return (options.gap==null||Number.isInteger(options.gap)&&options.gap>=0&&options.gap<=maxFlowGap)&&
+    (options.align==null||['start','center','end'].includes(options.align))
+}
 
 // The independent hierarchy persists even when a branch has no artwork.
 function registered(list:Container[]) {
@@ -31,7 +40,8 @@ export function validContainers(page:Page) {
   for(const c of list){
     if(!c||typeof c.id!=='string'||!c.id||ids.has(c.id)||
       (c.parent!==undefined&&(!c.parent||typeof c.parent!=='string'))||
-      (c.layout!==undefined&&c.layout!=='row'&&c.layout!=='column'))return false
+      (c.layout!==undefined&&c.layout!=='row'&&c.layout!=='column')||!validFlowOptions(c)||
+      (!c.layout&&(c.gap!=null||c.align!=null)))return false
     ids.add(c.id)
   }
   const paths=registered(list)
@@ -65,17 +75,22 @@ export function createContainer(page:Page,group:Container):Partial<Page>|undefin
   containers.unshift(group)
   if(validContainers({...page,containers}))return {containers}
 }
-export function editContainer(page:Page,key:string,name:string,layout?:Flow):Partial<Page>|undefined {
+export function editContainer(page:Page,key:string,name:string,layout?:Flow,options?:FlowOptions):Partial<Page>|undefined {
   name=name.trim()
   const path=containerPaths(page).get(key)
   if(!path||!name||name.length>60||stack(page).some(l=>l.locked&&inFolder(l,key)))return
   const registered=[...(page.containers??[])]
   if(layout)ensure(registered,path)
-  const containers=registered.map(c=>c.id===key?{...c,name,layout}:c)
+  const containers=registered.map(c=>{
+    if(c.id!==key)return c
+    const {gap,align,...plain}=c
+    return layout?{...plain,name,layout,...(gap===undefined?{}:{gap}),...(align===undefined?{}:{align}),...options}:{...plain,name,layout}
+  })
   const layers=stack(page).map(l=>inFolder(l,key)
     ?withPath(l,pathOf(l).map(f=>f.id===key?{id:key,name}:f)):l)
-  if(containers.length>64)return
-  return {containers:containers.length?containers:undefined,layers}
+  const result={containers:containers.length?containers:undefined,layers}
+  if(!validContainers({...page,...result}))return
+  return result
 }
 export function moveContainer(page:Page,source:MoveSource,target:string):Partial<Page>|undefined {
   const layers=stack(page), paths=containerPaths(page)

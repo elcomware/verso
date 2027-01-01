@@ -179,3 +179,17 @@
 .studio-articles.ss #wr-properties .bc-background-preview {display:block;width:100%;max-height:95px;object-fit:cover;border-radius:4px}
 .studio-articles.ss #wr-properties .bc-photo-background .bc-row {gap:5px;flex-wrap:wrap}
 .studio-articles.ss #wr-properties .bc-photo-background button {font-size:12px;padding:5px 8px;min-height:30px}
+
+/* All template and added-element geometry uses the shared trailing vertical
+   step column. Only the number's native duplicate spinner is suppressed. */
+.studio-articles.ss #wr-properties .book-cover .bc-number {min-width:0;gap:4px}
+.studio-articles.ss #wr-properties .book-cover .bc-number>label {font:550 12px/1.35 Inter,sans-serif}
+.studio-articles.ss #wr-properties .book-cover .bc-number .value-step {gap:3px}
+.studio-articles.ss #wr-properties .book-cover .bc-number .value-step input[type=number] {
+  appearance:textfield;flex:1 1 0;width:0;min-width:0;padding-inline:5px;font-variant-numeric:tabular-nums
+}
+.studio-articles.ss #wr-properties .book-cover .bc-number input::-webkit-inner-spin-button,
+.studio-articles.ss #wr-properties .book-cover .bc-number input::-webkit-outer-spin-button {appearance:none;margin:0}
+.studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button {background:var(--sv-field);color:var(--sv-ink);border:0}
+.studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button:hover:enabled {background:var(--sv-soft);color:var(--sv-accent)}
+.studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button:disabled {opacity:.46}

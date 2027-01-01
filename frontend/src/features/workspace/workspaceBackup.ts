@@ -9,7 +9,8 @@ import { request } from '../projects/project'
 import { readTrash } from '../projects/projectTrash'
 import { privateDesign, readProject, writingFile } from '../projects/verso'
 import { checkPictures, makeBackup, prepareRestore } from '../projects/portable'
-import { savedFile, storeFile, type Entry, type Schedule } from './backupStore'
+import { savedFile, storeFile, historyEntries, type Entry, type Schedule } from './backupStore'
+import { inventoryLimit, makeRecoveryInventory, sameBackupEntry } from './backupInventory'
 
 type Rights=ReturnType<typeof usePolicy>
 type Guard=()=>void
@@ -110,6 +111,23 @@ export async function readBackup(scope:string,row:Entry,rights:Rights,guard:Guar
   const result=await validate(row,file)
   verify(scope,rights,guard)
   return {file,result}
+}
+
+// Read-only proof for explicitly selected history rows. Re-read the scoped
+// records so a stale selection or concurrently pruned version cannot be exported.
+export async function recoveryInventory(scope:string,rows:readonly Entry[],rights:Rights,guard:Guard){
+  const check=()=>verify(scope,rights,guard)
+  check()
+  if(rows.length<1||rows.length>inventoryLimit)throw Error('Invalid inventory selection')
+  async function current(){
+    const available=await historyEntries(scope)
+    check()
+    if(rows.some(row=>!canRead(row.kind,rights)||!available.some(entry=>sameBackupEntry(row,entry))))throw Error('Backup history changed')
+  }
+  await current()
+  const manifest=await makeRecoveryInventory(rows,async row=>(await readBackup(scope,row,rights,check)).file,check)
+  await current()
+  return manifest
 }
 
 export async function recover(scope:string,row:Entry,name:string,rights:Rights,guard:Guard){

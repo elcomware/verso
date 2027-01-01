@@ -1,7 +1,8 @@
 import {Columns2, Folder, Rows2, Trash2, ArrowUpLeft, LayoutPanelTop, Layers3} from 'lucide-react'
 import type {useCanvas} from '../canvas/Canvas'
 import type {Page} from '../projects/model'
-import {containerPaths} from './containers'
+import {containerPaths,maxFlowGap,type FlowAlign} from './containers'
+import {Num} from '../../ui/NumberField'
 import {GroupSections,GroupSection} from './GroupSections'
 import {inFolder} from './folderTree'
 import './containerProperties.css'
@@ -34,6 +35,8 @@ export function ContainerLayout({a,page,label=true}:Props&{label?:boolean}) {
   const node=page.containers?.find(c=>c.id===key)
   const name=a.group?.layer.folderName??node?.name
   const fr=a.fr
+  const scale=a.pixelWidth/a.scene.w
+  const t=(en:string,french:string)=>fr?french:en
   if(!name)return null
   return <div className="ss-container-layout" role="group" aria-label={fr?'Disposition automatique':'Auto layout'}>
     {label&&<span>{fr?'Disposition automatique':'Auto layout'}</span>}
@@ -42,6 +45,22 @@ export function ContainerLayout({a,page,label=true}:Props&{label?:boolean}) {
         .map(([value,Icon,label])=><button key={label} className="pe-btn" type="button" aria-pressed={node?.layout===value}
           onClick={()=>a.layerTools.updateGroup(key,name,value)}><Icon/>{label}</button>)}
     </div>
+    {node?.layout&&<section className="ss-flow-options">
+      <label><span>{t('Preferred gap','Espacement souhaité')}</span>
+        <Num text={t('Preferred gap (px)','Espacement souhaité (px)')} caption="px" min={0}
+          max={Math.round(maxFlowGap*scale)} value={Math.round((node.gap??16)*scale)}
+          change={n=>a.layerTools.updateGroup(key,name,node.layout,{gap:Math.min(maxFlowGap,Math.round(n/scale))})}/>
+      </label>
+      <label>{t('Cross-axis alignment','Alignement transversal')}
+        <select aria-label={t('Cross-axis alignment','Alignement transversal')} value={node.align??'center'} onChange={e=>a.layerTools.updateGroup(key,name,node.layout,{align:e.target.value as FlowAlign})}>
+          <option value="start">{node.layout==='row'?t('Top','Haut'):t('Left','Gauche')}</option>
+          <option value="center">{t('Center','Centré')}</option>
+          <option value="end">{node.layout==='row'?t('Bottom','Bas'):t('Right','Droite')}</option>
+        </select>
+      </label>
+      <small>{t('The layout may reduce spacing and fit objects to the page when room is limited.','La disposition peut réduire les espaces et ajuster les objets si la place manque.')}</small>
+      {a.group&&<button type="button" className="pe-btn" onClick={a.reflowGroup}>{t('Reflow contents','Réorganiser le contenu')}</button>}
+    </section>}
   </div>
 }
 

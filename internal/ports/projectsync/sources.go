@@ -26,17 +26,34 @@ const MaxEnvelope = 360 << 10
 const maxAudioSeconds = video.MaxSeconds
 const maxAudioBytes = 220 << 20
 
+// A named comparable bool rejects non-boolean and null wire values, while
+// omitempty keeps pre-polarity manifests byte-compatible on legacy bypass.
+type InvertedPolarity bool
+
+func (v *InvertedPolarity) UnmarshalJSON(raw []byte) error {
+	switch string(raw) {
+	case "true":
+		*v = true
+	case "false":
+		*v = false
+	default:
+		return errors.New("invalid track polarity")
+	}
+	return nil
+}
+
 // Keep mix controls fixed within an individual transfer. Only a reviewed,
 // versioned batch can change them once an original is complete.
 // Older soundtrack records carry only gain and mute, without an attestation.
 type AudioMix struct {
-	Pan       float64 `json:"pan,omitempty"`
-	Approved  bool    `json:"approved,omitempty"`
-	Start     float64 `json:"start,omitempty"`
-	TrimStart float64 `json:"trimStart,omitempty"`
-	TrimEnd   float64 `json:"trimEnd,omitempty"`
-	FadeIn    float64 `json:"fadeIn,omitempty"`
-	FadeOut   float64 `json:"fadeOut,omitempty"`
+	Pan              float64          `json:"pan,omitempty"`
+	PolarityInverted InvertedPolarity `json:"polarityInverted,omitempty"`
+	Approved         bool             `json:"approved,omitempty"`
+	Start            float64          `json:"start,omitempty"`
+	TrimStart        float64          `json:"trimStart,omitempty"`
+	TrimEnd          float64          `json:"trimEnd,omitempty"`
+	FadeIn           float64          `json:"fadeIn,omitempty"`
+	FadeOut          float64          `json:"fadeOut,omitempty"`
 }
 
 func (mix AudioMix) valid(slot string) bool {

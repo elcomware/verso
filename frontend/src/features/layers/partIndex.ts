@@ -1,4 +1,5 @@
 import { inFolder, pathOf } from './folderTree.ts'
+import { validContainers } from './containers.ts'
 import { captureLayers, pasteLayers } from './layerFolders.ts'
 import { stack, validLayers, type Layer } from './layers.ts'
 import type { Page } from '../projects/model.ts'
@@ -49,7 +50,8 @@ export function reusePart(
   if((clip.containers?.length??0)+(destination.containers?.length??0)>64)return
   // Keep both translations, style runs, image crops and timing independent.
   const pasted = pasteLayers(destination, structuredClone(clip))
-  if (!validLayers({ ...destination, layers: pasted.layers })) return
+  const candidate = { ...destination, ...pasted }
+  if (!validLayers(candidate) || !validContainers(candidate)) return
   const first = pasted.layers.find(l => l.id === pasted.selection)!
   return { ...pasted, folder: pathOf(first)[0]?.id }
 }

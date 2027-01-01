@@ -30,7 +30,7 @@ import { AudioCutTools } from './AudioCutTools'
 import { TimelineHandles, type DragGuide } from './TimelineHandles'
 import { ProjectUploads, type InputFile } from './ProjectUploads'
 import { cutScenes, resizeClip, sourceSpans,slipLimit,slipTiming } from './clipEdits'
-import { FolderOpen, BetweenVerticalStart, Undo2 } from 'lucide-react'
+import { FolderOpen, BetweenVerticalStart, Undo2, ArrowLeftRight } from 'lucide-react'
 import { defaultClipFraming } from './footageTransform'
 import { getMotionAccess, getSceneAccess, optionKey } from '../animation/motionAccess'
 import { TimelineGrip } from './TimelineGrip'
@@ -80,7 +80,6 @@ import {
   Images,
   Globe2,
   Ellipsis,
-  ArrowLeftRight,
   Maximize,
   Mic,
   Minus,
@@ -2163,7 +2162,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {sound && <>
               {!mixing&&trackMix}
               {sound&&<InspectorFold className="pm-audio-processing" icon={AudioLines} title={fr?'Traitement audio':'Audio processing'}>
-                <small>{fr?'Crée une nouvelle version audio et conserve l’original dans Mes sons.':'Creates a new audio version and retains the original in My audio.'}</small>
+                <label className="pm-permission" title={fr?'Inverse la polarité du signal dans le mixage sans modifier le fichier.':'Reverses the waveform polarity in the mix without modifying the file.'}>
+                  <input type="checkbox" data-access="audio.gain" aria-label={fr?'Inverser la polarité de la piste':'Invert track polarity'} checked={!!sound.polarityInverted}
+                    disabled={busy||!!failure||!rights.can('projects.write')} onChange={e=>{play(false);void soundtrack.setPolarity(e.target.checked,fr)}}/>
+                  {fr?'Inverser la polarité de la piste':'Invert track polarity'}
+                </label>
+                <small>{fr?'Effet du mixage, réversible ; deux signaux identiques de polarités opposées peuvent s’annuler.':'Reversible mix effect; identical signals with opposite polarity can cancel.'}</small>
+                <small>{fr?'Les traitements ci-dessous créent une nouvelle version audio et conservent l’original dans Mes sons.':'Treatments below create a new audio version and retain the original in My audio.'}</small>
                 <button type="button" data-access="audio.replace" title={fr?'Cible RMS −20 dBFS, crête −1 dBFS, amplification limitée à +12 dB':'RMS target −20 dBFS; peak ceiling −1 dBFS; maximum +12 dB boost'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('normalize-rms',fr)}}>{fr?'Normaliser RMS':'Normalize recording'}</button>
                 <button type="button" data-access="audio.replace" title={fr?'Atténue le grondement grave, pas le bruit général':'Reduces low-frequency rumble, not general background noise'}

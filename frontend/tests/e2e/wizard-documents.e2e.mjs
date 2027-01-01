@@ -140,6 +140,7 @@ try {
     assert.ok(saved.blocks.some(b => b.text === doc.updated))
     assert.equal(saved.blocks[0].alt, alt)
     assert.equal(saved.blocks[0].caption || '', credit)
+    if(doc.kind==='article')assert.equal(saved.editorial.socialCaptions[doc.network.toLowerCase()], [doc.caption,credit].filter(Boolean).join('\n\n'))
     if (doc.kind === 'book') {
       assert.equal(saved.layout.toc, true)
       assert.equal(saved.layout.cover.elements[0].src, saved.blocks[0].src)
@@ -168,8 +169,9 @@ try {
       await board.locator('.wr-web').getByText(doc.updated).waitFor()
       await button(board, 'Back to editor').click()
     }
-    // Network introductions remain in the wizard, separate from saved CMS content.
-    await preview('LinkedIn', '')
+    // Article private-network captions now persist by design; neither they
+    // nor the book wizard's temporary caption changes the saved CMS excerpt.
+    await preview('LinkedIn', doc.kind==='article'&&doc.network==='LinkedIn'?[doc.caption,credit].filter(Boolean).join('\n\n'):'')
     await button(board, doc.close).click()
   }
   assert.deepEqual(errors, [])

@@ -13,12 +13,13 @@ type Props={
   pages?:number
   licence?:{label:string;locked:boolean}
   className?:string
+  planContext?:boolean
   children:ReactNode
 }
 
 // Keep previews outside the guarded area. The existing plan dialog handles
 // both pointer and keyboard activation, including in nested modal dialogs.
-export function PreviewActions({access=[],fr,pages=0,licence,className='',children}:Props){
+export function PreviewActions({access=[],fr,pages=0,licence,className='',planContext=false,children}:Props){
   const rights=usePolicy(),id=useId()
   const keys=[...new Set(typeof access==='string'?[access]:access)].filter(Boolean)
   const denied=keys.find(key=>!rights.enabled(key))
@@ -39,7 +40,7 @@ export function PreviewActions({access=[],fr,pages=0,licence,className='',childr
         rights.requireAccess(blocked)
       }}>{children}</div>
     {features.plans&&<span className="sv-preview-plan" id={id} data-locked={locked}>
-      {locked&&<LockKeyhole size={14} aria-label={french?'Verrouillé':'Locked'}/>}{label}
+      {locked&&<LockKeyhole size={14} aria-label={french?'Verrouillé':'Locked'}/>}{planContext&&!licence&&!licensed?(french?'Forfait : ':'Plan: ')+label:label}
     </span>}
   </div>
 }

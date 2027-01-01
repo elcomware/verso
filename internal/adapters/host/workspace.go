@@ -15,6 +15,7 @@ import (
 
 	"github.com/elcomware/verso/internal/adapters/accountbridge"
 	"github.com/elcomware/verso/internal/adapters/campaign"
+	"github.com/elcomware/verso/internal/adapters/draftset"
 	"github.com/elcomware/verso/internal/adapters/httpapi"
 	"github.com/elcomware/verso/internal/adapters/kit"
 	"github.com/elcomware/verso/internal/adapters/media"
@@ -259,6 +260,19 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if err := b.mountArticles(mux, repo.DB, source, preview); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
+	}
+	// Compound creation is local, private and never calls the sync or
+	// publication adapters. Only the explicit unlicensed preview host has
+	// the existing unlocked preview allowance; connected rules are real.
+	creationRules := source
+	if preview {
+		creationRules = func(context.Context) plans.Rules { return b.build.Apply(plans.Ultimate, nil) }
+	}
+	if b.Enabled(features.Agent) {
+		if err := draftset.Mount(mux, repo.DB, creationRules, b.Enabled(features.Articles), b.Enabled(features.Video)); err != nil {
+			repo.DB.Close()
+			return nil, nil, err
+		}
 	}
 	// A standalone release uses the same network and immediate/scheduled
 	// switches at enqueue and dispatch as a hosted account. Provider and

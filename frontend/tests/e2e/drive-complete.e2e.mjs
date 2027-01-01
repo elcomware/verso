@@ -184,10 +184,17 @@ async function prepare(page) {
       await mixer(page).getByLabel(key, { exact: true }).fill(String(value))
     const muted = i % 2 === 1
     if (muted) await click(mixer(page), 'Mute for preview & export')
+    const polarityInverted=i===10
+    if(polarityInverted){
+      await openVideoGroups(page,'Audio processing')
+      const polarity=mixer(page).getByLabel('Invert track polarity',{exact:true})
+      await polarity.click()
+      await page.waitForFunction(()=>{const el=document.querySelector('input[aria-label="Invert track polarity"]');return el?.checked&&!el.disabled})
+    }
     tracks.push({ slot, name, path, mix: {
       approved: true, muted, gain: settings.Volume / 100, start: settings['Start at'],
       trimStart: settings['Trim from start'], trimEnd: settings['Trim from end'],
-      fadeIn: settings['Fade in'], fadeOut: settings['Fade out'],
+      fadeIn: settings['Fade in'], fadeOut: settings['Fade out'],...(polarityInverted?{polarityInverted:true}:{}),
     } })
   }
 }

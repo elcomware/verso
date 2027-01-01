@@ -27,6 +27,7 @@ export function slotLabel(slot: Slot, fr: boolean) {
 }
 export type Mix = {
   pan?: number
+  polarityInverted?:boolean
   gain: number
   muted: boolean
   approved: boolean
@@ -51,6 +52,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
   } = mix
   if (
     (mix.pan !== undefined && (!Number.isFinite(mix.pan) || Math.abs(mix.pan)>1)) ||
+    (mix.polarityInverted!==undefined&&typeof mix.polarityInverted!=='boolean') ||
     !Number.isFinite(gain) ||
     gain < 0 ||
     gain > 1 ||
@@ -60,10 +62,11 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')
-  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}) }
+  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}) }
 }
 export type Segment = {
   pan?: number
+  polarityInverted?:boolean
   at: number
   end: number
   source: number
@@ -82,6 +85,7 @@ export function trackSegment(track: Mix & { buffer: AudioBuffer }, duration: num
   const scale = fadeIn + fadeOut > span ? span / (fadeIn + fadeOut) : 1
   return {
     ...(track.pan ? {pan:track.pan} : {}),
+    ...(track.polarityInverted?{polarityInverted:true}:{}),
     at: start,
     end: start + span,
     source: trimStart,
@@ -109,6 +113,13 @@ export function balance(pan=0, channel:number) {
   return 1 - Math.max(0,channel===0 ? pan : -pan)
 }
 
+// Stateless polarity reversal is a real signed channel coefficient. A
+// common formula is used by WebAudio scheduling and PCM export; magnitude
+// controls and envelope/lip-sync measurements remain positive.
+export function channelGain(gain:number,pan:number|undefined,channel:number,inverted=false) {
+  return (inverted?-gain:gain)*balance(pan,channel)
+}
+
 export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true) {
   const rate = mixRate
   const planes = (buffer: AudioBuffer) =>
@@ -116,7 +127,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
   const audios = segments.map((s) => ({
     ...s,
     samples: planes(s.buffer),
-    levels: Array.from({length:channels},(_,ch)=>balance(s.pan,ch)),
+    levels: Array.from({length:channels},(_,ch)=>channelGain(1,s.pan,ch,s.polarityInverted)),
     from: Math.round(s.at * rate),
     until: Math.round(s.end * rate),
   }))

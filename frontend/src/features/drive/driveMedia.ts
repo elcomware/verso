@@ -30,6 +30,8 @@ const exact = (value: unknown, keys: string[]) =>
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
 const originalKeys = ['digest', 'type', 'size', 'name']
 const mixKeys = ['gain', 'muted', 'approved', 'start', 'trimStart', 'trimEnd', 'fadeIn', 'fadeOut']
+const validMixKeys=(value:unknown)=>!!value&&typeof value==='object'&&
+  exact(value,[...mixKeys,...['pan','polarityInverted'].filter(key=>Object.hasOwn(value,key))])
 function checkWorkspace(scope: string) {
   if (localNamespace() !== scope) throw Error('Workspace changed. Reopen this project.')
 }
@@ -71,7 +73,7 @@ export function mediaInventory(project: Project, manifest: unknown) {
   const free = new Set(slots)
   for (const track of media.tracks) {
     if (!exact(track, [...originalKeys, 'slot', 'mix']) || !free.delete(track.slot) ||
-      (!exact(track.mix, mixKeys) && !exact(track.mix, [...mixKeys, 'pan'])) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
+      !validMixKeys(track.mix) || !readMix(track.mix, maxAudioSeconds).approved) throw damaged()
     register(track, 'audio')
   }
   return inventory

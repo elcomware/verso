@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { excerptAudio, cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio, processRecording } from '../../src/features/video/audioCuts.ts'
-import { mixRate, readMix } from '../../src/features/video/audioMix.ts'
+import { mixRate, readMix,trackSegment,mixBlocks,pcmBlocks,channelGain } from '../../src/features/video/audioMix.ts'
 
 function source(controls = {}, channels = [new Float32Array(mixRate)]) {
   const length = channels[0].length
@@ -21,6 +21,28 @@ const read = async file => new DataView(await file.arrayBuffer())
 const pcm = (view, n) => view.getInt16(44 + 2 * n, true)
 const raw = (...values) => Float32Array.from(values, v => v / 32768)
 
+test('Polarity is a strict optional mix control, same real PCM cancellation and retained original bytes',async()=>{
+  const a=source({},[raw(100,200,-300,400)])
+  const b={...a,...readMix({...a,polarityInverted:true},a.buffer.duration)}
+  assert.equal(readMix(a,a.buffer.duration).polarityInverted,undefined)
+  assert.equal(readMix({...b,polarityInverted:false},a.buffer.duration).polarityInverted,undefined)
+  for(const invalid of [null,'true',1,{}])assert.throws(()=>readMix({...a,polarityInverted:invalid},a.buffer.duration))
+  assert.equal(channelGain(.7,-.5,1,true),-.35)
+  const cuts=[trackSegment(a,a.buffer.duration),trackSegment(b,b.buffer.duration)]
+  assert.equal(cuts[1].gain,1)
+  assert.equal(cuts[1].polarityInverted,true)
+  assert.deepEqual([...mixBlocks(cuts,2,4,3)].flatMap(x=>[...x.plane]),Array(8).fill(0))
+  const [pcm]=[...pcmBlocks(cuts,2,a.buffer.duration)];assert.ok(new Uint8Array(await pcm.arrayBuffer()).every(v=>v===0))
+  const [left,right]=splitAudio(b,2/mixRate).map(unpack)
+  assert.equal(left.file,b.file);assert.equal(right.polarityInverted,true)
+  assert.deepEqual(unpack(joinAudio(left,right)),b)
+  const normal={...right,polarityInverted:false}
+  const joined=joinAudio(left,normal);assert.equal(joined.mix.polarityInverted,undefined)
+  const data=await read(joined.file);assert.deepEqual([0,1,2,3].map(i=>pcmRead(data,i)),[-100,-200,-300,400])
+  const excerpt=await read(excerptAudio(b,0,2/mixRate));assert.deepEqual([0,1].map(i=>pcmRead(excerpt,i)),[-100,-200])
+  assert.equal(await b.file.text(),'original')
+  function pcmRead(view,n){return view.getInt16(44+2*n,true)}
+})
 test('splitting and rejoining a delayed, trimmed track keeps the original source and its settings', () => {
   const a = source({start: 1, trimStart: .1, trimEnd: .2, fadeIn: .05, fadeOut: .04, gain: .7, muted: true, approved: false})
   const [left, right] = splitAudio(a, 1.3).map(unpack)

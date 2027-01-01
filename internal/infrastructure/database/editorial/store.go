@@ -24,6 +24,20 @@ func Open(db *sql.DB) (*Store, error) {
 	}
 	return &Store{db}, nil
 }
+
+// InsertNewDraft derives the same native revision-one draft inside the
+// caller's transaction. Plan and workspace authority remain caller-owned.
+func InsertNewDraft(ctx context.Context, tx *sql.Tx, a articles.Article, now time.Time) error {
+	if a.Revision != 0 {
+		return articles.ErrConflict
+	}
+	next, err := (articles.Article{}).Revise("save", articles.Decision{Revision: 0}, a, now)
+	if err != nil {
+		return err
+	}
+	return (transaction{tx}).Save(ctx, next, now)
+}
+
 func (s *Store) Load(ctx context.Context, id string) (articles.Article, error) {
 	return load(ctx, s.db, id)
 }

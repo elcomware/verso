@@ -6,7 +6,7 @@ import {localNamespace} from '../../adapters/platform'
 import {measureMixPeak,headroomGain} from './masterHeadroom'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
-import { balance, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
+import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,
   clipSources,
@@ -232,7 +232,7 @@ export function useMotionAudio(
   // A conflicting edit clears history. The original recordings also survive
   // a reload in My audio, independent of this in-session undo.
   async function editAudio(input: AudioEdit|((alive:()=>boolean)=>Promise<AudioEdit|undefined>), next: Slot, fr: boolean,
-    originals: { slot: Slot; sound: Soundtrack }[] = [], direction: 'edit' | 'undo' | 'redo' = 'edit') {
+    originals: { slot: Slot; sound: Soundtrack }[] = [], direction: 'edit' | 'undo' | 'redo' = 'edit', authorized:()=>boolean=()=>true) {
     if (busy || decoding || writing.current) return false
     const version = ++revision.current
     const alive = () => version === revision.current
@@ -247,7 +247,7 @@ export function useMotionAudio(
         const t=tracks[key]
         before.set(key,t?{file:t.file,mix:readMix(t,t.buffer.duration)}:undefined)
       }
-      const result = await writeAudioEdit(project, tracks, changes, originals, alive)
+      const result = await writeAudioEdit(project, tracks, changes, originals, ()=>alive()&&authorized())
       if (!alive()) return false
       for (const key of changes.keys()) mixEdits.current.delete(key)
       if (direction === 'undo') {
@@ -274,6 +274,21 @@ export function useMotionAudio(
   }
   function audioAccess(...keys: string[]) {
     return ['video.audio', 'audio.' + audioKind(slot), ...keys].every(key => rights.requireAccess(key))
+  }
+  const polarityAuthority=(target:Slot)=>()=>{
+    const authority=currentRights.current
+    return authority.can('projects.write')&&authority.enabled('video.audio')&&authority.enabled('audio.gain')&&authority.enabled('audio.'+audioKind(target))
+  }
+  // A versioned settings-only edit, retaining the same original File and
+  // buffer. Unlike derived WAV treatment, bypass never replaces a recording.
+  async function setPolarity(inverted:boolean,fr:boolean){
+    if(!sound||busy||writing.current||!!sound.polarityInverted===inverted||!audioAccess('audio.gain')||!rights.can('projects.write'))return false
+    const target=slot
+    const mix=readMix({...sound,polarityInverted:inverted},sound.buffer.duration)
+    return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',polarityAuthority(target))
+  }
+  function polarityChanges(edit:AudioEdit) {
+    return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted).map(([target])=>target)
   }
   async function processTrack(kind:RecordingTreatment,fr:boolean){
     if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save'))return false
@@ -369,12 +384,16 @@ export function useMotionAudio(
   async function undoAudio(fr: boolean) {
     const last = history.current.at(-1)
     if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
-    return editAudio(last.changes, last.slot, fr, [], 'undo')
+    const affected=polarityChanges(last.changes)
+    if(affected.length&&(!rights.requireAccess('audio.gain')||!rights.can('projects.write')))return false
+    return editAudio(last.changes, last.slot, fr, [], 'undo',()=>affected.every(target=>polarityAuthority(target)()))
   }
   async function redoAudio(fr: boolean) {
     const last = future.current.at(-1)
     if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
-    return editAudio(last.changes, last.slot, fr, [], 'redo')
+    const affected=polarityChanges(last.changes)
+    if(affected.length&&(!rights.requireAccess('audio.gain')||!rights.can('projects.write')))return false
+    return editAudio(last.changes, last.slot, fr, [], 'redo',()=>affected.every(target=>polarityAuthority(target)()))
   }
   function mix(change: Partial<Mix>, target: Slot = slot) {
     const track = tracks[target]
@@ -406,7 +425,7 @@ export function useMotionAudio(
     for(const node of clipBus)node.gain.value=solo?0:1
     for (const [slot, nodes] of gains.current) {
       const track = tracks[slot]
-      nodes.forEach((node,ch)=>{node.gain.value = !track || track.muted || (solo&&solo!==slot) ? 0 : track.gain*balance(track.pan,ch)})
+      nodes.forEach((node,ch)=>{node.gain.value = !track || track.muted || (solo&&solo!==slot) ? 0 : channelGain(track.gain,track.pan,ch,track.polarityInverted)})
     }
   }, [tracks,solo,clipBus])
   // Start on a user action. Seeking stops this source. Changing scenes never
@@ -460,7 +479,7 @@ export function useMotionAudio(
           ramp.connect(split)
           const pair=[0,1].map(ch=>{
             const volume=c.createGain()
-            volume.gain.value=tracks[slot]?.muted||(solo&&solo!==slot)?0:cut.gain*balance(cut.pan,ch)
+            volume.gain.value=tracks[slot]?.muted||(solo&&solo!==slot)?0:channelGain(cut.gain,cut.pan,ch,cut.polarityInverted)
             split.connect(volume,cut.buffer.numberOfChannels===1?0:ch)
             volume.connect(merge,0,ch)
             return volume
@@ -553,7 +572,7 @@ export function useMotionAudio(
     moveTo,
     cutRange,
     joinWith,
-    processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
+    setPolarity, processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
     undoAudio,
     canUndoAudio: !!history.current.length,
     redoAudio,

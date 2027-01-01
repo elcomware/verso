@@ -11,13 +11,13 @@ import { Preview } from '../rendering/Preview'
 import { getSceneAccess } from '../animation/motionAccess'
 import { canReuseLayers, layerAccessKeys } from './access'
 import { Film } from './CreativeGallery'
-import { formats, readStarter, type Starter } from './official'
+import { formats, readStarter, starterStoryboard, type Starter } from './official'
 import { resources } from '../../../../assets/builtin/manifest.json'
 import './official.css'
 import { PlanComparison } from '../plans/PlanComparison'
 import {plans,pageLimit,videoSceneLimit} from '../plans/plans'
 import {availabilityLabel} from '../plans/previewAvailability'
-import {Copy, Globe, Layers, LockKeyhole, Package, Scaling, SlidersHorizontal} from 'lucide-react'
+import {Copy, Globe, Layers, LockKeyhole, Package, Scaling, SlidersHorizontal, ChevronLeft, ChevronRight} from 'lucide-react'
 import { StarterFilters } from './StarterFilters'
 import './folioGallery.css'
 
@@ -86,11 +86,27 @@ export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
   const [index,set]=useState(start)
   const page=doc.pages[index]
   return <>
-    {doc.videoProject?<Film project={doc} scene={index}/>:<Preview p={page} format={doc.format} lang={doc.locale} scale={.6}/>}
-    {doc.pages.length>1&&<label className="cg-shot">{doc.videoProject?(fr?'Scène':'Scene'):'Page'}
-      <select value={index} onChange={e=>set(Number(e.target.value))}>
+    {doc.videoProject?<Film key={page.id} project={doc} scene={index}/>:<Preview key={page.id} p={page} format={doc.format} lang={doc.locale} scale={.6}/>}
+    {doc.pages.length>1&&<section className="starter-storyboard" aria-label={fr?'Planche de prévisualisation':'Starter storyboard'}>
+      <header>
+        <span aria-live="polite">{doc.videoProject?(fr?'Scène':'Scene'):'Page'} {index+1} / {doc.pages.length}</span>
+        <span className="starter-storyboard-title" title={page[doc.locale].title||page[doc.locale].alt}>{page[doc.locale].title||page[doc.locale].alt}</span>
+        <button type="button" className="iconbtn" disabled={!index} aria-label={fr?'Précédent':'Previous preview'} onClick={()=>set(index-1)}><ChevronLeft size={17}/></button>
+        <button type="button" className="iconbtn" disabled={index===doc.pages.length-1} aria-label={fr?'Suivant':'Next preview'} onClick={()=>set(index+1)}><ChevronRight size={17}/></button>
+      </header>
+      <div className="starter-storyboard-strip">
+        {starterStoryboard(doc,index).map(({page:sample,index:n,title})=><button key={sample.id} type="button"
+          aria-pressed={n===index} aria-label={(doc.videoProject?(fr?'Scène':'Scene'):'Page')+' '+(n+1)+' · '+title}
+          title={title} onClick={()=>set(n)}>
+          {doc.videoProject?<Film project={doc} scene={n} still/>:
+            <Preview p={sample} format={doc.format} lang={doc.locale} scale={.14} still/>}
+          <span>{n+1}{doc.videoProject?' · '+sample.duration+' s':''}</span>
+        </button>)}
+      </div>
+      {doc.pages.length>5&&<label className="cg-shot">{fr?'Aller à':'Jump to'} <select value={index} onChange={e=>set(Number(e.target.value))}>
         {doc.pages.map((p,n)=><option key={p.id} value={n}>{n+1} · {p[doc.locale].title||p[doc.locale].alt}</option>)}
       </select></label>}
+    </section>}
     <details><summary>{fr?'Structure modifiable':'Editable structure'}</summary>
       {page.timing?.stage&&<p>{fr?'Personnages et caméra':'Cast and camera'}</p>}
       {page.timing?.wheel&&<p>{fr?'Roue et mesures':'Wheel and measurements'}</p>}

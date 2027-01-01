@@ -57,6 +57,10 @@ func (b *bridge) workspaceAPI(w http.ResponseWriter, r *http.Request) {
 		fail(w, status)
 		return
 	}
+	if target == "draft-sets/mixed" && r.Method == "POST" && !membership.Allows("articles.write") {
+		fail(w, 403)
+		return
+	}
 	if list {
 		reply(w, 200, []projectsync.Workspace{membership})
 		return
@@ -75,7 +79,24 @@ func workspaceOperation(method string, parts []string) string {
 	}
 	get, post := method == "GET", method == "POST"
 	switch parts[0] {
+	case "draft-sets":
+		if len(parts) == 1 && post {
+			return "draft-sets"
+		}
+		if len(parts) == 2 && post && parts[1] == "mixed" {
+			return "draft-sets/mixed"
+		}
+		if len(parts) == 2 && get && project.ValidID(parts[1]) {
+			return "draft-sets/" + parts[1]
+		}
 	case "campaigns":
+		if get && len(parts) == 3 && parts[1] == "project" && project.ValidID(parts[2]) {
+			return "campaigns/project/" + parts[2]
+		}
+		if get && len(parts) == 5 && parts[1] == "project" && project.ValidID(parts[2]) && parts[3] == "after" && project.ValidID(parts[4]) {
+			return "campaigns/project/" + parts[2] + "/after/" + parts[4]
+		}
+
 		if len(parts) == 1 && post {
 			return "campaigns"
 		}

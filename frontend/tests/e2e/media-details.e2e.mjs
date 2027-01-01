@@ -228,6 +228,7 @@ try {
     await btn('Asset details: architecture-world').click()
     await dialog.getByText('Unverified',{exact:true}).waitFor()
     await dialog.getByText('No rights note',{exact:true}).waitFor()
+    await dialog.getByText('Plan: Free',{exact:true}).waitFor()
     const landscape = await dialog.locator('.ml-zoom').evaluate(img => ({w:img.naturalWidth,h:img.naturalHeight,box:img.getBoundingClientRect().toJSON(),fit:getComputedStyle(img).objectFit}))
     const landscapeDetails=await metadata.boundingBox()
     assert.ok(landscape.w>landscape.h && landscape.fit==='contain')

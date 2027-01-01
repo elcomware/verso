@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"net/http"
@@ -33,6 +34,19 @@ func call(t *testing.T, m *http.ServeMux, method, path string, body any, want in
 	}
 	var v db.Record
 	if want < 300 && json.Unmarshal(w.Body.Bytes(), &v) != nil {
+		t.Fatal(w.Body.String())
+	}
+	return v
+}
+func list(t *testing.T, m *http.ServeMux, path string, want int) db.Page {
+	t.Helper()
+	w := httptest.NewRecorder()
+	m.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+	if w.Code != want || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	var v db.Page
+	if want == 200 && json.Unmarshal(w.Body.Bytes(), &v) != nil {
 		t.Fatal(w.Body.String())
 	}
 	return v
@@ -124,6 +138,12 @@ func TestPersistedCampaignCorrectionAndIsolation(t *testing.T) {
 		t.Fatal(v)
 	}
 	call(t, m, "POST", "/api/campaigns", req(en), 409)
+	if v := list(t, m, "/api/campaigns/project/school", 200); len(v.Items) != 1 || v.Items[0].ID != "campaign" || v.Next != "" {
+		t.Fatal(v)
+	}
+	list(t, m, "/api/campaigns/project/private", 404)
+	list(t, m, "/api/campaigns/project/missing", 404)
+
 	// Reopen the physical workspace and obtain the same source.
 	s.DB.Close()
 	s, e = sqlite.Open(path)
@@ -171,6 +191,7 @@ func TestPersistedCampaignCorrectionAndIsolation(t *testing.T) {
 		t.Fatal(e)
 	}
 	call(t, foreign, "GET", "/api/campaigns/campaign", nil, 404)
+	list(t, foreign, "/api/campaigns/project/school", 404)
 	call(t, foreign, "POST", "/api/campaigns", req(en), 404)
 	// A separately persisted campaign detects a changed actual project
 	// revision before offering a review, without selecting the latest version.
@@ -186,6 +207,21 @@ func TestPersistedCampaignCorrectionAndIsolation(t *testing.T) {
 	v = call(t, m, "POST", "/api/campaigns/stale_campaign/correct", corrected, 201)
 	if len(v.Impacts) != 1 || v.Impacts[0].State != "conflict" || v.Impacts[0].ExpectedProjectRevision != 1 {
 		t.Fatal(v)
+	}
+	// Bounded real index and stable continuation across persisted revisions.
+	en.ProjectRevision = 2
+	for i := 0; i < 31; i++ {
+		candidate := source
+		candidate.ID = fmt.Sprintf("page_%02d", i)
+		call(t, m, "POST", "/api/campaigns", map[string]any{"source": candidate, "targets": []db.Target{en}}, 201)
+	}
+	first := list(t, m, "/api/campaigns/project/school", 200)
+	if len(first.Items) != 30 || first.Next != first.Items[29].ID {
+		t.Fatal(first)
+	}
+	last := list(t, m, "/api/campaigns/project/school/after/"+first.Next, 200)
+	if len(last.Items) != 3 || last.Next != "" || last.Items[0].ID <= first.Next {
+		t.Fatal(last)
 	}
 	// A current private restriction closes reads to the old source too.
 	p.OwnerRestricted = true

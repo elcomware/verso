@@ -7,6 +7,8 @@ type Container struct {
 	Name   string `json:"name"`
 	Parent string `json:"parent,omitempty"`
 	Layout string `json:"layout,omitempty"`
+	Gap    *int   `json:"gap,omitempty"`
+	Align  string `json:"align,omitempty"`
 }
 
 // Seed the layer path index with explicit groups. A layer may introduce its own
@@ -16,7 +18,10 @@ func (p Page) registerContainers(index map[string]folderEntry) bool {
 		return false
 	}
 	for _, c := range p.Containers {
-		if !validFolder(c.ID, c.Name) || (c.Layout != "" && c.Layout != "row" && c.Layout != "column") {
+		if !validFolder(c.ID, c.Name) || (c.Layout != "" && c.Layout != "row" && c.Layout != "column") ||
+			(c.Gap != nil && (*c.Gap < 0 || *c.Gap > 240)) ||
+			(c.Align != "" && c.Align != "start" && c.Align != "center" && c.Align != "end") ||
+			(c.Layout == "" && (c.Gap != nil || c.Align != "")) {
 			return false
 		}
 		if _, exists := index[c.ID]; exists {

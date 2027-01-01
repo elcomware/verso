@@ -15,10 +15,14 @@ import { fitPhoto,imageStore,type Photo } from './storage'
 import { check,source } from '../../verso-agent/index.ts'
 import { Caption,FormatStrip,type DraftProps } from './Drafts'
 import { Heading } from './Brief'
+import { DraftSetReview } from './DraftSetReview'
+import type { SavedDraft } from './draftSetApi'
+import type { Kind } from '../../verso-agent/index.ts'
 
 export type Handoff={project:Project}|{doc:Pick;kind:'book'|'article'}
 export type ReviewProps=DraftProps&{
   workspace:string;brand?:Brand; send:(out:Handoff)=>void; ready:(fn:(()=>void)|undefined)=>void
+  batch:{available:readonly Kind[];allowed:boolean;zone:string;guard:()=>boolean;wait:(value:boolean)=>void;busy:boolean;singleBlocked:boolean;blockSingle:(value:boolean)=>void;open:(saved:SavedDraft)=>Promise<void>}
 }
 export function Review(props:ReviewProps){
   const {s,t,change,notice,workspace,brand,fr,pages,ready,send}=props
@@ -79,11 +83,11 @@ export function Review(props:ReviewProps){
   },[loaded,v,s.brief,s.platform,s.cover,s.title,brand,picture,kind,fr,pages])
   const output=result.output
   const cannotUse=!!s.cover&&!confirmed
-  const handoff=output&&!busy&&!pendingAsset&&!cannotUse?()=>send(output):undefined
+  const handoff=output&&!busy&&!pendingAsset&&!cannotUse&&!props.batch.singleBlocked?()=>send(output):undefined
   useEffect(()=>{
     ready(handoff)
     return ()=>ready(undefined)
-  },[output,send,busy,pendingAsset,cannotUse])
+  },[output,send,busy,pendingAsset,cannotUse,props.batch.singleBlocked])
   const p=output&&'project' in output?output.project:undefined
   const n=p?Math.min(index,p.pages.length-1):0
   return <>
@@ -91,7 +95,7 @@ export function Review(props:ReviewProps){
       sub={t('Open one format at a time. Your other drafts stay in the wizard. Nothing is published here.',
         'Ouvrez un format à la fois. Les autres restent ici. Aucune publication automatique.')}/>
     <FormatStrip {...props}/>
-    <div className="cw-review">
+    <div className="cw-review" inert={props.batch.busy}>
       <div className="cw-preview">
         {p&&<><Preview p={p.pages[n]} format={p.format} lang={p.locale} scale={.39} description={t('Page preview','Aperçu de la page')}/>
           {p.pages.length>1&&<div className="cw-row">
@@ -132,6 +136,7 @@ export function Review(props:ReviewProps){
         {kind==='video'&&<small>{t('Add your clips in Video, then adjust the scene timing.','Ajoutez vos clips dans Vidéo et réglez la durée des scènes.')}</small>}
       </div>
     </div>
+    <DraftSetReview {...props} loaded={loaded&&!busy&&!pendingAsset}/>
     {picker==='media'&&createPortal(<MediaPicker workspace={workspace} choose={choose} close={()=>show(undefined)}/>,document.body)}
     {picker==='stock'&&createPortal(<Stock initialQuery={subject.keywords.slice(0,3).join(' ')} onOffline={()=>show('media')}
       onPick={choose} close={()=>show(undefined)}/>,document.body)}

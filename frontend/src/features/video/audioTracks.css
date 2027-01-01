@@ -65,7 +65,10 @@
 .pe-root.pm-root .pm-timeline .pm-names button svg {height:15px;width:15px;flex:none}
 .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg,
 .pe-root.pm-root .pm-timeline .pm-caption-name svg {color:var(--tone)}
-.pe-root.pm-root .pm-timeline .pm-lane-name button span {overflow:hidden;text-overflow:ellipsis}
+/* Keep only the track identity beside its mute control. Source filenames
+   belong in the actual occupied time interval above its waveform. */
+.pe-root.pm-root .pm-timeline .pm-lane-identity {min-width:0;flex:1;text-align:left;line-height:1.15}
+.pm-root .pm-lane-identity b {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:inherit}
 .pe-root.pm-root .pm-timeline .pm-lane-name button+button {flex:0 0 27px;justify-content:center;color:var(--sv-muted)}
 .pe-root.pm-root .pm-timeline .pm-lane-name button+button[aria-pressed=true] {color:var(--pm-accent)}
 .pe-root.pm-root .pm-timeline .pm-names button.pm-add-audio {color:var(--sv-accent);background:var(--sv-panel)}
@@ -82,9 +85,20 @@
 }
 .pm-root .pm-empty-audio svg {flex:none;width:15px;height:15px}
 .pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip {
-  container-type:inline-size;container-name:audio-clip;position:absolute;inset-block:0;display:flex;align-items:flex-start;overflow:hidden;
+  position:absolute;inset-block:0;overflow:hidden;
   background:var(--bed);border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 35%,transparent)
 }
+/* Use the existing quiet upper strip rather than obscuring the recording.
+   Short clips truncate the visual name; the full name remains accessible
+   through the lane button's accessible label and tooltip. */
+.pm-root .pm-audio-clip-name {
+  display:block;position:relative;min-width:0;max-width:100%;box-sizing:border-box;
+  padding:0 4px;line-height:12px;font-size:10px;font-weight:600;letter-spacing:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  color:var(--sv-ink)
+}
+.pm-root .pm-sound[data-overhang=true] .pm-audio-clip-name {padding-inline-end:36px}
+.pe-root.pm-root .pm-timeline[data-density=compact] .pm-audio-clip-name {font-size:9px;line-height:10px}
 .pe-root.pm-root .pm-timeline .pm-sound:is([aria-pressed=true],:hover:enabled) .pm-audio-clip {
   box-shadow:inset 0 0 0 1px var(--tone)
 }
@@ -93,14 +107,12 @@
   color:var(--tone);background:transparent;pointer-events:none;
   box-sizing:border-box;border-inline:1px solid color-mix(in srgb,var(--tone) 32%,transparent);
 }
-.pe-root.pm-root .pm-timeline .pm-sound :is(.pm-audio-clip-label,.pm-audio-missing) {
+.pe-root.pm-root .pm-timeline .pm-sound .pm-audio-missing {
   display:flex;align-items:center;gap:8px;min-width:0;max-width:min(100%,300px);border-radius:3px;
   align-self:flex-start;padding:1px 5px;position:sticky;left:calc(var(--labels) + 5px);line-height:1.25;white-space:nowrap
 }
 .pe-root.pm-root .pm-timeline button.pm-sound[aria-pressed=true] .pm-audio-clip {box-shadow:inset 0 0 0 2px var(--tone)}
-.pe-root.pm-root .pm-timeline .pm-sound[data-overhang=true] .pm-audio-clip-label {max-width:min(70%,300px)}
 .pm-root .pm-sound .pm-audio-overhang {position:absolute;right:2px;top:1px;z-index:1;padding:1px 4px;background:var(--bed);color:var(--tone);border-inline-end:2px dashed currentColor;border-radius:2px;pointer-events:none;font-variant-numeric:tabular-nums}
-.pm-root .pm-sound b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pm-root .pm-sound small {font:550 10px Inter;white-space:nowrap}
 
 /* The visible grip sits in the divider. Its hit area extends above
@@ -109,10 +121,8 @@
   position:absolute;inset:-7px 0 auto;height:12px;cursor:row-resize;
   touch-action:none;user-select:none;z-index:5;outline:none
 }
-.pe-root.pm-root .pm-timeline[data-density=compact] .pm-sound .pm-audio-clip-label {font-size:10px;line-height:1.1}
 .pe-root.pm-root .pm-timeline[data-density=compact] button.pm-sound>svg {height:42%}
 .pe-root.pm-root .pm-timeline[data-density=large] button.pm-sound>svg {height:calc(100% - 19px)}
-.pe-root.pm-root .pm-timeline[data-density=large] .pm-sound .pm-audio-clip-label {font-size:12px}
 .pm-root .pm-timeline[data-density=large] .pm-scene-info b {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .pm-root .pm-timeline[data-density=large] .pm-scene-info {max-height:100%}
 
@@ -176,7 +186,6 @@
   .pe-root.pm-root .pm-timeline .pm-names {padding:0 2px}
   .pe-root.pm-root .pm-timeline .pm-names button {font-size:11px;gap:3px;padding:0 3px}
   .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {display:none}
-  .pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip-label {max-width:min(95%,54vw)}
 }
 @media(max-height:530px) {
   .pe-root.pm-root:not(.pm-full) .pm-timeline {
@@ -273,13 +282,23 @@
   }
 }
 
-/* Put the label at the actual clip start, not at the old full-lane sticky
-   gutter offset. A narrow clip never expands to fit its title; the full
-   filename, gain and slot remain available in the existing lane tooltip. */
-.pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip-label {position:relative;left:auto}
-.pm-root .pm-audio-clip-label b {flex:1;min-width:0}
-.pm-root .pm-audio-clip-label small {flex:none}
-@container audio-clip (max-width:96px) {
- .pe-root.pm-root .pm-timeline .pm-rows .pm-sound .pm-audio-clip .pm-audio-clip-label {padding-inline:2px;gap:0}
- .pm-root .pm-audio-clip-label small {display:none}
+/* A light editing desk should distinguish rail, empty lane and occupied clip
+   as clearly as graphite. Keep one actual semantic family in both mixer and
+   timeline: subdued deeper ink on richer coloured beds, not all-white strips. */
+:root:not([data-theme=dark]) .pm-root [data-kind=soundtrack] {--tone:color-mix(in srgb,var(--sv-category-carousel) 70%,var(--sv-ink))}
+:root:not([data-theme=dark]) .pm-root [data-kind=voice] {--tone:color-mix(in srgb,var(--sv-category-post) 70%,var(--sv-ink))}
+:root:not([data-theme=dark]) .pm-root [data-kind=effects] {--tone:color-mix(in srgb,var(--sv-category-infographic) 70%,var(--sv-ink))}
+:root:not([data-theme=dark]) .pm-root :is(.pm-caption-lane,.pm-caption-name) {--tone:color-mix(in srgb,var(--sv-category-article) 70%,var(--sv-ink))}
+:root:not([data-theme=dark]) .pm-root :is([data-kind=soundtrack],[data-kind=voice],[data-kind=effects],.pm-caption-lane,.pm-caption-name) {
+  --bed:color-mix(in srgb,var(--tone) 28%,var(--sv-panel))
+}
+:root:not([data-theme=dark]) .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound {
+  background:color-mix(in srgb,var(--sv-ink) 13%,var(--sv-panel));
+  box-shadow:inset 0 0 0 1px var(--sv-border)
+}
+:root:not([data-theme=dark]) .pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 60%,transparent)
+}
+:root:not([data-theme=dark]) .pe-root.pm-root .pm-timeline .pm-sound:is([aria-pressed=true],:hover:enabled) .pm-audio-clip {
+  box-shadow:inset 0 0 0 2px var(--tone)
 }

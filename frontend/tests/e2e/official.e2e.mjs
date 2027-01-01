@@ -136,7 +136,7 @@ try{
       for(const attempt of [1,2]){
         await button('Audio settings').click()
         await editAudio(page,'Voiceover')
-        await page.locator('.pm-sound[data-slot="voice"]').filter({hasText:'Moon · English narration.mp3'}).waitFor()
+        await page.locator('.pm-sound[data-slot="voice"][aria-label$=" · Moon · English narration.mp3"]').waitFor()
         await openVideoGroups(page,'Volume & playback')
         assert.equal(Number(await gain.inputValue()),100)
         if(attempt===1){

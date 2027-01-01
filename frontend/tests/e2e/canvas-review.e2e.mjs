@@ -175,6 +175,7 @@ try{
       assert.equal(await board.locator('.hit[data-layer]').count(),1,'Other objects cannot intercept a live crop')
       await context.click()
       assert.equal(await context.getAttribute('aria-pressed'),'true')
+      assert.equal(await board.locator('.crop-source-preview').count(),0,'Page context must not show excluded source over other artwork')
       await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
       assert.equal(await board.locator('.hit[data-layer]').count(),1,'Page context is preview-only')
       assert.deepEqual((await read()).pages[0].layers,original.layers)
@@ -194,6 +195,21 @@ try{
       await page.mouse.down()
       await page.mouse.move(grip.x+55,grip.y+grip.height/2,{steps:8})
       await page.mouse.up()
+      // The visible crop stays on the canonical canvas; source context is a
+      // real separate pixel overlay, transparent within the selected frame.
+      const ghost=board.locator('.crop-source-preview')
+      await ghost.waitFor()
+      const proof=await ghost.evaluate(c=>{
+        const b=c.getBoundingClientRect(),r=c.parentElement.querySelector('.crop-frame').getBoundingClientRect()
+        const pixels=c.getContext('2d')
+        const point=(x,y)=>[...pixels.getImageData(Math.floor((x-b.x)*c.width/b.width),Math.floor((y-b.y)*c.height/b.height),1,1).data]
+        const inner=point(r.left+r.width/2,r.top+r.height/2)
+        const outside=[.28,.42,.55,.68].map(f=>point((b.left+r.left)/2,r.top+r.height*f))
+        return {inner,outside}
+      })
+      assert.equal(proof.inner[3],0,'Source context never paints inside the final crop')
+      assert.ok(proof.outside.every(p=>p[3]===255),'Trimmed-away source must still be visible: '+JSON.stringify(proof))
+      assert.ok(new Set(proof.outside.map(p=>p.slice(0,3).join(','))).size>1,'Excluded pixels must be real varying photo pixels')
       const art=await artwork.boundingBox()
       // Clicking the exposed page outside the trimmed photo must not cancel
       // or commit the in-progress crop or switch selection.
@@ -204,11 +220,13 @@ try{
     await crop()
     await shot('cropping')
     await title('Cancel crop').click()
+    assert.equal(await board.locator('.crop-source-preview').count(),0)
     await adjustments.waitFor()
     await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
     assert.deepEqual((await save(pg=>!photo(pg).trim)).layers,original.layers)
     await crop()
     await title('Apply crop').click()
+    assert.equal(await board.locator('.crop-source-preview').count(),0)
     const cropped=await save(pg=>photo(pg).trim?.left>0)
     assert.deepEqual(cropped.layers.slice(1),original.layers.slice(1))
     await title('Undo').click()

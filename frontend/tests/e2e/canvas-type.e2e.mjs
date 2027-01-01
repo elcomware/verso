@@ -121,7 +121,7 @@ try{
     })
     assert.ok(vertical,'Poster shares the independent full-height left stage rail')
     assert.equal(await dock.getAttribute('data-icons'),'true','Desktop Poster starts with compact mode icons')
-    assert.deepEqual(await dock.locator('.sv-modes button').allTextContents(),['Write','Design','Video','Publish'])
+    assert.deepEqual(await dock.locator('.sv-modes button').allTextContents(),['Write','Design','Produce','Publish'])
     assert.equal(await shortcuts.getByRole('button').count(),2)
     const showLabels=button('Show tool labels',dock)
     await showLabels.click()

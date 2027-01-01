@@ -43,6 +43,7 @@ import {
   dragTrim, resetCrop, photoPoint, nudgeFeather,
 } from './geometry'
 import { FeatherGuide, PhotoBar } from './PhotoControls'
+import { CropSourcePreview } from './CropSourcePreview'
 import {containerPaths} from '../layers/containers'
 import { inFolder, maxDepth, pathOf, withPath } from '../layers/folderTree'
 import { groupInsert, moveFolder } from '../layers/layerFolders'
@@ -132,6 +133,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const [featherMode, feather] = useState(false)
   const [cropPageContext, showCropPageContext] = useState(false)
   const original = useRef<HTMLImageElement | null>(null)
+  const [cropSource,setCropSource]=useState<{url:string;image:HTMLImageElement}>()
   const frame = useRef<HTMLDivElement>(null),
     drag = useRef<Grab | null>(null)
   const preview = useRef<ReturnType<typeof dragPreview> | null>(null)
@@ -216,11 +218,12 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   useEffect(() => {
     original.current = null
+    setCropSource(undefined)
     if (!cropping || !l?.photo) return
     let mounted = true
     void load(l.photo)
       .then((image) => {
-        if (mounted) original.current = image
+        if (mounted) {original.current = image; setCropSource({url:l.photo!,image})}
       })
       .catch(() => {
         if (mounted) {
@@ -742,6 +745,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         onPointerCancel={release}
         onLostPointerCapture={e=>{if(preview.current)release(e)}}
       >
+        {isolateCropPreview&&cropping&&!feathering&&!cropPageContext&&item&&cropSource&&
+          cropSource.url===item.l.photo&&<CropSourcePreview item={item} source={cropSource.image}
+            pageWidth={w} pageHeight={h} scale={scale}/>}
         {scene.items.map((it) => {
           const obj = it.l,
             active = obj.id === selection

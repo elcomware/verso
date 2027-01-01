@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  grips, cursorFor, dragSize, panCrop, cropSides, dragTrim, photoFrame, photoPoint, resetCrop, trimSide, nudgeFeather, photoScale, resetPhoto,
+  grips, cursorFor, dragSize, panCrop, cropSides, dragTrim, photoFrame, photoPoint, resetCrop, trimSide, nudgeFeather, photoScale, photoSourceWindow, resetPhoto,
 } from '../../src/features/canvas/geometry.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
 
@@ -166,4 +166,25 @@ test('fit and fill choose the true image scale and pan follows mirrored axes', (
   assert.equal(restored.flipX, undefined)
   assert.equal(restored.photoFit, undefined)
   near(photoScale({ ...it, l: restored }, source), 0.5)
+})
+
+test('source context uses the identical live crop window for trim, focus and flips',()=>{
+  const source={width:600,height:800}
+  for(const photoFit of ['fit','fill'])for(const flipX of [false,true])for(const flipY of [false,true]){
+    const original={...make('image'),l:{kind:'image',photoFit,flipX,flipY,cropX:.23,cropY:.71,zoom:1.4}}
+    const before=photoSourceWindow(original,source)
+    const patch=dragTrim(original,cropSides.left,-30,0,width,height)
+    // Move the left crop edge inward without changing the underlying source.
+    const inside=dragTrim(original,cropSides.left,30,0,width,height)
+    const next={...original,l:{...original.l,...inside},x:inside.x*width,y:inside.y*height,w:inside.w*width,h:inside.h*height}
+    const after=photoSourceWindow(next,source)
+    near(before.scale,after.scale)
+    near(before.sy,after.sy)
+    const beforeSourceLeft=original.x+(flipX?original.w-(source.width-before.sx)*before.scale:-before.sx*before.scale)
+    const afterSourceLeft=next.x+(flipX?next.w-(source.width-after.sx)*after.scale:-after.sx*after.scale)
+    near(beforeSourceLeft,afterSourceLeft)
+    near(after.frame.width,original.w)
+    assert.ok(inside.trim.left>0)
+    assert.equal(patch.trim,undefined)
+  }
 })

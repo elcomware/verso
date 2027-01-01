@@ -12,7 +12,6 @@
 .pm-root .pm-rows .pm-grab:hover:after {background:var(--bed,var(--sv-on-accent))}
 .pe-root.pm-root .pm-line button.pm-clip[aria-pressed=true] {padding-inline:13px;border-color:var(--sv-accent);background:var(--sv-soft);color:var(--sv-ink)}
 .pe-root.pm-root .pm-line button.pm-clip[aria-pressed=false] {border-color:var(--sv-line);background:var(--sv-hover);color:var(--sv-ink)}
-.pe-root.pm-root .pm-timeline .pm-sound[aria-pressed=true] .pm-audio-clip-label {padding-left:10px}
 .pm-root .pm-rows .pm-mark-guide {
   position:absolute;top:0;bottom:0;z-index:3;pointer-events:none;box-sizing:border-box;
   border-inline:2px solid #f3a345;background:rgba(237,158,65,.19);

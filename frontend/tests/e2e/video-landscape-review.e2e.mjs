@@ -272,9 +272,9 @@ try {
       const info=await names.evaluate(el=>{
         const bounds=el.getBoundingClientRect()
         return {width:bounds.width,controls:[...el.querySelectorAll('button')].map(button=>{
-          const r=button.getBoundingClientRect(), span=button.querySelector('span')
+          const r=button.getBoundingClientRect(), span=button.querySelector('.pm-lane-identity'),name=span?.querySelector('b')
           return r.width>=23&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&
-            (!span||span.scrollWidth<=span.clientWidth+1)
+            (!span||(name.scrollWidth<=name.clientWidth+1&&name.getBoundingClientRect().bottom<=r.bottom+.5))
         })}
       })
       assert.ok(info.width<=max&&info.controls.length>=6&&info.controls.every(Boolean),JSON.stringify(info))
@@ -291,13 +291,17 @@ try {
       const tracks=[cue,music,voice].map(el=>{const s=getComputedStyle(el),ink=rgb(s.color),clip=el.querySelector('.pm-audio-clip');return {ink,ratio:ratio(ink,rgb(clip?getComputedStyle(clip).backgroundColor:s.backgroundColor)),wave:el.classList.contains('pm-sound')?rgb(getComputedStyle(el.querySelector('svg')).color):null}})
       const unselected=[...document.querySelectorAll('.vm-modes button[aria-pressed=false]')].map(el=>rgb(getComputedStyle(el.querySelector('svg')).color))
       const root=getComputedStyle(document.documentElement)
-      const roles=['article','carousel','post'].map(role=>rgb(root.getPropertyValue('--sv-category-'+role).trim()))
+      const roles=['article','carousel','post'].map(role=>{
+        const base=root.getPropertyValue('--sv-category-'+role).trim()
+        return rgb(document.documentElement.dataset.theme==='dark'?base:'color-mix(in srgb,'+base+' 70%,'+root.getPropertyValue('--sv-ink').trim()+')')
+      })
       return {tracks,unselected,roles}
     })
     assert.equal(new Set(hues.tracks.map(c=>c.ink.join(','))).size,3,'Caption, music and voice use three distinct role colours')
     assert.ok(hues.tracks.every(c=>c.ratio>=4.5),'Actual cue/track contrast: '+JSON.stringify(hues.tracks))
-    assert.deepEqual(hues.tracks.map(c=>c.ink),hues.roles,'Role colours match the canonical palette')
-    assert.deepEqual(hues.tracks.slice(1).map(c=>c.wave),hues.roles.slice(1),'Real waveform inks match their track roles')
+    const sameRGB=(a,b)=>a.every((value,i)=>Math.abs(value-b[i])<=1)
+    assert.ok(hues.tracks.every((c,i)=>sameRGB(c.ink,hues.roles[i])),'Role colours match the canonical palette within one channel rounding')
+    assert.ok(hues.tracks.slice(1).every(c=>sameRGB(c.wave,c.ink)),'Real waveform inks match their actual track roles')
     assert.equal(new Set(hues.unselected.map(c=>c.join(','))).size,3,'Inactive video tools retain distinct role icons')
 
     const laneGeometry=()=>page.locator('.pm-scroll').evaluate(el=>{
@@ -697,8 +701,8 @@ try {
     const tracks=page.locator('.pm-scroll')
     await tracks.waitFor()
     assert.equal(await tracks.locator('.pm-sound').count(),2)
-    await tracks.locator('.pm-sound[data-kind=voice]').getByText('Workshop voice.wav',{exact:true}).waitFor()
-    await tracks.locator('.pm-sound[data-kind=soundtrack]').getByText('Test bed.wav',{exact:true}).waitFor()
+    await tracks.locator('.pm-sound[data-kind=voice] .pm-audio-clip').getByText('Workshop voice.wav',{exact:true}).waitFor()
+    await tracks.locator('.pm-sound[data-kind=soundtrack] .pm-audio-clip').getByText('Test bed.wav',{exact:true}).waitFor()
     await tracks.evaluate(el=>{el.scrollTop=0})
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     const fit=await tracks.evaluate(el=>{

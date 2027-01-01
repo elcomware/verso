@@ -81,3 +81,31 @@
  .sv-workspace .pe-work > [data-panel-mode=max].ss-grip{display:none!important}
  .sv-workspace .pe-work > button.sv-panel-handle[data-panel-mode=max]{z-index:19!important}
 }
+
+/* The docked video rails already have a useful tab/header row. Put the
+   docking command in the leading end of that row rather than reserving
+   a full-width empty strip. Floating/minimized/maximized panes keep their
+   existing handles; the mixer (without the outline tabs) retains its strip. */
+@media(min-width:1120px) {
+ .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work>
+ :is(.pm-bin:has(>.pm-bin-nav),.pm-options)[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
+   margin-top:0!important;height:100%!important;
+ }
+ .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work:has(>.pm-bin>.pm-bin-nav)>
+ button.sv-panel-handle[data-dock-role=outline][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]),
+ .sv-workspace.pm-root:not(.pe-focus,.pm-full) .pe-work>
+ button.sv-panel-handle[data-dock-role=inspector][data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]){
+   width:24px!important;height:28px;justify-self:start;
+   z-index:5;border-radius:4px;background:transparent;box-shadow:none;
+ }
+ .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right]):has(>.pm-bin-nav){
+   padding-top:0;gap:4px;
+ }
+ .pe-root.pm-root.sv-workspace .pe-work>.pm-bin[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right])>.pm-bin-nav{
+   padding-inline-start:18px;
+ }
+ .pe-root.pm-root.sv-workspace .pe-work>.pm-options[data-panel-mode=normal]:is([data-panel-slot=left],[data-panel-slot=right])>
+ :is(.pm-tabs,.sv-property-caption){
+   padding-inline-start:28px;
+ }
+}

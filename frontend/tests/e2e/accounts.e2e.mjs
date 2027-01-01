@@ -353,7 +353,7 @@ async function testProjectHandoff(desktop, phone) {
       'Interrupted download resumed after reload with fresh metadata and no repeated first piece.',
     )
     for (const name of ['sample.wav', 'voice.wav'])
-      await desktop.locator('.pm-sound').filter({ hasText: name }).waitFor({ state: 'attached' })
+      await desktop.locator('.pm-sound[aria-label$='+JSON.stringify(' · '+name)+']').waitFor({ state: 'attached' })
     await button(desktop, 'Audio settings').click()
     for (const [i, slot] of ['Music', 'Voiceover'].entries()) {
       await editAudio(desktop, slot)
@@ -573,7 +573,7 @@ async function testAccountMix(desktop, phone) {
   assert.equal(await phone.locator('.pm-sound').count(), 12)
   for (const { slot, name, waveform } of tracks) {
     const row = lane(phone, slot)
-    assert.ok((await row.innerText()).includes(name), name)
+    assert.ok((await row.getAttribute('aria-label')).endsWith(' · '+name), name)
     assert.ok(await row.locator('path').getAttribute('d') === waveform, name + ' waveform changed')
   }
   await button(phone, 'Audio settings').click()
@@ -975,7 +975,7 @@ async function testGuestClientAudio(accounts, studio) {
     await clips.nth(n).and(page.locator('[aria-pressed=true]')).waitFor()
     await first('Audio settings').click()
     await editAudio(page, 'Music')
-    await page.locator('.pm-sound[data-slot="soundtrack"]').filter({ hasText: file(n) }).waitFor()
+    await page.locator('.pm-sound[data-slot="soundtrack"][aria-label$='+JSON.stringify(' · '+file(n))+']').waitFor()
     await openVideoGroups(page, 'Volume & playback')
     assert.equal(await label('Volume').inputValue(), String(30 + n * 10))
   }

@@ -36,11 +36,14 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
       const track=tracks[key], name=slotLabel(key,fr)
       const num=key.split('-')[1]
       const shortName=audioKind(key)==='effects'?(fr?'Effets':'SFX')+(num?' '+num:''):name
+      const file=track?.file.name??(fr?'Source indisponible':'Source unavailable')
+      const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
+      const identity=[name,file,status].filter(Boolean).join(' · ')
       const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name
-      return <div key={key} data-kind={audioKind(key)} className="pm-lane-name">
-        <button type="button" title={name} aria-label={(fr?'Modifier':'Edit')+' · '+name}
+      return <div key={key} data-slot={key} data-kind={audioKind(key)} className="pm-lane-name">
+        <button type="button" title={identity} aria-label={(fr?'Modifier':'Edit')+' · '+name} aria-description={[file,status].filter(Boolean).join(' · ')}
           aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
-          <AudioIcon slot={key}/><span>{shortName}</span>
+          <AudioIcon slot={key}/><span className="pm-lane-identity"><b>{shortName}</b></span>
         </button>
         {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy} data-access="audio.mute"
           aria-pressed={track.muted} onClick={()=>mute(key)}>
@@ -101,15 +104,14 @@ export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,poi
     const more=beyond<=.0001?'':beyond<.01?(fr?'<0,01':'<0.01'):new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:2}).format(beyond)
     const continuation=more?(fr?`Se poursuit hors du film · +${more} s`:`Continues beyond film · +${more} s`):''
     return <button key={key} type="button" className="pm-sound" data-overhang={more?'true':undefined} data-slot={key} data-kind={audioKind(key)}
-      ref={selected===key?current:undefined} title={[name,file,status,continuation].filter(Boolean).join(' · ')} aria-description={continuation||undefined}
+      ref={selected===key?current:undefined} title={[name,file,status,continuation].filter(Boolean).join(' · ')}
+      aria-label={[name,file].join(' · ')} aria-description={[status,continuation].filter(Boolean).join(' · ')||undefined}
       aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={e=>{
         const r=e.currentTarget.getBoundingClientRect()
         point(key,e.detail?duration*(e.clientX-r.x)/r.width:undefined)
       }}>
       {occupied?<span className="pm-audio-clip" style={{left:100*occupied.at/duration+'%',width:100*(occupied.end-occupied.at)/duration+'%'}}
-        data-start={occupied.at} data-end={occupied.end}>
-        <span className="pm-audio-clip-label"><b>{file}</b><small>{status}</small></span>
-      </span>:<span className="pm-audio-missing"><b>{file}</b><small>{track?(fr?'Hors du film':'Outside film'):status}</small></span>}
+        data-start={occupied.at} data-end={occupied.end}><span className="pm-audio-clip-name" aria-hidden>{file}</span></span>:<span className="pm-audio-missing">{track?(fr?'Hors du film':'Outside film'):(fr?'Source indisponible':'Source unavailable')}</span>}
       {track&&<Wave track={track} duration={duration}/>}
       {more&&<small className="pm-audio-overhang" aria-hidden title={continuation}>+{more} s ›</small>}
       {show&&key===selected&&handles}

@@ -17,7 +17,7 @@ import { layoutFormat } from '../projects/formats'
 import { readable, mix } from '../brand/brand'
 import { formatInfo, accents, type Page, type Format, type Locale } from '../projects/model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from '../layers/layers'
-import { photoFrame, photoScale } from '../canvas/geometry'
+import { photoSourceWindow } from '../canvas/geometry'
 type Ctx = CanvasRenderingContext2D
 type Part = Emphasis & { value: string; width: number; size: number; offset: number }
 type Row = { parts: Part[]; width: number; top: number; size: number }
@@ -431,14 +431,7 @@ export function releasePhotoScratch() {
 }
 function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   const { l, w, h } = it
-  const frame = photoFrame(it)
-  const scale = photoScale(it, img) * (1 + motion * 0.035)
-  // Trim is in screen-facing image axes. Flipping mirrors the source while
-  // keeping the crop window, clipping path and feather handles stationary.
-  const left = l.flipX ? frame.width - w - frame.x : frame.x
-  const top = l.flipY ? frame.height - h - frame.y : frame.y
-  const sx = (img.width - frame.width / scale) * (l.cropX ?? 0.5) + left / scale
-  const sy = (img.height - frame.height / scale) * (l.cropY ?? 0.5) + top / scale
+  const {frame,scale,sx,sy} = photoSourceWindow(it,img,motion)
   function draw(target: Ctx) {
     target.save()
     if (l.mask) {

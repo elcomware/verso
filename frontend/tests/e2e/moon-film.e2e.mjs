@@ -50,7 +50,7 @@ async function documentByName(name) {
 async function track(label,filename) {
   await editAudio(p,label)
   const lane=label==='Music'?'soundtrack':'voice'
-  await p.locator('.pm-sound[data-slot="'+lane+'"]').filter({hasText:filename}).waitFor()
+  await p.locator('.pm-sound[data-slot="'+lane+'"][aria-label$='+JSON.stringify(' · '+filename)+']').waitFor()
   await openVideoGroups(p, 'Volume & playback')
   await gain.waitFor()
 }

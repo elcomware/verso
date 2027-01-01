@@ -218,6 +218,18 @@ export function photoScale(it: Item, source: { width: number; height: number }) 
   return choose(width / source.width, height / source.height) * (it.l.zoom ?? 1)
 }
 
+// Unmirrored source window for the canonical image renderer. Trim describes
+// the visible frame; the source placement remains fixed when its edge moves.
+export function photoSourceWindow(it: Item, source: { width: number; height: number }, motion = 0) {
+  const {l,w,h}=it, frame=photoFrame(it)
+  const scale=photoScale(it,source)*(1+motion*0.035)
+  const left=l.flipX?frame.width-w-frame.x:frame.x
+  const top=l.flipY?frame.height-h-frame.y:frame.y
+  const sx=(source.width-frame.width/scale)*(l.cropX??.5)+left/scale
+  const sy=(source.height-frame.height/scale)*(l.cropY??.5)+top/scale
+  return {frame,scale,sx,sy}
+}
+
 export function resetPhoto(it: Item, w: number, h: number): Partial<Layer> {
   return {
     ...resetCrop(it, w, h),

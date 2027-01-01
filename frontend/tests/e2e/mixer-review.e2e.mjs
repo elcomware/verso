@@ -70,9 +70,9 @@ try {
       const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
       return [...mixer.querySelectorAll('section[data-kind]')].map(strip=>{
         const wave=strip.querySelector('.vm-wave'),track=document.querySelector('.pm-sound[data-kind='+strip.dataset.kind+']')
-        const w=getComputedStyle(wave),t=getComputedStyle(track),label=getComputedStyle(strip.querySelector('.vm-channel-select'))
+        const w=getComputedStyle(wave),t=getComputedStyle(track),label=getComputedStyle(strip.querySelector('.vm-channel-select')),clip=getComputedStyle(track.querySelector('.pm-audio-clip'))
         const ink=rgb(w.color),bed=rgb(w.backgroundColor),trackInk=rgb(t.color),trackBed=rgb(t.backgroundColor)
-        return {kind:strip.dataset.kind,ink,trackInk,label:rgb(label.color),contrast:contrast(ink,bed),trackContrast:contrast(trackInk,trackBed)}
+        return {kind:strip.dataset.kind,ink,trackInk,label:rgb(label.color),contrast:contrast(ink,bed),trackContrast:contrast(trackInk,trackBed),clipContrast:contrast(trackInk,rgb(clip.backgroundColor)),clipBed:rgb(clip.backgroundColor),emptyBed:trackBed}
       })
     })
     assert.deepEqual(colours.map(c=>c.kind).sort(),['soundtrack','voice'])
@@ -80,7 +80,8 @@ try {
     for(const c of colours){
       assert.deepEqual(c.ink,c.trackInk,'Same track hue in waveform and timeline')
       assert.deepEqual(c.ink,c.label,'Same track hue in selector')
-      assert.ok(c.contrast>=4.5&&c.trackContrast>=4.5,'Actual track colour contrast: '+JSON.stringify(c))
+      assert.ok(c.contrast>=4.5&&c.trackContrast>=4.5&&c.clipContrast>=4.5,'Actual track colour contrast: '+JSON.stringify(c))
+      assert.ok(Math.max(...c.clipBed.map((channel,i)=>Math.abs(channel-c.emptyBed[i])))>=20,'Occupied clip is visibly distinct from unused lane: '+JSON.stringify(c))
     }
     console.log(theme,'Measured semantic track contrast',JSON.stringify(colours))
 

@@ -91,7 +91,7 @@ try {
   await page.getByLabel(/I own this recording/).check()
   await addAudio(page, 'Sound effects')
   await click(page, 'Shoreline ambience')
-  await page.locator('.pm-sound[data-slot="effects"]').filter({ hasText: 'Shoreline.wav' }).waitFor()
+  await page.locator('.pm-sound[data-slot="effects"][aria-label$=" · Shoreline.wav"]').waitFor()
   await openVideoGroups(page, 'Volume & playback')
   await page.getByLabel('Volume', { exact: true }).fill('35')
   await saveLocal(page, false)

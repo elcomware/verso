@@ -108,7 +108,8 @@ try {
       execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',input,'-ar','48000','-ac','1',file])
       sourceNames.set(slot,basename)
       await page.getByLabel('Import audio file',{exact:true}).setInputFiles(file)
-      await existing.getByText(basename,{exact:true}).waitFor({state:'attached'})
+      await existing.locator('.pm-audio-clip-name').waitFor({state:'attached'})
+      await page.waitForFunction(({slot,basename})=>document.querySelector('.pm-sound[data-slot="'+slot+'"] .pm-audio-clip-name')?.textContent===basename,{slot,basename})
       assert.ok((await existing.getAttribute('title')).includes(basename),'Full exact short source identity remains available in its real lane tooltip')
       const approval=page.getByRole('checkbox',{name:/I own this recording/})
       if(!(await approval.isChecked()))await approval.check()
@@ -130,23 +131,29 @@ try {
     const lane = lanes.nth(i)
     const label = labels.get(await lane.getAttribute('data-slot'))
     const filename=sourceNames.get(await lane.getAttribute('data-slot'))
-    await lane.getByText(filename,{exact:true}).waitFor({state:'attached'})
+    const header=page.locator('.pm-lane-name[data-slot="'+await lane.getAttribute('data-slot')+'"]')
+    const filenameLabel=lane.locator('.pm-audio-clip-name')
+    await filenameLabel.waitFor({state:'attached'})
+    assert.equal(await filenameLabel.textContent(),filename)
     assert.ok((await lane.getAttribute('title')).includes(filename))
-    const identity=await lane.locator('.pm-audio-clip').evaluate(clip=>{
-      const label=clip.querySelector('b'),gain=clip.querySelector('small'),r=clip.getBoundingClientRect(),name=label.getBoundingClientRect()
-      return {width:r.width,nameWidth:name.width,inClip:name.left>=r.left-1&&name.right<=r.right+1,gainHidden:getComputedStyle(gain).display==='none'}
+    assert.ok((await lane.getAttribute('aria-label')).endsWith(' · '+filename))
+    assert.ok((await header.locator('button:first-child').getAttribute('title')).includes(filename))
+    assert.equal(await header.locator('.pm-lane-identity small').count(),0,'Track controls display only track identity, never duplicate file names')
+    const identity=await lane.evaluate(row=>{
+      const clip=row.querySelector('.pm-audio-clip'),file=row.querySelector('.pm-audio-clip-name'),wave=row.querySelector('svg')
+      const r=clip.getBoundingClientRect(),source=file.getBoundingClientRect(),w=wave.getBoundingClientRect()
+      return {sourceWidth:source.width,inClip:source.left>=r.left-.5&&source.right<=r.right+.5&&source.top>=r.top-.5&&source.bottom<=r.bottom+.5,aboveWave:source.bottom<=w.top+1}
     })
-    assert.ok(identity.inClip&&identity.nameWidth>0,'Source name retains real visible space: '+JSON.stringify(identity))
-    if(identity.width<=96)assert.ok(identity.gainHidden,'Short clips prioritize source name over gain')
+    assert.ok(identity.inClip&&identity.aboveWave&&identity.sourceWidth>0,'Filename occupies the upper clip band, separately from waveform: '+JSON.stringify(identity))
 
     await lane.click()
     assert.equal(await lane.getAttribute('aria-pressed'), 'true')
     assert.equal(await button(mixer, 'Edit ' + label).getAttribute('aria-pressed'), 'true')
   }
   const sfxNames=page.locator('.pm-lane-name[data-kind=effects] button:first-child')
-  assert.deepEqual(await sfxNames.locator('span').allTextContents(),['SFX','SFX 2','SFX 3','SFX 4'])
-  assert.deepEqual(await sfxNames.evaluateAll(items=>items.map(el=>el.title)),['Sound effects','Sound effects 2','Sound effects 3','Sound effects 4'])
-  assert.ok(await sfxNames.locator('span').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)),'All SFX numbers readable at timeline width')
+  assert.deepEqual(await sfxNames.locator('.pm-lane-identity b').allTextContents(),['SFX','SFX 2','SFX 3','SFX 4'])
+  assert.deepEqual(await sfxNames.evaluateAll(items=>items.map(el=>el.getAttribute('aria-label'))),['Edit · Sound effects','Edit · Sound effects 2','Edit · Sound effects 3','Edit · Sound effects 4'])
+  assert.ok(await sfxNames.locator('.pm-lane-identity b').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)),'All SFX numbers readable at timeline width')
   assert.equal(await lanes.last().getAttribute('data-slot'), 'effects-4')
   // Different real sources now occupy independent bounded intervals, not
   // full-length colored lanes. Move Music 2 and Voiceover 3 using the same
@@ -266,12 +273,24 @@ try {
   assert.ok((await outlineFits()).fits,'Maximum timeline has non-overlapping real outline '+JSON.stringify(await outlineFits()))
 
   for (let i = 0; i < labels.size; i++) await checkVisible(i)
+  const compactDock=async()=>page.locator('.pe-work').evaluate(work=>{
+    return ['outline','inspector'].map(role=>{
+      const panel=work.querySelector(role==='outline'?'.pm-bin':'.pm-options')
+      const handle=work.querySelector('button.sv-panel-handle[data-dock-role="'+role+'"]')
+      const r=panel.getBoundingClientRect(),h=handle.getBoundingClientRect(),w=work.getBoundingClientRect()
+      const nav=panel.querySelector(role==='outline'?'.pm-bin-nav':'.pm-tabs')
+      const boxes=[...nav.querySelectorAll('button')].map(b=>b.getBoundingClientRect())
+      return {role,compact:h.width<=26&&Math.abs(r.top-w.top)<=1,reachable:handle.contains(document.elementFromPoint(h.x+h.width/2,h.y+h.height/2)),noOverlap:boxes.every(b=>b.bottom<=h.top||b.top>=h.bottom||b.left>=h.right-1||b.right<=h.left)}
+    })
+  })
+  assert.ok((await compactDock()).every(x=>x.compact&&x.reachable&&x.noOverlap),'Dock controls share the header row without covering the tabs '+JSON.stringify(await compactDock()))
   await snap('05-expanded-all')
   await page.emulateMedia({colorScheme:'light'})
   await page.locator('html[data-theme=light]').waitFor()
   await settle()
   assert.ok((await outlineFits()).fits,'Light theme maximum timeline outline remains separate')
   for(let i=0;i<labels.size;i++)await checkVisible(i)
+  assert.ok((await compactDock()).every(x=>x.compact&&x.reachable&&x.noOverlap),'Light compact headers stay reachable and separate')
   await snap('05-expanded-all-light')
   console.log('Actual max-stack sources',JSON.stringify([...sourceNames]))
   assert.deepEqual(errors, [])

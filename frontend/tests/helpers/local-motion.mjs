@@ -74,7 +74,7 @@ export async function localMotion(page, url) {
     await clips.nth(expectedPage[n]).and(page.locator('[aria-pressed=true]')).waitFor()
     await button('Audio settings').click()
     await editAudio(page, 'Music')
-    await page.locator('.pm-sound[data-slot="soundtrack"]').filter({ hasText: audio(n) }).waitFor()
+    await page.locator('.pm-sound[data-slot="soundtrack"][aria-label$='+JSON.stringify(' · '+audio(n))+']').waitFor()
     await openVideoGroups(page, 'Volume & playback', 'Track timing')
     assert.equal(await label('Volume').inputValue(), String(35 + n * 10))
     assert.equal(await label('Start at').inputValue(), String(n + 1))

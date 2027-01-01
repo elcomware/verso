@@ -6,11 +6,29 @@ import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleU
 
 export type ArticleKind = 'article' | 'book'
 export type ArticleLocale = 'en' | 'fr'
+export type EditorialDetails = {author?:string;category?:string;date?:string;tags?:string[];notes?:string}
+export function validEditorial(value:unknown):value is EditorialDetails {
+  if(!value||typeof value!=='object'||Array.isArray(value))return false
+  const d=value as EditorialDetails
+  if(Object.keys(d).some(k=>!['author','category','date','tags','notes'].includes(k)))return false
+  const field=(v:unknown,max:number,multi=false)=>v===undefined||typeof v==='string'&&[...v].length<=max&&
+    !(multi?/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/:/[\p{Cc}]/u).test(v)
+  if(!field(d.author,160)||!field(d.category,100)||!field(d.notes,16000,true)||!field(d.date,10))return false
+  if(d.date){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||d.date.startsWith('0000'))return false
+    const parsed=new Date(d.date+'T00:00:00Z')
+    if(!Number.isFinite(+parsed)||parsed.toISOString().slice(0,10)!==d.date)return false
+  }
+  return d.tags===undefined||Array.isArray(d.tags)&&d.tags.length<=12&&
+    d.tags.every(tag=>typeof tag==='string'&&!!tag.trim()&&tag===tag.trim()&&field(tag,60))&&
+    new Set(d.tags.map(tag=>tag.toLowerCase())).size===d.tags.length
+}
 export type Article = {
   id: string
   revision: number
   // Older drafts in the SQLite store and v1 files predate both fields.
   layout?: BookLayout
+  editorial?: EditorialDetails
   kind?: ArticleKind
   locale?: ArticleLocale
   title: string
@@ -26,7 +44,7 @@ export type Article = {
   by?: string
   receipt?: string
 }
-export type ArticleRow = Omit<Article, 'blocks'>
+export type ArticleRow = Omit<Article, 'blocks'|'editorial'>
 export type Act = 'submit' | 'approve' | 'cancel' | 'reopen' | 'confirm' | 'delete'
 export const cmsNames = { wordpress: 'WordPress', ghost: 'Ghost', manual: 'Other CMS' }
 export function newArticle(zone: string, locale?: ArticleLocale, kind: ArticleKind = 'article'): Article {
@@ -150,12 +168,13 @@ function validDocument(a: ArticleRow) {
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
-  if (!validDocument(a) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
+  if (!validDocument(a) || (a.editorial!==undefined&&(a.kind==='book'||!validEditorial(a.editorial))) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
     format: articleFormat,
     kind: a.kind,
     layout: a.layout,
+    editorial:a.editorial,
     locale: a.locale,
     title: a.title,
     excerpt: a.excerpt,
@@ -194,6 +213,10 @@ export function readArticleFile(source: string): Article {
   new Intl.DateTimeFormat('en', { timeZone: zone })
   const next = newArticle(zone, doc.locale, doc.kind)
   if (doc.layout) next.layout = doc.layout
+  if(doc.editorial!==undefined){
+    if(doc.kind==='book'||!validEditorial(doc.editorial))throw Error()
+    next.editorial=doc.editorial
+  }
   next.cms = doc.cms
   next.site = line(doc.site, 2048)
   if (next.site && !articleSite(next.site)) throw Error()

@@ -88,23 +88,32 @@ type reader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
+// The saved summary JSON can keep private editorial metadata without exposing
+// it in the list API, which unmarshals only articles.Summary. Legacy rows read unchanged.
+type storedSummary struct {
+	articles.Summary
+	Editorial *articles.EditorialDetails `json:"editorial,omitempty"`
+}
+
 func load(ctx context.Context, db reader, id string) (articles.Article, error) {
 	var a articles.Article
 	var meta, body []byte
+	var stored storedSummary
 	err := db.QueryRowContext(ctx, "SELECT summary,blocks FROM articles WHERE id=? AND status!='deleted'", id).Scan(&meta, &body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, editorial.ErrMissing
 	}
-	if err != nil || json.Unmarshal(meta, &a.Summary) != nil || json.Unmarshal(body, &a.Blocks) != nil || a.ID != id {
+	if err != nil || json.Unmarshal(meta, &stored) != nil || json.Unmarshal(body, &a.Blocks) != nil || stored.ID != id {
 		return a, corrupt
 	}
+	a.Summary, a.Editorial = stored.Summary, stored.Editorial
 	return a, nil
 }
 
 func (t transaction) Save(ctx context.Context, a articles.Article, now time.Time) error {
 	var meta, body, due any
 	if a.Status != "deleted" {
-		raw, err := json.Marshal(a.Summary)
+		raw, err := json.Marshal(storedSummary{Summary: a.Summary, Editorial: a.Editorial})
 		if err != nil {
 			return err
 		}

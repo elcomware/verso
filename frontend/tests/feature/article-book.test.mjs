@@ -132,3 +132,18 @@ test('Standalone article downloads retain safe local HTML media and usable Markd
   assert.doesNotMatch(md,/data:image|\]\(featured-cover\.jpg\)|<script>/)
   assert.match(md,/Boats/)
 })
+
+test('Article editorial details survive editable copies but private notes and classification never enter publication output',async()=>{
+  const {articleFile}=await import('../../src/features/articles/articlePlan.ts')
+  const {standaloneArticle}=await import('../../src/features/articles/standaloneArticle.ts')
+  const a={...chapter,editorial:{author:'Amara Koffi',category:'Architecture',date:'2026-05-17',tags:['Courtyard','Schools'],notes:'Private draft note <internal>\nDo not publish.'}}
+  const reopened=readArticleFile(articleFile(a))
+  assert.deepEqual(reopened.editorial,a.editorial)
+  const html=await standaloneArticle(a,false,'html').text(),md=await standaloneArticle(a,false,'md').text()
+  for(const value of [html,md,articleBook(a,false),strFromU8(articleBundle(a,false)['body.html'])])
+    assert.doesNotMatch(value,/Private draft note|Amara Koffi|Architecture|Courtyard/)
+  assert.match(await standaloneArticle(a,false,'html','Amara Koffi · 2026-05-17').text(),/Amara Koffi · 2026-05-17/)
+  for(const editorial of [{date:'2026-02-30'},{author:'x'.repeat(161)},{notes:'bad\u0000'},{tags:Array.from({length:13},(_,n)=>'tag'+n)},{tags:['A','A']}]){
+    assert.throws(()=>articleFile({...a,editorial}))
+  }
+})

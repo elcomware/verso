@@ -41,11 +41,12 @@ type Props = {
   resume?:BodySession; commands?:Ref<BodyCommands>; contents?:()=>void; inspect?:()=>void
   header?:{title:string;excerpt:string;edit:(props:{title?:string;excerpt?:string})=>void}
   ribbon?:HTMLDivElement|null;design?:boolean
+  notes?:{value:string;change?:(value:string)=>void}
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
-export function ArticleBody({resume,commands,contents,inspect,header,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({resume,commands,contents,inspect,header,ribbon,design,notes,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
   const [anchor,menu]=useState<HTMLElement|null>(null)
   const t=(en:string,f:string)=>fr?f:en
@@ -397,7 +398,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
       }} insert={placeMedia}/>}
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
-      update={update} contents={contents}
+      update={update} contents={contents} notes={!book?notes:undefined}
       article={!book&&!design&&header?{
         opening:()=>root.current?.querySelector<HTMLTextAreaElement>('.ar-headline textarea')?.focus(),
         addSection:()=>add(blocks.length,'h2'),intro:!!intro,

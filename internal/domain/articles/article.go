@@ -78,9 +78,39 @@ type Summary struct {
 
 // Article is the stored document. Books share its block model and cannot be
 // submitted to a publication queue. A missing kind denotes a legacy article.
+type EditorialDetails struct {
+	Author   string   `json:"author,omitempty"`
+	Category string   `json:"category,omitempty"`
+	Date     string   `json:"date,omitempty"`
+	Tags     []string `json:"tags,omitempty"`
+	Notes    string   `json:"notes,omitempty"`
+}
+
+func (d EditorialDetails) valid() bool {
+	if !short(d.Author, 160, false) || !short(d.Category, 100, false) || !short(d.Notes, 16000, true) || len(d.Tags) > 12 {
+		return false
+	}
+	if d.Date != "" {
+		day, err := time.Parse("2006-01-02", d.Date)
+		if err != nil || day.Year() < 1 || day.Year() > 9999 || day.Format("2006-01-02") != d.Date {
+			return false
+		}
+	}
+	seen := map[string]bool{}
+	for _, tag := range d.Tags {
+		key := strings.ToLower(tag)
+		if tag == "" || strings.TrimSpace(tag) != tag || !short(tag, 60, false) || seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
+}
+
 type Article struct {
 	Summary
-	Blocks []Block `json:"blocks"`
+	Editorial *EditorialDetails `json:"editorial,omitempty"`
+	Blocks    []Block           `json:"blocks"`
 }
 
 type Decision struct {
@@ -160,6 +190,9 @@ func (a *Article) ValidateSubmission() error { return a.validate(true) }
 // Drafts may be incomplete. Only the stricter submission pass can admit an
 // article to review. All operations use the server's saved body and time.
 func (a *Article) validate(complete bool) error {
+	if a.Editorial != nil && (a.Kind == "book" || !a.Editorial.valid()) {
+		return ErrInvalid
+	}
 	if a.Layout != nil && (a.Kind != "book" || !a.Layout.valid()) {
 		return ErrInvalid
 	}

@@ -1,3 +1,4 @@
+import { EditorialDetails } from './EditorialDetails'
 import { BookContents } from './BookContents'
 import {BookOutput,type BookAction} from "./BookOutput"
 import {projectExtension} from '../../ports/nativeFiles'
@@ -640,6 +641,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         sections.push(block)
         if(book) sections.push(layout)
       }
+      if (!book&&!coverMode)sections.push(['.wr-details',t('Details','Détails')])
       if (!coverMode) sections.push(preview,['.wr-proof',t('Review','Révision')])
     } else if (publishing) {
       sections.push(preview)
@@ -983,6 +985,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 !writing&&book?<BookPreview a={a} fr={fr} actions={previewActions}/>:
                 <ArticleBody commands={body} resume={book&&resume?.blocks===a.blocks?resume:undefined}
                   header={{title:a.title,excerpt:a.excerpt,edit}}
+                  notes={book?undefined:{value:a.editorial?.notes||'',change:mutable?notes=>edit({editorial:{...a.editorial,notes}}):undefined}}
                   inspect={()=>{if(activeTab!=='.wr-document'&&activeTab!=='.wr-proof'){
                     showTab('.wr-document')
                     inspector?.closest('#wr-properties')?.scrollTo(0,0)
@@ -995,6 +998,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 >
                 {writing ? (
                   <>
+                    {!book&&a.editorial?.category?.trim()&&<p className="wr-editorial-kicker">{a.editorial.category}</p>}
                     <label className="ar-headline">
                       <span>{t('Headline', 'Titre')}</span>
                       <textarea
@@ -1020,7 +1024,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                         )}
                       />
                     </label>
-
+                    {!book&&(a.editorial?.author?.trim()||a.editorial?.date)&&<div className="wr-editorial-byline">
+                      {a.editorial?.author?.trim()&&<span>{a.editorial.author}</span>}
+                      {a.editorial?.date&&<time dateTime={a.editorial.date}>{Number.isFinite(Date.parse(a.editorial.date+'T12:00:00Z'))?
+                        new Intl.DateTimeFormat(a.locale==='fr'?'fr-FR':'en-GB',{dateStyle:'long',timeZone:'UTC'}).format(new Date(a.editorial.date+'T12:00:00Z')):a.editorial.date}</time>}
+                    </div>}
                   </>
                 ) : (
                   <>
@@ -1052,6 +1060,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     </button>
                   </InspectorFold>
                 </section>:<>
+                {writing&&!book&&!coverMode&&<DocumentPanel name=".wr-details" current={activeTab}>
+                  <EditorialDetails value={a.editorial||{}} fr={fr} cover={cover} sharing={()=>property('.ar-feature')} change={mutable?editorial=>edit({editorial}):undefined}/>
+                </DocumentPanel>}
                 {writing&&!coverMode&&<DocumentPanel name=".wr-proof" current={activeTab}>
                   {activeTab==='.wr-proof'&&<WritingProof key={a.id+':'+a.locale} fr={fr} lang={a.locale||(fr?'fr':'en')}
                     blocks={a.blocks} start={body.current?.active??0} locate={item=>body.current?.locateCorrection(item)} accept={(item,replacement)=>body.current?.correct(item,replacement)}/>}

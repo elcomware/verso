@@ -1,3 +1,4 @@
+import {ProjectNotes} from './EditorialDetails'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   ArrowDown, ArrowUp, BookPlus, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
@@ -21,6 +22,7 @@ type Props = {
   fr:boolean; book?:boolean; readOnly?:boolean; pagesLabel?:string; limit:number; contents?:()=>void
   jump:(index:number,page?:boolean)=>void; move:(to:number)=>void; update:(edit:Update)=>void
   article?:{opening:()=>void; addSection:()=>void; intro:boolean}
+  notes?:{value:string;change?:(value:string)=>void}
 }
 function branches() {
   const roots:Branch[]=[],path:Branch[]=[],keys:string[]=[],parents:Record<number,string[]>={}
@@ -111,7 +113,7 @@ function reveal(container:HTMLElement|null) {
   else if(row.top<view.top)container.scrollTop-=view.top-row.top
 }
 
-export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update,readOnly=false,pagesLabel='Pages',article}:Props) {
+export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update,readOnly=false,pagesLabel='Pages',article,notes}:Props) {
   const t=(en:string,f:string)=>fr?f:en
   // Start an existing, structured article with its authoring outline. A new
   // blank article keeps the familiar Pages/blocks workflow; typing a first
@@ -288,6 +290,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
             onClick={article.addSection}><Plus size={15}/>{t('Add section','Ajouter une section')}</button>
         </footer>}
       </div>
+      {notes&&<ProjectNotes value={notes.value} fr={fr} change={notes.change}/>}
     </div>
   }
   return <div className="wr-index" data-article-nav={article?true:undefined} data-open={pagesOpen} data-layers={layersOpen}>
@@ -363,6 +366,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
         disabled={!sheet.some(v=>v.index===active+1)} onClick={()=>move(active+1)}><ArrowDown size={15}/></button>
       <small>{t('Layer','Élément')} {Math.max(0,sheet.findIndex(v=>v.index===active)+1)} / {sheet.length}</small>
     </div>}
+    {notes&&<ProjectNotes value={notes.value} fr={fr} change={notes.change}/>}
     {!readOnly&&action?.kind==='page'&&<PageActions pages={model} current={pageTarget} active={active} book={book} fr={fr} close={()=>open(undefined)} apply={apply}/>}
     {!readOnly&&action?.kind==='group'&&<GroupActions blocks={blocks} index={action.index} depth={action.depth} sheet={sheet} fr={fr} close={()=>open(undefined)} apply={apply}/>}
   </div>

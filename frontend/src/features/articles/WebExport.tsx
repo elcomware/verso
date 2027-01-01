@@ -53,8 +53,9 @@ export function WebExport({
   const [format, choose] = useState<(typeof choices)[number][0]>('html')
   const [include, setInclude] = useState(false)
   // A reviewer name on a scheduled post is not an author credit.
-  const [author, credit] = useState('')
+  const [author, credit] = useState(a.editorial?.author||'')
   const [date, setDate] = useState(() => {
+    if(a.editorial?.date)return a.editorial.date
     const saved = Date.parse(a.updated)
     return new Date(Number.isFinite(saved) ? saved : Date.now()).toISOString().slice(0, 10)
   })

@@ -1,6 +1,6 @@
 // Render a real authored article using existing rights-cleared in-app artwork.
 // The outline must derive its hierarchy from editable body headings and never
-// manufacture article metadata or a disconnected table of contents.
+// manufacture metadata or a disconnected table of contents. Details below are explicitly authored.
 import assert from 'node:assert/strict'
 import { mkdir,readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -89,9 +89,25 @@ try{
     await button('Outline',editor.locator('.wr-article-mode')).click()
     await row('Opening').click()
     assert.equal(await editor.getByLabel('Headline',{exact:true}).evaluate(el=>el===document.activeElement),true)
-    // Capture the authored document, not an image-edit inspector. The cover is
-    // a real featured image in this article, and the existing Sharing tab
-    // exposes meaningful preview data without invented author/category fields.
+    // Enter real editorial metadata and private planning notes in the UI.
+    await editor.getByRole('tab',{name:'Details',exact:true}).click()
+    const details=editor.locator('.wr-details')
+    await details.getByLabel('Author credit',{exact:true}).fill('Amara Koffi')
+    await details.getByLabel('Category',{exact:true}).fill('Architecture')
+    await details.getByLabel('Editorial date',{exact:true}).fill('2026-05-17')
+    await details.getByLabel('New tag',{exact:true}).fill('Courtyard')
+    await details.getByRole('button',{name:'Add tag',exact:true}).click()
+    await details.getByLabel('New tag',{exact:true}).fill('Schools')
+    await details.getByLabel('New tag',{exact:true}).press('Enter')
+    await details.getByRole('button',{name:'Remove tag Schools',exact:true}).click()
+    await details.getByLabel('New tag',{exact:true}).fill('Learning')
+    await details.getByRole('button',{name:'Add tag',exact:true}).click()
+    const notes=editor.locator('.wr-project-notes')
+    await notes.locator('summary').click()
+    await notes.getByLabel('Project notes',{exact:true}).fill('Private field note: verify the afternoon shade.')
+    assert.equal(await editor.locator('.wr-editorial-kicker').textContent(),'Architecture')
+    assert.match(await editor.locator('.wr-editorial-byline').innerText(),/Amara Koffi/)
+    assert.match(await editor.locator('.wr-editorial-byline time').innerText(),/17 May 2026/)
     await field(1).focus()
     const [saved]=await Promise.all([
       page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/articles/')),
@@ -102,7 +118,17 @@ try{
     assert.equal(stored.blocks[11].text,'West wall revised')
     assert.equal(stored.blocks.length,draft.blocks.length)
     assert.equal(stored.blocks[0].src,photo.photo)
+    assert.deepEqual(stored.editorial,{author:'Amara Koffi',category:'Architecture',date:'2026-05-17',tags:['Courtyard','Learning'],notes:'Private field note: verify the afternoon shade.'})
+    const reopened=await (await page.request.get(root+'/api/articles/'+stored.id)).json()
+    assert.deepEqual(reopened.editorial,stored.editorial)
     await editor.getByText('Draft saved on this installation.').waitFor()
+    await editor.getByRole('tab',{name:'Details',exact:true}).click()
+    await editor.locator('.ar-story').evaluate(el=>{el.scrollTop=0})
+    const savedNotice=editor.locator('.ar-message button[aria-label="Dismiss"]')
+    if(await savedNotice.count())await savedNotice.click()
+    await page.evaluate(()=>document.fonts.ready)
+    await page.mouse.move(1,1)
+    await page.screenshot({path:out+'/article-details-'+theme+'.png',animations:'disabled',caret:'hide'})
     assert.equal(await blocks.count(),draft.blocks.length)
     await editor.getByRole('tab',{name:'Sharing',exact:true}).click()
     const sharing=editor.locator('.ar-feature .sv-fold')
@@ -149,6 +175,13 @@ try{
       }
       if(view!=='Tablet')await page.screenshot({path:out+'/'+(view==='Mobile'?'wrPhone-courtyard':'wrBlog-courtyard')+'-'+theme+'.png',animations:'disabled',caret:'hide'})
     }
+    assert.doesNotMatch(await web.innerText(),/Private field note/)
+    await web.getByRole('button',{name:'Export HTML',exact:true}).click()
+    const transfer=page.locator('.wr-transfer-dialog')
+    await transfer.getByLabel('Include byline and date').check()
+    assert.equal(await transfer.getByLabel('Author',{exact:true}).inputValue(),'Amara Koffi')
+    assert.equal(await transfer.getByLabel('Date',{exact:true}).inputValue(),'2026-05-17')
+    await transfer.getByRole('button',{name:'Cancel',exact:true}).click()
     await button('Back to editor',web).click()
     await web.waitFor({state:'hidden'})
     await image.click()

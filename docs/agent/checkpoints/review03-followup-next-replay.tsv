@@ -351,3 +351,17 @@ next-export-keys-polish-1733	canvas-dialogs	1	Dark actual button text was correc
 next-export-keys-polish-1733	canvas-dialogs-contrast	0	Exact same binary both themes: actual 4.5:1 contrast and mobile dialog, new real keyboard interactions all verified.
 next-export-keys-polish-1733	writing-review	0	Exact both themes direct HTML/Markdown, ZIP, PDF and editable archive.
 next-export-keys-polish-1733	frontend-unit	0	714 frontend tests.
+next-editorial-details-1737	frontend-unit	0	715 frontend tests.
+next-editorial-details-1737	go-editorial	0	Go editorial application/adapter/domain checks, SQLite metadata load/save and no summary/CMS exposure.
+next-editorial-details-1737	article-outline-reference	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	writing-review	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	document-inspector	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	article-rich	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	writing-proof	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	article-bilingual	0	Initial exact candidate; real details and private notes validated.
+next-editorial-details-1737	book-review	0	Initial exact candidate; real details and private notes validated.
+next-editorial-author-header-1741	article-outline-reference	1	Actual category intentionally uppercase via CSS; test incorrectly required original case in innerText, fixed via textContent.
+next-editorial-author-header-1741	article-outline-reference-header	0	Exact both themes metadata persistence, real author/date header, private notes, export byline opt-in and phone.
+next-editorial-author-header-1741	writing-proof	0	Existing real spelling/grammar/clarity and Undo preserved.
+next-editorial-author-header-1741	document-inspector	0	Actual inspector navigation and book controls.
+next-editorial-author-header-1741	frontend-unit	0	715 frontend tests.

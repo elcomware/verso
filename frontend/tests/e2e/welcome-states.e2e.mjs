@@ -102,6 +102,22 @@ try {
       const google = page.locator('.google-sign-in')
       await page.goto(variant === '-mobile' ? 'https://wails.localhost/' : host)
       await google.waitFor()
+      const mark=page.locator('.wel-top .smark img')
+      assert.equal(await mark.getAttribute('src'),'/verso.svg')
+      if(theme==='dark') {
+        const current=await mark.evaluate(el=>getComputedStyle(el).content)
+        assert.match(current,/\/verso\.svg/, 'Approved dark welcome uses the primary deep-green mark')
+      }
+      if (variant==='-mobile') {
+        const hero=await page.locator('.welcome-art').boundingBox()
+        const title=await page.locator('.wel-form h1').boundingBox()
+        const primary=await google.boundingBox()
+        assert.ok(Math.abs(hero.y-72)<=2,'Approved phone artwork begins at 72px')
+        assert.ok(Math.abs(title.y-420)<=5,'Approved phone title spacing')
+        assert.ok(Math.abs(primary.y-535)<=5&&Math.abs(primary.height-50)<=1,'Phone sign-in target matches reference geometry')
+        const guest=await page.locator('.wel-card .wel-guest').boundingBox()
+        assert.ok(Math.abs(guest.y-693)<=4, 'Phone guest action aligns with approved baseline: '+guest.y)
+      }
       await shot('login' + variant)
       if (variant) {
         const fr = variant === '-fr'
@@ -124,6 +140,14 @@ try {
           assert.equal(await page.locator('.wel-local .dark').evaluate(e=>getComputedStyle(e).transitionDuration), '0s')
           await click('Apparence de l’application')
           await page.getByRole('menuitemradio',{name:theme==='light'?'Clair':'Sombre'}).click()
+        }
+        if (variant==='-mobile') {
+          const input=await field.boundingBox()
+          const save=await page.locator('.wel-local .dark').boundingBox()
+          const back=await page.locator('.wel-local .wel-quiet').boundingBox()
+          assert.ok(Math.abs(input.y-559)<=4&&Math.abs(input.height-48)<=1,'Phone profile input alignment: '+JSON.stringify(input))
+          assert.ok(Math.abs(save.y-628)<=4&&Math.abs(save.height-50)<=1,'Phone profile save alignment: '+JSON.stringify(save))
+          assert.ok(Math.abs(back.y+back.height/2-708)<=4&&back.height>=44,'Phone profile back action remains accessible')
         }
         if (variant !== '-laptop') await shot('profile' + variant)
         await click(fr ? 'Retour' : 'Back')
@@ -155,8 +179,23 @@ try {
         ['theme', 'App appearance'],
       ]) {
         await click(label)
-        await page.getByRole('menu').waitFor()
-        await shot(key)
+        const menu=page.getByRole('menu')
+        await menu.waitFor()
+        if(key==='language'){
+          const divider=menu.getByRole('separator')
+          await divider.waitFor()
+          assert.equal(await menu.getByRole('menuitemradio').count(),3)
+          const system=menu.getByRole('menuitemradio',{name:'Use system language'})
+          assert.ok((await system.boundingBox()).y>(await divider.boundingBox()).y)
+          await shot(key)
+          await page.keyboard.press('End')
+          assert.ok(await system.evaluate(e=>e===document.activeElement))
+          await page.keyboard.press('Home')
+          assert.ok(await menu.getByRole('menuitemradio',{name:'English'}).evaluate(e=>e===document.activeElement))
+        }else {
+          assert.equal(await menu.getByRole('separator').count(),0)
+          await shot(key)
+        }
         await page.keyboard.press('Escape')
         assert.ok(await btn(label).evaluate((el) => el === document.activeElement))
       }

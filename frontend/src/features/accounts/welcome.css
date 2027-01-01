@@ -193,7 +193,7 @@
   }
   .ss.folio .wel-top .smark {
     font-size: 24px !important;
-    line-height: 31px;
+    line-height: 31px !important;
     gap: 8px;
   }
   .ss.folio .wel-top .smark img {
@@ -211,6 +211,14 @@
     order: 2;
     padding: 18px 0;
   }
+  .ss.folio .wel-card[data-welcome-state='login'] {
+    /* Keep the same card's outer height while matching the approved action
+       baseline and leaving room under the guest choice. */
+    padding: 9px 0 37px;
+  }
+  .ss.folio .wel-card[data-welcome-state='login'] .wel-or {
+    margin: 15px 0 14px;
+  }
   .ss.folio .wel-form h1 {
     font-size: 32px;
     line-height: 1.1;
@@ -221,10 +229,11 @@
   }
   .ss.folio .wel-form p:not([role='alert']) {
     font-size: 15px;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
   }
   .ss.folio .wel-form button.sb {
     min-height: 50px;
+    font-size: 15px;
   }
   .welcome-options {
     order: 3;
@@ -391,9 +400,18 @@
 }
 .ss.folio .welcome-menu button[aria-checked='true'],
 .ss.folio .welcome-menu button:hover {
-  background: var(--f-active);
+  background: color-mix(in srgb, var(--f-active) 60%, var(--f-paper));
   color: var(--f-green);
   text-decoration: none;
+}
+.welcome-menu .welcome-divider {
+  margin: 5px 3px 7px;
+  height: 1px;
+  background: var(--f-line);
+}
+@media (min-width:761px) {
+  .ss.folio .welcome-choice:first-child .welcome-menu {left:-4px}
+  .ss.folio .welcome-choice:nth-child(2) .welcome-menu {left:-16px;min-width:186px}
 }
 .welcome-menu button[aria-checked='true'] svg:last-child {
   margin-inline-start: auto;
@@ -569,5 +587,39 @@
     .wel-card:is([data-welcome-state='profile'], [data-welcome-state='localname'])
     .profile-icon {
     display: none;
+  }
+}
+
+/* Apply the phone control geometry after the shared Google button rule. */
+@media (max-width:760px) {
+  .ss.folio .wel-form .google-welcome button.sb.google-sign-in {
+    min-height:50px;
+    font-size:15px;
+  }
+}
+
+/* Local-profile entry follows the phone form rhythm without changing the
+   keyboard-visible focus, validation, or the desktop profile layout. */
+@media (max-width:760px) {
+  .ss.folio .wel-card[data-welcome-state='profile'] {
+    padding: 18px 0 37px;
+  }
+  .ss.folio .wel-card[data-welcome-state='profile'] .wel-local p {
+    margin-bottom: 18px;
+  }
+  .ss.folio .wel-card[data-welcome-state='profile'] .wel-local input {
+    height: 48px;
+  }
+  .ss.folio .wel-card[data-welcome-state='profile'] .wel-local input:focus {
+    outline: 2px solid var(--f-green);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 3px var(--f-active);
+  }
+  .ss.folio .wel-card[data-welcome-state='profile'] .wel-local .dark {
+    margin: 21px 0 4px;
+  }
+  .ss.folio .wel-card[data-welcome-state='profile'] .wel-local .wel-quiet {
+    min-height: 44px;
+    margin-top: 4px;
   }
 }

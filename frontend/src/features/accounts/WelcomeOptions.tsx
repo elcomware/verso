@@ -1,5 +1,5 @@
 import { Check, ChevronDown, CircleHelp, Globe, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useDisplayMode } from '../workspace/DisplayMode'
 
 function Choice<T extends string>({
@@ -9,11 +9,13 @@ function Choice<T extends string>({
   options,
   choose,
   icon: Icon,
+  separateAutomatic = false,
 }: {
   title: string
   label: string
   value: string
   icon: LucideIcon
+  separateAutomatic?: boolean
   options: readonly (readonly [T, LucideIcon | null, string])[]
   choose: (value: T) => void
 }) {
@@ -84,8 +86,9 @@ function Choice<T extends string>({
         <div className="welcome-menu" role="menu" aria-label={title}>
           <strong>{title}</strong>
           {options.map(([key, Mark, name]) => (
+            <Fragment key={key}>
+            {separateAutomatic && key === 'auto' && <div className="welcome-divider" role="separator" />}
             <button
-              key={key}
               type="button"
               role="menuitemradio"
               tabIndex={-1}
@@ -99,6 +102,7 @@ function Choice<T extends string>({
               {name}
               {key === value && <Check size={15} />}
             </button>
+            </Fragment>
           ))}
         </div>
       )}
@@ -126,6 +130,7 @@ export function WelcomeOptions({
           title={fr ? 'Langue' : 'Language'}
           label={fr ? 'Français' : 'English'}
           icon={Globe}
+          separateAutomatic
           value={language}
           choose={change}
           options={[

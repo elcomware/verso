@@ -125,11 +125,15 @@
   background: #cbf3e6;
   color: #192624;
 }
-/* Keep the inverse mark in the app chrome. Export uses the original SVG. */
+/* Legacy chrome retains the inverse asset. The approved Folio and visual
+   editor chrome keeps the primary deep-green Verso mark in either theme. */
 :root[data-theme='dark'] :is(.pe-product, .smark, .cw-top, .wr-product) > img[src="/verso.svg"] {
   content: url('/verso-inverse.svg');
   filter: none;
   outline: none;
+}
+:root[data-theme='dark'] :is(.ss.folio,.pe-root.sv-visual) :is(.pe-product,.smark,.cw-top,.wr-product) > img[src="/verso.svg"] {
+  content: url('/verso.svg');
 }
 :root[data-theme='dark'] .pe-root:not(.pm-root) .pe-centre {
   background: #191b1f;

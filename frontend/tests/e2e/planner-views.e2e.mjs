@@ -217,7 +217,39 @@ try{
   await phone.locator('.ws-dock').getByRole('button',{name:/planner/i}).tap()
   await list.getByLabel('Go to date').fill(date)
   await list.locator('.ag-job .ag-thumb img').nth(3).waitFor()
+  async function compactAgenda(agenda,expectFour=false){
+    const g=await agenda.evaluate(el=>{
+      const bounds=e=>e.getBoundingClientRect()
+      const dock=document.querySelector('.ws-dock')
+      const first=bounds(el.querySelector('.ag-job'))
+      const last=bounds(el.querySelectorAll('.ag-job')[3])
+      const controls=[...el.querySelectorAll('.ag-head .sb,.ag-head .iconbtn,.ag-mode button,.ag-phone-controls button,.ag-phone-controls .ag-zone,.ag-tools .ag-date,.ag-tools .iconbtn,.ag-tools .sb,.ag-week .ag-day,.ag-job .iconbtn,.ag-job .ag-pick')]
+      return {width:el.clientWidth,scroll:el.scrollWidth,first:first.top,last:last.bottom,dock:bounds(dock).top,controls:controls.map(e=>[(e.querySelector('select')?.getAttribute('aria-label')||e.textContent.trim()),bounds(e).width,bounds(e).height])}
+    })
+    console.log('compact agenda',g)
+    assert.ok(g.scroll<=g.width+1,'Agenda fits phone')
+    assert.ok(g.controls.every(([,w,h])=>w>=24&&h>=32),'Agenda controls retain generous hit area')
+    if(expectFour)assert.ok(g.last<=g.dock-16,'Four complete deliveries plus breathing room visible above bottom navigation at 390×844')
+  }
+  for(const width of [320,360,390]){
+    await phone.setViewportSize({width,height:844})
+    await compactAgenda(list,width===390)
+  }
   await capture(phone,'planner-mobile')
+  await compactAgenda(list,true)
+  const frenchPhone=await session(true)
+  await frenchPhone.addInitScript(()=>localStorage.setItem('social-studio.account-language','fr'))
+  await frenchPhone.goto(root+'/#planner')
+  const frenchList=frenchPhone.locator('.agenda')
+  await frenchList.getByLabel('Aller à la date').fill(date)
+  await frenchList.locator('.ag-job').nth(3).waitFor()
+  for(const width of [320,360,390]){
+    await frenchPhone.setViewportSize({width,height:844})
+    await compactAgenda(frenchList,width===390)
+  }
+  await capture(frenchPhone,'planner-mobile-fr')
+  await compactAgenda(frenchList,true)
+  await frenchPhone.close()
   await list.locator('.ag-pick').first().tap()
   const sheet=phone.getByRole('dialog')
   await sheet.locator('.ag-post img').waitFor()

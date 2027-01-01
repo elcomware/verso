@@ -172,3 +172,26 @@
   .ss.folio .agenda .ag-priority-head {display:none}
   .ss.folio .agenda .ag-priority-list .ag-pick time {display:flex;flex-direction:column;gap:3px}
 }
+
+/* The phone planner has four real views and separate zone/date/filter controls.
+   Keep every action, but trim the intervening space so the schedule stays visible.
+   Scope this rhythm to the standalone planner, not Home or the desktop calendar. */
+@media (max-width:480px) {
+  :root .ss.s-shell.folio.ws-compact .ss-body.ss-planner {padding-block:12px 20px}
+  .ss.s-shell.folio.ws-compact .agenda[data-home=false] {
+    & .ag-head {gap:4px 6px;padding-bottom:3px}
+    & .ag-mode {margin-top:2px}
+    & .ag-phone-controls {margin-bottom:2px}
+    & .ag-layout {margin-top:2px}
+    & .ag-tools {margin-bottom:3px}
+    & .ag-week:not(.monthly) {margin-top:0}
+    & .ag-week:not(.monthly) button.ag-day {height:60px;justify-content:center;gap:2px;padding-block:3px}
+    & .ag-week:not(.monthly) button.ag-day:not([aria-pressed=true]):not([aria-current=date]) {background:transparent}
+    & .ag-section {margin:11px 0 6px}
+    & .ag-job {height:auto;min-height:68px;gap:0}
+    & .ag-job + .ag-job {margin-top:4px}
+    & .ag-job button.ag-pick {padding:5px 3px 5px 8px;gap:2px 7px}
+    & .ag-job .ag-thumb {width:42px;height:51px}
+    & .ag-job .ag-badge {padding-block:2px}
+  }
+}

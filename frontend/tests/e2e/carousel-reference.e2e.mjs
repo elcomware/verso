@@ -47,9 +47,27 @@ try{
     assert.ok(put.ok(),await put.text())
     const get=async()=> (await page.request.get(api)).json()
     const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).first()
-    const shot=async name=>{
+    // A later thumbnail may finish before its neighbours. Wait for each
+    // actual page's decoded bitmap and non-uniform painted colors; an empty
+    // img element or the last completed tile is not visual evidence.
+    const readyArt=async selector=>page.waitForFunction(({selector,ids})=>{
+      const imgs=[...document.querySelectorAll(selector)]
+      if(imgs.length!==ids.length)return false
+      return imgs.every((img,n)=>{
+        if(img.dataset.rendered!==ids[n]+':en'||!img.complete||!img.naturalWidth||!img.naturalHeight)return false
+        const sample=document.createElement('canvas');sample.width=24;sample.height=30
+        const ctx=sample.getContext('2d')
+        ctx.drawImage(img,0,0,sample.width,sample.height)
+        const pixels=ctx.getImageData(0,0,sample.width,sample.height).data
+        const colours=new Set()
+        for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>0)colours.add([pixels[i],pixels[i+1],pixels[i+2]].join(','))
+        return colours.size>2
+      })
+    },{selector,ids:p.pages.map(pg=>pg.id)})
+    const shot=async (name,selector)=>{
       await page.locator('.toast').waitFor({state:'hidden'})
       await page.evaluate(()=>document.fonts.ready)
+      if(selector)await readyArt(selector)
       await page.mouse.move(1,1)
       await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
@@ -80,21 +98,21 @@ try{
     assert.equal(await structure.locator('.ss-grip-pages').count(),0)
     assert.ok((await rows.first().boundingBox()).height>=96)
     assert.equal(await rows.first().getAttribute('aria-pressed'),'true')
-    await structure.locator('.ss-page-list img[data-rendered]').last().waitFor()
+    await readyArt('.ss-page-list img')
     await rows.nth(2).click()
     assert.equal(await rows.nth(2).getAttribute('aria-pressed'),'true')
     await rows.first().click()
     assert.equal(await rows.first().getAttribute('aria-pressed'),'true')
-    await shot('carousel')
+    await shot('carousel','.ss-page-list img')
     // Show the genuine five editable approved poster pages in Studio Board.
     const storedBeforeBoard=await get()
     await strip.locator(':scope > button').first().click()
     const artboard=page.getByRole('dialog',{name:'Studio board',exact:true})
-    await artboard.locator('.studio-board-card img[data-rendered]').last().waitFor()
+    await readyArt('dialog.studio-board .studio-board-card img')
     assert.equal(await artboard.locator('.studio-board-card').count(),5)
     assert.deepEqual(await artboard.locator('.studio-board-card').evaluateAll(rows=>rows.map(el=>el.dataset.boardPage)),p.pages.map(pg=>pg.id))
     await artboard.locator('.studio-board-card').nth(2).click()
-    await shot('premium-studio-board')
+    await shot('premium-studio-board','dialog.studio-board .studio-board-card img')
     await artboard.getByRole('button',{name:'Close',exact:true}).click()
     await artboard.waitFor({state:'hidden'})
     assert.deepEqual((await get()).pages,storedBeforeBoard.pages)
@@ -102,10 +120,10 @@ try{
     await strip.getByTitle('Reorder pages',{exact:true}).click()
     const dialog=page.getByRole('dialog')
     const cards=dialog.locator('.order-list button')
-    await dialog.locator('.order-list img[data-rendered]').last().waitFor()
+    await readyArt('.order-list button img')
     assert.equal(await cards.count(),5)
     assert.deepEqual(await cards.evaluateAll(els=>els.map(el=>el.dataset.page)),p.pages.map(pg=>pg.id))
-    await shot('sortpages')
+    await shot('sortpages','.order-list button img')
     await button('Cancel',dialog).click()
     await dialog.waitFor({state:'hidden'})
     await page.locator('.sv-modes [data-stage=publish]').click()

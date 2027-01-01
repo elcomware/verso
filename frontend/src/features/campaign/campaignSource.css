@@ -1,12 +1,19 @@
 .ss.folio dialog:has(.campaign-source){padding:0;background:var(--f-paper);max-height:92dvh}
 .ss.folio dialog:has(.campaign-source) .sdhead{position:sticky;top:0;z-index:2;margin:0;padding:18px 22px;background:var(--f-paper);border-bottom:1px solid var(--f-line)}
-.campaign-source{display:grid;gap:12px;padding:18px 22px 22px;min-width:0;color:var(--f-ink);font:500 14px/1.45 var(--f-font)}
-.campaign-source fieldset{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}
+.campaign-source{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:18px 22px 22px;min-width:0;color:var(--f-ink);font:500 14px/1.45 var(--f-font)}
+.campaign-source fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;padding:0;margin:0;min-width:0}
 .campaign-source h3,.campaign-source p{margin:0}
 .cs-intro,.cs-notice,.cs-error,.cs-heading,.cs-fact-row{display:flex;gap:10px;align-items:center;min-width:0}
 .cs-intro svg,.cs-notice svg,.cs-error svg{flex:none}
 .campaign-source small{display:block;color:var(--f-muted);font-size:12px;overflow-wrap:anywhere}
 .cs-intro{padding:10px 0}
+.cs-intro>div{flex:1 1 0;min-inline-size:0}
+/* The project shelf uses one-line labels, but a controlled-source dialog
+   must expose complete titles and revision evidence, including on phones. */
+.ss .ws-project .campaign-source :is(strong,small){min-inline-size:0;max-inline-size:100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.campaign-source .cs-impact>div{min-inline-size:0}
+.campaign-source .cs-impact strong,.campaign-source .cs-badge{overflow-wrap:anywhere}
+
 .cs-intro strong,.cs-fact-row span{overflow-wrap:anywhere}
 .cs-notice,.cs-error{padding:12px;border:1px solid var(--f-line);border-radius:7px;background:var(--f-fill);align-items:flex-start}
 .cs-error{border-color:#b83725}
@@ -37,3 +44,5 @@
  .cs-badge{justify-self:start}
  .campaign-source footer .sb{flex:1}
 }
+.cs-origin{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:10px 12px;background:var(--f-fill);border-inline-start:3px solid var(--f-border);overflow-wrap:anywhere}
+.cs-actual{grid-column:1/-1}

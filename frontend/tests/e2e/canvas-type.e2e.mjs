@@ -48,6 +48,15 @@ try{
       assert.fail(check.toString())
     }
     await board.locator('canvas').first().waitFor()
+    const roles=await page.locator('.pe-root.sv-visual').evaluate(el=>{
+      const style=getComputedStyle(el),root=getComputedStyle(document.documentElement)
+      const key=['--sv-ink','--sv-accent','--sv-line','--sv-panel','--sv-bg','--sv-field']
+      return {editor:Object.fromEntries(key.map(k=>[k,style.getPropertyValue(k).trim()])),
+        root:Object.fromEntries(key.map(k=>[k,root.getPropertyValue(k).trim()]))}
+    })
+    assert.deepEqual(roles.editor,roles.root,'Visual editor and detached Agent inherit the same canonical theme roles')
+    assert.equal(roles.editor['--sv-panel'],theme==='dark'?'#232727':'#fff')
+    assert.equal(roles.editor['--sv-accent'],theme==='dark'?'#92dfbd':'#105e4a')
     const original=(await read()).pages[0]
     const text=original.layers.find(l=>l.en==='Coastal')
     const layer=pg=>pg.layers.find(l=>l.id===text.id)

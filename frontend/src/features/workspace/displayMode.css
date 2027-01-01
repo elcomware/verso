@@ -45,28 +45,28 @@
 /* The palette compiler keeps each original light colour as its fallback. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --dm-ink: #f2f4f6;
-  --dm-muted: #bdc4cc;
-  --dm-panel: #22252a;
-  --dm-soft: #2a2e34;
-  --dm-raised: #393e46;
-  --dm-line: #474d56;
+  --dm-ink: var(--sv-ink);
+  --dm-muted: var(--sv-muted);
+  --dm-panel: var(--sv-paper);
+  --dm-soft: var(--sv-hover);
+  --dm-raised: var(--sv-support);
+  --dm-line: var(--sv-line);
   --dm-red: #ffb39d;
   --dm-red-soft: #4b2c29;
-  --dm-green: #91dfc4;
-  --dm-green-soft: #1b423a;
+  --dm-green: var(--sv-accent);
+  --dm-green-soft: var(--sv-soft);
   --dm-amber: #ffd398;
   --dm-amber-soft: #483724;
-  --dm-blue: #aacdff;
-  --dm-blue-soft: #263a55;
+  --dm-blue: #adcdf2;
+  --dm-blue-soft: #304a68;
   --rule: var(--dm-line);
   --muted: var(--dm-muted);
   --paper: var(--dm-panel);
   --soft: var(--dm-soft);
   --warm: var(--dm-amber-soft);
   color: var(--dm-ink);
-  background: #191b1f;
-  scrollbar-color: #525862 transparent;
+  background: var(--sv-workbench);
+  scrollbar-color: var(--sv-line) transparent;
 }
 :root[data-theme='dark'] :is(.ss, .ew-planner, .studio, .tool-sheet, .gen, .pd) {
   --ink: var(--dm-ink);
@@ -87,7 +87,7 @@
   --ep-muted: var(--dm-muted);
   --ep-rule: var(--dm-line);
   --ep-ivory: var(--dm-soft);
-  --ep-action: #186650;
+  --ep-action: var(--sv-accent);
   color-scheme: dark;
 }
 :root[data-theme='dark'] .pe-root {
@@ -96,7 +96,7 @@
   --el: var(--dm-line);
   --ep: var(--dm-panel);
   --ef: var(--dm-raised);
-  --ea: #191b1f;
+  --ea: var(--sv-workbench);
 }
 :root[data-theme='dark'] :is(dialog,dialog.ss.studio-articles,dialog.social-accounts,dialog.studio-drive,.ew-planner) {
   color-scheme: dark;
@@ -106,44 +106,44 @@
   background-color: var(--dm-panel);
 }
 :root[data-theme='dark'] .ss .ss-side {
-  background: #191b1f;
+  background: var(--sv-rail);
 }
 :root[data-theme='dark'] :is(input,select,textarea)::placeholder {
-  color: #acb3be;
+  color: var(--sv-muted);
   opacity: 1;
 }
 :root[data-theme='dark'] :is(button, a, textarea, select, input):focus-visible {
-  outline-color: #9ac8ff;
+  outline-color: var(--sv-accent);
 }
 :root[data-theme='dark'] .ss :is(button,a).sb.dark,
 :root[data-theme='dark'] .ss .ar-window button.ar-primary {
-  background: #e9edea;
-  color: #191d20;
-  border-color: #e9edea;
+  background: var(--sv-accent);
+  color: var(--sv-on-accent);
+  border-color: var(--sv-accent);
 }
 :root[data-theme='dark'] .ss .ar-window button.ar-primary:hover:enabled {
-  background: #cbf3e6;
-  color: #192624;
+  background: color-mix(in srgb,var(--sv-accent),var(--sv-ink) 18%);
+  color: var(--sv-on-accent);
 }
-/* Legacy chrome retains the inverse asset. The approved Folio and visual
-   editor chrome keeps the primary deep-green Verso mark in either theme. */
+/* Legacy chrome retains the inverse asset. The approved workspace,
+   editor and detached Agent keep the same primary mark in either theme. */
 :root[data-theme='dark'] :is(.pe-product, .smark, .cw-top, .wr-product) > img[src="/verso.svg"] {
   content: url('/verso-inverse.svg');
   filter: none;
   outline: none;
 }
-:root[data-theme='dark'] :is(.ss.folio,.pe-root.sv-visual) :is(.pe-product,.smark,.cw-top,.wr-product) > img[src="/verso.svg"] {
+:root[data-theme='dark'] :is(.ss.folio,.pe-root.sv-visual,dialog.cw-shell,dialog.studio-articles.sv-workspace) :is(.pe-product,.smark,.cw-top,.wr-product) > img[src="/verso.svg"] {
   content: url('/verso.svg');
 }
 :root[data-theme='dark'] .pe-root:not(.pm-root) .pe-centre {
-  background: #191b1f;
+  background: var(--sv-workbench);
 }
 :root[data-theme='dark'] body {
-  background: #191b1f;
+  background: var(--sv-workbench);
 }
 :root[data-theme='dark'] .ss :is(.snav.on, .ws-switch button[aria-pressed='true']) {
-  color: #f5f8fa;
-  background-color: var(--dm-raised);
+  color: var(--sv-accent);
+  background-color: var(--sv-soft);
 }
 
 /* The established dark video workbench keeps its own original tokens. */
@@ -177,7 +177,7 @@
   filter: brightness(0.96);
 }
 :root[data-theme='light'] .pe-root.pm-root :is(.pe-head, .pe-work, .pm-timeline) :focus-visible {
-  outline-color: #3366c8;
+  outline-color: var(--sv-accent);
 }
 :root[data-theme='light'] .pe-root.pm-root .pm-source-sound small[role='alert'] {
   color: #9f3117;

@@ -1,4 +1,4 @@
-import { defaults, splitTiming, cutLayers, tenths, trim, validTiming, type Timing } from '../animation/timing.ts'
+import { defaults, splitTiming, cutLayers, tenths, trim, validTiming, frameCount, type Timing } from '../animation/timing.ts'
 import type { Page } from '../projects/model.ts'
 
 // A slip moves only the authored source interval, not the scene itself.
@@ -81,4 +81,44 @@ export function cutScenes(pages:Page[], from:number, to:number, newId:()=>string
   }
   if(!changed||!next.length)throw Error(fr?'Choisissez une partie de la vidéo.':'Choose a section and keep some video on the timeline.')
   return next
+}
+
+// A rolling edit moves only the cut shared by two contiguous source clips.
+// Until timed overlay/animation retiming is supported, reject those scenes
+// rather than stretching or losing authored material. Captions and audio lanes
+// are globally timed and must not be modified by this picture-only operation.
+function plainSource(page:Page):page is Page & {timing:Timing & {source:NonNullable<Timing['source']>}} {
+  const t=page.timing
+  return !!t?.source?.sha256 && /^[a-f0-9]{64}$/.test(t.source.sha256) && validTiming(t,page.duration) &&
+    page.duration>=1 && page.duration<=15 && Math.abs(page.duration*10-Math.round(page.duration*10))<1e-6 &&
+    !page.layers?.length && !page.containers?.length && !page.outlineGroups?.length && !page.artwork && !page.background &&
+    !page.edition && !page.copyOverrides && page.logo==='none' &&
+    ![page.en,page.fr].some(copy=>[copy.title,copy.label,copy.body,copy.footer].some(Boolean)) &&
+    !t.model && !t.stage && !t.lesson && !t.wheel && !t.roll && !t.overlay && !t.keys.length && !t.dissolve &&
+    (t.effect==='None'||t.effect==='Still')
+}
+export function rollCut(left:Page,right:Page,delta:number):[Page,Page] {
+  if(left.id===right.id||!plainSource(left)||!plainSource(right)||(left.timing.fps??30)!==(right.timing.fps??30)||
+    !Number.isFinite(delta)||Math.abs(delta*10-Math.round(delta*10))>1e-6)throw Error('This cut cannot be rolled safely.')
+  const tick=(n:number)=>Math.round(n*10)/10
+  const a=tick(left.duration+delta), b=tick(right.duration-delta), fps=left.timing.fps??30
+  // In particular for fractional frame counts at 24/25 fps, never change
+  // the total frame count of the pair or subsequent scene timecodes.
+  const start=Number((right.timing.start+delta*right.timing.speed).toFixed(9))
+  if(a<1||a>15||b<1||b>15||start<0||frameCount(a,fps)+frameCount(b,fps)!==frameCount(left.duration,fps)+frameCount(right.duration,fps))
+    throw Error('Choose a cut inside both sources and keep at least one second per clip.')
+  const timing={...right.timing,start}
+  if(!validTiming(left.timing,a)||!validTiming(timing,b))throw Error('The cut exceeds the original source.')
+  if(!delta)return [left,right]
+  return [{...left,duration:a},{...right,duration:b,timing}]
+}
+export function rollChoices(left:Page,right:Page):number[] {
+  if(!plainSource(left)||!plainSource(right)||(left.timing.fps??30)!==(right.timing.fps??30))return []
+  const options:number[]=[]
+  // Canonical scene lengths are tenths, limited to 1–15 seconds.
+  for(let n=Math.ceil((1-left.duration)*10-1e-6);n<=Math.floor((right.duration-1)*10+1e-6);n++) {
+    if(!n)continue
+    try{rollCut(left,right,n/10);options.push(n/10)}catch{/* outside source / incompatible scenes */}
+  }
+  return options
 }

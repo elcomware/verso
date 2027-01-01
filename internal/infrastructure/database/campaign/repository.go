@@ -25,22 +25,30 @@ type Target struct {
 	FactID          string `json:"factId"`
 	ProjectID       string `json:"projectId"`
 	ProjectRevision int64  `json:"projectRevision"`
-	PageID          string `json:"pageId"`
+	PageID          string `json:"pageId,omitempty"`
+	Scope           string `json:"scope,omitempty"`
+	LayerID         string `json:"layerId,omitempty"`
+	BlockID         string `json:"blockId,omitempty"`
 	Field           string `json:"field"`
 	Locale          string `json:"locale"`
 	FrozenReleaseID string `json:"frozenReleaseId,omitempty"`
 }
 type Record struct {
-	Source  core.Snapshot `json:"source"`
-	Links   []core.Link   `json:"links"`
-	Impacts []core.Impact `json:"impacts"`
+	Source  core.Snapshot     `json:"source"`
+	Links   []core.Link       `json:"links"`
+	Impacts []core.Impact     `json:"impacts"`
+	Fields  []FieldProjection `json:"fields,omitempty"`
+	Origin  *DraftSetOrigin   `json:"origin,omitempty"`
 }
 type Repository struct {
-	db    *sql.DB
-	owner bool
+	db       *sql.DB
+	owner    bool
+	articles bool
+	video    bool
 }
 
-func Open(db *sql.DB, owner bool) (Repository, error) {
+func Open(db *sql.DB, owner bool) (Repository, error) { return OpenScoped(db, owner, false, true) }
+func OpenScoped(db *sql.DB, owner, articles, video bool) (Repository, error) {
 	_, e := db.Exec(`CREATE TABLE IF NOT EXISTS campaign_sources (
   id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>0), body BLOB NOT NULL,
   PRIMARY KEY(id,revision));
@@ -48,7 +56,7 @@ func Open(db *sql.DB, owner bool) (Repository, error) {
  BEGIN SELECT RAISE(ABORT,'immutable campaign revision'); END;
  CREATE TRIGGER IF NOT EXISTS immutable_campaign_source_delete BEFORE DELETE ON campaign_sources
  BEGIN SELECT RAISE(ABORT,'immutable campaign revision'); END;`)
-	return Repository{db, owner}, e
+	return Repository{db, owner, articles, video}, e
 }
 func (r Repository) project(ctx context.Context, tx *sql.Tx, id string) (project.Project, error) {
 	var p project.Project
@@ -89,70 +97,8 @@ func size(format string) (*core.Size, error) {
 	// Actual p.Validate has checked the canonical format bounds.
 	return &core.Size{Width: w, Height: h}, nil
 }
-func (r Repository) link(ctx context.Context, tx *sql.Tx, t Target) (core.Link, error) {
-	p, e := r.project(ctx, tx, t.ProjectID)
-	if e != nil {
-		return core.Link{}, e
-	}
-	if p.Revision != t.ProjectRevision {
-		return core.Link{}, core.ErrConflict
-	}
-	// First persisted slice permits real page copy fields only; no invented
-	// stable narration/scene/Article block IDs, no mockup-specific text.
-	switch p.Category() {
-	case "poster", "carousel", "infographic", "diagram", "video":
-	default:
-		return core.Link{}, core.ErrInvalid
-	}
-	switch t.Field {
-	case "title", "label", "body", "footer", "caption", "alt":
-	default:
-		return core.Link{}, core.ErrInvalid
-	}
-	if t.Locale != "en" && t.Locale != "fr" {
-		return core.Link{}, core.ErrInvalid
-	}
-	var page *project.Page
-	for i := range p.Pages {
-		if p.Pages[i].ID == t.PageID {
-			page = &p.Pages[i]
-			break
-		}
-	}
-	if page == nil {
-		return core.Link{}, ErrMissing
-	}
-	dims, e := size(p.Format)
-	if e != nil {
-		return core.Link{}, e
-	}
-	_, local := page.CopyOverrides[p.Format][t.Locale][t.Field]
-	if t.FrozenReleaseID != "" {
-		if !project.ValidID(t.FrozenReleaseID) {
-			return core.Link{}, core.ErrInvalid
-		}
-		var table bool
-		if e = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='delivery_approvals')").Scan(&table); e != nil {
-			return core.Link{}, e
-		}
-		if !table {
-			return core.Link{}, ErrMissing
-		}
-		var match bool
-		e = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM delivery_approvals a JOIN deliveries d ON d.id=a.delivery
-  WHERE a.delivery=? AND a.project_id=? AND a.approved_at IS NOT NULL
-  AND json_extract(a.body,'$.projectId')=? AND json_extract(a.body,'$.pageId')=?
-  AND json_extract(a.body,'$.revision')=? AND length(json_extract(a.body,'$.fingerprint'))=64)`, t.FrozenReleaseID, p.ID, p.ID, page.ID, p.Revision).Scan(&match)
-		if e != nil {
-			return core.Link{}, e
-		}
-		if !match {
-			return core.Link{}, ErrMissing
-		}
-	}
-	return core.Link{ID: t.ID, FactID: t.FactID, ProjectID: p.ID, ProjectRevision: p.Revision, SourceRevision: 1, Format: p.Category(), UnitID: page.ID, Field: t.Field, Locale: t.Locale, Size: dims, Override: local, FrozenReleaseID: t.FrozenReleaseID}, nil
-}
 func (r Repository) insert(ctx context.Context, tx *sql.Tx, v Record) error {
+	v.Fields = nil
 	body, e := json.Marshal(v)
 	if e != nil {
 		return e
@@ -171,6 +117,9 @@ func (r Repository) insert(ctx context.Context, tx *sql.Tx, v Record) error {
 	return nil
 }
 func (r Repository) Create(ctx context.Context, source core.Snapshot, targets []Target) (Record, error) {
+	return r.CreateWithOrigin(ctx, source, targets, "")
+}
+func (r Repository) CreateWithOrigin(ctx context.Context, source core.Snapshot, targets []Target, originID string) (Record, error) {
 	if source.Revision != 1 || len(targets) < 1 || len(targets) > 256 {
 		return Record{}, core.ErrInvalid
 	}
@@ -187,6 +136,11 @@ func (r Repository) Create(ctx context.Context, source core.Snapshot, targets []
 		}
 		v.Links = append(v.Links, l)
 	}
+	origin, e := r.checkOrigin(ctx, tx, source.ID, originID, targets)
+	if e != nil {
+		return Record{}, e
+	}
+	v.Origin = origin
 	// The core validates the complete source/link set even with no changed fact.
 	next := source
 	next.Revision = 2
@@ -194,6 +148,9 @@ func (r Repository) Create(ctx context.Context, source core.Snapshot, targets []
 		return Record{}, e
 	}
 	if e = r.insert(ctx, tx, v); e != nil {
+		return Record{}, e
+	}
+	if e = r.projectFields(ctx, tx, &v); e != nil {
 		return Record{}, e
 	}
 	if e = tx.Commit(); e != nil {
@@ -218,12 +175,13 @@ func (r Repository) read(ctx context.Context, tx *sql.Tx, id string) (Record, er
 	if json.Unmarshal(body, &v) != nil || v.Source.ID != id || v.Source.Revision != revision {
 		return v, ErrMissing
 	}
-	// Recheck current scope even though the linked revision may be historical.
-	// A removed/restricted project must not open its old campaign to a member.
-	for _, l := range v.Links {
-		if _, e = r.project(ctx, tx, l.ProjectID); e != nil {
-			return Record{}, e
-		}
+	// Recheck current accessible native targets and build a fresh projection;
+	// never trust the stored body for the current native field value.
+	if e = r.projectFields(ctx, tx, &v); e != nil {
+		return Record{}, e
+	}
+	if e = r.verifyOrigin(ctx, tx, v); e != nil {
+		return Record{}, e
 	}
 	return v, nil
 }
@@ -256,26 +214,22 @@ func (r Repository) Correct(ctx context.Context, source core.Snapshot) (Record, 
 	if e != nil {
 		return Record{}, e
 	}
-	byID := map[string]core.Link{}
-	for _, l := range old.Links {
-		byID[l.ID] = l
+	fields := map[string]FieldProjection{}
+	for _, f := range old.Fields {
+		fields[f.LinkID] = f
 	}
-	// Never turn a changed saved target into a fresh proposal simply by reading
-	// its latest revision; the creator must explicitly reconcile it later.
+	// Native source drift, locked text, missing field or non-draft
+	// editorial state requires reconciliation, never a replacement edit.
 	for i := range impact {
-		if impact[i].State != "review" {
-			continue
-		}
-		l := byID[impact[i].LinkID]
-		p, e := r.project(ctx, tx, l.ProjectID)
-		if e != nil {
-			return Record{}, e
-		}
-		if p.Revision != l.ProjectRevision {
+		f := fields[impact[i].LinkID]
+		if impact[i].State == "frozen" && !f.FrozenVerified {
+			impact[i].State = "conflict"
+			impact[i].ReapprovalRequired = true
+		} else if impact[i].State == "review" && (f.State != "current" || f.Locked) {
 			impact[i].State = "conflict"
 		}
 	}
-	v := Record{Source: source, Links: old.Links, Impacts: impact}
+	v := Record{Source: source, Links: old.Links, Impacts: impact, Fields: old.Fields, Origin: old.Origin}
 	if e = r.insert(ctx, tx, v); e != nil {
 		return Record{}, e
 	}
@@ -298,6 +252,12 @@ type Page struct {
 }
 
 func (r Repository) List(ctx context.Context, projectID, after string) (Page, error) {
+	return r.list(ctx, projectID, after, false)
+}
+func (r Repository) ListDocument(ctx context.Context, id, after string) (Page, error) {
+	return r.list(ctx, id, after, true)
+}
+func (r Repository) list(ctx context.Context, projectID, after string, document bool) (Page, error) {
 	if after != "" && !project.ValidID(after) {
 		return Page{}, core.ErrInvalid
 	}
@@ -306,7 +266,12 @@ func (r Repository) List(ctx context.Context, projectID, after string) (Page, er
 		return Page{}, e
 	}
 	defer tx.Rollback()
-	if _, e = r.project(ctx, tx, projectID); e != nil {
+	if document {
+		_, e = r.document(ctx, tx, projectID)
+	} else {
+		_, e = r.project(ctx, tx, projectID)
+	}
+	if e != nil {
 		return Page{}, e
 	}
 	page := Page{Items: []Summary{}}
@@ -316,8 +281,8 @@ func (r Repository) List(ctx context.Context, projectID, after string) (Page, er
 	for {
 		rows, e := tx.QueryContext(ctx, `SELECT c.id FROM campaign_sources c
  WHERE c.revision=(SELECT max(v.revision) FROM campaign_sources v WHERE v.id=c.id)
- AND c.id>? AND EXISTS(SELECT 1 FROM json_each(c.body,'$.links') l WHERE json_extract(l.value,'$.projectId')=?)
- ORDER BY c.id LIMIT 64`, cursor, projectID)
+ AND c.id>? AND EXISTS(SELECT 1 FROM json_each(c.body,'$.links') l WHERE json_extract(l.value,'$.projectId')=? AND (COALESCE(json_extract(l.value,'$.scope'),'')='block')=?)
+ ORDER BY c.id LIMIT 64`, cursor, projectID, document)
 		if e != nil {
 			return Page{}, e
 		}

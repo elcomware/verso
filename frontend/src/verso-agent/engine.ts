@@ -1,4 +1,5 @@
 import { requester } from './practice.ts'
+import { editorialPlan,evidenceHeading,guidanceHeading,evidenceGaps } from './editorial.ts'
 import { readerFor } from './reference.ts'
 import type { HeadingOptions } from './contract.ts'
 // Local, deterministic composition. Only the topic is indexed. Original facts,
@@ -249,17 +250,6 @@ function neutralCards(fr: boolean): Card[] {
   ]
 }
 
-// A point stays in the user's own words. Its heading may vary without
-// rewriting a name, deadline, price or other source detail.
-function pointHeading(i: number, seed: number, fr: boolean, subject: string, audience: string) {
-  if (i === 0 && seed % 2 === 0 && subject && subject.length <= 56) return subject
-  if (i === 0 && seed % 2 && audience && audience.length <= 56) return audience
-  const labels = fr
-    ? ['En bref', 'À retenir', 'En pratique', 'Précisions', 'À noter', 'En complément', 'Autre point']
-    : ['At a glance', 'Worth noting', 'In practice', 'Details', 'Keep in mind', 'A closer look', 'One more point']
-  return labels[(i + seed) % labels.length]
-}
-
 // Given a menu of complete alternatives for each section, reserve enough
 // room for the shortest remaining choices before taking a preferred one.
 function fit(menus: Section[][], budget: number) {
@@ -284,7 +274,8 @@ export function compose(request: Request): {copy: Copy; words: number; issues: s
   const long = kind === 'article' || kind === 'book'
   const seed = Number.isSafeInteger(request.seed) && request.seed > 0 ? request.seed : 0
   const voice = voiceFor(brief)
-  const facts = [...new Set(brief.facts.map(s => s.trim()).filter(Boolean))]
+  const editorial = editorialPlan(brief,kind,count)
+  const facts = editorial.evidence.map(e=>e.text)
   if (!brief.topic.trim()) issues.push(say('Enter a subject.', 'Indiquez un sujet.'))
   else if (!voice && !facts.length)
     issues.push(say('Add one fact to ground this subject.', 'Ajoutez un fait pour préciser ce sujet.'))
@@ -298,13 +289,13 @@ export function compose(request: Request): {copy: Copy; words: number; issues: s
     issues.push(say('Unlock the last sections before removing them.', 'Déverrouillez les dernières sections avant de les supprimer.'))
   if (issues.length) return {copy:{title,sections:[],caption:''},words:wordCount(title),issues}
 
-  const cards = voice?.cards ?? neutralCards(fr)
+  const cards = voice?.cards ?? (facts.length?evidenceGaps(brief,kind,count):neutralCards(fr))
   const close = closing(brief,voice,seed)
   const menus: Section[][] = []
   const content = post ? 1 : count - 1
   const topic = analyse(brief)
   const audience = brief.audience.trim()
-  const compact = kind === 'diagram' || kind === 'infographic' || kind === 'video'
+  const compact = editorial.form==='label' || editorial.form==='spoken'
   for (let i = 0; i < count; i++) {
     if (Object.hasOwn(locks, i)) {
       menus.push([locks[i]])
@@ -314,21 +305,30 @@ export function compose(request: Request): {copy: Copy; words: number; issues: s
       menus.push(close)
       continue
     }
-    const [heading, tip, example] = cards[i]
-    const body = seed % 2 ? example : tip
-    const second = seed % 2 ? tip : example
+    const [heading, tip, example] = cards[!voice&&facts.length?Math.max(0,i-facts.length):i]
+    // Explanatory scenes start with a concrete example rather than another
+    // instruction; the existing guide keeps its practical first step.
+    const exampleFirst=(seed%2===1)!==(brief.goal==='explain')
+    const body = exampleFirst ? example : tip
+    const second = exampleFirst ? tip : example
     const options: Section[] = []
     if (facts[i]) {
-      // Prioritise the user's evidence. Long documents carry extra points
-      // in the last content section. All points also stay in the caption.
-      const fact = long && i === content - 1 ? facts.slice(i).join('\n\n') : facts[i]
-      const label = pointHeading(i,seed,fr,topic.subject,audience)
-      options.push({title:label, body:fact})
+      // Exact evidence priority is authored order. Long documents retain all
+      // remaining points in the last content section. For compressed formats
+      // offer complete overflow passages to the budget solver; captions retain
+      // every exact point independently, even where fewer can fit on the art.
+      const label=evidenceHeading(kind,editorial.evidence[i].role,i,fr,topic.subject)
+      if(long&&i===content-1)options.push({title:label,body:facts.slice(i).join('\n\n')})
+      else {
+        const extra=long?[]:editorial.evidence.filter((e,j)=>j>=content&&e.section===i).map(e=>e.text)
+        for(let n=extra.length;n>=0;n--)options.push({title:label,body:[facts[i],...extra.slice(0,n)].join('\n\n')})
+      }
     } else {
+      const name=guidanceHeading(kind,heading,i,fr,!!facts.length,!!voice)
       const expanded = body + ' ' + second
       if (long || post || (brief.tone === 'warm' && !compact))
-        options.push({title:heading,body:expanded})
-      options.push({title:heading,body}, {title:heading,body:second})
+        options.push({title:name,body:expanded})
+      options.push({title:name,body}, {title:name,body:second})
     }
     // A post has one content section. Include the CTA there, still allowing
     // a shorter approved variant to fit within the same word budget.

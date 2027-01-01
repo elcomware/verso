@@ -7,9 +7,12 @@ export type Fact =
 export type Snapshot = { id: string; revision: number; facts: Fact[] }
 export type Size = { width: number; height: number }
 type CopyField = 'title' | 'label' | 'body' | 'footer' | 'caption' | 'alt'
-type Field = {format:'poster'|'carousel'|'infographic'|'diagram';field:CopyField;size:Size}
-  | {format:'video'|'doodle'|'animation2d'|'animation3d';field:CopyField|'narration'|'subtitle';size:Size}
-  | {format:'article'|'book';field:'title'|'body'|'excerpt'|'caption';size?:never}
+type VisualFormat='poster'|'carousel'|'infographic'|'diagram'|'video'|'doodle'|'animation2d'|'animation3d'
+type Field = {format:'poster'|'carousel'|'infographic'|'diagram';field:CopyField;size:Size;scope?:'page';parentPageId?:never}
+  | {format:'video'|'doodle'|'animation2d'|'animation3d';field:CopyField|'narration'|'subtitle';size:Size;scope?:'page';parentPageId?:never}
+  | {format:'article'|'book';field:'title'|'body'|'excerpt'|'caption';size?:never;scope?:never;parentPageId?:never}
+  | {format:VisualFormat;field:'text';size:Size;scope:'layer';parentPageId:string}
+  | {format:'article'|'book';field:'text';size?:never;scope:'block';parentPageId?:never}
 export type Link = Field & {
   id:string; factId:string; projectId:string; projectRevision:number; sourceRevision:number;
   unitId:string; locale:'en'|'fr'; override:boolean; frozenReleaseId?:string
@@ -48,11 +51,16 @@ function facts(s:Snapshot) {
 function validLink(l:Link) {
   if(!l||![l.id,l.factId,l.projectId,l.unitId].every(id)||!revision(l.projectRevision)||!revision(l.sourceRevision)||
     !['en','fr'].includes(l.locale)||typeof l.override!=='boolean'||(l.frozenReleaseId!==undefined&&!id(l.frozenReleaseId)))return false
+  if(l.scope==='block')return (l.format==='article'||l.format==='book')&&l.field==='text'&&l.size===undefined&&l.parentPageId===undefined&&!l.override&&!l.frozenReleaseId
+  if(l.scope!=='layer'&&l.scope!==undefined&&l.scope!=='page')return false
+  if(l.scope!=='layer'&&l.parentPageId!==undefined)return false
   const copy=['title','label','body','footer','caption','alt']
-  if(l.format==='article'||l.format==='book')return l.size===undefined&&['title','body','excerpt','caption'].includes(l.field)
+  if(l.format==='article'||l.format==='book')return l.scope===undefined&&l.size===undefined&&['title','body','excerpt','caption'].includes(l.field)
+  if(l.scope==='page'&&!copy.includes(l.field))return false
   const fields=['poster','carousel','infographic','diagram'].includes(l.format)?copy:
     ['video','doodle','animation2d','animation3d'].includes(l.format)?[...copy,'narration','subtitle']:[]
-  if(!fields.includes(l.field)||!l.size)return false
+  if(l.scope==='layer'?!(fields.length>0&&l.field==='text'&&id(l.parentPageId)&&!l.override):!fields.includes(l.field))return false
+  if(!l.size)return false
   const {width:w,height:h}=l.size
   return Number.isInteger(w)&&Number.isInteger(h)&&w>=128&&h>=128&&w<=4096&&h<=4096&&w<=4*h&&h<=4*w
 }

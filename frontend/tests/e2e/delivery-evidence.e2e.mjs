@@ -113,6 +113,10 @@ try{
   await sheet.locator('.ag-review-preview img').waitFor()
   await sheet.getByRole('complementary',{name:'Saved release'}).getByText('Release',{exact:true}).waitFor()
   assert.equal(await sheet.locator('.ag-review-source').getByText('Needs approval',{exact:true}).count(),1)
+  await sheet.locator('.ag-review-source').getByText('Manual handoff',{exact:true}).waitFor()
+  await sheet.locator('.ag-review-source').getByText('No saved profile',{exact:true}).waitFor()
+  assert.ok(await sheet.locator('.ag-review-details > .ag-summary').isHidden(),'Wide approval shows the saved destination once')
+  assert.ok(await sheet.locator('.ag-review-details > .ag-when').isHidden(),'Wide approval shows the saved time once')
   await shot('pubReview')
   assert.equal((await row('review')).status,'awaiting')
   await click('Review saved output')
@@ -158,6 +162,8 @@ try{
   assert.equal(newer.approval.projectId,design.id)
   assert.equal(newer.auto,false)
   await showEvidence(sample.project,'Manual post')
+  await inspector.locator('.ag-destination-summary').getByText('LinkedIn · No saved profile',{exact:true}).waitFor()
+  await inspector.locator('.ag-destination-summary').getByText('Manual handoff',{exact:true}).waitFor()
   await inspector.locator('.ag-proof-image img').waitFor()
   await shot('pubManual',inspector)
   // A shallow but wide workstation must keep the guarded path reachable
@@ -257,11 +263,18 @@ try{
   await page.route('**/api/deliveries',r=>r.request().method()==='GET'?r.fulfill({json:queue.map(job=>
     job.id==='studio'?{...job,status:'failed',auto:true,manualFallback:true,account:'Page 420',
       error:'Facebook Page verification failed (HTTP 401). Review the account and post requirements.'}:
-    job.id===sample.id?{...job,status:'published',auto:true,receipt,verifiedAt:actual.confirmedAt,confirmedAt:null}:job
+    job.id===sample.id?{...job,status:'published',auto:true,account:'urn:li:organization:242',receipt,verifiedAt:actual.confirmedAt,confirmedAt:null}:
+    job.id===instagram.id?{...job,target:{id:'coastal-profile',channel:'instagram',name:'Coastal forms',handle:'@coastalforms',kind:'profile'}}:job
   )}):r.abort())
   await page.reload()
   await click('Queue',board)
+  await showEvidence(instagram.project,'Manual confirmation')
+  await inspector.locator('.ag-destination-summary').getByText('Instagram · Coastal forms · @coastalforms',{exact:true}).waitFor()
+  await inspector.locator('.ag-destination-summary').getByText('Local profile label · Manual handoff',{exact:true}).waitFor()
+  assert.equal(await inspector.getByText('Saved provider account',{exact:true}).count(),0)
   await showEvidence('Open studio','Delivery failed')
+  await inspector.locator('.ag-destination-summary').getByText('Facebook · Page 420',{exact:true}).waitFor()
+  await inspector.locator('.ag-destination-summary').getByText('Saved provider account',{exact:true}).waitFor()
   await inspector.locator('.ag-proof-image img').waitFor()
   await inspector.getByText(/Facebook Page verification failed/).waitFor()
   await shot('pubRetry',inspector)
@@ -277,6 +290,9 @@ try{
   await showEvidence(sample.project,'Delivery receipt')
   const link='https://www.linkedin.com/feed/update/urn:li:share:242/'
   await inspector.getByText(/Verified by provider/).waitFor()
+  await inspector.getByText('Provider receipt · '+receipt,{exact:true}).waitFor()
+  await inspector.locator('.ag-destination-summary').getByText('LinkedIn · urn:li:organization:242',{exact:true}).waitFor()
+  await inspector.locator('.ag-destination-summary').getByText('Saved provider account',{exact:true}).waitFor()
   await inspector.locator('.ag-proof-image img').waitFor()
   await shot('pubProof-provider',inspector)
   assert.equal(await inspector.getByRole('link',{name:'Open post'}).getAttribute('href'),link)

@@ -9,6 +9,7 @@ import { agendaMessages } from './agendaMessages'
 import type { SocialNetwork } from './ConnectedAccounts'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryEvidence, deliveryEvidenceTitle } from './DeliveryEvidence'
+import { deliveryDestination } from './deliveryDestination'
 import { ManualLinkField } from './ManualLinkField'
 import { invalidManualPostLink,manualPostLink } from './manualPostLink'
 import './deliveryEvidence.css'
@@ -45,6 +46,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   const preview=dialog==='preview'&&active.status!=='held'
   const actions=dialog==='actions'
   const status=active.status
+  const destination=deliveryDestination(active,fr)
   const output=detailed&&actions&&!active.example&&!active.replacedBy
   const reviewing=output&&status==='awaiting'&&!!active.approval
   const context=output?deliveryEvidenceTitle(active,fr):undefined
@@ -72,9 +74,9 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
           <small>{txt('Saved image · local revision','Image enregistrée · révision locale')} {active.approval?.revision}</small></div></div>
         <h4>{txt('Destination','Destination')}</h4>
         <div className="ag-review-destination"><Network id={active.channel} size={28} decorative/><div>
-          <strong>{socialNames[active.channel]||active.channel}</strong>
-          <small>{active.target?.name||active.account||txt('No saved profile','Aucun profil enregistré')}</small>
-          {active.target?.handle&&<small>{active.target.handle}</small>}</div></div>
+          <strong>{destination.network}</strong>
+          <small>{destination.identity}</small>
+          <small>{destination.provenance}</small></div></div>
         <h4>{txt('Delivery','Envoi')}</h4>
         <p>{stamp}</p><Badge t={t} row={active}/>
         <p className="ag-review-notice"><ShieldCheck size={17}/>{txt('Review applies only to this saved release.','La validation concerne uniquement cet envoi enregistré.')}</p>
@@ -98,7 +100,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
           {!context&&<div className="ag-thumb"><JobImage t={t} row={active} thumbnail/></div>}
           <div>
             <strong>{active.project}</strong>
-            <small>{[socialNames[active.channel]||active.channel,active.account,active.target?.name,active.target?.handle].filter(Boolean).join(' · ')}</small>
+            <div className="ag-destination-summary"><small>{destination.summary}</small><small>{destination.provenance}</small></div>
           </div>
           <Badge t={t} row={active}/>
         </div>

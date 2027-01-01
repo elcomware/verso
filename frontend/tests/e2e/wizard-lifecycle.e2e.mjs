@@ -76,6 +76,7 @@ try {
   await open()
   await wizard.locator('.cw-examples button').first().click()
   await next.click()
+  for(const box of await wizard.locator('.cw-formats input').all())await box.uncheck()
   await wizard.getByLabel('Carousel', { exact: true }).check()
   await next.click()
   await wizard.locator('.cw-options button').first().click()

@@ -34,11 +34,12 @@ type Props = {
   query: string
   open: (v: LibraryItem) => void
   fr: boolean
+  onClear?: () => void
 }
 
 // This opt-in scan stays local. It reads one saved record at a time and
 // retains just a short passage. Changing context unmounts and cancels it.
-export function ProjectTextSearch({items,workspace,previewOf,query,open,fr}:Props) {
+export function ProjectTextSearch({items,workspace,previewOf,query,open,fr,onClear}:Props) {
   const t=(en:string,french:string)=>fr?french:en
   const [limit,more]=useState(0)
   const [done,setDone]=useState(0)
@@ -68,13 +69,14 @@ export function ProjectTextSearch({items,workspace,previewOf,query,open,fr}:Prop
     return ()=>controller.abort()
   },[limit])
   if(!items.length)return null
-  return <section className="library-text-search">
+  return <section className="library-text-search" data-recovery={onClear?true:undefined}>
     {limit>0 && <h2>{t('Matches in project text','Résultats dans le texte des projets')}</h2>}
     {matches.map(({item,excerpt})=><button key={item.id} className="library-match" onClick={()=>open(item)}>
       <span className="recent-cover" aria-hidden="true"><RecentCover item={item} workspace={workspace} previewOf={previewOf}/></span>
       <strong>{item.name}</strong><span>{excerpt}</span><ArrowUpRight size={17}/>
     </button>)}
     <div className="sx">
+      {onClear&&<button className="sb" onClick={onClear}>{t('Clear filters','Effacer les filtres')}</button>}
       {limit>0 && <small role="status">
         {done} / {items.length} {t('checked','vérifiés')} · {matches.length} {t('matches','résultats')}
         {missed>0 && ' · '+missed+' '+t('unavailable','indisponibles')}

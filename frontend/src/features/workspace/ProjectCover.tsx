@@ -60,6 +60,7 @@ export function RecentCover({
         .catch(() => {})
     return () => ac.abort()
   }, [item.id, item.revision, workspace, previewOf])
+  if(item.document?.cover)return <img src={item.document.cover} alt="" onLoad={e=>{e.currentTarget.dataset.rendered='true'}}/>
   return doc?.pages[0] ? (
     <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} still />
   ) : (

@@ -46,7 +46,7 @@
   cursor: pointer;
 }
 .paint-field .paint-chip:focus-within {
-  outline: 2px solid #2964b7;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 1px;
 }
 .paint-field .paint-entry input[type='text'] {

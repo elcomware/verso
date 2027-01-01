@@ -37,6 +37,15 @@ async function open(theme, limited = false) {
 }
 async function capture(page, state, theme) {
   if (state !== 'empty') await page.waitForFunction(() => document.querySelectorAll('.home-record img[data-rendered]').length === 4)
+  else {
+    await page.waitForFunction(()=>[...document.querySelectorAll('.home-tile[data-starter]')].length===4&&
+      [...document.querySelectorAll('.home-tile[data-starter]')].every(tile=>{
+        const art=tile.querySelector('img,canvas')
+        return art instanceof HTMLImageElement?art.complete&&art.naturalWidth>0:
+          art instanceof HTMLCanvasElement&&art.width>0&&art.height>0&&art.getContext('2d').getImageData(0,0,art.width,art.height).data.some((v,i)=>i%4===3&&v>0)
+      }))
+    assert.deepEqual(await page.locator('.home-tile[data-starter]').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind)),['poster','video','book','carousel'])
+  }
   await page.waitForFunction(() => [...document.querySelectorAll('.folio-home img')].every(i => i.complete && i.naturalWidth > 0))
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -86,11 +95,18 @@ try {
   const seeds = await Promise.all(themes.concat(themes).map(theme => open(theme)))
   for (let i = 3; i >= 0; i--) {
     const seed = seeds[i]
-    const saved = seed.waitForResponse(r=>r.request().method()==='PUT' && r.url().includes('/api/projects/'))
-    await seed.locator('.home-tile').nth(i).click()
-    assert.ok((await saved).ok())
-    await seed.locator('.pe-board canvas').first().waitFor()
-    const title = ['Coastal Forms', 'In Good Hands', 'Room to Grow', 'Flux Studio'][i]
+    const kind=['poster','video','book','carousel'][i]
+    const saved = seed.waitForResponse(r=>r.request().method()==='PUT' && r.url().includes(kind==='book'?'/api/articles/':'/api/projects/'))
+    await seed.locator('.home-tile[data-kind="'+kind+'"]').click()
+    const committed=await saved
+    assert.ok(committed.ok(),await committed.text())
+    const native=await (await seed.request.get(committed.url())).json()
+    assert.equal(native.revision,1)
+    assert.equal(kind==='book'?native.kind:native.contentType,kind)
+    if(kind==='video'){assert.ok(native.videoProject&&native.pages.every(p=>p.timing));await seed.locator('.pm-root').waitFor()}
+    else if(kind==='book'){assert.ok(native.layout?.cover&&native.blocks.length&&native.status==='draft');await seed.locator('dialog.studio-articles').waitFor()}
+    else {assert.ok(native.pages.length>0);if(kind==='carousel')assert.ok(native.pages.length>1);await seed.locator('.pe-board canvas').first().waitFor()}
+    const title=native.name??native.title
     const photo = await readFile('../assets/builtin/images/studio/'+['arch','audio','hero','veil'][i]+'.jpg')
     const response = await seed.request.post(root+'api/deliveries', {data:{
       id:'home-release-'+i, project:title, channel:i%2?'instagram':'linkedin', auto:false,
@@ -123,6 +139,13 @@ try {
       await page.locator('.ag-pick').first().click()
       await page.locator('.ag-preview').waitFor()
       await capture(page,'home',theme)
+      await button(page,'Collapse navigation').click()
+      await page.locator('.s-shell.s-collapse').waitFor()
+      assert.equal(await page.locator('.home-record').count(),4)
+      assert.equal(await page.locator('.ag-job').count(),4)
+      await capture(page,'fold',theme)
+      await button(page,'Expand navigation').click()
+      await page.locator('.s-shell.s-collapse').waitFor({state:'hidden'})
       await chooser(page)
       await schedule(page)
       for (const [name, route] of [['My projects','projects'],['Planner','planner'],['Media library','media'],['Brand kits','brand'],['Pack store','packs'],['Trash','trash'],['Settings','settings'],['Help & support','help']])

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
 import {
   ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChartNoAxesCombined, ChevronDown, Film,
   GalleryHorizontalEnd, Image, Network, Newspaper, Plus, RotateCcw, X,
@@ -7,6 +7,8 @@ import { CategoryField, categoryLabel, usePointFilters } from '../spelling/Point
 import { affectedLocks, libraryPoints, maxPoints, pointKey, replacePoints, selectPoint, suggestions, unavailablePoints,
   type Point } from '../../verso-agent/index.ts'
 import { platforms } from '../projects/model'
+import {usePolicy} from '../../app/Policy'
+import {canPrepareWhiteboard} from './whiteboard'
 import { versoAgent, formats, analyse, headings, angles, vote,
   type Sentence, type Campaign, type Angle, type Brief, type Kind, type HeadingOptions } from '../../verso-agent/index.ts'
 
@@ -210,6 +212,7 @@ function Actions({brief,choose,t}:{brief:Brief;choose:(v:string)=>void;t:Text}){
 }
 export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
   const b=s.brief, stats=analyse(b)
+  const rights=usePolicy(),drawing=canPrepareWhiteboard(key=>rights.enabled(key)),drawingHint=useId()
   const summary={post:t('A single visual and caption','Un visuel et une légende'),
     carousel:t('A sequence of slides','Une suite de diapositives'),infographic:t('Key points on one page','Les points sur une page'),
     diagram:t('A step-by-step process','Un processus par étapes'),video:t('A timed storyboard','Un scénario minuté'),
@@ -235,6 +238,11 @@ export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
       change({chosen:rec.length?rec:['post'],active:rec[0]??'post'})
     }}><RotateCcw/>{t('Use suggestions','Sélection suggérée')}</button>
       <small>{s.chosen.length} {t('selected','sélectionnés')}</small></div>
+    {s.chosen.includes('video')&&<label className="cw-field"><span>{t('Video presentation','Présentation vidéo')}</span>
+      <select aria-label={t('Video presentation','Présentation vidéo')} aria-describedby={drawingHint} value={b.videoMode??'storyboard'} onChange={e=>modify({videoMode:e.target.value==='whiteboard'?'whiteboard':undefined})}>
+        <option value="storyboard">{t('Storyboard · animated slides','Scénario · diapositives animées')}</option>
+        <option value="whiteboard" disabled={!drawing}>{t('Whiteboard · drawing hand','Tableau blanc · main dessinante')}</option>
+      </select><small id={drawingHint}>{drawing?t('Editable sequential text drawing. No audio is generated.','Tracé séquentiel modifiable. Aucun audio généré.'):t('Whiteboard drawing requires the drawing tools in your plan.','Le dessin nécessite les outils de dessin de votre abonnement.')}</small></label>}
     <div className="cw-fields cw-three">
       <label className="cw-field"><span>{t('Purpose','Objectif')}</span>
         <select value={b.goal} onChange={e=>modify({goal:e.target.value as Brief['goal']})}>

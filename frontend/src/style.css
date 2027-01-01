@@ -74,7 +74,7 @@ button:hover:enabled,
   background: var(--soft);
 }
 :focus-visible {
-  outline: 2px solid #ad761a;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 2px;
 }
 svg {

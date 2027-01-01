@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { RefreshCw } from 'lucide-react'
 import { type Article } from './articlePlan'
@@ -21,7 +21,6 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
   const t=(en:string,french:string)=>fr?french:en
   const layout=book.layout||defaultLayout
   const value=layout.contents||defaultContents
-  const [confirmed,show]=useState(false)
   const focus=useRef<HTMLElement>(null)
   useLayoutEffect(()=>{focus.current?.focus()},[])
   const lines=bookStructure(book.blocks,book.locale==='fr',layout)
@@ -34,7 +33,6 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
   const paper=coverSize(layout.paper||'A4',0)
   const title=value.title.trim()||((book.locale||t('en','fr'))==='fr'?'Sommaire':'Contents')
   function change(values:Partial<ContentsOptions>) {
-    show(false)
     update({...layout,contents:{...value,...values}})
   }
   const choice=(key:'include'|'list'|'font'|'leader',label:string,options:Record<string,string>)=>
@@ -61,14 +59,12 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
       {checkbox('front',t('Include front matter','Inclure les pages liminaires'))}
       {checkbox('matterGroups',t('Include named matter groups','Inclure les groupes des pages liminaires et annexes'))}
       {value.matterGroups&&<small>{t('Group names become contents links, not body text. EPUB follows the selected headings without fixed folios.','Les groupes deviennent des liens du sommaire, pas du texte du livre. L’EPUB suit les titres choisis sans folios fixes.')}</small>}
-      <button type="button" disabled={issue} onClick={()=>{
-        if(!layout.toc)update({...layout,toc:true})
-        show(true)
-      }}><RefreshCw size={14}/>{t('Update contents','Actualiser le sommaire')}</button>
+      {!layout.toc&&<button type="button" disabled={issue} onClick={()=>update({...layout,toc:true})}>
+        <RefreshCw size={14}/>{t('Include contents in book','Inclure le sommaire dans le livre')}
+      </button>}
       <small role="status">{issue?t('Add a title to each chapter.','Ajoutez un titre à chaque chapitre.'):
-        confirmed?t('Contents up to date','Sommaire à jour'):layout.toc?
-        t('Page numbers follow editorial page breaks.','La numérotation suit les sauts de page du livre.'):
-        t('Update to include this page in the book.','Actualisez pour inclure cette page dans le livre.')}</small>
+        layout.toc?t('Contents up to date. Page numbers follow editorial page breaks.','Sommaire à jour. La numérotation suit les sauts de page du livre.'):
+        t('Include this contents page in the book when ready.','Incluez cette page de sommaire dans le livre lorsqu’elle est prête.')}</small>
       <strong>{t('Appearance','Apparence')}</strong>
       {choice('list',t('List style','Style de liste'),{plain:t('Plain','Simple'),numbered:t('Numbered list','Liste numérotée')})}
       {choice('font',t('Text style','Style du texte'),{serif:t('Serif','Avec empattements'),sans:t('Sans serif','Sans empattements')})}

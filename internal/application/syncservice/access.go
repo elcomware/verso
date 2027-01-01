@@ -54,7 +54,7 @@ func ResourceAction(method, target string) string {
 	post := method == "POST"
 	switch p[0] {
 	case "draft-sets":
-		if get && len(p) == 2 && p[1] != "" {
+		if get && (len(p) == 1 || len(p) == 2 && p[1] != "" || len(p) == 3 && (p[1] == "after" || p[1] == "manifest" || p[1] == "source") && p[2] != "" || len(p) == 5 && p[1] == "source" && p[2] != "" && p[3] == "revision" && p[4] != "") {
 			return "projects.read"
 		}
 		if post && (len(p) == 1 || len(p) == 2 && p[1] == "mixed") {
@@ -63,7 +63,7 @@ func ResourceAction(method, target string) string {
 	case "campaigns":
 		// Controlled source operations are private project authoring, never job
 		// approval or publishing. Restrict the exact supported verbs and paths.
-		if get && (len(p) == 2 && p[1] != "" || len(p) == 3 && p[1] == "project" && p[2] != "" || len(p) == 5 && p[1] == "project" && p[2] != "" && p[3] == "after" && p[4] != "") {
+		if get && (len(p) == 2 && p[1] != "" || len(p) == 3 && (p[1] == "project" || p[1] == "document") && p[2] != "" || len(p) == 4 && (p[1] == "project" || p[1] == "document") && p[2] != "" && p[3] == "origin" || len(p) == 5 && (p[1] == "project" || p[1] == "document") && p[2] != "" && p[3] == "after" && p[4] != "") {
 			return "projects.read"
 		}
 		if post && (len(p) == 1 || len(p) == 3 && p[1] != "" && p[2] == "correct") {

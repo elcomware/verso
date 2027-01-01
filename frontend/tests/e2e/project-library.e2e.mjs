@@ -286,6 +286,11 @@ try {
     assert.deepEqual(await displayed(),[first])
     await btn('Search project text').click()
     await library.locator('.library-match').filter({hasText:'workbench'}).waitFor()
+    const resultPager=library.locator('.ws-pages')
+    await resultPager.getByText('1 project',{exact:true}).waitFor()
+    assert.equal(await resultPager.getByRole('button',{name:'Previous page',exact:true}).count(),0)
+    assert.equal(await resultPager.getByRole('button',{name:'Next page',exact:true}).count(),0)
+    assert.equal(await resultPager.locator('button[aria-current="page"]').count(),0)
     await shot('projectResults')
     await query.fill('CAFE AFTER')
     await btn('Search project text').click()
@@ -306,9 +311,23 @@ try {
     await btn('Remove from favourites',dialog).click()
     assert.deepEqual(await displayed(),[])
     await btn('All projects').click()
+    // Finish the existing visible thumbnail reads before measuring a new,
+    // empty metadata query. This isolates opt-in text scan from cover loads.
+    await shelf.waitForFunction(()=>[...document.querySelectorAll('.ws-grid > div')].every(el=>
+      el.querySelector('.ws-document')||el.querySelector('canvas[data-rendered]')))
+    const noResultReads=[]
+    const onRead=req=>{if(req.method()==='GET'&&/\/api\/(?:projects|articles)\/[^/?]+(?:\?.*)?$/.test(req.url()))noResultReads.push(req.url())}
+    shelf.on('request',onRead)
     await query.fill('No such project 450')
     await btn('Clear filters').waitFor()
+    const recovery=library.locator('.ws-empty .library-text-search[data-recovery]')
+    await recovery.getByRole('button',{name:'Search project text',exact:true}).waitFor()
+    assert.equal(await library.getByRole('button',{name:'Search project text',exact:true}).count(),1)
+    assert.equal(await recovery.getByRole('button',{name:'Clear filters',exact:true}).count(),1)
+    assert.equal(await recovery.getByRole('status').count(),0)
     await shot('projectNoResults')
+    shelf.off('request',onRead)
+    assert.deepEqual(noResultReads,[],'No extra project/article payloads requested before explicit text scan')
     await btn('Clear filters').click()
     assert.deepEqual(await displayed(),recent.slice(0,8).map(v=>v.name))
     // A selection can span pages and includes both visual and writing projects.
@@ -333,9 +352,31 @@ try {
     await shelf.locator('dialog.studio-articles').waitFor({state:'detached'})
     await btn('Back to folders').click()
     await library.locator('.ws-folders button').filter({hasText:'Archive'}).waitFor()
-    await reviewPhone(shelf)
+    await shelf.setViewportSize({width:390,height:844})
     await btn('All projects').click()
     await library.locator('.ws-thumbnail canvas[data-rendered]').nth(5).waitFor()
+    for(const width of [320,360,390]){
+      await shelf.setViewportSize({width,height:844})
+      await shelf.evaluate(()=>document.fonts.ready)
+      const measures=await library.locator('.ws-grid').evaluate(grid=>{
+        const artwork=[...grid.querySelectorAll('.ws-thumbnail canvas[data-rendered]')].map(el=>{
+          const r=el.getBoundingClientRect()
+          return {source:el.width/el.height,frame:r.width/r.height,fit:getComputedStyle(el).objectFit}
+        })
+        const labels=[...grid.querySelectorAll('.ws-open strong')].map(el=>{
+          const range=document.createRange();range.selectNodeContents(el)
+          const box=el.getBoundingClientRect()
+          return {text:el.textContent,fits:el.scrollWidth<=el.clientWidth+1&&
+            [...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.bottom<=box.bottom+1)}
+        })
+        return {artwork,labels,fit:grid.scrollWidth<=grid.clientWidth+1}
+      })
+      assert.ok(measures.artwork.some(a=>a.source<a.frame),'Actual portrait source in a wider phone cover frame')
+      assert.ok(measures.artwork.every(a=>a.fit==='contain'),'Full authored artwork is visible without clipping')
+      assert.ok(measures.labels.every(a=>a.fits),'Visible project titles wrap rather than truncate at '+width)
+      assert.ok(measures.fit)
+    }
+    await reviewPhone(shelf) // restore the exact 3x reference surface after viewport probes
     await shelf.locator('.ss-body').evaluate(e=>e.scrollTop=0)
     await shot('projects-mobile')
     await btn('Folders').click()

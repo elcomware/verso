@@ -158,3 +158,32 @@ test('the editor and independent agent agree on every destination identifier', a
   const agent = await import('../../src/verso-agent/index.ts')
   assert.deepEqual(agent.platforms, platforms)
 })
+
+test('Two contrasted grounded briefs produce seven real editable artifacts in their authored language',()=>{
+  for(const b of [
+    {...brief,lang:'en',literal:true,topic:'Town pottery circle',audience:'Families',facts:['Registration is free.','Saturday at 10 am.','Bring a towel.','Venue details by email.'],goal:'invite',action:'Reserve a place.'},
+    {...brief,lang:'fr',literal:true,topic:'Atelier de céramique',audience:'Parents',facts:['Le tarif est de 5 000 XOF.','Samedi à 10 h.','Apportez une serviette.','Renseignements par courriel.'],goal:'explain',action:'Posez votre question.'},
+  ]){
+    for(const kind of ['post','carousel','infographic','diagram','video','article','book']){
+      const {count,budget}=defaults(kind,10), result=generate({brief:b,kind,count,maxWords:budget,title:b.topic,seed:0})
+      assert.deepEqual(result.issues,[],kind+' '+b.lang)
+      const copy=result.copy
+      if(kind==='book'||kind==='article'){
+        const doc=readArticleFile(articleFile(wizardDocument(documentDraft(copy,kind,b,'LinkedIn').wizard,'Africa/Lome')))
+        assert.equal(doc.locale,b.lang);assert.equal(doc.status,'draft');assert.equal(doc.layout?.cover!==undefined,kind==='book')
+        const words=doc.blocks.filter(x=>x.rich).map(x=>x.text)
+        for(const section of copy.sections){assert.ok(words.includes(section.title));assert.ok(words.includes(section.body))}
+        for(const fact of b.facts)assert.ok(words.some(text=>text.includes(fact)),kind+' contains exact authored text')
+      }else{
+        const project=importProject(JSON.stringify(visual(copy,kind,b,'LinkedIn')))
+        assert.equal(project.locale,b.lang);assert.equal(project.contentType,kind==='post'?'poster':kind)
+        assert.equal(project.pages.length,['carousel','video'].includes(kind)?count+1:1)
+        const text=project.pages.flatMap(p=>stack(p).filter(l=>l.kind==='text').map(l=>content(p,l,b.lang)))
+        for(const fact of b.facts)assert.ok(text.some(line=>line.includes(fact)),kind+' contains exact authored text')
+        if(kind==='video')assert.ok(project.pages.every(p=>p.timing&&!p.timing.source&&p.duration>=4))
+        if(kind==='diagram')assert.ok(project.pages[0].layers.some(l=>l.id==='connector'))
+        if(kind==='infographic')assert.ok(!project.pages[0].layers.some(l=>l.id==='connector'))
+      }
+    }
+  }
+})

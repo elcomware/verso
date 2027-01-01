@@ -26,7 +26,7 @@
 .ss .bh-filter select {flex:1 1 170px;max-width:290px;min-height:34px}
 .ss .bh-recover .bh-note span {display:grid;gap:4px;min-width:0}
 .ss .bh-recover .bh-note strong {font-size:14px;font-weight:650}
-.ss .bh-recover .bh-note small {margin:0}
+.ss .bh-recover .bh-note small {margin:0;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
 
 .ss .bh-folder-rows {display:grid;gap:8px;max-height:40vh;overflow:auto;overscroll-behavior:contain}
 .ss .bh-folder .bh-select-version {width:18px;height:18px;flex:none;accent-color:var(--sv-accent);cursor:pointer}

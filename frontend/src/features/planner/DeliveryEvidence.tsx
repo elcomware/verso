@@ -113,7 +113,7 @@ export function DeliveryEvidence({row,fr,publish}:{row:Job;fr:boolean;publish:bo
       <small>{text('Manual confirmation. The network has not verified this post.','Confirmation manuelle. Le réseau n’a pas vérifié cette publication.')}</small>
       {!row.auto&&!row.receipt&&<ManualPostEvidence channel={row.channel} link={row.manualPostLink} fr={fr}/>}
     </>:<>
-      {row.receipt&&<p>{t('receipt')} · {row.receipt}</p>}
+      {row.receipt&&<p>{row.auto?text('Provider receipt','Reçu du réseau'):t('receipt')} · {row.receipt}</p>}
       {row.verifiedAt&&<p>{t('verified')} · {dateTime(row.verifiedAt)}</p>}
       {link?<>
         {(!native||desktop)&&<a className="sb dark" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"

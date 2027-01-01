@@ -13,12 +13,16 @@ import { read,storeDraft,imageStore,storageKey } from './storage'
 import { versoAgent, approvalIssue, formats, type Campaign } from '../../verso-agent/index.ts'
 import { useChecking } from '../spelling/preferences'
 import { studioFetch, organisationZone } from '../../adapters/platform'
-import type { Project } from '../projects/model'
+import {id,type Project} from '../projects/model'
 import type { SavedDraft } from './draftSetApi'
 import { GuidedWizard } from './GuidedWizard'
 import type { Modes } from '../creation/CreationModes'
 import './wizard.css'
 
+// Wizard-host identity lives in the same workspace CAS save as the brief,
+ // not in the independent agent contract or the published source snapshot.
+type WorkspaceCampaign=Campaign&{draftSetSource?:string}
+const sourceIdentity=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(value)
 type Props={guided?:Modes;x:WorkProps;team:string;zone:string;close:()=>void}
 export default function Wizard(props:Props){
   const {x,team,zone}=props
@@ -45,11 +49,11 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     can('articles.write'):enabled('tool.graphics')&&enabled(k==='video'?'video':'create.'+(k==='post'?'poster':k))))
   const batchZone=organisationZone()||zone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
   const [initial]=useState(()=>read(workspace,fr?'fr':'en'))
-  const [s,set]=useState<Campaign>(()=>{
-    const saved=initial.state
+  const [s,set]=useState<WorkspaceCampaign>(()=>{
+    const saved=initial.state as WorkspaceCampaign
     const chosen=saved.chosen.filter(k=>available.includes(k))
     const active=chosen.includes(saved.active)?saved.active:chosen[0]??'post'
-    return {...saved,chosen,active,stage:approvalIssue(saved,fr)?0:!chosen.length?Math.min(1,saved.stage):saved.stage}
+    return {...saved,draftSetSource:saved.draftSetSource===undefined?id():saved.draftSetSource,chosen,active,stage:approvalIssue(saved,fr)?0:!chosen.length?Math.min(1,saved.stage):saved.stage}
   })
   const expected=useRef(initial.text)
   const draft=useRef(s)
@@ -58,6 +62,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   const [reset,confirm]=useState(false)
   const [opening,openingNow]=useState(false)
   const [singleBlocked,blockSingle]=useState(false)
+  const [reviewMode,setReviewMode]=useState<'set'|'single'>(()=>s.chosen.length>1?'set':'single')
   const [handoff,allow]=useState<()=>void>()
   const ready=useCallback((run:(()=>void)|undefined)=>allow(()=>run),[])
   const root=useModalFocus()
@@ -118,6 +123,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   function change(patch:Partial<Campaign>){
     if(opening)return
     if(patch.stage!==undefined&&patch.stage!==4)blockSingle(false)
+    if(patch.stage===4&&s.stage!==4)setReviewMode((patch.chosen??s.chosen).length>1?'set':'single')
     if((patch.selectedPoints?.length??0)>(s.selectedPoints?.length??0)&&!currentLibrary())return
     say('');confirm(false)
     set(value=>({...value,...patch}))
@@ -139,22 +145,29 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     if(!discard&&(s.brief.topic||s.prefs.facts.length)&&!flush()){askDiscard(true);return}
     close()
   }
-  function batchGuard(){
-    if(opening||reset||discard||stale||!batchAllowed||!currentLibrary()||!flush())return false
+  function batchGuard(allowBusy=false){
+    if((opening&&!allowBusy)||reset||discard||stale||!batchAllowed||!sourceIdentity(s.draftSetSource)||!currentLibrary()||!flush())return false
     return true
   }
-  async function openSaved(saved:SavedDraft){
+  async function openSaved(saved:SavedDraft&{currentRevision?:number}){
     if(opening||!can('projects.read'))return
     if(saved.kind==='article'||saved.kind==='book'){
       if(!features.articles||!enabled(saved.kind+'s'))return
-      edit({doc:{row:saved.id},kind:saved.kind});return
+      try{
+        const response=await studioFetch('/api/articles/'+encodeURIComponent(saved.id),{cache:'no-store'})
+        if(!response.ok)throw Error()
+        const row=await response.json()
+        if(row.id!==saved.id||row.kind!==saved.kind||row.revision!==(saved.currentRevision??saved.revision))throw Error()
+        edit({doc:{row:saved.id},kind:saved.kind})
+      }catch{say(t('The saved document changed or is unavailable. Review its current status.','Le document a changé ou est indisponible. Vérifiez son état actuel.'))}
+      return
     }
     openingNow(true)
     try{
       const response=await studioFetch('/api/projects/'+encodeURIComponent(saved.id),{cache:'no-store'})
       if(!response.ok)throw Error()
       const doc=await response.json() as Project
-      if(doc.id!==saved.id||doc.revision<saved.revision)throw Error()
+      if(doc.id!==saved.id||doc.revision!==(saved.currentRevision??saved.revision))throw Error()
       x.open(doc)
     }catch{say(t('Saved project could not be opened. Find it in My projects.','Impossible d’ouvrir le projet enregistré. Retrouvez-le dans Mes projets.'))}
     finally{openingNow(false)}
@@ -171,7 +184,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
       change(result.state)
       const warning=result.warnings[result.state.active]
       if(warning)say(warning)
-    }else if(handoff&&!singleBlocked){
+    }else if(handoff&&!singleBlocked&&reviewMode==='single'){
       if(!flush()&&!discard){askDiscard(true);return}
       handoff()
     }
@@ -208,7 +221,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
           {stage===2&&<TitlePanel {...props}/>}
           {stage===3&&<Drafts key={active} {...props}/>}
           {stage===4&&<Review {...props} brand={x.kits.data.brand??undefined} send={send} ready={ready}
-            batch={{available:batchAvailable,allowed:batchAllowed,zone:batchZone,guard:batchGuard,busy:opening,wait:openingNow,singleBlocked,blockSingle,open:openSaved}}/>}
+            batch={{mode:reviewMode,setMode:setReviewMode,sourceId:sourceIdentity(s.draftSetSource)?s.draftSetSource:undefined,available:batchAvailable,allowed:batchAllowed,zone:batchZone,guard:batchGuard,busy:opening,wait:openingNow,singleBlocked,blockSingle,open:openSaved}}/>}
           </>}
         </div>
       </div>
@@ -220,22 +233,22 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
       <button onClick={cancelConfirmation}>{t('Cancel','Annuler')}</button>
       <button className="cw-primary" onClick={()=>{
         if(discard)return close()
-        const blank=versoAgent.start(s.brief.lang,s.prefs)
+        const blank={...versoAgent.start(s.brief.lang,s.prefs),draftSetSource:id()}
         if(initial.failed){cancelConfirmation();return}
         const result=storeDraft(workspace,blank,expected.current)
         if(result.error){status(result.error);cancelConfirmation();return}
         expected.current=result.text
-        say('');confirm(false);blockSingle(false);set(blank)
+        say('');confirm(false);blockSingle(false);setReviewMode('single');set(blank)
         if(stage===0)root.current?.querySelector('textarea')?.focus()
         void imageStore(workspace,null).catch(()=>say(t('Could not remove the old photo.','Impossible de retirer l’ancienne photo.')))
       }}>{discard?t('Leave','Quitter'):t('Start again','Recommencer')}</button>
     </div>:<footer className="cw-bottom">
       <span>{stage+1} / {labels.length} · {labels[stage]}</span>
-      {stage===4&&<small><FolderOpen/>{names(t)[active]}</small>}
+      {stage===4&&!singleBlocked&&reviewMode==='single'&&<small><FolderOpen/>{names(t)[active]}</small>}
       <button disabled={opening} onClick={()=>stage?change({stage:stage-1}):leave()}>
         {stage>0&&<ArrowLeft/>}{stage?t('Back','Retour'):t('Close','Fermer')}</button>
-      <button className="cw-primary" onClick={next} disabled={opening||stale||stage===4&&(!handoff||singleBlocked)}>
-        {action}<ArrowRight/></button>
+      {!(stage===4&&(singleBlocked||reviewMode==='set'))&&<button className="cw-primary" onClick={next} disabled={opening||stale||stage===4&&!handoff}>
+        {action}<ArrowRight/></button>}
     </footer>}
   </dialog>
 }

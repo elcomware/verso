@@ -1,10 +1,11 @@
 import type { Recipe } from './recipe'
 import { slideCopy } from './carouselCopy'
 import { blankPage, createProject, type Project } from '../projects/model'
-import { contrast, mix } from '../brand/brand'
+import { contrast, mix, neutral, type Brand } from '../brand/brand'
+import type { Copy as ReviewedCopy } from '../../verso-agent/index.ts'
 import { compose } from '../rendering/scene'
 import { fitArtwork } from '../catalog/artFit'
-import type { Field, Layer } from '../layers/layers'
+import type { Decoration, Field, Layer } from '../layers/layers'
 
 type Slot = [x:number, y:number, w:number, h:number]
 type Pair = [en:string, fr:string]
@@ -30,51 +31,87 @@ export function ribbonPalette(r:Recipe):Recipe {
   return {...r,paper,ink,accent,secondary,tint:mix(paper,ink,.08)}
 }
 
-export function ribbons(r:Recipe):Project {
+// A reviewed source uses the same print layout, but never the gallery's
+// sample copy, claims, subject illustrations or pack dependencies. Only
+// native geometric decorations and the actual selected brand may enter it.
+export type ReviewedRibbon = { kind:'post'|'carousel'; copy:ReviewedCopy; brand?:Brand }
+export function ribbons(r:Recipe,reviewed?:ReviewedRibbon):Project {
   const {item,locale,paper,ink,accent,secondary,layout,pattern,rhythm,ornament}=r
   const index=locale==='fr'?1:0
-  const uppercase=layout===0 && r.style==='bold'
-  const pages=Array.from({length:5},(_,i)=>{
-    const cover=i===0
-    const page=blankPage()
+  const uppercase=!reviewed&&layout===0 && r.style==='bold'
+  const count=reviewed?.kind==='post'?1:reviewed?reviewed.copy.sections.length+1:5
+  const pages=Array.from({length:count},(_,pageIndex)=>{
+    // A one-page poster uses an inner composition, which has both headline
+    // and body slots. A carousel cover has only its actual reviewed title.
+    const i=reviewed?.kind==='post'?1:pageIndex
+    const cover=i===0,closing=pageIndex===count-1
+    const page=blankPage(reviewed?.brand?structuredClone(reviewed.brand):undefined)
     const layers:Layer[]=[]
     const limits:Record<string,number>={}
     const no=folio(i)
-    const reversed=layout===0 && i===1 || layout===2 && i%2===0 || layout===3 && i===4
+    const reversed=layout===0 && i===1 || layout===2 && i%2===0 || layout===3 && closing
     const fg=reversed && layout===0 ? secondary : reversed ? paper : ink
     const bg=reversed?ink:layout===0 && (i===2||i===3) ? secondary : paper
     page.fill=bg
     page.layers=layers
     page.light=contrast(bg,'#000000')>contrast(bg,'#ffffff')
-    const editions=[slideCopy(item.name,i,0),slideCopy(item.name,i,1)]
-    const scene=editions[0].scene
-    for(const [j,lang] of (['en','fr'] as const).entries()) {
-      const {title,body,caption,alt}=editions[j]
+    const editions=reviewed?undefined:[slideCopy(item.name,i,0),slideCopy(item.name,i,1)]
+    const scene=editions?.[0].scene??0
+    if(reviewed){
+      const section=reviewed.copy.sections[i-1]
+      Object.assign(page[locale],{
+        title:reviewed.kind==='post'||cover?reviewed.copy.title:section.title,
+        body:cover?'':section.body,
+        label:reviewed.kind==='post'?section.title:'',
+      })
+    }else for(const [j,lang] of (['en','fr'] as const).entries()) {
+      const {title,body,caption,alt}=editions![j]
       Object.assign(page[lang], {title:uppercase ? title.toUpperCase() : title,body,caption,alt,label:item.brand.toUpperCase()})
     }
 
     function layer(kind:Layer['kind'],name:string,slot:Slot,colour:string,props:Partial<Layer>={}){
+      // The reviewed poster may contain a full paragraph rather than the
+      // short gallery step. Keep the print motif below its expanded copy
+      // slot; the existing type fitter still measures the actual words.
+      if(reviewed?.kind==='post'&&kind==='box'&&name==='Rule'&&slot[1]>200)slot=[slot[0],1157,slot[2],slot[3]]
       const id='part-'+folio(layers.length+1)
-      layers.push({id,kind,name,ink:colour,...frame(slot),...props})
+      const labels:Record<string,string>={Headline:'Titre',Guide:'Texte',Eyebrow:'Surtitre',Brand:'Marque',
+        'Abstract motif':'Motif abstrait',Rule:'Filet',Disc:'Disque',Step:'Étape',Numeral:'Numéro'}
+      layers.push({id,kind,name:reviewed&&locale==='fr'?labels[name]??name:name,ink:colour,...frame(slot),...props})
       return id
     }
-    function text(name:string,words:Field|Pair,slot:Slot,size:number,colour:string,props:Partial<Layer>={}){
-      const copy=typeof words==='string' ? {field:words} : {en:words[0],fr:words[1]}
+    function text(name:string,words:Field|Pair,slot:Slot,size:number,colour:string,props:Partial<Layer>={},surface=bg){
+      const copy=typeof words==='string' ? {field:words} : reviewed?{[locale]:words[index]}:{en:words[0],fr:words[1]}
+      // The source brand is an immutable snapshot. Select a legible actual
+      // pigment for this surface instead of changing the owner's identity.
+      if(reviewed&&contrast(colour,surface)<4.7)colour=contrast('#000000',surface)>contrast('#FFFFFF',surface)?'#000000':'#FFFFFF'
       const id=layer('text',name,slot,colour,{face:r.body,bold:false,leading:1.07,size,...copy,...props})
       limits[id]=slot[3]/1350
     }
     function headline(slot:Slot,size:number,align:Layer['align']='left'){
+      if(reviewed?.kind==='post')slot=[slot[0],166,slot[2],330]
       text('Headline','title',slot,size,fg,{face:uppercase?'Narrow':r.heading,bold:true,leading:uppercase?.93:1.01,
         tracking:-size*(uppercase?.011:r.style==='modern'?.043:.022),align})
     }
     function copy(slot:Slot,size:number,colour=fg,align:Layer['align']='left'){
+      if(reviewed?.kind==='post')slot=[slot[0],530,slot[2],610]
       text('Guide','body',slot,size,colour,{leading:1.21,bold:uppercase,tracking:-.8,align})
     }
     function vector(id:number,slot:Slot,colour:string,name:string,props:Partial<Layer>={}){
-      layer('element',name,slot,colour,{elementId:id,...props})
+      if(reviewed){
+        // Same authored composition region, native abstract geometry only.
+        // No implied subject, stock artwork, icon entitlement or pasted SVG.
+        const form:Decoration=name==='Dot grid'?'grid':name==='Pleated fan'?'pinstripe':
+          name==='Frontispiece'?'arc':name==='Emblem'?'echo':'wave'
+        const place:Slot=reviewed.kind==='post'&&name!=='Dot grid'?[slot[0],1170,slot[2],Math.min(180,slot[3])]:slot
+        const extras=reviewed.brand?.extraSwatches
+        const pigment=extras?.length?extras[(pattern+ornament)%extras.length]:colour
+        layer('box','Abstract motif',place,pigment,{decoration:form,angle:props.angle,opacity:props.opacity??.18})
+      }else layer('element',name,slot,colour,{elementId:id,...props})
     }
     function disc(x:number,y:number,d:number,colour:string) {
-      layer('ellipse','Disc',[x-d/2,y-d/2,d,d],colour)
+      if(reviewed?.kind==='post'){y=1250;d=Math.min(155,d)}
+      layer(reviewed?'box':'ellipse','Disc',[x-d/2,y-d/2,d,d],colour,reviewed?{cornerRadius:50}:{})
     }
     function group(id:string,name:Pair,draw:()=>void){
       const start=layers.length
@@ -85,22 +122,40 @@ export function ribbons(r:Recipe):Project {
       }
     }
     function masthead(colour=fg,rule=true){
-      text('Imprint','label',[76,59,640,53],38,colour,{bold:true,tracking:2.4})
-      const count=folio(i+1)+' / 05'
-      text('Folio',[count,count],[741,58,264,54],36,colour,{face:'Mono',align:'right'})
+      if(reviewed){
+        if(reviewed.kind==='post'){
+          text('Eyebrow','label',[76,48,reviewed.brand?.logo?670:928,75],38,colour,{bold:true})
+          if(reviewed.brand?.logo){
+            page.logo='full'
+            layers.push({id:'actual-logo',kind:'brand',x:805/1080,y:55/1350,w:199/1080})
+          }
+        }else if(reviewed.brand?.logo){
+          page.logo='full'
+          layers.push({id:'actual-logo',kind:'brand',x:76/1080,y:50/1350,w:235/1080})
+        }else if(reviewed.brand&&reviewed.brand.name!==neutral.name){
+          const name=reviewed.brand.name
+          text('Brand',[name,name],[76,59,640,53],38,colour,{bold:true})
+        }
+      }else text('Imprint','label',[76,59,640,53],38,colour,{bold:true,tracking:2.4})
+      if(!reviewed||count>1){
+        const total=folio(pageIndex+1)+' / '+folio(count)
+        text('Folio',[total,total],[741,58,264,54],36,colour,{face:'Mono',align:'right'})
+      }
       if(rule)layer('box','Rule',[76,132,928,4],colour,{opacity:.74})
     }
     function mark(x:number,y:number,d:number,fill:string,letter:string,border?:string){
+      if(reviewed?.kind==='post')return
       group('Mark',['Step number','Numéro d’étape'],()=>{
         if(border){
           disc(x,y,d+52,border)
           disc(x,y,d+40,bg)
         }
         disc(x,y,d,fill)
-        text('Step',[no,no],[x-d/2,y-d*.238,d,d*.52],d*.437,letter,{align:'center',face:'Inter',bold:true,tracking:-3})
+        if(reviewed?.kind!=='post')text('Step',[no,no],[x-d/2,y-d*.238,d,d*.52],d*.437,letter,{align:'center',face:'Inter',bold:true,tracking:-3},fill)
       })
     }
     function invitation(y:number,colour:string){
+      if(reviewed)return // a CTA must be reviewed copy, not an invented sample
       const label:Pair=cover ? ['START HERE','COMMENCER'] : i===4 ? ['SAVE THIS GUIDE','GARDEZ CE GUIDE'] : ['NEXT STEP','ÉTAPE SUIVANTE']
       text('Invitation',label,[76,y-21,644,55],38,colour,{tracking:2.1,bold:true})
       if(i===4)vector(121,[934,y-37,74,74],colour,'Save')
@@ -120,7 +175,7 @@ export function ribbons(r:Recipe):Project {
       } else {
         headline([69,189,946,352],uppercase?186:141)
         copy([77,581,909,265],68,reversed?secondary:fg)
-        const height=[0,387,334,407,303][i]+rhythm*8
+        const height=[387,334,407,303][(i-1)%4]+rhythm*8
         const facade=scene===206?207:scene
         vector(facade,[0,1350-height,1080,height],reversed?paper:fg,'Horizon')
         mark(540,1045,212+rhythm*5,accent,ink)
@@ -175,9 +230,9 @@ export function ribbons(r:Recipe):Project {
         const x=279+pattern*6
         group('Number',['Chapter mark','Numéro de chapitre'],()=>{
           disc(x,383,371,reversed?secondary:accent)
-          text('Numeral',[no,no],[x-183,262,366,284],232,ink,{face:r.heading,align:'center',bold:true,tracking:-9})
+          if(reviewed?.kind!=='post')text('Numeral',[no,no],[x-183,262,366,284],232,ink,{face:r.heading,align:'center',bold:true,tracking:-9},reversed?secondary:accent)
         })
-        vector(editions[0].icon,[722,280,211,211],fg,'Emblem')
+        vector(editions?.[0].icon??0,[722,280,211,211],fg,'Emblem')
         layer('box','Rule',[76,620,928,4],fg)
         headline([70,675,942,247],121)
         copy([78,959,913,209],55)
@@ -208,5 +263,5 @@ export function ribbons(r:Recipe):Project {
     return page
   })
   return {...createProject(),contentType:'carousel',pages,locale,format:'portrait',
-    name:item.name+' · '+pages[0][locale].title.replaceAll('\n',' ')}
+    name:reviewed?reviewed.copy.title.slice(0,78):item.name+' · '+pages[0][locale].title.replaceAll('\n',' ')}
 }

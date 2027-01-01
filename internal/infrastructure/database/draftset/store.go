@@ -33,6 +33,9 @@ func Open(db *sql.DB, now func() time.Time, rules plans.Source, articles, video 
  BEGIN SELECT RAISE(ABORT,'immutable draft-set receipt'); END;
  CREATE TRIGGER IF NOT EXISTS immutable_reviewed_draft_set_delete BEFORE DELETE ON reviewed_draft_sets
  BEGIN SELECT RAISE(ABORT,'immutable draft-set receipt'); END;`)
+	if e == nil {
+		e = initLineage(db)
+	}
 	return Store{db, now, rules, articles, video}, e
 }
 func load(ctx context.Context, tx *sql.Tx, id string) (core.Receipt, error) {
@@ -145,8 +148,14 @@ func (s Store) Commit(ctx context.Context, r core.Request, mixed bool) (core.Rec
 	}
 	now := s.now().UTC()
 	for _, o := range r.Outputs {
-		// IDs are new across both canonical stores (including tombstones).
+		// IDs are new across both native stores and historical lineage.
 		var exists bool
+		if e = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM reviewed_draft_set_outputs WHERE native_id=?)", o.ID).Scan(&exists); e != nil {
+			return core.Receipt{}, e
+		}
+		if exists {
+			return core.Receipt{}, core.ErrConflict
+		}
 		if e = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM projects WHERE id=?)", o.ID).Scan(&exists); e != nil {
 			return core.Receipt{}, e
 		}
@@ -193,6 +202,11 @@ func (s Store) Commit(ctx context.Context, r core.Request, mixed bool) (core.Rec
 	}
 	if _, e = tx.ExecContext(ctx, "INSERT INTO reviewed_draft_sets(id,source_id,source_revision,source,receipt) VALUES(?,?,?,?,?)", r.ID, r.Source.ID, r.Source.Revision, source, raw); e != nil {
 		return core.Receipt{}, e
+	}
+	for _, slot := range receipt.Outputs {
+		if _, e = tx.ExecContext(ctx, "INSERT INTO reviewed_draft_set_outputs(set_id,slot_id,kind,native_id,tracked,deleted) VALUES(?,?,?,?,1,0)", receipt.ID, slot.SlotID, slot.Kind, slot.ID); e != nil {
+			return core.Receipt{}, e
+		}
 	}
 	if e = tx.Commit(); e != nil {
 		return core.Receipt{}, e

@@ -82,6 +82,7 @@ try {
   }
   await button(wizard, docs[0].tab).click()
   await next('Review')
+  await button(wizard,'Single draft').click()
   await wizard.locator('.cw-suggestions button').first().click()
   await field(wizard, 'Image description').fill(alt)
   const label = await wizard.locator('.cw-photo span').innerText()
@@ -129,6 +130,7 @@ try {
     }
     await button(board, doc.close).click()
     await wizard.waitFor()
+    await button(wizard,'Single draft').click()
     const list = await rows()
     assert.equal(list.length, i + 1)
     const record = list.find(r => (r.kind || 'article') === doc.kind)
@@ -149,6 +151,7 @@ try {
   await button(wizard, 'Close wizard').click()
   await page.reload()
   await open()
+  await button(wizard,'Single draft').click()
   await field(wizard, 'Image description').waitFor()
   assert.equal(await field(wizard, 'Image description').inputValue(), alt)
   assert.equal(await accept.isChecked(), false)

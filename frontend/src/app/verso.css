@@ -1,41 +1,53 @@
 /* Chrome only. Keep authored paper colours and rendered artwork independent. */
+/* The neutral creative chrome has one role palette. Workbench, workspace
+   surface, navigation rail and raised paper are intentional elevations,
+   not separate themes. Detached body portals inherit the same roles. */
 :root {
-  --sv-bg:#e4e8e4;
-  --sv-panel:#f1f2ed;
-  --sv-ink:#1c3335;
-  --sv-muted:#465e5c;
-  --sv-line:#cbd3ce;
-  --sv-accent:#09675c;
-  --sv-soft:#d8eae2;
-  --sv-hover:#e3ebe6;
-  --sv-on-accent:#f7fffa;
-  --sv-field:#faf9f5;
-  --sv-support:#d9e0db;
+  --sv-workbench:#e8ebe7;
+  --sv-surface:#fafaf7;
+  --sv-paper:#fff;
+  --sv-rail:#eff1ec;
+  --sv-input:#f3f5f1;
+  --sv-bg:var(--sv-workbench);
+  --sv-panel:var(--sv-paper);
+  --sv-field:var(--sv-input);
+  --sv-ink:#212a28;
+  --sv-body-text:#45534f;
+  --sv-muted:#52615c;
+  --sv-subtle-text:#616d69;
+  --sv-line:#dce1dc;
+  --sv-border:#cdd4ce;
+  --sv-accent:#105e4a;
+  --sv-soft:#dceee5;
+  --sv-hover:#eef1ed;
+  --sv-on-accent:#fff;
+  --sv-support:#f3f5f1;
+  --sv-login:#fbfaf6;
+  --studio-tools:#fafaf7;
+  --sv-scrim:rgb(13 31 29 / 34%);
   --sv-promo:linear-gradient(112deg,#f5f5f1 20%,#ebefea 52%,#dcebe5);
 }
 :root[data-theme='dark'] {
-  --sv-bg:#17272f;
-  --sv-panel:#20333b;
-  --sv-ink:#e3efea;
-  --sv-muted:#aec5c6;
-  --sv-line:#3c555e;
-  --sv-accent:#85d9be;
-  --sv-soft:#284e4d;
-  --sv-hover:#29434a;
-  --sv-on-accent:#113832;
-  --sv-field:#263c45;
-  --sv-support:#304952;
-  --sv-promo:linear-gradient(112deg,#203e42,#234747 58%,#44554e);
-  --dm-ink:var(--sv-ink);
-  --dm-muted:var(--sv-muted);
-  --dm-line:var(--sv-line);
-  --dm-soft:var(--sv-hover);
-  --dm-raised:var(--sv-support);
-  --dm-panel:var(--sv-panel);
-  --dm-green:var(--sv-accent);
-  --dm-green-soft:var(--sv-soft);
-  --dm-blue:#adcdf2;
-  --dm-blue-soft:#304a68;
+  --sv-workbench:#141717;
+  --sv-surface:#191d1d;
+  --sv-paper:#232727;
+  --sv-rail:#1f2323;
+  --sv-input:#303534;
+  --sv-ink:#e4e7e4;
+  --sv-body-text:#c0c8c4;
+  --sv-muted:#b5bdb9;
+  --sv-subtle-text:#a1aca6;
+  --sv-line:#393e3d;
+  --sv-border:#454e4b;
+  --sv-accent:#92dfbd;
+  --sv-soft:#28483e;
+  --sv-hover:#303634;
+  --sv-on-accent:#132f25;
+  --sv-support:#292e2d;
+  --sv-login:#1c201f;
+  --studio-tools:#1f2323;
+  --sv-scrim:rgb(3 8 9 / 58%);
+  --sv-promo:linear-gradient(112deg,#232727,#303534 58%,#292e2d);
   background:var(--sv-bg);
   scrollbar-color:var(--sv-line) transparent;
 }
@@ -340,8 +352,7 @@
 }
 /* Modal chrome follows the approved neutral scrim in both appearances.
    Specific anchored filters and sheets can still opt out. */
-.ss dialog.verso-dialog::backdrop {background:rgb(13 31 29 / 34%);backdrop-filter:blur(3px)}
-:root[data-theme=dark] .ss dialog.verso-dialog::backdrop {background:rgb(3 8 9 / 58%)}
+.ss dialog.verso-dialog::backdrop {background:var(--sv-scrim);backdrop-filter:blur(3px)}
 .ss dialog.verso-dialog>.sdhead {
   gap:16px;padding-bottom:12px;border-bottom:1px solid var(--sv-line);
   margin-bottom:16px;min-width:0

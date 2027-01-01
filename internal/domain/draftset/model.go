@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -29,15 +30,16 @@ var ErrMissing = errors.New("draft set unavailable")
 const MaxBytes = 32 << 20
 
 type Brief struct {
-	Topic    string   `json:"topic"`
-	Audience string   `json:"audience"`
-	Facts    []string `json:"facts"`
-	Goal     string   `json:"goal"`
-	Tone     string   `json:"tone"`
-	Lang     string   `json:"lang"`
-	Action   string   `json:"action"`
-	Focus    string   `json:"focus,omitempty"`
-	Literal  *bool    `json:"literal,omitempty"`
+	Topic     string   `json:"topic"`
+	Audience  string   `json:"audience"`
+	Facts     []string `json:"facts"`
+	Goal      string   `json:"goal"`
+	Tone      string   `json:"tone"`
+	Lang      string   `json:"lang"`
+	Action    string   `json:"action"`
+	Focus     string   `json:"focus,omitempty"`
+	Literal   *bool    `json:"literal,omitempty"`
+	VideoMode *string  `json:"videoMode,omitempty"`
 }
 type Section struct {
 	Title  string `json:"title"`
@@ -147,6 +149,9 @@ func IsDocument(k string) bool { return k == "article" || k == "book" }
 func (r Request) Validate(mixed bool) (Receipt, error) {
 	s := r.Source
 	b := s.Brief
+	if b.VideoMode != nil && *b.VideoMode != "whiteboard" {
+		return Receipt{}, ErrInvalid
+	}
 	if r.Version != 1 || !r.BatchReady || r.Issues == nil || len(r.Issues) > 0 || !project.ValidID(r.ID) || !project.ValidID(s.ID) || s.Revision < 1 || s.Revision > 9007199254740991 ||
 		(s.Language != "en" && s.Language != "fr") || b.Lang != s.Language || !validText(b.Topic, 500, true) || !validText(b.Audience, 160, false) || !validText(b.Action, 220, false) || !validText(b.Focus, 32, false) || len(b.Facts) > 8 || b.Facts == nil || !slices.Contains([]string{"guide", "explain", "invite"}, b.Goal) || !slices.Contains([]string{"warm", "formal", "direct"}, b.Tone) || !validText(s.Title, 300, true) ||
 		!slices.Contains([]string{"Instagram", "Facebook", "LinkedIn", "TikTok", "YouTube", "X", "Pinterest", "Threads", "WhatsApp", "Bluesky", "Mastodon", "Snapchat", "Other"}, s.Platform) || !validAgentSource(s) {
@@ -290,13 +295,45 @@ func textOf(l project.Layer, lang string) string {
 	}
 	return l.EN
 }
+
+// Whiteboard is one reviewed native recipe, not arbitrary animation admission.
+// Keep the exact deterministic schedule paired with frontend wizard/whiteboard.ts.
+var whiteboardRules = []string{"video.doodle", "motion.enabled", "motion.effect.draw_trace", "motion.writing.word_by_word", "motion.fill.instant_pop", "motion.hand", "motion.tool.marker", "motion.side.right", "motion.tone.medium", "motion.sleeve.standard"}
+
+func whiteboardMode(b Brief) bool { return b.VideoMode != nil && *b.VideoMode == "whiteboard" }
+func ptrValue[T any](value T) *T  { return &value }
+func whiteboardMotion(l project.Layer, pg project.Page, body bool) *project.ObjectMotion {
+	trace := ptrValue("draw_trace")
+	if l.Kind == "box" && l.ID == "rule" {
+		return &project.ObjectMotion{InteractionType: trace, StartTime: ptrValue(0.0), DrawDuration: ptrValue(200.0), FillMode: ptrValue("instant_pop")}
+	}
+	if l.Kind != "text" || (l.ID != "headline" && l.ID != "detail") {
+		return nil
+	}
+	ms := math.Round(pg.Duration * 1000)
+	heading := math.Floor(ms * 35 / 100)
+	start, duration := 300.0, ms-1100
+	if l.ID == "detail" {
+		start = 300 + heading + 360
+		duration = ms - start - 800
+	} else if body {
+		duration = heading
+	}
+	return &project.ObjectMotion{InteractionType: trace, StartTime: ptrValue(start), DrawDuration: ptrValue(duration), WriteMode: ptrValue("word_by_word"), PresenterEnabled: ptrValue(true), HandAssetID: ptrValue("marker")}
+}
 func validProject(p project.Project, id string, v Variant, s Source) bool {
 	kind := v.Kind
 	if kind == "post" {
 		kind = "poster"
 	}
+	drawing := kind == "video" && whiteboardMode(s.Brief)
+	mode, effect := "", "Rise"
+	if drawing {
+		mode = "whiteboard"
+		effect = "None"
+	}
 	if p.ID != id || p.Revision != 0 || p.Schema != 2 || p.Locale != s.Language || p.Platform != s.Platform || p.Category() != kind || p.ContentType != kind || p.PrivateOwner() || p.Validate() != nil ||
-		p.Mockup != nil || len(p.Characters) > 0 || len(p.ImageSources) > 0 || len(p.ReviewComments) > 0 || len(p.ApprovedCopy) > 0 || len(p.NarrationScript) > 0 || p.Captions != nil || p.CaptionsFr != nil || p.CreativeMode != "" || p.MasterGain != nil {
+		p.Mockup != nil || len(p.Characters) > 0 || len(p.ImageSources) > 0 || len(p.ReviewComments) > 0 || len(p.ApprovedCopy) > 0 || len(p.NarrationScript) > 0 || p.Captions != nil || p.CaptionsFr != nil || p.CreativeMode != mode || p.MasterGain != nil {
 		return false
 	}
 	expected := 1
@@ -329,17 +366,44 @@ func validProject(p project.Project, id string, v Variant, s Source) bool {
 		if s.Brand != nil && (pg.Brand == nil || !reflect.DeepEqual(*pg.Brand, *s.Brand)) {
 			return false
 		}
+		body := copyOf(pg, s.Language).Body != ""
+		headlines, details := 0, 0
+		if drawing && (!pg.Light || pg.Duration < 4 || pg.Duration > 15 || pg.Duration != math.Trunc(pg.Duration)) {
+			return false
+		}
 		for _, l := range pg.Layers {
+			var expectedMotion *project.ObjectMotion
+			if drawing {
+				expectedMotion = whiteboardMotion(l, pg, body)
+				if l.ID == "headline" {
+					if l.Kind != "text" || l.Field != "title" || l.Hidden || l.Window != nil || l.Interaction != nil {
+						return false
+					}
+					headlines++
+				}
+				if l.ID == "detail" {
+					if l.Kind != "text" || l.Field != "body" || l.Hidden || l.Window != nil || l.Interaction != nil {
+						return false
+					}
+					details++
+				}
+				if expectedMotion != nil && (l.Hidden || l.Window != nil || l.Interaction != nil) {
+					return false
+				}
+			}
 			// Current materializer emits text, geometric boxes/shapes, optional
 			// known brand snapshot. No imported assets, motion, library or pack
 			// entitlements can be smuggled into this create-only surface.
-			if !slices.Contains([]string{"text", "box", "shape", "brand"}, l.Kind) || l.LibraryItem != nil || l.LibraryPack != nil || l.Motion != nil || l.Entrance != nil || l.Photo != "" || l.Visual != nil || textOf(l, other) != "" {
+			if !slices.Contains([]string{"text", "box", "shape", "brand"}, l.Kind) || l.LibraryItem != nil || l.LibraryPack != nil || !reflect.DeepEqual(l.Motion, expectedMotion) || l.Entrance != nil || l.Photo != "" || l.Visual != nil || textOf(l, other) != "" {
 				return false
 			}
 		}
+		if drawing && (headlines != 1 || (body && details != 1) || (!body && details != 0)) {
+			return false
+		}
 		if kind == "video" {
 			t := pg.Timing
-			if t == nil || t.Effect != "Rise" || t.Phase != "In" || t.Ease != "Ease in-out" || t.Speed != 1 || t.Start != 0 || t.Brightness != 100 || t.Contrast != 100 || t.Saturation != 100 || t.Model != nil || t.Stage != nil || t.Roll || t.Wheel != (project.Wheel{}) || t.Lesson != (project.Lesson{}) || t.FPS != nil && *t.FPS != 30 || t.Source != nil || len(t.Keys) > 0 || t.Crop != nil || t.ClipGain != nil || t.Overlay != nil || t.Dissolve != 0 {
+			if t == nil || t.Effect != effect || t.Phase != "In" || t.Ease != "Ease in-out" || t.Speed != 1 || t.Start != 0 || t.Brightness != 100 || t.Contrast != 100 || t.Saturation != 100 || t.Model != nil || t.Stage != nil || t.Roll || t.Wheel != (project.Wheel{}) || t.Lesson != (project.Lesson{}) || t.FPS != nil && *t.FPS != 30 || t.Source != nil || len(t.Keys) > 0 || t.Crop != nil || t.ClipGain != nil || t.Overlay != nil || t.Dissolve != 0 {
 				return false
 			}
 		} else if pg.Timing != nil {
@@ -397,7 +461,16 @@ func (r Request) CheckRules(rules plans.Rules, articlesEnabled, videoEnabled boo
 		} else {
 			p := o.Project
 			if o.Kind == "video" {
-				if !videoEnabled || !rules.Enabled("video") || len(p.Pages) > rules["video.scenes"] || !rules.Enabled("motion.scene.rise") || !rules.Enabled("motion.phase.in") || !rules.Enabled("motion.curve.ease_in_out") {
+				if !videoEnabled || !rules.Enabled("video") || len(p.Pages) > rules["video.scenes"] {
+					return ErrAccess
+				}
+				if whiteboardMode(r.Source.Brief) {
+					for _, rule := range whiteboardRules {
+						if !rules.Enabled(rule) {
+							return ErrAccess
+						}
+					}
+				} else if !rules.Enabled("motion.scene.rise") || !rules.Enabled("motion.phase.in") || !rules.Enabled("motion.curve.ease_in_out") {
 					return ErrAccess
 				}
 			} else if !rules.Enabled("create."+p.Category()) || len(p.Pages) > rules["pages"] {

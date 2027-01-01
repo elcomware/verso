@@ -32,6 +32,51 @@ const shot=async n=>{
 const wizard=async()=>{await page.goto(base+'/#create');await click('Content wizard',page);await modal.waitFor()}
 const api=async path=>(await page.request.get(base+'/api/projects'+path)).json()
 try{
+  // The Agent is portalled to body. Prove it uses the same semantic theme as
+  // the live workspace, not a former blue root or a screenshot-only override.
+  for(const theme of ['light','dark']){
+    const proof=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,serviceWorkers:'block'})
+    await proof.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort())
+    try{
+      await proof.goto(base+'/#home')
+      await proof.locator('.folio-home').waitFor()
+      const colours=theme==='dark'?{
+        surface:'rgb(25, 29, 29)',rail:'rgb(31, 35, 35)',paper:'rgb(35, 39, 39)',
+        input:'rgb(48, 53, 52)',ink:'rgb(228, 231, 228)',accent:'rgb(146, 223, 189)'
+      }:{
+        surface:'rgb(250, 250, 247)',rail:'rgb(239, 241, 236)',paper:'rgb(255, 255, 255)',
+        input:'rgb(243, 245, 241)',ink:'rgb(33, 42, 40)',accent:'rgb(16, 94, 74)'
+      }
+      assert.equal(await proof.locator('html').getAttribute('data-theme'),theme)
+      assert.equal(await proof.locator('.ss-body.ss-home').evaluate(el=>getComputedStyle(el).backgroundColor),colours.surface)
+      assert.equal(await proof.locator('.ss-side').evaluate(el=>getComputedStyle(el).backgroundColor),colours.rail)
+      const rail=await proof.locator('.ss-side').evaluate(el=>getComputedStyle(el).backgroundColor)
+      await proof.goto(base+'/#create')
+      await proof.getByRole('button',{name:'Content wizard',exact:true}).click()
+      const agent=proof.locator('dialog.cw-shell[open]')
+      await agent.waitFor()
+      assert.equal(await agent.evaluate(el=>getComputedStyle(el).backgroundColor),colours.paper,'Agent raised chrome')
+      assert.equal(await agent.evaluate(el=>getComputedStyle(el).color),colours.ink)
+      assert.equal(await agent.locator('.cw-progress').evaluate(el=>getComputedStyle(el).backgroundColor),rail,'Both navigation rails share their role')
+      const topic=agent.getByLabel('Topic or idea',{exact:true})
+      assert.equal(await topic.evaluate(el=>getComputedStyle(el).backgroundColor),colours.input)
+      await topic.focus()
+      const focus=await topic.evaluate(el=>({visible:el.matches(':focus-visible'),colour:getComputedStyle(el).outlineColor,width:getComputedStyle(el).outlineWidth}))
+      assert.ok(focus.visible&&parseFloat(focus.width)>=2,'Keyboard focus stays clearly visible')
+      assert.equal(focus.colour,colours.accent,'Agent and workspace use the same semantic focus accent')
+      const mark=await agent.locator('.cw-top img[alt=Verso]').evaluate(el=>({asset:getComputedStyle(el).content,src:new URL(el.currentSrc).pathname}))
+      assert.equal(mark.src,'/verso.svg')
+      assert.ok(!mark.asset.includes('verso-inverse.svg'),'Agent keeps the same primary mark in dark Verso chrome')
+      assert.equal(await agent.locator('.cw-bottom .cw-primary').evaluate(el=>getComputedStyle(el).backgroundColor),colours.accent)
+      assert.match(await agent.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/)
+      await proof.evaluate(()=>document.fonts.ready)
+      await proof.screenshot({path:out+'/agent-shared-theme-'+theme+'.png',animations:'disabled'})
+      await proof.setViewportSize({width:390,height:844})
+      assert.equal(await agent.evaluate(el=>getComputedStyle(el).backgroundColor),colours.paper)
+      assert.ok(await agent.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      await proof.screenshot({path:out+'/agent-shared-theme-phone-'+theme+'.png',animations:'disabled'})
+    }finally{await proof.close()}
+  }
   await wizard()
   await shot('start')
   await field('Topic or idea').fill('Passation de projet et demande de financement')
@@ -132,12 +177,14 @@ try{
   await loc('.cw-content').evaluate(el=>el.scrollTo(0,0))
   await shot('draft')
   await click('Review',loc('.cw-bottom'))
+  await click('Single draft')
   await loc('.cw-preview canvas[data-rendered]').waitFor()
   await field('Accompanying text').fill('Every document should have a clear destination.')
   await shot('review')
   await click('Close wizard')
   await page.reload()
   await wizard()
+  await click('Single draft')
   assert.equal(await field('Accompanying text').inputValue(),'Every document should have a clear destination.')
   for(const [kind,pages,stage] of [['Carousel',5,'Design'],['Post',1,'Design'],['Infographic',1,'Design'],['Diagram',1,'Design'],['Video',4,'Video']]){
     await click(kind,loc('.cw-strip'))
@@ -158,6 +205,7 @@ try{
     }
     console.log(kind,pages,'pages saved')
     await wizard()
+    await click('Single draft')
   }
   await click('New brief')
   await click('Start again')

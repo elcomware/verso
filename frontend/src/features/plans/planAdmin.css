@@ -179,7 +179,7 @@ dialog.policy-admin nav button[aria-pressed='true'],
   align-items: center;
 }
 .policy-admin :focus-visible {
-  outline: 2px solid #1769af;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 1px;
 }
 @media (max-width: 560px) {

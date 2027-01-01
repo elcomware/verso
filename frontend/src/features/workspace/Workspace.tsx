@@ -302,6 +302,8 @@ export function Workspace(x: WorkProps) {
   const file = useRef<HTMLInputElement>(null)
   const intent=useRef<Intent>('copy')
   const [draft,setDraft]=useState<Article>()
+  const [officialDraft,setOfficialDraft]=useState<{scope:string;doc:Article}>()
+  useEffect(()=>setOfficialDraft(undefined),[workspace])
   const [panelFile,panel]=useState<{view:'brand'|'media';file:File}>()
   useEffect(()=>{if(panelFile&&panelFile.view!==view)panel(undefined)},[view])
   const privateWorkspace=ownerScope(workspace)
@@ -633,8 +635,9 @@ export function Workspace(x: WorkProps) {
       <div className="studio-menu">
         <button
           className="steam"
-          title={canSwitch ? (rights.fr ? 'Organisations et clients' : 'Organisations and clients') : teamName}
+          title={canSwitch ? teamName+' · '+(rights.fr ? 'Changer d’espace' : 'Switch workspace') : teamName}
           aria-label={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : teamName}
+          aria-description={canSwitch?teamName:undefined}
           disabled={!canSwitch} onClick={manage}
         >
           <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
@@ -865,7 +868,7 @@ export function Workspace(x: WorkProps) {
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>compareSavedDates(a.updated,b.updated,false)).slice(0,4)}
-            show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
+            show={show} stars={stars} toggle={toggle} openDocument={doc=>setOfficialDraft({scope:workspace,doc})} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official&&!posterSources,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
@@ -983,6 +986,8 @@ export function Workspace(x: WorkProps) {
           ))}
         </nav>
       )}
+      {officialDraft?.scope===workspace&&rights.can('projects.read')&&rights.can('articles.write')&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone} kind={officialDraft.doc.kind} locale={officialDraft.doc.locale}
+        initial={{official:officialDraft.doc}} close={()=>setOfficialDraft(undefined)}/>}
       {draft&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone} kind={draft.kind}
         initial={{pack:draft}} close={()=>setDraft(undefined)}/>}
       {reading&&readingAllowed&&<Board fr={rights.fr} workspace={teamName} zone={org?.zone||prefs.zone}
@@ -1166,6 +1171,7 @@ function Projects({
   const searchContent = personal && needle && candidates.length>0 && tab!=='Shared with me' && can('projects.read')
   const rows = candidates.filter(v=>matchesMetadata(needle,[v.name,v.author,folderOf.get(v.id),v.contentType,
     ...categoryNames[v.contentType],v.document?.locale]))
+  const searchRecovery=!!searchContent&&!rows.length&&!foldersOnly&&documents.state!=='loading'
   rows.sort((a,b)=>{
     if(sort===sorts[2]||sort===sorts[3])return a.name.localeCompare(b.name,fr?'fr':'en')*(sort===sorts[2]?1:-1)
     return compareSavedDates(a.updated,b.updated,sort===sorts[1])
@@ -1580,7 +1586,10 @@ function Projects({
                         ? t('Choose a project’s options and select Add to favourites.', 'Dans les options du projet, sélectionnez Ajouter aux favoris.')
                         : t('Open a template or import a project.', 'Ouvrez un modèle ou importez un projet.')}
               </p>
-              {documents.state!=='loading' && (query || category!=='all' || format !== 'All formats' ?
+              {searchRecovery?<ProjectTextSearch key={JSON.stringify([workspace,needle,candidates.map(key)])} query={needle}
+                workspace={workspace} previewOf={previewOf} fr={fr} items={candidates}
+                open={v=>starters?void previewTemplate(v):openDoc(v)} onClear={()=>reset(tab,folder)}/>:
+              documents.state!=='loading' && (query || category!=='all' || format !== 'All formats' ?
                 <button className="sb" onClick={()=>reset(tab,folder)}>{fr?'Effacer les filtres':'Clear filters'}</button> :
                 root || tab==='Favourites' || tab==='My templates' ?
                 <button data-access="action.workspace.browse_projects" className="sb" onClick={()=>reset('All projects')}>{fr?'Tous les projets':'Browse projects'}</button> :
@@ -1590,11 +1599,11 @@ function Projects({
           {rows.length > 0 && (
             <div className="sx ws-pages">
               <small>
-                {(tab!=='Favourites'||count>1)&&<>{num * pageSize + 1}–{num * pageSize + current.length} {t('of','sur')} </>}{rows.length} {rows.length===1?t('project','projet'):t('projects','projets')}
+                {count>1&&<>{num * pageSize + 1}–{num * pageSize + current.length} {t('of','sur')} </>}{rows.length} {rows.length===1?t('project','projet'):t('projects','projets')}
               </small>
               {tab==='Favourites'&&<small className="favourites-sidebar-note"><Bookmark size={14} aria-hidden="true"/>{t('Favourites also appear in your sidebar.','Les favoris apparaissent aussi dans la barre latérale.')}</small>}
               <span className="spacer" />
-              {(tab!=='Favourites'||count>1)&&<>
+              {count>1&&<>
               <button
                 className="sb"
                 aria-label={t('Previous page','Page précédente')}
@@ -1625,7 +1634,7 @@ function Projects({
         </>
       )}
       {phone&&<div className="mobile-project-footer">{shelfLinks}</div>}
-      {searchContent && (
+      {searchContent && !searchRecovery && (
         <ProjectTextSearch key={JSON.stringify([workspace,needle,candidates.map(key)])} query={needle}
           workspace={workspace} previewOf={previewOf} fr={fr} items={candidates}
           open={v=>starters?void previewTemplate(v):openDoc(v)}/>

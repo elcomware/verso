@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { browserDrafts, studioFetch } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
+import {bookCoverSVG,isBookCover} from '../articles/bookCover'
 import type { ArticleKind, ArticleRow } from '../articles/articlePlan'
 import type { ProjectContentType, Summary } from '../projects/model'
 
@@ -8,7 +9,7 @@ export type LibraryCategory = ProjectContentType | ArticleKind
 export type LibraryItem = Omit<Summary,'contentType'> & {
   contentType: LibraryCategory
   author?: string
-  document?: {id:string;kind:ArticleKind;status:ArticleRow['status'];locale?:string;excerpt:string}
+  document?: {id:string;kind:ArticleKind;status:ArticleRow['status'];locale?:string;excerpt:string;cover?:string}
 }
 export const categoryNames:Record<LibraryCategory,readonly [string,string]> = {
   poster:['Posters','Affiches'], carousel:['Carousels','Carrousels'],
@@ -73,7 +74,7 @@ export function useDocuments(workspace: string, requested:boolean, stars:string[
       // and clear excerpts as soon as the library is no longer visible.
       if(!requested&&result?.source===source&&result.state==='ready'&&result.version===version){
         const items=result.items.filter(v=>pinned.has(v.id))
-          .map(v=>({...v,document:v.document&&{...v.document,excerpt:''}}))
+          .map(v=>({...v,document:v.document&&{...v.document,excerpt:'',cover:undefined}}))
         set({...result,items})
         return
       }
@@ -89,7 +90,7 @@ export function useDocuments(workspace: string, requested:boolean, stars:string[
           id:'document:'+row.id, contentType:kind,
           author:row.layout?.author?.trim(),
           name:row.title.trim()||(fr?'Sans titre':'Untitled'), revision:row.revision, updated:row.updated,
-          document:{id:row.id,kind,status:row.status,locale:row.locale,excerpt:requested?row.excerpt:''},
+          document:{id:row.id,kind,status:row.status,locale:row.locale,excerpt:requested?row.excerpt:'',cover:requested&&kind==='book'&&row.layout&&isBookCover(row.layout.cover)?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bookCoverSVG(row.layout.cover,row.title,row.layout.author,row.layout.paper,'front')):undefined},
         }]
       })
       set({source,version,items,state:'ready'})

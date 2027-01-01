@@ -174,6 +174,10 @@ export function Drafts(p:DraftProps){
         })}
       </div>
       {check(v,kind,pages,fr)&&<p className="cw-issue">{check(v,kind,pages,fr)}</p>}
+      <details className="cw-draft-caption">
+        <summary>{t('Accompanying text','Texte d’accompagnement')}</summary>
+        <Caption key={kind} {...p}/>
+      </details>
     </>}
   </>
 }

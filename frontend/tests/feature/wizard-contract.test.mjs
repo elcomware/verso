@@ -38,8 +38,8 @@ test('the package runs in isolation, with only its public entry, no client or ho
   assert.notDeepEqual(demo.before, demo.after)
   assert.equal(demo.locked.locked, true)
   assert.equal(demo.locked.body, 'Send each family a checklist before asking for documents.')
-  assert.equal(demo.words, 57)
-  assert.match(demo.rejected, /at least 45 words/)
+  assert.equal(demo.words, 63)
+  assert.match(demo.rejected, /at least 51 words/)
 })
 
 test('only explicit choices advance. Invalid inputs do not alter the campaign', () => {

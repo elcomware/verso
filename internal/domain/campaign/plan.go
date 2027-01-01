@@ -46,6 +46,8 @@ type Link struct {
 	SourceRevision  int64  `json:"sourceRevision"`
 	Format          string `json:"format"`
 	UnitID          string `json:"unitId"`
+	Scope           string `json:"scope,omitempty"`
+	ParentPageID    string `json:"parentPageId,omitempty"`
 	Field           string `json:"field"`
 	Locale          string `json:"locale"`
 	Size            *Size  `json:"size,omitempty"`
@@ -117,6 +119,28 @@ func (l Link) valid() bool {
 			return false
 		}
 	} else if l.Size != nil {
+		return false
+	}
+	switch l.Scope {
+	case "layer":
+		return visual && identifier.MatchString(l.ParentPageID) && l.Field == "text" && !l.Override
+	case "block":
+		return (l.Format == "article" || l.Format == "book") && l.ParentPageID == "" && l.Field == "text" && !l.Override && l.FrozenReleaseID == ""
+	case "", "page":
+		if l.ParentPageID != "" {
+			return false
+		}
+		if l.Scope == "page" {
+			if !visual {
+				return false
+			}
+			switch l.Field {
+			case "title", "label", "body", "footer", "caption", "alt":
+			default:
+				return false
+			}
+		}
+	default:
 		return false
 	}
 	switch l.Format {

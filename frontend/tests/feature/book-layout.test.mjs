@@ -168,3 +168,17 @@ test('Named matter groups stay private unless explicitly included in real conten
   assert.match(movedIndex,/Bibliography collection<\/a><i><\/i><b>4<\/b>/)
   assert.ok(movedIndex.indexOf('Appendix A')<movedIndex.indexOf('Bibliography collection'))
 })
+
+test('Reader chapter summary counts only actual main-text chapter headings, not matter or subheadings',async()=>{
+  const {bookStructure, mainChapterCount}=await import('../../src/features/articles/bookDesign.ts')
+  const block=(kind,text,print)=>({...makeBlock(kind),text,print})
+  const front=[block('h2','Preface',{part:'front'}),block('h2','Acknowledgements')]
+  const body=[block('h2','Chapter 1',{part:'body'}),block('h3','Subheading'),block('paragraph','Body')]
+  const second=[block('pagebreak',''),block('h2','Chapter 2'),block('paragraph','Body')]
+  const back=[block('h2','Appendix',{part:'back'}),block('h2','Glossary')]
+  assert.equal(mainChapterCount(bookStructure([...front,...body,...second,...back],false)),2)
+  assert.equal(mainChapterCount(bookStructure([...front,...body,...back],true)),1)
+  assert.equal(mainChapterCount(bookStructure([...front,...back],false)),0)
+  assert.equal(mainChapterCount(bookStructure([],false)),0)
+  assert.equal(mainChapterCount(bookStructure([block('h2','Implicit body')],false)),1)
+})

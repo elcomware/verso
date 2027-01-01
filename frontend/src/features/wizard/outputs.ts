@@ -5,9 +5,12 @@ import { channelFor, writeChannel, type PostCaptions } from '../publishing/copy.
 import { defaults } from '../animation/timing.ts'
 import { safeArea } from '../publishing/placement.ts'
 import { compose } from '../rendering/scene.ts'
+import { reviewedTemplate } from '../composition/reviewed'
+import { fontAvailable } from '../typography/localFonts'
 import type { Layer } from '../layers/layers.ts'
 import type { Pick } from '../articles/Articles.tsx'
 import { validRecording } from '../articles/recording.ts'
+import {prepareWhiteboard} from './whiteboard.ts'
 import type { Brief, Copy, Kind, Language } from '../../verso-agent/index.ts'
 
 export type WizardPhoto = { url: string; credit?: string; alt: string }
@@ -156,6 +159,7 @@ function sheet(page: Page, format: Format, lang: Language) {
 }
 
 type Layout = {
+  whiteboard?:boolean
   lang: Language
   kit: Brand
   original: Brand
@@ -170,7 +174,7 @@ function slide(config: Layout, title: string, body: string, label: string, index
   const fr = lang === 'fr'
   const page = blankPage({ ...config.original })
   const { layers, box, text, fit } = sheet(page, format, lang)
-  page.light = index % 2 === 1 && index < pages - 1
+  page.light = !!config.whiteboard || index % 2 === 1 && index < pages - 1
   page.fill = page.light ? kit.paper : kit.ink
   const ink = photo ? '#FFFFFF' : page.light ? kit.ink : kit.paper
   const accent = photo ? '#F3D6A2' : readable(kit, page.light)
@@ -285,7 +289,7 @@ function overview(config: Layout, copy: Copy, diagram: boolean) {
 }
 
 export function visual(copy: Copy, kind: Kind, brief: Brief, platform: Platform, brand?: Brand,
-  photo?: WizardPhoto): Project {
+  photo?: WizardPhoto, reviewedSeed?: number): Project {
   const lang = brief.lang
   if (kind === 'book' || kind === 'article') throw Error(lang === 'fr' ? 'Utilisez l’éditeur de texte.' : 'Open this in the document editor.')
   const caption = prepare(copy, kind, lang, photo)
@@ -293,9 +297,17 @@ export function visual(copy: Copy, kind: Kind, brief: Brief, platform: Platform,
   if (!validBrand(original))
     throw Error(lang === 'fr' ? 'Vérifiez le kit de marque.' : 'Check the brand kit.')
   const format = aspect(platform, kind)
-  const config = { original, kit: palette(original), lang, format, platform, photo }
+  const whiteboard=kind==='video'&&brief.videoMode==='whiteboard'
+  if(whiteboard&&photo)throw Error(lang==='fr'?'Retirez la photo pour préparer cette version dessinée.':'Remove the photo to prepare this drawing version.')
+  const config = { original, kit: palette(original), lang, format, platform, photo, whiteboard }
   let pages: Page[]
-  if (kind === 'post') {
+  if(reviewedSeed!==undefined&&!photo&&(kind==='post'||kind==='carousel'||kind==='infographic')){
+    if(brand&&(!fontAvailable(brand.font)||!fontAvailable(brand.heading??brand.font)))
+      throw Error(lang==='fr'?'Restaurez les polices du kit avant de préparer cet ensemble.':'Restore the selected brand fonts before preparing this set.')
+    const styled=reviewedTemplate(copy,kind,brief,platform,format,reviewedSeed,brand,brand?config.kit:undefined)
+    if(!styled)throw Error(lang==='fr'?'Aucune composition lisible. Raccourcissez le texte ou choisissez un format plus long.':'No readable composition. Shorten the approved text or choose a longer format.')
+    pages=styled
+  } else if (kind === 'post') {
     const section = copy.sections[0]
     pages = [slide(config, copy.title, section.body, section.title, 0, 1)]
   } else if (kind === 'diagram' || kind === 'infographic') {
@@ -321,6 +333,7 @@ export function visual(copy: Copy, kind: Kind, brief: Brief, platform: Platform,
   // The project name is a short file label. Its complete title remains
   // editable on the cover, even if the library's display name is shorter.
   const name = Array.from(copy.title.trim()).slice(0, 78).join('')
-  return { ...createProject(), contentType:kind==='post'?'poster':kind, name, pages, platform, locale: lang, format,
+  const project:Project={ ...createProject(), contentType:kind==='post'?'poster':kind, name, pages, platform, locale: lang, format,
     ...(kind === 'video' && { videoProject: true }) }
+  return whiteboard?prepareWhiteboard(project):project
 }

@@ -106,9 +106,7 @@ body button.sf-restore:hover { background: #ffe5ca }
    changing the full-screen mobile picker, light mode or authored previews. */
 @media (min-width:1101px) and (min-height:740px) {
   :root[data-theme=dark] body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog.verso-dialog:has(.sf-library) {
-    --sv-panel:#232727; --sv-bg:#141717; --sv-ink:#e4e7e4; --sv-muted:#b5bdb9;
-    --sv-line:#393e3d; --sv-field:#303534; --sv-accent:#92dfbd;
-    --sv-soft:#28483e; --sv-hover:#303634; --sv-on-accent:#132f25; --sv-support:#292e2d;
+    --sv-panel:var(--sv-paper); --sv-bg:var(--sv-workbench); --sv-field:var(--sv-input);
     --paper:var(--sv-panel); --ink:var(--sv-ink); --sub:var(--sv-muted);
     --line:var(--sv-line); --soft:var(--sv-hover); --green:var(--sv-accent); --mint:var(--sv-soft);
     --dm-panel:var(--sv-panel); --dm-ink:var(--sv-ink); --dm-muted:var(--sv-muted);

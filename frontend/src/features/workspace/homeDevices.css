@@ -86,10 +86,12 @@
 @media (max-width:480px) {
   :root .ss.s-shell.folio.ws-compact .ss-body.ss-home {padding-block:12px 20px}
   :root .ss.s-shell.folio.ws-compact .folio-home {
-    & .home-intro {margin-bottom:14px}
+    & .home-intro {margin-bottom:10px}
     & .home-section {margin-bottom:8px}
-    & .home-recent {padding-bottom:12px;margin-bottom:8px}
-    & .home-record .recent-cover {aspect-ratio:1.72}
+    & .home-recent {padding-bottom:8px;margin-bottom:4px}
+    /* Keep the entire native cover visible but leave space for a fourth
+       release when the next day needs its own dated section heading. */
+    & .home-record .recent-cover {aspect-ratio:1.72;max-height:80px}
     & .agenda[data-home=true][data-empty=false] .ag-head {gap:4px 8px}
     & .agenda[data-home=true][data-empty=false] .ag-layout {margin-top:4px}
     & .agenda[data-home=true][data-empty=false] .ag-section {margin:8px 0 6px}

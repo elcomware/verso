@@ -421,3 +421,16 @@
     order: 3;
   }
 }
+
+/* Keep the full default organisation name within the existing expanded rail.
+   Compact drawer and collapsed icon-only controls retain their own layout. */
+@media(min-width:1050px) {
+  :root .ss.s-shell.folio:not(.ws-compact):not(.s-collapse) .ss-side button.steam {
+    padding-inline:8px;
+    gap:7px;
+  }
+  :root .ss.s-shell.folio:not(.ws-compact):not(.s-collapse) .ss-side button.steam > :is(b,svg) {flex:none}
+  :root .ss.s-shell.folio:not(.ws-compact):not(.s-collapse) .ss-side button.steam > span {flex:1;min-width:0}
+}
+
+.folio-home .home-starter-count{position:absolute;inset-inline-end:7px;bottom:7px;display:inline-flex;align-items:center;gap:4px;padding:3px 5px;background:#1c2524da;color:white;border-radius:4px;font:600 11px/1.2 Inter,sans-serif}

@@ -5,11 +5,11 @@ dialog.cw-shell[open] {
   width:min(1080px,96vw);height:min(816px,94dvh);max-width:100vw;max-height:100dvh;
   display:flex;flex-direction:column;overflow:hidden;
   padding:0;margin:auto;border:var(--cw-border);border-radius:12px;
-  background:var(--sv-panel);color:var(--sv-ink);
+  background:var(--sv-paper);color:var(--sv-ink);
   box-shadow:0 25px 90px #041b2440;font:14px/1.45 DM,sans-serif;
   color-scheme:inherit;text-align:start;overscroll-behavior:contain
 }
-.cw-shell::backdrop{background:#0f262e66}
+.cw-shell::backdrop{background:var(--sv-scrim);backdrop-filter:blur(3px)}
 .cw-shell *{box-sizing:border-box;min-width:0}
 .cw-shell :is(h2,h3,p){margin:0;padding:0;overflow-wrap:anywhere}
 .cw-shell h2{font:700 clamp(21px,2.4vw,29px)/1.16 DM,sans-serif;letter-spacing:-.035em;outline:none}
@@ -49,7 +49,7 @@ dialog.cw-shell[open] {
 .cw-shell .cw-start{margin-inline-start:auto;color:var(--sv-accent)}
 .cw-middle{display:grid;grid-template-columns:204px minmax(0,1fr);min-height:0;flex:1}
 .cw-progress{
-  display:flex;flex-direction:column;gap:4px;padding:26px 14px 20px;background:var(--sv-bg);
+  display:flex;flex-direction:column;gap:4px;padding:26px 14px 20px;background:var(--sv-rail);
   border-inline-end:var(--cw-border);overflow:auto
 }
 .cw-shell .cw-progress button{justify-content:flex-start;gap:12px;padding:11px 12px;min-height:44px}
@@ -239,14 +239,91 @@ dialog.cw-shell[open] {
 .cw-draft-set>header>div,.cw-draft-set>footer small{flex:1 1 230px}
 .cw-draft-set h3{display:flex;align-items:center;gap:8px;margin-bottom:5px}
 .cw-draft-set-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.cw-draft-set-list{display:grid;gap:5px;align-content:start}
-.cw-draft-set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;border:var(--cw-border);border-radius:5px;padding:3px}
-.cw-shell .cw-draft-set-row>button:first-child{justify-content:flex-start;text-align:start;min-height:44px;grid-column:1/-1}
-.cw-draft-set-row>button>span{display:grid;gap:2px;min-width:0}
-.cw-draft-set-row>button small{display:block;overflow-wrap:anywhere}
-.cw-draft-set-row code{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:6px;color:var(--sv-muted)}
+.cw-draft-set-status{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.cw-draft-set-status>small{font-variant-numeric:tabular-nums}
+.cw-draft-set-list{display:grid;gap:4px;align-content:start}
+.cw-draft-set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border:var(--cw-border);border-radius:5px;padding:2px}
+.cw-draft-set-row[data-state=saved]{grid-template-columns:minmax(0,1fr) auto auto}
+.cw-shell .cw-draft-set-row>.cw-draft-select{justify-content:flex-start;text-align:start;min-height:44px;padding:4px 7px}
+.cw-draft-select>span{display:grid;gap:0;min-width:0}
+.cw-draft-select small{display:block;overflow-wrap:anywhere}
+.cw-draft-status{display:inline-flex;align-items:center;gap:4px;padding-inline:3px;white-space:nowrap}
+.cw-draft-status svg{width:13px;height:13px}
+.cw-draft-set-row[data-state=saved] .cw-draft-status{color:var(--sv-accent)}
+.cw-shell .cw-draft-set-row>.cw-draft-open{min-height:44px;padding-inline:8px}
+.cw-draft-issue{grid-column:1/-1;padding:2px 8px 6px!important}
+.cw-draft-receipt{border-top:var(--cw-border);padding-top:6px}
+.cw-shell .cw-draft-receipt summary{font-size:12px;min-height:35px}
+.cw-draft-receipt dl{display:grid;gap:4px;margin:4px 0;font-size:12px}
+.cw-draft-receipt dl>div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:8px}
+.cw-draft-receipt dd{margin:0;min-width:0}
+.cw-draft-receipt code{font-size:11px;overflow-wrap:anywhere;color:var(--sv-muted)}
 .cw-draft-set-preview{display:grid;align-content:start;gap:7px;min-width:0}
 .cw-draft-set-preview>canvas{width:100%;height:min(36dvh,300px);object-fit:contain;background:var(--sv-bg);display:block}
 .cw-draft-set-preview>article{background:var(--sv-bg);padding:12px;max-height:300px;overflow:auto;display:grid;gap:7px}
 .cw-draft-set-preview>.cw-row{justify-content:center}
-@media(max-width:600px){.cw-draft-set-grid{grid-template-columns:1fr}.cw-draft-set button{min-height:44px}.cw-draft-set>header>button,.cw-draft-set>footer>button{width:100%}}
+@media(max-width:600px){
+  .cw-draft-set-grid{grid-template-columns:1fr}
+  .cw-draft-set button{min-height:44px}
+  .cw-draft-set>header>button,.cw-draft-set>footer>button{width:100%}
+  .cw-draft-set-row .cw-draft-status{gap:3px;font-size:11px;padding-inline:1px}
+  .cw-shell .cw-draft-set-row>.cw-draft-open{min-width:44px;padding-inline:6px}
+  .cw-draft-set-preview>canvas{height:min(38dvh,280px)}
+}
+
+.cw-draft-history{border-top:var(--cw-border);padding-top:10px;display:grid;gap:5px}
+.cw-draft-history>.cw-row{border-bottom:var(--cw-border);min-height:44px;justify-content:space-between;flex-wrap:wrap}
+.cw-draft-history-query{align-items:flex-end;flex-wrap:wrap}
+.cw-draft-history-query>label{display:grid;gap:4px;font-size:12px;flex:1;min-width:120px}
+
+/* Review has two explicit modes: a coordinated set or a single native draft.
+   Keep the main stage clear instead of stacking two competing workflows. */
+.cw-review-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cw-review-head>.cw-heading{flex:1 1 280px}
+.cw-review-mode{display:flex;gap:2px;padding:3px;background:var(--sv-bg);border:var(--cw-border);border-radius:6px;align-self:flex-start}
+.cw-shell .cw-review-mode button{min-height:38px;white-space:nowrap}
+.cw-source-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;background:var(--sv-bg);border:var(--cw-border);padding:12px;border-radius:6px}
+.cw-source-summary h3{font-size:17px;margin:3px 0}
+.cw-source-summary>.cw-link{grid-column:2;grid-row:1/3}
+.cw-source-meta{display:flex;gap:5px 12px;flex-wrap:wrap;font-size:12px;color:var(--sv-muted)}
+.cw-source-meta>span+span:before{content:'·';margin-inline-end:7px;color:var(--sv-muted)}
+.cw-draft-caption{border-top:var(--cw-border);padding-top:6px;display:grid;gap:8px}
+.cw-draft-caption[open] .cw-field{margin-top:8px}
+.cw-draft-plan-summary{display:grid;gap:4px}
+.cw-draft-plan-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border-bottom:var(--cw-border);padding:8px 4px;min-height:40px}
+.cw-draft-plan-row>span{display:flex;align-items:center;gap:8px}
+.cw-draft-plan-row>small{text-align:end}
+.cw-draft-set[data-dedicated=true]{border-top:0;padding-top:0;gap:9px}
+@media(max-width:600px){
+ .cw-review-mode{width:100%}.cw-shell .cw-review-mode button{flex:1;min-height:44px}
+ .cw-source-summary{grid-template-columns:1fr;gap:6px}
+ .cw-source-summary>.cw-link{grid-column:1;grid-row:auto;justify-content:flex-start;padding-inline:0}
+ .cw-draft-set[data-dedicated=true]{gap:8px}
+}
+
+.cw-draft-history-link{justify-content:space-between;flex-wrap:wrap;border-top:var(--cw-border);padding-top:6px;font-size:12px;color:var(--sv-muted)}
+
+/* The dedicated review stage reserves space for the whole source and seven
+   native rows on a full desktop. Optional receipts/history expand on demand;
+   smaller laptop and phone views keep the existing vertical scroll. */
+.cw-review-head .cw-heading p:empty{display:none}
+.cw-draft-set>header>.cw-draft-set-status{justify-content:flex-end;gap:4px 12px;flex:0 1 auto;text-align:end}
+.cw-draft-set-tools{display:flex;gap:6px 18px;border-top:var(--cw-border);flex-wrap:wrap}
+.cw-draft-set-tools>details{flex:1 1 180px;min-width:0;border:0;padding:0}
+.cw-shell .cw-draft-set-tools>details summary{min-height:35px;font-size:12px}
+.cw-draft-set-tools>details[open]{flex:1 0 100%}
+.cw-draft-set-tools .cw-draft-history-query{padding:4px 0 8px}
+@media(min-width:1100px) and (min-height:900px){
+  dialog.cw-shell[open]:has(.cw-source-summary){height:min(870px,94dvh)}
+  .cw-shell .cw-inner[data-stage="4"]:has(.cw-source-summary){padding-block:18px;gap:10px}
+  .cw-source-summary{padding:8px 10px;gap:5px 12px}
+  .cw-source-summary h3{margin:2px 0}
+  .cw-draft-set[data-dedicated=true]{gap:7px}
+  .cw-draft-set[data-dedicated=true] h3{margin-bottom:2px}
+  .cw-draft-set-list{gap:3px}
+  .cw-draft-set-row{padding:0 2px}
+}
+@media(max-width:600px){
+  .cw-draft-set>header>.cw-draft-set-status{flex:1 1 100%;justify-content:space-between;text-align:start}
+  .cw-draft-set-tools>details{flex:1 1 130px}
+}

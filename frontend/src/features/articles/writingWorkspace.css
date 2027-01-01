@@ -19,10 +19,7 @@ dialog.studio-articles.ss.sv-workspace[data-stage=write] {
    changing authored document colours, generic shell themes or the light
    writing palette. Semantic mint stays reserved for selection and actions. */
 :root[data-theme=dark] dialog.studio-articles.ss.sv-workspace {
-  --sv-panel:#232727;--sv-bg:#141717;--sv-ink:#e4e7e4;--sv-muted:#b5bdb9;
-  --sv-line:#393e3d;--sv-field:#303534;--sv-accent:#92dfbd;
-  --sv-soft:#28483e;--sv-hover:#303634;--sv-on-accent:#132f25;
-  --studio-tools:#1f2323;--sv-support:#292e2d;
+  --sv-panel:var(--sv-paper);--sv-bg:var(--sv-workbench);--sv-field:var(--sv-input);
   /* Nested generic dialogs use these semantic aliases as well. */
   --dm-panel:var(--sv-panel);--dm-ink:var(--sv-ink);--dm-muted:var(--sv-muted);
   --dm-line:var(--sv-line);--dm-soft:var(--sv-hover);--dm-raised:var(--sv-support);

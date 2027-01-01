@@ -148,7 +148,7 @@
   pointer-events:none;
 }
 [data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls button:focus-visible {
-  outline:2px solid #6589df;
+  outline:2px solid var(--sv-accent);
   outline-offset:-3px;
 }
 [data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls button:hover:enabled {background:#8d949d28}

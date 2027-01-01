@@ -34,6 +34,27 @@ export async function homeViewports({browser,root,out,theme,errors}){
     assert.equal(covers.length,mobile?2:4,'All visible actual recent covers are rendered')
     assert.ok(covers.some(c=>c.imageWidth/c.imageHeight<c.width/c.height),'The fixture includes real portrait artwork in landscape Home cards')
     assert.ok(covers.every(c=>c.fit==='contain'),'Full project artwork stays visible instead of cropping off authored text')
+    if(!mobile){
+      const workspace=side.locator('button.steam')
+      const name=workspace.locator('strong')
+      assert.equal(await name.innerText(),lang==='fr'?'Mon espace':'My workspace')
+      assert.ok(await name.evaluate(el=>{
+        const range=document.createRange();range.selectNodeContents(el)
+        const frame=el.getBoundingClientRect()
+        return el.scrollWidth<=el.clientWidth+1&&[...range.getClientRects()].every(r=>r.right<=frame.right+1)
+      }),'Default workspace name fits expanded rail')
+      assert.match(await workspace.getAttribute('title'),lang==='fr'?/Mon espace/:/My workspace/)
+      if(await workspace.isEnabled())assert.equal(await workspace.getAttribute('aria-description'),await name.innerText())
+      // Preserve the deliberate icon-only collapsed rail and its full name.
+      const fullTitle=await workspace.getAttribute('title')
+      await page.getByRole('button',{name:lang==='fr'?'Réduire la navigation':'Collapse navigation',exact:true}).click()
+      await page.locator('.s-shell.s-collapse').waitFor()
+      assert.equal(await name.isVisible(),false)
+      assert.equal(await workspace.getAttribute('title'),fullTitle)
+      assert.ok(await workspace.isVisible())
+      await page.getByRole('button',{name:lang==='fr'?'Afficher la navigation':'Expand navigation',exact:true}).click()
+      await name.waitFor()
+    }
     await shot(id)
     if(mobile){
       await page.locator('.ag-job').nth(3).waitFor()

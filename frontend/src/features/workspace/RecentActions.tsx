@@ -314,7 +314,7 @@ export function RecentActions({
         {t('Export .verso', 'Exporter .verso')}
       </button>
     )}
-    {!browserDrafts && !item.document && !!item.updated && item.contentType!=='mockup' && rights.can('projects.read') &&
+    {!browserDrafts && !!item.updated && item.contentType!=='mockup' && rights.can('projects.read') &&
       <button onClick={()=>{setMenu(false);campaignOpen(true)}}><Link2/>{t('Controlled sources','Sources contrôlées')}</button>}
     <button onClick={() => open('details')}>
       <Info />
@@ -358,7 +358,7 @@ export function RecentActions({
       {viewOnly&&rights.can('projects.read')&&<ReadOnlyProject key={workspace+item.id+item.revision}
         workspace={workspace} item={item} close={()=>{view(false);dismiss()}}
         duplicate={()=>{view(false);open('copy');after(true)}}/>}
-      {campaign&&rights.can('projects.read')&&<CampaignSource key={workspace+item.id} workspace={workspace} projectId={item.id}
+      {campaign&&rights.can('projects.read')&&<CampaignSource key={workspace+item.id} workspace={workspace} projectId={item.document?.id??item.id} document={!!item.document}
         close={()=>{campaignOpen(false);dismiss()}}/>}
       {shelf && !action && !viewOnly && !campaign && (
         <Dialog title={item.name} width={480} closeLabel={t('Close','Fermer')} close={dismiss}>

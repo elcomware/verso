@@ -38,6 +38,11 @@ func InsertNewDraft(ctx context.Context, tx *sql.Tx, a articles.Article, now tim
 	return (transaction{tx}).Save(ctx, next, now)
 }
 
+// LoadInTransaction provides canonical saved editorial content to a
+// read-only compound projection. The caller applies workspace/role scope.
+func LoadInTransaction(ctx context.Context, tx *sql.Tx, id string) (articles.Article, error) {
+	return load(ctx, tx, id)
+}
 func (s *Store) Load(ctx context.Context, id string) (articles.Article, error) {
 	return load(ctx, s.db, id)
 }

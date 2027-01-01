@@ -164,8 +164,9 @@
     border: none;
     padding-block: 70px;
   }
-  & .ws-empty:has(+ .library-text-search h2) { padding-block: 4px }
-  & .ws-empty svg {
+  & .ws-empty:has(.library-text-search[data-recovery]) { width:100% }
+  & .ws-empty:has(.library-text-search h2) { padding-block: 4px }
+  & .ws-empty > svg {
     background: var(--f-active);
     color: var(--f-green);
     padding: 14px;
@@ -319,3 +320,6 @@
     & .ws-designs{row-gap:14px}
   }
 }
+
+.ss.folio .ws-project .ws-empty .library-text-search[data-recovery] {margin:0;text-align:left}
+.ss.folio .ws-project .ws-empty .library-text-search[data-recovery] > .sx {justify-content:center}

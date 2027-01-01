@@ -1,24 +1,19 @@
 /* Visual editors share one work surface. Keep the document palette independent. */
 :is(.pe-root.sv-visual,dialog.export-design.export-video,dialog.vm-result,dialog.poster-output,dialog.ro-view,dialog.ew-planner.ep-studio) {
-  --sv-panel:#fff; --sv-bg:#e8ebe7; --sv-ink:#212a28; --sv-muted:#52615c;
-  --sv-line:#dce1dc; --sv-field:#f3f5f1; --sv-accent:#105e4a;
-  --sv-soft:#dceee5; --sv-hover:#eef1ed; --sv-on-accent:#fff; --studio-tools:#fafaf7; --sv-support:#f3f5f1;
+  --sv-panel:var(--sv-paper); --sv-bg:var(--sv-workbench); --sv-field:var(--sv-input);
   --ep:var(--sv-panel); --ei:var(--sv-ink); --em:var(--sv-muted); --el:var(--sv-line);
 }
 :root[data-theme=dark] :is(.pe-root.sv-visual,dialog.export-design.export-video,dialog.vm-result,dialog.poster-output,dialog.ro-view,dialog.ew-planner.ep-studio,dialog.verso-dialog:has(.carousel-export,> .sf-resolver),dialog.vr-compare) {
-  --sv-panel:#232727; --sv-bg:#141717; --sv-ink:#e4e7e4; --sv-muted:#b5bdb9;
-  --sv-line:#393e3d; --sv-field:#303534; --sv-accent:#92dfbd;
-  --sv-soft:#28483e; --sv-hover:#303634; --sv-on-accent:#132f25;
-  --studio-tools:#1f2323; --sv-support:#292e2d;
+  --sv-panel:var(--sv-paper); --sv-bg:var(--sv-workbench); --sv-field:var(--sv-input);
   /* The generic dark-mode dialog and generation controls use dm tokens.
-     Resolve those tokens here, not against the older blue root palette. */
+     Resolve them against this editor’s canonical elevations. */
   --dm-panel:var(--sv-panel); --dm-ink:var(--sv-ink); --dm-muted:var(--sv-muted);
   --dm-line:var(--sv-line); --dm-soft:var(--sv-hover); --dm-raised:var(--sv-support);
   --dm-green:var(--sv-accent); --dm-green-soft:var(--sv-soft);
   --ep:var(--sv-panel); --ei:var(--sv-ink); --em:var(--sv-muted); --el:var(--sv-line);
 }
-/* These editor portals sit outside the visual workspace or inherit its old
-   root palette. Resolve both modern and generic content tokens locally. */
+/* Detached editor portals still need the local role aliases consumed by
+   legacy controls; colour values come from the shared root. */
 :root[data-theme=dark] :is(dialog.verso-dialog:has(.carousel-export,> .sf-resolver),dialog.vr-compare) {
   --paper:var(--sv-panel); --ink:var(--sv-ink); --sub:var(--sv-muted);
   --line:var(--sv-line); --soft:var(--sv-hover); --green:var(--sv-accent); --mint:var(--sv-soft);

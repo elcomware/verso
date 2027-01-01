@@ -135,7 +135,7 @@
 }
 .dialog :focus-visible,
 .tool-sheet :focus-visible {
-  outline-color: #345cca;
+  outline-color: var(--sv-accent);
 }
 
 :root {
@@ -149,7 +149,7 @@ dialog.tool-sheet[open] {
 }
 dialog.tool-sheet::backdrop {background: #1014160a}
 dialog.tool-sheet > header button {height: 42px; width: 42px}
-dialog.tool-sheet > header button:focus-visible {outline: 2px solid #345cca;outline-offset: -3px}
+dialog.tool-sheet > header button:focus-visible {outline: 2px solid var(--sv-accent);outline-offset: -3px}
 @media (max-width: 680px) and (min-height: 531px), (max-width: 559px) {
   dialog.tool-sheet[open] {
     margin: auto 0 0;

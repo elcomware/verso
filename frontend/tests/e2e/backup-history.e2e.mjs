@@ -114,7 +114,31 @@ try{
     await restore(name)
     await assertManagedDialog(dialog,theme)
     await dialog.getByText('Restore as a new editable copy',{exact:true}).waitFor()
-    await dialog.getByText(/no schedule will be restored/).waitFor()
+    const safetyNote=dialog.locator('.bh-note small')
+    await safetyNote.waitFor()
+    assert.match(await safetyNote.innerText(),/no schedule will be restored/)
+    // The text exists in the DOM even when truncated by CSS. Inspect every
+    // actual line and assert that the full safety instruction fits its box.
+    for(const [width,height] of [[1480,960],[768,1024],[390,844],[320,640]]){
+      await page.setViewportSize({width,height})
+      await safetyNote.scrollIntoViewIfNeeded()
+      const visible=await safetyNote.evaluate(el=>{
+        const range=document.createRange()
+        range.selectNodeContents(el)
+        const box=el.getBoundingClientRect()
+        const lines=Array.from(range.getClientRects(),r=>r.toJSON())
+        return {
+          lines:lines.length, wrap:getComputedStyle(el).whiteSpace,
+          fits:el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+            lines.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1&&r.top>=0&&r.bottom<=innerHeight+1)
+        }
+      })
+      assert.notEqual(visible.wrap,'nowrap','Recovery safety note must wrap')
+      assert.ok(visible.lines>0&&visible.fits,theme+' '+width+' full recovery safety note is visible')
+      assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      if(width===320||width===390)await shot('settings-recovery-'+width)
+    }
+    await page.setViewportSize({width:1480,height:960})
     await shot('settings-recovery')
     await button('Cancel',dialog).click()
     assert.deepEqual(await get(doc.id),latest)

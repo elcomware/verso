@@ -42,7 +42,8 @@ try {
         await page.locator(selector).waitFor()
         if (route === 'home') {
           await page.locator('.ag-start').waitFor()
-          assert.equal(await page.locator('.home-tile img').count(), 4)
+          await page.waitForFunction(()=>document.querySelectorAll('.home-tile[data-starter] .recent-cover[data-starter-ready=true]').length===4)
+          assert.deepEqual(await page.locator('.home-tile[data-starter]').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.kind)),['poster','video','book','carousel'])
         }
         await page.evaluate(async () => {
           await document.fonts.ready
@@ -69,7 +70,7 @@ try {
             assert.ok(await nav.isVisible(), label)
             assert.ok(await nav.locator('svg').first().isVisible())
           }
-          await page.screenshot({ path: out + '/fold-' + colorScheme + '.png' })
+          await page.screenshot({ path: out + '/fold-empty-' + colorScheme + '.png' })
           await toggle('Expand navigation')
           assert.equal((await side.boundingBox()).width, expanded.width)
           await selected.waitFor()

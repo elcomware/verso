@@ -4,7 +4,7 @@ import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { desktop } from '../../adapters/platform'
 import { saveBlob } from '../../adapters/files'
-import { bookStructure, defaultLayout, validBookLayout } from './bookDesign'
+import { bookStructure, defaultLayout, mainChapterCount, validBookLayout } from './bookDesign'
 import { bookCoverSVG } from './bookCover'
 import { articleIssue } from './articleText'
 import { printSheet, sheetSize } from './printSheet'
@@ -26,6 +26,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const layout = a.layout || defaultLayout
   const sheets = bookStructure(a.blocks, fr, layout)
   const count = sheets.at(-1)?.sheet || 1
+  const chapters = mainChapterCount(sheets)
   const headings = a.blocks.flatMap((b, i) =>
     b.kind === 'h2' ? [{ i, title: b.text.trim(), folio: sheets[i].folio }] : [],
   )
@@ -149,7 +150,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
             <b>{a.title}</b>
           )}
           <figcaption>
-            {print ? <>{paper} · {count} {t('editorial pages','pages éditoriales')}</> : <>{a.title} · {headings.length} {t('chapters','chapitres')}</>}
+            {print ? <>{paper} · {count} {t('editorial pages','pages éditoriales')}</> : <>{a.title} · {chapters} {chapters===1?t('chapter','chapitre'):t('chapters','chapitres')}</>}
           </figcaption>
         </figure>
           <div className="wr-output-fields">

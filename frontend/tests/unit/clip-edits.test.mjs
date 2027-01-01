@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cutScenes,resizeClip,sourceSpans,slipLimit,slipTiming,stepSlip} from '../../src/features/video/clipEdits.ts'
+import {cutScenes,resizeClip,sourceSpans,slipLimit,slipTiming,stepSlip,rollCut,rollChoices} from '../../src/features/video/clipEdits.ts'
 import {createProject,blankPage,importProject} from '../../src/features/projects/model.ts'
 import {defaults,frameClock} from '../../src/features/animation/timing.ts'
 
@@ -73,4 +73,26 @@ test('A range can span several clips and multiple edge drags stay inside source 
   assert.equal(resizeClip(clip('evening',15,6),'end',2).duration,7)
   assert.throws(()=>cutScenes(original,.5,3,()=>'',false))
   assert.throws(()=>cutScenes(original,0,24,()=>'',false))
+})
+
+test('Roll only moves the adjacent verified source boundary and preserves total duration and subsequent frames',()=>{
+  const a=clip('left',1,4),b=clip('right',2,5),last=clip('last',0,2)
+  a.timing={...a.timing,effect:'None',source:{...a.timing.source,sha256:'a'.repeat(64)}}
+  b.timing={...b.timing,effect:'None',speed:1.5,source:{...b.timing.source,sha256:'b'.repeat(64)}}
+  const before=structuredClone([a,b,last]); const next=rollCut(a,b,1.2)
+  assert.deepEqual(next,[{...a,duration:5.2},{...b,duration:3.8,timing:{...b.timing,start:3.8}}])
+  assert.strictEqual(next[0].timing.source,a.timing.source)
+  assert.strictEqual(next[1].timing.source,b.timing.source)
+  assert.deepEqual([a,b,last],before)
+  assert.deepEqual(frameClock([...next,last]).cuts[2],frameClock([a,b,last]).cuts[2])
+  assert.equal(frameClock(next).frames,frameClock([a,b]).frames)
+  assert.deepEqual(restore(next),next)
+  assert.deepEqual(rollCut(a,b,-1),[{...a,duration:3},{...b,duration:6,timing:{...b.timing,start:.5}}])
+  assert.strictEqual(rollCut(a,b,0)[0],a)
+  assert.ok(rollChoices(a,b).includes(1.2))
+  for(const invalid of [-1.4,4.1,NaN,Infinity,.03])assert.throws(()=>rollCut(a,b,invalid))
+  for(const unsafe of [{...b,layers:[{kind:'text',id:'title'}]},{...b,timing:{...b.timing,overlay:{start:0,end:5}}},{...b,timing:{...b.timing,fps:24}},{...b,timing:{...b.timing,source:{asset:'legacy',seconds:22}}},{...b,en:{...b.en,title:'Scene text'}}]){
+    assert.deepEqual(rollChoices(a,unsafe),[])
+    assert.throws(()=>rollCut(a,unsafe,.5))
+  }
 })

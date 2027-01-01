@@ -196,7 +196,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"))
 	owner := cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID)
 	httpapi.Mount(mux, application.ProjectService{Owner: owner, Repo: repo.Projects, Now: time.Now}, syncer)
-	if err := campaign.Mount(mux, repo.DB, owner); err != nil {
+	if err := campaign.MountScoped(mux, repo.DB, owner, b.Enabled(features.Articles), b.Enabled(features.Video)); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}

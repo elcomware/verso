@@ -2,8 +2,9 @@ import { CalendarClock, LockKeyhole, Settings2, X } from 'lucide-react'
 import { useId } from 'react'
 import { Badge, JobImage } from './AgendaPreview'
 import { agendaMessages } from './agendaMessages'
-import { clock, dateOf, socialNames, type Job } from './agendaModel'
+import { clock, dateOf, type Job } from './agendaModel'
 import { DeliveryEvidence, deliveryEvidenceTitle } from './DeliveryEvidence'
+import { deliveryDestination } from './deliveryDestination'
 import type { Locale } from '../projects/model'
 
 type Props={
@@ -32,6 +33,7 @@ export function QueueEvidenceInspector({row,lang,zone,publish,scheduling,close,m
     failed:txt('Review failure','Vérifier l’échec'),
   } as Partial<Record<Job['status'],string>>)[row.status]||t('details'):t('details')
   const approval=row.approval
+  const destination=deliveryDestination(row,fr)
   return <aside id={id} aria-label={txt('Selected delivery','Publication sélectionnée')}
     className="ag-preview ag-inspector" onKeyDown={event=>{
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close()}
@@ -44,7 +46,7 @@ export function QueueEvidenceInspector({row,lang,zone,publish,scheduling,close,m
       <div className="ag-summary">
         <div>
           <strong>{row.project}</strong>
-          <small>{[socialNames[row.channel]||row.channel,row.account,row.target?.name,row.target?.handle].filter(Boolean).join(' · ')}</small>
+          <div className="ag-destination-summary"><small>{destination.summary}</small><small>{destination.provenance}</small></div>
         </div>
         <Badge t={t} row={row}/>
       </div>

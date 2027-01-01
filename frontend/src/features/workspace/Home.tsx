@@ -1,10 +1,19 @@
 import { IntroOffer } from './IntroTour'
+import { Film as FilmIcon,GalleryHorizontalEnd } from 'lucide-react'
+import { readStarter,formats } from '../creative/official'
+import { Film } from '../creative/CreativeGallery'
+import { Thumbnail } from '../articles/WritingGallery'
+import { Preview } from '../rendering/Preview'
+import { categoryName } from './projectLibrary'
+import type { Project, Locale } from '../projects/model'
+import type { Article } from '../articles/articlePlan'
+import {resources} from '../../../../assets/builtin/manifest.json'
 import { features } from '../../app/release'
 import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { entries } from '../creative/starterSources'
-import { useFeaturedStarter } from './featuredStarter'
+import { useFeaturedStarter, type FeaturedStarter } from './featuredStarter'
 import { RecentCover } from './ProjectCover'
 import { ProjectDate } from './ProjectDate'
 import type { LibraryItem } from './projectLibrary'
@@ -24,16 +33,37 @@ type Props = Omit<ProjectOperations, 'bookmark'> &
     openFile: () => void
     browse: () => void
     children?: ReactNode
+    openDocument:(doc:Article)=>void
   }
-const featured = ['coastal-forms', 'in-good-hands', 'room-to-grow', 'flux-studio']
-  .map((id) => entries.find((e) => e.m.id === 'showcase-' + id)!)
-  .filter(Boolean)
+const featuredIds=['showcase-coastal-forms','rain-film','trail','seeds']
+const fallbackIds=['showcase-in-good-hands','showcase-room-to-grow','showcase-flux-studio']
+const featuredCatalog=[...featuredIds,...fallbackIds].flatMap(id=>entries.filter(e=>e.m.id===id))
+function StarterCover({entry,locale}:{entry:FeaturedStarter;locale:Locale}){
+  const proof=entry.proof(locale)
+  const [loaded,setLoaded]=useState<{locale:Locale;doc:Project|Article}>()
+  useEffect(()=>{
+    if(proof)return
+    let alive=true
+    void entry.source(locale).then(raw=>readStarter(entry.m,raw,locale,resources)).then(doc=>{
+      if(alive)setLoaded({locale,doc})
+    }).catch(()=>{})
+    return()=>{alive=false}
+  },[entry,locale,proof])
+  const doc=loaded?.locale===locale?loaded.doc:undefined
+  return <span className="recent-cover" data-starter-ready={!!proof||!!doc}>
+    {proof?<img src={proof} alt=""/>:doc?'pages' in doc?
+      doc.videoProject?<Film project={doc} scene={entry.m.preview} still/>:<Preview p={doc.pages[entry.m.preview]} format={doc.format} lang={locale} still/>:
+      <Thumbnail item={{draft:doc,name:entry.m.names[locale],group:entry.m.style,n:3}}/>:null}
+    {doc&&'pages' in doc&&(doc.videoProject||doc.pages.length>1)&&<span className="home-starter-count" aria-hidden="true">{doc.videoProject?<><FilmIcon size={11}/>{Math.round(doc.pages.reduce((a,p)=>a+p.duration,0))} s</>:<><GalleryHorizontalEnd size={11}/>{doc.pages.length}</>}</span>}
+  </span>
+}
 
 export function Home({
   go,
   workspace,
   previewOf,
   createStarter,
+  openDocument,
   notify,
   username,
   zone,
@@ -52,7 +82,11 @@ export function Home({
     { fr } = rights,
     locale = fr ? 'fr' : 'en',
     t = (en: string, french: string) => (fr ? french : en)
-  const {busy,start}=useFeaturedStarter({workspace,createStarter,notify})
+  const {busy,start}=useFeaturedStarter({workspace,createStarter,notify,openDocument})
+  const featured=featuredCatalog.filter(e=>{
+    const kind=formats[e.m.format]
+    return rights.enabled(e.m.gate)&&(kind==='book'?rights.enabled('books')&&rights.can('articles.write')&&rights.can('projects.read'):kind==='video'?features.video&&rights.enabled('video')&&rights.can('projects.write'):rights.enabled('create.'+kind)&&rights.can('projects.write'))
+  }).slice(0,4)
   const { toggle: bookmark } = useSaved(workspace, notify)
   const [now, tick] = useState(() => new Date())
   useEffect(() => {
@@ -131,17 +165,17 @@ export function Home({
                     key={entry.m.id}
                     ref={index===0?firstStarter:undefined}
                     disabled={busy}
+                    data-starter={entry.m.id}
+                    data-kind={formats[entry.m.format]}
                     className="home-tile"
                     onClick={() => start(entry)}
                   >
-                    <span className="recent-cover">
-                      <img src={entry.proof(locale)} alt="" />
-                    </span>
+                    <StarterCover entry={entry} locale={locale}/>
                     <b>
                       {entry.m.names[locale]}
                       <ArrowUpRight size={17} />
                     </b>
-                    <small>{t('Poster · Starter', 'Affiche · Modèle')}</small>
+                    <small>{categoryName(formats[entry.m.format],fr)} · {t('Starter','Modèle')}</small>
                   </button>
                 ))
               : recent.map((item) => (

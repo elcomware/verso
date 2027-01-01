@@ -30,7 +30,7 @@ export type DraftSetCandidate = {
 }
 export type DraftSetOptions = {
   id:string;sourceId:string;sourceRevision:number;available:readonly Kind[];
-  pages:number;zone:string;brand?:Brand
+  pages:number;zone:string;brand?:Brand;whiteboardAllowed?:boolean
 }
 const validId=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(value)
 const plain=<T>(value:T):T=>JSON.parse(JSON.stringify(value))
@@ -38,7 +38,7 @@ function briefSnapshot(b:Brief):Brief {
   // Never copy preferences, source notes or unknown extensions from a saved
   // campaign. The source key is computed from precisely this public shape.
   return {topic:b.topic,audience:b.audience,facts:[...b.facts],goal:b.goal,tone:b.tone,lang:b.lang,action:b.action,
-    ...(b.literal!==undefined?{literal:b.literal}:{}),...(b.focus!==undefined?{focus:b.focus}:{})}
+    ...(b.videoMode!==undefined?{videoMode:b.videoMode}:{}),...(b.literal!==undefined?{literal:b.literal}:{}),...(b.focus!==undefined?{focus:b.focus}:{})}
 }
 function brandSnapshot(b:Brand):Brand {
   return {name:b.name,logo:b.logo,accent:b.accent,ink:b.ink,paper:b.paper,font:b.font,
@@ -83,6 +83,9 @@ export function prepareDraftSet(state:Campaign, options:DraftSetOptions):DraftSe
     if(!options.available.includes(kind)){
       issue('unavailable',t('This format is unavailable in the current workspace.','Ce format est indisponible dans cet espace.'));continue
     }
+    if(kind==='video'&&brief.videoMode==='whiteboard'&&!options.whiteboardAllowed){
+      issue('unavailable',t('Whiteboard drawing is unavailable in the current workspace.','Le dessin est indisponible dans cet espace.'));continue
+    }
     const v=state.variants[kind]
     // Only the explicit selected source material is accepted. An attached
     // photo needs its own reviewed rights and dependency contract; this
@@ -116,7 +119,7 @@ export function prepareDraftSet(state:Campaign, options:DraftSetOptions):DraftSe
         readArticleFile(articleFile(doc))
         outputs.push({slotId:kind,kind,id:doc.id,document:plain(doc)})
       }else{
-        const project=visual(variant.copy,kind,brief,state.platform,brand)
+        const project=visual(variant.copy,kind,brief,state.platform,brand,undefined,variant.seed)
         // importProject validates, then deliberately creates a separate file
         // copy. Validate without replacing the prepared candidate's identity.
         importProject(JSON.stringify(project))

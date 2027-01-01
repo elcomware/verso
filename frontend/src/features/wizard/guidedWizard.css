@@ -244,11 +244,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* This full guided mode intentionally conceals the previous page. Use the
+   same workspace elevation rather than maintaining a second palette. */
 .ss.folio dialog.guided-flow::backdrop {
-  background: #fafaf7;
-}
-[data-theme='dark'] .ss.folio dialog.guided-flow::backdrop {
-  background: #191d1d;
+  background: var(--sv-surface);
 }
 .guided-flow > aside button[aria-current='step']:disabled {
   opacity: 1;

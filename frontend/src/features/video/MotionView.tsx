@@ -15,6 +15,7 @@ import {VoiceStudio} from './VoiceStudio'
 import {validRecordingStart} from './recordingSetup'
 import { Filmstrip } from './Filmstrip'
 import {ClipTrim} from './ClipTrim'
+import {RollCut} from './RollCut'
 import {videoTime as timer} from './videoTime'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
@@ -29,7 +30,7 @@ import { StageControls } from './stage3d/StageControls'
 import { AudioCutTools } from './AudioCutTools'
 import { TimelineHandles, type DragGuide } from './TimelineHandles'
 import { ProjectUploads, type InputFile } from './ProjectUploads'
-import { cutScenes, resizeClip, sourceSpans,slipLimit,slipTiming } from './clipEdits'
+import { cutScenes, resizeClip, sourceSpans,slipLimit,slipTiming,rollChoices,rollCut } from './clipEdits'
 import { FolderOpen, BetweenVerticalStart, Undo2, ArrowLeftRight } from 'lucide-react'
 import { defaultClipFraming } from './footageTransform'
 import { getMotionAccess, getSceneAccess, optionKey } from '../animation/motionAccess'
@@ -289,6 +290,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       })
   }, [i, zoom, full])
   const m = retrieve(p.id, pg) || defaults
+  const rollingNext=p.pages[i+1]
+  const canRoll=useMemo(()=>!!rollingNext&&!Object.values(p.narrationScript??{}).some(lines=>lines?.some(line=>line.trim()))&&rollChoices(pg,rollingNext).length>0,[pg,rollingNext,p.narrationScript])
   // An untouched page contains the four shared writing fields even before
   // anyone types. Never treat hidden layers or another language as disposable.
   const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.model && !m.source && !m.stage && !m.lesson && !m.wheel &&
@@ -2357,6 +2360,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                         </small>
                         {slipLimit(m,pg.duration)>1e-6&&<Tool title={fr?'Décaler la source':'Slip source'} access="video.trim" icon={ArrowLeftRight}
                           disabled={missing===pg.id||!rights.can('projects.write')} run={()=>{if(rights.requireAccess('video.trim')){play(false);show('Slip source')}}}>{fr?'Décaler la source':'Slip source'}</Tool>}
+                        {canRoll&&<Tool title={fr?'Déplacer la coupe suivante':'Roll cut with next clip'} access="video.trim" icon={ArrowLeftRight}
+                          disabled={missing===pg.id||!rights.can('projects.write')||busy||importing} run={()=>{if(rights.requireAccess('video.trim')&&rights.requireAccess('video.length')){play(false);show('Roll cut')}}}>{fr?'Déplacer la coupe suivante':'Roll cut with next clip'}</Tool>}
                         <VideoSlider fr={fr} access="video.trim"
                           label={fr ? 'Point de départ' : 'Trim start'}
                           min={0}
@@ -2793,7 +2798,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           return target
         }}
         canMonitor={at=>soundtrack.canMonitorRecording(at,slot)} startMonitor={at=>soundtrack.monitorRecording(at,slot)}
-        close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:(dialog==='Trim clip'||dialog==='Slip source')&&m.source?<ClipTrim key={pg.id+':'+dialog} project={p.id} m={m} fr={fr} duration={pg.duration}
+        close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:dialog==='Roll cut'&&rollingNext&&m.source&&rollingNext.timing?.source?<RollCut key={pg.id+':'+rollingNext.id+':'+revision} project={p.id} left={pg} right={rollingNext} boundary={starts[i]+pg.duration} fr={fr}
+        close={()=>show('')} canApply={()=>canRoll&&latest.current===p&&rights.can('projects.write')&&rights.enabled('video.trim')&&rights.enabled('video.length')&&!busy&&!importing}
+        apply={delta=>{
+          if(!canRoll||latest.current!==p||!rights.can('projects.write')||!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
+          try{const pair=rollCut(pg,rollingNext,delta);const pages=p.pages.slice();pages.splice(i,2,...pair);play(false);edit({pages});show('')}
+          catch{notify(fr?'La coupe dépasse les sources originales.':'The cut exceeds the original sources.')}
+        }}/>: (dialog==='Trim clip'||dialog==='Slip source')&&m.source?<ClipTrim key={pg.id+':'+dialog} project={p.id} m={m} fr={fr} duration={pg.duration}
         mode={dialog==='Slip source'?'slip':'trim'} remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
           if(!rights.requireAccess('video.trim')||!rights.can('projects.write'))return
           if(dialog==='Slip source'){

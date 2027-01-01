@@ -1,3 +1,5 @@
+import {canPrepareWhiteboard} from './whiteboard'
+import {usePolicy} from '../../app/Policy'
 import { createPortal } from 'react-dom'
 import { fonts } from '../rendering/render'
 import { useEffect, useMemo, useState } from 'react'
@@ -22,10 +24,12 @@ import type { Kind } from '../../verso-agent/index.ts'
 export type Handoff={project:Project}|{doc:Pick;kind:'book'|'article'}
 export type ReviewProps=DraftProps&{
   workspace:string;brand?:Brand; send:(out:Handoff)=>void; ready:(fn:(()=>void)|undefined)=>void
-  batch:{available:readonly Kind[];allowed:boolean;zone:string;guard:()=>boolean;wait:(value:boolean)=>void;busy:boolean;singleBlocked:boolean;blockSingle:(value:boolean)=>void;open:(saved:SavedDraft)=>Promise<void>}
+  batch:{mode:'set'|'single';setMode:(value:'set'|'single')=>void;sourceId?:string;available:readonly Kind[];allowed:boolean;zone:string;guard:(allowBusy?:boolean)=>boolean;wait:(value:boolean)=>void;busy:boolean;singleBlocked:boolean;blockSingle:(value:boolean)=>void;open:(saved:SavedDraft&{currentRevision?:number})=>Promise<void>}
 }
 export function Review(props:ReviewProps){
   const {s,t,change,notice,workspace,brand,fr,pages,ready,send}=props
+  const rights=usePolicy(),whiteboardAllowed=canPrepareWhiteboard(key=>rights.enabled(key))
+  const setMode=props.batch.mode==='set'&&s.chosen.length>1
   const [loaded,loadedFonts]=useState(false)
   useEffect(()=>{let live=true;void Promise.resolve(fonts).then(()=>{if(live)loadedFonts(true)},()=>{if(live)notice(t('Could not load fonts.','Polices indisponibles.'))});return ()=>{live=false}},[])
   const [picker,show]=useState<'media'|'stock'>()
@@ -43,7 +47,7 @@ export function Review(props:ReviewProps){
   const [pendingAsset,pending]=useState(false)
   useEffect(()=>{
     const cover=s.cover
-    if(!cover||picture)return
+    if(setMode||!cover||picture)return
     let live=true
     pending(true)
     imageStore(workspace).then(result=>{
@@ -53,7 +57,7 @@ export function Review(props:ReviewProps){
     }).catch(()=>{if(live)notice(t('The saved photo is unavailable. Choose another or remove it.',
       'Photo indisponible. Choisissez-en une autre ou retirez-la.'))}).finally(()=>{if(live)pending(false)})
     return ()=>{live=false}
-  },[s.cover?.id,workspace])
+  },[s.cover?.id,workspace,setMode])
   async function choose(url:string,credit?:string){
     show(undefined);wait(true)
     try{
@@ -68,7 +72,8 @@ export function Review(props:ReviewProps){
   }
   const [confirmed,confirm]=useState(false)
   const result=useMemo(():{output?:Handoff;error?:string}=>{
-    if(!loaded)return {}
+    if(!loaded||setMode)return {}
+    if(kind==='video'&&s.brief.videoMode==='whiteboard'&&!whiteboardAllowed)return {error:t('Whiteboard drawing is unavailable in this workspace.','Le dessin est indisponible dans cet espace.')}
     if(!v||source(s)!==v.source)return {error:t('Return to Drafts to prepare this format.','Revenez aux brouillons pour préparer ce format.')}
     const error=check(v,kind,pages,fr)
     if(error)return {error}
@@ -80,20 +85,37 @@ export function Review(props:ReviewProps){
         {doc:documentDraft(v.copy,kind,s.brief,s.platform,photo),kind}:
         {project:visual(v.copy,kind,s.brief,s.platform,brand,photo)}}
     }catch(e){return {error:(e as Error).message}}
-  },[loaded,v,s.brief,s.platform,s.cover,s.title,brand,picture,kind,fr,pages])
+  },[loaded,v,s.brief,s.platform,s.cover,s.title,brand,picture,kind,fr,pages,setMode,whiteboardAllowed])
   const output=result.output
   const cannotUse=!!s.cover&&!confirmed
-  const handoff=output&&!busy&&!pendingAsset&&!cannotUse&&!props.batch.singleBlocked?()=>send(output):undefined
+  const handoff=!setMode&&output&&!busy&&!pendingAsset&&!cannotUse&&!props.batch.singleBlocked?()=>send(output):undefined
   useEffect(()=>{
     ready(handoff)
     return ()=>ready(undefined)
-  },[output,send,busy,pendingAsset,cannotUse,props.batch.singleBlocked])
+  },[output,send,busy,pendingAsset,cannotUse,props.batch.singleBlocked,setMode])
   const p=output&&'project' in output?output.project:undefined
   const n=p?Math.min(index,p.pages.length-1):0
   return <>
-    <Heading title={t('Review before opening','Vérifiez avant d’ouvrir')}
-      sub={t('Open one format at a time. Your other drafts stay in the wizard. Nothing is published here.',
-        'Ouvrez un format à la fois. Les autres restent ici. Aucune publication automatique.')}/>
+    <div className="cw-review-head">
+      <Heading title={setMode?t('Campaign review','Vérification de la campagne'):t('Review before opening','Vérifiez avant d’ouvrir')}
+        sub={setMode?'':
+          t('Open one format at a time. Your other drafts stay in the wizard.','Ouvrez un format à la fois. Les autres restent dans l’assistant.')}/>
+      {s.chosen.length>1&&<div className="cw-review-mode" role="group" aria-label={t('Review mode','Mode de vérification')}>
+        <button type="button" aria-pressed={setMode} disabled={busy||props.batch.busy} onClick={()=>props.batch.setMode('set')}>{t('Draft set','Ensemble')}</button>
+        <button type="button" aria-pressed={!setMode} disabled={busy||props.batch.busy||props.batch.singleBlocked}
+          title={props.batch.singleBlocked?t('Finish or leave the prepared review first.','Terminez ou quittez d’abord la vérification préparée.'):undefined}
+          onClick={()=>props.batch.setMode('single')}>{t('Single draft','Brouillon unique')}</button>
+      </div>}
+    </div>
+    {setMode&&<section className="cw-source-summary" aria-label={t('Shared brief','Sujet partagé')}>
+      <div><small>{t('Shared brief','Sujet partagé')}</small><h3>{s.title}</h3>
+        <p>{s.brief.topic}{s.brief.audience?' · '+s.brief.audience:''}</p></div>
+      <div className="cw-source-meta"><span>{s.brief.lang==='fr'?t('French','Français'):t('English','Anglais')}</span>
+        <span>{s.platform}</span><span>{s.chosen.length} {t('formats','formats')}</span>
+        <span>{s.brief.facts.length} {s.brief.facts.length===1?t('key point','point clé'):t('key points','points clés')}</span></div>
+      <button className="cw-link" disabled={props.batch.busy} onClick={()=>change({stage:3})}>{t('Edit draft copy','Modifier les brouillons')}</button>
+    </section>}
+    {!setMode&&<>
     <FormatStrip {...props}/>
     <div className="cw-review" inert={props.batch.busy}>
       <div className="cw-preview">
@@ -135,10 +157,10 @@ export function Review(props:ReviewProps){
             <img src={a.src} alt={a.name}/></button>)}</div>}
         {kind==='video'&&<small>{t('Add your clips in Video, then adjust the scene timing.','Ajoutez vos clips dans Vidéo et réglez la durée des scènes.')}</small>}
       </div>
-    </div>
-    <DraftSetReview {...props} loaded={loaded&&!busy&&!pendingAsset}/>
-    {picker==='media'&&createPortal(<MediaPicker workspace={workspace} choose={choose} close={()=>show(undefined)}/>,document.body)}
-    {picker==='stock'&&createPortal(<Stock initialQuery={subject.keywords.slice(0,3).join(' ')} onOffline={()=>show('media')}
+    </div></>}
+    {s.chosen.length>1&&<div hidden={!setMode}><DraftSetReview {...props} loaded={loaded&&!busy&&!pendingAsset}/></div>}
+    {!setMode&&picker==='media'&&createPortal(<MediaPicker workspace={workspace} choose={choose} close={()=>show(undefined)}/>,document.body)}
+    {!setMode&&picker==='stock'&&createPortal(<Stock initialQuery={subject.keywords.slice(0,3).join(' ')} onOffline={()=>show('media')}
       onPick={choose} close={()=>show(undefined)}/>,document.body)}
   </>
 }

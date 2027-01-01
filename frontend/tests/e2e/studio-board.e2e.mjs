@@ -52,6 +52,27 @@ try{
       assert.equal(await card(n).locator('.studio-board-label small').count(),0,'Same-format size is shown once, in the toolbar')
     }
   }
+  const assertPhoneChrome=async()=>{
+    const m=await page.locator('dialog.studio-board').evaluate(dialog=>{
+      const head=dialog.querySelector('.studio-board-head'),footer=dialog.querySelector('footer')
+      const r=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,right:b.right,bottom:b.bottom}}
+      const hit=e=>{const b=e.getBoundingClientRect(),top=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return e===top||e.contains(top)}
+      const buttons=[...head.querySelectorAll('button')]
+      const title=head.querySelector('strong'),status=footer.querySelector('[role=status]'),cta=footer.querySelector('button')
+      const help=footer.querySelector('.studio-board-help')
+      return {title:r(title),head:r(head),buttons:buttons.map(e=>({...r(e),hit:hit(e)})),
+        footer:r(footer),status:r(status),cta:{...r(cta),hit:hit(cta)},help:r(help),
+        helpMobile:getComputedStyle(help.querySelector('.studio-board-help-mobile')).display,
+        helpDesktop:getComputedStyle(help.querySelector('.studio-board-help-desktop')).display,
+        viewport:r(dialog.querySelector('.studio-board-viewport')),width:dialog.clientWidth,height:dialog.clientHeight}
+    })
+    assert.ok(m.title.width>=100,'Board title needs its own readable row')
+    assert.ok(m.buttons.every(b=>b.y>=m.title.bottom&&b.width>=44&&b.height>=44&&b.right<=m.width&&b.hit),'Every header action fits the separate row and receives actual pointer hits')
+    for(let i=1;i<m.buttons.length;i++)assert.ok(m.buttons[i-1].right<=m.buttons[i].x,'Header actions must not overlap')
+    assert.ok(m.helpMobile!=='none'&&m.helpDesktop==='none'&&m.help.bottom<=m.status.y+1,'Compact touch help takes one full row')
+    assert.ok(m.footer.height<=110&&m.cta.width>=44&&m.cta.height>=44&&m.cta.hit&&m.status.right<=m.cta.x,'Footer remains compact and the action is independently reachable')
+    assert.ok(m.viewport.height>=460&&m.footer.bottom<=m.height+1,'Header/footer must leave room to browse genuine artboards')
+  }
   const open=async()=>{
     await page.locator('.pe-pages > button').first().click()
     await board.waitFor()
@@ -117,14 +138,38 @@ try{
     await page.setViewportSize({width,height:844})
     await button('Fit').click()
     await assertArtboards()
+    await assertPhoneChrome()
     assert.ok(await board.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
     assert.ok(await button('Open in Focus').isVisible())
     assert.ok(await button('Open in Focus').evaluate(el=>el.getBoundingClientRect().height>=44))
   }
   await page.screenshot({path:out+'/studio-board-phone-'+theme+'.png',animations:'disabled'})
+  const last=card(4)
+  await last.scrollIntoViewIfNeeded()
+  assert.ok(await last.evaluate(el=>{
+    const b=el.getBoundingClientRect(),v=el.closest('.studio-board-viewport').getBoundingClientRect()
+    return b.top>=v.top-1&&b.bottom<=v.bottom+1
+  }),'Last real artboard scrolls above the fixed footer')
   await card(4).click();await button('Open in Focus').click()
   await board.waitFor({state:'hidden'})
   await focus.locator('[data-layer="'+pages[4].layers[0].id+'"]').waitFor()
+  assert.deepEqual((await read()).pages,edited.pages)
+  // French is the actual document language, not a longer fake button label.
+  await page.setViewportSize({width:1480,height:960})
+  await page.getByLabel('Language',{exact:true}).selectOption('fr')
+  await saveLocal(page)
+  assert.equal((await read()).locale,'fr')
+  await page.locator('.pe-pages > button').first().click()
+  const french=page.getByRole('dialog',{name:'Planche de création',exact:true})
+  await french.waitFor()
+  await french.getByRole('button',{name:'Ajouter une page',exact:true}).waitFor()
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:844})
+    await french.getByRole('button',{name:'Ajuster',exact:true}).click()
+    await assertPhoneChrome()
+  }
+  await page.screenshot({path:out+'/studio-board-phone-fr-'+theme+'.png',animations:'disabled'})
+  await french.getByRole('button',{name:'Fermer',exact:true}).click()
   assert.deepEqual((await read()).pages,edited.pages)
   assert.deepEqual(errors,[])
   await page.close()

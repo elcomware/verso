@@ -92,7 +92,7 @@
   cursor: pointer;
 }
 .pe-root :is(input, select, textarea):focus-visible {
-  outline: 2px solid #366dea;
+  outline: 2px solid var(--sv-accent);
 }
 .pe-root svg {
   height: 17px;

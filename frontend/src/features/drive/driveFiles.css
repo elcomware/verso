@@ -107,7 +107,7 @@ dialog.studio-drive[open] {
   background: #f2f4f3;
 }
 .studio-drive :focus-visible {
-  outline: 2px solid #96703d;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 1px;
 }
 .studio-drive button:disabled {

@@ -160,7 +160,7 @@
 .ss.s-shell.folio .folio-starters .sh-cover img {
   object-position: center 80%;
 }
-/* A portrait-led first row, then a strip of additional editable posters. */
+/* A portrait-led first row, then compact full-art related posters. */
 .ss.s-shell.folio .poster-shelf {
   & .sh-featured .sh-cover {aspect-ratio:4/5}
   & .sh-featured .sh-cover img {object-position:center}
@@ -170,8 +170,21 @@
     font:600 20px/1.35 var(--f-font);
     letter-spacing:-.035em;
   }
-  & .sh-more .sh-cover {aspect-ratio:2.47}
-  & .sh-more .sh-cover img {position:absolute;inset:0;object-position:center 93%}
+  & .sh-more .sh-cover {
+    position:relative;
+    aspect-ratio:1.5;
+    background:var(--f-fill);
+  }
+  /* These are portrait starter projects, not decorative banner crops. The
+     reserved stage is independent of the decoded image's dimensions. */
+  & .sh-more .sh-cover img {
+    position:absolute;inset:5px;margin:auto;
+    width:auto!important;height:auto!important;
+    max-width:calc(100% - 10px);max-height:calc(100% - 10px);
+    object-fit:contain!important;object-position:center;
+  }
+  @media(max-width:1099px) { & .sh-more .sh-cover {aspect-ratio:1.2} }
+  @media(max-width:760px) { & .sh-more .sh-cover {aspect-ratio:1} }
   & .sh-open[aria-pressed=true] .sh-cover {outline:none}
   & .sh-tile .sh-open b {
     margin-right:30px;display:block;
@@ -214,8 +227,8 @@
     & .poster-shelf .sv-gallery-bar > button:not(.sh-bookmarks) {grid-area:filters}
     & .poster-shelf .sv-gallery-bar:has(> button:nth-of-type(3)) {margin-top:12px;display:flex}
     & .poster-shelf .sh-bookmarks {grid-area:saved}
-    & .poster-shelf .sh-more .sh-open small {display:none}
-    & .poster-shelf .sh-more .iconbtn {bottom:-6px}
+    & .poster-shelf .sh-more .sh-open small {display:block;margin-inline-end:30px}
+    & .poster-shelf .sh-more .iconbtn {bottom:6px}
   }
 }
 

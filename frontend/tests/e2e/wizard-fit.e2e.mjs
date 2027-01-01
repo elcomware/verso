@@ -109,6 +109,7 @@ async function visit(lang) {
         await modal.locator('.cw-prefs summary').click()
         await modal.locator('.cw-prefs input[type=checkbox]').check()
       } else if (step >= 3) {
+        if(step===4)await modal.getByRole('button',{name:lang==='fr'?'Brouillon unique':'Single draft',exact:true}).click()
         const tabs = modal.locator('.cw-strip button')
         assert.equal(await tabs.count(), 7)
         await tabs.last().click()

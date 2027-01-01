@@ -14,6 +14,7 @@ export type { Sentence } from './sentences.ts'
 export type { Speller } from './spelling.ts'
 export { createSpeller, spellerFromRows } from './spelling.ts'
 export { modeDecision } from './modes.ts'
+export { editorialPlan } from './editorial.ts'
 export { formats, platforms } from './types.ts'
 export { categories, statuses, maxPoints, libraryPoints, pointKey, searchPoints, suggestions,
   selectPoint, replacePoints, unavailablePoints, affectedLocks, approvalIssue } from './points.ts'

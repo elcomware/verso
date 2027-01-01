@@ -13,14 +13,14 @@ colors:
   visual-dark-ink: "#e4e7e4"
   visual-dark-accent: "#92dfbd"
   visual-dark-line: "#393e3d"
-  workspace-light-background: "#e4e8e4"
-  workspace-light-panel: "#f1f2ed"
-  workspace-light-ink: "#1c3335"
-  workspace-light-accent: "#09675c"
-  workspace-dark-background: "#17272f"
-  workspace-dark-panel: "#20333b"
-  workspace-dark-ink: "#e3efea"
-  workspace-dark-accent: "#85d9be"
+  workspace-light-background: "#fafaf7"
+  workspace-light-panel: "#ffffff"
+  workspace-light-ink: "#212a28"
+  workspace-light-accent: "#105e4a"
+  workspace-dark-background: "#191d1d"
+  workspace-dark-panel: "#232727"
+  workspace-dark-ink: "#e4e7e4"
+  workspace-dark-accent: "#92dfbd"
 typography:
   utility:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -52,11 +52,11 @@ Desktop-first but genuinely usable on a laptop, tablet and phone. EN/FR and ligh
 
 ## Token ownership
 
-Existing runtime CSS remains canonical (model B). Values above mirror frontend/src/features/editor/visualChrome.css and frontend/src/app/verso.css. Do not create another token namespace. Workspace legacy and Visual editor palettes currently differ; the approved neutral editor palette is the premium target for editor/dialog consistency. Audit sibling screens and theme adapters before changing durable global colors. Keep authored paper, colors and imagery independent of chrome. frontend/src/style.css and frontend/src/app/shell.css own Inter and DM declarations; authored typefaces remain a separate domain.
+Existing runtime CSS remains canonical (model B). Values above mirror the single semantic palette in frontend/src/app/verso.css. Do not create another token namespace. The neutral workbench, cream/graphite workspace surface, navigation rail, raised paper and input elevations share ink, accent and state roles. Folio and editor/portal styles alias those roles rather than redefining palette values. The legacy dark palette compiler consumes the same semantic aliases. Audit sibling screens and theme adapters before changing durable global colors. Keep authored paper, colors and imagery independent of chrome. frontend/src/style.css and frontend/src/app/shell.css own Inter and DM declarations; authored typefaces remain a separate domain.
 
 | Semantic role | canonical runtime |
 | --- | --- |
-| Visual surface, text, line, action | editor visualChrome.css semantic sv variables in visual root and detached overlays |
+| Visual surface, text, line, action | app/verso.css semantic roles; editor visualChrome.css and detached overlays alias elevations |
 | Workspace surface and action | app/verso.css, folio aliases |
 | Numeric control | ui/NumberField.tsx, StepControl.tsx, RepeatStepButton.tsx, numericStep.css/stepControl.css |
 | Desktop titlebar | app/WindowControls.tsx, app/titlebar.css |

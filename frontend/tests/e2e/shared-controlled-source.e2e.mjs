@@ -1,0 +1,136 @@
+// Genuine AgentV1 seven-format creation and cross-native controlled-source
+// review. No provider/send/automatic edits. Fresh local disposable profile.
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/shared-controlled-source'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+ for(const theme of ['light','dark']){
+  const page=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,serviceWorkers:'block'})
+  const title='Synthetic controlled source school admissions '+theme
+  const errors=[],payloads=[],writes=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('**/*',async r=>{
+    const req=r.request(),url=new URL(req.url())
+    if(url.origin!==base)return r.abort()
+    if(req.method()==='POST'&&url.pathname==='/api/draft-sets/mixed')payloads.push(req.postData())
+    if(!['GET','HEAD'].includes(req.method()))writes.push([req.method(),url.pathname])
+    await r.continue()
+  })
+  const modal=page.locator('.cw-shell')
+  const click=(name,scope=modal)=>scope.getByRole('button',{name,exact:true}).click()
+  const field=name=>modal.locator('.cw-content').getByLabel(name,{exact:true})
+  const section=modal.getByRole('region',{name:'Selected draft set'})
+  await page.goto(base+'/#create')
+  await click('Content wizard',page)
+  await field('Topic or idea').fill('School admissions')
+  await click('Choose formats')
+  for(const name of ['Post','Carousel','Infographic','Diagram','Video','Article','Book'])await field(name).check()
+  await click('Find a headline')
+  await field('Headline').fill(title)
+  await click('Create drafts')
+  await click('Review',modal.locator('.cw-bottom'))
+  await click('Prepare selected drafts',section)
+  await section.getByText('Ready for review: 7 / 7',{exact:true}).waitFor()
+  await click('Save selected drafts',section)
+  await section.getByText('Saved drafts: 7',{exact:true}).waitFor()
+  assert.equal(payloads.length,1)
+  const request=JSON.parse(payloads[0])
+  const response=await page.request.get(base+'/api/draft-sets/'+request.id)
+  assert.equal(response.status(),200)
+  const receipt=await response.json()
+  assert.equal(receipt.outputs.length,7)
+  await click('Close wizard')
+  // Reopen the actual reviewed source from two different saved native rows.
+  // Explicit fact authoring never modifies the reviewed brief or native drafts.
+  const readNative=async slot=>{
+    const response=await page.request.get(base+(slot.kind==='article'||slot.kind==='book'?'/api/articles/':'/api/projects/')+slot.id)
+    assert.equal(response.status(),200);return response.json()
+  }
+  const original=await Promise.all(receipt.outputs.map(readNative))
+  const library=page.locator('.ws-project')
+  const sourceDialog=page.getByRole('dialog',{name:'Controlled sources',exact:true})
+  const control=(name,scope=sourceDialog)=>scope.getByRole('button',{name,exact:true})
+  const input=(name,scope=sourceDialog)=>scope.getByLabel(name,{exact:true})
+  const selectDraft=async(kind)=>{
+    await page.goto(base+'/#projects');await page.reload()
+    await library.getByRole('button',{name:'My content',exact:true}).click()
+    await library.locator('select[data-filter=category]').selectOption(kind==='post'?'poster':kind)
+    const slot=receipt.outputs.find(v=>v.kind===kind)
+    const saved=original.find(n=>n.id===slot.id)
+    const card=library.locator('.ws-grid [data-kind="'+(kind==='post'?'poster':kind)+'"]').filter({hasText:saved.name??saved.title})
+    await card.waitFor()
+    assert.equal(await card.count(),1)
+    await card.getByRole('button',{name:'Options for '+(saved.name??saved.title),exact:true}).click()
+    await page.getByRole('button',{name:'Controlled sources',exact:true}).click()
+    await sourceDialog.getByText('Reviewed brief · Revision 1 · EN',{exact:true}).waitFor()
+    await sourceDialog.locator('.cs-origin').getByText(title,{exact:true}).waitFor()
+  }
+  await selectDraft('infographic')
+  await control('New source').click()
+  await input('Source date').fill('2027-04-10')
+  const targetRows=sourceDialog.locator('.cs-target')
+  await input('Field type',targetRows.nth(0)).selectOption('layer')
+  await input('Text layer',targetRows.nth(0)).selectOption('step-1')
+  const actualLayer=(await targetRows.nth(0).locator('.cs-preview p').innerText()).trim()
+  assert.ok(actualLayer)
+  await control('Add field').click()
+  const articleSlot=receipt.outputs.find(v=>v.kind==='article')
+  await input('Saved draft',targetRows.nth(1)).selectOption(articleSlot.id)
+  const articleText=(await targetRows.nth(1).locator('.cs-preview p').innerText()).trim()
+  assert.ok(articleText)
+  await control('Save source and links').click()
+  await sourceDialog.getByText('Source revision 1',{exact:true}).waitFor()
+  const sourcePath=base+'/api/campaigns/'+request.source.id
+  const saved=await (await page.request.get(sourcePath)).json()
+  assert.equal(saved.origin.draftSetId,request.id)
+  assert.equal(saved.links.length,2)
+  assert.equal(saved.links[0].scope,'layer');assert.equal(saved.links[1].scope,'block')
+  assert.equal(saved.fields[0].value,actualLayer);assert.equal(saved.fields[1].value,articleText)
+  await control('Revise source').click()
+  await input('Source date').fill('2027-04-17')
+  await control('Save correction').click()
+  await sourceDialog.getByText('Source revision 2',{exact:true}).waitFor()
+  await control('Close').click()
+  await selectDraft('book')
+  await control('Open shared controlled source').click()
+  await sourceDialog.getByText('Source revision 2',{exact:true}).waitFor()
+  await control('Revise source').click()
+  await input('Source date').fill('2027-04-24')
+  await control('Save correction').click()
+  await sourceDialog.getByText('Source revision 3',{exact:true}).waitFor()
+  const impactRows=sourceDialog.locator('.cs-impact')
+  assert.deepEqual(await impactRows.evaluateAll(rows=>rows.map(r=>r.dataset.state)),['conflict','conflict'])
+  await impactRows.nth(0).locator('.cs-actual').getByText(actualLayer,{exact:true}).waitFor()
+  const compared=impactRows.nth(0).locator('.cs-diff > span')
+  await compared.nth(0).getByText('Previous fact',{exact:true}).waitFor()
+  assert.match(await compared.nth(0).innerText(), /2027-04-17/)
+  await compared.nth(1).getByText('Corrected fact',{exact:true}).waitFor()
+  assert.match(await compared.nth(1).innerText(), /2027-04-24/)
+  assert.deepEqual(await Promise.all(receipt.outputs.map(readNative)),original)
+  const corrected=await (await page.request.get(sourcePath)).json()
+  assert.equal(corrected.source.revision,3)
+  assert.equal(corrected.origin.draftSetId,request.id)
+  assert.equal(corrected.fields[0].value,actualLayer)
+  for(const width of [1480,768,390,320]){
+    await page.setViewportSize({width,height:width<500?740:960})
+    const fit=await sourceDialog.evaluate(d=>({w:d.clientWidth,sw:d.scrollWidth,offenders:[...d.querySelectorAll('*')].map(el=>({cls:String(el.className),tag:el.tagName,w:el.clientWidth,sw:el.scrollWidth,right:el.getBoundingClientRect().right-d.getBoundingClientRect().right})).filter(x=>x.sw>x.w+2||x.right>2).slice(0,25)}))
+    if(fit.sw>fit.w+1){console.log('source overflow',width,JSON.stringify(fit));await page.screenshot({path:out+'/source-overflow-'+width+'-'+theme+'.png'})}
+    assert.ok(fit.sw<=fit.w+1,'source overflow '+width)
+    const evidence=await sourceDialog.locator('.cs-intro strong,.cs-intro small,.cs-origin strong,.cs-origin small,.cs-impact strong,.cs-impact small').evaluateAll(els=>els.map(el=>{
+      const range=document.createRange();range.selectNodeContents(el);const box=el.getBoundingClientRect();
+      return {wrap:getComputedStyle(el).whiteSpace,text:el.textContent,fits:el.scrollWidth<=el.clientWidth+1&&[...range.getClientRects()].every(r=>r.right<=box.right+1&&r.left>=box.left-1)}
+    }))
+    assert.ok(evidence.every(r=>r.wrap!=='nowrap'&&r.fits),'Full saved-source evidence stays readable at '+width+': '+JSON.stringify(evidence))
+  }
+  await page.screenshot({path:out+'/shared-controlled-source-'+theme+'.png',animations:'disabled'})
+  await control('Close').click()
+  assert.deepEqual(errors,[])
+  assert.deepEqual(writes.filter(([,path])=>path.startsWith('/api/projects/')||path.startsWith('/api/articles/')||path.startsWith('/api/deliveries')),[])
+  console.log(theme,'same reviewed seven-format source; explicit layer and article block links; second correction conflict after reload; all seven native drafts unchanged')
+  await page.close()
+ }
+}finally{await browser.close()}

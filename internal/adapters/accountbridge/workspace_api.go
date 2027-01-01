@@ -80,6 +80,19 @@ func workspaceOperation(method string, parts []string) string {
 	get, post := method == "GET", method == "POST"
 	switch parts[0] {
 	case "draft-sets":
+		if get && len(parts) == 1 {
+			return "draft-sets"
+		}
+		if get && len(parts) == 3 && (parts[1] == "after" || parts[1] == "manifest" || parts[1] == "source") && project.ValidID(parts[2]) {
+			return strings.Join(parts, "/")
+		}
+		if get && len(parts) == 5 && parts[1] == "source" && project.ValidID(parts[2]) && parts[3] == "revision" {
+			n, e := strconv.ParseInt(parts[4], 10, 64)
+			if e == nil && n > 0 && strconv.FormatInt(n, 10) == parts[4] {
+				return strings.Join(parts, "/")
+			}
+		}
+
 		if len(parts) == 1 && post {
 			return "draft-sets"
 		}
@@ -90,11 +103,15 @@ func workspaceOperation(method string, parts []string) string {
 			return "draft-sets/" + parts[1]
 		}
 	case "campaigns":
-		if get && len(parts) == 3 && parts[1] == "project" && project.ValidID(parts[2]) {
-			return "campaigns/project/" + parts[2]
+		if get && len(parts) == 4 && (parts[1] == "project" || parts[1] == "document") && project.ValidID(parts[2]) && parts[3] == "origin" {
+			return strings.Join(parts, "/")
 		}
-		if get && len(parts) == 5 && parts[1] == "project" && project.ValidID(parts[2]) && parts[3] == "after" && project.ValidID(parts[4]) {
-			return "campaigns/project/" + parts[2] + "/after/" + parts[4]
+
+		if get && len(parts) == 3 && (parts[1] == "project" || parts[1] == "document") && project.ValidID(parts[2]) {
+			return "campaigns/" + parts[1] + "/" + parts[2]
+		}
+		if get && len(parts) == 5 && (parts[1] == "project" || parts[1] == "document") && project.ValidID(parts[2]) && parts[3] == "after" && project.ValidID(parts[4]) {
+			return "campaigns/" + parts[1] + "/" + parts[2] + "/after/" + parts[4]
 		}
 
 		if len(parts) == 1 && post {

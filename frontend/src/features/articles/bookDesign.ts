@@ -143,3 +143,9 @@ export function bookStructure(blocks:Block[],fr:boolean,design=defaultLayout) {
       anchor:b.kind!=='h2'?'block-'+(i+1):part==='body'?'chapter-'+chapter:part+'-'+(i+1)}
   })
 }
+
+// The canonical structure numbers only main-text chapter headings. Matter
+// headings and subheadings remain in their own navigation/export structure.
+export function mainChapterCount(lines:ReturnType<typeof bookStructure>) {
+  return lines.reduce((total,line)=>Math.max(total,line.chapter),0)
+}

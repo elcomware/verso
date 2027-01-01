@@ -82,7 +82,7 @@ export function StudioBoard({project,active,scope,close,openPage,reorder,addPage
       {addPage&&<button type="button" data-access="action.canvas.add_page" title={t('Add page','Ajouter une page')}
         aria-label={t('Add page','Ajouter une page')} disabled={!id} onClick={()=>{if(id)addPage(id)}}><Plus/>{t('Add page','Ajouter une page')}</button>}
       {reorder&&pages.length>1&&<button type="button" onClick={reorder}><GalleryHorizontalEnd/>{t('Reorder pages','Réorganiser les pages')}</button>}
-      <button type="button" title={t('Close','Fermer')} aria-label={t('Close','Fermer')} onClick={close}><X/></button>
+      <button type="button" className="studio-board-close" title={t('Close','Fermer')} aria-label={t('Close','Fermer')} onClick={close}><X/></button>
     </header>
     <div className="studio-board-toolbar">
       <span>{pages.length} {pages.length===1?t('page','page'):t('pages','pages')} · {w} × {h} px</span>
@@ -140,7 +140,10 @@ export function StudioBoard({project,active,scope,close,openPage,reorder,addPage
     </div>
     <footer>
       <small role="status">{t('Selected page','Page sélectionnée')} {index+1} / {pages.length}</small>
-      <small className="studio-board-help">{t('Choose a page, then open it to edit layers in Focus. Drag the empty board to pan.','Choisissez une page, puis ouvrez-la pour modifier les calques. Déplacez le fond pour naviguer.')}</small>
+      <small className="studio-board-help">
+        <span className="studio-board-help-desktop">{t('Choose a page, then open it to edit layers in Focus. Drag the empty board to pan.','Choisissez une page, puis ouvrez-la pour modifier les calques. Déplacez le fond pour naviguer.')}</span>
+        <span className="studio-board-help-mobile">{t('Scroll to browse pages, then open to edit.','Faites défiler puis ouvrez une page pour la modifier.')}</span>
+      </small>
       <button type="button" className="studio-board-open" disabled={!id} onClick={()=>open(id)}>{t('Open in Focus','Ouvrir en mode création')}<ArrowUpRight/></button>
     </footer>
   </dialog>

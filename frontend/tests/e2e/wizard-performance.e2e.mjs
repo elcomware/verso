@@ -126,6 +126,7 @@ await measure(async (page, browser) => {
   assert.deepEqual(dictionaries, ['/spelling/fr.bin','/spelling/en.bin'])
 
   await click(next)
+  for(const box of await shell.locator('.cw-formats input').all())await box.uncheck()
   await shell.getByLabel('Carousel', {exact:true}).check()
   await click(next)
   const ideas = shell.locator('.cw-options button[aria-pressed] span')

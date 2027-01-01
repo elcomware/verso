@@ -70,7 +70,7 @@
   background: var(--ei,#202124);
 }
 .letter-tools .letter-tools-grid label:focus-within {
-  outline: 2px solid #5888cc;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 1px;
 }
 @media (max-width: 810px), (pointer:coarse) {

@@ -1,0 +1,19 @@
+.pm-root dialog.pe-popup > div:has(.vm-roll){width:min(650px,94vw);max-height:94dvh;overflow:auto}
+.pm-root .vm-roll{padding:12px;display:grid;gap:12px;color:var(--sv-ink);font-size:13px;min-width:0}
+.pm-root .vm-roll p{margin:0;line-height:1.45}
+.pm-root .vm-roll-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pm-root .vm-roll-sources section{min-width:0;display:grid;gap:6px;border:1px solid var(--sv-line);padding:9px;border-radius:7px}
+.pm-root .vm-roll-sources small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-root .vm-roll-screen{height:clamp(68px,19vh,185px);background:#111;border-radius:5px;overflow:hidden}
+.pm-root .vm-roll-screen video{width:100%;height:100%;object-fit:contain}
+.pm-root .vm-roll-sources section>div:last-child{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-variant-numeric:tabular-nums}
+.pm-root .vm-roll-sources b{margin-left:auto}
+.pm-root .vm-roll-change{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.pm-root .vm-roll-change label{display:grid;gap:5px;min-width:0}
+.pm-root .vm-roll-change input{width:100%;min-width:0;border:1px solid var(--sv-line);background:var(--sv-field);color:inherit;border-radius:5px;padding:9px;box-sizing:border-box}
+.pm-root .vm-roll-change output{grid-column:1/-1;font-variant-numeric:tabular-nums;line-height:1.5}
+.pm-root .vm-roll-step,.pm-root .vm-roll footer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pm-root .vm-roll footer{border-top:1px solid var(--sv-line);padding-top:9px;justify-content:flex-end}
+.pm-root .vm-roll footer button:first-child{margin-right:auto}
+.pm-root .vm-roll button{min-height:36px}
+@media(max-width:480px){.pm-root .vm-roll{padding:8px;gap:9px}.pm-root .vm-roll-sources section{padding:6px}.pm-root .vm-roll-change{grid-template-columns:1fr}.pm-root .vm-roll-step button{flex:1}.pm-root .vm-roll button{min-height:44px}}

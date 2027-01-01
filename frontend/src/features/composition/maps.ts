@@ -1,6 +1,7 @@
 import { stops } from './mapCopy'
 import { decisions } from './decisions'
-import { contrast, mix } from '../brand/brand'
+import { contrast, mix, neutral, type Brand } from '../brand/brand'
+import type { Copy as ReviewedCopy } from '../../verso-agent/index.ts'
 import { fitArtwork } from '../catalog/artFit'
 import type { Field, Layer } from '../layers/layers'
 import { guides } from '../packs/carousels/guides'
@@ -52,10 +53,18 @@ export function mapPalette(r:Recipe):Recipe {
 
 // Layout coordinates belong to the portrait artboard. The saved result contains
 // only editable project layers and folders, with no dependency on the recipe.
-export function maps(r:Recipe):Project {
+// The same print staircase can express reviewed sections without selecting
+// a gallery topic, shortening the author's words or implying quantitative
+// data. Geometry remains ordinary editable native layers.
+export type ReviewedMap={copy:ReviewedCopy;brand:Brand}
+export function maps(r:Recipe,reviewed?:ReviewedMap):Project {
   const {item, locale, paper, ink, accent, secondary, tint, rhythm, ornament, pattern} = r
-  const {title, steps, icon, example} = guides[item.name]
-  const page = blankPage()
+  const guide=reviewed?undefined:guides[item.name]
+  const title:Pair=guide?.title??[locale==='en'?reviewed!.copy.title:'',locale==='fr'?reviewed!.copy.title:'']
+  const steps=guide?.steps??reviewed!.copy.sections.map(s=>[locale==='en'?s.title:'',locale==='en'?s.body:'',
+    locale==='fr'?s.title:'',locale==='fr'?s.body:''] as [string,string,string,string])
+  const icon=guide?.icon??0,example:Pair=guide?.example??['','']
+  const page = blankPage(reviewed?structuredClone(reviewed.brand):undefined)
   const layers:Layer[] = []
   const limits:Record<string,number> = {}
   const centered = new Set<string>()
@@ -65,11 +74,14 @@ export function maps(r:Recipe):Project {
   const colors = [accent,secondary,ink]
   const color = (i:number) => colors[(i + (r.seed % 3)) % 3]
   const marker = [50,60,51,53,54,59,57,48][ornament]
+  const legible=(foreground:string,background:string)=>contrast(foreground,background)>=4.7?foreground:
+    contrast('#000000',background)>contrast('#FFFFFF',background)?'#000000':'#FFFFFF'
   page.layers = layers
   page.fill = paper
   page.light = contrast(paper,'#000000') > contrast(paper,'#ffffff')
 
-  for(const [j,key] of (['en','fr'] as const).entries()){
+  if(reviewed)page[locale].title=reviewed.copy.title
+  else for(const [j,key] of (['en','fr'] as const).entries()){
     const heading = title[j].replaceAll('\n',' ')
     const body = steps.map((s,i)=>[folio(i)+'  '+s[j*2],s[j*2+1]].join('\n')).join('\n\n')
     const caption = [heading,body].join('\n\n')
@@ -78,11 +90,14 @@ export function maps(r:Recipe):Project {
 
   let group = -1
   function layer(name:string,kind:Layer['kind'],[x,y,w,h]:Rect,opts:Partial<Layer>){
-    const id = 'Map-'+(layers.length+1)
-    const folder = group < 0 ? {} : {
-      folderId:'Step-'+folio(group),folderName:folio(group)+'  '+steps[group][lang*2],
-    }
-    layers.push({id, name, kind, x:x/1080, y:y/1350, w:w/1080, h:h/1350, ...folder, ...opts})
+    const id = opts.id??'Map-'+(layers.length+1)
+    const nameFor=group<0?'':steps[group][lang*2]
+    const rawName=Array.from(folio(group)+'  '+nameFor.replace(/\p{Cc}/gu,' ').trim())
+    if(reviewed)while(new TextEncoder().encode(rawName.join('')).length>60)rawName.pop()
+    const folderName=reviewed?rawName.join(''):folio(group)+'  '+nameFor
+    const folder = group < 0 ? {} : {folderId:'Step-'+folio(group),folderName}
+    const localName:Record<string,string>={Panel:'Fond',Number:'Numéro',Step:'Rubrique',Detail:'Texte',Headline:'Titre',Brand:'Marque'}
+    layers.push({id,name:reviewed&&locale==='fr'?localName[name]??name:name,kind,x:x/1080,y:y/1350,w:w/1080,h:h/1350,...folder,...opts})
     return id
   }
   function box(rect:Rect,ink:string,opacity=1){
@@ -95,7 +110,7 @@ export function maps(r:Recipe):Project {
     layer('Vector','element',rect,{elementId,ink,angle})
   }
   function type(name:string,words:Words,rect:Rect,size:number,opts:Partial<Layer>={},middle=false){
-    const copy = typeof words === 'string' ? {field:words} : {en:words[0],fr:words[1]}
+    const copy=typeof words==='string'?{field:words}:reviewed?{[locale]:words[lang]}:{en:words[0],fr:words[1]}
     const id = layer(name,'text',rect,{face:r.body,ink,size,bold:false,leading:1.16,...copy,...opts})
     limits[id] = rect[3]/1350
     if(middle)centered.add(id)
@@ -108,11 +123,12 @@ export function maps(r:Recipe):Project {
   }
   function label(i:number,rect:Rect,size:number,align:Layer['align']='left',tone=ink){
     type('Step',[steps[i][0],steps[i][2]],rect,size,
-      {face:r.heading,bold:true,tracking:-.5,leading:1.04,align,ink:tone},true)
+      {face:r.heading,bold:true,tracking:-.5,leading:1.04,align,ink:tone,...(reviewed?{id:'step-'+(i+1)}:{})},true)
   }
-  function detail(i:number,rect:Rect,size:number,align:Layer['align']='left',middle=false){
-    const short=stops[item.name]
-    type('Detail',[short[0][i],short[1][i]],rect,size,{align},middle)
+  function detail(i:number,rect:Rect,size:number,align:Layer['align']='left',middle=false,tone=ink){
+    const short=reviewed?undefined:stops[item.name]
+    const words:Pair=reviewed?[steps[i][1],steps[i][3]]:[short![0][i],short![1][i]]
+    type('Detail',words,rect,size,{align,ink:tone,...(reviewed?{id:'note-'+(i+1)}:{})},middle)
   }
   function each(draw:(i:number)=>void){
     for(let i=0;i<steps.length;i++){
@@ -126,6 +142,25 @@ export function maps(r:Recipe):Project {
   // reverse the whole header, keeping text off the decorative geometry.
   function masthead(){
     const reverse=pattern>=4
+    if(reviewed){
+      const background=reverse?ink:paper
+      const foreground=legible(reverse?paper:ink,background)
+      const hasLogo=!!reviewed.brand.logo,hasName=!hasLogo&&reviewed.brand.name!==neutral.name
+      if(background!==paper)box([0,0,1080,315],background)
+      if(hasName){const name=reviewed.brand.name;type('Brand',[name,name],[60,43,960,47],31,{bold:true,ink:foreground})}
+      if(hasLogo){
+        // The actual supplied mark remains separately editable; no generated
+        // emblem or sample identity is substituted.
+        page.logo='full'
+        box([813,34,207,87],reviewed.brand.paper)
+        layer('Brand','brand',[833,45,167,60],{})
+      }
+      const right=hasLogo?735:960
+      type('Headline','title',[60,hasName?108:65,right,hasName?185:228],91,
+        {ink:foreground,face:r.heading,bold:true,tracking:-1.8,leading:1.01},true)
+      box([60,312,960,3],foreground,.65)
+      return
+    }
     const right=pattern%2===1
     const panel=pattern%4>=2
     const face=reverse?paper:ink
@@ -238,6 +273,29 @@ export function maps(r:Recipe):Project {
 
   function staircase(){
     const indent=45+rhythm*9
+    if(reviewed){
+      // Same native stair structure, but its rhythm is calculated from the
+      // actual number of reviewed sections. Ordinals denote display order,
+      // never a quantity, score, causal link or invented source fact.
+      const n=steps.length,gap=n>6?8:12,start=340,last=1288,row=(last-start-(n-1)*gap)/n
+      const step=(70+r.layout*24+rhythm*2)/Math.max(1,n-1)
+      const extras=reviewed.brand.extraSwatches
+      each(i=>{
+        const x=60+(pattern%2?i:n-1-i)*step,y=start+i*(row+gap)
+        const w=1020-x,band=Math.min(144,Math.max(72,row*.63))
+        const surface=i%2?mix(paper,ink,.075):paper
+        const tone=extras?.length?extras[(i+pattern)%extras.length]:color(i)
+        const front=legible(ink,surface),numberInk=legible(paper,tone)
+        box([x,y,w,row],surface)
+        box([x,y,band,row],tone)
+        type('Number',[folio(i),folio(i)],[x+6,y+row*.19,band-12,row*.62],Math.min(86,row*.48,(band-12)*.65),
+          {ink:numberInk,bold:true,face:r.heading,tracking:-2,align:'center'},true)
+        const left=x+band+22,width=w-band-36,titleH=row*.36,bodyH=row*.53
+        label(i,[left,y+row*.055,width,titleH],Math.max(36,Math.min(64,row*.28)),'left',front)
+        detail(i,[left,y+row*.445,width,bodyH],Math.max(31,Math.min(48,row*.215)),'left',false,front)
+      })
+      return
+    }
     each(i=>{
       const x=indent*i
       const y=360+i*236
@@ -324,9 +382,12 @@ export function maps(r:Recipe):Project {
     }
   }
 
-  if(diagram?r.layout!==1:r.layout===0||r.layout===3)masthead()
-  const layouts=diagram?[branches,process,switchback,route]:[staircase,()=>itinerary(false),()=>itinerary(true),fieldNotes]
-  layouts[r.layout]()
+  if(reviewed){masthead();staircase()}
+  else{
+    if(diagram?r.layout!==1:r.layout===0||r.layout===3)masthead()
+    const layouts=diagram?[branches,process,switchback,route]:[staircase,()=>itinerary(false),()=>itinerary(true),fieldNotes]
+    layouts[r.layout]()
+  }
   fitArtwork(page,'portrait',limits)
   // Centre within the reserved slot using the taller translation. Switching
   // languages later must never push the other edition into the next row.
@@ -343,5 +404,5 @@ export function maps(r:Recipe):Project {
       l.h=h
     }
   }
-  return {...createProject(),contentType:diagram?'diagram':'infographic',format:'portrait',locale,pages:[page],name:item.name+' · '+page[locale].title}
+  return {...createProject(),contentType:diagram?'diagram':'infographic',format:'portrait',locale,pages:[page],name:reviewed?reviewed.copy.title.slice(0,78):item.name+' · '+page[locale].title}
 }

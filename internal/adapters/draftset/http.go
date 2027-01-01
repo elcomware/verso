@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strconv"
 	"time"
 	"unicode/utf8"
 
@@ -72,6 +73,48 @@ func Mount(mux *http.ServeMux, database *sql.DB, rules plans.Source, articles, v
 	}
 	mux.HandleFunc("POST /api/draft-sets", commit(false))
 	mux.HandleFunc("POST /api/draft-sets/mixed", commit(true))
+	list := func(w http.ResponseWriter, r *http.Request) {
+		v, e := store.List(r.Context(), r.PathValue("cursor"))
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		reply(w, 200, v)
+	}
+	mux.HandleFunc("GET /api/draft-sets", list)
+	mux.HandleFunc("GET /api/draft-sets/after/{cursor}", list)
+	mux.HandleFunc("GET /api/draft-sets/manifest/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, e := store.Manifest(r.Context(), r.PathValue("id"))
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		reply(w, 200, v)
+	})
+	source := func(w http.ResponseWriter, r *http.Request) {
+		var rev int64
+		if value := r.PathValue("revision"); value != "" {
+			n, e := strconv.ParseInt(value, 10, 64)
+			if e != nil || n < 1 || strconv.FormatInt(n, 10) != value {
+				failure(w, core.ErrInvalid)
+				return
+			}
+			rev = n
+		}
+		v, e := store.BySource(r.Context(), r.PathValue("sourceId"), rev)
+		if rev == 0 && errors.Is(e, db.ErrNoCommittedSource) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if e != nil {
+			failure(w, e)
+			return
+		}
+		reply(w, 200, v)
+	}
+	mux.HandleFunc("GET /api/draft-sets/source/{sourceId}", source)
+	mux.HandleFunc("GET /api/draft-sets/source/{sourceId}/revision/{revision}", source)
 	mux.HandleFunc("GET /api/draft-sets/{id}", func(w http.ResponseWriter, r *http.Request) {
 		v, e := store.Get(r.Context(), r.PathValue("id"))
 		if e != nil {

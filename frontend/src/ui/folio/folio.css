@@ -13,45 +13,28 @@
 }
 .ss.folio,
 dialog.studio-articles.ss {
-  --f-ink: #212a28;
-  --f-text: #45534f;
-  --f-muted: #616d69;
-  --f-line: #e0e4df;
-  --f-border: #cdd4ce;
-  --f-bg: #fafaf7;
-  --f-paper: #fff;
-  --f-side: #eff1ec;
-  --f-fill: #f3f5f1;
-  --f-hover: #e9ede8;
-  --f-active: #d8e9e0;
-  --f-green: #14624f;
-  --f-primary: #115742;
-  --f-on: #fff;
-  --f-login: #fbfaf6;
+  /* Folio maps the shared roles; do not introduce another palette. */
+  --f-ink: var(--sv-ink);
+  --f-text: var(--sv-body-text);
+  --f-muted: var(--sv-subtle-text);
+  --f-line: var(--sv-line);
+  --f-border: var(--sv-border);
+  --f-bg: var(--sv-surface);
+  --f-paper: var(--sv-paper);
+  --f-side: var(--sv-rail);
+  --f-fill: var(--sv-input);
+  --f-hover: var(--sv-hover);
+  --f-active: var(--sv-soft);
+  --f-green: var(--sv-accent);
+  --f-primary: var(--sv-accent);
+  --f-on: var(--sv-on-accent);
+  --f-login: var(--sv-login);
   --f-font: VersoSans, DM, sans-serif;
 }
 .ss.folio {
   font: 450 15px/1.35 var(--f-font);
   color: var(--f-ink);
   background: var(--f-bg);
-}
-[data-theme='dark'] .ss.folio,
-[data-theme='dark'] dialog.studio-articles.ss {
-  --f-ink: #e4e7e4;
-  --f-text: #c0c8c4;
-  --f-muted: #a1aca6;
-  --f-line: #353b3a;
-  --f-border: #454e4b;
-  --f-bg: #191d1d;
-  --f-paper: #232727;
-  --f-side: #1f2323;
-  --f-fill: #2b302f;
-  --f-hover: #303634;
-  --f-active: #29423a;
-  --f-green: #9ad6b9;
-  --f-primary: #96cfb3;
-  --f-on: #132f25;
-  --f-login: #1c201f;
 }
 .ss.folio h1 em {
   font:
@@ -66,14 +49,9 @@ dialog.studio-articles.ss {
   outline-offset: 2px;
 }
 :root .ss.folio {
-  --sv-bg: var(--f-side);
-  --sv-panel: var(--f-bg);
-  --sv-ink: var(--f-ink);
-  --sv-muted: var(--f-muted);
-  --sv-accent: var(--f-primary);
-  --sv-on-accent: var(--f-on);
-  --sv-soft: var(--f-active);
-  --sv-hover: var(--f-hover);
-  --sv-line: var(--f-line);
-  --sv-field: var(--f-paper);
+  /* Existing folio positions use workspace surface and navigation elevation.
+     The immutable role values remain inherited by body portals and editors. */
+  --sv-bg: var(--sv-rail);
+  --sv-panel: var(--sv-surface);
+  --sv-field: var(--sv-paper);
 }

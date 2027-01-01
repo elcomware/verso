@@ -47,8 +47,16 @@ func TestDraftSetCombinedPermission(t *testing.T) {
 	other.login("draftset-other@example.org", authority)
 	route := "v1/workspaces/" + identity.AccountID + "/draft-sets"
 	owner.call("GET", route+"/missing", "", 404)
+	owner.call("GET", route, "", 200)
+	owner.call("GET", route+"/manifest/missing", "", 404)
+	owner.call("GET", route+"/source/missing", "", 204)
+	owner.call("GET", route+"/source/missing/revision/1", "", 404)
+	owner.call("GET", route+"/source/missing/revision/01", "", 404)
 	other.call("POST", route+"/mixed", "{}", 403)
 	other.call("GET", route+"/missing", "", 403)
+	other.call("GET", route, "", 403)
+	other.call("GET", route+"/manifest/missing", "", 403)
+	other.call("GET", route+"/source/missing", "", 403)
 	change := func(role string) {
 		t.Helper()
 		if _, e := db.Exec("UPDATE workspace_memberships SET role=? WHERE account=?", role, identity.AccountID); e != nil {
@@ -56,10 +64,15 @@ func TestDraftSetCombinedPermission(t *testing.T) {
 		}
 	}
 	change("brand-manager")
+	owner.call("GET", route, "", 200)
+	owner.call("GET", "draft-sets", "", 200)
 	owner.call("POST", route+"/mixed", "{}", 403)
 	owner.call("POST", "draft-sets/mixed", "{}", 403)
 	owner.call("POST", route, "{}", 400)
 	change("reviewer")
+	owner.call("GET", route, "", 403)
+	owner.call("GET", "draft-sets/manifest/missing", "", 403)
+	owner.call("GET", "draft-sets/source/missing", "", 403)
 	owner.call("POST", route, "{}", 403)
 	owner.call("POST", "draft-sets/mixed", "{}", 403)
 	owner.call("GET", route+"/missing", "", 403)

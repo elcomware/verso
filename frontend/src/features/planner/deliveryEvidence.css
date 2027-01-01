@@ -12,6 +12,8 @@
 }
 .ss .agenda .ag-evidence p {margin:0;font-size:14px}
 .ss .agenda .ag-evidence textarea {width:100%;background:var(--f-paper);color:var(--f-ink)}
+.ss .agenda .ag-destination-summary {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.ss .agenda .ag-destination-summary small {display:block;line-height:1.35}
 .ss .agenda .ag-recover {width:100%;min-height:40px;margin-top:8px}
 /* The full saved proof must fit: a grid's implicit auto track can enlarge
    to the intrinsic portrait image and clip it despite object-fit:contain. */
@@ -124,6 +126,9 @@
   .ss.folio .agenda .ag-review-preview h3 {align-self:start}
   .ss.folio .agenda .ag-review-preview .ag-post {width:min(100%,410px);margin:0 auto}
   .ss.folio .agenda .ag-review-preview .ag-post .ag-picture img {max-height:55dvh;object-fit:contain}
+  /* The wide source pane already owns identity, destination and scheduled time.
+     Compact review retains its own summary when the source pane is absent. */
+  .ss.folio .agenda .ag-release[data-proof=review] .ag-review-details > :is(.ag-summary,.ag-when) {display:none}
   .ss.folio .agenda .ag-review-details {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;border-inline-start:1px solid var(--f-line)}
   .ss.folio .agenda .ag-review-source h3,.ss.folio .agenda .ag-review-preview h3 {font-size:14px;margin:0}
   .ss.folio .agenda .ag-review-source h4 {font-size:13px;margin:8px 0 0}

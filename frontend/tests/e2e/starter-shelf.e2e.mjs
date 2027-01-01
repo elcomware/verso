@@ -195,7 +195,7 @@ try {
     await tile.waitFor()
     await page.locator('.toast').waitFor({state:'hidden'})
     await page.mouse.move(1,1)
-    await shot('templates')
+    // General Templates retains its separate all-format filtering coverage.
     await tile.click()
     await dialog.locator('.starter-proof canvas[data-rendered]').waitFor()
     await page.keyboard.press('Escape')
@@ -207,7 +207,6 @@ try {
     const anchor=await filters.boundingBox()
     const popover=await dialog.boundingBox()
     assert.ok(Math.abs(anchor.x+anchor.width-popover.x-popover.width)<2)
-    await shot('templatefilter')
     await dialog.getByLabel('Industry',{exact:true}).selectOption('culture')
     await dialog.getByLabel('Style',{exact:true}).selectOption('editorial')
     await dialog.getByLabel('Language',{exact:true}).selectOption('fr')
@@ -251,7 +250,26 @@ try {
     await tile.waitFor()
     await page.mouse.move(1,1)
     await page.locator('.toast').waitFor({state:'hidden'})
+    // Review 03 04.33/34 depicts the Poster mode, not the all-format
+    // Templates route. Capture the exact native Poster starter/filter state.
+    const posterMode=page.locator('.new-modes [data-mode="posters"]')
+    assert.equal(await posterMode.getAttribute('aria-current'),'page')
+    await gallery.getByRole('heading',{name:'Featured starters',exact:true}).waitFor()
     await shot('create')
+    await shot('templates')
+    const posterFilters=btn('Filters',gallery)
+    await posterFilters.click()
+    assert.equal(await dialog.getByLabel('Format',{exact:true}).count(),0)
+    const posterOrientation=dialog.getByLabel('Orientation',{exact:true})
+    assert.equal(await posterOrientation.inputValue(),'portrait')
+    assert.ok(await posterOrientation.isDisabled(),'The actual Poster catalogue has one authored orientation')
+    await dialog.getByLabel('Industry',{exact:true}).waitFor()
+    await dialog.getByLabel('Language',{exact:true}).waitFor()
+    const posterAnchor=await posterFilters.boundingBox(),posterPopover=await dialog.boundingBox()
+    assert.ok(Math.abs(posterAnchor.x+posterAnchor.width-posterPopover.x-posterPopover.width)<2)
+    await shot('templatefilter')
+    await btn('Cancel',dialog).click()
+    await dialog.waitFor({state:'hidden'})
     await tile.click()
     await dialog.locator('.starter-proof canvas[data-rendered]').waitFor()
     await page.mouse.move(1,1)
@@ -282,8 +300,41 @@ try {
     const more=gallery.locator('.sh-more .sh-tile')
     assert.equal(await featured.count(),5)
     assert.equal(await more.count(),4)
-    assert.ok(await more.locator('.sh-cover img').evaluateAll(covers=>
-      covers.every(img=>img.clientHeight<=img.parentElement.clientHeight+1)))
+    // Each related poster is still a portrait project, not a landscape
+    // banner sliced from the artwork. Measure the drawn image element itself
+    // and its neutral stage at desktop, laptop and phone widths.
+    async function verifyRelatedPosters(){
+      const images=more.locator('.sh-cover img')
+      for(const img of await images.all()){
+        await img.scrollIntoViewIfNeeded()
+        await img.evaluate(async el=>{await el.decode()})
+      }
+      const metrics=await images.evaluateAll(imgs=>imgs.map(img=>{
+        const art=img.getBoundingClientRect(),stage=img.parentElement.getBoundingClientRect()
+        return {native:img.naturalWidth/img.naturalHeight,art:art.width/art.height,
+          left:art.left-stage.left,right:stage.right-art.right,top:art.top-stage.top,bottom:stage.bottom-art.bottom,
+          height:art.height,stageHeight:stage.height,fit:getComputedStyle(img).objectFit}
+      }))
+      assert.equal(metrics.length,4)
+      for(const m of metrics){
+        assert.ok(m.native<1,'The related asset is actually a portrait, not a landscape banner')
+        assert.ok(Math.abs(m.native-m.art)<.025,'Whole native artwork stays at its actual aspect ratio')
+        assert.ok(m.fit==='contain'&&m.left>=0&&m.right>=0&&m.top>=0&&m.bottom>=0,'No artwork edge is cropped')
+        assert.ok(Math.abs(m.left-m.right)<=2&&Math.abs(m.top-m.bottom)<=2,'Neutral stage deliberately centers the artwork')
+        assert.ok(m.height>=m.stageHeight*.83,'The preview uses the stage instead of becoming a tiny thumbnail')
+      }
+      assert.ok(await more.evaluateAll(tiles=>tiles.every(el=>el.scrollWidth<=el.clientWidth+1)),'Related grid has no horizontal overflow')
+      assert.ok(await more.locator('.sh-open small').evaluateAll(items=>items.every(el=>getComputedStyle(el).display!=='none'&&el.textContent.trim())))
+      return metrics.map(m=>m.stageHeight)
+    }
+    const desktopStages=await verifyRelatedPosters()
+    for(const width of [1280,390,320]){
+      await page.setViewportSize({width,height:width>1000?768:844})
+      await verifyRelatedPosters()
+    }
+    await page.setViewportSize({width:1480,height:960})
+    const restoredStages=await verifyRelatedPosters()
+    assert.deepEqual(restoredStages,desktopStages,'Returning to desktop restores the exact reserved stage dimensions')
     assert.equal(await featured.evaluateAll(cards=>new Set(cards.map(c=>c.offsetTop)).size),1)
     await more.last().locator('.sh-open').click()
     await dialog.locator('.starter-proof canvas[data-rendered]').waitFor()

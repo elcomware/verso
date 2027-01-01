@@ -245,3 +245,35 @@ func TestDigitalBookExport(t *testing.T) {
 	}
 	out.Abort()
 }
+
+func TestStandaloneArticleExports(t *testing.T) {
+	for _, item := range []struct{ name, mime, body string }{
+		{"article.html", "text/html", "<!doctype html><title>Article</title>"},
+		{"article.md", "text/markdown", "# Article\n\nText"},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			target := filepath.Join(t.TempDir(), item.name)
+			out := Exporter{Choose: func(name string) (string, error) {
+				if name != item.name {
+					t.Fatal("wrong filename")
+				}
+				return target, nil
+			}}
+			if formats[filepath.Ext(item.name)] != item.mime {
+				t.Fatal("wrong MIME")
+			}
+			if ok, err := out.Begin(item.name, int64(len(item.body))); !ok || err != nil {
+				t.Fatal("begin", err)
+			}
+			if err := out.Append(0, base64.StdEncoding.EncodeToString([]byte(item.body))); err != nil {
+				t.Fatal(err)
+			}
+			if status, err := out.Finish(); status != "saved" || err != nil {
+				t.Fatal("finish", status, err)
+			}
+			if bytes, err := os.ReadFile(target); err != nil || string(bytes) != item.body {
+				t.Fatal("incorrect bytes", err)
+			}
+		})
+	}
+}

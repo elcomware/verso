@@ -117,3 +117,18 @@ test('Publication bylines are explicit, escaped output and never inferred from r
   assert.match(signed, /<span class="byline">Arts &amp; Science &lt;board&gt; · 2026-05-17<\/span>/)
   assert.doesNotMatch(signed,/Private reviewer/)
 })
+
+test('Standalone article downloads retain safe local HTML media and usable Markdown without private binary data',async()=>{
+  const {standaloneArticle}=await import('../../src/features/articles/standaloneArticle.ts')
+  const html=await standaloneArticle(chapter,false,'html','A & B').text()
+  assert.match(html,/default-src 'none'; img-src data:/)
+  assert.ok(html.includes('src="'+data+'"'))
+  assert.match(html,/A &amp; B/)
+  assert.doesNotMatch(html,/<script|<img src="https:|article\.json/)
+  const md=await standaloneArticle(chapter,false,'md','A & B').text()
+  assert.match(md,/^# Lomé &amp;/)
+  assert.match(md,/A &amp; B/)
+  assert.match(md,/News/)
+  assert.doesNotMatch(md,/data:image|\]\(featured-cover\.jpg\)|<script>/)
+  assert.match(md,/Boats/)
+})

@@ -6,6 +6,7 @@ import { saveBlob } from '../../adapters/platform'
 import { projectExtension } from '../../ports/nativeFiles'
 import { writingFile } from '../projects/verso'
 import { articleBook, articleBundle } from './articleBook'
+import { standaloneArticle } from './standaloneArticle'
 import { articleIssue, markdown, photoName } from './articleText'
 import type { Article } from './articlePlan'
 
@@ -30,14 +31,15 @@ export function WebExport({
   )
   const [busy, setBusy] = useState(false)
   const [notice, say] = useState('')
+  const [packaged,setPackaged]=useState(false)
   const choices = [
-    ['html', Globe, 'HTML', t('Web page and local media', 'Page web et médias locaux'), '.zip'],
+    ['html', Globe, 'HTML', packaged?t('Web page and separate media files','Page web et médias séparés'):t('Standalone offline web page','Page web autonome hors ligne'), packaged?'.zip':'.html'],
     [
       'md',
       FileCode,
       'Markdown',
-      t('Formatted text and local media', 'Texte formaté et médias locaux'),
-      '.zip',
+      packaged?t('Formatted text and separate media files','Texte formaté et médias séparés'):t('Text and public links','Texte et liens publics'),
+      packaged?'.zip':'.md',
     ],
     ['pdf', Printer, 'PDF', t('Print or save as PDF', 'Imprimer ou enregistrer en PDF'), '.pdf'],
     [
@@ -90,6 +92,7 @@ export function WebExport({
       }
       let blob: Blob
       if (format === 'project') blob = await writingFile(a)
+      else if(!packaged)blob=standaloneArticle(a,fr,format,byline)
       else {
         const { zipSync } = await import('fflate')
         const bundle = articleBundle(a, fr)
@@ -107,7 +110,7 @@ export function WebExport({
       }
       const result = await saveBlob(
         blob,
-        name.trim() + (format === 'project' ? projectExtension : '.zip'),
+        name.trim() + (format === 'project' ? projectExtension : packaged ? '.zip' : format==='html'?'.html':'.md'),
       )
       say(result === 'cancelled' ? t('Cancelled.', 'Annulé.') : t('Export complete.', 'Export terminé.'))
     } catch {
@@ -171,6 +174,10 @@ export function WebExport({
             <small>{suffix}</small>
           </label>
         ))}
+        {(format==='html'||format==='md')&&<label className="wr-signature">
+          <input type="checkbox" checked={packaged} onChange={e=>{setPackaged(e.target.checked);say('')}}/>
+          {t('Package media as separate files (.zip)','Médias en fichiers séparés (.zip)')}
+        </label>}
         {format!=='project'&&<>
           <label className="wr-signature">
             <input type="checkbox" checked={include} onChange={e=>{setInclude(e.target.checked);say('')}}/>
@@ -186,7 +193,7 @@ export function WebExport({
           </div>}
         </>}
       </fieldset>
-      <p role="status">{issue || notice || t('Ready to export', 'Prêt pour l’export')}</p>
+      <p role="status">{issue || notice || (format==='md'&&!packaged?t('Local media becomes descriptive text.','Les médias locaux deviennent du texte descriptif.'):t('Ready to export', 'Prêt pour l’export'))}</p>
       <footer>
         <button disabled={busy} onClick={close}>
           {t('Cancel', 'Annuler')}

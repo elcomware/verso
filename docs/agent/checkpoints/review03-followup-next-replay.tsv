@@ -337,3 +337,17 @@ next-media-transcripts-1717	article-outline-reference	0	Exact verified candidate
 next-media-transcripts-1717	article-rich	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
 next-media-transcripts-1717	article-bilingual	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
 next-media-transcripts-1717	book-media-video	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-direct-export-canvas-1728	canvas-dialogs-red	1	Old exact binary omitted the approved Select shortcut; genuine handlers added.
+next-direct-export-canvas-1728	frontend-unit	0	714 frontend checks.
+next-direct-export-canvas-1728	native-export	0	Go native export tests permit only explicit .html and .md extensions with exact bytes.
+next-direct-export-canvas-1728	canvas-dialogs	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	command-bar	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	writing-review	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	viewport-rulers	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	editor-keyboard	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	article-rich	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-direct-export-canvas-1728	book-review	0	Exact initial candidate; actual shortcuts, article export and regressions.
+next-export-keys-polish-1733	canvas-dialogs	1	Dark actual button text was correct theme-specific colour but hard-coded test expected another theme token; replaced with measured contrast assertion.
+next-export-keys-polish-1733	canvas-dialogs-contrast	0	Exact same binary both themes: actual 4.5:1 contrast and mobile dialog, new real keyboard interactions all verified.
+next-export-keys-polish-1733	writing-review	0	Exact both themes direct HTML/Markdown, ZIP, PDF and editable archive.
+next-export-keys-polish-1733	frontend-unit	0	714 frontend tests.

@@ -1209,6 +1209,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     if (p.pages.length > 1) collapse(false)
   }, [p.pages.length])
   const [search, query] = useState('')
+  const [spacePan,setSpacePan]=useState(false)
+  const panHeld=useRef(false)
+  const panDrag=useRef<{id:number;x:number;y:number;left:number;top:number}|undefined>(undefined)
   const narrow = useNarrowTools()
   const phone=narrow==='phone'
   const compactPoster=compactPosterChrome(p.contentType,!!p.mockup,!docked)
@@ -1420,17 +1423,59 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const pickMedia=()=>{showGallery(undefined);x.media(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
   const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
   const drop=(name:Gallery,icon:LucideIcon):RailAction=>[name,icon,()=>openGallery(name)]
+  const insertText=()=>{
+    if(!rights.can('projects.write')||!rights.requireAccess('tool.text'))return
+    a.addText()
+    expand(true)
+    query('')
+    if(innerWidth>1100)setPanel('Layers')
+  }
+  const clearSpacePan=()=>{
+    panHeld.current=false
+    const drag=panDrag.current,el=stage.current
+    panDrag.current=undefined
+    if(drag&&el?.hasPointerCapture(drag.id))el.releasePointerCapture(drag.id)
+    setSpacePan(false)
+  }
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      const target=e.target as HTMLElement|null
+      if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||a.editing||a.cropping||livePreview||x.sheetOpen||
+         modal||document.querySelector('dialog[open], [role=listbox]')||
+         target?.closest('input,textarea,select,[contenteditable=true]'))return
+      const value=e.key.toLowerCase()
+      if(e.code==='Space'||value===' '){
+        if(drawing||gallery||x.browser||(target?.closest('button,a[href],summary,[role=button]')&&!target.closest('.pe-board')))return
+        e.preventDefault()
+        if(!panHeld.current){panHeld.current=true;setSpacePan(true)}
+        return
+      }
+      if(e.repeat)return
+      if(value==='v'&&!e.shiftKey){
+        draw(false);showGallery(undefined);if(x.browser)x.closeBrowser?.();a.reset()
+      }else if(value==='t'&&!e.shiftKey&&!drawing&&!gallery&&!x.browser)insertText()
+      else if(value==='r'&&e.shiftKey&&!drawing&&!gallery&&!x.browser)showRulers(!rulers)
+      else if(value==='f'&&!e.shiftKey&&!drawing&&!gallery&&!x.browser)F(v=>!v)
+      else return
+      e.preventDefault()
+    }
+    const up=(e:KeyboardEvent)=>{if((e.code==='Space'||e.key===' ')&&panHeld.current){e.preventDefault();clearSpacePan()}}
+    window.addEventListener('keydown',key)
+    window.addEventListener('keyup',up)
+    window.addEventListener('blur',clearSpacePan)
+    return ()=>{
+      window.removeEventListener('keydown',key)
+      window.removeEventListener('keyup',up)
+      window.removeEventListener('blur',clearSpacePan)
+    }
+  })
+  useEffect(()=>()=>{panHeld.current=false;panDrag.current=undefined},[])
   const rail: RailAction[] = [
     ['Templates', LayoutTemplate, () => openTool('Templates')],
     [
       'Text',
       Type,
-      () => {
-        a.addText()
-        expand(true)
-        query('')
-        if (innerWidth > 1100) setPanel('Layers')
-      },
+      insertText,
     ],
     drop('Text styles',ChevronDown),
     drop('Shapes',Shapes),
@@ -1769,7 +1814,29 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             {phone?<button type="button" className="canvas-add" onClick={()=>show(addLayer)}><Plus/>{t('Add','Ajouter')}</button>:
               docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
-          <div className="pe-stage" data-viewport-touch={touch||undefined} ref={stage}
+          <div className="pe-stage" data-viewport-touch={touch||undefined} data-space-pan={spacePan||undefined} ref={stage}
+            onPointerDownCapture={e=>{
+              if(!panHeld.current||e.button!==0||e.pointerType==='touch')return
+              const el=e.currentTarget
+              e.preventDefault();e.stopPropagation()
+              panDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,left:el.scrollLeft,top:el.scrollTop}
+              el.setPointerCapture(e.pointerId)
+            }}
+            onPointerMoveCapture={e=>{
+              const drag=panDrag.current
+              if(!drag||drag.id!==e.pointerId)return
+              e.preventDefault();e.stopPropagation()
+              e.currentTarget.scrollLeft=drag.left+drag.x-e.clientX
+              e.currentTarget.scrollTop=drag.top+drag.y-e.clientY
+            }}
+            onPointerUpCapture={e=>{
+              if(panDrag.current?.id!==e.pointerId)return
+              e.preventDefault();e.stopPropagation()
+              panDrag.current=undefined
+              if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId)
+            }}
+            onPointerCancelCapture={e=>{if(panDrag.current?.id===e.pointerId)clearSpacePan()}}
+            onLostPointerCapture={()=>{panDrag.current=undefined}}
             onPointerDown={e=>{
               if(e.button!==0||drawing||a.editing||a.cropping||livePreview||e.pointerType==='touch')return
               if(e.target===e.currentTarget||(e.target as Element).classList.contains('layer-surface')){

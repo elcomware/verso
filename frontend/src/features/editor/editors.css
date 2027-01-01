@@ -1140,3 +1140,9 @@
  .pe-root .pe-board .pe-text-tools .pe-num input{padding:0;width:100%}
  .pe-root.pe-root .pe-board .pe-text-tools .pe-color{width:30px}
 }
+
+/* Hold Space to pan the real scrollable editing stage, without grabbing layers. */
+.pe-root .pe-stage[data-space-pan=true],
+.pe-root .pe-stage[data-space-pan=true] * { cursor:grab !important }
+.pe-root .pe-stage[data-space-pan=true]:active,
+.pe-root .pe-stage[data-space-pan=true]:active * { cursor:grabbing !important }

@@ -82,3 +82,18 @@ dialog.cv-resize{width:min(540px,96vw);background:var(--sv-panel)}
   .cv-resize .cv-resize-proof{padding:12px}
   .cv-resize .cv-resize-proof canvas{max-height:22dvh}
 }
+
+dialog.cv-keys[open] {width:min(520px,94vw);max-height:86dvh}
+.cv-keys .cv-keys-groups {overflow:auto;min-height:0;padding:8px 18px 4px;scrollbar-width:thin}
+.cv-keys .cv-key-group {display:flex;justify-content:flex-start;gap:7px;width:100%;min-height:33px;padding:4px 5px;
+  background:transparent;border:0;border-bottom:1px solid var(--sv-line);border-radius:0;color:var(--sv-ink);text-align:start}
+.cv-keys .cv-key-group small {margin-inline-start:auto;color:var(--sv-muted)}
+.cv-keys .cv-keys-groups dl {padding:0 5px 0 23px;margin:0;overflow:visible}
+.cv-keys .cv-keys-groups dl div {padding:6px 0;min-height:30px;border-top:0}
+.cv-keys .cv-keys-groups dt {flex:1;min-width:0}
+.cv-keys .cv-keys-groups dd {flex-shrink:0}
+.cv-keys footer {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 18px;border-top:1px solid var(--sv-line)}
+.cv-keys footer button {min-height:36px}
+.cv-keys footer .cv-keys-close {min-width:75px;background:var(--sv-accent);color:var(--sv-on-accent)}
+
+.cv-keys footer .cv-keys-close:hover:enabled {background:color-mix(in srgb,var(--sv-accent) 88%,var(--sv-ink));color:var(--sv-on-accent)}

@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { seedDesign } from '../helpers/bundled-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { contrast } from '../../src/features/brand/brand.ts'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
@@ -51,8 +52,24 @@ try {
     assert.equal(await dialog.getByLabel('Hex value').inputValue(),'#C4C65A')
     await dialog.getByLabel('Blue',{exact:true}).fill('106')
     assert.equal(await dialog.getByLabel('Hex value').inputValue(),'#C4C66A')
-    await dialog.locator('.ss-spectrum summary').click()
+    assert.equal(await btn('Sunlight',dialog).locator('small').innerText(),'#C4C66A')
+    const paletteContrast=dialog.getByRole('status',{name:'Palette contrast',exact:true})
+    const inkRatio=contrast('#C4C66A','#124738')
+    const paperRatio=contrast('#C4C66A','#FAF9F6')
+    await paletteContrast.locator('[data-pair=ink]').getByText('On ink · '+inkRatio.toFixed(2)+':1',{exact:true}).waitFor()
+    await paletteContrast.locator('[data-pair=paper]').getByText('On paper · '+paperRatio.toFixed(2)+':1',{exact:true}).waitFor()
+    assert.match(await paletteContrast.locator('[data-pair=ink]').innerText(),inkRatio>=4.5?/Meets 4.5:1/:/Below 4.5:1/)
+    assert.match(await paletteContrast.locator('[data-pair=paper]').innerText(),paperRatio>=4.5?/Meets 4.5:1/:/Below 4.5:1/)
+    await dialog.locator('.ss-spectrum>summary').click()
+    await dialog.locator('.ss-spectrum-precision>summary').click()
+    assert.ok(await dialog.getByLabel('Sunlight · Saturation').isVisible())
+    await dialog.locator('.ss-spectrum-precision>summary').click()
     await shot('brand-palette')
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await btn('Save palette',dialog).scrollIntoViewIfNeeded()
+    assert.ok(await btn('Save palette',dialog).isVisible())
+    await page.setViewportSize({width:1480,height:960})
     await btn('Save palette', dialog).click()
     await dialog.waitFor({ state: 'hidden' })
     await page.reload()

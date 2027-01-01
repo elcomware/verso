@@ -250,3 +250,20 @@
   .ss.folio .bv .bv-visual{height:clamp(290px,42dvh,420px);padding:8px 4px}
   .ss.folio .bv .bv-visual > canvas{width:auto;height:100%;max-width:94%;max-height:100%;aspect-ratio:auto;object-fit:contain}
 }
+
+.ss.folio .kit-editor .kit-chips button.kit-chip-colour {
+  background:none;border:0;height:auto;min-height:60px;padding:0;gap:4px;align-content:start;
+}
+.ss.folio .kit-editor .kit-chip-colour>span {width:100%;height:48px;border:1px solid var(--f-border);border-radius:6px}
+.ss.folio .kit-editor .kit-chip-colour[aria-pressed=true] {outline:none}
+.ss.folio .kit-editor .kit-chip-colour[aria-pressed=true]>span {outline:2px solid var(--f-green);outline-offset:2px}
+.ss.folio .kit-editor .kit-chip-colour:focus-visible {outline:2px solid var(--f-green);outline-offset:3px}
+.ss.folio .kit-editor .kit-chip-colour>small {font:500 11px/1.25 var(--f-font);color:var(--f-muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ss.folio .kit-editor .kit-contrast {display:grid;gap:7px;padding:11px}
+.ss.folio .kit-editor .kit-contrast>small {color:var(--f-text)}
+.ss.folio .kit-editor .kit-contrast>strong {font-size:13px}
+.ss.folio .kit-editor .kit-contrast-pairs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ss.folio .kit-editor .kit-contrast-pairs>div {display:flex;align-items:center;gap:8px;min-width:0}
+.ss.folio .kit-editor .kit-contrast-sample {display:grid;place-items:center;border:1px solid var(--f-border);border-radius:5px;width:37px;height:37px;flex:none;font-weight:650}
+.ss.folio .kit-editor .kit-contrast-pairs b,.ss.folio .kit-editor .kit-contrast-pairs small {display:block;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:430px){.ss.folio .kit-editor .kit-contrast-pairs {grid-template-columns:1fr}}

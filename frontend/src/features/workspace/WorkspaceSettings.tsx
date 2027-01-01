@@ -103,6 +103,21 @@ export function WorkspaceSettings({
        currentRights.enabled('wizard') && (fr?'Assistant de contenu':'Content wizard'),
        ['png','jpg','webp','zip','pdf','mp4'].filter(kind=>currentRights.exportable(kind,1)).join(', ').toUpperCase(),
       ].filter(Boolean).join(' · ')
+  const planDescription=x.previewPlan
+    ? t('Try any plan for this session without paying.','Essayez les offres sans achat pendant cette session.')
+    : allowances
+  const planActions=<>
+    <button className="sb" onClick={x.account}><CreditCard size={16}/>{t('Plan details','Détails de l’offre')}</button>
+    {status.planOwner&&status.signedIn&&!status.organisationId&&<>
+      <button className="sb" onClick={()=>{choose('Account');showAdmin(true)}}>{t('Manage plan settings','Gérer les offres')}</button>
+      {admin&&<Suspense fallback={<progress/>}>
+        <PlanAdmin quick={{fr}} refresh={x.refreshAccount} close={()=>showAdmin(false)}/>
+      </Suspense>}
+    </>}
+  </>
+  const deviceUsage=status.deviceLimit&&status.devicesUsed!=null
+    ? t(status.devicesUsed+' / '+status.deviceLimit+' devices in use',status.devicesUsed+' / '+status.deviceLimit+' appareils utilisés')
+    : undefined
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
@@ -275,7 +290,7 @@ export function WorkspaceSettings({
       {tab === 'Account' && (
         <>
           <div className="ws-account" style={plans ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
-            <div className="ws-pane ws-profile">
+            <div className="ws-pane ws-profile" data-signed={identity}>
               <div className="sx ws-identity">
                 <b>{picture}</b>
                 <span>
@@ -305,32 +320,27 @@ export function WorkspaceSettings({
               {identity&&<>
                 <h2>{t('Security','Sécurité')}</h2>
                 {status.signedIn&&<div className="ws-config-row">
-                  <span><strong>{t('Signed-in devices','Appareils connectés')}</strong><small>{status.device||t('This device','Cet appareil')}</small></span>
+                  <span><strong>{t('Signed-in devices','Appareils connectés')}</strong><small>{[status.device||t('This device','Cet appareil'),deviceUsage].filter(Boolean).join(' · ')}</small></span>
                   <button className="sb" type="button" onClick={devices}><MonitorSmartphone size={16}/>{t('Manage devices','Gérer les appareils')}</button>
                 </div>}
+                {plans&&<div className="ws-membership ws-config-row">
+                  <span><strong>{access}</strong><small><span>{t('Current plan','Offre actuelle')}</span> · {planDescription}</small></span>
+                  <div className="ws-plan-actions">{planActions}</div>
+                </div>}
+                <h2>{t('Session','Session')}</h2>
                 <div className="ws-config-row">
-                  <span><strong>{t('Sign out of this device','Se déconnecter de cet appareil')}</strong></span>
+                  <span><strong>{t('Sign out of this device','Se déconnecter de cet appareil')}</strong>
+                    <small>{t('Your work is saved first. Sync pauses until you sign in again.','Votre travail est d’abord enregistré. La synchronisation reprend à votre retour.')}</small>
+                  </span>
                   <button className="sb" type="button" onClick={signOut}><LogOut size={16}/>{t('Sign out','Se déconnecter')}</button>
                 </div>
               </>}
             </div>
-            {plans && <aside className="ws-membership">
+            {plans&&!identity&&<aside className="ws-membership">
               <small><Layers2 size={16}/>{t('Current plan','Offre actuelle')}</small>
               <h2>{access}</h2>
-              <p>
-                {x.previewPlan
-                  ? (fr ? 'Essayez les offres sans achat pendant cette session.' : 'Try any plan for this session without paying.')
-                  : allowances}
-              </p>
-              <button className="sb" onClick={x.account}>
-                <CreditCard /> {fr ? 'Détails de l’offre' : 'Plan details'}
-              </button>
-              {status.planOwner&&status.signedIn&&!status.organisationId&&<>
-                <button className="sb" onClick={()=>{choose('Account');showAdmin(true)}}>{t('Manage plan settings','Gérer les offres')}</button>
-                {admin&&<Suspense fallback={<progress/>}>
-                  <PlanAdmin quick={{fr}} refresh={x.refreshAccount} close={()=>showAdmin(false)}/>
-                </Suspense>}
-              </>}
+              <p>{planDescription}</p>
+              {planActions}
             </aside>}
           </div>
           {features.google && (localGoogle || features.teams) &&

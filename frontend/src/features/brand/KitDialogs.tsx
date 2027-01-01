@@ -183,9 +183,12 @@ export function Palette(props: Editor) {
               key={i}
               aria-label={c.name}
               aria-pressed={index === i}
-              style={{ backgroundColor: valid(c.hex) ? c.hex : undefined }}
+              className="kit-chip-colour"
               onClick={() => select(i)}
-            />
+            >
+              <span aria-hidden="true" style={{backgroundColor:valid(c.hex)?c.hex:undefined}}/>
+              <small aria-hidden="true">{valid(c.hex)?c.hex.toUpperCase():t('Invalid code','Code invalide')}</small>
+            </button>
           ))}
           <button
             aria-label={t('Add colour', 'Ajouter une couleur')}
@@ -215,6 +218,7 @@ export function Palette(props: Editor) {
               value={valid(current.hex) ? current.hex : undefined}
               apply={(hex) => patch({ hex })}
               fr={fr}
+              compact
             />
           </section>
           <section>
@@ -250,10 +254,21 @@ export function Palette(props: Editor) {
           </section>
         </div>
         {ready && (
-          <small className="kit-contrast">
-            {t('Ink and paper contrast', 'Contraste encre et papier')} ·{' '}
-            {contrast(brand.ink, brand.paper).toFixed(2)}:1
-          </small>
+          <div className="kit-contrast" role="status" aria-label={t('Palette contrast','Contraste de la palette')}>
+            <small>{t('Ink and paper contrast','Contraste encre et papier')} · {contrast(brand.ink,brand.paper).toFixed(2)}:1</small>
+            <strong>{current.name} · {t('Selected colour contrast','Contraste de la couleur sélectionnée')}</strong>
+            <div className="kit-contrast-pairs">
+              {(['ink','paper'] as const).map(role=>{
+                const ratio=contrast(current.hex,brand[role])
+                return <div key={role} data-pair={role}>
+                  <span className="kit-contrast-sample" aria-hidden="true" style={{background:brand[role],color:current.hex}}>Aa</span>
+                  <div><b>{role==='ink'?t('On ink','Sur encre'):t('On paper','Sur papier')} · {ratio.toFixed(2)}:1</b>
+                    <small>{ratio>=4.5?t('Meets 4.5:1 for normal text','Atteint 4,5:1 pour le texte courant'):t('Below 4.5:1 for normal text','Sous 4,5:1 pour le texte courant')}</small>
+                  </div>
+                </div>
+              })}
+            </div>
+          </div>
         )}
         <Actions
           {...props}

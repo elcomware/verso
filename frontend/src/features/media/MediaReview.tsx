@@ -1,11 +1,11 @@
-import { useState } from 'react'
-import { Shuffle, UploadCloud, CheckCircle2, X } from 'lucide-react'
+import { useRef,useState } from 'react'
+import { Shuffle, UploadCloud, CheckCircle2, X, FolderOpen } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
 import { FileLocationHelp } from '../../ui/FileLocationHelp'
 import { defaultTile, motifs, patternTile, type Tile } from '../backgrounds/patternTile'
 import { FolderMatches } from './FolderMatches'
 import type { Asset, PhotoGroup, Relink } from './mediaStore'
-import { sameImage, type prepareImage } from './mediaFiles'
+import { acceptedImages,sameImage, type prepareImage } from './mediaFiles'
 import './mediaReview.css'
 
 type Common = { fr: boolean; close: () => void; busy: boolean }
@@ -148,6 +148,7 @@ export function MediaReview({
   collections,
   add,
   choose,
+  reselect,
 }: Common & {
   step: MediaStep
   commit: (step: Exclude<MediaStep, { kind: 'pattern' }>) => void
@@ -155,7 +156,9 @@ export function MediaReview({
   collections: PhotoGroup[]
   add: (file: File, name: string) => void
   choose: () => void
+  reselect: (file:File)=>void
 }) {
+  const alternate=useRef<HTMLInputElement>(null)
   const [matches,list] = useState<Relink[]>([])
   const [scanning,scan] = useState(false)
   const [destination,select] = useState('')
@@ -169,6 +172,7 @@ export function MediaReview({
   const duplicate = (a: Asset, i: number) =>
     library.some((b) => sameImage(a, b)) || rows.slice(0, i).some((b) => sameImage(a, b))
   const count = rows.filter((a, i) => !duplicate(a, i)).length
+  const original=step.kind==='relink'?library.find(a=>a.id===step.key):undefined
   return (
     <Dialog
       title={
@@ -208,14 +212,25 @@ export function MediaReview({
           </>
         ) : step.kind === 'relink' ? (
           <>
-            <div className="media-candidate">
-              <img alt="" src={step.values.src} />
+            <p className="media-relink-intro">{t('Restore the missing original to this library. Its saved details and collections are retained.',
+              'Réassociez l’original manquant à cette médiathèque. Ses détails et collections seront conservés.')}</p>
+            {original&&<dl className="media-relink-original">
+              <div><dt>{t('Missing library item','Élément manquant')}</dt><dd>{original.name}{original.format?' · '+original.format:''}</dd></div>
+            </dl>}
+            <div className="media-candidate media-relink-selected">
+              <img alt={t('Selected file preview','Aperçu du fichier sélectionné')} src={step.values.src} />
               <strong>
-                {step.file}
+                <small>{t('Selected replacement','Fichier de remplacement sélectionné')}</small>
+                <span>{step.file}</span>
                 <small>
                   {step.values.format} · {step.values.width} × {step.values.height}
                 </small>
               </strong>
+              <input type="file" hidden accept={acceptedImages} ref={alternate} aria-label={t('Choose another original','Choisir un autre original')}
+                onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)reselect(file)}}/>
+              <button type="button" className="sb" disabled={busy||scanning} onClick={()=>alternate.current?.click()}>
+                <FolderOpen size={16}/>{t('Change file','Changer le fichier')}
+              </button>
             </div>
             <p className="file-note">
               <CheckCircle2 size={18} />
@@ -243,6 +258,10 @@ export function MediaReview({
               <small>JPEG, PNG, WebP, SVG</small>
             </button>
             <FileLocationHelp fr={fr} />
+            {rows.length>0&&<p className="media-intake-summary" role="status">
+              {t(count+' ready to import',count+(count===1?' prêt à importer':' prêts à importer'))}
+              {rows.length>count&&' · '+t((rows.length-count)+(rows.length-count===1?' duplicate skipped':' duplicates skipped'),(rows.length-count)+(rows.length-count===1?' doublon ignoré':' doublons ignorés'))}
+            </p>}
             <div>
               {rows.map((a, i) => (
                 <div className="media-candidate" key={a.id}>
@@ -254,7 +273,7 @@ export function MediaReview({
                       {t('bytes', 'octets')}
                     </small>
                   </strong>
-                  <small>{duplicate(a, i) ? t('Duplicate', 'Doublon') : t('Ready', 'Prêt')}</small>
+                  <small className={duplicate(a,i)?'media-duplicate':''}>{duplicate(a, i) ? t('Duplicate','Doublon') : t('Ready','Prêt')}</small>
                   <button
                     className="iconbtn"
                     disabled={busy}

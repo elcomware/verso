@@ -1,6 +1,6 @@
 // Loopback guest; the only missing file is one created below in a disposable browser.
 import { chromium } from 'playwright'
-import { mkdir } from 'node:fs/promises'
+import { mkdir,readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
@@ -72,14 +72,19 @@ try {
     assert.deepEqual(generated[0].slice(1, 3), ['Generated', 'SVG'])
     const file = '../assets/builtin/images/photographs/facade.jpg'
     const input = page.getByLabel('Upload images', { exact: true })
-    await input.setInputFiles([file, file])
+    const photos = '../assets/builtin/images/photographs'
+    await input.setInputFiles([file, file,photos+'/chair.jpg'])
     await dialog.getByText('Duplicate', { exact: true }).waitFor()
     await dialog.getByLabel('Destination collection').selectOption('new')
     await dialog.getByLabel('Collection name').fill('Editorial picks')
+    assert.equal(await dialog.locator('.media-candidate').count(),3)
+    await dialog.getByRole('status').filter({hasText:'2 ready to import · 1 duplicate skipped'}).waitFor()
+    assert.ok(await btn('Import 2 files',dialog).isDisabled())
+    await dialog.getByRole('checkbox').check()
+    assert.ok(await btn('Import 2 files',dialog).isEnabled())
     await capture('media-upload')
     await btn('Cancel', dialog).click()
     assert.deepEqual(await stored(), generated)
-    const photos = '../assets/builtin/images/photographs'
     const destination = dialog.getByLabel('Destination collection')
     await input.setInputFiles([file, file, photos+'/chair.jpg'])
     await destination.selectOption('new')
@@ -101,6 +106,20 @@ try {
     const relink = page.getByLabel('Choose original file', { exact: true })
     await relink.setInputFiles(file)
     await btn('Relink file', dialog).waitFor()
+    await dialog.locator('.media-relink-original').getByText('facade · JPEG',{exact:true}).waitFor()
+    await dialog.locator('.media-relink-selected').getByText('facade.jpg',{exact:true}).waitFor()
+    // Actual selected filename may differ while the content hash is identical.
+    // The chooser is inside the modal and reuses the real existing relink guard.
+    const alternative=dialog.getByRole('button',{name:'Change file',exact:true})
+    const picking=page.waitForEvent('filechooser')
+    await alternative.click()
+    await (await picking).setFiles({name:'original-copy.jpg',mimeType:'image/jpeg',buffer:await readFile(file)})
+    await dialog.locator('.media-relink-selected').getByText('original-copy.jpg',{exact:true}).waitFor()
+    await dialog.getByText('Original file hash matches.',{exact:true}).waitFor()
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.ok((await alternative.boundingBox()).height>=44)
+    await page.setViewportSize({width:1480,height:960})
     const checkFolder = async () => {
       await dialog.getByLabel('Search folder',{exact:true}).setInputFiles(photos)
       await btn('Relink 2 files',dialog).waitFor()

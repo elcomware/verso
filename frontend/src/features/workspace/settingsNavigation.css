@@ -31,6 +31,23 @@
 .ss .ws-config-current .ws-login>span[data-signed=true] {color:var(--sv-accent)}
 .ss .ws-config .ws-profile :is(.ws-config-row+.ws-config-row,.ws-login),
 .ss .ws-display-prefs label+label {border-top:1px solid var(--ws-edge);margin-top:0}
+/* A signed-in profile is daily account management, not a second plan
+   advertisement. Keep every real plan action with the current plan row,
+   then give the existing guarded sign-out its own session group. */
+.ss .ws-config .ws-profile[data-signed=true] > h2 {margin:10px 0 0;padding-top:12px}
+.ss .ws-config .ws-profile[data-signed=true] > :is(.ws-config-row,.ws-login) {
+  margin-top:0;min-height:48px;padding-block:8px;
+}
+.ss .ws-config .ws-profile[data-signed=true] .ws-config-row>span {flex:1 1 180px}
+.ss .ws-config .ws-profile[data-signed=true] .ws-membership {
+  border-top:1px solid var(--ws-edge);gap:8px;
+}
+.ss .ws-config .ws-profile[data-signed=true] .ws-plan-actions {
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%;
+}
+@media(max-width:760px){
+  .ss .ws-config .ws-profile[data-signed=true] .ws-plan-actions {width:100%}
+}
 .ss .ws-config-current .ws-display-prefs h2 {margin:18px 0 4px}
 .ss .ws-config-current .ws-display-prefs select {width:clamp(148px,23cqw,240px)}
 .ss .ws-config-current .ws-preferences .ws-region {grid-template-columns:repeat(auto-fit,minmax(min(100%,203px),1fr))}

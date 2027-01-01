@@ -983,7 +983,7 @@ function Browser({
           else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
         }}
       />
-      {review&&<div className="ss folio"><MediaReview step={review} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)}/></div>}
+      {review&&<div className="ss folio"><MediaReview step={review} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)} reselect={file=>void relink(file)}/></div>}
       {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
         {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}

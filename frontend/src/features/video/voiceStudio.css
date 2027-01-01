@@ -180,3 +180,14 @@
 .pm-root .voice-download[data-compact=true] .gen-actions {
   border-top:1px solid var(--gen-border);padding-top:12px
 }
+
+.pm-root .vm-voice .vm-record-setup dd>small {display:block;color:var(--sv-muted);font-size:11px;margin-top:2px}
+.pm-root .vm-voice .vm-input-check {
+  display:grid;gap:5px;align-items:center;width:100%;min-width:0;text-align:start;box-sizing:border-box;
+  padding:8px 10px;border:1px solid var(--sv-line);border-radius:8px;background:var(--sv-panel);
+}
+.pm-root .vm-voice .vm-input-check>div {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pm-root .vm-voice .vm-input-check strong {font-size:12px}
+.pm-root .vm-voice .vm-input-check .pe-btn {min-height:32px;padding:4px 8px;font-size:11px;white-space:normal}
+.pm-root .vm-voice .vm-input-check small {font-size:11px;color:var(--sv-muted);line-height:1.4}
+.pm-root .vm-voice .vm-input-check meter {width:100%;height:13px}

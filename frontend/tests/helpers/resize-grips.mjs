@@ -19,7 +19,7 @@ export async function thinGrip(handle, requireHit=true) {
   assert.ok(vertical?info.width>=10&&info.height>=28:info.height>=10&&info.width>=28,'Keep the real usable pointer target')
   assert.equal(info.markWidth,vertical?3:28)
   assert.equal(info.markHeight,vertical?24:3)
-  assert.equal(info.image,'none')
+  assert.match(info.image,/^radial-gradient\(/,'The thin marker has subtle contrast grip dots, not a dotted pill')
   assert.equal(info.border,0)
   assert.equal(info.shadow,'none')
   assert.equal(info.pointer,'none')

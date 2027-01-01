@@ -143,3 +143,38 @@
 @media(max-width:1100px),(pointer:coarse) {
   .pe-root.sv-workspace .pe-work .pe-inspect .sv-layer-heading button {width:32px;height:34px}
 }
+
+/* Compact desktop video properties, including Edit, Doodle, 2D, 3D, Mixer,
+   Voice and Captions. Keep the native disclosures and all commands; retain
+   the larger touch sheet targets and the user-resizable panel width. */
+@media(min-width:1101px) and (pointer:fine) {
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.sv-property-caption {
+    padding:6px 10px;gap:6px;min-height:29px;
+  }
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.pe-row {
+    padding:5px 10px;min-height:42px;gap:6px;
+  }
+  .pe-root.pm-root.sv-workspace .pm-options>.pe-row>img {width:26px;height:30px}
+  .pe-root.pm-root.sv-workspace .pm-options>.pe-row small {margin-top:2px;font:500 11px/1.35 Inter,sans-serif}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.pm-tabs .pe-btn {
+    min-height:29px;padding-block:4px
+  }
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.lm-actions {padding:4px 10px;gap:5px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.lm-actions button {
+    min-height:30px;padding:4px;gap:4px;font-size:11px
+  }
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.lm-actions button svg {width:15px;height:15px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.pe-section {padding:8px 10px;gap:7px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options>.pe-section.pm-folds {padding-block:0;gap:0}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .sv-fold>summary {min-height:30px;gap:6px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .sv-fold>.sv-fold-body {gap:6px;padding-block:2px 7px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-folds>:not(.sv-fold) {margin-block:5px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-folds>:not(.sv-fold)+:not(.sv-fold) {margin-top:0}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options :is(.pm-step,.pm-action-pair) {gap:5px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-step {grid-template-columns:34px minmax(0,1fr) 34px}
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options :is(.pm-step,.pm-action-pair,.pm-segments) button,
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-folds .sv-fold-body>button {
+    min-height:30px;height:auto;padding-block:4px
+  }
+  .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-segments {padding:2px;gap:2px}
+}

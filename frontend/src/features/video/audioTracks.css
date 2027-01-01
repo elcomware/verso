@@ -41,12 +41,14 @@
 .pm-root .pm-clip .pm-scene-info>* {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pm-root .pm-clip .pm-scene-info b {font:620 11px/1.25 Inter}
 .pm-root .pm-clip .pm-scene-info small {font:500 10px/1.2 Inter;font-variant-numeric:tabular-nums}
-.pm-root [data-kind=soundtrack] {--tone:#b9d9ff;--bed:#243d59}
-.pm-root [data-kind=voice] {--tone:#abf2db;--bed:#17483f}
-.pm-root [data-kind=effects] {--tone:#ffe0a9;--bed:#533d23}
-[data-theme=light] .pm-root [data-kind=soundtrack] {--tone:#234f83;--bed:#dbeafb}
-[data-theme=light] .pm-root [data-kind=voice] {--tone:#075e50;--bed:#d1efe5}
-[data-theme=light] .pm-root [data-kind=effects] {--tone:#784007;--bed:#ffebc5}
+/* Muted slate for music, sage for voice and bronze for effects. Each
+   label and waveform contrasts at least 4.9:1 against its track bed. */
+.pm-root [data-kind=soundtrack] {--tone:#a6b7d2;--bed:#303943}
+.pm-root [data-kind=voice] {--tone:#acccb8;--bed:#273d35}
+.pm-root [data-kind=effects] {--tone:#d0b18d;--bed:#40382e}
+[data-theme=light] .pm-root [data-kind=soundtrack] {--tone:#465c7b;--bed:#dee4ef}
+[data-theme=light] .pm-root [data-kind=voice] {--tone:#356354;--bed:#dee8e2}
+[data-theme=light] .pm-root [data-kind=effects] {--tone:#795b3f;--bed:#efe5d7}
 .pe-root.pm-root .pm-timeline .pm-lane-name {gap:1px;min-width:0}
 .pe-root.pm-root .pm-timeline .pm-names button {
   display:flex;align-items:center;justify-content:flex-start;font:600 11.5px/1.2 Inter;

@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-As of 14:41 UTC, 135 of the 228 pairs have scoped browser visual acceptance and 93 remain OPEN. All 456 reference-sized app captures and earlier 80 named suites are recorded; new owner rail/text sizing, actual clip rotation/fit, nested local folders, article editor, compact phone text actions and Elements gallery refinements have targeted real-browser and export proof. This is not full visual parity/native sign-off. Treat remaining rows as the queue and keep J01 paused.
+As of 14:56 UTC, 136 of the 228 pairs have scoped browser visual acceptance and 92 remain OPEN. All 456 reference-sized app captures and earlier 80 named suites are recorded; new owner rail/text sizing, actual clip rotation/fit, nested local folders, article editor, compact phone text actions and Elements gallery refinements have targeted real-browser and export proof. This is not full visual parity/native sign-off. Treat remaining rows as the queue and keep J01 paused.
 
 ## Work in order
 
@@ -23,6 +23,8 @@ As of 14:41 UTC, 135 of the 228 pairs have scoped browser visual acceptance and 
 - Numeric fields use genuine increase/decrease controls, not repeated plus/minus click targets. Owner clarified at 13:54–13:55 that the arrows must be stacked on the same vertical line, increase above decrease, just like the font-size toolbar example. Users can hold a direction to repeat, type an exact value, or use keyboard arrows. Preserve bounds, release/cancel behaviour, focus, touch targets, and real edit/undo. Semantically adding/removing objects is separate.
 - Newly inserted text defaults to tight auto-width; existing explicitly authored fixed boxes remain editable and can switch between Auto and Fixed. Side handles reflow rather than scale font; corners proportionally scale.
 - At 14:25–14:30 the owner required small one-line caption and audio lanes, thin panel resize marks, separated context tool groups under the common workspace modes, icon/label preference respected and flat navigation tab underlines (no rounded filled tabs). Keep ordinary mutually exclusive edit controls distinct from actual navigation. Wide context rail uses the shared dock; narrow and short windows retain the command ribbon. The separate audio-summary card is removed on wide Video, but Add Audio and actual inspector access remain. Actual manual timeline resizing and twelve-track scrolling must continue working.
+
+- Owner further requested a compact professional inspector, more mature muted audio kinds, recognizable dots in the thin resize mark, directional panel move handle, genuine labelled/icon-only floating dock and four distinct desktop/laptop/tablet/mobile preview icons with Fit independent. Preserve content, data and touch targets.
 
 ## Repeat for each state
 

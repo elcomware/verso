@@ -113,6 +113,15 @@
 .sv-social .svp-status~.svp-overlay .svp-caption {text-align:center}
 .sv-social[data-compact=true] {max-width:350px}
 .sv-social[data-compact=true][data-vertical=true] {max-width:265px}
+/* Device profile caps are real card/container widths. Portrait networks
+   retain their native vertical presentation and the viewport height cap. */
+.sv-social[data-preview-device=desktop] {--post-device:540px;--post-portrait:385px}
+.sv-social[data-preview-device=laptop] {--post-device:480px;--post-portrait:350px}
+.sv-social[data-preview-device=tablet] {--post-device:415px;--post-portrait:310px}
+.sv-social[data-preview-device=mobile] {--post-device:350px;--post-portrait:265px}
+.sv-social[data-preview-device] {width:min(100%,var(--post-device))}
+.sv-social[data-preview-device][data-vertical=true] {width:min(100%,var(--post-portrait),42vh);max-width:100%}
+
 @container post (max-width:397px) {
  .sv-social[data-network=linkedin] .svp-actions {padding:9px 3px}
  .sv-social[data-network=linkedin] .svp-actions span {flex-direction:column;gap:3px}

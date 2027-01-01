@@ -82,3 +82,17 @@ flatrail-adjacent-1443	stage-dock	0	exact final browser replay passed
 flatrail-adjacent-1443	writing-blocks	0	exact final browser replay passed
 flatrail-adjacent-1443	editor-fit	1	blank-video test expected old 301px mix reservation; actual compact 160px owner requirement and no clipping, exact retry green
 editor-fit-retry-1444	editor-fit	0	92 exact responsive layout cases; no blank film audio, correct 160px wide compact reserve and 194px narrow; actual bounds and track scroll passed
+owner-refine-1452	social-post	0	exact 1452 actual browser replay passed
+owner-refine-1452	voice-review	0	exact 1452 actual browser replay passed
+owner-refine-1452	panel-dock	0	exact 1452 actual browser replay passed
+owner-refine-1452	stage-dock	0	exact 1452 actual browser replay passed
+owner-refine-1452	document-structure	0	exact 1452 actual browser replay passed
+owner-refine-1452	video-landscape-review	0	exact 1452 actual browser replay passed
+owner-refine-1452	animation-review	0	exact 1452 actual browser replay passed
+owner-refine-1452	timeline-resize	0	exact 1452 actual browser replay passed
+owner-refine-1452	mixer-review	0	exact 1452 actual browser replay passed
+owner-refine-1452	caption-workflow	0	exact 1452 actual browser replay passed
+welcome-1452	welcome-web	0	exact 1452 actual browser replay passed
+welcome-1452	welcome-states	0	exact 1452 actual browser replay passed
+palette-red-1447	video-landscape-review	1	actual old saturated music/voice colours before correction, exact green 1452
+device-red-1450	social-post	1	actual previous device group missing four choices, exact green 1452

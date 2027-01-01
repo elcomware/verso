@@ -252,6 +252,16 @@ try {
       assert.equal(await page.locator('.pm-title-lane,.pm-title-name,[data-title-track]').count(),0)
     }
     await checkTrackLabels(132)
+    // User-approved muted studio palette: track beds and waveforms remain
+    // distinct, readable, and use the same semantic kind in either theme.
+    const palette=await page.locator('.pm-scroll .pm-sound').evaluateAll(lanes=>lanes.map(lane=>{
+      const style=getComputedStyle(lane)
+      return {kind:lane.dataset.kind,ink:style.color,bed:style.backgroundColor,wave:getComputedStyle(lane.querySelector('svg')).color}
+    }))
+    const colours=theme==='light'
+      ? {soundtrack:['rgb(70, 92, 123)','rgb(222, 228, 239)'],voice:['rgb(53, 99, 84)','rgb(222, 232, 226)']}
+      : {soundtrack:['rgb(166, 183, 210)','rgb(48, 57, 67)'],voice:['rgb(172, 204, 184)','rgb(39, 61, 53)']}
+    assert.deepEqual(palette.map(({kind,ink,bed,wave})=>[kind,ink,bed,wave]),['soundtrack','voice'].map(k=>[k,...colours[k],colours[k][0]]))
     const laneGeometry=()=>page.locator('.pm-scroll').evaluate(el=>{
       const bounds=el.getBoundingClientRect()
       const names=el.querySelectorAll('.pm-caption-name,.pm-lane-name')
@@ -348,7 +358,64 @@ try {
     await lane.getByRole('button').nth(1).click()
     assert.equal(await lane.getByRole('button').nth(1).getAttribute('aria-pressed'),'true')
     assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
+    // The exact populated desktop editor uses a dense, readable inspector,
+    // without removing available tools or reducing phone touch targets.
+    const density=await page.locator('.pm-options').evaluate(el=>{
+      const h=s=>el.querySelector(s)?.getBoundingClientRect().height
+      const folds=[...el.querySelectorAll('.pm-folds>details>summary')].filter(node=>node.getBoundingClientRect().height)
+      const handle=el.parentElement.querySelector('.sv-panel-handle[data-dock-role=inspector] svg')
+      return {caption:h(':scope>.sv-property-caption'),scene:h(':scope>.pe-row'),
+        actions:h(':scope>.lm-actions'),folds:folds.map(node=>node.getBoundingClientRect().height),
+        glyph:handle?.classList.contains('lucide-move'),glyphWidth:handle?.getBoundingClientRect().width}
+    })
+    assert.ok(density.caption<=31&&density.scene<=44&&density.actions<=40,JSON.stringify(density))
+    assert.ok(density.folds.length>=3&&density.folds.every(h=>h>=30&&h<=34),JSON.stringify(density))
+    assert.ok(density.glyph&&density.glyphWidth===14,'The usable panel move handle uses a compact directional glyph')
     await shot('video')
+    // Demonstrate the actual populated video dock: move it, turn it,
+    // switch labels, and dock back without changing the film/playhead.
+    const dock=page.locator('.pm-root > .sv-stage')
+    const handle=dock.locator('.sv-grab')
+    const dockMode=()=>dock.getAttribute('data-axis')
+    const rulerBefore=await page.locator('.pm-ruler').getAttribute('aria-valuetext')
+    const moveDock=async(x,y)=>{
+      const h=await handle.boundingBox(),d=await dock.boundingBox()
+      await page.mouse.move(h.x+h.width/2,h.y+h.height/2)
+      await page.mouse.down()
+      await page.mouse.move(x+h.x-d.x+h.width/2,y+h.y-d.y+h.height/2,{steps:10})
+      await page.mouse.up()
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      const box=await dock.boundingBox()
+      assert.ok(Math.abs(box.x-x)<8&&Math.abs(box.y-y)<8,JSON.stringify({box,x,y}))
+      assert.ok(await dock.evaluate(el=>[...el.querySelectorAll('button')].filter(b=>b.offsetWidth&&b.offsetHeight).every(b=>{
+        const r=b.getBoundingClientRect()
+        return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&
+          b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      })),'All floating dock actions remain hittable')
+      await page.mouse.move(1,1)
+    }
+    await moveDock(115,145)
+    assert.equal(await dock.getAttribute('data-dock'),'float')
+    assert.equal(await dockMode(),'column')
+    await shot('video-dock-vertical-labels')
+    await dock.locator('.sv-turn').click()
+    assert.equal(await dockMode(),'row')
+    await moveDock(350,125)
+    await shot('video-dock-horizontal-labels')
+    await dock.locator('.sv-labels').click()
+    assert.equal(await dock.getAttribute('data-icons'),'true')
+    await shot('video-dock-horizontal-icons')
+    await dock.locator('.sv-turn').click()
+    await moveDock(950,220)
+    assert.equal(await dockMode(),'column')
+    await shot('video-dock-vertical-icons')
+    await dock.locator('.sv-labels').click()
+    await handle.press('Home')
+    await rail.waitFor()
+    assert.equal(await dock.getAttribute('data-dock'),'left')
+    assert.equal(await dock.getAttribute('data-icons'),'false')
+    assert.equal(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),rulerBefore)
+    assert.equal(await lane.getByRole('button').nth(1).getAttribute('aria-pressed'),'true')
     // Populate the real scene-composer reference from the same editable film.
     // Keep scene-review's original first-run blank coverage unchanged.
     await saveLocal(page,false)
@@ -427,6 +494,8 @@ try {
     assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
     const [scriptBox,actionBox,dialogBox]=await Promise.all([script.boundingBox(),btn('Start recording',recording).boundingBox(),recording.boundingBox()])
     assert.ok(scriptBox.x<120&&actionBox.x>1000&&actionBox.y+actionBox.height<=dialogBox.y+dialogBox.height+1)
+    await recording.getByText('Microphone off. Check the level before recording.',{exact:true}).waitFor()
+    assert.equal(await recording.getByRole('meter',{name:'Input check level'}).count(),0,'Do not claim live input level before permission')
     await shot('video-record')
     await btn('Close',recording).click()
     await recording.waitFor({state:'hidden'})

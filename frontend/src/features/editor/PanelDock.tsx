@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { GripHorizontal, PanelLeft, PanelRight, PanelsTopLeft, RotateCcw, X } from 'lucide-react'
+import { Move, PanelLeft, PanelRight, PanelsTopLeft, RotateCcw, X } from 'lucide-react'
 import { useLayoutValue, useLayoutReset } from './workspaceLayout'
 import './panelDock.css'
 
@@ -265,7 +265,7 @@ export function PanelDock({ role, fr, grip, size, change, resetWidth }: Props) {
           suppress.current = false
         }}
       >
-        <GripHorizontal size={17} />
+        <Move size={14} aria-hidden />
       </button>
       <div
         ref={corner}

@@ -4,13 +4,17 @@
 :is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]::after {
   content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
   width:3px;height:24px;pointer-events:none;border:0;border-radius:2px;box-shadow:none;
-  background:var(--sv-muted,var(--ep-muted,var(--em,#687772)));opacity:.76;
+  background-color:var(--sv-muted,var(--ep-muted,var(--em,#687772)));opacity:.86;
+  /* Three tiny contrast interruptions on the thin marker communicate a
+     grip without restoring the old white dotted pill. */
+  background-image:radial-gradient(circle,var(--sv-panel,var(--ep,#fff)) 0 .7px,transparent 1px);
+  background-size:3px 5px;background-repeat:repeat-y;background-position:center;
 }
 :is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator][aria-orientation=horizontal]::after {
-  width:28px;height:3px;
+  width:28px;height:3px;background-size:5px 3px;background-repeat:repeat-x;
 }
 :is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]:is(:hover,:active,:focus-visible)::after {
-  background:var(--sv-accent,var(--ei,#165d4a));opacity:1
+  background-color:var(--sv-accent,var(--ei,#165d4a));opacity:1
 }
 :is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]:focus-visible {
   outline:2px solid var(--sv-accent,var(--ei,#165d4a));outline-offset:-2px

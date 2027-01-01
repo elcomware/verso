@@ -76,11 +76,67 @@ await measure(async page=>{
   assert.equal(await post.locator('.sv-social-copy').getAttribute('data-expanded'),'true')
   await click('Show less',post)
   await caption.fill(sample)
-  await click('Fit post to window')
-  await click('Fit post to window')
-  await click('Phone preview')
-  assert.ok((await post.boundingBox()).width<=351)
-  await click('Desktop preview')
+  await saveLocal(page,false)
+  const beforeDevices=await api('projects/'+project.id)
+  const profiles=[['desktop','Desktop preview',540],['laptop','Laptop preview',480],['tablet','Tablet preview',415],['mobile','Mobile preview',350]]
+  const deviceGroup=page.getByRole('group',{name:'Preview device'})
+  assert.equal(await deviceGroup.getByRole('button').count(),4)
+  const fitButton=page.getByRole('button',{name:'Fit post to window',exact:true})
+  assert.equal(await deviceGroup.locator('.svp-fit').count(),0,'Fit is separate from four devices')
+  await fitButton.click()
+  assert.equal(await fitButton.getAttribute('aria-pressed'),'false')
+  for(const theme of ['light','dark']){
+    await page.emulateMedia({colorScheme:theme})
+    const widths=[]
+    for(const [key,label,width] of profiles){
+      const b=deviceGroup.getByRole('button',{name:label,exact:true})
+      await b.focus()
+      await b.press('Space')
+      await waitFrames(page)
+      assert.equal(await b.getAttribute('title'),label)
+      assert.equal(await b.getAttribute('aria-pressed'),'true')
+      assert.equal(await deviceGroup.locator('[aria-pressed=true]').count(),1)
+      assert.equal(await post.getAttribute('data-preview-device'),key)
+      const rect=await post.boundingBox()
+      assert.ok(Math.abs(rect.width-width)<=2,label+' actual width '+rect.width)
+      widths.push(rect.width)
+      assert.equal(await caption.inputValue(),sample)
+      await shot('publish-device-'+key+'-'+theme)
+    }
+    assert.equal(new Set(widths).size,4)
+    console.log(theme,'actual post device widths',widths)
+    await network.selectOption('tiktok')
+    for(const [index,[key,label]] of profiles.entries()){
+      await click(label,deviceGroup)
+      await waitFrames(page)
+      const width=(await post.boundingBox()).width
+      assert.ok(Math.abs(width-[385,350,310,265][index])<=2,key+' vertical card width '+width)
+    }
+    await network.selectOption('linkedin')
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:844})
+      for(const [key,label] of profiles){
+        const b=deviceGroup.getByRole('button',{name:label,exact:true})
+        await b.scrollIntoViewIfNeeded()
+        await b.click()
+        await waitFrames(page)
+        assert.equal(await post.getAttribute('data-preview-device'),key)
+        assert.ok(await b.evaluate(el=>{
+          const r=el.getBoundingClientRect()
+          return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth+1&&
+            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }))
+        assert.ok(await post.evaluate(el=>el.getBoundingClientRect().width<=innerWidth&&el.scrollWidth<=el.clientWidth+2))
+      }
+    }
+    await page.setViewportSize({width:1440,height:950})
+  }
+  await page.emulateMedia({colorScheme:'light'})
+  await click('Desktop preview',deviceGroup)
+  await fitButton.click()
+  assert.equal(await fitButton.getAttribute('aria-pressed'),'true')
+  assert.deepEqual(await api('projects/'+project.id),beforeDevices,'Preview device is not a document edit')
+  assert.deepEqual(await api('deliveries'),pending)
   await format.selectOption('album')
   await click('Next slide',post)
   await post.locator('canvas[width]').waitFor()

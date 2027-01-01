@@ -39,6 +39,12 @@ try {
       const ask = m.getUserMedia.bind(m)
       window.micRequests = 0
       window.micConstraints = []
+      window.micStreams = []
+      window.captureRequests = 0
+      window.MediaRecorder = new Proxy(window.MediaRecorder,{construct(target,args){
+        window.captureRequests++
+        return Reflect.construct(target,args)
+      }})
       // Deterministic exposed device metadata; Chromium still produces the
       // real fake-microphone MediaStream and recording for the UI exercise.
       m.enumerateDevices = async()=>[
@@ -52,6 +58,7 @@ try {
         // The synthetic ID is test metadata, not a physical device identifier.
         return ask({audio:true}).then((stream) => {
           window.testMic = stream
+          window.micStreams.push(stream)
           return stream
         })
       }
@@ -146,10 +153,44 @@ try {
     await placement.selectOption({label:'Playhead · 00:01.00'})
     await input.selectOption('usb-test')
     assert.equal(await voice.getByLabel('3-second countdown').isChecked(), true)
+    await voice.getByText('Microphone off. Check the level before recording.',{exact:true}).waitFor()
     await shot('video-record')
+    const checkMeter=voice.getByRole('meter',{name:'Input check level'})
+    await button('Check microphone',voice).click()
+    await checkMeter.waitFor()
+    await page.waitForFunction(()=>document.querySelector('.vm-input-check meter')?.value>0)
+    assert.deepEqual(await page.evaluate(()=>window.micConstraints[0]),{audio:{deviceId:{exact:'usb-test'}}})
+    assert.equal(await page.evaluate(()=>window.captureRequests),0,'Checking the mic does not start a recorder')
+    await voice.getByText('Listening only. No audio is saved or played.',{exact:true}).waitFor()
+    await shot('video-record-check')
+    await page.setViewportSize({width:360,height:805})
+    const stopCheck=button('Stop check',voice)
+    await stopCheck.scrollIntoViewIfNeeded()
+    assert.ok(await stopCheck.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width>=32&&r.height>=30&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }))
+    await stopCheck.click()
+    assert.equal(await page.evaluate(()=>window.micStreams[0].getTracks()[0].readyState),'ended')
+    await page.setViewportSize({width:1480,height:960})
+    await button('Check microphone',voice).click()
+    await checkMeter.waitFor()
+    await input.selectOption('')
+    assert.equal(await page.evaluate(()=>window.micStreams.at(-1).getTracks()[0].readyState),'ended','Changing device releases the check stream')
+    await button('Check microphone',voice).click()
+    await checkMeter.waitFor()
+    await button('Import',voice).click()
+    assert.equal(await page.evaluate(()=>window.micStreams.at(-1).getTracks()[0].readyState),'ended','Leaving Record releases the check stream')
+    await button('Record',voice).click()
+    await input.selectOption('usb-test')
+    await placement.selectOption({label:'Playhead · 00:01.00'})
+    await button('Check microphone',voice).click()
+    await checkMeter.waitFor()
+    const checked=await page.evaluate(()=>window.micStreams.length-1)
     await button('Start recording', voice).click()
     await button('Cancel countdown', voice).waitFor()
-    assert.deepEqual(await page.evaluate(()=>window.micConstraints[0]),{audio:{deviceId:{exact:'usb-test'}}})
+    assert.deepEqual(await page.evaluate(()=>window.micConstraints.at(-1)),{audio:{deviceId:{exact:'usb-test'}}})
+    assert.equal(await page.evaluate(i=>window.micStreams[i].getTracks()[0].readyState,checked),'ended','Starting recording releases the check stream first')
     await button('Cancel countdown', voice).click()
     assert.equal(await page.evaluate(() => window.testMic.getTracks()[0].readyState), 'ended')
     await voice.getByLabel('3-second countdown').uncheck()
@@ -181,12 +222,16 @@ try {
     await button('Record', voice).click()
     assert.equal(await voice.getByLabel('Start at',{exact:true}).count(),0,'Replacing an existing take preserves its original insertion start')
     await voice.getByText('00:01.00',{exact:true}).waitFor()
+    await voice.getByText('Original voice track start',{exact:true}).waitFor()
     await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('Denied', 'NotAllowedError'))
     })
+    await button('Check microphone',voice).click()
+    await voice.getByText(/Microphone check unavailable/).waitFor()
+    assert.equal(await checkMeter.count(),0)
     await button('Start recording', voice).click()
-    await voice.getByRole('alert').waitFor()
+    await voice.getByText(/Recording unavailable/).waitFor()
     await button('Import', voice).click()
     await voice.locator('input[type=file]').first().waitFor({ state: 'attached' })
     await page.keyboard.press('Escape')

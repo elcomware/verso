@@ -3,7 +3,7 @@ import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Plus, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
-  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
+  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, Smartphone, Monitor, Laptop, Tablet, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
   LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand/brand'
@@ -14,7 +14,7 @@ import { blankPage, clonePage, formatInfo, type Project, type Page } from '../pr
 import { targetOf } from '../publishing/placement'
 import { channelFor, channels } from '../publishing/copy'
 import { ProviderMark } from '../../ui/ProviderMark'
-import { SocialPost } from '../publishing/SocialPost'
+import { SocialPost, type PostPreviewDevice } from '../publishing/SocialPost'
 import { PublishMovie } from '../publishing/PublishMovie'
 import { CarouselExport } from '../export/CarouselExport'
 import { prepareWatermark } from '../export/watermark'
@@ -434,6 +434,7 @@ export function Publication({x}:{x:EditorProps}) {
   if(!sameMovie(film.current,p))film.current=p
   const [fit,fitPost]=useState(true)
   const holder=useRef<HTMLDivElement>(null)
+  const [device,setDevice]=useState<PostPreviewDevice>('desktop')
   useLayoutEffect(()=>{
     const box=holder.current,stage=box?.closest<HTMLElement>('.sv-papers')
     const content=box?.querySelector<HTMLElement>('.sv-social')
@@ -452,8 +453,7 @@ export function Publication({x}:{x:EditorProps}) {
     for (const control of box.parentElement?.children??[]) if(control!==box)watch.observe(control)
     resize()
     return ()=>{watch.disconnect();box.style.removeProperty('--fit-post')}
-  },[preview,fit,network,captionStudio])
-  const [compact,device]=useState(false)
+  },[preview,fit,network,captionStudio,device])
   const rights=usePolicy()
   const video=rights.enabled('video')
   const [requestedMode,modeChange]=useState(()=>{
@@ -520,7 +520,7 @@ export function Publication({x}:{x:EditorProps}) {
     [t('Image description','Description'),alt,'Alternative text',sheet],
   ] as const
   const post=()=> <SocialPost network={network} fr={fr} author={profile?.name||author} handle={profile?.handle} individual={profile?.kind==='profile'} avatar={profile?undefined:page.brand?.logo}
-    title={title||p.name} text={caption} compact={compact} portraitVideo={mode==='movie'&&h>w}
+    title={title||p.name} text={caption} previewDevice={device} portraitVideo={mode==='movie'&&h>w}
     media={mode==='movie'?<PublishMovie p={film.current} plan={x.currentPlan}/>:<>
       <PostArtwork key={p.pages[sheet].id} x={x} index={sheet} artwork={film.current}/>
       {mode==='album'&&<div className="svp-paging">
@@ -601,9 +601,17 @@ export function Publication({x}:{x:EditorProps}) {
               {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
               {video&&<option value="movie">{t('Video','Vidéo')}</option>}
             </select>
-            <div>
-              <button data-access="action.editor.desktop_preview" type="button" aria-pressed={!compact} title={t('Desktop preview','Aperçu ordinateur')} aria-label={t('Desktop preview','Aperçu ordinateur')} onClick={()=>device(false)}><Monitor/></button>
-              <button data-access="action.editor.phone_preview" type="button" aria-pressed={compact} title={t('Phone preview','Aperçu téléphone')} aria-label={t('Phone preview','Aperçu téléphone')} onClick={()=>device(true)}><Smartphone/></button>
+            <div className="svp-devices" role="group" aria-label={t('Preview device','Appareil d’aperçu')}>
+              {([
+                ['desktop',Monitor,t('Desktop preview','Aperçu ordinateur')],
+                ['laptop',Laptop,t('Laptop preview','Aperçu portable')],
+                ['tablet',Tablet,t('Tablet preview','Aperçu tablette')],
+                ['mobile',Smartphone,t('Mobile preview','Aperçu téléphone')],
+              ] as const).map(([key,Icon,label])=><button key={key} data-device={key}
+                data-access={key==='mobile'?'action.editor.phone_preview':'action.editor.desktop_preview'}
+                type="button" aria-pressed={device===key} title={label} aria-label={label} onClick={()=>setDevice(key)}><Icon aria-hidden/></button>)}
+            </div>
+            <div className="svp-fit-control">
               <button type="button" className="svp-fit" aria-pressed={fit} title={t('Fit post to window','Ajuster à la fenêtre')}
                 aria-label={t('Fit post to window','Ajuster à la fenêtre')} onClick={()=>fitPost(!fit)}><Scan/></button>
             </div>

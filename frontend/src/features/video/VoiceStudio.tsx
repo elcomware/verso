@@ -176,6 +176,54 @@ function Recorder({
     media.addEventListener('devicechange',refresh)
     return ()=>{live=false;media.removeEventListener('devicechange',refresh)}
   },[])
+  const [check,setCheck]=useState<{input:string;status:'asking'|'listening'|'failed'}>()
+  const checkMeter=useRef<HTMLMeterElement>(null)
+  const checkCancel=useRef<()=>void>(()=>{})
+  const checkStatus=check?.input===input?check.status:undefined
+  // Changing the selected device (including disconnect) and leaving this
+  // tab release every outstanding test stream, even if permission resolves late.
+  useEffect(()=>()=>checkCancel.current(),[input])
+  function stopCheck(){
+    checkCancel.current()
+    setCheck(undefined)
+  }
+  async function checkMicrophone(){
+    stopCheck()
+    setCheck({input,status:'asking'})
+    let active=true
+    let stream:MediaStream|undefined
+    let context:AudioContext|undefined
+    let timer=0
+    function release(){
+      clearInterval(timer)
+      stream?.getTracks().forEach(track=>track.stop())
+      if(context&&context.state!=='closed')void context.close()
+      context=undefined
+    }
+    checkCancel.current=()=>{active=false;release()}
+    try{
+      if(!navigator.mediaDevices?.getUserMedia)throw Error()
+      stream=await navigator.mediaDevices.getUserMedia(microphoneConstraints(input))
+      if(!active){release();return}
+      context=new AudioContext()
+      const analyser=context.createAnalyser()
+      context.createMediaStreamSource(stream).connect(analyser)
+      // Never connect the microphone to the speakers or MediaRecorder.
+      if(context.state==='suspended')await context.resume()
+      if(!active){release();return}
+      const data=new Uint8Array(analyser.fftSize)
+      setCheck({input,status:'listening'})
+      timer=window.setInterval(()=>{
+        analyser.getByteTimeDomainData(data)
+        let peak=0
+        for(const sample of data)peak=Math.max(peak,Math.abs(sample-128)/128)
+        if(checkMeter.current)checkMeter.current.value=peak
+      },80)
+    }catch{
+      release()
+      if(active)setCheck({input,status:'failed'})
+    }
+  }
   const [countdown, setCountdown] = useState(true)
   const [remaining, count] = useState(3)
   const [take, review] = useState<File>()
@@ -192,6 +240,9 @@ function Recorder({
     return () => URL.revokeObjectURL(src)
   }, [take])
   async function begin() {
+    // A check is independent of a recording. Release it before opening the
+    // actual capture, so only one microphone stream is live.
+    stopCheck()
     takeStart.current=position
     set('asking')
     let active = true
@@ -345,7 +396,7 @@ function Recorder({
         <>
           <dl className="vm-record-setup">
             <div><dt>{t('Input','Entrée')}</dt><dd><select aria-label={t('Input','Entrée')} value={input}
-              onChange={event=>setInput(event.target.value)}>
+              onChange={event=>{stopCheck();setInput(event.target.value)}}>
               <option value="">{t('System microphone','Microphone système')}</option>
               {inputs.map((device,i)=><option key={device.id} value={device.id}>{device.label||t('Microphone','Microphone')+' '+(i+1)}</option>)}
             </select></dd></div>
@@ -354,8 +405,20 @@ function Recorder({
                 onChange={event=>{if(rights.requireAccess('audio.start'))setPosition(Number(event.target.value))}}>
                 <option value={0}>{t('Beginning','Début')} · {clock(0)}</option>
                 <option value={playhead}>{t('Playhead','Curseur')} · {clock(playhead)}</option>
-              </select>:clock(position)}</dd></div>
+              </select>:<><span>{clock(position)}</span>{replace&&<small>{t('Original voice track start','Début de la piste vocale d’origine')}</small>}</>}</dd></div>
           </dl>
+          <section className="vm-input-check" aria-label={t('Microphone check','Test du microphone')}>
+            <div><strong>{t('Input level','Niveau d’entrée')}</strong>
+              <button type="button" className="pe-btn" onClick={checkStatus==='asking'||checkStatus==='listening'?stopCheck:checkMicrophone}>
+                {checkStatus==='asking'||checkStatus==='listening'?t('Stop check','Arrêter le test'):t('Check microphone','Tester le micro')}
+              </button>
+            </div>
+            {checkStatus==='listening'?<><meter ref={checkMeter} aria-label={t('Input check level','Niveau du test micro')} min={0} max={1} />
+              <small>{t('Listening only. No audio is saved or played.','Écoute uniquement. Aucun son enregistré ni diffusé.')}</small></>:
+              checkStatus==='asking'?<small role="status">{t('Waiting for microphone permission…','Autorisation du microphone en attente…')}</small>:
+              checkStatus==='failed'?<small role="alert">{t('Microphone check unavailable. Check permission or choose another input.','Test indisponible. Vérifiez l’autorisation ou changez d’entrée.')}</small>:
+              <small>{t('Microphone off. Check the level before recording.','Microphone désactivé. Testez le niveau avant d’enregistrer.')}</small>}
+          </section>
           <label className="vm-record-countdown"><input type="checkbox" checked={countdown} onChange={event=>setCountdown(event.target.checked)}/>{t('3-second countdown','Compte à rebours de 3 secondes')}</label>
           <p>
             {t(

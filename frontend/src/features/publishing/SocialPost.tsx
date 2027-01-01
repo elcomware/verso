@@ -7,6 +7,9 @@ import {
 import { channelFor } from './copy'
 import './socialPost.css'
 
+// Local card presentation profiles, not the design/export resolution.
+export type PostPreviewDevice = 'desktop'|'laptop'|'tablet'|'mobile'
+
 type SocialProps = {
   network: string
   author?: string
@@ -17,6 +20,7 @@ type SocialProps = {
   title?: string
   audience?: string
   compact?: boolean
+  previewDevice?: PostPreviewDevice
   individual?: boolean
   portraitVideo?: boolean
   avatar?: string
@@ -29,7 +33,7 @@ function highlighted(text: string) {
 
 // Locally model the reading order and line wrapping. Never contact a network,
 // infer follower counts or make the simulated controls perform social actions.
-export function SocialPost({network,author,handle,fr,text,media,title,audience,compact,individual,portraitVideo,avatar}:SocialProps) {
+export function SocialPost({network,author,handle,fr,text,media,title,audience,compact,previewDevice,individual,portraitVideo,avatar}:SocialProps) {
   const service = channelFor(network)
   const net = service?.id ?? 'other'
   const t = (en:string, french:string) => fr ? french : en
@@ -122,7 +126,7 @@ export function SocialPost({network,author,handle,fr,text,media,title,audience,c
       {linkedin ? actions([ThumbsUp,MessageSquare,Repeat2,Send],[like,comment,t('Repost','Republier'),t('Send','Envoyer')]) :
         actions([ThumbsUp,MessageCircle,Share2],[like,comment,share])}</>
   }
-  return <div className="sv-social" data-network={net} data-vertical={!!vertical} data-compact={!!compact} data-individual={!!individual}
+  return <div className="sv-social" data-network={net} data-vertical={!!vertical} data-compact={previewDevice?previewDevice==='mobile':!!compact} data-preview-device={previewDevice} data-individual={!!individual}
     role="group" lang={fr?'fr':'en'} aria-label={(service?.name || network)+' '+t('post preview','aperçu de publication')}>
     <div className="svp-post">{content}</div>
   </div>

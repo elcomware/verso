@@ -26,9 +26,33 @@ async function size(width,height){
   await page.setViewportSize({width,height})
   await settle()
 }
+async function checkOutputActions(target,fr=false) {
+  const head=target.locator('.pe-head:visible,.ar-top:visible')
+  const names=fr?['Aperçu','Exporter']:['Preview','Export']
+  const {width,height}=target.viewportSize()
+  const expected=[width<=400?32:36,height<=530?32:width<=400?34:36]
+  for(const name of names){
+    const action=head.getByRole('button',{name,exact:true})
+    await action.waitFor({state:'visible'})
+    assert.equal(await action.getAttribute('title'),name)
+    assert.equal(await action.getAttribute('aria-label'),name)
+    assert.ok(await action.locator('svg').isVisible(),'Visible output icon')
+    assert.equal((await action.innerText()).trim(),'','Output remains icon-only')
+    const b=await action.boundingBox()
+    assert.ok(b&&Math.abs(b.width-expected[0])<.5&&Math.abs(b.height-expected[1])<.5,
+      'Exact shared output target '+name+' at '+width+'×'+height+': '+JSON.stringify(b))
+    assert.ok(await action.evaluate(el=>{
+      const r=el.getBoundingClientRect(),h=el.closest('.pe-head,.ar-top').getBoundingClientRect()
+      return r.top>=h.top-.5&&r.bottom<=h.bottom+.5&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&
+        el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }),'Output icon is not clipped or obscured')
+  }
+  assert.equal(await head.locator('.sv-output-action').count(),2)
+}
 async function check(id,mode) {
   await dock.locator('[data-stage="'+id+'"][aria-current=step]').waitFor()
   await settle()
+  await checkOutputActions(page)
   const phone=['row','split'].includes(mode)
   assert.equal(await handle.isVisible(),!phone)
   assert.equal(await labels.isVisible(),!phone)
@@ -205,6 +229,66 @@ try {
   await handle.press('Home')
   await check('design','left')
   await capture('book')
+  const bookShell=page.locator('dialog.studio-articles')
+  for(const theme of ['light','dark']){
+    await page.emulateMedia({colorScheme:theme})
+    await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
+    for(const id of ['write','design','video','publish']){
+      if(await stage(id).count()){
+        await stage(id).click()
+        await checkOutputActions(page)
+      }
+    }
+  }
+  await stage('write').click()
+  await bookShell.locator('.ar-top').getByRole('button',{name:'Preview',exact:true}).click()
+  await bookShell.locator('.bk-preview').waitFor()
+  await bookShell.locator('.ar-top').getByRole('button',{name:'Export',exact:true}).click()
+  await bookShell.locator('.ar-transfer').waitFor({state:'visible'})
+  for(const w of [680,555,390,320]){
+    await size(w,844)
+    await checkOutputActions(page)
+    assert.ok(await bookShell.locator('.ar-top').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Book header fits '+w)
+  }
+  // Use a genuinely French project and the same shared output controls in
+  // all four project workspaces and the separate article/book headers.
+  const french=await browser.newPage({viewport:{width:1440,height:900},locale:'fr-FR'})
+  french.on('pageerror',e=>errors.push(e.message))
+  await french.addInitScript(()=>localStorage.setItem('social-studio.account-language','fr'))
+  const fp={...createProject(),name:'Projet de vérification',locale:'fr'}
+  assert.ok((await french.request.put(url+'/api/projects/'+fp.id,{data:fp})).ok())
+  await french.goto(url+'/#projects')
+  await french.locator('.ws-project .ws-designs .ws-open').filter({hasText:fp.name}).click()
+  for(const theme of ['light','dark']){
+    await french.emulateMedia({colorScheme:theme})
+    await french.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
+    for(const id of ['design','write','video','publish']){
+      await french.locator('.sv-stage:visible [data-stage="'+id+'"]').click()
+      await checkOutputActions(french,true)
+    }
+  }
+  await french.goto(url+'/#articles')
+  await french.getByRole('button',{name:'Nouvel article',exact:true}).first().click()
+  await checkOutputActions(french,true)
+  const fd=french.locator('dialog.studio-articles')
+  await fd.locator('.ar-top').getByRole('button',{name:'Aperçu',exact:true}).click()
+  await fd.locator('.wr-web').waitFor()
+  await fd.locator('.wr-web').getByRole('button',{name:'Retour à l’éditeur',exact:true}).click()
+  await fd.locator('.ar-top').getByRole('button',{name:'Exporter',exact:true}).click()
+  await fd.locator('.ar-transfer').waitFor({state:'visible'})
+  await french.goto(url+'/#books')
+  await french.getByRole('button',{name:'Nouveau livre',exact:true}).first().click()
+  for(const theme of ['light','dark']){
+    await french.emulateMedia({colorScheme:theme})
+    await french.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
+    await checkOutputActions(french,true)
+  }
+  for(const w of [680,555,390,320]){
+    await french.setViewportSize({width:w,height:844})
+    await checkOutputActions(french,true)
+    assert.ok(await french.locator('.ar-top').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'French book header fits '+w)
+  }
+  await french.close()
   assert.deepEqual(errors,[])
   console.log('Dock, label preference, hover and focus hints, pointer release, Escape, keyboard, stage and reload persistence, viewport recovery and book workspace passed.')
 } catch(e) {

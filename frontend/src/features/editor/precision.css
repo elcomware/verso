@@ -33,8 +33,8 @@
 }
 @media(max-width:375px){
   .pe-root.pe-root .pe-head {padding-inline:4px;gap:0}
-  .pe-root.pe-root .pe-head button.pe-btn,
-  .pe-root.pe-root .pe-head button.pe-btn:is(.outline,.black) {width:33px;min-width:33px}
+  .pe-root.pe-root .pe-head button.pe-btn:not(.sv-output-action),
+  .pe-root.pe-root .pe-head button.pe-btn:is(.outline,.black):not(.sv-output-action) {width:33px;min-width:33px}
 }
 /* Numeric inspector fields support typed input, shortcuts and direct steps. */
 .pe-root .pe-inspect .pe-pair > * {min-width:0}

@@ -23,7 +23,7 @@
     padding: 0 5px;
     min-height: 40px;
   }
-  .pe-root.pe-root .pe-head button.pe-btn {
+  .pe-root.pe-root .pe-head button.pe-btn:not(.sv-output-action) {
     min-width: 39px;
     height: 39px;
   }
@@ -317,7 +317,7 @@
   }
   .pe-root.pe-root
     .pe-head
-    button.pe-btn:is([title='Projects'], [title='Back to canvas'], .pe-preview-play, .black) {
+    button.pe-btn:is([title='Projects'], [title='Back to canvas'], .pe-preview-play, .black):not(.sv-output-action) {
     width: auto;
     padding: 0 11px;
   }
@@ -379,8 +379,8 @@
   .pe-root.pe-root .pe-head .pe-title {
     gap: 2px;
   }
-  .pe-root.pe-root .pe-head button.pe-btn,
-  .pe-root.pe-root .pe-head button.pe-btn:is(.outline, .black) {
+  .pe-root.pe-root .pe-head button.pe-btn:not(.sv-output-action),
+  .pe-root.pe-root .pe-head button.pe-btn:is(.outline, .black):not(.sv-output-action) {
     width: 38px;
     min-width: 36px;
     padding: 0;
@@ -449,6 +449,9 @@
   .pe-root.pe-root .pe-centre > .pe-text-tools .pe-num,
   .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) button.pe-btn {
     width: 100%;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools)> .pe-num.pe-step-compact {
+    grid-column:span 3;width:100%;min-width:0
   }
   .pe-root.pe-root .pe-centre > .pe-text-tools .pe-format {
     max-width: 100%;
@@ -625,7 +628,7 @@
   }
 }
 @media (max-width: 350px) {
-  .pe-root.pe-root .pe-head button.pe-btn {
+  .pe-root.pe-root .pe-head button.pe-btn:not(.sv-output-action) {
     width: 34px;
     min-width: 34px;
   }
@@ -765,17 +768,10 @@
     min-width: 0;
     width: 100%;
   }
-  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Decrease size'] {
-    grid-column: 1;
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > .pe-num.pe-step-compact {
+    grid-column: 1/4;
     grid-row: 2;
-  }
-  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > .pe-num {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Increase size'] {
-    grid-column: 3;
-    grid-row: 2;
+    width:100%;
   }
   .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Cancel edits'] {
     grid-column: 4;

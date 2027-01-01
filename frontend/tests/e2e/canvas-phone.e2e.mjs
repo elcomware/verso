@@ -98,6 +98,12 @@ try{
         ?[el.getAttribute('aria-label')]:[]
     }))
     assert.deepEqual(clipped,[],'Initial typography controls covered by drawer')
+    const frameSection=inspector.locator('[data-setting="Text box"] .pe-summary')
+    if(await frameSection.getAttribute('aria-expanded')==='false')await frameSection.tap()
+    await inspector.getByTitle('Auto width',{exact:true}).tap()
+    await save(pg=>edited(pg).w===undefined)
+    // Return to the actual typography controls after choosing the fitted box.
+    await size.scrollIntoViewIfNeeded()
     await shot('type-mobile')
     const firstLayer=edited(await read().then(p=>p.pages[0]))
     const bold=quick.getByRole('button',{name:'Bold text',exact:true})

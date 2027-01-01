@@ -30,8 +30,7 @@
 :root[data-theme=dark] :is(.ss dialog.verso-dialog:has(.carousel-export,> .sf-resolver),dialog.vr-compare)::backdrop {
   background:rgb(5 10 9 / 56%);
 }
-.pe-root.sv-visual .pe-wordmark,
-.pe-root.sv-visual .pe-head .pe-preview-play b {display:none}
+.pe-root.sv-visual .pe-wordmark {display:none}
 @media (min-width:1101px) and (min-height:740px) {
   .pe-root.sv-workspace.sv-visual {
     --title-height:60px; --tool-height:54px;
@@ -45,8 +44,7 @@
     display:inline-flex; width:auto; gap:8px; align-items:center; color:var(--sv-ink);
   }
   .pe-root.sv-visual .pe-head .pe-wordmark {display:inline; font:700 21px/1 DM,sans-serif; letter-spacing:-.04em}
-  .pe-root.sv-visual .pe-head button.pe-preview-play b {display:inline}
-  .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) {
+  .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black):not(.sv-output-action) {
     width:auto; height:35px; gap:8px; padding-inline:14px; font-size:14px; border-radius:7px;
   }
   .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) b {font-weight:600}
@@ -136,13 +134,4 @@
   .pe-root.pm-root.sv-visual .pm-monitor .platform-mark[data-network=other] {
     color:var(--sv-ink); background:transparent;
   }
-}
-
-/* Video header actions remain real, labelled buttons; the compact icons
-   make room for the project name and keep the toolbar uncluttered. */
-.pe-root.sv-workspace.sv-visual.pm-root .pe-head button.pe-btn:is(.pe-preview-play,.black) {
-  width:36px;min-width:36px;height:36px;padding:0;gap:0;justify-content:center;
-}
-.pe-root.sv-workspace.sv-visual.pm-root .pe-head button.pe-btn:is(.pe-preview-play,.black) b {
-  display:none;
 }

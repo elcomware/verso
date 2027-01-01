@@ -1,0 +1,32 @@
+batch	suite	result	note
+owner-controls-1335	stage-dock	1	initial red: legacy responsive CSS overrides shared output target at 1024px; corrected cascade and exact target assertions
+owner-controls-1335	numeric-controls	1	shared React repeat/cancel/bounds passed; actual fixture initially selected stored name rather than visible saved text; corrected stable layer identity
+owner-controls-1335	writing-review	0	exact integrated browser replay passed
+owner-controls-1335	book-review	0	exact integrated browser replay passed
+owner-controls-1335	article-flow	0	exact integrated browser replay passed
+owner-controls-1335	text-box-width	0	exact integrated browser replay passed
+owner-controls-1335	canvas-phone	0	exact integrated browser replay passed
+owner-controls-1335	video-landscape-review	0	exact integrated browser replay passed
+owner-controls-1335	canvas-type	0	exact integrated browser replay passed
+owner-controls-1335	caption-review	0	exact integrated browser replay passed
+owner-controls-1335	editor-fit	0	exact integrated browser replay passed
+owner-controls-1335-retry	numeric-controls	0	same exact server, corrected stable actual text layer selector; real hold/save/phone and harness passed
+owner-controls-1340	stage-dock	1	initial red: 36px shared button protruded from 34px header on short 1101x520 screen; compact short-height override prepared
+owner-controls-1340	writing-review	0	exact integrated replay passed
+owner-controls-1340	numeric-controls	0	exact integrated replay passed
+owner-controls-1340	book-review	0	exact integrated replay passed
+owner-controls-1340	access-catalogue	0	exact integrated replay passed
+owner-controls-1340	text-box-width	0	exact integrated replay passed
+owner-controls-1340	canvas-phone	0	exact integrated replay passed
+owner-controls-1340	editor-fit	0	exact integrated replay passed
+owner-controls-1343	stage-dock	0	exact final browser replay passed
+owner-controls-1343	numeric-controls	0	exact final browser replay passed
+owner-controls-1343	writing-review	0	exact final browser replay passed
+owner-controls-1343	book-review	2	browser scenario completed both themes; runner shell was edited during invocation, EOF at cleanup. Unchanged binary clean replay passed.
+owner-controls-1343	output-header-actions-retry	1	actual preview and export proof opened; implicit File format label selector included choices. Corrected test to actual label and combo; clean replay passed all 16.
+owner-controls-1343	text-box-width	2	browser scenario completed both themes; runner shell was edited during invocation, EOF at cleanup. Unchanged binary clean replay passed.
+owner-controls-1343	book-review-retry	0	exact final browser replay passed
+owner-controls-1343	canvas-phone	0	exact final browser replay passed
+owner-controls-1343	output-header-actions-retry2	0	exact final browser replay passed
+owner-controls-1343	editor-fit	0	exact final browser replay passed
+owner-controls-1343	text-box-width-retry2	0	exact final browser replay passed

@@ -1,0 +1,35 @@
+/* Output actions have one icon-only shape at every breakpoint. Their
+   localized accessible names and shared hover/focus hints remain intact. */
+.pe-root.pe-root.sv-workspace .pe-head button.pe-btn.sv-output-action,
+.studio-articles.ss.sv-workspace .ar-top button.pe-btn.sv-output-action {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  box-sizing:border-box;width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;max-height:36px;
+  gap:0;padding:0;border-radius:6px;--wails-draggable:no-drag
+}
+.sv-workspace :is(.pe-head,.ar-top) button.sv-output-action svg {
+  flex:none;width:17px;height:17px
+}
+.studio-articles.ss.sv-workspace .ar-top button.pe-preview-play {
+  border:1px solid var(--sv-line);background:var(--sv-panel);color:var(--sv-ink)
+}
+.studio-articles.ss.sv-workspace .ar-top button.pe-export-action {
+  background:var(--sv-accent);color:var(--sv-on-accent)
+}
+.sv-workspace :is(.ar-top,.pe-head) .sv-output-action:focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:2px
+}
+@media(max-width:400px) {
+  .pe-root.pe-root.sv-workspace .pe-head button.pe-btn.sv-output-action,
+  .studio-articles.ss.sv-workspace .ar-top button.pe-btn.sv-output-action {
+    width:32px;min-width:32px;max-width:32px;height:34px;min-height:34px;max-height:34px
+  }
+}
+
+/* At short heights the editor header itself is only 34px tall. Keep the
+   same output width and a real 32px hit target fully inside either shell. */
+@media(max-height:530px) {
+  .pe-root.pe-root.sv-workspace .pe-head button.pe-btn.sv-output-action,
+  .studio-articles.ss.sv-workspace .ar-top button.pe-btn.sv-output-action {
+    height:32px;min-height:32px;max-height:32px
+  }
+}

@@ -1,5 +1,8 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { Plus, Minus } from 'lucide-react'
+import {RepeatStepButton} from './RepeatStepButton'
+import {stepValue} from './stepValue'
+import {usePolicy} from '../app/Policy'
+import './numericStep.css'
 
 const limit = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
@@ -13,6 +16,9 @@ export function Num({
   change,
   caption,
   read = false,
+  stepAccess,
+  stepLabels,
+  compact=false,
 }: {
   text: string
   value: number
@@ -23,17 +29,25 @@ export function Num({
   change: (x: number) => void
   caption?: ReactNode
   read?: boolean
+  stepAccess?:readonly [string,string]
+  stepLabels?:readonly [string,string]
+  compact?:boolean
 }) {
   const initial = String(+value.toFixed(step === 1 ? 0 : 2))
   const [editing, set] = useState<string>()
   const draft = editing ?? initial
   useLayoutEffect(() => set(undefined), [initial])
-  const stepper = !read && text !== 'Font size'
+  const stepper = !read
+  const policy=usePolicy()
   function bump(direction: number, fast = false) {
     const current = draft.trim() && Number.isFinite(+draft) ? Number(draft) : Number(initial)
-    const next = limit(Number((current + direction * step * (fast ? 10 : 1)).toFixed(4)), min, max)
-    if (next !== Number(initial)) change(next)
+    const key=stepAccess?.[direction>0?1:0]
+    if(key&&!policy.requireAccess(key))return false
+    const next=stepValue(current,direction,step,min,max,fast)
+    const changed=next!==Number(initial)
+    if(changed)change(next)
     set(undefined)
+    return changed
   }
   const input = (
     <input
@@ -76,26 +90,14 @@ export function Num({
         {unit}
       </label>
     )
-  const adjust = (up: boolean) => {
-    const label = (up ? 'Increase ' : 'Decrease ') + text.toLowerCase()
-    const Icon = up ? Plus : Minus
-    const n = draft.trim() ? Number(draft) : Number(initial)
-    return (
-      <button
-        type="button"
-        className={up ? 'num-plus' : 'num-minus'}
-        aria-label={label}
-        title={label + ' · Shift for 10 steps'}
-        disabled={up ? n >= max : n <= min}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={(e) => bump(up ? 1 : -1, e.shiftKey)}
-      >
-        <Icon />
-      </button>
-    )
+  const adjust = (up:boolean)=>{
+    const label=stepLabels?.[up?1:0]??(up?'Increase ':'Decrease ')+text.toLowerCase()
+    const n=draft.trim()&&Number.isFinite(+draft)?Number(draft):Number(initial)
+    return <RepeatStepButton up={up} label={label} title={label+' · Shift for 10 steps'} disabled={up?n>=max:n<=min}
+      access={stepAccess?.[up?1:0]} step={fast=>bump(up?1:-1,fast)}/>
   }
   return (
-    <div className="pe-num pe-step" role="group" aria-label={text + ' adjustment'}>
+    <div className={'pe-num pe-step'+(compact?' pe-step-compact':'')} role="group" aria-label={text + ' adjustment'}>
       <label title={text}>
         {caption || text}
         {input}

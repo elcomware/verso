@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { Minus, Plus } from 'lucide-react'
+import {RepeatStepButton} from './RepeatStepButton'
+import {stepValue} from './stepValue'
+import './numericStep.css'
 import './stepControl.css'
 
 type Props = {
@@ -18,21 +20,13 @@ export function StepControl({ name, fr = false, min, max, value, step = 1, chang
     const label = fr
       ? (up ? 'Augmenter · ' : 'Diminuer · ') + name
       : (up ? 'Increase ' : 'Decrease ') + name.toLowerCase()
-    const Icon = up ? Plus : Minus
-    return (
-      <button
-        type="button"
-        aria-label={label}
-        title={label + (fr ? ' · Maj pour 10 pas' : ' · Shift for 10 steps')}
-        disabled={!Number.isFinite(value) || (up ? value >= max : value <= min)}
-        onClick={(e) => {
-          const delta = step * (up ? 1 : -1) * (e.shiftKey ? 10 : 1)
-          change(Math.max(min, Math.min(max, Number((value + delta).toFixed(4)))))
-        }}
-      >
-        <Icon />
-      </button>
-    )
+    return <RepeatStepButton up={up} label={label} title={label+(fr?' · Maj pour 10 pas':' · Shift for 10 steps')}
+      disabled={!Number.isFinite(value)||(up?value>=max:value<=min)} step={fast=>{
+        const next=stepValue(value,up?1:-1,step,min,max,fast)
+        if(next===value)return false
+        change(next)
+        return true
+      }}/>
   }
   return (
     <div className="value-step">

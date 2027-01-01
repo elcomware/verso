@@ -19,6 +19,7 @@ import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
 import { useOutlineSections, useHints } from '../editor/OutlineBar'
 import { lazy, Suspense } from 'react'
+import { EditorOutputActions } from '../editor/EditorOutputActions'
 import { compactPosterChrome } from '../editor/posterChrome'
 import { boardFit,boardInfo } from './boardView'
 import { useNarrowTools } from '../editor/useNarrowTools'
@@ -86,7 +87,6 @@ import {
   Crop,
   Film,
   PanelsTopLeft,
-  Download,
   Ellipsis,
   Eye,
   EyeOff,
@@ -110,7 +110,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Pencil,
-  Play,
   Plus,
   Redo2,
   RotateCw,
@@ -398,7 +397,6 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
   const projectsTitle = french ? 'Mes projets' : 'My projects'
   const optionsTitle = french ? 'Options du projet' : 'Project options'
   const notesTitle = french ? 'Notes du projet' : 'Project notes'
-  const exportTitle = french ? 'Exporter' : 'Export'
   const openNotes = () => {
     pauseNotes?.()
     open('Project notes')
@@ -451,10 +449,9 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool access="tool.preview" title={french ? 'Aperçu' : 'Preview'} disabled={mediaBusy} icon={Play} run={p.mockup?()=>mode('preview'):preview} kind="outline pe-preview-play"><b>{french ? 'Aperçu' : 'Preview'}</b></Tool>
-        <Tool title={exportTitle} disabled={mediaBusy} icon={Download} run={p.mockup?()=>mode('export'):x.exportDesign} kind="black">
-          <b>{mediaBusy?(french?'Chargement…':'Loading…'):exportTitle}</b>
-        </Tool>
+        <EditorOutputActions fr={french} busy={mediaBusy}
+          preview={p.mockup?()=>mode('preview'):preview}
+          exportDesign={p.mockup?()=>mode('export'):x.exportDesign}/>
         {x.windows}
       </div>
       {p.mockup ? <PrototypeDock fr={french} open={mode} end={workspaceTools}/> :
@@ -683,25 +680,16 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
     >
       <FontPicker compact label="Font family" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
       <i className="pe-sep" />
-      <Tool access="action.canvas.decrease_size"
-        title="Decrease size"
-        icon={Minus}
-        disabled={it.nominal <= 8}
-        run={() => a.patch({ size: it.nominal - 1 })}
-      />
       <Num
         caption={<></>}
         text="Font size"
         value={it.nominal}
         min={8}
         max={400}
+        compact
+        stepAccess={['action.canvas.decrease_size','action.canvas.increase_size']}
+        stepLabels={['Decrease size','Increase size']}
         change={(size) => a.patch({ size })}
-      />
-      <Tool access="action.canvas.increase_size"
-        title="Increase size"
-        icon={Plus}
-        disabled={it.nominal >= 400}
-        run={() => a.patch({ size: it.nominal + 1 })}
       />
       <i className="pe-sep" />
       {(['bold', 'italic', 'underline'] as const).map((k, n) => (

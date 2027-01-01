@@ -1,0 +1,27 @@
+/* Numeric adjustment is distinct from semantic Add/Remove and zoom actions. */
+.numeric-step-button{touch-action:manipulation;user-select:none}
+.numeric-step-button svg{pointer-events:none;stroke-width:2}
+.numeric-step-button:focus-visible{outline:2px solid var(--sv-accent,#218466);outline-offset:-2px}
+.pe-root.pe-root .pe-text-tools>.pe-num.pe-step-compact{
+  display:flex;align-items:center;gap:2px;padding:0 2px;min-width:0;
+  width:76px;flex:none;border:1px solid var(--sv-line,var(--el));height:35px
+}
+.pe-root.pe-root .pe-text-tools>.pe-step-compact>label{min-width:0;flex:1;display:flex;align-items:center}
+.pe-root.pe-root .pe-text-tools .pe-step-compact input{width:0;min-width:0;text-align:center;padding:0}
+.pe-root.pe-root .pe-text-tools>.pe-step-compact .numeric-step-button{
+  display:grid;place-items:center;border:0;padding:0;background:transparent;color:inherit;
+  width:19px;height:30px;min-width:0;min-height:0;flex:none;border-radius:4px
+}
+.pe-root.pe-root .pe-text-tools>.pe-step-compact .numeric-step-button svg{width:14px;height:14px}
+.pe-root.pe-root .pe-text-tools>.pe-step-compact .numeric-step-button:hover:enabled{background:var(--sv-soft,var(--ef));color:var(--sv-accent)}
+@media(min-width:1101px){
+  .pe-root.pe-root .pe-text-tools>.pe-num.pe-step-compact{display:grid;grid-template-columns:minmax(0,1fr) 21px;grid-template-rows:repeat(2,minmax(0,1fr));width:60px;gap:0}
+  .pe-root.pe-root .pe-text-tools>.pe-step-compact>label{grid-area:1/1/3/2}
+  .pe-root.pe-root .pe-text-tools>.pe-step-compact .num-increase{grid-area:1/2}
+  .pe-root.pe-root .pe-text-tools>.pe-step-compact .num-decrease{grid-area:2/2}
+  .pe-root.pe-root .pe-text-tools>.pe-step-compact .numeric-step-button{width:21px;height:100%}
+}
+@media(max-width:1100px){
+  .pe-root.pe-root .pe-text-tools>.pe-num.pe-step-compact{width:112px;height:40px}
+  .pe-root.pe-root .pe-text-tools>.pe-step-compact .numeric-step-button{width:32px;height:38px}
+}

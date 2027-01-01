@@ -5,6 +5,8 @@ import {readProject} from '../projects/verso'
 import {downloadWriting} from '../workspace/writingActions'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { EditorTheme } from '../workspace/EditorTheme'
+import { EditorOutputActions } from '../editor/EditorOutputActions'
+import { useHints } from '../editor/OutlineBar'
 import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
 import { writingDraft } from './writingStarters.ts'
@@ -32,7 +34,7 @@ import {
   ChevronRight,
   Clock3,
   Copy,
-  Eye,
+  Archive,
   Globe2,
   PenLine,
   ListTree,
@@ -93,6 +95,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
   const { can, enabled } = usePolicy()
+  const headerHints=useHints()
   const book=kind==='book'
   const [ribbon,setRibbon]=useState<HTMLDivElement|null>(null)
   const [translating,translate]=useState(false)
@@ -691,7 +694,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       {webPreview&&a&&<WebPreview article={a} fr={fr} changed={changed||!a.revision}
         close={()=>showWebPreview(false)} tools={()=>{showWebPreview(false);go('preview')}}/>}
       <div className="ar-window">
-        <header className="ar-top">
+        <header className="ar-top" {...headerHints.events}>
+          {headerHints.tooltip}
           <button className="wr-product" aria-label={t('Return to workspace','Retour à l’espace de travail')}
             disabled={busy} onClick={()=>leave('close')}>
             <img src="/verso.svg" alt="Verso" width="24" height="24"/>
@@ -733,23 +737,33 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {book?t('New book','Nouveau livre'):t('New article', 'Nouvel article')}
             </button>
           )}
-          <EditorTheme fr={fr}/>
-          {a&&<button disabled={busy} onClick={()=>void run(async()=>{
-            await downloadWriting(a)
-          })}>{t('Save .verso','Enregistrer .verso')}</button>}
-          {a && draft && write && (
-            <button className="ar-save" disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>
-              <Save size={16} />
-              {t('Save draft', 'Enregistrer')}
+          <span className="wr-header-actions">
+            <EditorTheme fr={fr}/>
+            {a&&<button type="button" className="wr-portable-save" disabled={busy}
+              title={t('Save .verso','Enregistrer .verso')} aria-label={t('Save .verso','Enregistrer .verso')}
+              onClick={()=>void run(async()=>{await downloadWriting(a)})}>
+              <Archive size={16} aria-hidden/><span>{t('Save .verso','Enregistrer .verso')}</span>
+            </button>}
+            {a && draft && write && (
+              <button className="ar-save" title={t('Save draft', 'Enregistrer')} aria-label={t('Save draft', 'Enregistrer')}
+                disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>
+                <Save size={16} aria-hidden/>
+                <span>{t('Save draft', 'Enregistrer')}</span>
+              </button>
+            )}
+            {a&&<EditorOutputActions fr={fr} disabled={busy||!!discard}
+              preview={()=>book?go('preview'):showWebPreview(true)}
+              exportDesign={()=>{
+                if(!publishing)go('preview')
+                property('.ar-transfer')
+              }}/>}
+            <button type="button"
+              aria-label={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
+              title={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
+              disabled={busy} onClick={() => leave('close')}>
+              <X size={18} />
             </button>
-          )}
-          <button
-            aria-label={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
-            disabled={busy}
-            onClick={() => leave('close')}
-          >
-            <X size={18} />
-          </button>
+          </span>
         </header>
         {a&&<div className="wr-chrome" inert={busy||!!discard}>
           {mutable?<Workflow fr={fr} stage={workflow} onChange={go} video={canFilm}/>:
@@ -757,7 +771,6 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           <Ribbon fr={fr} name={t('Document tools','Outils du document')}>
             {indexMode&&<Group label={t('Contents','Sommaire')}>
               <Command label={t('Back to book','Retour au livre')} icon={BookOpen} onClick={()=>closeContents()}/>
-              <Command label={t('Preview','Aperçu')} access="tool.preview" icon={Eye} onClick={()=>go('preview')}/>
             </Group>}
             {writing&&!indexMode && <Group label={t('Document','Document')}>
               {book&&<Command access="action.articles.cover" label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
@@ -768,7 +781,6 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 showTab('.wr-document')
                 requestAnimationFrame(()=>inspector?.closest('#wr-properties')?.scrollTo(0,0))
               }}/>}
-              <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>book?go('preview'):showWebPreview(true)}/>
               {!coverMode&&<Command label={t('Review writing','Réviser le texte')} icon={SpellCheck}
                 active={activeTab==='.wr-proof'} onMouseDown={e=>e.preventDefault()} onClick={()=>property('.wr-proof')}/>}
               {!coverMode&&<Command label={t('Translation review','Réviser la traduction')} icon={Languages} onClick={()=>translate(true)}/>}
@@ -797,7 +809,6 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 <Command label={t("Digital book","Livre numérique")} icon={BookOpen} onClick={()=>setBookAction("epub")}/></>}
               {!book&&<Command access="action.articles.website" label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
               {!book&&features.planner&&<Command access="action.articles.schedule" label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
-              <Command label={t('Export','Exporter')} icon={FileDown} onClick={()=>property('.ar-transfer')}/>
               {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
             <Group label={t('Workspace','Espace de travail')}>

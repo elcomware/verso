@@ -79,7 +79,7 @@
     .pe-root .ss-canvas-bar .ss-context .ss-container-bar>b,.pe-root .ss-canvas-bar .ss-context .ss-container-bar>svg {display:none}
   }
   @container selection (max-width:420px) {
-    .pe-root .ss-canvas-bar .pe-text-tools :is([title="Decrease size"],[title="Increase size"]) {display:none}
+    .pe-root .ss-canvas-bar .pe-text-tools .pe-step-compact{width:58px}
   }
   @container selection (max-width:365px) {
     .pe-root .ss-canvas-bar .pe-text-tools .pe-frame-colour {display:none}

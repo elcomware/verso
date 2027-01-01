@@ -12,7 +12,7 @@
   .pe-root.sv-workspace .pe-head button.pe-product {margin:0 7px 0 0}
   :root .pe-root.sv-workspace .pe-head button.pe-product img {width:28px;height:28px}
   .pe-root.sv-workspace .pe-head button.pe-btn:not(.black,.outline) {min-width:30px;padding-inline:6px}
-  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline) {padding-inline:13px;gap:7px}
+  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline):not(.sv-output-action) {padding-inline:13px;gap:7px}
   .pe-root.sv-workspace .pe-head .pe-sep {margin-inline:5px}
   .pe-root.sv-workspace .pe-head .pe-notes-launch {margin-right:6px}
   .pe-root.sv-workspace .pe-head .pe-title {padding-left:4px;gap:1px}
@@ -21,12 +21,12 @@
 }
 @media(max-width:940px) {
   .pe-root.sv-workspace .pe-head .sv-breadcrumb-arrow {display:none}
-  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline) {padding:0;width:34px}
+  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline):not(.sv-output-action) {padding:0;width:34px}
   .pe-root.sv-workspace .pe-head button.pe-btn b {display:none}
   .pe-root.sv-workspace .pe-head button.pe-notes-launch {display:none}
 }
 @media(max-width:400px) {
-  .pe-root.sv-workspace .pe-head button.pe-btn,.pe-root.sv-workspace .pe-head button.pe-btn:is(.outline,.black) {
+  .pe-root.sv-workspace .pe-head button.pe-btn:not(.sv-output-action),.pe-root.sv-workspace .pe-head button.pe-btn:is(.outline,.black):not(.sv-output-action) {
     width:32px;min-width:32px
   }
   .pe-root.sv-workspace .pe-head {padding-inline:4px;gap:0}

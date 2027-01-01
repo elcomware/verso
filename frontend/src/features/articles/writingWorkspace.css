@@ -343,3 +343,33 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
 @container cover (max-width:450px) {
   .studio-articles.ss .ar-story .bc-proof .bc-strip {position:static}
 }
+
+/* The document-specific save operations and close action remain available,
+   alongside the shared Preview/Export buttons, without a second ribbon copy. */
+.studio-articles.ss.sv-workspace .wr-header-actions {
+  flex:none;display:flex;align-items:center;gap:6px;min-width:0
+}
+.studio-articles.ss.sv-workspace .ar-top button.wr-portable-save {white-space:nowrap}
+.studio-articles.ss.sv-workspace .ar-top .wr-portable-save svg {display:none}
+@media(max-width:680px) {
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions>button:not(.sv-output-action) {
+    width:34px;min-width:34px;height:36px;min-height:36px;padding:0;justify-content:center
+  }
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions .wr-portable-save svg,
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions .ar-save svg {display:block}
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>span {display:none}
+}
+@media(max-width:555px) {
+  .studio-articles.ss.sv-workspace header.ar-top:has(.ar-badge) {
+    grid-template-columns:38px minmax(0,1fr) auto
+  }
+  .studio-articles.ss.sv-workspace .ar-top:has(.ar-badge) .wr-header-actions {
+    grid-area:1/3/3/4;flex-wrap:wrap;justify-content:flex-end;max-width:144px;gap:2px
+  }
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions>button:not(.sv-output-action) {
+    width:32px;min-width:32px;height:34px;min-height:34px;padding:0;justify-content:center
+  }
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions .wr-portable-save svg,
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions .ar-save svg {display:block}
+  .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>span {display:none}
+}

@@ -29,6 +29,7 @@ import { TimelineHandles, type DragGuide } from './TimelineHandles'
 import { ProjectUploads, type InputFile } from './ProjectUploads'
 import { cutScenes, resizeClip, sourceSpans } from './clipEdits'
 import { FolderOpen, BetweenVerticalStart, Undo2 } from 'lucide-react'
+import { defaultClipFraming } from './footageTransform'
 import { getMotionAccess, getSceneAccess, optionKey } from '../animation/motionAccess'
 import { TimelineGrip } from './TimelineGrip'
 import { builtinId } from './soundLibrary'
@@ -336,7 +337,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     rights.requireAccess('audio.'+audioKind(key))
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
-  const crop = m.crop || { x: 0.5, y: 0.5, zoom: 1 }
+  const crop = m.crop || defaultClipFraming
   const timedLayers = stack(pg).filter(
     (l) => !l.hidden && !l.locked && !(l.kind === 'brand' && pg.logo === 'none'),
   )
@@ -1184,6 +1185,36 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     ['fadeOut', fr ? 'Fondu sortant' : 'Fade out', Math.max(sound.fadeOut, tenths(duration))],
   ] as const
 
+  const trackMix = sound && (
+                <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
+                  title={mixing?(fr?'Mixage de la piste':'Track mix'):(fr?'Volume et lecture':'Volume & playback')}
+                  summary={muted ? (fr?'Muet':'Muted') : Math.round(gain*100)+'%'}>
+                  <VideoSlider fr={fr} access="audio.gain"
+                    label={mixing?'Gain':'Volume'}
+                    min={0}
+                    max={100}
+                    n={Math.round(gain * 100)}
+                    change={(v) => mix({ gain: v / 100 })}
+                    unit="%"
+                  />
+                  {mixing&&<>
+                    <VideoSlider fr={fr} access="audio.gain" label={fr?'Balance':'Pan'}
+                      n={Math.round((sound.pan??0)*100)} min={-100} max={100}
+                      change={v=>mix({pan:v/100})}/>
+                    {mixTiming?.filter(([key])=>key==='fadeIn'||key==='fadeOut').map(([key,label,max])=>(
+                      <VideoSlider key={key} fr={fr} access={'audio.'+key.toLowerCase()} label={label}
+                        n={sound[key]} min={0} max={Math.max(0,max)} step={0.1} unit=" s"
+                        change={value=>{play(false);mix({[key]:value})}}/>
+                    ))}
+                  </>}
+                  <button data-access="audio.mute" onClick={() => mix({ muted: !muted })}>
+                    {muted
+                      ? fr ? 'Réactiver le son' : 'Unmute track'
+                      : fr ? 'Couper le son à l’aperçu et à l’export' : 'Mute for preview & export'}
+                  </button>
+                </InspectorFold>
+  )
+
   const clipSound = m.source && (
     <InspectorFold icon={Volume2} title={fr?'Son du clip':'Clip audio'} className="pm-clip-audio"
       summary={m.clipGain ? Math.round(m.clipGain*100)+'%' : fr?'Muet':'Muted'}>
@@ -1754,7 +1785,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
-              <b>{describe(pg, i, fr)}</b>
+              <b>{title(pg) || describe(pg, i, fr)}</b>
               <small>
                 {illustrated?'2D':m.model||m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
@@ -2020,6 +2051,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <small role="status">{audioStatus}</small>
               </div>}
               {failure && <small role="alert">{failure}</small>}
+              {mixing&&trackMix}
               <InspectorFold className="pm-audio-source" icon={voice?Mic:kind==='effects'?AudioLines:Music2}
                 title={fr?'Source audio':'Audio source'} summary={sound? sound.file.name:slotName(slot)}
                 onToggle={e=>{
@@ -2057,23 +2089,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   </label>)}
               </InspectorFold>
               {sound && <>
-                <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
-                  title={fr?'Volume et lecture':'Volume & playback'}
-                  summary={muted ? (fr?'Muet':'Muted') : Math.round(gain*100)+'%'}>
-                  <VideoSlider fr={fr} access="audio.gain"
-                    label="Volume"
-                    min={0}
-                    max={100}
-                    n={Math.round(gain * 100)}
-                    change={(v) => mix({ gain: v / 100 })}
-                    unit="%"
-                  />
-                  <button data-access="audio.mute" onClick={() => mix({ muted: !muted })}>
-                    {muted
-                      ? fr ? 'Réactiver le son' : 'Unmute track'
-                      : fr ? 'Couper le son à l’aperçu et à l’export' : 'Mute for preview & export'}
-                  </button>
-                </InspectorFold>
+              {!mixing&&trackMix}
                 <InspectorFold icon={Timer} className="pm-track-timing" title={fr?'Durée de la piste':'Track timing'}
                   summary={loss?audioStatus:timer(sound.buffer.duration-sound.trimStart-sound.trimEnd)}>
                   {loss&&<div className="pm-cut-note" role="status">
@@ -2084,7 +2100,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                       play(false);mix({trimEnd:sound.buffer.duration-sound.trimStart-(duration-sound.start)})
                     }}>{fr?'Raccourcir à la durée de la vidéo':voice?'Trim voice to video':kind==='effects'?'Trim effect to video':'Trim music to video'}</button>}
                   </div>}
-                  {mixTiming?.map(([key, label, max]) => (
+                  {mixTiming?.filter(([key])=>!mixing||(key!=='fadeIn'&&key!=='fadeOut')).map(([key, label, max]) => (
                     <VideoSlider fr={fr} access={"audio."+key.toLowerCase()} key={key} label={label} n={sound[key]} min={0} max={Math.max(0, max)}
                       step={0.1} unit=" s" change={(value) => {
                         play(false)
@@ -2151,6 +2167,21 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                       change={(v) => patch({ crop: { ...crop, [axis]: v / 100 } })}
                     />
                   ))}
+                  <VideoSlider fr={fr} access="video.crop"
+                    label="Rotation"
+                    min={-180} max={180} n={Math.round(crop.rotation??0)} unit="°"
+                    change={rotation=>patch({crop:{...crop,rotation}})}
+                  />
+                  <label className="pm-choice" data-access="video.crop">
+                    {fr?'Ajustement':'Fit'}
+                    <select aria-label={fr?'Ajustement du clip':'Clip fit'} value={crop.fit??'fill'} onChange={e=>{
+                      if(rights.requireAccess('video.crop'))patch({crop:{...crop,fit:e.target.value as 'fill'|'contain'}})
+                    }}>
+                      <option value="fill">{fr?'Remplir':'Fill'}</option>
+                      <option value="contain">{fr?'Ajuster':'Fit entire clip'}</option>
+                    </select>
+                  </label>
+                  {!!crop.rotation&&crop.fit!=='contain'&&<small>{fr?'Le recadrage suit les axes de la vidéo tournée.':'Crop alignment follows the rotated footage axes.'}</small>}
                   <div className="pm-action-pair">
                     <button data-access="video.crop" onClick={() => patch({ crop: undefined })}>{fr?'Réinitialiser le cadrage':'Reset crop'}</button>
                     <button data-access="video.cover" onClick={captureCover}>{fr?'Définir la couverture':'Set cover'}</button>

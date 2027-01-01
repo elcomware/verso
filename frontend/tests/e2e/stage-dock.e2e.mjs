@@ -48,7 +48,16 @@ async function check(id,mode) {
           outline.right>canvas.left+1||properties.left<canvas.right-1)bad.push('panel order')
     }
     if(r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1)bad.push('outside viewport')
-    if(mode==='left'&&(r.x!==0||r.right>ribbon.left+1||Math.abs(r.top-el.closest('.sv-workspace').querySelector('.ar-top,.pe-head').getBoundingClientRect().bottom)>1))bad.push('left alignment')
+    if(mode==='left'){
+      const owner=el.closest('.ar-window,.sv-workspace')
+      const bounds=owner.getBoundingClientRect()
+      const heading=owner.querySelector('.ar-top,.pe-head').getBoundingClientRect()
+      const modes=[...el.querySelectorAll('.sv-modes button[data-stage]')].map(b=>b.getBoundingClientRect())
+      if(r.x!==bounds.left||r.right>ribbon.left+1||Math.abs(r.top-heading.bottom)>1)bad.push('left alignment')
+      if(r.height<bounds.bottom-heading.bottom-2||r.height<=r.width*3||
+          !modes.every((box,i)=>!i||(Math.abs(box.x-modes[0].x)<2&&box.top>modes[i-1].top)))
+        bad.push('Expected a full-height vertical stage rail in every desktop workspace')
+    }
     if(mode==='split'&&Math.abs(r.right-ribbon.left)>1)bad.push('split alignment')
     if(mode==='row'&&(r.bottom>ribbon.top+1||r.width<ribbon.width-1))bad.push('row alignment')
     for(const b of el.querySelectorAll('button')){

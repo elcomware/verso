@@ -86,7 +86,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
           <X size={16} />
         </button>
       </header>
-      {(keys.length||audio.hasClipAudio) && (
+      {(keys.length>0||audio.hasClipAudio) && (
         <>
           <button className="pe-btn black" disabled={busy} onClick={toggle}>
             {playing ? 'Pause' : t('Play mix', 'Lire le mixage')}
@@ -108,7 +108,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
           <section key={key} aria-label={name}>
             <button type="button" className="vm-channel-select" data-access={'audio.'+audioKind(key)} aria-label={t('Inspect track','Inspecter la piste')+' · '+name}
               aria-pressed={selected===key} onClick={()=>select(key)}>{name}</button>
-            <small>{track.file.name}</small>
+            <small title={track.file.name}>{track.file.name}</small>
             <div className="vm-wave">
               <Wave track={track} duration={duration} />
               <i style={{ left: (100 * time) / duration + '%' }} />

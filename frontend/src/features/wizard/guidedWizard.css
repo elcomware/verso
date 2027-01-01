@@ -331,3 +331,14 @@
   .guided-flow[data-step='3'] .gw-summary h3 { margin-block: 5px; }
   .guided-flow[data-step='3'] > main > :is(p,ol):not(.gw-intro) { margin-block: 0; }
 }
+
+/* Only the dedicated handle initiates drag. Text input selection and keyboard
+   /touch Up and Down commands retain their existing behaviour. */
+.guided-flow .gw-drag-handle{align-self:center;flex:none;display:flex;align-items:center;gap:2px;color:var(--f-muted);cursor:grab;user-select:none;min-height:32px}
+.guided-flow .gw-drag-handle:active{cursor:grabbing}
+.guided-flow .gw-section[data-drop]{border-color:var(--f-primary);box-shadow:inset 0 0 0 1px var(--f-primary)}
+.guided-flow .gw-outline-count{font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .guided-flow .gw-drag-handle{cursor:default}
+  .guided-flow .gw-drag-handle svg{display:none}
+}

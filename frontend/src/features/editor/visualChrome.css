@@ -50,28 +50,8 @@
     width:auto; height:35px; gap:8px; padding-inline:14px; font-size:14px; border-radius:7px;
   }
   .pe-root.sv-workspace.sv-visual .pe-head button.pe-btn:is(.outline,.black) b {font-weight:600}
-  .pe-root.sv-workspace.sv-visual:not(.pm-root):not(.pm-full):has(>.sv-stage[data-dock=left]) {padding-left:0}
-  .pe-root.sv-workspace.sv-visual:not(.pm-root):not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head {margin-left:0;width:100%}
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] {
-    flex-direction:row; align-items:center; height:var(--tool-height); bottom:auto;
-    width:max-content; gap:3px; padding:0 5px; background:var(--studio-tools);
-  }
-  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] :is(.sv-modes,.sv-aids) {
-    flex-direction:row; gap:2px; border:0; padding:0; margin:0;
-  }
-  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] button:is(.sv-labels,.sv-grab) {width:22px; margin:0; height:32px}
-  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-grab svg {transform:rotate(90deg)}
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] :is(.sv-modes button[data-stage],.sv-aids button.pe-btn) {
-    width:51px; height:43px; padding:0; font-size:min(10px,var(--label-size)); gap:2px;
-  }
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-aids button.pe-btn,
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left][data-icons=true] .sv-modes button[data-stage] {
-    width:31px; height:32px; font-size:0; gap:0;
-  }
-  .pe-root.sv-visual:not(.pm-root)>.sv-stage[data-dock=left] .sv-aids {align-items:center}
-  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-stage[data-dock=left]~.sv-tools.pe-rail {
-    box-sizing:border-box; padding-left:var(--stage-inline-size);
-  }
+  /* Use the shared full-height desktop StageDock. Design must not turn the
+     left dock into a second horizontal toolbar at the large breakpoint. */
   .pe-root.sv-visual>.sv-tools .sv-ribbon.sv-ribbon {
     height:var(--tool-height); background:var(--studio-tools);
   }
@@ -79,13 +59,9 @@
     flex-direction:row; font:500 13px/1.2 DM,sans-serif; gap:6px; padding-inline:8px;
   }
   .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg {color:currentColor}
-  /* A collapsed strip and its dock still share the same row. Preserve the
-     mode targets, not a vacant toolbar above the document. */
+  /* Collapse only the command ribbon, not the independent stage rail. */
   .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true]) {
     --tool-height:32px;
-  }
-  .pe-root.sv-workspace.sv-visual:not(.pm-root):has(>.sv-tools>.sv-ribbon[data-folded=true])>.sv-stage[data-dock=left] .sv-modes button[data-stage] {
-    height:30px; width:32px; font-size:0; gap:0;
   }
   .pe-root.sv-visual>.sv-tools .sv-ribbon[data-folded=true] button.sv-fold {
     width:auto; padding-inline:10px; height:28px;

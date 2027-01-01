@@ -1,3 +1,4 @@
+import type { ClipFraming } from '../video/footageTransform.ts'
 import {validModel,type Model3D} from '../video/models/model.ts'
 import {posed} from './poses.ts'
 import { validWheel, wheelSegment, type Wheel } from '../video/wheel/model.ts'
@@ -30,7 +31,7 @@ export interface Timing {
   start: number
   // Optional fields keep pre-audio edits silent and centred.
   clipGain?: number
-  crop?: { x: number; y: number; zoom: number }
+  crop?: ClipFraming
   overlay?: { start: number; end: number }
   dissolve?: number
   keys: { time: number; scale: number }[]
@@ -101,10 +102,12 @@ export function validTiming(t: Timing, duration: number) {
   if (
     t.crop !== undefined &&
     (!t.crop ||
-      Object.keys(t.crop).length !== 3 ||
+      Object.keys(t.crop).some(k=>!['x','y','zoom','rotation','fit'].includes(k)) ||
       !between(t.crop.x, 0, 1) ||
       !between(t.crop.y, 0, 1) ||
-      !between(t.crop.zoom, 1, 3))
+      !between(t.crop.zoom, 1, 3) ||
+      (t.crop.rotation!==undefined&&!between(t.crop.rotation,-180,180)) ||
+      (t.crop.fit!==undefined&&!["fill","contain"].includes(t.crop.fit)))
   )
     return false
   if (

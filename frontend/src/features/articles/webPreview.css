@@ -271,6 +271,18 @@ dialog.studio-articles.ss.sv-workspace .wr-web {
   height: min(768px, 100%);
   min-height: 0;
   overflow: auto;
-  border-color: #252b2a;
+  /* Distinguish the real device frame from both preview paper and surround,
+     including when the app's theme is manually switched. */
+  border-color: color-mix(in srgb,var(--wr-text) 62%,var(--wr-bg));
   overscroll-behavior: contain;
+}
+
+
+.studio-articles.ss .wr-web article .wr-preview-meta {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;
+  margin:0 auto clamp(20px,3cqw,36px);font:500 12px/1.4 Inter,system-ui,sans-serif;
+  color:var(--sv-muted);text-align:center
+}
+.studio-articles.ss .wr-web article .wr-preview-excerpt:has(+.wr-preview-meta) {
+  margin-bottom:14px
 }

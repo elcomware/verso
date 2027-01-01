@@ -201,6 +201,7 @@ export function MediaInsert({
       >
         <MediaEdit
           loading={read}
+          quickSources={image&&mode==='insert'}
           b={b}
           n={position}
           fr={fr}

@@ -72,8 +72,23 @@ try {
     await channel('Voiceover').click()
     assert.match(await inspector.locator('.pm-track-name b').innerText(),/Voiceover/)
     await inspector.locator('.pm-audio-level input').first().waitFor({state:'visible'})
-    await field('Pan · Voiceover').fill('-50')
+    // The selected real channel's mix settings belong ahead of its source,
+    // not behind the audio file editor. Both routes edit the same values.
+    const settings=inspector.locator('.pm-audio-level')
+    assert.ok((await settings.boundingBox()).y<(await inspector.locator('.pm-audio-source').boundingBox()).y)
+    await settings.getByRole('slider',{name:'Pan',exact:true}).fill('-50')
+    assert.equal(await field('Pan · Voiceover').inputValue(),'-50')
     await field('Gain · Voiceover').fill('65')
+    assert.equal(await settings.getByRole('slider',{name:'Gain',exact:true}).inputValue(),'65')
+    await settings.getByRole('slider',{name:'Fade in',exact:true}).fill('0.2')
+    await settings.getByRole('slider',{name:'Fade out',exact:true}).fill('0.5')
+    for(const name of ['Music','Voiceover']){
+      const rail=await panel.boundingBox()
+      for(const control of [field('Pan · '+name),button('Mute · '+name,panel),button('Solo · '+name,panel)]){
+        const box=await control.boundingBox()
+        assert.ok(rail&&box&&box.y>=rail.y-1&&box.y+box.height<=rail.y+rail.height+1,'All real mixer controls fit above the timeline: '+name)
+      }
+    }
     await button('Mute · Music', panel).click()
     await button('Solo · Voiceover', panel).click()
     const master=field('Master peak')

@@ -10,7 +10,7 @@ func TestPortableVideoCuts(t *testing.T) {
 	p.Pages[0].Duration = 2.6
 	gain := 0.7
 	v := &Timing{
-		Crop: &ClipCrop{X: 0.25, Y: 0.75, Zoom: 2}, ClipGain: &gain,
+		Crop: &ClipCrop{X: 0.25, Y: 0.75, Zoom: 2, Rotation: -45, Fit: "contain"}, ClipGain: &gain,
 		Dissolve: 0.3, Overlay: &OverlayWindow{Start: 0.3, End: 2},
 		Effect: "None", Phase: "In", Ease: "Linear", Speed: 1.5, Start: 1, Seconds: .8, Scale: 110,
 		Source: &VideoSource{Asset: "clip1", Seconds: 6},
@@ -37,6 +37,8 @@ func TestPortableVideoCuts(t *testing.T) {
 		func(c *Timing) { n := 1.1; c.ClipGain = &n },
 		func(c *Timing) { c.Dissolve = 2 },
 		func(c *Timing) { c.Crop = &ClipCrop{X: -1, Zoom: 1} },
+		func(c *Timing) { c.Crop = &ClipCrop{X: .5, Y: .5, Zoom: 1, Rotation: 181} },
+		func(c *Timing) { c.Crop = &ClipCrop{X: .5, Y: .5, Zoom: 1, Fit: "stretch"} },
 		func(c *Timing) { c.Overlay = &OverlayWindow{Start: 2, End: 0.2} },
 		func(c *Timing) { c.Overlay = &OverlayWindow{End: 2.7} },
 		func(c *Timing) { c.Source = &VideoSource{Asset: "file:local", Seconds: 12} },
@@ -107,5 +109,30 @@ func TestPortableBrandMotion(t *testing.T) {
 		if err := json.Unmarshal(b, &restored); err != nil || restored.Validate() != nil || restored.Pages[0].Timing.Effect != effect || restored.Pages[0].Timing.Keys[0].Scale != 120 {
 			t.Fatalf("changed effect or scale keys in %s", effect)
 		}
+	}
+}
+
+func TestClipCropPortableOptionalFields(t *testing.T) {
+	for _, raw := range []string{
+		`{"x":0.5,"y":0.5,"zoom":1,"fit":null}`,
+		`{"x":0.5,"y":0.5,"zoom":1,"rotation":null}`,
+		`{"x":0.5,"y":0.5,"zoom":1,"fit":""}`,
+		`{"x":0.5,"y":0.5,"zoom":1,"fit":"stretch"}`,
+		`{"x":0.5,"y":0.5,"zoom":1,"unknown":2}`,
+		`{"x":0.5,"zoom":1}`,
+	} {
+		var crop ClipCrop
+		if json.Unmarshal([]byte(raw), &crop) == nil {
+			t.Fatalf("invalid crop accepted %s", raw)
+		}
+	}
+	legacy := `{"x":0.5,"y":0.5,"zoom":1}`
+	var crop ClipCrop
+	if err := json.Unmarshal([]byte(legacy), &crop); err != nil {
+		t.Fatal(err)
+	}
+	back, err := json.Marshal(crop)
+	if err != nil || string(back) != legacy {
+		t.Fatalf("legacy serialization changed: %s %v", back, err)
 	}
 }

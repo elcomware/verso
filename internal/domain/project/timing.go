@@ -1,5 +1,11 @@
 package project
 
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+)
+
 // A portable source identifier relates split cuts. It never locates a file.
 type VideoSource struct {
 	Asset   string  `json:"asset"`
@@ -10,10 +16,47 @@ type ScaleKey struct {
 	Scale float64 `json:"scale"`
 }
 type ClipCrop struct {
-	X    float64 `json:"x"`
-	Y    float64 `json:"y"`
-	Zoom float64 `json:"zoom"`
+	X        float64 `json:"x"`
+	Y        float64 `json:"y"`
+	Zoom     float64 `json:"zoom"`
+	Rotation float64 `json:"rotation,omitempty"`
+	Fit      string  `json:"fit,omitempty"`
 }
+
+// Match the portable TypeScript crop recipe: all old coordinates are
+// required; optional rotation/fit may be omitted but never null or unknown.
+func (c *ClipCrop) UnmarshalJSON(data []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	for _, key := range []string{"x", "y", "zoom"} {
+		if _, ok := raw[key]; !ok {
+			return errors.New("missing crop field: " + key)
+		}
+	}
+	for key, value := range raw {
+		switch key {
+		case "x", "y", "zoom", "rotation", "fit":
+		default:
+			return errors.New("unexpected crop field: " + key)
+		}
+		if bytes.Equal(value, []byte("null")) {
+			return errors.New("null crop field: " + key)
+		}
+	}
+	type crop ClipCrop
+	var next crop
+	if err := json.Unmarshal(data, &next); err != nil {
+		return err
+	}
+	if _, ok := raw["fit"]; ok && next.Fit != "fill" && next.Fit != "contain" {
+		return errors.New("invalid clip fit")
+	}
+	*c = ClipCrop(next)
+	return nil
+}
+
 type OverlayWindow struct {
 	Start float64 `json:"start"`
 	End   float64 `json:"end"`
@@ -122,7 +165,7 @@ func validTiming(t *Timing, duration float64) bool {
 	if t.ClipGain != nil && !in(*t.ClipGain, 0, 1) {
 		return false
 	}
-	if c := t.Crop; c != nil && (!in(c.X, 0, 1) || !in(c.Y, 0, 1) || !in(c.Zoom, 1, 3)) {
+	if c := t.Crop; c != nil && (!in(c.X, 0, 1) || !in(c.Y, 0, 1) || !in(c.Zoom, 1, 3) || !in(c.Rotation, -180, 180) || (c.Fit != "" && c.Fit != "fill" && c.Fit != "contain")) {
 		return false
 	}
 	if o := t.Overlay; o != nil && (!in(o.Start, 0, duration) || !in(o.End, o.Start, duration)) {

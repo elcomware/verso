@@ -176,3 +176,18 @@
 }
 .pm-root .pm-bin .vm-mixer .vm-monitor-bus[data-over=true] output {color:#dc604d;font-weight:700}
 .pm-root .pm-bin .vm-mixer .vm-monitor > small {font-size:10px;line-height:1.35}
+
+/* In a populated mixer, fit real gain, pan and per-track switches in the
+   two channel strips rather than putting controls below the timeline. Keep
+   more tracks scrollable; never squeeze away their accessible targets. */
+.pm-root .pm-bin .vm-mixer[data-many=true] {
+  padding:8px;
+  > small {font-size:11px;line-height:1.25}
+  .vm-monitor {padding:5px;gap:3px}
+  .vm-monitor-buses {gap:5px}
+  section {gap:4px;padding:6px 3px}
+  .vm-wave {height:18px}
+  label[data-control=gain] input, section meter {height:clamp(60px,10vh,96px)}
+  label[data-control=pan] {gap:2px}
+  .vm-switches button {min-height:27px}
+}

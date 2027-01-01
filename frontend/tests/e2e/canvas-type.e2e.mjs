@@ -86,6 +86,14 @@ try{
     const dock=page.locator('.sv-stage')
     const shortcuts=dock.locator('.sv-aids')
     const more=button('More design shortcuts',shortcuts)
+    const vertical=await dock.evaluate(el=>{
+      const work=el.closest('.pe-root').querySelector('.pe-work').getBoundingClientRect()
+      const rect=el.getBoundingClientRect()
+      const modes=[...el.querySelectorAll('.sv-modes button')].map(b=>b.getBoundingClientRect())
+      return rect.height>rect.width*4&&work.left>=rect.right-1&&
+        modes.every((box,i)=>!i||(Math.abs(box.left-modes[0].left)<2&&box.top>modes[i-1].top))
+    })
+    assert.ok(vertical,'Poster shares the independent full-height left stage rail')
     assert.equal(await dock.getAttribute('data-icons'),'true','Desktop Poster starts with compact mode icons')
     assert.deepEqual(await dock.locator('.sv-modes button').allTextContents(),['Write','Design','Video','Publish'])
     assert.equal(await shortcuts.getByRole('button').count(),2)
@@ -143,7 +151,8 @@ try{
     await title('Undo').click()
     await save(pg=>layer(pg).blendMode===text.blendMode)
     assert.equal((await page.locator('.pe-head').boundingBox()).height,60)
-    assert.equal((await page.locator('.pe-work').boundingBox()).x,0)
+    const railBox=await dock.boundingBox(), workBox=await page.locator('.pe-work').boundingBox()
+    assert.ok(Math.abs(workBox.x-(railBox.x+railBox.width))<2,'Work begins beside the shared left rail')
     await page.locator('.pe-pages.mini').waitFor()
     const zoom=page.getByRole('slider',{name:'Page magnification'})
     const originalWidth=(await board.boundingBox()).width

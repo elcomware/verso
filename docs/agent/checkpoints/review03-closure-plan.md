@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-As of 12:50 UTC, all 228 pairs have direct specific findings; 114 are accepted within scoped browser review and 114 remain OPEN. The earlier full replay covered 80 named suites across two exact corrective builds and 456 distinct reference-sized PNGs. Later increments include the owner-approved Video/Pack Store annotations, caption/cinema/Projects/translation/voice improvements and the owner text-box fix. Latest exact text-box candidate passed 667 frontend tests and seven targeted real browser suites; see the current evidence ledgers. This does not satisfy full visual or native acceptance. Treat remaining ledger rows as the queue; keep J01 paused.
+As of 13:12 UTC, 121 of the 228 pairs have scoped browser visual acceptance and 107 remain OPEN. All 456 reference-sized app captures and earlier 80 named suites are recorded; new owner rail/text sizing, actual clip rotation/fit, nested local folders and article editor refinements have targeted real-browser and export proof. This is not full visual parity/native sign-off. Treat remaining rows as the queue and keep J01 paused.
 
 ## Work in order
 

@@ -7,7 +7,7 @@ import type { PreviewLookup } from '../projects/project'
 import { FolderEditor } from './FolderEditor'
 import { RecentCover } from './ProjectCover'
 import type { LibraryItem } from './projectLibrary'
-import type { Folder } from './workspaceFolders'
+import { folderLabel, type Folder } from './workspaceFolders'
 
 type Props = {
   items: LibraryItem[]
@@ -28,7 +28,7 @@ export function ProjectMove({ items, folders, workspace, previewOf, problem, sav
   const home = t('My projects', 'Mes projets')
   const location = (v:LibraryItem) => folders.find(f=>f.items.includes(v.id))
   const source = new Set(items.map(v=>location(v)?.id ?? ''))
-  const label = (key:string) => folders.find(f=>f.id===key)?.name ?? home
+  const label = (key:string) => folderLabel(folders,key)||home
   const title = t('New folder','Nouveau dossier')
   const cancel = () => creating ? create(false) : close()
   const valid = !destination || folders.some(f=>f.id===destination)
@@ -40,9 +40,9 @@ export function ProjectMove({ items, folders, workspace, previewOf, problem, sav
     title={creating ? title : prompt} closeLabel={t('Close','Fermer')}>
     {problem && <p role="alert">{problem}</p>}
     {creating ? <FolderEditor folders={folders} fr={fr} remove={()=>{}} close={cancel}
-      save={(name,colour)=>{
+      save={(name,colour,parent)=>{
         if(!requireAccess('tool.folders'))return
-        const folder = {id:id(),name,colour,items:[]}
+        const folder = {id:id(),name,colour,items:[],parent:parent||undefined}
         if(!save(folder))return
         aim(folder.id)
         create(false)
@@ -64,10 +64,10 @@ export function ProjectMove({ items, folders, workspace, previewOf, problem, sav
         <div className="move-choices" role="radiogroup" aria-label={t('Destination','Destination')}>
           {[{id:'',name:home,colour:''},...folders].map(f=>
             <label key={f.id}>
-              <input type="radio" name="move-destination" value={f.id} aria-label={f.name}
+              <input type="radio" name="move-destination" value={f.id} aria-label={label(f.id)}
                 checked={destination===f.id} onChange={()=>aim(f.id)}/>
               <FolderClosed size={17} style={{color:f.colour}}/>
-              <span>{f.name}</span>
+              <span>{label(f.id)}</span>
               {destination===f.id && <Check size={17}/>}
             </label>)}
         </div>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, Info, Network, Newspaper, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, GripVertical, Info, Network, Newspaper, Plus, X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -50,6 +50,8 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
   const ref = useModalFocus()
   const picker = useRef<HTMLInputElement>(null)
   const submitting = useRef(false)
+  const dragSection=useRef<number|null>(null)
+  const [dropSection,setDropSection]=useState<number|null>(null)
   const [scope] = useState(localNamespace)
   const [step, go] = useState(0)
   const [title, name] = useState('')
@@ -149,6 +151,8 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     main?.querySelector('h2')?.focus({ preventScroll: true })
   }, [step])
   function changeStep(value: number) {
+    dragSection.current=null
+    setDropSection(null)
     if (value < 3) startBlank(false)
     warn('')
     go(value)
@@ -165,6 +169,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     startBlank(false)
   }
   function move(i: number, offset: number) {
+    if(!Number.isInteger(i)||!Number.isInteger(offset)||i<0||i>=sections.length||i+offset<0||i+offset>=sections.length||!offset)return
     const rows = sections.slice()
     rows.splice(i + offset, 0, ...rows.splice(i, 1))
     update(rows)
@@ -467,11 +472,40 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
         {step === 2 && (
           <>
             <div className="gw-line">
-              {sections.length} {t('sections', 'sections')} <small>{labels[kind]}</small>
+              {sections.length} {t('sections', 'sections')}
+              <small className="gw-outline-count" data-words={copy?versoAgent.size({...copy,title:title.trim()}):0}>
+                {new Intl.NumberFormat(fr?'fr':'en').format(copy?versoAgent.size({...copy,title:title.trim()}):0)} {t('draft words','mots du brouillon')}
+              </small>
             </div>
             {sections.map((s, i) => (
-              <div className="gw-section" key={i}>
-                <span>{i + 1}</span>
+              <div className="gw-section" key={i} data-drop={dropSection===i||undefined}
+                onDragOver={event=>{
+                  if(dragSection.current===null||dragSection.current===i)return
+                  event.preventDefault()
+                  event.dataTransfer.dropEffect='move'
+                  setDropSection(i)
+                }}
+                onDragLeave={event=>{
+                  if(!(event.relatedTarget instanceof Node)||!event.currentTarget.contains(event.relatedTarget))setDropSection(old=>old===i?null:old)
+                }}
+                onDrop={event=>{
+                  const from=dragSection.current
+                  if(from===null)return
+                  event.preventDefault()
+                  dragSection.current=null
+                  setDropSection(null)
+                  move(from,i-from)
+                }}>
+                <span className="gw-drag-handle" draggable aria-hidden="true"
+                  title={t('Drag to reorder','Glisser pour réorganiser')}
+                  onDragStart={event=>{
+                    dragSection.current=i
+                    event.dataTransfer.effectAllowed='move'
+                    event.dataTransfer.setData('text/plain',String(i+1))
+                  }}
+                  onDragEnd={()=>{dragSection.current=null;setDropSection(null)}}>
+                  <GripVertical size={17}/><small>{i+1}</small>
+                </span>
                 <div>
                   <input
                     aria-label={t('Heading ', 'Titre ') + (i + 1)}

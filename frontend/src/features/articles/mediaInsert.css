@@ -234,3 +234,16 @@
   .ab-block[data-active='false'][data-kind='image']:not(:focus-within) .ab-media figure img {
   max-height:none;height:auto;object-fit:contain
 }
+
+/* A compact real on-device shelf, separate from existing project photos,
+   local upload and the full rights-aware Media library. */
+.wr-media-insert .wr-included-sources{display:grid;gap:8px;min-width:0}
+.wr-media-insert .wr-source-toggle{justify-content:flex-start;font-weight:600}
+.wr-media-insert .wr-source-toggle svg{width:16px;height:16px}
+.wr-media-insert .wr-included-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:230px;overflow:auto}
+.studio-articles.ss .wr-media-insert button.wr-included-photo{display:grid;padding:5px;gap:4px;text-align:start;min-width:0}
+.wr-included-photo img{width:100%;aspect-ratio:1.9;object-fit:cover;border-radius:4px;display:block}
+.wr-included-photo span{font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:480px){
+  .wr-media-insert .wr-included-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:180px}
+}

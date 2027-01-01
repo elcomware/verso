@@ -1,6 +1,9 @@
 import { ExcerptPlayer, LocalExcerpt } from './LocalExcerpt'
 import { createPortal } from 'react-dom'
 import { MediaPicker } from '../media/Media'
+import { included,mediaRule,photoAccess,type Asset } from '../media/mediaStore'
+import { cardPreview } from '../catalog/Art'
+import { useOperation } from '../../ui/useOperation'
 import { decodeFile } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
@@ -157,16 +160,22 @@ export async function localPhoto(file:File, frame?:Frame) {
     URL.revokeObjectURL(url)
   }
 }
-export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,cover}:Props&{
-  inspector?:boolean;loading?:(value:boolean)=>void;replace?:()=>void;preview?:ReactNode;cover?:boolean
+export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,cover,quickSources=false}:Props&{
+  inspector?:boolean;loading?:(value:boolean)=>void;replace?:()=>void;preview?:ReactNode;cover?:boolean;quickSources?:boolean
 }) {
   const t=(en:string,f:string)=>fr?f:en
   const file=useRef<HTMLInputElement>(null)
   const [failure,fail]=useState(false)
   const [reading,read]=useState(false)
   const [library, browse] = useState(false)
+  const [includedOpen,showIncluded]=useState(!b.src)
+  const [searchIncluded,setSearchIncluded]=useState('')
+  const [showAllIncluded,expandIncluded]=useState(false)
   const policy = usePolicy()
   const workspace = localNamespace()
+  const beginSource=useOperation(workspace,policy.plan,JSON.stringify(policy.matrix),JSON.stringify(policy.licences),policy.can('assets.read'),policy.enabled('tool.media'))
+  const currentPolicy=useRef(policy)
+  currentPolicy.current=policy
   const lastPatch=useRef(patch)
   lastPatch.current=patch
   async function addPhoto(f?:File, credit?:string) {
@@ -178,8 +187,34 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,
         const caption = [...new Set([b.caption, credit].filter(Boolean))].join(' · ')
         if (caption.length > 1000) throw Error()
         lastPatch.current({src, url:undefined, caption})
+        showIncluded(false)
       }
     } catch {fail(true)} finally { read(false);loading?.(false) }
+  }
+  // Included sources use their existing on-device photo entitlements. Do not
+  // classify these as project assets or bypass the full media library rights.
+  const sourceAccess=(a:Asset)=>['tool.media',...photoAccess(mediaRule(a)!)]
+  const sourceAllowed=(a:Asset)=>currentPolicy.current.can('assets.read')&&sourceAccess(a).every(k=>currentPolicy.current.enabled(k))
+  const permittedIncluded=quickSources&&policy.can('assets.read')&&policy.enabled('tool.media')?included.filter(sourceAllowed):[]
+  const sourceName=(a:Asset)=>fr?policy.label(mediaRule(a)!):a.name
+  const query=searchIncluded.trim().toLowerCase()
+  const matchingIncluded=permittedIncluded.filter(a=>[sourceName(a),a.name,a.category,a.tags].join(' ').toLowerCase().includes(query))
+  async function pickIncluded(a:Asset){
+    const guard=beginSource()
+    if(reading||!sourceAllowed(a)||!sourceAccess(a).every(k=>currentPolicy.current.requireAccess(k)))return
+    fail(false);read(true);loading?.(true)
+    try{
+      const response=await fetch(a.src,{credentials:'same-origin'})
+      if(!response.ok)throw Error()
+      const blob=await response.blob()
+      const src=await localPhoto(new File([blob],a.id+'.jpg',{type:blob.type||'image/jpeg'}))
+      guard()
+      if(!file.current||workspace!==localNamespace()||!sourceAllowed(a))return
+      const caption=[...new Set([b.caption,a.credit].filter(Boolean))].join(' · ')
+      if(caption.length>1000)throw Error()
+      lastPatch.current({src,url:undefined,caption})
+      showIncluded(false)
+    }catch{fail(true)}finally{read(false);loading?.(false)}
   }
   const photo=b.kind==='image', button=b.kind==='button', title=labels[b.kind][fr?1:0]
   const imageLayout=t('Image layout','Disposition de l’image')
@@ -191,6 +226,23 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,
     {placement.map((v,i)=><option value={v} key={v}>{positions[i]}</option>)}
   </select>
   const picture=photo&&<>
+    {permittedIncluded.length>0&&<section className="wr-included-sources" role="group" aria-label={t('Included on device','Inclus sur cet appareil')}>
+      <button type="button" className="wr-source-toggle" aria-expanded={includedOpen} onClick={()=>showIncluded(v=>!v)}>
+        <ImageIcon/>{t('Included on device','Inclus sur cet appareil')}</button>
+      {includedOpen&&<>
+        <input type="search" aria-label={t('Search included photos','Rechercher les photos incluses')} placeholder={t('Search included photos','Rechercher les photos incluses')} value={searchIncluded} onChange={e=>setSearchIncluded(e.target.value)}/>
+        <div className="wr-included-grid">
+          {matchingIncluded.slice(0,query||showAllIncluded?matchingIncluded.length:6).map(a=><button type="button"
+            className="wr-included-photo" key={a.id} disabled={reading} aria-label={sourceName(a)} title={sourceName(a)} onClick={()=>void pickIncluded(a)}>
+            <img src={cardPreview(a.id)} alt=""/><span>{sourceName(a)}</span>
+          </button>)}
+        </div>
+        {!matchingIncluded.length&&<small role="status">{t('No matching included photos.','Aucune photo incluse correspondante.')}</small>}
+        {!query&&matchingIncluded.length>6&&<button type="button" onClick={()=>expandIncluded(v=>!v)}>
+          {showAllIncluded?t('Show fewer','Afficher moins'):t('Show all included photos','Toutes les photos incluses')}
+        </button>}
+      </>}
+    </section>}
     {preview||(b.src&&(inspector?(!replace&&<img className="wr-photo" src={b.src} alt={b.alt||''}/>):
       <MediaPreview b={{...b,placement:b.placement==='behind'?'behind':'wide'}} fr={fr}/>))}
     <input ref={file} type="file" hidden aria-label={inspector?t('Image file','Fichier image'):t('Local photo','Photo locale')+' '+n}

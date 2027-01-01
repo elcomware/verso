@@ -1,3 +1,4 @@
+import { footageTransform } from './footageTransform'
 import {applyCamera} from '../animation/engine'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
@@ -146,15 +147,23 @@ export function renderer(sequential = false) {
     }
     const [w, h] = formatInfo(p.format)
     resetFrame(dst, w * factor, h * factor)
-    const ctx = dst.getContext('2d')!,
-      k = Math.max(dst.width / v.videoWidth, dst.height / v.videoHeight) * (m.crop?.zoom ?? 1)
-    const paintFrame = (source: HTMLVideoElement | VideoFrame) => ctx.drawImage(
-      source,
-      (dst.width - v.videoWidth * k) * (m.crop?.x ?? 0.5),
-      (dst.height - v.videoHeight * k) * (m.crop?.y ?? 0.5),
-      v.videoWidth * k,
-      v.videoHeight * k,
-    )
+    const ctx=dst.getContext('2d')!, framing=footageTransform(dst.width,dst.height,v.videoWidth,v.videoHeight,m.crop)
+    const paintFrame=(source:HTMLVideoElement|VideoFrame)=>{
+      if(framing.contain){
+        // A real fit/letterbox, not transparent preview-only CSS. The cover
+        // and both native/browser frame encoders see the same neutral fill.
+        ctx.save();ctx.fillStyle='#111';ctx.fillRect(0,0,dst.width,dst.height);ctx.restore()
+      }
+      if(!framing.angle){
+        ctx.drawImage(source,framing.left,framing.top,framing.width,framing.height)
+        return
+      }
+      ctx.save()
+      ctx.translate(framing.cx,framing.cy)
+      ctx.rotate(framing.angle)
+      ctx.drawImage(source,-framing.width/2,-framing.height/2,framing.width,framing.height)
+      ctx.restore()
+    }
     const sourceTime = m.start + time * m.speed
     // Only exports are monotone. Retain at most one full-resolution decoder,
     // including during dissolves. Seeking remains available for every cut.

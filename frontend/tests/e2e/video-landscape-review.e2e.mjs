@@ -242,6 +242,7 @@ try {
     await btn('Open clip trimmer',options).waitFor()
     assert.equal(await clips.first().getAttribute('aria-pressed'),'true')
     await options.evaluate(el=>{el.scrollTop=0})
+    assert.equal(await options.locator(':scope > .pe-row b').innerText(),'The workshop')
     await shot('video-imported-clip')
     await saveLocal(page,false)
     const initialClip=await (await page.request.get(base+'/api/projects/'+project.id)).json()
@@ -272,6 +273,30 @@ try {
     const untrimmed=await (await page.request.get(base+'/api/projects/'+project.id)).json()
     assert.deepEqual(untrimmed.pages,initialClip.pages)
     assert.deepEqual(untrimmed.captions,initialClip.captions)
+    // Apply real non-destructive footage rotation + Fit. Verify the
+    // actual canvas pixels and saved recipe, then keep that source framing
+    // for the existing H264 export test (the other five scenes stay intact).
+    await btn('Crop video',options).click()
+    const rotation=options.getByLabel('Rotation',{exact:true}).first()
+    const clipFit=options.getByLabel('Clip fit',{exact:true})
+    await rotation.fill('90')
+    await clipFit.selectOption('contain')
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector('.pm-screen canvas')
+      if(!canvas||!canvas.width)return false
+      const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+      const edge=c.getImageData(Math.round(w*.1),Math.round(h*.15),1,1).data
+      const center=c.getImageData(Math.round(w*.43),Math.round(h*.12),Math.max(1,Math.round(w*.14)),Math.max(1,Math.round(h*.27))).data
+      return edge[0]<=24&&edge[1]<=24&&edge[2]<=24&&center.some((n,i)=>i%4!==3&&n>40)
+    })
+    await saveLocal(page,false)
+    const transformed=await (await page.request.get(base+'/api/projects/'+project.id)).json()
+    assert.equal(transformed.pages[0].timing.crop.rotation,90)
+    assert.equal(transformed.pages[0].timing.crop.fit,'contain')
+    assert.deepEqual(transformed.pages[0].timing.source,initialClip.pages[0].timing.source)
+    assert.deepEqual(transformed.pages[0].layers,initialClip.pages[0].layers)
+    assert.equal(transformed.pages[0].duration,4)
+    await shot('video-clip-transform')
     await lane.getByRole('button').nth(1).click()
     assert.equal(await lane.getByRole('button').nth(1).getAttribute('aria-pressed'),'true')
     assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
@@ -420,6 +445,18 @@ try {
     assert.match(await page.locator('.pm-options .sv-property-caption').innerText(),/Voiceover/)
     assert.equal(await clips.count(),6,'Review the selected mixer on the populated real landscape film')
     await mixer.getByLabel('Music',{exact:true}).waitFor()
+    const mixSettings=page.locator('.pm-options .pm-audio-level')
+    for(const name of ['Gain','Pan','Fade in','Fade out']){
+      const range=mixSettings.getByRole('slider',{name,exact:true})
+      await range.waitFor({state:'visible'})
+      const box=await range.boundingBox(), inspector=await page.locator('.pm-options').boundingBox()
+      assert.ok(box&&inspector&&box.y>=inspector.y&&box.y+box.height<=inspector.y+inspector.height,'Selected mixer '+name+' visible without navigating source controls')
+    }
+    const mixerRail=await mixer.boundingBox()
+    for(const label of ['Pan · Music','Pan · Voiceover','Mute · Music','Mute · Voiceover','Solo · Music','Solo · Voiceover']){
+      const box=await mixer.getByLabel(label,{exact:true}).boundingBox()
+      assert.ok(mixerRail&&box&&box.y>=mixerRail.y&&box.y+box.height<=mixerRail.y+mixerRail.height+1,'Populated mixer exposes '+label)
+    }
     await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
     await btn('Play mix',mixer).click()
     await page.waitForFunction(()=>['Clip peak','Master peak'].every(name=>document.querySelector('.vm-mixer meter[aria-label="'+name+'"]')?.value>0))
@@ -453,6 +490,13 @@ try {
     await file.saveAs(path)
     const stream=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height,codec_name,nb_frames','-of','json',path])).streams[0]
     assert.deepEqual([stream.width,stream.height,stream.codec_name,stream.nb_frames],[960,540,'h264','720'])
+    // Verify the real encoded first scene, not just the preview or receipt.
+    // 90° Fit of a landscape source has wide, neutral pillarbox margins.
+    const pixel=(x,y)=>execFileSync('ffmpeg',['-v','error','-ss','1','-i',path,'-frames:v','1','-vf','format=rgb24,crop=2:2:'+x+':'+y,'-pix_fmt','rgb24','-f','rawvideo','pipe:1'])
+    const side=pixel(96,81), middle=execFileSync('ffmpeg',['-v','error','-ss','1','-i',path,'-frames:v','1','-vf','format=rgb24,crop=128:128:416:64','-pix_fmt','rgb24','-f','rawvideo','pipe:1'])
+    assert.ok(side.length===12&&Array.from(side).every(n=>n<28),'Actual H264 contains source-fit pillarbox: '+[...side])
+    assert.ok(middle.length===128*128*3&&middle.some(n=>n>40),'Actual H264 contains rotated footage within the frame')
+
     const result=page.getByRole('dialog',{name:'Video exported'})
     await result.waitFor()
     assert.equal(await result.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(3px)','Result uses the same neutral scrim as export')

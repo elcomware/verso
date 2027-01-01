@@ -70,11 +70,12 @@ test('video settings survive split and trim, respecting cut boundaries', () => {
   const timing = {
     ...original,
     overlay: { start: 1, end: 4 },
-    crop: { x: 0.3, y: 0.2, zoom: 2 },
+    crop: { x: 0.3, y: 0.2, zoom: 2, rotation: -45, fit: 'contain' },
     clipGain: 0.8,
     dissolve: 0.4,
   }
   assert.ok(validTiming(timing, 5))
+  assert.ok(validTiming({...timing,crop:{x:.3,y:.2,zoom:2}},5),'Legacy crop remains valid')
   for (const patch of [
     { clipGain: -0.01 },
     { clipGain: 5 },
@@ -82,6 +83,13 @@ test('video settings survive split and trim, respecting cut boundaries', () => {
     { dissolve: 2 },
     { crop: { x: 0, y: 0, zoom: 0 } },
     { crop: { ...timing.crop, x: 1.1 } },
+    { crop: { ...timing.crop, rotation: 181 } },
+    { crop: { ...timing.crop, rotation: NaN } },
+    { crop: { ...timing.crop, rotation: null } },
+    { crop: { ...timing.crop, fit: 'unknown' } },
+    { crop: { ...timing.crop, fit: null } },
+    { crop: { ...timing.crop, unknown: 1 } },
+    { crop: { y:.2,zoom:1 } },
     { overlay: { start: 2, end: 6 } },
     { overlay: { start: 3, end: 1 } },
     { source: undefined },

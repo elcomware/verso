@@ -21,6 +21,13 @@ type Preview = {
   focusCaption: () => void
 }
 
+// Keep the thumbnail evidence and the social card on exactly the same
+// authored source; never resolve a remote URL to fill in missing media.
+function featuredImage(a: Article) {
+  const image=a.blocks.find(b=>b.kind==='image'&&b.featured)??a.blocks.find(b=>b.kind==='image'&&b.src)
+  return image?.src&&/^data:image\/(png|jpeg|webp);base64,/.test(image.src)?image:undefined
+}
+
 // Never fetch a remote photograph or visit the CMS to assemble a preview.
 // Show only the featured local image, or the first local one if none is set.
 function PostMedia({ article: a, fr, network }: Pick<Preview, 'article' | 'fr' | 'network'>) {
@@ -35,12 +42,11 @@ function PostMedia({ article: a, fr, network }: Pick<Preview, 'article' | 'fr' |
         alt={(fr ? 'Couverture de ' : 'Cover of ') + title} />
     </div>
   }
-  const image = a.blocks.find(b=>b.kind==='image' && b.featured)
-    ?? a.blocks.find(b=>b.kind==='image' && b.src)
-  const local = image?.src && /^data:image\/(png|jpeg|webp);base64,/.test(image.src)
+  const image = featuredImage(a)
+  const local = !!image
   const link=!book && ['linkedin','facebook','x','threads','bluesky','mastodon'].includes(network)
   return <div className="wr-social-card" data-link={link} data-photo={!!local}>
-    {local && <img src={image.src} alt={image.alt || ''} />}
+    {image && <img src={image.src} alt={image.alt || ''} />}
     <div>
       <small>{origin || (book ? fr ? 'Livre' : 'Book' : 'Article')}</small>
       <strong>{title}</strong>
@@ -69,13 +75,13 @@ export function DocumentPost({ article:a, workspace, fr, network, text, switchTo
   </div>
 }
 
-type Caption = Pick<Preview,'network'|'fr'|'text'> & {
+type Caption = Pick<Preview,'article'|'network'|'fr'|'text'> & {
   custom:boolean
   editable:boolean
   change:(next?:string)=>void
 }
 
-export function DocumentCaption({network,fr,text,custom,editable,change}:Caption) {
+export function DocumentCaption({article,network,fr,text,custom,editable,change}:Caption) {
   const t = (en:string, french:string) => fr ? french : en
   const field=useRef<HTMLTextAreaElement>(null)
   const [message,say]=useState('')
@@ -102,6 +108,7 @@ export function DocumentCaption({network,fr,text,custom,editable,change}:Caption
       {editable&&<p>{t('Each network starts with your excerpt. Copy your changes before closing or submitting for review. They are not saved with the document.',
         'Chaque réseau reprend votre extrait. Copiez vos modifications avant de fermer le document ou de le soumettre. Elles ne sont pas enregistrées.')}</p>}
     </InspectorFold>
+    <CaptionSource article={article} fr={fr}/>
     <InspectorFold title={editable?t('Copy & reset','Copier et réinitialiser'):t('Copy text','Copier le texte')} icon={Copy}>
       <div className="wr-social-actions">
         <button type="button" className="ar-primary" disabled={!text.trim()} onClick={copy}>
@@ -113,5 +120,28 @@ export function DocumentCaption({network,fr,text,custom,editable,change}:Caption
       </div>
       {!!message&&<small role="status">{message}</small>}
     </InspectorFold>
+  </section>
+}
+
+// These labels describe the local article preview only, not an approved
+// attachment or remotely published card. Dimensions come from the decoded
+// source image, not an assumed social platform crop or synthetic file name.
+function CaptionSource({article,fr}:Pick<Preview,'article'|'fr'>) {
+  const t=(en:string,french:string)=>fr?french:en
+  const image=featuredImage(article)
+  const [size,measure]=useState<{source:string;w:number;h:number}>()
+  return <section className="wr-caption-source" aria-label={t('Caption source','Source de la légende')}>
+    <small>{t('Source · Article','Source · Article')}</small>
+    <strong>{article.title||t('Untitled','Sans titre')}</strong>
+    <small>{t('Preview media','Média aperçu')}</small>
+    {image?<div className="wr-caption-media">
+      <img src={image.src} alt="" onLoad={e=>{const el=e.currentTarget;measure({source:image.src!,w:el.naturalWidth,h:el.naturalHeight})}}/>
+      <div>
+        <strong>{image.caption||t('Article image','Image de l’article')}</strong>
+        {size&&size.source===image.src&&<small>{size.w} × {size.h} px</small>}
+        <small>{image.alt?.trim()?t('Alt text added','Description ajoutée'):t('Alt text missing','Description manquante')}</small>
+      </div>
+    </div>:<p>{t('No local article image','Aucune image locale dans l’article')}</p>}
+    <small>{t('Local preview only · Attach separately when posting','Aperçu local · Joignez le média lors de la publication')}</small>
   </section>
 }

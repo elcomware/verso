@@ -293,3 +293,29 @@
     & select { flex:1 1 100%; min-width:0 }
   }
 }
+
+/* Favourites are shortcuts to actual saved projects, not new templates.
+   Preserve artwork aspect and avoid a dead pager for a single short shelf. */
+.ss.s-shell.folio .ws-project[data-favourites] .ws-grid .ws-thumbnail canvas,
+.ss.s-shell.folio .ss-projects .ws-project[data-mobile][data-favourites] .ws-grid .ws-thumbnail canvas{object-fit:contain;object-position:center}
+.ss.s-shell.folio .ws-project[data-favourites] .favourites-sidebar-note{display:flex;align-items:center;gap:6px;font-size:12px}
+@media(max-width:680px){
+  .ss.s-shell.folio .ws-project[data-favourites] .favourites-sidebar-note{justify-content:center}
+}
+
+.ss.s-shell.folio .ws-project .ws-folder-breadcrumb{gap:10px;flex-wrap:wrap;margin-block:10px 0;color:var(--f-text);font-size:14px}
+.ss.s-shell.folio .ws-folder-breadcrumb>button.sx{border:0;background:transparent;color:var(--f-green);padding:6px 0;gap:5px;cursor:pointer;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ss.s-shell.folio .ws-folder-breadcrumb>span{min-width:0;overflow-wrap:anywhere;font-weight:600;color:var(--f-ink)}
+
+/* A folder has its own breadcrumb plus a subfolder row. Tighten only the
+   redundant vertical spacing so its projects remain easy to scan. */
+@media(min-width:1101px) and (min-height:740px){
+  .ss.s-shell.folio .ws-project[data-folder]:not([data-mobile]){
+    & .s-tabs{margin-block:8px}
+    & .ws-folder-breadcrumb{margin-top:4px}
+    & .ws-controls{margin-block:8px}
+    & .ws-sub{margin-block:8px}
+    & .ws-folders>div{height:64px}
+    & .ws-designs{row-gap:14px}
+  }
+}

@@ -4,7 +4,8 @@ import { ArrowLeft, Download, Monitor, Smartphone, Tablet } from 'lucide-react'
 import { Mark } from '../../ui/UI'
 import { Reader } from './ArticleElements'
 import { WebExport } from './WebExport'
-import type { Article } from './articlePlan'
+import { articleSite, type Article } from './articlePlan'
+import { readingMinutes } from './webReading.ts'
 import './webPreview.css'
 
 export function WebPreview({
@@ -21,6 +22,8 @@ export function WebPreview({
   tools: () => void
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
+  const readTime=readingMinutes(article)
+  const destination=articleSite(article.site)?new URL(article.site).hostname:''
   const ref = useModalFocus()
   const [width, setWidth] = useState(1200)
   const [exporting, transfer] = useState(false)
@@ -98,7 +101,13 @@ export function WebPreview({
       <div className="wr-web-scroll" key={width} ref={scroll}>
         <article ref={frame} lang={article.locale} data-phone={width === 390} style={{ width }}>
           <h1>{article.title || t('Untitled article', 'Article sans titre')}</h1>
-          {article.excerpt && <p>{article.excerpt}</p>}
+          {article.excerpt && <p className="wr-preview-excerpt">{article.excerpt}</p>}
+          {(readTime>0||destination)&&<div className="wr-preview-meta">
+            {destination&&<span>{t('Destination:','Destination :')} {destination}</span>}
+            {readTime>0&&<span aria-label={t('Estimated reading time','Temps de lecture estimé')}>
+              {t(`About ${readTime} min read`,`Environ ${readTime} min de lecture`)}
+            </span>}
+          </div>}
           <Reader blocks={article.blocks} fr={fr} locale={article.locale} />
         </article>
       </div>

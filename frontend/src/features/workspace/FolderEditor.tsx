@@ -1,6 +1,6 @@
-import { FolderClosed, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
-import type { Folder } from './workspaceFolders'
+import { canPlaceFolder, folderLabel, type Folder } from './workspaceFolders'
 
 const colours = [
   ['#328269', 'Green', 'Vert'],
@@ -14,6 +14,7 @@ export function FolderEditor({
   fr,
   folders,
   edit,
+  parent='',
   save,
   close,
   remove,
@@ -21,24 +22,26 @@ export function FolderEditor({
   fr: boolean
   folders: Folder[]
   edit?: Folder
-  save: (label: string, colour: string) => void
+  parent?:string
+  save: (label: string, colour: string, parent:string) => void
   close: () => void
   remove: () => void
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
   const [name, setName] = useState(edit?.name ?? '')
   const [colour, paint] = useState(edit?.colour ?? colours[0][0])
+  const [location,place]=useState(edit?.parent??parent)
   const label = name.trim().normalize()
   const duplicate = folders.some(
     (f) => f !== edit && f.name.trim().normalize().toLowerCase() === label.toLowerCase(),
   )
-  const valid = !!label && !duplicate && !/[\u0000-\u001f\u007f]/.test(label)
+  const valid = !!label && canPlaceFolder(folders,edit?.id??'',location) && !duplicate && !/[\u0000-\u001f\u007f]/.test(label)
   return (
     <form
       className="ws-modal folder-form"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save(label, colour)
+        if (valid) save(label, colour, location)
       }}
     >
       <label>
@@ -53,15 +56,16 @@ export function FolderEditor({
         />
       </label>
       {duplicate && <p role="alert">{t('Folder already exists', 'Ce dossier existe déjà')}</p>}
+      <label>
+        {t('Location', 'Emplacement')}
+        <select value={location} onChange={e=>place(e.target.value)}>
+          <option value="">{t('My projects','Mes projets')}</option>
+          {folders.filter(f=>canPlaceFolder(folders,edit?.id??'',f.id)).map(f=>
+            <option key={f.id} value={f.id}>{folderLabel(folders,f.id)}</option>)}
+        </select>
+      </label>
       {!edit && (
         <>
-          <label>
-            {t('Location', 'Emplacement')}
-            <span className="sx folder-location">
-              <FolderClosed size={18} />
-              {t('My projects', 'Mes projets')}
-            </span>
-          </label>
           <fieldset>
             <legend>{t('Folder colour', 'Couleur du dossier')}</legend>
             {colours.map(([value, en, french]) => (

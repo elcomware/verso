@@ -50,3 +50,18 @@
 .studio-articles.ss [data-network=linkedin] .wr-social-card[data-link=true] strong {order:-1;font-size:14px}
 .studio-articles.ss [data-network=facebook] .wr-social-card[data-link=true] small {text-transform:uppercase}
 .studio-articles.ss .svp-thread .wr-social-card[data-link=true] {background:var(--sp-paper);border-top:0}
+
+/* Real source context for local article captions. Keep the local-only note
+   alongside the actual decoded image instead of inventing attachment state. */
+.studio-articles.ss .wr-caption-source {
+  min-width:0;display:grid;gap:5px;padding:10px 11px;margin:6px 0;
+  border:1px solid var(--sv-line);border-radius:7px;background:var(--sv-panel);
+  font:500 12px/1.4 Inter,sans-serif;color:var(--sv-ink)
+}
+.studio-articles.ss .wr-caption-source > small,
+.studio-articles.ss .wr-caption-media small {color:var(--sv-muted);font-size:11px;overflow-wrap:anywhere}
+.studio-articles.ss .wr-caption-source strong {font-size:12px;overflow-wrap:anywhere;min-width:0}
+.studio-articles.ss .wr-caption-source > p {margin:0;color:var(--sv-muted)}
+.studio-articles.ss .wr-caption-media {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:7px}
+.studio-articles.ss .wr-caption-media > img {width:64px;height:44px;object-fit:cover;border-radius:3px}
+.studio-articles.ss .wr-caption-media > div {display:grid;gap:2px;min-width:0}

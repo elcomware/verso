@@ -1057,7 +1057,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   </InspectorFold>}
                 </section></DocumentPanel>}
                 {book&&writing&&<DocumentPanel name=".bk-design" current={activeTab}><BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/></DocumentPanel>}
-                {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption key={network} network={network} fr={fr}
+                {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption article={a} key={network} network={network} fr={fr}
                   text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
                   change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
                 book&&a.layout?.cover?<section className="bk-cover-card">

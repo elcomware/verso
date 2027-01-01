@@ -16,7 +16,7 @@ import {
 import {ReadOnlyProject} from './ReadOnlyProject'
 import { prepareProject } from './projectReuse'
 import { ProjectDetails } from './ProjectDetails'
-import { foldersOf, storeFolders, type Folder } from './workspaceFolders'
+import { foldersOf, storeFolders, folderLabel, type Folder } from './workspaceFolders'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { Dialog } from '../../ui/UI'
@@ -429,7 +429,7 @@ export function RecentActions({
                         <option value="">{t('My projects', 'Mes projets')}</option>
                         {folders.map((f) => (
                           <option key={f.id} value={f.id}>
-                            {f.name}
+                            {folderLabel(folders,f.id)}
                           </option>
                         ))}
                       </select>

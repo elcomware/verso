@@ -196,3 +196,6 @@
 .pm-root .pm-bin .vm-mixer .vm-output-gain label {display:grid;grid-template-columns:minmax(0,1fr) minmax(45px,1fr) 32px;gap:4px;align-items:center;text-align:start;font-size:10px;min-height:22px}
 .pm-root .pm-bin .vm-mixer .vm-output-gain input {width:100%;height:22px}
 .pm-root .pm-bin .vm-mixer .vm-output-gain output {min-width:0;font-size:10px}
+.pm-root .pm-bin .vm-mixer .vm-headroom {display:grid;gap:3px}
+.pm-root .pm-bin .vm-mixer .vm-headroom button {font-size:11px;min-height:28px;text-align:start;padding:4px 6px}
+.pm-root .pm-bin .vm-mixer .vm-headroom small {font-size:10px;line-height:1.3}

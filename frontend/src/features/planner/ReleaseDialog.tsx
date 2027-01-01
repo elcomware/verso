@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CalendarClock, Download, Maximize2, Pencil, Settings2, Trash2 } from 'lucide-react'
+import { CalendarClock, Download, FileImage, Maximize2, Pencil, Settings2, ShieldCheck, Trash2 } from 'lucide-react'
 import type { Locale } from '../projects/model'
 import { StyledCaption } from '../publishing/StyledCaption'
-import { Dialog } from '../../ui/UI'
+import { Dialog, Network } from '../../ui/UI'
 import { Badge, JobImage, Post } from './AgendaPreview'
 import { type Job, socialNames, clock, dateOf, localZone } from './agendaModel'
 import { agendaMessages } from './agendaMessages'
@@ -63,13 +63,30 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   const previewButton=active.status!=='held'&&<button className="sb" disabled={busy} onClick={()=>setDialog('preview')}>
     <Maximize2 size={15}/>{t('preview')}
   </button>
-  return <Dialog closeLabel={t('close')} title={context||titles[dialog]} width={reviewing?1040:context?424:preview?566:actions?516:492}
+  return <Dialog closeLabel={t('close')} title={context||titles[dialog]} width={reviewing?1440:context?424:preview?566:actions?516:492}
     close={()=>{if(!busy)setDialog('')}} onEscape={()=>{if(!busy)setDialog('')}}>
     <div className="ag-release" data-view={dialog} data-proof={context?status:reviewing?'review':undefined}>
-      {reviewing&&<aside><Post t={t} fr={fr} row={active} workspace={workspace}/></aside>}
-      <div>
+      {reviewing&&<aside className="ag-review-source" aria-label={txt('Saved release','Envoi enregistré')}>
+        <h3>{txt('Release','Envoi')}</h3>
+        <div className="ag-review-project"><FileImage size={23}/><div><strong>{active.project}</strong>
+          <small>{txt('Saved image · local revision','Image enregistrée · révision locale')} {active.approval?.revision}</small></div></div>
+        <h4>{txt('Destination','Destination')}</h4>
+        <div className="ag-review-destination"><Network id={active.channel} size={28} decorative/><div>
+          <strong>{socialNames[active.channel]||active.channel}</strong>
+          <small>{active.target?.name||active.account||txt('No saved profile','Aucun profil enregistré')}</small>
+          {active.target?.handle&&<small>{active.target.handle}</small>}</div></div>
+        <h4>{txt('Delivery','Envoi')}</h4>
+        <p>{stamp}</p><Badge t={t} row={active}/>
+        <p className="ag-review-notice"><ShieldCheck size={17}/>{txt('Review applies only to this saved release.','La validation concerne uniquement cet envoi enregistré.')}</p>
+      </aside>}
+      {reviewing&&<aside className="ag-review-preview" aria-label={txt('Saved output preview','Aperçu enregistré')}>
+        <h3>{socialNames[active.channel]||active.channel} {txt('preview','· aperçu')}</h3>
+        <Post t={t} fr={fr} row={active} workspace={workspace}/>
+      </aside>}
+      <div className={reviewing?'ag-review-details':undefined}>
       {preview?<div className="ag-large">
         <Post t={t} fr={fr} row={active} workspace={workspace}/>
+        {!active.article&&!active.example&&<p className="ag-preview-output"><FileImage size={14}/>{txt('Single-image delivery','Envoi d’une image')}</p>}
         <div className="ag-bottom">{stamp}<Badge row={active} t={t}/></div>
         <footer>{open}
           <button className="sb dark" onClick={()=>setDialog('actions')}>

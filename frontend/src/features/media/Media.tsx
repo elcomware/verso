@@ -27,6 +27,8 @@ import {
   Tag,
   Link2,
   Globe,
+  Grid2X2,
+  List,
   Image as ImageIcon,
   Layers3,
   Maximize2,
@@ -161,6 +163,8 @@ function Browser({
     [kind, type] = useState('All media'),
     [sector, filter] = useState('All subjects')
   const [expanded,expand]=useState(false)
+  const [libraryView,setLibraryView]=useState<'grid'|'list'>('grid')
+  const [order,setOrder]=useState<'library'|'name'>('library')
   const [selected, pick] = useState('facade'),
     [group, collection] = useState(''),
     [page, change] = useState(0)
@@ -264,8 +268,11 @@ function Browser({
       (sector === 'All subjects' || a.category === sector) &&
       (matchesSearch(a,query) || (fr && matchesSearch({...a,name:displayName(a)},query))),
   )
-  const split = !Object.values(facets).some(Boolean) && tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
-  const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
+  const split = !!picker && !Object.values(facets).some(Boolean) && tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
+  const filtered = split ? matches.filter((a) => a.kind === 'Photo') : matches
+  const results = order === 'name' && !picker ? [...filtered].sort((a,b)=>displayName(a).localeCompare(displayName(b),fr?'fr':'en')) : filtered
+  const sourceOptions = [...new Set(all.map(a=>a.packRef?.pack.source??a.source))].sort((a,b)=>a.localeCompare(b))
+  const sourceLabel=(source:string)=>!fr?source:({'Included on device':'Inclus sur cet appareil','My uploads':'Mes imports','Online stock':'Banque d’images en ligne','Installed pack':'Pack installé','Generated':'Généré'} as Record<string,string>)[source]??source
   const count = split ? 8 : 12,
     pages = Math.ceil(results.length / count),
     n = Math.max(0, Math.min(page, pages - 1))
@@ -672,7 +679,7 @@ function Browser({
       <button
         className="ml-thumb"
         aria-label={t('Preview ', 'Aperçu de ') + displayName(a)}
-        aria-pressed={choice?.id === a.id}
+        aria-pressed={!!(expanded || picker) && choice?.id === a.id}
         onClick={() => {
           pick(a.id)
           expand(true)
@@ -945,7 +952,7 @@ function Browser({
   }
   return (
     <section
-      className={'ml' + (picker ? ' ml-picker' : '')} data-search={online}
+      className={'ml' + (picker ? ' ml-picker' : '')} data-search={online} data-library-view={picker?'grid':libraryView}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
       }}
@@ -1093,6 +1100,7 @@ function Browser({
                   }}
                 />
               </label>
+              {!picker && <label className="ml-source-filter"><select aria-label={t('Media source','Source du média')} value={facets.source??''} onChange={e=>{setFacets({...facets,source:e.target.value});change(0)}}><option value="">{t('All sources','Toutes les sources')}</option>{sourceOptions.map(source=><option key={source} value={source}>{sourceLabel(source)}</option>)}</select><ChevronDown/></label>}
               {tab !== 'Backgrounds' && (
                 <label>
                   <select data-access="action.media.media_type"
@@ -1118,6 +1126,11 @@ function Browser({
                 <SlidersHorizontal />
                 {t('Filters','Filtres')}
               </button>
+              {!picker && <>
+                <small className="ml-asset-count" role="status">{results.length} {t(results.length===1?'asset':'assets',results.length===1?'média':'médias')}</small>
+                <label className="ml-sort"><select aria-label={t('Sort media','Trier les médias')} value={order} onChange={e=>{setOrder(e.target.value==='name'?'name':'library');change(0)}}><option value="library">{t('Library order','Ordre de la médiathèque')}</option><option value="name">{t('Name A–Z','Nom A–Z')}</option></select><ChevronDown/></label>
+                <div className="ml-view-switch" role="group" aria-label={t('Media view','Affichage des médias')}><button className="iconbtn" type="button" aria-label={t('Grid view','Vue grille')} aria-pressed={libraryView==='grid'} onClick={()=>setLibraryView('grid')}><Grid2X2 size={17}/></button><button className="iconbtn" type="button" aria-label={t('List view','Vue liste')} aria-pressed={libraryView==='list'} onClick={()=>setLibraryView('list')}><List size={17}/></button></div>
+              </>}
             </div>
             {query.trim() && images.length > 0 ? onlineOffer : null}
             {tab === 'Collections' && current && (

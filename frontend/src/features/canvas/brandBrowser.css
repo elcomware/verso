@@ -34,3 +34,11 @@
 @media(max-width:740px){
   .sv-workspace .brand-selection>div>button[title^="#"]{min-width:44px;min-height:44px}
 }
+
+.sv-workspace .brand-extra-section {border-bottom:1px solid var(--el);padding:0 0 6px;min-width:0}
+.sv-workspace .brand-extra-section>summary {cursor:pointer;padding:8px 0;font-size:13px;font-weight:650;color:var(--ei)}
+.sv-workspace .brand-extra-section>small,.sv-workspace .brand-asset-actions>small {display:block;color:var(--em);font-size:11px;line-height:1.4;padding:2px 0 5px;overflow-wrap:anywhere}
+.sv-workspace .brand-asset-actions {display:grid;gap:7px;min-width:0}
+.sv-workspace .brand-asset-actions img {max-width:100%;width:100%;max-height:70px;object-fit:contain;background:var(--sv-field);padding:8px;border:1px solid var(--el);border-radius:4px}
+.sv-workspace .brand-extra-section button {white-space:normal;max-width:100%}
+@media(max-width:740px){.sv-workspace .brand-extra-section>summary,.sv-workspace .brand-extra-section button{min-height:44px}}

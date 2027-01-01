@@ -109,7 +109,7 @@ export function balance(pan=0, channel:number) {
   return 1 - Math.max(0,channel===0 ? pan : -pan)
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1) {
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true) {
   const rate = mixRate
   const planes = (buffer: AudioBuffer) =>
     Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
@@ -143,7 +143,12 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
       }
     }
     // Attenuate the complete sum before clipping; never change source gain.
-    for (let k = 0; k < plane.length; k++) plane[k] = Math.min(1, Math.max(-1, plane[k]*masterGain))
+    // Analysis can read the same real sum before the output clamp. All
+    // ordinary encoder calls retain the original clipping behavior.
+    for (let k = 0; k < plane.length; k++) {
+      const value=plane[k]*masterGain
+      plane[k] = clampOutput?Math.min(1, Math.max(-1, value)):value
+    }
     yield { frame, n, plane }
   }
 }

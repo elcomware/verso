@@ -97,3 +97,47 @@
 .ss .manual-link-field input[aria-invalid=true] {border-color:#b44032}
 .ss .manual-link-field small {font-size:12px;overflow-wrap:anywhere}
 .ss .manual-post-evidence {display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+
+
+/* Review remains the same guarded modal and exact saved revision. On a wide
+   desktop it owns the work area rather than obscuring the planner in a box. */
+@media (min-width:1180px) {
+  .ss.folio .agenda dialog:has(.ag-release[data-proof=review]) {
+    width:calc(100vw - 28px)!important;max-width:calc(100vw - 28px);
+    height:calc(100dvh - 28px);max-height:calc(100dvh - 28px);border-radius:12px;
+    padding:18px 24px;overflow:hidden;
+  }
+  .ss.folio .agenda .ag-release[data-proof=review] {
+    grid-template-columns:minmax(185px,0.54fr) minmax(0,1.75fr) minmax(305px,1fr);
+    gap:0;align-items:stretch;height:calc(100dvh - 118px);min-height:0;border:1px solid var(--f-line);
+    border-radius:8px;overflow:hidden;
+  }
+  .ss.folio .agenda .ag-release[data-proof=review] > .ag-review-source {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:14px;
+    position:static;min-height:0;padding:18px;background:var(--f-paper);border-radius:0;
+    border-inline-end:1px solid var(--f-line);overflow:auto;
+  }
+  .ss.folio .agenda .ag-release[data-proof=review] > .ag-review-preview {
+    display:flex;flex-direction:column;align-items:center;justify-content:start;gap:18px;
+    position:static;min-height:0;padding:20px;background:var(--sv-bg);border-radius:0;overflow:auto;
+  }
+  .ss.folio .agenda .ag-review-preview h3 {align-self:start}
+  .ss.folio .agenda .ag-review-preview .ag-post {width:min(100%,410px);margin:0 auto}
+  .ss.folio .agenda .ag-review-preview .ag-post .ag-picture img {max-height:55dvh;object-fit:contain}
+  .ss.folio .agenda .ag-review-details {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;border-inline-start:1px solid var(--f-line)}
+  .ss.folio .agenda .ag-review-source h3,.ss.folio .agenda .ag-review-preview h3 {font-size:14px;margin:0}
+  .ss.folio .agenda .ag-review-source h4 {font-size:13px;margin:8px 0 0}
+  .ss.folio .agenda .ag-review-source p {font-size:12px;line-height:1.5;margin:0}
+  .ss.folio .agenda :is(.ag-review-project,.ag-review-destination) {display:flex;align-items:start;gap:10px;min-width:0;overflow-wrap:anywhere;padding-bottom:14px;border-bottom:1px solid var(--f-line)}
+  .ss.folio .agenda :is(.ag-review-project,.ag-review-destination) > svg {flex:none;color:var(--sv-accent)}
+  .ss.folio .agenda :is(.ag-review-project,.ag-review-destination) small {display:block;font-size:12px;color:var(--sv-muted);margin-top:4px}
+  .ss.folio .agenda .ag-review-source .ag-review-notice {display:flex;gap:8px;margin-top:auto;padding:10px;background:var(--sv-bg);border-radius:6px;color:var(--sv-muted)}
+  .ss.folio .agenda .ag-review-notice svg {flex:none}
+}
+@media (max-width:1179px) {
+  .ss.folio .agenda .ag-release[data-proof=review] > .ag-review-source {display:none}
+  .ss.folio .agenda .ag-release[data-proof=review] > .ag-review-preview h3 {display:none}
+}
+.ss.folio .agenda .ag-hold-preview {display:grid;place-items:center;gap:8px;padding:18px 10px;text-align:center;background:var(--sv-bg);border:1px dashed var(--f-line);border-radius:8px;color:var(--sv-muted);margin:8px 0}
+.ss.folio .agenda .ag-hold-preview strong {color:var(--f-ink);font-size:13px}
+.ss.folio .agenda .ag-hold-preview small {font-size:12px;line-height:1.45}

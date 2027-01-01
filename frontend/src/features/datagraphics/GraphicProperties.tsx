@@ -1,4 +1,6 @@
 import {useState} from 'react'
+import {Num} from '../../ui/NumberField'
+import type {DiagramDirection} from './diagramLayout'
 import {ArrowDownLeft,ArrowUpRight,Table2} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import {stack,type Layer} from '../layers/layers'
@@ -13,10 +15,14 @@ export function graphicTitle(g:DataGraphic,fr:boolean){
   return fr?'Forme':'Shape'
 }
 
-export function GraphicProperties({page,layer,fr,patch,select}:{
+export function GraphicProperties({page,layer,fr,patch,select,arrange}:{
   page:Page;layer:Layer;fr:boolean;patch:(p:Partial<Layer>)=>void;select:(id:string)=>void
+  arrange:(direction:DiagramDirection,gap:number)=>'applied'|'protected'|'single'|'space'
 }){
   const [editing,edit]=useState<{colour?:number}>()
+  const [direction,setDirection]=useState<DiagramDirection>('vertical')
+  const [gap,setGap]=useState(32)
+  const [notice,setNotice]=useState<'applied'|'protected'|'single'|'space'>()
   const policy=usePolicy()
   const g=layer.visual!
   const access=g.kind==='chart'?'tool.charts':'create.diagram'
@@ -81,6 +87,28 @@ export function GraphicProperties({page,layer,fr,patch,select}:{
         onChange={e=>update({...g,shape:shapes[e.target.selectedIndex]})}>
         {shapes.map((v,i)=><option key={v} value={v}>{blockNames(fr)[i]}</option>)}
       </select></label>
+        <Num text={t('Block label size (px)','Taille du libellé (px)')} min={8} max={64}
+          value={g.labelSize??32} change={labelSize=>update({...g,labelSize})}/>
+        <details className="dg-detail">
+          <summary>{t('Auto-layout','Disposition automatique')}</summary>
+          <div className="dg-detail-body">
+            <label>{t('Direction','Direction')}<select value={direction} onChange={e=>{setDirection(e.target.value==='horizontal'?'horizontal':'vertical');setNotice(undefined)}}>
+              <option value="vertical">{t('Top to bottom','Haut vers bas')}</option>
+              <option value="horizontal">{t('Left to right','Gauche vers droite')}</option>
+            </select></label>
+            <label>{t('Spacing','Espacement')}<select value={gap} onChange={e=>{setGap(Number(e.target.value));setNotice(undefined)}}>
+              {[16,32,64].map(n=><option key={n} value={n}>{n} px</option>)}
+            </select></label>
+            <small>{t('Arrange connected blocks inside their current area. Size, labels and links stay unchanged.','Disposer les blocs liés dans leur zone actuelle. Taille, libellés et liens sont conservés.')}</small>
+            <button type="button" disabled={!relationships.length} onClick={()=>setNotice(arrange(direction,gap))}>{t('Arrange connected blocks','Disposer les blocs liés')}</button>
+            {notice&&<small role="status">{
+              notice==='applied'?t('Layout applied. Use Undo to restore positions.','Disposition appliquée. Utilisez Annuler pour restaurer les positions.'):
+              notice==='protected'?t('Unlock and ungroup the connected blocks and lines first.','Déverrouillez et dissociez les blocs et lignes liés.'):
+              notice==='space'?t('Not enough room. Choose closer spacing or spread the blocks apart first.','Espace insuffisant. Resserrez l’espacement ou éloignez d’abord les blocs.'):
+              t('Connect at least two blocks.','Reliez au moins deux blocs.')
+            }</small>}
+          </div>
+        </details>
         <div className="dg-connections" role="group" aria-label={t('Connections','Connexions')}>
           <strong>{t('Connections','Connexions')} · {relationships.length}</strong>
           {!relationships.length&&<small>{t('No connected lines yet. Add a connector to link blocks.','Aucune liaison. Ajoutez un connecteur pour relier les blocs.')}</small>}

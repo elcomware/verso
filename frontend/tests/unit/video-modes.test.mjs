@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {firstTab,initialMode,modeAccess,studioStarters} from '../../src/features/video/modePolicy.ts'
+import {firstTab,firstSceneTab,initialMode,modeAccess,studioStarters} from '../../src/features/video/modePolicy.ts'
 import {validStage} from '../../src/features/video/stage3d/validateStage.ts'
 import {stageLabel} from '../../src/features/video/stage3d/characterDirection.ts'
 
@@ -15,6 +15,11 @@ test('mode suggestions leave the source intact and prioritise the visual base ov
   assert.equal(initialMode({layers:[{motion:{interactionType:'hand_place'}},layer]}),'doodle')
   assert.equal(initialMode({layers:[{motion:{interactionType:'draw_trace'},hidden:true},layer]}),'animate')
   assert.deepEqual(Object.keys(modeAccess).map(firstTab),['Video','Animate','Animate','Stage'])
+  assert.equal(firstSceneTab('animate',true,true),'Cast')
+  assert.equal(firstSceneTab('animate',false,true),'Animate')
+  assert.equal(firstSceneTab('animate',true,false),'Animate')
+  assert.equal(firstSceneTab('doodle',true,true),'Animate')
+  assert.equal(firstSceneTab('3d',true,true),'Stage')
 })
 
 test('studio starters are portable scenes with useful fallback titles',()=>{

@@ -175,3 +175,7 @@
 .studio-articles.ss .ar-story .book-cover .bc-board .bc-moving {position:absolute;inset:0;pointer-events:none}
 .studio-articles.ss .ar-story .book-cover .bc-board .bc-moving svg {display:block;width:100%;height:100%}
 .studio-articles.ss .ar-story .book-cover .bc-artboard .bc-board>img {max-width:none;max-height:none;width:100%;height:100%}
+
+.studio-articles.ss #wr-properties .bc-background-preview {display:block;width:100%;max-height:95px;object-fit:cover;border-radius:4px}
+.studio-articles.ss #wr-properties .bc-photo-background .bc-row {gap:5px;flex-wrap:wrap}
+.studio-articles.ss #wr-properties .bc-photo-background button {font-size:12px;padding:5px 8px;min-height:30px}

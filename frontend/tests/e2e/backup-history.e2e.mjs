@@ -57,6 +57,12 @@ try{
     await pane.getByRole('status').filter({hasText:'Backups saved'}).waitFor()
     assert.equal(await pane.getByRole('alert').count(),0,await pane.innerText())
     await row(name).waitFor()
+    const filter=pane.getByLabel('Filter backup history')
+    if(await filter.count()){
+      await filter.selectOption(source.id)
+      assert.equal(await pane.locator('.bh-history .ds-row').filter({hasNotText:name}).count(),0)
+      await filter.selectOption('')
+    }
     await shot('settings-versions')
     await button('Open folder').click()
     const download=page.waitForEvent('download')
@@ -76,6 +82,8 @@ try{
     const restore=title=>button('Restore',row(title)).click()
     await restore(name)
     await assertManagedDialog(dialog,theme)
+    await dialog.getByText('Restore as a new editable copy',{exact:true}).waitFor()
+    await dialog.getByText(/no schedule will be restored/).waitFor()
     await shot('settings-recovery')
     await button('Cancel',dialog).click()
     assert.deepEqual(await get(doc.id),latest)

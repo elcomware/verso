@@ -65,3 +65,25 @@
     & .cc-summary button {width:100%}
   }
 }
+
+
+/* Provider access is not the same as a manual target. Keep the actual expiry
+   visible and never colour an expired grant as a connected automatic account. */
+.ss.s-shell.folio .channel-center {
+  & > p[role=status] {display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 10px;border:1px solid var(--f-line);border-radius:7px;background:var(--sv-bg);font-size:13px}
+  & > p[role=status] svg {color:var(--sv-accent);flex:none}
+  & .cc-connection {display:grid;gap:3px;justify-items:start}
+  & .cc-connection > small {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:0;font-size:11px}
+  & .cc-tag[data-expired=true] {background:color-mix(in srgb,#cb8841 14%,var(--f-paper));color:var(--f-ink)}
+  & .cc-tag[data-expired=true]::before {background:#c4803b}
+}
+.ss .cc-connect .cc-permissions {display:grid;gap:0;list-style:none;padding:0;margin:8px 0 12px;border-block:1px solid var(--f-line)}
+.ss .cc-connect .cc-permissions li {display:flex;align-items:start;gap:11px;padding:11px 2px;min-width:0}
+.ss .cc-connect .cc-permissions li+li {border-top:1px solid var(--f-line)}
+.ss .cc-connect .cc-permissions li svg {flex:none;color:var(--sv-accent);margin-top:3px}
+.ss .cc-connect .cc-permissions li span {min-width:0;font-weight:550}
+.ss .cc-connect .cc-permissions li small {font-size:11px;font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:720px) {
+  .ss.s-shell.folio .channel-center .cc-row .cc-delivery {grid-column:2;grid-row:2;text-align:end}
+  .ss.s-shell.folio .channel-center .cc-connection > small {font-size:11px}
+}

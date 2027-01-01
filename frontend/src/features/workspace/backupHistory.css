@@ -19,3 +19,11 @@
 .ss .bh-recover .bh-note { display:flex; gap:10px; background:var(--sv-soft); color:var(--sv-ink); padding:13px; border-radius:8px }
 .ss .bh-recover svg { flex:none }
 .ss .bh-recover footer { justify-content:flex-end }
+
+.ss .bh-history-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px}
+.ss .ws-config .bh-history-head h3 {margin:0 0 8px}
+.ss .bh-filter {display:flex;align-items:center;gap:12px;margin:0 0 10px;flex-wrap:wrap;font-size:13px;color:var(--sv-muted)}
+.ss .bh-filter select {flex:1 1 170px;max-width:290px;min-height:34px}
+.ss .bh-recover .bh-note span {display:grid;gap:4px;min-width:0}
+.ss .bh-recover .bh-note strong {font-size:14px;font-weight:650}
+.ss .bh-recover .bh-note small {margin:0}

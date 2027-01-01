@@ -38,6 +38,16 @@ try {
         await Promise.all([...document.querySelectorAll('.home-record img[data-rendered],.ag-preview img,dialog img')].map(i=>i.decode()))
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
+      if(id==='post'){
+        await modal.getByText('Single-image delivery',{exact:true}).waitFor()
+        const media=await modal.locator('.ag-large .ag-picture img').evaluate(img=>{
+          const picture=img.closest('.ag-picture'),box=picture.getBoundingClientRect(),actual=img.getBoundingClientRect()
+          return {fit:getComputedStyle(img).objectFit,native:img.naturalWidth>0&&img.naturalHeight>0,
+            contained:actual.left>=box.left-1&&actual.right<=box.right+1&&actual.top>=box.top-1&&actual.bottom<=box.bottom+1,
+            height:actual.height,viewport:innerHeight}
+        })
+        assert.ok(media.native&&media.contained&&media.fit==='contain'&&media.height<=media.viewport*.48+1,JSON.stringify(media))
+      }
       if(id==='filters'){
         const filterSurface=await modal.locator('.ag-filter-form').evaluate(form=>{
           const dialog=form.closest('dialog')

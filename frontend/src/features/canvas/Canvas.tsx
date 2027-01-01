@@ -1,3 +1,4 @@
+import {layoutDiagram,type DiagramDirection} from '../datagraphics/diagramLayout'
 import type {Guides} from './GuideSettings'
 import {snapPosition} from './snapPosition'
 import {nextSelection,shiftSelection} from '../layers/selectionGeometry'
@@ -293,6 +294,31 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     const layers = arrangeGroup(scene, group, layout, gap * w / pixelWidth, padding * w / pixelWidth, columns, align)
     if (layers) change({ layers })
     return !!layers
+  }
+  function arrangeDiagram(direction:DiagramDirection,gap:number) {
+    if(inactive||editing||cropping||group||!item||!rights.can('projects.write')||!rights.requireAccess('create.diagram'))return 'protected' as const
+    const result=layoutDiagram(scene,item.l.id,direction,gap*w/pixelWidth)
+    if(!result.ok)return result.reason
+    const layers=stack(p)
+    const changed=layers.filter(l=>result.positions.has(l.id))
+    if(!requireLayers(changed,rights))return 'protected' as const
+    const next=layers.map(l=>result.positions.has(l.id)?{...l,...result.positions.get(l.id)!}:l)
+    if(next.some((v,i)=>v.x!==layers[i].x||v.y!==layers[i].y))change({layers:next})
+    return 'applied' as const
+  }
+  function insertPageLogo(){
+    if(inactive||editing||cropping||group||!p.brand?.logo||!rights.can('projects.write')||!rights.can('assets.read'))return false
+    const layers=stack(p),active=layers.find(l=>l.kind==='brand'&&!l.hidden)
+    if(active&&p.logo!=='none'){selectMember(active.id);return true}
+    // A hidden/locked logo remains under its existing layer authority.
+    if(layers.some(l=>l.kind==='brand'&&(l.locked||l.hidden||l.folderId)))return false
+    if(active){change({logo:'full'});selectMember(active.id);return true}
+    if(layers.length>=64||activeFolder)return false
+    const layer:Layer={id:id(),kind:'brand',name:fr?'Logo de marque':'Brand logo',x:.065,y:.048,w:.22}
+    if(!requireLayers([layer],rights))return false
+    change({logo:'full',layers:[...layers,layer]})
+    selectMember(layer.id)
+    return true
   }
   function changePaint(target:Swatch, hex?:string, step?:symbol, opacity?:number) {
     if (!item || !l || l.locked) return
@@ -1295,6 +1321,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     selectGroup,
     insertLayers,
     layoutGroup,
+    arrangeDiagram,
+    insertPageLogo,
     placeGroup,
     pixelHeight,
     item,

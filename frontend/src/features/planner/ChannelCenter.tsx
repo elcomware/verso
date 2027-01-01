@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, CalendarCheck, ListFilter, Plus, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, CalendarCheck, CircleCheck, Clock3, ListFilter, Plus, ShieldCheck } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Network } from '../../ui/UI'
 import { accountList, ConnectedAccounts } from './ConnectedAccounts'
@@ -10,7 +10,7 @@ import './channelCenter.css'
 
 type Props={fr:boolean;workspace:string;planner:()=>void}
 type Accounts=Awaited<ReturnType<typeof accountList>>
-type Entry={id:string;channel:string;account:string;detail:string;upcoming?:number;automatic:boolean;existing:boolean}
+type Entry={id:string;channel:string;account:string;detail:string;upcoming?:number;automatic:boolean;existing:boolean;connected?:boolean;expiresAt?:string}
 
 function configured({channels,targets}:Accounts,jobs:Job[]|undefined){
   const counts=new Map<string,number>()
@@ -24,7 +24,7 @@ function configured({channels,targets}:Accounts,jobs:Job[]|undefined){
   for(const c of channels){
     for(const a of c.accounts||[]){
       const id=c.id+'|'+a.account
-      entries.push({id,channel:c.id,account:a.account,detail:c.name+' · '+a.role,automatic:true,existing:true,upcoming:total(id)})
+      entries.push({id,channel:c.id,account:a.account,detail:c.name+' · '+a.role,automatic:true,existing:true,connected:c.connected&&Date.parse(a.expiresAt)>Date.now(),expiresAt:a.expiresAt,upcoming:total(id)})
     }
     for(const profile of targets.filter(p=>p.channel===c.id)){
       entries.push({id:profile.id,channel:c.id,account:profile.name,detail:c.name+' · '+profile.handle,
@@ -80,7 +80,7 @@ export function ChannelCenter({fr,workspace,planner}:Props){
         <Plus size={16}/>{t('Connect account','Associer un compte')}
       </button>}
     </header>
-    {verified&&accounts&&<p role="status">{granted?granted.name+' · '+t('Connection verified','Connexion vérifiée'):
+    {verified&&accounts&&<p role="status">{granted?<><CircleCheck size={15}/>{granted.name+' · '+t('Connection verified','Connexion vérifiée')}</>:
       t('This account no longer has active access.','L’accès de ce compte n’est plus actif.')}</p>}
     {error?<p role="alert">{t('Could not load accounts.','Impossible de charger les comptes.')}
       <button className="sb" onClick={()=>reload(epoch+1)}>{t('Retry','Réessayer')}</button></p>:
@@ -96,16 +96,20 @@ export function ChannelCenter({fr,workspace,planner}:Props){
           <span>{t('Delivery','Envoi')}</span><span>{t('Upcoming','À venir')}</span></div>
         {rows.map(row=>{
           const available=enabled('network.'+row.channel)
-          const active=row.automatic&&available&&enabled('publish.automatic','Ultimate')
+          const active=row.automatic&&row.connected&&available&&enabled('publish.automatic','Ultimate')
+          const expired=row.automatic&&!!row.expiresAt&&Number.isFinite(Date.parse(row.expiresAt))&&Date.parse(row.expiresAt)<=Date.now()
+          const connection=row.automatic?(row.connected?t('Connected','Connecté'):expired?t('Expired','Expiré'):t('Access unavailable','Accès indisponible')):row.existing?t('Manual','Manuel'):t('Not connected','Non connecté')
           const action=!row.existing&&manage&&available?t('Connect','Associer'):manage?t('Manage','Gérer'):t('Details','Détails')
           return <div key={row.id} className="cc-row">
             <div><Network id={row.channel} size={31} member={row.existing} decorative/><span><strong>{row.account}</strong>
               <small>{row.detail||t('No saved profile','Aucun profil enregistré')}</small></span>
             </div>
-            <span><span className="cc-tag" data-auto={row.automatic}>
-              {row.automatic?t('Connected','Connecté'):t('Manual','Manuel')}
-            </span></span>
-            <span>{!available?t('Plan required','Offre requise'):active?t('Automatic','Automatique'):
+            <span className="cc-connection"><span className="cc-tag" data-auto={!!row.connected} data-expired={expired}>
+              {connection}
+            </span>{row.automatic&&row.expiresAt&&Number.isFinite(Date.parse(row.expiresAt))&&<small>
+              <Clock3 size={12}/>{expired?t('Expired','Expiré'):t('Access until','Accès jusqu’au')} <time dateTime={row.expiresAt}>{new Date(row.expiresAt).toLocaleDateString(fr?'fr':'en')}</time>
+            </small>}</span>
+            <span className="cc-delivery">{!available?t('Plan required','Offre requise'):active?t('Automatic','Automatique'):
               row.automatic?t('Access restricted','Accès limité'):t('Reminder','Rappel')}</span>
             <span>{row.upcoming===undefined?'—':row.upcoming+' '+(row.upcoming===1?t('post','publication'):t('posts','publications'))}</span>
             <button className="sb" aria-label={action+' · '+row.account} onClick={()=>
@@ -116,7 +120,7 @@ export function ChannelCenter({fr,workspace,planner}:Props){
       {jobs===undefined&&<p role="status">{t('Schedule counts are unavailable.','Les totaux sont indisponibles.')}</p>}
       <h2>{t('Workspace settings','Paramètres de l’espace')}</h2>
       <div className="cc-list">
-        <div className="cc-summary"><ShieldCheck/><span><strong>{t('Publishing permissions','Autorisations de publication')}</strong>
+        <div className="cc-summary"><ShieldCheck/><span><strong>{t('Your publishing permissions','Vos autorisations de publication')}</strong>
           <small>{[can('jobs.write')?t('Schedule','Planifier'):'',can('jobs.approve')?t('Approve','Valider'):'',
             can('jobs.publish')?t('Publish','Publier'):'',manage?t('Manage accounts','Gérer les comptes'):''].filter(Boolean).join(' · ')||
             t('Read only','Lecture seule')}</small></span>

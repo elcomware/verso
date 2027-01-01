@@ -264,7 +264,7 @@ export function MediaReview({
             </p>}
             <div>
               {rows.map((a, i) => (
-                <div className="media-candidate" key={a.id}>
+                <div className="media-candidate" data-duplicate={duplicate(a,i)} key={a.id}>
                   <img src={a.src} alt="" />
                   <strong>
                     {a.origin}
@@ -273,14 +273,14 @@ export function MediaReview({
                       {t('bytes', 'octets')}
                     </small>
                   </strong>
-                  <small className={duplicate(a,i)?'media-duplicate':''}>{duplicate(a, i) ? t('Duplicate','Doublon') : t('Ready','Prêt')}</small>
+                  <small className="media-intake-state">{duplicate(a,i)?(library.some(b=>sameImage(a,b))?t('Already in this library','Déjà dans cette médiathèque'):t('Duplicate in this batch','Doublon dans ce lot')):t('Ready','Prêt')}</small>
                   <button
-                    className="iconbtn"
+                    className={duplicate(a,i)?'sb small media-skip-duplicate':'iconbtn'}
                     disabled={busy}
                     aria-label={t('Skip ', 'Ignorer ') + a.origin}
                     onClick={() => skip([...skipped, a.id])}
                   >
-                    <X size={15} />
+                    {duplicate(a,i)?t('Skip duplicate','Ignorer le doublon'):<X size={15}/>}
                   </button>
                 </div>
               ))}

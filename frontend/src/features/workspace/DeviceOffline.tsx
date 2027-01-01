@@ -43,12 +43,14 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
   useEffect(() => {
     let live = true
     set(undefined)
+    stamp(undefined)
     fail('')
     check(guest).then(info => {
       if (live) { set(info); stamp(new Date()) }
     }).catch(() => { if (live) fail(t('Storage check failed.','Vérification du stockage impossible.')) })
     return () => { live = false }
   },[guest,workspace,checked])
+  useEffect(()=>{select('');saved('')},[workspace,guest])
   const favourites = projects.filter(item => stars.includes(item.id))
   const recent = projects.slice(0,10)
   const target = projects.find(item=>item.id===selected) ?? favourites[0] ?? recent[0]
@@ -76,15 +78,16 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
   return <section className="ds-settings ds-offline">
     <h2>{t('Offline access','Accès hors ligne')}</h2>
     <div className="ds-box">
-      <DeviceRow icon={CloudOff} title={title} note={time ? t('Checked at ','Vérifié à ')+time.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'}) : ''}>
+      <DeviceRow icon={CloudOff} title={title} note={time ? t('Checked at ','Vérifié à ')+time.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'}) : t('Checking this device…','Vérification de cet appareil…')}>
         <button className="sb" disabled={saving} onClick={()=>refresh(v=>v+1)}><RefreshCw size={15}/>{t('Check again','Revérifier')}</button>
       </DeviceRow>
     </div>
     {read && <>
       <h3>{t('Saved designs','Créations enregistrées')}</h3>
+      <small className="ds-section-note">{t('These are project shortcuts, not automatically downloaded copies.','Ces raccourcis ne sont pas des copies téléchargées automatiquement.')}</small>
       <div className="ds-box">
-        <DeviceRow icon={Bookmark} title={t('Favourites','Favoris')} note={String(favourites.length)}/>
-        <DeviceRow icon={History} title={t('Recent projects','Projets récents')} note={recent[0]?.name ?? t('No saved designs','Aucune création')}>
+        <DeviceRow icon={Bookmark} title={t('Favourites','Favoris')} note={favourites.length+' '+t('saved projects','projets enregistrés')}/>
+        <DeviceRow icon={History} title={t('Recent projects','Projets récents')} note={recent.length?recent.length+' · '+recent[0].name:t('No saved designs','Aucune création')}>
           <button className="sb" onClick={actions.projects}>{t('My projects','Mes projets')}</button>
         </DeviceRow>
       </div>

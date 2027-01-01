@@ -97,7 +97,7 @@ function block(c:Pen,g:Block,w:number,h:number,ink:string){
   c.fillStyle=.299*(rgb>>16)+.587*(rgb>>8&255)+.114*(rgb&255)>147?'#10271f':'#ffffff'
   c.textBaseline='middle'
   c.textAlign='center'
-  c.font='600 '+Math.min(32,h*.36,w*.17)+'px Inter,sans-serif'
+  c.font='600 '+Math.min(g.labelSize??32,h*.36,w*.17)+'px Inter,sans-serif'
   c.fillText(g.label,w/2,h/2,w*(g.shape==='decision'?.62:.75))
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CopyPlus, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CopyPlus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { syncScope } from './syncLocation'
 import { Dialog } from '../../ui/UI'
@@ -116,6 +116,7 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
     </div>
   }
   const comparison = review && <>
+          {conflict&&<p className="ds-compare-intro">{t('Compare the two saved versions before creating a separate copy.','Comparez les deux versions enregistrées avant de créer une copie distincte.')}</p>}
           {review.heads.length > 1 && choice &&
             <select aria-label={t('Drive version', 'Version Drive')} value={review.head.file.id} disabled={busy}
               onChange={(e) => inspect(choice, e.target.value)}>
@@ -148,6 +149,8 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
             'Modifications concurrentes ou historique incomplet. Votre projet local reste intact. Vous pouvez aussi restaurer une copie dans Google Drive.',
           )}</p>}
           {tooLarge && <p role="alert">{t('This draft exceeds your plan’s page limit.', 'Ce projet dépasse le nombre de pages de votre formule.')}</p>}
+          {conflict&&<div className="ds-safe-choice"><ShieldCheck size={20} aria-hidden/><span><strong>{t('Keep both versions','Conserver les deux versions')}</strong><small>{t('Save the Drive version as a separate editable project. Neither original is replaced.',
+            'Enregistrez la version Drive comme projet modifiable distinct. Aucun original n’est remplacé.')}</small></span></div>}
           <div className="google-actions">
             {conflict&&<button type="button" className="sb" disabled={busy} onClick={dismiss}>
               {t('Cancel','Annuler')}</button>}

@@ -75,28 +75,30 @@ func (l CoverElement) valid() bool {
 }
 
 type BookCover struct {
-	ISBN       string                 `json:"isbn,omitempty"`
-	Positions  map[string]CoverBounds `json:"positions,omitempty"`
-	Elements   []CoverElement         `json:"elements,omitempty"`
-	Template   string                 `json:"template"`
-	Font       string                 `json:"font"`
-	Align      string                 `json:"align"`
-	Graphic    string                 `json:"graphic"`
-	Front      string                 `json:"front"`
-	Back       string                 `json:"back"`
-	Spine      string                 `json:"spine"`
-	Ink        string                 `json:"ink"`
-	BackInk    string                 `json:"backInk"`
-	SpineInk   string                 `json:"spineInk"`
-	Accent     string                 `json:"accent"`
-	Title      string                 `json:"title"`
-	Subtitle   string                 `json:"subtitle"`
-	Byline     string                 `json:"byline"`
-	SpineTitle string                 `json:"spineTitle"`
-	Publisher  string                 `json:"publisher"`
-	Blurb      string                 `json:"blurb"`
-	SpineMM    int                    `json:"spineMM"`
-	Scale      int                    `json:"scale"`
+	ISBN            string                 `json:"isbn,omitempty"`
+	Positions       map[string]CoverBounds `json:"positions,omitempty"`
+	Elements        []CoverElement         `json:"elements,omitempty"`
+	FrontPhoto      string                 `json:"frontPhoto,omitempty"`
+	FrontPhotoShade *int                   `json:"frontPhotoShade,omitempty"`
+	Template        string                 `json:"template"`
+	Font            string                 `json:"font"`
+	Align           string                 `json:"align"`
+	Graphic         string                 `json:"graphic"`
+	Front           string                 `json:"front"`
+	Back            string                 `json:"back"`
+	Spine           string                 `json:"spine"`
+	Ink             string                 `json:"ink"`
+	BackInk         string                 `json:"backInk"`
+	SpineInk        string                 `json:"spineInk"`
+	Accent          string                 `json:"accent"`
+	Title           string                 `json:"title"`
+	Subtitle        string                 `json:"subtitle"`
+	Byline          string                 `json:"byline"`
+	SpineTitle      string                 `json:"spineTitle"`
+	Publisher       string                 `json:"publisher"`
+	Blurb           string                 `json:"blurb"`
+	SpineMM         int                    `json:"spineMM"`
+	Scale           int                    `json:"scale"`
 }
 
 type PrintBlock struct {
@@ -118,7 +120,7 @@ func (l *BookLayout) valid() bool {
 		option(l.Style, "classic", "journal", "modern") && option(l.Paper, "", "A4", "A5", "Letter") && (l.Cover == nil || l.Cover.valid())
 }
 func (c *BookCover) valid() bool {
-	if len(c.Elements) > 24 || !c.validPlacement() {
+	if len(c.Elements) > 24 || !c.validPlacement() || (c.FrontPhoto != "" && !validPhoto(c.FrontPhoto)) || (c.FrontPhotoShade != nil && (c.FrontPhoto == "" || *c.FrontPhotoShade < 0 || *c.FrontPhotoShade > 70)) {
 		return false
 	}
 	photos := 0

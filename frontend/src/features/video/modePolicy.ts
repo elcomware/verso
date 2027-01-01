@@ -38,6 +38,11 @@ export function initialMode(page: Page, preferred?:CreativeMode): VideoMode {
 export function firstTab(mode:VideoMode) {
   return mode==='edit'?'Video':mode==='3d'?'Stage':'Animate'
 }
+// An existing illustrated character has actual cast controls. Start there
+// when entering 2D; preserve the ordinary layer editor on other content.
+export function firstSceneTab(mode:VideoMode,illustrated:boolean,canCast:boolean) {
+  return mode==='animate'&&illustrated&&canCast?'Cast':firstTab(mode)
+}
 export const studioStarters={
   presenter:{setting:'studio',camera:'pair',move:'still',pipModel:'maya',pip:'wave',pipMood:'happy',noriModel:'hidden',palette:'day'},
   pair:{setting:'studio',camera:'pair',move:'dolly',pipModel:'maya',noriModel:'leo',pip:'point',nori:'look',palette:'day'},

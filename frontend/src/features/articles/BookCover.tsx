@@ -1,7 +1,7 @@
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode, BookOpen, LayoutGrid, Move, Type } from 'lucide-react'
+import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode, BookOpen, LayoutGrid, Move, Type, ImageIcon } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
 import { PreviewOutline, type OutlineItem } from './PreviewOutline'
 import { availableParts, partNames, CoverParts, CoverISBN } from './CoverParts'
@@ -39,6 +39,7 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
   const [panel, setPanel] = useState<typeof panels[number]>('design')
   const [selected,select]=useState(-1)
   const [editingPhoto,stage]=useState(false)
+  const [editingBackground,background]=useState(false)
   const [current,setCurrent]=useState<Piece>()
   const [past,undo]=useState<(BookCover|undefined)[]>([])
   const [future,redo]=useState<(BookCover|undefined)[]>([])
@@ -145,7 +146,7 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
   const apply = (id:BookCover['template']) => {
     const style = makeBookCover(id)
     patch({...style, positions:undefined, title:c.title, byline:c.byline, subtitle:c.subtitle, blurb:c.blurb,
-      spineTitle:c.spineTitle, publisher:c.publisher, spineMM:c.spineMM})
+      spineTitle:c.spineTitle, publisher:c.publisher, spineMM:c.spineMM, frontPhoto:undefined,frontPhotoShade:undefined})
   }
   const update = (key:TextKey,text:string) => {
       const clean = text.replace(/\p{Cc}/gu,ch => ch === '\n' && key === 'blurb' ? ch : '')
@@ -171,6 +172,10 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
     </label>
   const colourLabels = [t('Paper','Fond'),t('Text','Texte')]
   return <section className="book-cover" aria-label={t('Cover design','Création de la couverture')}>
+    {editingBackground&&<MediaInsert mode="cover" fr={fr} blocks={blocks} position={1}
+      initial={{kind:'image',src:c.frontPhoto,alt:'',text:'',id:'front-background'}}
+      insert={b=>{if(b.src){patch({frontPhoto:b.src,frontPhotoShade:c.frontPhotoShade??25});background(false)}}}
+      close={()=>background(false)}/>}
     {editingPhoto&&active?.kind==='photo'&&<MediaInsert mode="cover" fr={fr} blocks={blocks} position={selected+1}
       initial={{kind:'image',src:active.src,alt:active.text,text:'',id:'cover-'+selected}}
       insert={b=>{
@@ -260,6 +265,17 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
             onClick={()=>{side(key);setFocus(false)}}>{labels[key]}</button>)}
         </div>
         {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move}/>}
+        {!active&&(panel==='design'||panel==='front')&&<InspectorFold className="bc-photo-background" icon={ImageIcon} title={t('Front background','Fond de couverture')} summary={c.frontPhoto?t('Full bleed','Plein cadre'):t('Template','Modèle')}>
+          {c.frontPhoto&&<img className="bc-background-preview" src={c.frontPhoto} alt={t('Front background photo','Photo de couverture')}/>}
+          <div className="bc-row">
+            <button type="button" onClick={()=>background(true)}>{c.frontPhoto?t('Replace background','Remplacer le fond'):t('Choose full-bleed photo','Choisir une photo plein cadre')}</button>
+            {c.frontPhoto&&<button type="button" onClick={()=>patch({frontPhoto:undefined,frontPhotoShade:undefined})}>{t('Remove background','Retirer le fond')}</button>}
+          </div>
+          {c.frontPhoto&&<label className="bc-field"><span>{t('Photo shading','Assombrissement')} · {c.frontPhotoShade??25}%</span>
+            <input type="range" min={0} max={70} value={c.frontPhotoShade??25} onChange={e=>patch({frontPhotoShade:e.target.valueAsNumber})}/>
+          </label>}
+          <small>{t('The photo fills the front trim behind the actual editable title and byline.','La photo remplit le recto sous le titre et la signature modifiables.')}</small>
+        </InspectorFold>}
         {!active&&panel==='design'&&<>
           <InspectorFold icon={LayoutGrid} title={t('Cover templates','Modèles de couverture')} summary={labels[c.template]}>
             <div className="bc-template-picker">

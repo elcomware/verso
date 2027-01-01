@@ -22,8 +22,8 @@ export function coverLayout(c:BookCover,author:string):Record<Piece,Bounds> {
   const folio=c.template==='folio'
   const full=c.graphic==='none'
   const artFirst=c.template==='orbit'||c.template==='bloom'
-  const place=full?30:artFirst?52:folio?11:8
-  const region=full?39:32
+  const place=c.frontPhoto?11:full?30:artFirst?52:folio?11:8
+  const region=c.frontPhoto?34:full?39:32
   const sub=c.subtitle.trim()?Math.round(region*.28):0
   const margin=folio?10:8
   const box=(x:number,y:number,w:number,h:number)=>({x,y,w,h})

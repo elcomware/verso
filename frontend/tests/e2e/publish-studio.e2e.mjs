@@ -69,6 +69,7 @@ try{
   assert.ok(widths[0]>=widths[1]&&widths[1]>=widths[2]&&widths[2]>widths[3],JSON.stringify(widths))
   await previews.getByRole('button',{name:'Desktop preview',exact:true}).click()
   assert.equal(await width('.sv-social'),desktop)
+  assert.equal(await composer.locator('.ep-channels button').first().getAttribute('aria-pressed'),'true','Selected destination is first without hiding other available networks')
   const left=await width('.ep-sources'),right=await width('.ep-options')
   const grip=side=>composer.getByRole('separator',{name:side})
   await thinGrip(grip('Channels width'))

@@ -83,8 +83,11 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const builtin=engine?.id.startsWith('local.')
   const remote=!!engine?.id.startsWith(onlineId)
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
-  const item=shown.find(c=>c.id===picked)??shown[0]
   const narration=scope==='narration'&&kind==='voice'
+  // A new narration draft must never silently select an unrelated result from
+  // the workspace history. Explicit generation, import or History selection
+  // establishes the selected recording.
+  const item=shown.find(c=>c.id===picked)??(narration&&mode==='generate'?undefined:shown[0])
   const narrationDraft=narration&&mode==='generate'&&!item&&!website&&!browsing
   // Only the local catalogue AND registered available engine establish an
   // installed offline voice. Configured and online engines retain their own

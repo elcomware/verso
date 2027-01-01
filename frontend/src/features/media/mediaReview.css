@@ -137,8 +137,8 @@
   margin-inline: auto;
 }
 .ss.folio .ml-overview .ml-card .ml-thumb {
-  aspect-ratio: 1.48;
-  border-radius: 10px;
+  aspect-ratio: 1.72;
+  border-radius: 9px;
 }
 .ss.folio .ml-overview .ml-cards {
   gap: 20px;
@@ -356,4 +356,39 @@
 @media(max-width:560px){
   .ss.folio .media-review .media-relink-selected {flex-wrap:wrap}
   .ss.folio .media-review .media-relink-selected button {width:100%;min-height:44px}
+}
+
+/* The full library is a browsable index, not the editor's compact picker.
+   Keep real filters and counts in one toolbar; the source tabs remain intact. */
+.ss.folio .ml:not(.ml-picker) .ml-search {flex-wrap:wrap;align-items:center;gap:8px}
+.ss.folio .ml:not(.ml-picker) .ml-search label:first-child {flex:1 1 255px}
+.ss.folio .ml:not(.ml-picker) .ml-search :is(.ml-source-filter,.ml-sort) select {width:154px;max-width:100%;padding-inline:10px 30px;font-weight:500}
+.ss.folio .ml:not(.ml-picker) .ml-asset-count {color:var(--f-muted);margin-inline-start:auto;white-space:nowrap}
+.ss.folio .ml .ml-view-switch {display:flex;gap:2px;padding-inline-start:8px;border-inline-start:1px solid var(--f-line)}
+.ss.folio .ml .ml-view-switch button {width:36px;height:36px;color:var(--f-muted)}
+.ss.folio .ml .ml-view-switch button[aria-pressed=true] {background:var(--f-active);color:var(--f-green)}
+.ss.folio .ml[data-library-view=list]:not(.ml-picker) .ml-cards {grid-template-columns:minmax(0,1fr);gap:0}
+.ss.folio .ml[data-library-view=list]:not(.ml-picker) .ml-card {display:grid;grid-template-columns:minmax(72px,128px) minmax(0,1fr);align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid var(--f-line)}
+.ss.folio .ml[data-library-view=list]:not(.ml-picker) .ml-card > .sx {padding:0}
+.ss.folio .ml[data-library-view=list]:not(.ml-picker) .ml-card .ml-thumb {aspect-ratio:1.6}
+@container (max-width:700px) {
+  .ss.folio .ml:not(.ml-picker) .ml-search label:first-child {flex-basis:100%}
+  .ss.folio .ml:not(.ml-picker) .ml-asset-count {margin-inline-start:0}
+}
+@container (max-width:390px) {
+  .ss.folio .ml:not(.ml-picker) .ml-search :is(.ml-source-filter,.ml-sort) {flex:1 1 120px}
+  .ss.folio .ml:not(.ml-picker) .ml-search :is(.ml-source-filter,.ml-sort) select {width:100%}
+}
+
+.ss.folio .media-review .media-candidate .media-intake-state {
+  font-size:12px;line-height:1.35;max-width:110px;color:var(--f-green);text-align:end;
+}
+.ss.folio .media-review .media-candidate[data-duplicate=true] .media-intake-state {color:var(--f-muted)}
+.ss.folio .media-review .media-candidate .media-skip-duplicate {white-space:normal;max-width:112px;min-height:32px;padding:5px 8px;font-size:12px}
+.ss.folio .media-review .media-candidate strong {overflow-wrap:anywhere}
+@media(max-width:480px) {
+  .ss.folio .media-review .media-candidate {display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:5px 8px}
+  .ss.folio .media-review .media-candidate strong {grid-column:2}
+  .ss.folio .media-review .media-candidate .media-intake-state {grid-column:2;text-align:start;max-width:none}
+  .ss.folio .media-review .media-candidate button {grid-column:3;grid-row:1/span 2;max-width:88px}
 }

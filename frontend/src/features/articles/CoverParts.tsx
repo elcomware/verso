@@ -14,7 +14,7 @@ export function partNames(fr:boolean) {
 
 export function availableParts(c:BookCover,author:string,side:CoverPanel) {
   return (Object.keys(faces) as Piece[]).filter(k=>faces[k]===side&&
-    (k!=='graphic'||c.graphic!=='none')&&(k!=='subtitle'||!!c.subtitle.trim())&&
+    (k!=='graphic'||!c.frontPhoto&&c.graphic!=='none')&&(k!=='subtitle'||!!c.subtitle.trim())&&
     (k!=='isbn'||!!c.isbn)&&(k!=='spineAuthor'||!!author))
 }
 

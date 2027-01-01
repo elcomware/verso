@@ -166,6 +166,16 @@ try{
       await clips.first().click()
       await choose('animate')
       assert.equal(await clips.count(),3)
+      // The selected saved illustrated character enters its actual inspector,
+      // rather than an empty generic Layers pane. Both tools remain reachable.
+      await stage.waitFor()
+      const character=options.getByRole('button',{name:'Character settings',exact:true})
+      assert.equal(await character.getAttribute('aria-pressed'),'true')
+      await stage.getByLabel(/Quick direction/).waitFor()
+      await options.getByRole('button',{name:'Layer animation',exact:true}).click()
+      assert.equal(await stage.isVisible(),false)
+      await character.click()
+      await stage.getByLabel(/Quick direction/).waitFor()
       // Capture the same persisted three real scenes in each authored mode,
       // not three unrelated blank projects or counterfeit timeline strips.
       await shot('video-2d')

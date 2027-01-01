@@ -51,7 +51,7 @@ func (l Layer) validGraphic(layers []Layer) bool {
 	if g.Kind != "chart" && (g.Rows != nil || g.ShowLabels != nil || g.AxisTicks != nil || g.AxisMax != nil) {
 		return false
 	}
-	if g.LabelSize != nil && (!(*g.LabelSize >= 8 && *g.LabelSize <= 64) || g.Kind == "block") {
+	if g.LabelSize != nil && !(*g.LabelSize >= 8 && *g.LabelSize <= 64) {
 		return false
 	}
 	switch g.Kind {

@@ -75,6 +75,7 @@ try{
   assert.equal(await search.inputValue(),'studio')
   assert.equal(await results.count(),8)
   assert.equal(queries.length,3)
+  assert.equal(await page.locator('.sk-grid .sk-preview-action').count(),8,'Actual provider results expose an attribution-preview action')
   for(const colorScheme of ['light','dark']){
     await page.emulateMedia({colorScheme})
     await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})

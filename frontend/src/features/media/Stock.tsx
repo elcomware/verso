@@ -728,6 +728,7 @@ function ImageSearch({
                     }}
                   >
                     <img src={item.thumbnail} alt={item.title} />
+                    {inline && !detail && <span className="sk-preview-action" aria-hidden="true"><ArrowUpRight size={17}/></span>}
                     <div className="sk-origin">
                       <b>{byline(item)}</b>
                       <small>

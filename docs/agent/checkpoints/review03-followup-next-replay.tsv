@@ -392,3 +392,25 @@ next-editorial-comments-1806	article-bilingual	0	Actual bilingual article flows.
 next-editorial-comments-1806	book-review	0	Actual both-theme book edit, cover, contents, print and EPUB.
 next-editorial-comments-1806	frontend-unit	0	722 frontend checks including portable anchor ID remap.
 next-editorial-comments-1806	go-articles	0	All article domain/adapter checks, no public metadata leak.
+final-independent-1815	agenda-review	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	animation-review	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	backup-history	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	book-review-retry2	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	canvas-review	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	canvas-sources	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	channel-center-retry	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	delivery-evidence	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	device-storage	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	drive-files	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	graphics-reference-retry	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	media-details-retry	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	media-intake	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	mixer-review	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	pack-acceptance	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	planner-views	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	provider-search	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	publish-studio	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	settings-health	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	voice-install	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
+final-independent-1815	frontend-unit	0	727 frontend unit/feature checks.
+final-independent-1815	go-domains	0	Project, article, kit and editorial adapter/database tests passed.

@@ -34,6 +34,7 @@ export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seek
   const [source, select] = useState<Source>(rights.enabled('ai') ? 'generate' : 'record')
   const dock=useStudioBounds(source==='record',true)
   const [mode, change] = useState<Mode>('generate')
+  const [generationStart,setGenerationStart]=useState(startAt)
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
   const [scope] = useState(localNamespace)
@@ -112,6 +113,16 @@ export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seek
           </p>
         )}
         {source === 'generate' && (
+          <>
+          <div className="vm-generation-position">
+            {!replace&&playhead!==undefined&&rights.enabled('audio.start')?
+              <label>{t('Insert at','Insérer à')}<select data-access="audio.start" aria-label={t('Insert at','Insérer à')} value={generationStart} disabled={busy}
+                onChange={e=>{if(rights.requireAccess('audio.start'))setGenerationStart(Number(e.target.value))}}>
+                <option value={0}>{t('Beginning','Début')} · {clock(0)}</option>
+                {playhead!==0&&<option value={playhead}>{t('Playhead','Curseur')} · {clock(playhead)}</option>}
+                {generationStart!==0&&generationStart!==playhead&&<option value={generationStart}>{t('Selected start','Début choisi')} · {clock(generationStart)}</option>}
+              </select></label>:<span>{t('Insert at','Insérer à')} · {clock(replace?startAt:generationStart)}{replace&&<small> · {t('Original voice track start','Début de la piste vocale d’origine')}</small>}</span>}
+          </div>
           <Generate
             fr={fr}
             scope="narration"
@@ -121,9 +132,10 @@ export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seek
             change={change}
             insert={async (item) => {
               if (item.engine.kind !== 'voice' || !rights.requireAccess('ai')) return
-              await save(item.file)
+              await save(item.file,replace?startAt:generationStart)
             }}
           />
+          </>
         )}
         {source === 'import' && (
           <label>

@@ -2,8 +2,8 @@ import type { Page } from '../projects/model.ts'
 
 // Only the wide, fitted poster/carousel workspace reserves this label space.
 // Mobile keeps the previous artboard fit, including its important touch area.
-export function boardFit(view:{width:number;height:number},ratio:number,caption:boolean) {
-  return Math.max(80,Math.min(view.width-32,(view.height-(caption?54:22))*ratio))
+export function boardFit(view:{width:number;height:number},ratio:number,caption:boolean,compactLaptop=false) {
+  return Math.max(80,Math.min(view.width-32,(view.height-(caption?(compactLaptop?44:54):22))*ratio))
 }
 export function boardInfo(index:number,title:string,w:number,h:number) {
   return {name:(index+1)+' · '+(title.trim()||'Page'),size:w+' × '+h+' px'}

@@ -97,6 +97,14 @@
   .vm-take audio { min-width: 0; }
   .vm-take meter { accent-color: var(--sv-accent); }
 }
+/* The chosen insertion time belongs to the actual local timeline, not the
+   selected engine. Keep the compact control visible alongside Generate. */
+.pm-root .vm-generation-position {margin:0 0 10px;font-size:13px;color:var(--sv-muted);min-width:0}
+.pm-root .vm-generation-position label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;color:var(--sv-ink)}
+.pm-root .vm-generation-position select {min-height:34px;min-width:0;max-width:100%;padding:5px 8px;color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-line);border-radius:6px;font:inherit}
+.pm-root .vm-generation-position small {font-size:12px}
+.pm-root .vm-voice:has(.gen-voices[data-compact=true]) .vm-generation-position {display:none}
+@media(max-width:600px) {.pm-root .vm-generation-position select {min-height:44px}}
 .pm-root .vm-voice[data-source='generate'] {
   .vm-sources {justify-content:flex-start}
   .vm-sources .pe-btn {border-radius:6px}

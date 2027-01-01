@@ -437,6 +437,30 @@ try {
   assert.deepEqual(headline(changed), headline(older.pages[0]))
   assert.deepEqual(changed.en, pageOne.en)
   assert.deepEqual(changed.fr, pageOne.fr)
+  // Existing genuine embedded logo selects the real brand layer, with no
+  // new copy or source mutation. (This is the legacy logo fixture, not the
+  // separate Maison Ora comparison image.)
+  await tool('Brand').click()
+  const logoAssets=$('.brand-extra-section').filter({hasText:'Assets'})
+  await logoAssets.locator('summary').click()
+  assert.equal(await logoAssets.locator('img').getAttribute('src'),changed.brand.logo)
+  await click('Use page logo')
+  if(changed.layers.some(l=>l.kind==='brand'&&!l.hidden)){
+    // Already visible: selects without saving or adding another logo layer.
+    assert.deepEqual(await pages(),[changed,untouched])
+  }else{
+    // Some imported artwork has no logo layer. Add only the actual brand
+    // reference, not another raster or a new synthetic logo.
+    await save()
+    const [inserted,other]=await pages()
+    assert.deepEqual(other,untouched)
+    assert.deepEqual(inserted.brand,changed.brand)
+    assert.equal(inserted.layers.length,changed.layers.length+1)
+    assert.equal(inserted.layers.at(-1).kind,'brand')
+    assert.equal(inserted.layers.at(-1).photo,undefined)
+    await tool('Undo').click();await save()
+    assert.deepEqual(await pages(),[changed,untouched])
+  }
   await tool('Undo').click()
   await save()
   assert.deepEqual(await pages(), older.pages)

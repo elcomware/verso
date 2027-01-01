@@ -57,6 +57,23 @@ try{
       const r=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect(),s=el.closest('.pe-stage').getBoundingClientRect()
       return r.bottom<b.top && r.top>=s.top && r.left===b.left
     }),'Page identity and dimensions must be visible above the artboard, never on it')
+    // Capture the genuine clean starter before the drawing, insertions and
+    // other destructive test steps. Keep the later resize/persistence checks.
+    await page.setViewportSize({width:1366,height:768})
+    await title('Select Coastal').click()
+    const laptopInspector=page.locator('.pe-inspect.vf-inspect')
+    await laptopInspector.waitFor()
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    assert.ok(await board.evaluate(b=>{
+      const r=b.getBoundingClientRect(),stage=b.closest('.pe-stage').getBoundingClientRect(),label=b.querySelector('.canvas-board-caption').getBoundingClientRect()
+      return r.height>=500&&r.bottom<=stage.bottom&&label.top>=stage.top&&label.bottom<r.top
+    }),'Compact laptop keeps a large fitted portrait and its label entirely visible')
+    const laptopRibbon=page.locator('.sv-tools .sv-ribbon')
+    assert.ok((await laptopRibbon.boundingBox()).height<=44.5)
+    assert.ok(await laptopRibbon.locator('.sv-band button.pe-btn[title]').first().evaluate(b=>b.getBoundingClientRect().height>=30))
+    assert.deepEqual((await read()).pages[0].layers,original.layers)
+    await shot('editor-laptop')
+    await page.setViewportSize({width:1480,height:960})
     const portrait=original.layers.find(l=>l.name==='Coastal portrait')
     const photo=pg=>pg.layers.find(l=>l.id===portrait.id)
     assert.equal(portrait.kind,'image')
@@ -370,7 +387,6 @@ try{
     assert.equal(Number(await grip.getAttribute('aria-valuenow')),Math.max(size-12,Number(await grip.getAttribute('aria-valuemin'))))
     await grip.press('Enter')
     assert.equal(Number(await grip.getAttribute('aria-valuenow')),size)
-    await shot('editor-laptop')
     await page.locator('.sv-modes [data-stage=publish]').click()
     await page.locator('.sv-publish').waitFor()
     await page.locator('.sv-modes [data-stage=design]').click()

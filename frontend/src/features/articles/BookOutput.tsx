@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
@@ -125,7 +126,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
         if (!busy) close()
       }}
     >
-      <strong>{title}</strong>
+      <header className="wr-output-heading"><strong>{title}</strong><button type="button" aria-label={t("Close output","Fermer la sortie")} title={t("Close output","Fermer la sortie")} disabled={busy} onClick={close}><X size={17}/></button></header>
       <div className="wr-output-grid">
         <figure>
           {layout.cover ? (
@@ -148,7 +149,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
             <b>{a.title}</b>
           )}
           <figcaption>
-            {print ? paper : a.title} · {headings.length} {t('chapters', 'chapitres')}
+            {print ? <>{paper} · {count} {t('editorial pages','pages éditoriales')}</> : <>{a.title} · {headings.length} {t('chapters','chapitres')}</>}
           </figcaption>
         </figure>
           <div className="wr-output-fields">

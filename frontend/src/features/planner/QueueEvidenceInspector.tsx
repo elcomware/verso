@@ -1,4 +1,4 @@
-import { CalendarClock, Settings2, X } from 'lucide-react'
+import { CalendarClock, LockKeyhole, Settings2, X } from 'lucide-react'
 import { useId } from 'react'
 import { Badge, JobImage } from './AgendaPreview'
 import { agendaMessages } from './agendaMessages'
@@ -51,7 +51,11 @@ export function QueueEvidenceInspector({row,lang,zone,publish,scheduling,close,m
       <div className="ag-when"><CalendarClock size={16}/>
         <time dateTime={row.scheduledAt}>{longDay(dateOf(row,zone))} · {clock(row,zone)} · {zone}</time>
       </div>
-      {row.status!=='held'&&<div className="ag-proof-image"><JobImage t={t} row={row}/></div>}
+      {row.status!=='held'?<div className="ag-proof-image"><JobImage t={t} row={row}/></div>:
+        <div className="ag-hold-preview"><LockKeyhole size={24} aria-hidden="true"/>
+          <strong>{txt('Saved output unavailable','Contenu enregistré indisponible')}</strong>
+          <small>{txt('A held delivery cannot be previewed or downloaded.','Un envoi suspendu ne peut être ni visualisé ni téléchargé.')}</small>
+        </div>}
       <p className="ag-caption">{row.caption||t('noCaption')}</p>
       <DeliveryEvidence row={row} fr={fr} publish={publish}/>
       {approval&&<dl className="ag-inspector-approval">

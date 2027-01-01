@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { peakBar, peakDb } from './previewMonitor'
 import { gainReadout, panReadout } from './mixerReadout.ts'
 import { slotLabel, slots, trackSegment, level, balance, audioKind, type Slot } from './audioMix'
@@ -48,6 +48,10 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
   const [peaks, sample]=useState<ReturnType<Props['audio']['readPreviewPeaks']>>({})
   const read=audio.readPreviewPeaks
   const rights=usePolicy()
+  const analysis=useRef<AbortController|undefined>(undefined)
+  const [checking,setChecking]=useState(false)
+  const [report,setReport]=useState('')
+  useEffect(()=>()=>analysis.current?.abort(),[])
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -58,6 +62,17 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     const interval=setInterval(measure,80)
     return ()=>clearInterval(interval)
   },[playing,read])
+  async function fit(){
+    if(checking||playing||audio.busy||!rights.requireAccess('audio.gain')||!rights.can('projects.write'))return
+    const controller=new AbortController();analysis.current=controller;setChecking(true);setReport('')
+    try{
+      const result=await audio.fitHeadroom(controller.signal,fr)
+      controller.signal.throwIfAborted()
+      if(result.gain<result.old){changeMaster(result.gain);setReport(t('Master reduced to ','Volume général réduit à ')+Math.round(result.gain*100)+'%')}
+      else setReport(t('Checked mix had headroom.','Marge vérifiée pour ce mixage.'))
+    }catch(error){if(!controller.signal.aborted)setReport(error instanceof Error?error.message:t('Could not check the mix.','Vérification impossible.'))}
+    finally{if(!controller.signal.aborted)setChecking(false);if(analysis.current===controller)analysis.current=undefined}
+  }
   return <div className="vm-monitor" aria-label={t('Preview output peaks','Crêtes de sortie de l’aperçu')}>
     <strong>{t('Preview peaks · read-only','Crêtes · lecture seule')}</strong>
     <div className="vm-monitor-buses">
@@ -86,6 +101,11 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
         onChange={e=>{if(rights.requireAccess('audio.volume')&&(+e.target.value===0||rights.requireAccess('audio.clip')))changeClip(+e.target.value/100)}}/><output>{Math.round(clipGain*100)}%</output></label>}
     </div>
     <small>{t('Peaks: clips before master · master after preview mute','Crêtes : clips avant volume général · sortie après sourdine')}</small>
+    {(audio.hasClipAudio||Object.values(audio.tracks).some(Boolean))&&rights.enabled('audio.gain')&&<div className="vm-headroom">
+      {checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
+        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze the current export sample peaks and reduce master to −1 dBFS if needed. Not a limiter.','Analyse des crêtes du mixage exporté et réduction à −1 dBFS si nécessaire. Pas de limiteur.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>}
+      {report&&<small role="status">{report}</small>}
+    </div>}
   </div>
 }
 

@@ -187,6 +187,7 @@ try {
       const payload = unzipSync(await readFile(await file.path()))
       assert.equal(Buffer.from(payload['0/colors.json']).toString(), bytes.toString())
       await section('Offline access')
+      await pane.getByText('These are project shortcuts, not automatically downloaded copies.',{exact:true}).waitFor()
       await button('Check again',pane).click()
       await pane.locator('select').selectOption(project.id)
       await button('Save offline copy',pane).click()

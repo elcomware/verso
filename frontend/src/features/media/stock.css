@@ -600,3 +600,19 @@
 @container sk (min-width:930px) {
   .ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Real search results keep the full source and licence visible; the action
+   opens the existing attribution review rather than silently importing media. */
+.ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid button {position:relative}
+.ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid .sk-preview-action {
+  position:absolute;inset-block-start:10px;inset-inline-end:10px;display:grid;place-items:center;
+  width:30px;height:30px;border-radius:8px;background:var(--f-paper);color:var(--f-ink);
+  box-shadow:0 2px 9px #1014103d;opacity:0;transition:opacity .15s;pointer-events:none;
+}
+.ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid button:is(:hover,:focus-visible) .sk-preview-action {opacity:1}
+@media(hover:none){.ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid .sk-preview-action{opacity:1}}
+@container sk (min-width:666px) {
+  .ss.folio .sk-inline .sk-body[data-detail=false] .sk-grid img {aspect-ratio:1.38}
+  .ss.folio .sk-inline .sk-body[data-detail=false] .sk-origin {padding:31px 12px 11px;font-size:13px}
+  .ss.folio .sk-inline .sk-body[data-detail=false] .sk-origin b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

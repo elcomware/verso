@@ -7,6 +7,8 @@ test('Desktop fit reserves caption space without changing responsive/mobile fit'
   assert.equal(boardFit({width:930,height:740},.8,false),574.4)
   assert.equal(boardFit({width:390,height:700},.8,false),358)
   assert.equal(boardFit({width:480,height:800},.8,true),448)
+  assert.equal(boardFit({width:760,height:560},.8,true,true),412.8)
+  assert.equal(boardFit({width:390,height:700},.8,false,true),358)
 })
 test('Page label and size use the current authored identity, not a generic reference title',()=>{
   assert.deepEqual(boardInfo(0,'Coastal Forms',1080,1350),{name:'1 · Coastal Forms',size:'1080 × 1350 px'})

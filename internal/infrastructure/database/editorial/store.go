@@ -71,6 +71,8 @@ func (s *Store) List(ctx context.Context) ([]articles.Summary, error) {
 		// The complete artwork is loaded on opening the saved revision.
 		if s.Layout != nil && s.Layout.Cover != nil {
 			c := s.Layout.Cover
+			c.FrontPhoto = ""
+			c.FrontPhotoShade = nil
 			visible := make([]articles.CoverElement, 0, len(c.Elements))
 			for _, e := range c.Elements {
 				if e.Kind != "photo" {

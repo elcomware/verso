@@ -11,9 +11,13 @@ type Props={
 
 export function PublishChannels({image,name,fr,busy,selection,destinations,channels,channelError,profiles,
   toggle,accounts,loadChannels,allowAutomatic}:Props){
+  const networks=destinations.filter(c=>!c.network)
+  const priority=[...networks.filter(c=>selection.includes(c.id)),...networks.filter(c=>!selection.includes(c.id)&&c.connected)]
+  const other=networks.filter(c=>!priority.includes(c))
+  const ordered=[...priority,...other]
   return <aside className="ep-sources">
     <h3>{fr?'Publier':'Publish'}</h3>
-    <div className="ep-project">{image&&<img src={image} alt=""/>}<strong>{name}</strong></div>
+    <div className="ep-project">{image&&<img src={image} alt=""/>}<span><strong>{name}</strong><small>{fr?'Image de publication':'Delivery image'}</small></span></div>
     <fieldset disabled={busy}>
       <legend>{fr?'Destinations':'Channels'}</legend>
       <div className="sp-accounts">
@@ -34,15 +38,14 @@ export function PublishChannels({image,name,fr,busy,selection,destinations,chann
       )}
       {!channels.length && !channelError && <p className="ep-note">{fr?'Chargement des réseaux…':'Loading destinations…'}</p>}
       <div className="ep-channels">
-        {destinations
-          .filter((c) => !c.network)
-          .map((channel) => {
+        {ordered.map((channel) => {
             const checked = selection.includes(channel.id)
             return (
               <button
                 key={channel.id}
                 type="button"
                 aria-pressed={checked}
+                data-channel-priority={checked||channel.connected?'primary':'available'}
                 data-access={'network.' + (channel.network || channel.id)}
                 onClick={() => toggle(channel)}
                 title={channel.connected ? channel.account : fr?'Publication manuelle':'Manual handoff'}

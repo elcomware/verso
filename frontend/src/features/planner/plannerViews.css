@@ -112,7 +112,11 @@
 }
 @media (max-width:680px) {
   .ss.folio .agenda .ag-release .ag-bottom {position:static;background:transparent}
-  .ss.folio .agenda .ag-release .ag-large .ag-network-preview [data-vertical=false] .svp-media>.ag-picture img {max-height:max(160px,40dvh)}
+  /* The mobile preview is a summary, not a full-screen editing drawer.
+     Keep native aspect ratio and the status/actions within the first view. */
+  .ss.folio .agenda .ag-release .ag-large .ag-network-preview [data-vertical=false] .svp-media>.ag-picture img {
+    width:auto;max-width:100%;max-height:clamp(148px,30dvh,300px);margin-inline:auto;object-fit:contain;
+  }
   .ss.folio .agenda .ag-release .ag-large footer {margin-top:12px}
 }
 .ss.s-shell.folio .agenda[data-home=false] {

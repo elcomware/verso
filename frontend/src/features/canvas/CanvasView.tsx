@@ -896,7 +896,7 @@ export function Inspector({
         <Section title="Content" initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
-          {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch} select={a.selectMember}/>}
+          {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch} select={a.selectMember} arrange={a.arrangeDiagram}/>}
           <ValuePair label={t('Name','Nom')}>
             <input data-access="layer.name" aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
               value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>
@@ -1329,7 +1329,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   ), [frames, docked, liveScale, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
-      resize(boardFit(r.contentRect,ratio,structured&&!focus)),
+      resize(boardFit(r.contentRect,ratio,structured&&!focus,
+        window.matchMedia('(min-width:1101px) and (max-width:1439px) and (min-height:740px) and (max-height:835px)').matches)),
     )
     ob.observe(stage.current!)
     return () => ob.disconnect()

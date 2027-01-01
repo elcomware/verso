@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { CloudOff, Folder, ShieldCheck, RefreshCw } from 'lucide-react'
+import { CloudOff, Folder, ShieldCheck, RefreshCw, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { DriveSync } from './DriveSync'
 import type { DriveEntry } from './driveDraft'
 import type { Summary } from '../projects/model'
-import { available, links, syncChange } from './driveSync'
+import { available, links, syncChange, watch } from './driveSync'
 import { syncFolder } from './driveVersions'
 import { chooseParent, currentParent, syncParents, syncScope } from './syncLocation'
 import './driveSettings.css'
@@ -17,6 +17,7 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
   const policy=usePolicy()
   const [details,set]=useState(links)
   const [change,open]=useState(false)
+  const [watchError,setWatchError]=useState(false)
   const [workspaceId]=useState(localNamespace)
   useEffect(()=>{
     const refresh=()=>set(links())
@@ -28,15 +29,27 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
   try{parent=currentParent()}catch{ /* User can explicitly choose the default. */ }
   const visible=details.filter(row=>available(row.id))
   const watched=visible.filter(row=>row.auto)
+  const linked=visible.flatMap(row=>{
+    const project=projects.find(item=>item.id===row.id)
+    return project?[{...row,project}]:[]
+  })
   const recent=visible.flatMap(row=>{
     const project=projects.find(item=>item.id===row.id)
     if(!project||!row.syncedAt||!Number.isSafeInteger(row.syncedAt)||!row.direction)return []
     return [{...row,project,time:row.syncedAt}]
   }).sort((a,b)=>b.time-a.time).slice(0,3)
+  function updateWatch(id:string,enabled:boolean){
+    setWatchError(false)
+    if(!scope||scope!==syncScope()||!policy.can('projects.write')||!policy.requireAccess('sync.google')||!available(id))return
+    const current=links().find(row=>row.id===id)
+    // Do not dismiss an outstanding comparison by changing its watch setting.
+    if(!current||current.changed)return
+    try{watch(id,enabled)}catch{setWatchError(true)}
+  }
   if(!policy.can('projects.write'))return null
   return <>
     <h3>{t('Sync preferences','Préférences de synchronisation')}</h3>
-    <section className="ds-pref">
+    <section className="ds-pref ds-sync-preferences">
       <div><Folder size={18}/><span><b>{t('Drive folder','Dossier Drive')}</b>
         <small>{scope?[workspace,parent?.name,syncFolder].filter(Boolean).join(' / '):
           t('Select a folder before syncing.','Choisissez un dossier avant la synchronisation.')}</small></span>
@@ -46,22 +59,36 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
           'Synchroniser compare puis transfère un projet. Seuls les projets suivis sont vérifiés quand Verso est ouvert.')}</small></span>
         <strong>{watched.length} {t('watched','suivis')}</strong></div>
       <div><ShieldCheck size={18}/><span><b>{t('Included media','Médias inclus')}</b>
-        <small>{t('Original audio and video are included in each transfer. Check folder access before sending.',
-          'Chaque transfert inclut les originaux audio et vidéo. Vérifiez les accès au dossier avant l’envoi.')}</small></span></div>
+        <small>{t('Original media and edits travel with the selected draft. Check folder access before sending.',
+          'Les médias originaux et modifications accompagnent le projet choisi. Vérifiez les accès avant l’envoi.')}</small></span>
+        <strong>{t('Included','Inclus')}</strong></div>
     </section>
+    {linked.length>0&&<>
+      <h3>{t('Draft watches','Suivi des projets')}</h3>
+      <section className="ds-pref ds-watch-list" aria-label={t('Draft watches','Suivi des projets')}>
+        {linked.map(row=><div key={row.id}>
+          <span><b>{row.project.name}</b><small>{row.changed?t('Compare changes before changing the watch.','Comparez les modifications avant de modifier le suivi.'):
+            row.auto?t('Checks while Verso is open','Vérification lorsque Verso est ouvert'):t('Manual comparison only','Comparaison manuelle uniquement')}</small></span>
+          <button type="button" role="switch" className="bh-switch" aria-label={t('Watch ','Suivre ')+row.project.name}
+            aria-checked={!!row.auto} disabled={!!row.changed} onClick={()=>updateWatch(row.id,!row.auto)}/>
+        </div>)}
+      </section>
+      {watchError&&<p role="alert">{t('Could not save this watch on the device.','Impossible d’enregistrer ce suivi sur cet appareil.')}</p>}
+    </>}
+    <h3>{t('Sync projects','Synchroniser les projets')}</h3>
+    {scope&&<DriveSync key={scope} fr={fr} save={save}/>}
     {recent.length>0&&<>
       <h3>{t('Recent activity','Activité récente')}</h3>
       <section className="ds-pref">
         {recent.map(row=><div key={row.id}>
+          {row.direction==='sent'?<ArrowUpRight size={17} aria-hidden/>:<ArrowDownLeft size={17} aria-hidden/>}
           <span><b>{row.project.name}</b>
             <small>{row.direction==='sent'?t('Sent to Drive','Envoyé à Drive'):t('Received from Drive','Reçu de Drive')} ·
               {' '}{new Date(row.time).toLocaleString(fr?'fr':'en')}</small></span>
-          {row.changed&&<strong>{t('Review changes','Vérifier les modifications')}</strong>}
+          {row.changed?<strong>{t('Review changes','Vérifier les modifications')}</strong>:<small>{t('Recorded transfer','Transfert enregistré')}</small>}
         </div>)}
       </section>
     </>}
-    <h3>{t('Sync projects','Synchroniser les projets')}</h3>
-    {scope&&<DriveSync key={scope} fr={fr} save={save}/>}
     {change&&<ChooseFolder fr={fr} workspaceId={workspaceId} current={parent} close={()=>open(false)}/>}
   </>
 }

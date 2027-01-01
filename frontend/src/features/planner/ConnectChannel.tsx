@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, ExternalLink, ShieldCheck, UsersRound } from 'lucide-react'
+import { ChevronRight, ExternalLink, KeyRound, ShieldCheck, UsersRound } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { native } from '../../adapters/platform'
 import { Dialog, Network } from '../../ui/UI'
@@ -116,7 +116,9 @@ export function ConnectChannel({fr,workspace,channels,initial,close}:Props){
         </select>
       </label>
       <strong>{t('Required permissions','Autorisations requises')}</strong>
-      <ul>{scope.permissions.map(p=><li key={p}>{descriptions[p]} <small>{p}</small></li>)}</ul>
+      <ul className="cc-permissions">{scope.permissions.map(p=><li key={p}><KeyRound size={16} aria-hidden="true"/>
+        <span>{descriptions[p]||t('Required provider permission','Autorisation requise par le réseau')}<small>{p}</small></span>
+      </li>)}</ul>
       <div className="cc-notice"><ShieldCheck size={18}/><span>{host&&portal?
         t('Continue on ','Continuez sur ')+portal.host+'. '+t('Existing reminders stay manual.','Les rappels existants restent manuels.'):
         host&&portal===undefined?t('Checking host…','Vérification du serveur…'):

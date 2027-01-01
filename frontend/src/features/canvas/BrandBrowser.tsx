@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, X, ImagePlus } from 'lucide-react'
+import {PhotoFilters} from './PhotoAdjustments'
 import {contrast,type Brand} from '../brand/brand'
 import {fontLabel,renderFace,fontAvailable} from '../typography/localFonts'
 import {useLocalFaces} from '../typography/FontPicker'
@@ -15,6 +16,7 @@ export function BrandBrowser({a,brand,applied,swatches,close,children}:{
   const {fr,item}=a
   useLocalFaces()
   const [themeOpen,showTheme]=useState(true)
+  const [assetNotice,showAssetNotice]=useState(false)
   const t=(en:string,french:string)=>fr?french:en
   const layer=item?.l
   const compatible=can('projects.write')&&layer&&!layer.locked&&!layer.hidden&&!a.group&&
@@ -58,6 +60,24 @@ export function BrandBrowser({a,brand,applied,swatches,close,children}:{
         </div>
         {!compatible&&<small>{t('Select unlocked text or a shape.','Sélectionnez un texte ou une forme déverrouillée.')}</small>}
       </section>
+      <details className="brand-extra-section">
+        <summary>{t('Assets','Éléments de marque')}</summary>
+        {applied&&brand.logo?<div className="brand-asset-actions">
+          <img src={brand.logo} alt={t('Page logo','Logo de la page')}/>
+          <button type="button" className="pe-btn outline" disabled={!can('projects.write')||!can('assets.read')||!!a.group}
+            onClick={()=>{if(a.insertPageLogo()){showAssetNotice(false);close()}else showAssetNotice(true)}}>
+            <ImagePlus size={15}/>{t('Use page logo','Utiliser le logo de la page')}
+          </button>
+          {assetNotice&&<small role="status">{t('Unlock or reveal the logo layer, or select outside a group.','Déverrouillez ou affichez le logo, ou sélectionnez hors d’un groupe.')}</small>}
+          <small>{t('Uses the actual embedded page logo. No duplicate media file is created.','Utilise le logo intégré à la page. Aucun fichier média dupliqué.')}</small>
+        </div>:<small>{t('No logo assigned to this page. Load or upload a logo under Design theme.','Aucun logo attribué à cette page. Chargez ou importez un logo depuis le thème.')}</small>}
+      </details>
+      <details className="brand-extra-section">
+        <summary>{t('Photo treatments','Traitements photo')}</summary>
+        {can('projects.write')&&layer?.kind==='image'&&!layer.locked&&!layer.hidden&&!a.group?
+          <PhotoFilters a={a}/>:<small>{t('Select an unlocked photo to use the existing colour treatments.','Sélectionnez une photo déverrouillée pour utiliser les traitements existants.')}</small>}
+        <small>{t('These presets are editable photo adjustments, not saved brand-specific recipes.','Ces préréglages sont des réglages photo modifiables, pas des recettes de marque enregistrées.')}</small>
+      </details>
       <details className="brand-theme-editor" open={themeOpen} onToggle={e=>showTheme(e.currentTarget.open)}>
         <summary>{t('Design theme & defaults','Thème et réglages par défaut')}</summary>
         {children}

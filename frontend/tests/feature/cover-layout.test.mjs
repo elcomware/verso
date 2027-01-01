@@ -47,3 +47,16 @@ test('Cover overrides remain scoped to the correct faces in the editor, offline 
     assert.equal(isBookCover({...makeBookCover(),positions}),false)
   }
 })
+
+test('genuine full-bleed front background sits below editable text and rejects remote images',()=>{
+  const src='data:image/jpeg;base64,/9j/2Q=='
+  const cover={...makeBookCover(),frontPhoto:src,frontPhotoShade:32}
+  assert.equal(isBookCover(cover),true)
+  assert.equal(isBookCover({...cover,frontPhoto:'https://invalid.test/photo.jpg'}),false)
+  assert.equal(isBookCover({...cover,frontPhotoShade:71}),false)
+  assert.equal(isBookCover({...makeBookCover(),frontPhotoShade:30}),false)
+  const svg=bookCoverSVG(cover,'Guide','Author','A5','front')
+  assert.ok(svg.includes('data-cover-background="true"')&&svg.includes('preserveAspectRatio="xMidYMid slice"')&&svg.includes('opacity="0.32"'))
+  assert.ok(svg.indexOf('data-cover-background')<svg.indexOf('data-piece="title"'))
+  assert.ok(!bookCoverSVG(cover,'Guide','Author','A5','back').includes('data-cover-background'))
+})

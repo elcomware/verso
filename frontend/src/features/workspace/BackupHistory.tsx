@@ -27,6 +27,7 @@ export function BackupHistory({fr,save}:Props){
   const [selected,choose]=useState<Entry>()
   const [name,rename]=useState('')
   const [folder,browse]=useState(false)
+  const [historyProject,filterHistory]=useState('')
   const writable=selected&&canRestore(selected.kind,rights)
   const begin=useOperation(workspace,read,rights.plan,rights.matrix,JSON.stringify(rights.licences),
     rights.can('projects.write'),rights.can('articles.write'),rights.can('jobs.write'))
@@ -99,6 +100,8 @@ export function BackupHistory({fr,save}:Props){
     }finally{wait(false)}
   }
   if(!read)return <p>{t('You need access to projects, history and assets.','Accès requis aux projets, aux versions et aux médias.')}</p>
+  const filterOptions=[...new Map(rows.map(row=>[row.project,row.name])).entries()]
+  const filteredRows=historyProject&&filterOptions.some(([id])=>id===historyProject)?rows.filter(row=>row.project===historyProject):rows
   const report=error&&<p role="alert">{error}</p>
   if(!schedule)return report||<progress/>
   const folderTitle=t('Backup folder','Dossier de sauvegarde')
@@ -131,10 +134,15 @@ export function BackupHistory({fr,save}:Props){
         <button className="sb" disabled={busy} onClick={()=>{warn('');browse(true)}}><FolderOpen size={16}/>{t('Open folder','Ouvrir le dossier')}</button>
       </DeviceRow>
     </div>
-    <h3>{t('Backup history','Historique des sauvegardes')}</h3>
+    <div className="bh-history-head"><h3>{t('Backup history','Historique des sauvegardes')}</h3><small>{rows.length} {t('versions','versions')} · {formatSize(rows.reduce((total,row)=>total+row.size,0),fr)}</small></div>
+    {filterOptions.length>1&&<label className="bh-filter">{t('Project','Projet')}
+      <select aria-label={t('Filter backup history','Filtrer l’historique')} value={historyProject} onChange={event=>filterHistory(event.target.value)}>
+        <option value="">{t('All saved projects','Tous les projets enregistrés')}</option>
+        {filterOptions.map(([id,title])=><option key={id} value={id}>{title}</option>)}
+      </select></label>}
     {schedule.enabled&&!!schedule.missed&&<p role="alert">{t('Some scheduled backups failed. Run a manual backup to review.','Certaines copies ont échoué. Faites une sauvegarde manuelle pour vérifier.')}</p>}
     {rows.length?<div className="ds-box bh-history">
-      {rows.map(row=><DeviceRow key={row.key} icon={FileClock} title={row.name} note={details(row)}>
+      {filteredRows.map(row=><DeviceRow key={row.key} icon={FileClock} title={row.name} note={details(row)}>
         <button className="sb" disabled={busy||!canRestore(row.kind,rights)} onClick={()=>{
           warn('');note('');choose(row)
           rename(Array.from(row.name).slice(0,60).join('')+t(' (recovered)',' (restauré)'))
@@ -163,8 +171,8 @@ export function BackupHistory({fr,save}:Props){
           <dt>{selected.kind==='visual'?t('Pages or scenes','Pages ou scènes'):t('Writing blocks','Blocs de texte')}</dt><dd>{selected.count}</dd>
           {selected.kind==='visual'&&<><dt>{t('Media attachments','Fichiers joints')}</dt><dd>{selected.media}</dd></>}
         </dl>
-        <div className="bh-note"><RotateCcw size={17}/>{t('Restore as a new editable copy. The current version stays in place. Nothing will be published.',
-          'Restauration dans une copie modifiable. La version actuelle sera conservée. Aucune publication.')}</div>
+        <div className="bh-note"><RotateCcw size={20} aria-hidden/><span><strong>{t('Restore as a new editable copy','Restaurer comme copie modifiable')}</strong><small>{t('The current version stays in place. Nothing will be published, and no schedule will be restored.',
+          'La version actuelle reste en place. Aucune publication ni programmation ne sera restaurée.')}</small></span></div>
         <label>{nameLabel}<input maxLength={80} value={name} disabled={busy} onChange={e=>rename(e.target.value)}/></label>
         {report}
         <footer>

@@ -46,6 +46,8 @@ export type BookCover = {
   spineMM: number
   scale: number
   elements?: CoverElement[]
+  frontPhoto?: string
+  frontPhotoShade?: number
   isbn?: string
   positions?: Placements
 }
@@ -81,7 +83,8 @@ export function isBookCover(value: unknown): value is BookCover {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const v = value as BookCover
   const within = (n:number, min:number, max:number) => Number.isInteger(n) && n >= min && n <= max
-  return Object.keys(value).every(k=>fields.includes(k)||['elements','positions','isbn'].includes(k)) &&
+  return Object.keys(value).every(k=>fields.includes(k)||['elements','positions','isbn','frontPhoto','frontPhotoShade'].includes(k)) &&
+    (v.frontPhoto===undefined||validPhoto(v.frontPhoto)) && (v.frontPhotoShade===undefined||!!v.frontPhoto&&within(v.frontPhotoShade,0,70)) &&
     (v.isbn===undefined||validISBN(v.isbn)) && (v.positions===undefined||validPlacements(v.positions)) &&
     (v.elements===undefined||validElements(v.elements)) && fields.every(k => Object.hasOwn(v, k)) &&
     typeof v.template === 'string' && Object.hasOwn(looks, v.template) &&
@@ -233,9 +236,9 @@ export function frontGrid(c:BookCover) {
   const folio = template === 'folio'
   const full = c.graphic === 'none'
   const artFirst = template === 'orbit' || template === 'bloom'
-  const place = full ? .3 : artFirst ? .52 : folio ? .105 : .08
+  const place = c.frontPhoto ? .11 : full ? .3 : artFirst ? .52 : folio ? .105 : .08
   const width = folio ? 482 : 508
-  const region = full ? .39 : .32
+  const region = c.frontPhoto ? .34 : full ? .39 : .32
   const sub = c.subtitle.trim() ? region * .28 : 0
   return {folio,place,width,region,sub,artHeight:folio?.4:.42,artY:artFirst?.055:folio?.455:.445}
 }
@@ -255,8 +258,8 @@ function frontPanel(c:BookCover, h:number, title:string, author:string) {
   const margin = (600-width)/2
   const areaFor=(key:Piece,y:number,height:number)=>region(c,key,600,h,{x:margin,y:y*h,w:width,h:height*h})
   const art=region(c,'graphic',600,h,{x:0,y:ry*h,w:600,h:rh*h})
-  const graphic=piece('graphic',`<g transform="translate(${art.x} ${art.y}) scale(${art.w/600} ${art.h/340})">${motif(c)}</g>`)
-  const border = folio ? `<rect x="22" y="22" width="556" height="${h-44}" stroke="${accent}" stroke-width="2" fill="none"/>
+  const graphic=c.frontPhoto?'':piece('graphic',`<g transform="translate(${art.x} ${art.y}) scale(${art.w/600} ${art.h/340})">${motif(c)}</g>`)
+  const border = folio&&!c.frontPhoto ? `<rect x="22" y="22" width="556" height="${h-44}" stroke="${accent}" stroke-width="2" fill="none"/>
     <path d="M260 57H340M300 49V65" stroke="${accent}" stroke-width="2"/>` : ''
   const byline = piece('byline',textBox(author,{...areaFor('byline',.89,.065),size:21,ink,align,bold:true}))
   const heading = piece('title',textBox(title,{...areaFor('title',place,area-sub),size:(folio?81:76)*scale/100,
@@ -264,7 +267,7 @@ function frontPanel(c:BookCover, h:number, title:string, author:string) {
     leading:1.08,baseline:sub?'bottom':'middle'}))
   const subtitle = piece('subtitle',textBox(c.subtitle,{...areaFor('subtitle',place+area-sub+.012,sub),size:24,
     ink,align,baseline:'top'}))
-  return `<rect width="600" height="${h}" fill="${front}"/>${graphic}${border}${heading}${subtitle}${byline}`
+  return `<rect width="600" height="${h}" fill="${front}"/>${c.frontPhoto?`<image data-cover-background="true" width="600" height="${h}" href="${c.frontPhoto}" preserveAspectRatio="xMidYMid slice"/><rect width="600" height="${h}" fill="#000" opacity="${(c.frontPhotoShade??25)/100}"/>`:graphic}${border}${heading}${subtitle}${byline}`
 }
 
 function backPanel(c:BookCover,h:number,title:string,author:string) {

@@ -140,13 +140,31 @@ try{
   await click('Connect account',main)
   await choose()
   await button('Continue in browser').waitFor()
+  await dialog.locator('.cc-permissions li').filter({hasText:'w_organization_social'}).waitFor()
   await capture('pubAuth')
   const approved=await launch(false)
   Object.assign(linkedin,{connected:true,accounts:[identity],account})
   await reply(approved)
   await main.getByText(/Connection verified/).waitFor()
   await main.getByText(account,{exact:true}).waitFor()
+  const connectedRow=main.locator('.cc-row').filter({has:page.getByText(account,{exact:true})})
+  await connectedRow.getByText('Connected',{exact:true}).waitFor()
+  assert.equal(await connectedRow.locator('time').getAttribute('datetime'),identity.expiresAt)
   await capture('pubAccounts')
+  // The isolated host fixture can return an expired retained grant. It must
+  // not appear as automatic or be relabelled as a manual account.
+  const validUntil=identity.expiresAt
+  identity.expiresAt='2000-01-01T00:00:00Z'
+  // Exercise the real mounted channel center refresh, rather than remounting
+  // and losing the just-verified subject that the revoke proof relies on.
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await connectedRow.getByText('Expired',{exact:true}).first().waitFor()
+  await connectedRow.getByText('Access restricted',{exact:true}).waitFor()
+  await main.getByText(/no longer has active access/).waitFor()
+  identity.expiresAt=validUntil
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await connectedRow.getByText('Connected',{exact:true}).waitFor()
+  await main.getByText(/Connection verified/).waitFor()
   await main.getByLabel('Channel',{exact:true}).selectOption('linkedin')
   await click('Manage · '+account,main)
   await dialog.locator('summary').filter({hasText:account}).click()

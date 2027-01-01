@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
 import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
 import { usePolicy } from '../../app/Policy'
+import {localNamespace} from '../../adapters/platform'
+import {measureMixPeak,headroomGain} from './masterHeadroom'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
 import { balance, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
@@ -74,6 +76,39 @@ export function useMotionAudio(
   const assetList = JSON.stringify([...clipSources(pages)].sort())
   const revision = useRef(0)
   const mixEdits = useRef(new Map<Slot, symbol>())
+  const pendingMix=useRef(0)
+  const analysisState=useRef({project,pages,tracks,buffers,masterGain,busy,decoding,clipFailure,problems})
+  analysisState.current={project,pages,tracks,buffers,masterGain,busy,decoding,clipFailure,problems}
+  const analysisLive=useRef(true)
+  useEffect(()=>{analysisLive.current=true;return ()=>{analysisLive.current=false}},[])
+  async function fitHeadroom(signal:AbortSignal,fr:boolean) {
+    const initial=analysisState.current,scope=localNamespace()
+    const fail=()=>Error(fr?'Le mixage a changé ou une source n’est pas disponible. Réessayez après vérification.':'The mix changed or a source is unavailable. Check it and try again.')
+    const guard=()=>{
+      signal.throwIfAborted()
+      const now=analysisState.current,authority=currentRights.current
+      if(!analysisLive.current||scope!==localNamespace()||now.project!==initial.project||now.pages!==initial.pages||now.tracks!==initial.tracks||
+        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.busy||now.decoding||now.clipFailure||
+        Object.values(now.problems).some(Boolean)||writing.current||pendingMix.current||!authority.can('projects.write')||
+        !authority.enabled('video.audio')||!authority.enabled('audio.gain'))throw fail()
+      if(now.pages.some(page=>page.timing?.source&&page.timing.clipGain)&&!authority.enabled('audio.clip'))throw fail()
+      for(const key of slots){const track=now.tracks[key];if(track&&!track.muted&&track.gain&&
+        (!track.approved||!authority.enabled('audio.'+audioKind(key))))throw fail()}
+    }
+    guard()
+    const duration=initial.pages.reduce((sum,page)=>sum+page.duration,0)
+    const segments=clipSegments(initial.pages,initial.buffers)
+    for(const key of slots){
+      const track=initial.tracks[key]
+      if(!track||track.muted||!track.gain)continue
+      const segment=trackSegment(track,duration)
+      if(segment)segments.push(segment)
+    }
+    if(!segments.length)throw fail()
+    const peak=await measureMixPeak(segments,duration,guard)
+    guard()
+    return {gain:headroomGain(peak,initial.masterGain),old:initial.masterGain,peak}
+  }
   const silence = () => {
     for (const node of voices.current) {
       node.stop()
@@ -352,6 +387,7 @@ export function useMotionAudio(
     const latest = () => mixEdits.current.get(target) === version
     const set = (value?: Soundtrack) => setTracks(prev => ({ ...prev, [target]: value }))
     set({ ...track, ...controls })
+    pendingMix.current++
     void saveMix(project, controls, target)
       .then(() => {
         if (latest()) {
@@ -364,7 +400,7 @@ export function useMotionAudio(
         warn(e, target)
         const old = await loadTrack(project, target).catch(() => undefined)
         if (latest()) set(old)
-      })
+      }).finally(()=>{pendingMix.current--})
   }
   useEffect(() => {
     for(const node of clipBus)node.gain.value=solo?0:1
@@ -526,6 +562,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, fitHeadroom, hasClipAudio: buffers.size>0,
   }
 }

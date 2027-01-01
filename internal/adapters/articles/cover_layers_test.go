@@ -13,7 +13,9 @@ func TestCoverLayersAcrossRestart(t *testing.T) {
 	now := start
 	path := filepath.Join(t.TempDir(), "covers.db")
 	client := setup(t, path, &now, nil)
+	shade := 32
 	c := articles.BookCover{
+		FrontPhoto: localPhoto(t, 48, 72), FrontPhotoShade: &shade,
 		ISBN:      "9780306406157",
 		Positions: map[string]articles.CoverBounds{"title": {X: 12, Y: 32, W: 76, H: 31}, "isbn": {X: 64, Y: 80, W: 28, H: 16}},
 		Template:  "atlas", Font: "serif", Align: "center", Graphic: "mountains", Front: "#112233", Back: "#112233", Spine: "#332211",
@@ -43,6 +45,13 @@ func TestCoverLayersAcrossRestart(t *testing.T) {
 		client.call("PUT", "/wrap", got, 400)
 	}
 	got.Layout.Cover.ISBN = c.ISBN
+	got.Layout.Cover.FrontPhoto = "https://invalid.test/photo.jpg"
+	client.call("PUT", "/wrap", got, 400)
+	got.Layout.Cover.FrontPhoto = c.FrontPhoto
+	badShade := 71
+	got.Layout.Cover.FrontPhotoShade = &badShade
+	client.call("PUT", "/wrap", got, 400)
+	got.Layout.Cover.FrontPhotoShade = c.FrontPhotoShade
 	for _, invalid := range []map[string]articles.CoverBounds{
 		{"isbn": {X: 1, Y: 2, W: 1, H: 1}},
 		{"unknown": {X: 1, Y: 2, W: 20, H: 20}},

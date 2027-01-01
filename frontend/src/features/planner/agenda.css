@@ -711,6 +711,20 @@
     font-size: 13px;
   }
 }
+/* A post preview floats above the agenda on a tall phone; the action,
+   rescheduling and review forms continue to use the established bottom sheet. */
+@media (max-width:620px) and (min-height:680px) {
+  .ss .agenda dialog[open]:has(.ag-release[data-view=preview]) {
+    inset:0;
+    margin:auto;
+    width:calc(100vw - 24px) !important;
+    max-width:calc(100vw - 24px) !important;
+    max-height:calc(100dvh - 24px);
+    border-radius:12px;
+    padding:10px 14px 14px;
+  }
+  .ss .agenda dialog:has(.ag-release[data-view=preview]) .sdhead {margin-bottom:10px}
+}
 @media (max-height: 520px) and (min-width: 560px) {
   .ag-layout { margin-top: 6px; }
   .ag-main { padding-top: 0; }
@@ -725,3 +739,10 @@
 }
 
 @media(max-width:360px){.ag-change-duo{grid-template-columns:minmax(0,1fr)}}
+
+
+/* A frozen portrait output must fit the preview without cropping or stretching. */
+.ss .agenda .ag-large .ag-network-preview .ag-picture {height:auto;min-height:0}
+.ss .agenda .ag-large .ag-network-preview .ag-picture img {height:auto;max-height:48dvh;object-fit:contain}
+.ss .agenda .ag-preview-output {display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;color:var(--sv-muted);font-size:12px}
+.ss .agenda .ag-preview-output svg {flex:none}

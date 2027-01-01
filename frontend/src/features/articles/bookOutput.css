@@ -11,11 +11,12 @@
   font: 14px/1.5 var(--f-font);
   overflow: auto;
   &::backdrop {
-    background: #08181199;
+    background: #1017196b;
+    backdrop-filter:blur(3px);
   }
-  & > strong {
-    font-size: 18px;
-  }
+  & .wr-output-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  & .wr-output-heading strong {font-size:18px}
+  & .wr-output-heading button {display:grid;place-items:center;padding:0;width:32px;height:32px;background:transparent;border:0}
   .wr-output-grid {
     display: grid;
     grid-template-columns: 2fr 3fr;

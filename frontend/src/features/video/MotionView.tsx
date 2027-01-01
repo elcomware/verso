@@ -18,7 +18,7 @@ import {ClipTrim} from './ClipTrim'
 import {videoTime as timer} from './videoTime'
 import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
-import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
+import { firstTab, firstSceneTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { inspectorTabs } from './inspectorTabs'
 import { useVideoDevice, VideoDevice } from './performance/VideoDevice'
 import type { VideoMode } from './performance/check'
@@ -188,7 +188,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     [safe, guide] = useState(true),
     [full, expand] = useState<boolean | 'preview'>(false),
     [repeat, loop] = useState(false),
-    [tab, setTab] = useState<string>(()=>firstTab(mode)),
+    [tab, setTab] = useState<string>(()=>firstSceneTab(mode,pg.timing?.stage?.setting==='illustrated',rights.enabled('video.cast2d'))),
     [panelOpen, showOptions] = useState(false),
     [search, query] = useState(''),
     [bin, switchBin] = useState('Project'),
@@ -221,6 +221,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     requestAnimationFrame(() => screen.current?.closest('.pm-root')?.querySelector<HTMLElement>('.pe-preview-play')?.focus())
   }
   const options = useRef<HTMLDivElement>(null)
+  // Opening an existing 2D cast should reveal the actual character controls,
+  // including on a fresh load. Subsequent folding remains user controlled.
+  useLayoutEffect(()=>{if(tab==='Cast'&&mode==='animate')revealSetting(options.current?.querySelector('details.pm-stage-controls')??null)},[tab,mode])
   function trimClip() {
     play(false)
     show('Trim clip')
@@ -657,9 +660,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     switchBin('Project')
     setMode(next)
     editCut('Cut')
-    open(firstTab(next),next==='3d'?'pm-stage-controls':undefined)
+    const nextTab=firstSceneTab(next,illustrated,rights.enabled('video.cast2d'))
+    open(nextTab,next==='3d'||nextTab==='Cast'?'pm-stage-controls':undefined)
   }
   const illustrated=m.stage?.setting==='illustrated'
+  useEffect(()=>{if(tab==='Cast'&&(!illustrated||!rights.enabled('video.cast2d')))setTab(firstTab(mode))},[tab,mode,illustrated,rights])
   const stageKey=illustrated?'video.cast2d':'video.stage'
   const charactersLabel=fr?'Personnages':'Characters'
   function openCharacters(){
@@ -1864,7 +1869,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </>}
           <div className="pm-tabs">
             {tabs.map(({key, title, label}) => (
-              <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || (tab==='Animate' && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
+              <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || ((tab==='Animate'||(mode==='animate'&&tab==='Cast')) && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
                 {label}
               </Tool>
             ))}
@@ -1876,7 +1881,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </button>:m.lesson?<button data-access={'video.lesson.'+m.lesson.topic} onClick={()=>startGuide('Edit lesson')}><BookOpen/>{editLessonLabel}</button>:lessonAction}
               {illustrated||mode==='animate'?castAction:photoAction}
             </div>}
-          {(tab==='Motion'||tab==='Animate') && <div className="pm-segments pm-motion-mode">
+          {(tab==='Motion'||tab==='Animate'||(mode==='animate'&&tab==='Cast'&&illustrated)) && <div className="pm-segments pm-motion-mode">
+            {mode==='animate'&&illustrated&&rights.enabled('video.cast2d')&&<Tool access="video.cast2d" title={fr?'Réglages du personnage':'Character settings'} active={tab==='Cast'}
+              run={()=>open('Cast','pm-stage-controls')}>{fr?'Personnage':'Character'}</Tool>}
             <Tool access="motion.scene" title={fr?'Animation de scène':'Scene motion'} active={tab==='Motion'}
               run={()=>open('Motion')}>{fr?'Scène':'Scene'}</Tool>
             <Tool access="motion.enabled" title={fr?'Animation de calque':'Layer animation'} active={tab==='Animate'}

@@ -390,6 +390,7 @@ try {
   await selectDraft(source.id)
   await conflict.getByText(/Changes overlap/).waitFor()
   await conflict.locator('.ds-photo img[data-rendered]').nth(1).waitFor()
+  await conflict.getByText('Neither original is replaced.',{exact:false}).waitFor()
   await paired('settings-conflict')
   assert.equal(await button('Use Drive version', sync).count(), 0)
   assert.equal(await button('Send to Drive', sync).count(), 0)
@@ -444,6 +445,19 @@ try {
   assert.equal(records.size,destinationCount)
   await click('Use folder',await chooseParent(''))
   await page.locator('.ds-pref').getByText('1 watched').waitFor()
+  const watched=page.locator('.ds-watch-list').getByRole('switch')
+  const active=watched.and(page.locator('[aria-checked=true]'))
+  await active.waitFor()
+  if(!await active.isDisabled()){
+    const label=await active.getAttribute('aria-label')
+    assert.ok(label)
+    await active.click()
+    await page.locator('.ds-pref').getByText('0 watched').waitFor()
+    await page.getByRole('switch',{name:label,exact:true}).click()
+    await page.locator('.ds-pref').getByText('1 watched').waitFor()
+  }else{
+    await active.locator('..').getByText('Compare changes before changing the watch.',{exact:true}).waitFor()
+  }
   await click('Disconnect Drive')
   const disconnect=page.getByRole('dialog',{name:'Disconnect Google Drive?'})
   await disconnect.getByText(/Unsynced edits/).waitFor()

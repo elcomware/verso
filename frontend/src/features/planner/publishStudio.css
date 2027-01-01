@@ -123,3 +123,16 @@
 @media(max-width:680px) {
   .ep-studio .ep-preview-tools .ep-size .svp-devices button {min-width:44px;min-height:44px}
 }
+
+
+/* Prioritise actual selected/connected destinations without hiding any service
+   or introducing synthetic account identities. */
+.ep-studio .ep-project>span {display:grid;min-width:0;gap:4px}
+.ep-studio .ep-project small {font-size:12px;font-weight:400;color:var(--ep-muted)}
+.ep-studio .ep-sources .ep-channels button[data-channel-priority=primary] {border-color:var(--ep-rule)}
+@media(min-width:981px) {
+  .ep-studio .ep-sources .ep-channels button[data-channel-priority=primary]+button[data-channel-priority=available] {margin-top:8px;border-top:1px solid var(--ep-rule)}
+  .ep-studio .ep-sources .ep-project {padding-block:14px;margin-block-end:14px}
+  .ep-studio .ep-sources .sp-accounts {margin-block:8px}
+  .ep-studio .ep-sources .ep-channels button {min-height:39px}
+}

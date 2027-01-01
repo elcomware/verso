@@ -279,6 +279,23 @@ try{
   await list.locator('.ag-pick').first().tap()
   const sheet=phone.getByRole('dialog')
   await sheet.locator('.ag-post img').waitFor()
+  for(const width of [320,360,390]){
+    await phone.setViewportSize({width,height:844})
+    await phone.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    const geometry=await sheet.evaluate(el=>{
+      const r=el.getBoundingClientRect(), image=el.querySelector('.ag-post img'), art=image.getBoundingClientRect()
+      const footer=[...el.querySelectorAll('.ag-large footer button')].map(button=>{
+        const b=button.getBoundingClientRect()
+        return {height:b.height,visible:b.top>=r.top&&b.bottom<=r.bottom&&button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}
+      })
+      return {width:r.width,top:r.top,bottom:r.bottom,left:r.left,right:r.right,artHeight:art.height,
+        ratio:art.width/art.height,imageRatio:image.naturalWidth/image.naturalHeight,footer,scroll:el.scrollWidth,client:el.clientWidth}
+    })
+    assert.ok(geometry.left>=11&&geometry.right<=width-11&&geometry.top>=11&&geometry.bottom<=833,JSON.stringify(geometry))
+    assert.ok(geometry.artHeight<=254&&Math.abs(geometry.ratio-geometry.imageRatio)<.02,'Complete portrait stays undistorted in the compact post preview')
+    assert.equal(geometry.footer.length,2)
+    assert.ok(geometry.footer.every(b=>b.height>=43&&b.visible)&&geometry.scroll<=geometry.client+1,JSON.stringify(geometry))
+  }
   await capture(phone,'post-mobile')
   await click(sheet,'Manage post')
   await click(sheet,'Close')

@@ -65,6 +65,16 @@ func TestDataGraphics(t *testing.T) {
 		t.Error("non-connector routing option accepted")
 	}
 	layers[0].Visual.AvoidShapes = nil
+	blockSize := 16.0
+	layers[0].Visual.LabelSize = &blockSize
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	blockSize = 65
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid block label size accepted")
+	}
+	blockSize = 16
 	chart := layers[3].Visual
 	fixed := 800.0
 	chart.AxisMax = &fixed

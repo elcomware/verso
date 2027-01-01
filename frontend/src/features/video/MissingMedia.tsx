@@ -46,7 +46,7 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
     warn('')
   }
   async function inspect(file: File) {
-    if (busy || !policy.requireAccess(access)) return
+    if (busy || !policy.can('projects.write') || !policy.requireAccess(access)) return
     const guard = begin()
     wait(true)
     warn('')
@@ -66,7 +66,7 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
     }
   }
   async function relink() {
-    if (!candidate || busy || (clip && !agreed) || !policy.requireAccess(access)) return
+    if (!candidate || busy || !policy.can('projects.write') || (clip && !agreed) || !policy.requireAccess(access)) return
     const guard = begin()
     wait(true)
     try {
@@ -101,13 +101,17 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
         <FileWarning />
         <div>
           <strong>
-            {candidate?.name ?? (clip ? t('Video clip', 'Clip vidéo') : t('3D model', 'Modèle 3D'))}
+            {candidate?.name ?? (clip ? source.name||t('Video clip', 'Clip vidéo') : t('3D model', 'Modèle 3D'))}
           </strong>
           <small>
             {t('Scene', 'Scène')} {source.scene} ·{' '}
             {clip ? source.seconds.toFixed(2) + ' s' : 'GLB / glTF'} · {source.asset.slice(0, 12)}
           </small>
+          {clip&&source.sceneTitle&&<small>{source.sceneTitle}</small>}
+          {clip&&<small>{source.scenes.length>1?t('Affected scenes: ','Scènes concernées : ')+source.scenes.join(', '):t('One affected scene','Une scène concernée')}</small>}
+          {clip&&<small>{source.sha256?t('Saved checksum available','Empreinte enregistrée'):t('No original checksum saved','Aucune empreinte originale enregistrée')}</small>}
         </div>
+        {!candidate&&<span className="vm-source-badge">{t('Missing','Manquant')}</span>}
       </div>
       <input
         type="file"
@@ -126,9 +130,12 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
             <video controls muted playsInline src={candidate.url} />
             <label>
               <input type="checkbox" checked={agreed} onChange={(e) => agree(e.currentTarget.checked)} />
-              {t(
+              {source.sha256?t(
+                'File matches the saved checksum. Use it for every cut of this source.',
+                'Le fichier correspond à l’empreinte enregistrée. Utilisez-le pour toutes les coupes de cette source.',
+              ):t(
                 'Duration matches, but identity cannot be verified. Use this file for every cut of this source.',
-                'La durée correspond, mais l’identité reste inconnue. Utiliser ce fichier pour toutes les coupes de cette source.',
+                'La durée correspond, mais l’identité reste inconnue. Utilisez ce fichier pour toutes les coupes de cette source.',
               )}
             </label>
           </>
@@ -151,7 +158,7 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
         {candidate ? (
           <button
             className="gold"
-            disabled={busy || (clip && !agreed)}
+            disabled={busy || !policy.can('projects.write') || (clip && !agreed)}
             data-access={access}
             onClick={relink}
           >
@@ -160,7 +167,7 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
         ) : (
           <button
             className="gold"
-            disabled={busy}
+            disabled={busy || !policy.can('projects.write')}
             data-access={access}
             onClick={() => policy.requireAccess(access) && picker.current?.click()}
           >

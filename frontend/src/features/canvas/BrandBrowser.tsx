@@ -7,8 +7,8 @@ import type { useCanvas } from './Canvas'
 import { usePolicy } from '../../app/Policy'
 import './brandBrowser.css'
 
-export function BrandBrowser({a,brand,swatches,close,children}:{
-  a:ReturnType<typeof useCanvas>;brand?:Brand|null;swatches:string[]
+export function BrandBrowser({a,brand,applied,swatches,close,children}:{
+  a:ReturnType<typeof useCanvas>;brand:Brand;applied:boolean;swatches:string[]
   close:()=>void;children:ReactNode
 }){
   const {can}=usePolicy()
@@ -34,19 +34,19 @@ export function BrandBrowser({a,brand,swatches,close,children}:{
       <button type="button" aria-label={fr?'Fermer':'Close tools'} onClick={close}><X size={16}/></button>
     </header>
     <div className="tool-body">
-      {brand&&<section className="brand-selection">
-        <small>{t('Applied page brand','Marque appliquée à la page')}</small>
-        <div className="brand-applied-proof" role="group" aria-label={t('Applied brand proof','Aperçu de marque appliquée')}
+      <section className="brand-selection">
+        <small>{applied?t('Applied page brand','Marque appliquée à la page'):t('Default page colours · no brand applied','Couleurs de la page · aucune marque appliquée')}</small>
+        <div className="brand-applied-proof" role="group" aria-label={applied?t('Applied brand proof','Aperçu de marque appliquée'):t('Neutral page proof','Aperçu de page neutre')}
           style={{backgroundColor:brand.accent,color:contrast(brand.accent,brand.ink)>contrast(brand.accent,brand.paper)?brand.ink:brand.paper}}>
           {brand.logo&&<img src={brand.logo} alt={t('Applied logo','Logo appliqué')}/>}
           <strong style={{fontFamily:renderFace(brand.heading??brand.font)}}>{brand.name}</strong>
           {!brand.logo&&<small>{t('No logo assigned','Aucun logo attribué')}</small>}
         </div>
-        <small>{fr?'Couleurs de la sélection':'Selection colours'}</small>
+        <small>{fr?'Couleurs de la page':'Page colours'}</small>
         <div>{swatches.map(ink=><button type="button" key={ink} disabled={!compatible}
           style={{background:ink}} aria-label={(fr?'Appliquer à la sélection ':'Apply to selection ')+ink}
           title={ink} onClick={()=>apply(ink)}/>)}</div>
-        <small>{t('Applied text styles','Styles de texte appliqués')}</small>
+        <small>{t('Page text styles','Styles de texte de la page')}</small>
         <div className="brand-type-samples">
           {([{label:t('Heading','Titre'),face:brand.heading??brand.font,bold:true,sample:t('Heading','Titre')},
             {label:t('Body text','Corps du texte'),face:brand.font,bold:false,sample:t('Supporting text','Texte complémentaire')}]).map(style=>
@@ -57,7 +57,7 @@ export function BrandBrowser({a,brand,swatches,close,children}:{
             </button>)}
         </div>
         {!compatible&&<small>{t('Select unlocked text or a shape.','Sélectionnez un texte ou une forme déverrouillée.')}</small>}
-      </section>}
+      </section>
       <details className="brand-theme-editor" open={themeOpen} onToggle={e=>showTheme(e.currentTarget.open)}>
         <summary>{t('Design theme & defaults','Thème et réglages par défaut')}</summary>
         {children}

@@ -378,3 +378,11 @@ next-matter-paper-1755	book-matter-contents	0	Both themes actual named group reo
 next-matter-paper-1755	book-review	0	Both themes physical paper, actual sheet ratio and 390px preview plus output regressions.
 next-matter-paper-1755	frontend-unit	0	716 frontend tests.
 next-matter-paper-1755	go-articles	0	All Go article domain/adapter tests including saved contents codec.
+next-window-brand-relink-1800	window	0	Mock native host: one window-controls instance moves into writing board, three window sizes and unsaved guard; home/design/window regression passed.
+next-window-brand-relink-1800	output-header-actions	0	Actual preview/export on all four workspaces EN/FR both themes.
+next-window-brand-relink-1800	writer-theme	0	Article and book both themes; responsive captures.
+next-window-brand-relink-1800	canvas-sources	0	Actual applied five-colour saved kit, both themes and mobile source picker.
+next-window-brand-relink-1800	timing	0	Wrong source rejected, original exact identity and actual 78-frame MP4 verified.
+next-window-brand-relink-1800	video-relink	0	Actual both-theme missing source recovery and alternate format controls.
+next-window-brand-relink-1800	frontend-unit	0	720 frontend checks passed.
+next-window-brand-relink-1800	go-project-kit-drive	0	Go project, kit and Drive packages all passed.

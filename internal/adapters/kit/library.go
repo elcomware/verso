@@ -29,7 +29,7 @@ var (
 	color     = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 	validID   = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 	errFormat = errors.New("Provide a brand or null and a list of background packs.")
-	errBrand  = errors.New("Check the brand name, PNG logo, three hex colors and supported typefaces.")
+	errBrand  = errors.New("Check the brand name, PNG logo, three role colors, up to 13 unique extra colors and supported typefaces.")
 	errPack   = errors.New("Use unique pack IDs and up to 20 named JPEG backgrounds per pack.")
 	errSize   = errors.New("The entire library must fit within 14 MiB.")
 )
@@ -46,13 +46,14 @@ type library struct {
 }
 
 type brand struct {
-	Name    string  `json:"name"`
-	Logo    *string `json:"logo"`
-	Accent  string  `json:"accent"`
-	Ink     string  `json:"ink"`
-	Paper   string  `json:"paper"`
-	Heading string  `json:"heading,omitempty"`
-	Font    string  `json:"font"`
+	Name          string   `json:"name"`
+	Logo          *string  `json:"logo"`
+	Accent        string   `json:"accent"`
+	Ink           string   `json:"ink"`
+	Paper         string   `json:"paper"`
+	Heading       string   `json:"heading,omitempty"`
+	Font          string   `json:"font"`
+	ExtraSwatches []string `json:"extraSwatches,omitempty"`
 }
 
 type pack struct {
@@ -124,7 +125,7 @@ func validImage(src, prefix string) bool {
 func parseBrand(raw []byte) (brand, error) {
 	var b brand
 	if !decode(raw, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
-		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || !project.ValidTypeface(b.Font) ||
+		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || !project.ValidTypeface(b.Font) || !project.ValidExtraSwatches([]string{b.Ink, b.Accent, b.Paper}, b.ExtraSwatches) ||
 		(b.Heading != "" && !project.ValidTypeface(b.Heading)) || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
 		return brand{}, errBrand
 	}

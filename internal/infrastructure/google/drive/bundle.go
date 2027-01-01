@@ -105,6 +105,7 @@ func validateBundle(b []byte) error {
 	// One original can back multiple cuts or a number of independently mixed
 	// tracks. A manifest must describe exactly those originals, no extras.
 	clips := map[string]bool{}
+	clipDigests := map[string]string{}
 	models := map[string]bool{}
 	for _, page := range p.Pages {
 		if page.Timing != nil && page.Timing.Model != nil {
@@ -112,6 +113,9 @@ func validateBundle(b []byte) error {
 		}
 		if page.Timing != nil && page.Timing.Source != nil {
 			clips[page.Timing.Source.Asset] = true
+			if page.Timing.Source.SHA256 != "" {
+				clipDigests[page.Timing.Source.Asset] = page.Timing.Source.SHA256
+			}
 		}
 	}
 	if len(clips) != len(v.Media.Clips) || len(v.Media.Tracks) > 12 {
@@ -137,7 +141,7 @@ func validateBundle(b []byte) error {
 	}
 	for _, c := range v.Media.Clips {
 		m := projectsync.Metadata{MIME: c.Type, Size: c.Size, Hash: c.Digest}
-		if !clips[c.Asset] || !m.Valid("video-"+c.Asset) || !record(c.original) {
+		if !clips[c.Asset] || (clipDigests[c.Asset] != "" && clipDigests[c.Asset] != c.Digest) || !m.Valid("video-"+c.Asset) || !record(c.original) {
 			return ErrInvalid
 		}
 		delete(clips, c.Asset)

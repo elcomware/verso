@@ -48,7 +48,6 @@ import { PhotoAdjustments, PhotoPreviewSource, PhotoFilters } from './PhotoAdjus
 import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
 import { contour, pigments } from '../layers/elements/elementPalette'
 import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
-import { useTemplateColours } from '../brand/TemplateColours'
 import { ShapeControls, BorderControls, FinishControls } from './ShapeControls'
 import { emptyTextPrompt } from './Inline'
 import { shapePatch } from '../layers/shape'
@@ -128,7 +127,7 @@ import {
 } from 'lucide-react'
 import { type EditorProps } from '../../app/types'
 import { BrandBrowser } from './BrandBrowser'
-import { neutral } from '../brand/brand'
+import { neutral,brandSwatches } from '../brand/brand'
 import { PhotoShelf } from '../editor/PhotoShelf'
 import { PageOrder } from './PageOrder'
 import { PageInspector, type PageView } from './PageInspector'
@@ -1528,19 +1527,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     window.addEventListener('keydown', dismiss, true)
     return () => window.removeEventListener('keydown', dismiss, true)
   }, [split])
-  const {brand:savedBrand} = useTemplateColours()
-  const brand = pg.brand ?? savedBrand
-  const swatches = brand
-    ? [
-        ...new Set([
-          brand.ink,
-          brand.accent,
-          ...(brand.name === 'Maison Ora' ? ['#e2c6a4', '#729db9'] : []),
-          brand.paper,
-          '#ffffff',
-        ]),
-      ]
-    : ['#202124', '#c84221', '#e2c6a4', '#729db9', '#ffffff']
+  // Existing artwork owns its page theme. A subsequently saved default must
+  // never masquerade as an applied brand or invent palette entries by kit name.
+  const brand = pg.brand ?? neutral
+  const swatches = brandSwatches(brand)
   const grid = (large = false) =>
     p.pages.map((g, n) => (
       <button
@@ -1668,7 +1658,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   },[browsingBackground,x.brandBrowser])
   const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
   const embedded=x.brandBrowser
-    ? <BrandBrowser a={a} brand={brand??neutral} swatches={[...new Set([(brand??neutral).ink,(brand??neutral).accent,(brand??neutral).paper])]} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
+    ? <BrandBrowser a={a} brand={brand} applied={!!pg.brand} swatches={swatches} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
     : x.browser
   const browser = embedded || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
         basic={gallery==='Shapes'?a.shapes:gallery==='Media'&&!replacing?a.upload:null}
@@ -1753,11 +1743,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             <div className="ss-outline-foot" {...footerHints.events}>
               {footerHints.tooltip}
               {phone&&<button type="button" className="canvas-add" onClick={()=>{setPanel('');show(addLayer)}}><Plus/>{addLayer}</button>}
-              <button data-access="action.canvas.edit_brand_kit" type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
-                aria-label={a.fr?'Modifier le kit de marque':'Edit brand kit'} onClick={() => openTool('Brand')}>
-                {brand?.logo?<img src={brand.logo} alt=""/>:<SwatchBook/>}
-                <span>{brand?.name || (a.fr?'Marque':'Brand')}</span>
-              </button>
+              <span className="ss-quick-palette-label" title={a.fr?'Palette de la page':'Page palette'}>
+                {a.fr?'Palette':'Palette'}
+              </span>
               <div className="ss-brand-dots" role="group" aria-label={a.fr?'Couleurs de marque':'Brand colours'}>
                 {swatches.map((c) => (
                   <button

@@ -106,7 +106,7 @@
 [data-host=desktop] .pe-root .pe-head .pe-breadcrumb {font:500 13px DM;max-width:12vw}
 [data-host=desktop] .pe-root .pe-head .pe-drag {display:block; min-width:48px}
 [data-host=desktop] .pe-root .pe-head .pe-sep {height:16px}
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls {
   display:flex;
   align-items:center;
   gap:1px;
@@ -125,7 +125,7 @@
   background:currentColor;
   opacity:.18;
 }
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls button {
   display:grid;
   place-items:center;
   width:37px;
@@ -137,7 +137,7 @@
   border-radius:6px;
   --wails-draggable:no-drag;
 }
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls svg {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls svg {
   width:16px;
   height:16px;
   stroke:currentColor;
@@ -147,12 +147,12 @@
   fill:none;
   pointer-events:none;
 }
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button:focus-visible {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls button:focus-visible {
   outline:2px solid #6589df;
   outline-offset:-3px;
 }
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button:hover:enabled {background:#8d949d28}
-[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls button:hover:enabled {background:#8d949d28}
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top,.ar-top) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
 @media (max-width:1080px) {
   .ss.s-shell:not(.ws-compact) .ss-header button.ssearch {width:134px;white-space:nowrap}
   .ss.s-shell:not(.ws-compact) .ss-header .ssearch > small {display:none}
@@ -171,4 +171,31 @@
   [data-host=desktop] .pe-root .pe-head button.pe-btn b {display:none}
   [data-host=desktop] .pe-root .pe-head button.pe-btn {min-width:0;width:32px;padding:0;justify-content:center}
   [data-host=desktop] .pe-root .pe-head .pe-btn svg.lucide-chevron-down {display:none}
+}
+
+/* Writing is a full-window board, with the same native controls as the
+   workspace. Portable-copy and draft saves are different editor actions. */
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top {
+  height:var(--title-height);min-height:var(--title-height);padding:0 4px 0 10px;
+  gap:6px;user-select:none;
+}
+:root[data-host=desktop] .ar-top .wr-native-window-slot {
+  align-self:stretch;display:flex;align-items:center;flex:none;--wails-draggable:no-drag;
+}
+:root[data-host=desktop] .studio-articles .ar-top .wr-drag {min-width:32px;align-self:stretch;--wails-draggable:drag}
+:root[data-host=desktop] .studio-articles .ar-top .wr-project-title {min-width:0;max-width:23vw}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .wr-header-actions {gap:4px}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save) {
+  width:32px;height:32px;min-height:32px;padding:0;justify-content:center;
+}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>svg {display:block}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>span {display:none}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .win-controls {max-width:none}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .win-controls button {
+  display:grid;place-items:center;width:37px;height:32px;min-height:32px;padding:0;border:0;background:transparent;color:inherit;
+}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .win-controls button:hover:enabled {background:#8d949d28;color:inherit}
+:root[data-host=desktop] .studio-articles.ss.sv-workspace .ar-top .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
+@media(max-width:1030px) {
+  :root[data-host=desktop] .studio-articles .ar-top .wr-project-title {max-width:17vw}
 }

@@ -9,6 +9,7 @@ const out = process.env.STUDIO_RESULTS
 const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 await mkdir(out, { recursive: true })
 const file = out + '/trim.webm'
+const wrong=out+'/different.webm'
 execFileSync('ffmpeg', [
   '-loglevel',
   'error',
@@ -25,6 +26,7 @@ execFileSync('ffmpeg', [
   'realtime',
   file,
 ])
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=red:s=320x240:r=30:d=4','-c:v','libvpx','-threads','2','-deadline','realtime',wrong])
 const browser = await chromium.launch({
   executablePath: process.env.STUDIO_BROWSER || undefined,
   args: ['--enable-unsafe-swiftshader'],
@@ -80,6 +82,8 @@ try {
     const warning = page.getByRole('dialog', { name: 'Missing media' })
     await warning.waitFor({ timeout: 6000 })
     assert.equal(await strip.count(), 0, 'Missing media cannot display stale frames')
+    await warning.getByText('trim.webm',{exact:true}).waitFor()
+    await warning.getByText('Saved checksum available',{exact:true}).waitFor()
     await shot('video-error')
     await button('Back to editor', warning).click()
     await absent.waitFor()
@@ -94,9 +98,13 @@ try {
       await locate()
     ).setFiles({ name: 'bad.webm', mimeType: 'video/webm', buffer: Buffer.from('broken') })
     await warning.getByRole('alert').waitFor()
+    await (await locate()).setFiles(wrong)
+    await warning.getByRole('alert').filter({hasText:/saved original video checksum/}).waitFor()
+    assert.equal(await warning.locator('video').count(),0,'Same-duration different bytes never become a candidate')
     await (await locate()).setFiles(file)
     const review = page.getByRole('dialog', { name: 'Locate missing media' })
     await review.locator('video').waitFor()
+    await review.getByText(/matches the saved checksum/).waitFor()
     await shot('video-relink')
     const apply = button('Relink file', review)
     assert.ok(await apply.isDisabled())

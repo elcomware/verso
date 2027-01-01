@@ -2,9 +2,11 @@ import { profileKeys } from '../../adapters/profileKeys'
 import type { Project } from '../projects/model'
 import { clipKey, retrieve, type Motion } from './motion'
 import { localVideo, releaseVideo } from './clipPreview'
+import {mergeVideoSource} from '../animation/videoSource'
+import {verifyClipIdentity} from './clipIdentity'
 
 type Source = { asset: string; scene: number; key: string } & (
-  { kind: 'clip'; seconds: number } | { kind: 'model'; model: NonNullable<Motion['model']> }
+  { kind: 'clip'; seconds: number; name?:string;sha256?:string; scenes:number[]; sceneTitle:string } | { kind: 'model'; model: NonNullable<Motion['model']> }
 )
 
 // Look up keys only: opening Export must not decode or copy every original.
@@ -16,14 +18,21 @@ export async function missingSource(project: Project, signal: AbortSignal): Prom
     const scene = index + 1
     const clip = settings?.source
     const model = settings?.model
-    if (clip && !sources.has(clip.asset))
-      sources.set(clip.asset, {
+    if (clip) {
+      const prior=sources.get(clip.asset)
+      if(prior?.kind==='clip'){
+        const merged=mergeVideoSource(prior,clip)
+        sources.set(clip.asset,{...prior,...merged,scenes:[...prior.scenes,scene]})
+      }else if(!prior)sources.set(clip.asset, {
         kind: 'clip',
         scene,
         key: clipKey(project.id, clip.asset),
-        asset: clip.asset,
-        seconds: clip.seconds,
+        ...clip,
+        scenes:[scene],
+        sceneTitle:page[project.locale].title.trim()||page[project.locale].alt.trim(),
       })
+      else throw Error('Conflicting video and model sources')
+    }
     if (model && !sources.has(model.asset))
       sources.set(model.asset, {
         kind: 'model',
@@ -68,6 +77,7 @@ export async function checkCandidate(project: Project, source: Source, file: Fil
   if (source.kind === 'clip') {
     if (file.size > 200e6 || !/\.(webm|mp4)$/i.test(file.name))
       throw Error(fr ? 'MP4 ou WebM · 200 Mo maximum.' : 'MP4 or WebM · 200 MB maximum.')
+    await verifyClipIdentity(file,source,project.locale)
     const video = await localVideo(file, project.locale)
     try {
       if (Math.abs(source.seconds - video.duration) > 0.05 || source.seconds > video.duration + 1e-6)

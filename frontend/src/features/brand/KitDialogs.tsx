@@ -7,7 +7,7 @@ import { photo } from '../rendering/render'
 import { Preview } from '../rendering/Preview'
 import { request, type EditTarget } from '../projects/project'
 import type { Project, Summary } from '../projects/model'
-import { contrast, brandLocked, neutral, withBrand } from './brand'
+import { contrast, brandLocked, neutral, withBrand, brandWithPalette, validBrand } from './brand'
 import { pageColours } from './templatePalette'
 import { stack } from '../layers/layers'
 import type { Kit } from './BrandView'
@@ -164,9 +164,9 @@ export function Palette(props: Editor) {
   const valid = (hex: string) => /^#[a-f0-9]{6}$/i.test(hex)
   const patch = (fields: Partial<typeof current>) =>
     change(colors.map((c, i) => (i === index ? { ...c, ...fields } : c)))
-  const brand = { ...kit.brand }
-  for (const c of colors) if (c.role) brand[c.role] = c.hex.toUpperCase()
-  const ready = colors.every((c) => valid(c.hex) && c.name.trim())
+  const brand=brandWithPalette(kit.brand,colors.map(c=>({...c,hex:c.hex.toUpperCase()})))
+  const ready = colors.every((c) => valid(c.hex) && c.name.trim()) &&
+    validBrand(brand) && colors.filter(c=>!c.role).length===(brand.extraSwatches?.length??0)
   const done = () =>
     props.save({
       ...kit,
@@ -253,8 +253,9 @@ export function Palette(props: Editor) {
             )}
           </section>
         </div>
+        {!ready&&<small>{t('Use valid, distinct hex colours for extra swatches.','Utilisez des codes hexadécimaux valides et distincts pour les couleurs supplémentaires.')}</small>}
         {ready && (
-          <div className="kit-contrast" role="status" aria-label={t('Palette contrast','Contraste de la palette')}>
+          <div className="kit-contrast"  role="status" aria-label={t('Palette contrast','Contraste de la palette')}>
             <small>{t('Ink and paper contrast','Contraste encre et papier')} · {contrast(brand.ink,brand.paper).toFixed(2)}:1</small>
             <strong>{current.name} · {t('Selected colour contrast','Contraste de la couleur sélectionnée')}</strong>
             <div className="kit-contrast-pairs">
@@ -292,7 +293,7 @@ function stylePages(doc: Project, kit: Kit, scope: Scope, index: number) {
       ...current,
       name: brand.name,
       ...(scope.logo ? { logo: brand.logo } : {}),
-      ...(scope.colors ? { accent: brand.accent, paper: brand.paper, ink: brand.ink } : {}),
+      ...(scope.colors ? { accent: brand.accent, paper: brand.paper, ink: brand.ink, extraSwatches:brand.extraSwatches?.length?[...brand.extraSwatches]:undefined } : {}),
       ...(scope.fonts ? { font: brand.font, heading: brand.heading } : {}),
     }
     const styled = scope.colors ? pageColours(page, next) : page

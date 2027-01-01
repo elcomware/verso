@@ -13,13 +13,14 @@ import (
 // Brand and Background are page snapshots. Custom typefaces are referenced
 // by content ID. Projects never embed private font files.
 type Brand struct {
-	Name    string `json:"name"`
-	Logo    string `json:"logo"`
-	Accent  string `json:"accent"`
-	Ink     string `json:"ink"`
-	Paper   string `json:"paper"`
-	Heading string `json:"heading,omitempty"`
-	Font    string `json:"font"`
+	Name          string   `json:"name"`
+	Logo          string   `json:"logo"`
+	Accent        string   `json:"accent"`
+	Ink           string   `json:"ink"`
+	Paper         string   `json:"paper"`
+	Heading       string   `json:"heading,omitempty"`
+	Font          string   `json:"font"`
+	ExtraSwatches []string `json:"extraSwatches,omitempty"`
 }
 
 type Background struct {
@@ -30,7 +31,27 @@ type Background struct {
 func (b Brand) valid() bool {
 	return validAssetName(b.Name) && ValidTypeface(b.Font) &&
 		(b.Heading == "" || ValidTypeface(b.Heading)) && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
-		(b.Logo == "" || validRaster(b.Logo, "png"))
+		(b.Logo == "" || validRaster(b.Logo, "png")) && ValidExtraSwatches([]string{b.Ink, b.Accent, b.Paper}, b.ExtraSwatches)
+}
+
+// ValidExtraSwatches applies the same optional portable palette constraint to
+// saved library kits, release revisions and embedded page snapshots.
+func ValidExtraSwatches(roles, extra []string) bool {
+	if len(extra) > 13 {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, role := range roles {
+		seen[strings.ToLower(role)] = true
+	}
+	for _, hex := range extra {
+		key := strings.ToLower(hex)
+		if !hexInk.MatchString(hex) || seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
 }
 
 func (b Background) valid() bool {

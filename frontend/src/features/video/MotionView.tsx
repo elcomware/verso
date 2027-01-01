@@ -1,4 +1,6 @@
 import {ClipActions} from './ClipActions'
+import {describeClip,verifyClipIdentity} from './clipIdentity'
+import {mergeVideoSource} from '../animation/videoSource'
 import './characters/characters.css'
 import { BookOpen, PersonStanding, CircleDot } from 'lucide-react'
 import { newWheel, wheelViews, withWheelRadius, type Wheel } from './wheel/model'
@@ -162,6 +164,8 @@ const tabAccess=(name:string):string|undefined=>({
 
 function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: number }) {
   const rights=usePolicy()
+  const relinkRights=useRef(rights)
+  relinkRights.current=rights
   const [generation,setGeneration]=useState<Mode>('generate')
   const { p, notify, select } = x
   const packWorkspace=rights.enabled('packs')?x.workspaceKey:undefined
@@ -989,7 +993,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           cv.getContext('2d')!.drawImage(el,0,0,cv.width,cv.height)
           page.picture=cv.toDataURL('image/jpeg',.84)
           cv.width=0
-          const src={asset:asset??id(),seconds:el.duration}
+          let src=await describeClip(file,asset??id(),el.duration)
+          if(asset)for(const cut of p.pages){
+            const prior=retrieve(p.id,cut)?.source
+            if(prior?.asset===asset)src=mergeVideoSource(prior,src)
+          }
           if(!asset){
             const key=projectKey+src.asset
             await saveClip(key,file,true)
@@ -1036,7 +1044,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   }
   async function source(file:File,relink=false,creation?:Creation){
     if(!relink)return importFiles([{file}],creation)
-    if(!m.source||!rights.requireAccess('video.relink'))return
+    if(!m.source||!rights.can('projects.write')||!rights.requireAccess('video.relink'))return
+    const requested=m.source,key=clipKey(p.id,requested.asset)
     play(false)
     try{
       if(file.size>200e6)throw Error(fr?'Choisissez une vidéo de 200 Mo maximum.':'Use a video up to 200 MB.')
@@ -1044,7 +1053,22 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       try{
         if(Math.abs(m.source.seconds-el.duration)>.05||m.source.seconds>el.duration+1e-6)
           throw Error('Choose the original clip. The duration differs from the saved source.')
-        await saveClip(clipKey(p.id,m.source.asset),file)
+        let expected=requested
+        for(const cut of p.pages){
+          const prior=retrieve(p.id,cut)?.source
+          if(prior?.asset===expected.asset)expected=mergeVideoSource(expected,prior)
+        }
+        const exact=await verifyClipIdentity(file,expected,p.locale)
+        if(!exact&&!window.confirm(fr?
+          'La durée correspond, mais aucune empreinte originale n’est enregistrée. Utiliser ce fichier pour toutes les coupes ?':
+          'Duration matches, but no original checksum was saved. Use this file for every cut?'))return
+        const check=()=>{
+          if(!relinkRights.current.can('projects.write')||!relinkRights.current.enabled('video.relink')||latest.current.id!==p.id||clipKey(p.id,expected.asset)!==key||
+            !latest.current.pages.some(c=>c.id===pg.id&&retrieve(p.id,c)?.source?.asset===expected.asset))throw Error('The selected source changed.')
+        }
+        check()
+        await saveClip(key,file,false,check)
+        check()
         reloaded(n=>n+1)
         setMissing('')
         notify('Video relinked for all cuts from this source.')

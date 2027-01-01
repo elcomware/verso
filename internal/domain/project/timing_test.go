@@ -2,6 +2,7 @@ package project
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -13,7 +14,7 @@ func TestPortableVideoCuts(t *testing.T) {
 		Crop: &ClipCrop{X: 0.25, Y: 0.75, Zoom: 2, Rotation: -45, Fit: "contain"}, ClipGain: &gain,
 		Dissolve: 0.3, Overlay: &OverlayWindow{Start: 0.3, End: 2},
 		Effect: "None", Phase: "In", Ease: "Linear", Speed: 1.5, Start: 1, Seconds: .8, Scale: 110,
-		Source: &VideoSource{Asset: "clip1", Seconds: 6},
+		Source: &VideoSource{Asset: "clip1", Seconds: 6, Name: "Workshop.mp4", SHA256: strings.Repeat("a", 64)},
 		Keys:   []ScaleKey{{Time: .2, Scale: 115}, {Time: 1.1, Scale: 120}},
 	}
 	p.Pages[0].Timing = v
@@ -29,7 +30,7 @@ func TestPortableVideoCuts(t *testing.T) {
 		t.Fatal("video timing was not preserved")
 	}
 	cut := restored.Pages[0].Timing
-	if cut.ClipGain == nil || *cut.ClipGain != gain || cut.Crop == nil || *cut.Crop != *v.Crop || cut.Overlay == nil || *cut.Overlay != *v.Overlay || cut.Dissolve != v.Dissolve {
+	if cut.ClipGain == nil || *cut.ClipGain != gain || cut.Crop == nil || *cut.Crop != *v.Crop || cut.Overlay == nil || *cut.Overlay != *v.Overlay || cut.Dissolve != v.Dissolve || cut.Source == nil || *cut.Source != *v.Source {
 		t.Fatal("audio, transition, overlay or crop lost in transit")
 	}
 	for _, mutate := range []func(*Timing){
@@ -42,6 +43,8 @@ func TestPortableVideoCuts(t *testing.T) {
 		func(c *Timing) { c.Overlay = &OverlayWindow{Start: 2, End: 0.2} },
 		func(c *Timing) { c.Overlay = &OverlayWindow{End: 2.7} },
 		func(c *Timing) { c.Source = &VideoSource{Asset: "file:local", Seconds: 12} },
+		func(c *Timing) { c.Source = &VideoSource{Asset: "clip1", Seconds: 6, Name: "/local/file.mp4"} },
+		func(c *Timing) { c.Source = &VideoSource{Asset: "clip1", Seconds: 6, SHA256: "wrong"} },
 		func(c *Timing) { c.Speed = 0 },
 		func(c *Timing) { c.Keys = []ScaleKey{{Time: 1, Scale: 110}, {Time: 1, Scale: 115}} },
 		func(c *Timing) { c.Effect = "unsupported" },
@@ -56,6 +59,29 @@ func TestPortableVideoCuts(t *testing.T) {
 	}
 }
 
+func TestSharedVideoSourceIdentity(t *testing.T) {
+	p := designFixture(t)
+	base := &Timing{Effect: "None", Phase: "In", Ease: "Linear", Seconds: 1, Scale: 100, Speed: 1, Keys: []ScaleKey{}, Source: &VideoSource{Asset: "clip", Seconds: 6, Name: "clip.webm", SHA256: strings.Repeat("a", 64)}}
+	p.Pages[0].Timing = base
+	p.Pages = append(p.Pages, p.Pages[0])
+	p.Pages[1].ID = "second"
+	conflict := *base
+	conflict.Source = &VideoSource{Asset: "clip", Seconds: 6, SHA256: strings.Repeat("b", 64)}
+	p.Pages[1].Timing = &conflict
+	if p.Validate() == nil {
+		t.Fatal("conflicting checksums accepted")
+	}
+	conflict.Source.SHA256 = ""
+	if err := p.Validate(); err != nil {
+		t.Fatal("legacy cut rejected", err)
+	}
+	for _, raw := range []string{`{"asset":"clip","seconds":6,"sha256":null}`, `{"asset":"clip","seconds":6,"name":null}`, `{"asset":"clip","seconds":6,"name":"file://local"}`, `{"asset":"clip","seconds":6,"handle":"device"}`} {
+		var source VideoSource
+		if json.Unmarshal([]byte(raw), &source) == nil {
+			t.Fatal("invalid source accepted", raw)
+		}
+	}
+}
 func TestSceneRatesAndLayerWindows(t *testing.T) {
 	p := designFixture(t)
 	rate := 24

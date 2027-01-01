@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { videoTime } from '../../src/features/video/videoTime.ts'
 import { createProject, importProject } from '../../src/features/projects/model.ts'
+import {describeClip,verifyClipIdentity} from '../../src/features/video/clipIdentity.ts'
 import {
   defaults,
   available,
@@ -50,6 +51,27 @@ test('portable trim metadata follows the source and never accepts device referen
   }
 })
 
+test('New clip identity travels with every cut without filesystem paths',async()=>{
+  const file=new File(['exact original bytes'],'Workshop.mp4',{type:'video/mp4'})
+  const source=await describeClip(file,'clip1',6)
+  assert.equal(source.name,'Workshop.mp4')
+  assert.match(source.sha256,/^[a-f0-9]{64}$/)
+  assert.equal(await verifyClipIdentity(file,source,'en'),true)
+  await assert.rejects(verifyClipIdentity(new File(['different bytes'],'Workshop.mp4'),source,'en'),/checksum/)
+  assert.equal(await verifyClipIdentity(file,original.source,'en'),false)
+  const doc=createProject()
+  doc.pages[0].timing={...original,source}
+  const [,second]=splitTiming(doc.pages[0].timing,2,doc.pages[0].duration)
+  assert.deepEqual(second.timing.source,source)
+  assert.deepEqual(importProject(JSON.stringify(doc)).pages[0].timing.source,source)
+  for(const patch of [{name:'/local/file.mp4'},{name:'C:\\file.mp4'},{name:null},{sha256:''},{sha256:'ABC'},{sha256:null}]){
+    doc.pages[0].timing={...original,source:{...source,...patch}}
+    assert.throws(()=>importProject(JSON.stringify(doc)))
+  }
+  doc.pages[0].timing={...original,source}
+  doc.pages.push({...doc.pages[0],id:'second',timing:{...original,source:{...source,sha256:'a'.repeat(64)}}})
+  assert.throws(()=>importProject(JSON.stringify(doc)),/checksums/)
+})
 test('source bounds, speed changes, fractional split and keyframe rebasing', () => {
   const m = { ...original, start: 1 }
   assert.equal(available(m), 5)

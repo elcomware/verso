@@ -23,6 +23,21 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
   const minimise = t('Minimise window', 'Réduire la fenêtre')
   const close = t('Close window', 'Fermer la fenêtre')
   const [large, setLarge] = useState(false)
+  // A full-window writing board is a top-layer dialog: the workspace behind
+  // it is inert. Move the existing chrome, not its close-guard subscription.
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    const refresh = () => {
+      const slots = document.querySelectorAll<HTMLElement>(
+        'dialog[open] [data-native-window-slot]',
+      )
+      setSlot(slots[slots.length - 1] || null)
+    }
+    const observer = new MutationObserver(refresh)
+    observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['open']})
+    refresh()
+    return () => observer.disconnect()
+  }, [])
   const maximise = large
     ? t('Restore window', 'Restaurer la fenêtre')
     : t('Maximise window', 'Agrandir la fenêtre')
@@ -115,8 +130,7 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
     await host.toggle()
     setLarge(await host.maximised())
   }
-  return (
-    <>
+  const chrome = (
       <div
         className="win-controls"
         role="group"
@@ -161,6 +175,10 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
           </svg>
         </button>
       </div>
+  )
+  return (
+    <>
+      {slot ? createPortal(chrome, slot) : chrome}
       {issue && createPortal(
         <ExitPrompt issue={issue} count={pending} fr={fr} stay={() => prompt(undefined)}
           proceed={() => void leave(issue === 'queue' || issue === 'unknown')} />,

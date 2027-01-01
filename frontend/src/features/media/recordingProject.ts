@@ -1,3 +1,4 @@
+import {describeClip} from '../video/clipIdentity'
 import { blankPage, createProject, id, type Format, type Locale, type Page } from '../projects/model'
 import type { Brand } from '../brand/brand'
 import { defaults, tenths } from '../animation/timing'
@@ -36,7 +37,7 @@ export async function newMovie(c:Creation,locale:Locale,brand?:Brand){
       page.shade=0
       page.duration=Math.min(15,tenths(el.duration))
       const asset=id()
-      page.timing={...defaults,effect:'None',source:{asset,seconds:el.duration}}
+      page.timing={...defaults,effect:'None',source:await describeClip(c.file,asset,el.duration)}
       await saveClip(clipKey(doc.id,asset),c.file,true)
     }finally{releaseVideo(el)}
   }else{

@@ -1,3 +1,4 @@
+import { validVideoSource, type VideoSource } from './videoSource.ts'
 import type { ClipFraming } from '../video/footageTransform.ts'
 import {validModel,type Model3D} from '../video/models/model.ts'
 import {posed} from './poses.ts'
@@ -27,7 +28,7 @@ export interface Timing {
   brightness: number
   saturation: number
   speed: number
-  source?: { asset: string; seconds: number }
+  source?: VideoSource
   start: number
   // Optional fields keep pre-audio edits silent and centred.
   clipGain?: number
@@ -119,11 +120,7 @@ export function validTiming(t: Timing, duration: number) {
   )
     return false
   return (
-    !!t.source &&
-    Object.keys(t.source).length === 2 &&
-    typeof t.source.asset === 'string' &&
-    /^[a-zA-Z0-9_-]{1,64}$/.test(t.source.asset) &&
-    between(t.source.seconds, 1, 86400) &&
+    validVideoSource(t.source) &&
     t.start + duration * t.speed <= t.source.seconds + 1e-6
   )
 }

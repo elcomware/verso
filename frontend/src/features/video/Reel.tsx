@@ -6,6 +6,7 @@ import { defaults } from '../animation/timing'
 import { clips, sampleFile } from './sampleFiles'
 import { localVideo, releaseVideo } from './clipPreview'
 import { clipKey, saveClip } from './motion'
+import { describeClip } from './clipIdentity'
 
 type Props={ locale:Locale; name:string; open:(doc:Project)=>Promise<void>}
 
@@ -31,7 +32,7 @@ export async function startReel({open,name,locale}:Props,signal:AbortSignal) {
         poster.getContext('2d')!.drawImage(video,0,0)
         page.picture=poster.toDataURL('image/jpeg',.84)
         page.duration=3
-        page.timing={...defaults,effect:'None',keys:[],source:{asset:id(),seconds:video.duration}}
+        page.timing={...defaults,effect:'None',keys:[],source:await describeClip(file,id(),video.duration)}
       } finally {
         poster.width=0
         releaseVideo(video)

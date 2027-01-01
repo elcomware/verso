@@ -1,7 +1,7 @@
 import { features } from '../../app/release'
 import { useMemo, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { brandLocked, neutral, validBrand, withBrand, type Brand } from '../brand/brand'
+import { brandLocked, neutral, validBrand, withBrand, sameBrand, type Brand } from '../brand/brand'
 import type { Format, Locale, Page } from '../projects/model'
 import { studioFetch } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
@@ -32,11 +32,11 @@ export function KitReleases({ draft, ready, page, format, locale, migrate }: Pro
   const preview = useMemo(() => selected && withBrand(page, selected.brand), [page, selected])
   const fields: [keyof Brand, string][] = [
     ['name', t('Name', 'Nom')], ['ink', t('Ink', 'Encre')], ['paper', t('Paper', 'Papier')],
-    ['accent', 'Accent'], ['font', t('Body', 'Corps')], ['heading', t('Heading', 'Titre')], ['logo', 'Logo'],
+    ['accent', 'Accent'], ['extraSwatches',t('Extra swatches','Couleurs supplémentaires')], ['font', t('Body', 'Corps')], ['heading', t('Heading', 'Titre')], ['logo', 'Logo'],
   ]
-  const differences = fields.filter(([key]) => current[key] !== selected?.brand[key])
+  const differences = fields.filter(([key]) => key==='extraSwatches'?JSON.stringify(current.extraSwatches??[])!==JSON.stringify(selected?.brand.extraSwatches??[]):current[key] !== selected?.brand[key])
   const base = versions?.[0]?.version ?? 0
-  const identical = selected && selected.version === base && fields.every(([key]) => draft[key] === selected.brand[key])
+  const identical = selected && selected.version === base && sameBrand(draft,selected.brand)
   if (!features.teams || !rights.signedIn || !rights.can('projects.write')) return null
 
   async function load(version?: number) {
@@ -137,6 +137,7 @@ export function KitReleases({ draft, ready, page, format, locale, migrate }: Pro
                     <strong>{title}</strong>{' '}
                     {key === 'logo'
                       ? !selected.brand.logo ? t('removed', 'retiré') : current.logo ? t('replaced', 'remplacé') : t('added', 'ajouté')
+                      : key==='extraSwatches' ? <>{current.extraSwatches?.join(', ')||t('None','Aucune')} → {selected.brand.extraSwatches?.join(', ')||t('None','Aucune')}</>
                       : <>{current[key] || current.font} → {selected.brand[key] || selected.brand.font}</>}
                   </li>
                 ))}

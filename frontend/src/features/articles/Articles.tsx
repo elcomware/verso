@@ -5,6 +5,7 @@ import {projectExtension} from '../../ports/nativeFiles'
 import {readProject} from '../projects/verso'
 import {downloadWriting} from '../workspace/writingActions'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
+import { desktop } from '../../adapters/wails'
 import { EditorTheme } from '../workspace/EditorTheme'
 import { EditorOutputActions } from '../editor/EditorOutputActions'
 import { useHints } from '../editor/OutlineBar'
@@ -42,6 +43,7 @@ import {
   Settings2,
   Plus,
   Save,
+  LogOut,
   Trash2,
   X,
 } from 'lucide-react'
@@ -728,7 +730,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           )}
           <div className="ar-spacer" />
           {a&&<strong className="wr-project-title" title={a.title}>{a.title||t('Untitled','Sans titre')}</strong>}
-          <div className="ar-spacer" />
+          <div className="ar-spacer wr-drag" />
           {write && !a && !queueOnly && (
             <button
               className="ar-primary"
@@ -763,9 +765,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               aria-label={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
               title={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
               disabled={busy} onClick={() => leave('close')}>
-              <X size={18} />
+              {desktop?<LogOut size={18} aria-hidden/>:<X size={18} />}
             </button>
           </span>
+          {desktop&&<span data-native-window-slot className="wr-native-window-slot"/>}
         </header>
         {a&&<div className="wr-chrome" inert={busy||!!discard}>
           {mutable?<Workflow fr={fr} stage={workflow} onChange={go} video={canFilm}/>:

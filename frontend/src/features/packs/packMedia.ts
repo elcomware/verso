@@ -135,7 +135,8 @@ export async function openOriginal(fr: boolean, pack: Release, a: Original, canc
       g.picture = cv.toDataURL('image/jpeg', 0.85)
       g.duration = Math.min(15, Math.max(1, Math.floor(video.duration * 10) / 10))
       const asset = id()
-      g.timing = { ...defaults, effect: 'None', source: { asset, seconds: video.duration } }
+      const {describeClip}=await import('../video/clipIdentity')
+      g.timing = { ...defaults, effect: 'None', source: await describeClip(file,asset,video.duration) }
       if (cancelled()) return
       await saveClip(clipKey(doc.id, asset), file, true)
       doc.videoProject = true

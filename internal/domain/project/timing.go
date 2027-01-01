@@ -4,13 +4,67 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-// A portable source identifier relates split cuts. It never locates a file.
+// A portable source identifier relates split cuts. The optional basename
+// and original-byte checksum are not a filesystem path or device handle.
 type VideoSource struct {
 	Asset   string  `json:"asset"`
 	Seconds float64 `json:"seconds"`
+	Name    string  `json:"name,omitempty"`
+	SHA256  string  `json:"sha256,omitempty"`
 }
+
+func validSourceName(name string) bool {
+	return strings.TrimSpace(name) != "" && utf8.RuneCountInString(name) <= 160 &&
+		strings.IndexFunc(name, func(r rune) bool {
+			return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '/' || r == '\\' || r == ':'
+		}) < 0
+}
+func validSourceDigest(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, c := range value {
+		if !(c >= 'a' && c <= 'f' || c >= '0' && c <= '9') {
+			return false
+		}
+	}
+	return true
+}
+func (v *VideoSource) UnmarshalJSON(data []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	for key, value := range raw {
+		switch key {
+		case "asset", "seconds", "name", "sha256":
+		default:
+			return errors.New("unexpected video source field")
+		}
+		if bytes.Equal(value, []byte("null")) {
+			return errors.New("null video source field")
+		}
+	}
+	type source VideoSource
+	var next source
+	if err := json.Unmarshal(data, &next); err != nil {
+		return err
+	}
+	if _, ok := raw["name"]; ok && !validSourceName(next.Name) {
+		return errors.New("invalid video source name")
+	}
+	if _, ok := raw["sha256"]; ok && !validSourceDigest(next.SHA256) {
+		return errors.New("invalid video source checksum")
+	}
+	*v = VideoSource(next)
+	return nil
+}
+
 type ScaleKey struct {
 	Time  float64 `json:"time"`
 	Scale float64 `json:"scale"`
@@ -171,5 +225,5 @@ func validTiming(t *Timing, duration float64) bool {
 	if o := t.Overlay; o != nil && (!in(o.Start, 0, duration) || !in(o.End, o.Start, duration)) {
 		return false
 	}
-	return float64(int(duration*10)) == duration*10 && ValidID(t.Source.Asset) && in(t.Source.Seconds, 1, 86400) && t.Start+duration*t.Speed <= t.Source.Seconds+1e-6
+	return float64(int(duration*10)) == duration*10 && ValidID(t.Source.Asset) && (t.Source.Name == "" || validSourceName(t.Source.Name)) && (t.Source.SHA256 == "" || validSourceDigest(t.Source.SHA256)) && in(t.Source.Seconds, 1, 86400) && t.Start+duration*t.Speed <= t.Source.Seconds+1e-6
 }

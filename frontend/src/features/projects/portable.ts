@@ -1,3 +1,5 @@
+import {sourceChecksum} from '../animation/videoSource'
+import {verifyClipIdentity} from '../video/clipIdentity'
 import {undoStaged} from '../../ports/operation.ts'
 import { stack } from '../layers/layers'
 import { hash as digest, projectExtension, seal, type Budget } from '../../ports/nativeFiles.ts'
@@ -128,6 +130,8 @@ export async function makeBackup(p: Project) {
     const file = await saveClip(clipKey(doc.id, id))
     if (!file) throw Error('A video original is missing. Restore it before making a portable backup.')
     await add(clipPath(id), file)
+    const expected=sourceChecksum(doc,id)
+    if(expected&&meta.files.at(-1)?.sha256!==expected)throw invalid()
   }
   if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
   for (const slot of await storedSlots(doc.id)) {
@@ -248,6 +252,8 @@ export async function prepareRestore(
     sources.set(id,new File([data],name,{type:row.type}))
   }
   for (const id of clips) {
+    const expected=sourceChecksum(project,id)
+    if(expected&&info.files.find(r=>r.path===clipPath(id))?.sha256!==expected)throw invalid()
     const source = media(clipPath(id), 'video')
     const v = await localVideo(source)
     try {
@@ -327,6 +333,8 @@ export async function checkLocalOriginals(
     if (!clip) throw Error(p.locale === 'fr'
       ? 'Restaurez ou reliez le fichier original manquant avant de continuer.'
       : 'Restore or relink the missing original before continuing.')
+    await verifyClipIdentity(clip,{sha256:sourceChecksum(p,asset)},p.locale)
+    check()
     await stage?.(asset, clip)
   }
 }

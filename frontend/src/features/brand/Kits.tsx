@@ -17,6 +17,7 @@ import {
   contrast,
   validBackground,
   validBrand,
+  maxExtraSwatches, validExtraSwatches, brandSwatches,
   validName,
   readable,
   type Pack,
@@ -83,11 +84,12 @@ export function BrandPanel({
   apply: (b: Brand, all: boolean, includeOverrides: boolean, coloursOnly?:boolean) => void
 } & Props) {
   const defaults=useTemplateColours()
-  const [b, set] = useState(page.ownTheme ? page.brand ?? kits.data.brand ?? neutral : kits.data.brand ?? page.brand ?? neutral)
+  const [b, set] = useState(page.brand ?? neutral)
   const [loading, wait] = useState(false)
   const [all, toggle] = useState(!page.ownTheme)
   const [includeOverrides, overwrite] = useState(false)
   const [light, previewLight] = useState(false)
+  const [extra,setExtra]=useState('')
   const edit = (props: Partial<Brand>) => set((old) => ({ ...old, ...props }))
   async function choose(file: File) {
     wait(true)
@@ -130,7 +132,7 @@ export function BrandPanel({
       const input = await kitCatalog(file,'brand')
       if (!isBrandFormat(input?.format) || !validBrand(input.brand))
         throw Error('Choose a valid Verso brand file.')
-      const { name, logo, ink, paper, accent, font, heading } = input.brand as Brand
+      const { name, logo, ink, paper, accent, font, heading,extraSwatches } = input.brand as Brand
       if (logo) {
         if (logo.length > 600000) throw Error('Logo is too large.')
         const image = new Image()
@@ -139,7 +141,7 @@ export function BrandPanel({
         if (image.naturalWidth > 640 || image.naturalHeight > 640)
           throw Error('Choose a Verso logo up to 640 pixels.')
       }
-      set({ name, logo, ink, paper, accent, font, heading })
+      set({ name, logo, ink, paper, accent, font, heading, ...(extraSwatches?.length?{extraSwatches}:{}) })
       notify('Preview loaded. Choose Apply theme or Save as default to keep it.')
     } catch (e) {
       notify(message(e))
@@ -150,14 +152,22 @@ export function BrandPanel({
   useLocalFaces()
   const { fr } = usePolicy()
   const ready = validBrand(patch) && !loading && !kits.busy
+  const remaining=b.extraSwatches??[]
+  const addExtra=extra.trim().toUpperCase()
+  const canAdd=remaining.length<maxExtraSwatches&&validExtraSwatches([b.ink,b.accent,b.paper],[...remaining,addExtra])
+  function removeExtra(index:number){
+    const next=remaining.filter((_,i)=>i!==index)
+    edit({extraSwatches:next.length?next:undefined})
+  }
   return (
     <div className="kit">
       <section className="kit-apply">
         <strong>{fr?'Couleurs de la création':'Design colours'}</strong>
-        {kits.data.brand && <button type="button" className="kit-load" onClick={()=>set(kits.data.brand!)}>
-          <span className="tc-swatches">{[kits.data.brand.ink,kits.data.brand.paper,kits.data.brand.accent].map((hex,n)=>
+        {kits.data.brand && <button data-access="action.brand.use_saved_default" type="button" className="kit-load" title={kits.data.brand.name} aria-label={fr?'Charger le kit par défaut':'Load default'} onClick={()=>set(kits.data.brand!)}>
+          <span className="tc-swatches">{brandSwatches(kits.data.brand).map((hex,n)=>
             <i key={n} style={{backgroundColor:hex}}/>)}</span>
-          {fr?'Charger':'Load'} {kits.data.brand.name}
+          {fr?'Charger le kit par défaut':'Load default'}
+          <small>{kits.data.brand.name}</small>
         </button>}
       <label className="kit-check">
         <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} />
@@ -184,6 +194,7 @@ export function BrandPanel({
       </section>
       <div
         className="brand-proof"
+        aria-label={fr?'Aperçu des réglages en cours':'Draft theme preview'}
         style={{
           background: light ? b.paper : b.ink,
           color: light ? b.ink : b.paper,
@@ -251,6 +262,23 @@ export function BrandPanel({
           </label>
         ))}
       </div>
+      <details className="kit-extra-swatches">
+        <summary>{fr?'Couleurs supplémentaires':'Extra swatches'} · {remaining.length}/{maxExtraSwatches}</summary>
+        <p>{fr?'Couleurs au choix, sans modifier les trois rôles.':'Optional colours, without changing the three colour roles.'}</p>
+        <div className="kit-extra-list">{remaining.map((hex,index)=>
+          <button type="button" key={hex} title={(fr?'Retirer ':'Remove ')+hex}
+            aria-label={(fr?'Retirer ':'Remove ')+hex} onClick={()=>removeExtra(index)}>
+            <i style={{backgroundColor:hex}} aria-hidden="true"/><span>{hex}</span><Trash2 size={12}/>
+          </button>)}</div>
+        <label>{fr?'Code hexadécimal supplémentaire':'Extra hex colour'}
+          <input aria-label={fr?'Code hexadécimal supplémentaire':'Extra hex colour'} spellCheck={false}
+            value={extra} maxLength={7} placeholder="#ABCDEF" onChange={e=>setExtra(e.target.value)}/>
+        </label>
+        <button type="button" className="lineBtn" disabled={!canAdd} onClick={()=>{edit({extraSwatches:[...remaining,addExtra]});setExtra('')}}>
+          <Plus size={15}/>{fr?'Ajouter une couleur':'Add extra swatch'}
+        </button>
+        {extra&&!canAdd&&<small>{fr?'Utilisez une couleur hexadécimale distincte.':'Use a distinct six-digit hex colour.'}</small>}
+      </details>
       <details className="letter-paint">
         <summary data-access="action.brand.custom_brand_colours">{fr ? 'Couleurs personnalisées' : 'Custom brand colours'}</summary>
         {(['ink', 'paper', 'accent'] as const).map((key, index) =>
@@ -263,7 +291,7 @@ export function BrandPanel({
         )}
       </details>
       {!validBrand(patch) ? (
-        <small>Use a name and three six-digit hex colours.</small>
+        <small>Use a name, three six-digit role colours and distinct extra swatches.</small>
       ) : (
         contrast(b.ink, b.paper) < 4.5 && (
           <small role="alert">
@@ -301,9 +329,6 @@ export function BrandPanel({
         <button data-access="action.brand.neutral" onClick={() => set(neutral)}>Neutral</button>
         {kits.data.brand && (
           <>
-            <button data-access="action.brand.use_saved_default" title="Use saved default" onClick={() => set(kits.data.brand!)}>
-              Load default
-            </button>
             <button title="Clear default" disabled={kits.busy} onClick={() => void store(null)}>
               <Trash2 />
             </button>

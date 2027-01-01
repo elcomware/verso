@@ -11,6 +11,7 @@ import { validFormat, type Format } from './formats.ts'
 export { formats, formatInfo, type Format } from './formats.ts'
 import { validTrack, type Captions } from '../animation/captions.ts'
 import { type Timing, validTiming } from '../animation/timing.ts'
+import { mergeVideoSource, type VideoSource } from '../animation/videoSource.ts'
 import { neutral, withBrand, validBrand, validBackground, type Brand, type Background } from '../brand/brand.ts'
 import { validLayers, type Layer } from '../layers/layers.ts'
 import { artNames } from '../rendering/art.ts'
@@ -283,6 +284,7 @@ export function importProject(text: string): Project {
   if(!validPageGroups(p.pages,p.schema))throw Error('Invalid page groups.')
   const ids = new Set<string>()
   let durationTenths=0
+  const videoSources=new Map<string,VideoSource>()
   for (const pg of p.pages) {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
@@ -330,6 +332,11 @@ export function importProject(text: string): Project {
       pg.shade > 100
     )
       throw Error('Layout outside the supported range.')
+    const source=pg.timing?.source as VideoSource|undefined
+    if(source){
+      const prior=videoSources.get(source.asset)
+      videoSources.set(source.asset,prior?mergeVideoSource(prior,source):source)
+    }
     if (
       !Number.isInteger(pg.style) ||
       !families[pg.style] ||

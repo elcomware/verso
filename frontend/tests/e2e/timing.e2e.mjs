@@ -1,13 +1,15 @@
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir } from 'node:fs/promises'
+import { mkdir,readFile } from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import { chromium } from 'playwright'
 
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/timing'
 await mkdir(out, { recursive: true })
 const video = out + '/original.webm'
+const wrong=out+'/different.webm'
 execFileSync('ffmpeg', [
   '-loglevel',
   'error',
@@ -25,6 +27,7 @@ execFileSync('ffmpeg', [
   'realtime',
   video,
 ])
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=red:s=320x240:r=15:d=6','-an','-c:v','libvpx','-threads','2','-deadline','realtime',wrong])
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1480, height: 900 } })
 page.setDefaultTimeout(10000)
@@ -61,7 +64,10 @@ try {
   assert.ok(Math.abs(r.timing.start - 2.95) < 1e-6)
   assert.equal(l.timing.speed, 1.5)
   assert.equal(l.timing.source.asset, r.timing.source.asset)
-  assert.ok(!JSON.stringify(doc).includes('original.webm'))
+  assert.equal(l.timing.source.name,'original.webm')
+  assert.equal(l.timing.source.sha256,createHash('sha256').update(await readFile(video)).digest('hex'))
+  assert.deepEqual(r.timing.source,l.timing.source)
+  assert.ok(!JSON.stringify(doc).includes(video),'Only basename, never native path')
   await page.reload()
   await tool('Video settings').click()
   await clip.first().click()
@@ -70,6 +76,9 @@ try {
   const second = await browser.newPage({ viewport: { width: 1480, height: 900 } })
   await second.goto(url + '/#motion')
   await second.getByText('Original video missing', { exact: false }).waitFor({ timeout: 12000 })
+  await second.getByLabel('Relink original video').setInputFiles(wrong)
+  await second.getByText(/saved original video checksum/).waitFor()
+  await second.getByText('Original video missing',{exact:false}).waitFor()
   await second.getByLabel('Relink original video').setInputFiles(video)
   await second.getByText('Video relinked for all cuts from this source.').waitFor()
   await second.close()

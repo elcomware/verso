@@ -27,3 +27,10 @@
 .sv-workspace .brand-type-samples button:nth-child(2) span{font-size:13px}
 .sv-workspace .brand-type-samples small{font-size:11px;color:var(--em)}
 .sv-workspace .brand-theme-editor>summary{cursor:pointer;padding:8px 0;font-size:13px;font-weight:650;color:var(--ei)}
+
+.sv-workspace .brand-selection>div>button[title^="#"]{
+  min-width:34px;min-height:34px;border-radius:4px;box-shadow:inset 0 0 0 1px #85858566
+}
+@media(max-width:740px){
+  .sv-workspace .brand-selection>div>button[title^="#"]{min-width:44px;min-height:44px}
+}

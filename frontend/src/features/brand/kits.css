@@ -143,3 +143,15 @@
 .pack .kit-actions + .kit-actions {
   margin-top: 6px;
 }
+
+.kit-extra-swatches>summary{cursor:pointer;font-weight:600;padding-block:7px}
+.kit-extra-swatches>p{font-size:11px;line-height:1.4;color:var(--muted,var(--em));margin:4px 0 8px}
+.kit-extra-list{display:flex;gap:4px;flex-wrap:wrap;margin-block:5px}
+.kit-extra-list>button{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--el);border-radius:4px;font-size:11px}
+.kit-extra-list>button>i{width:18px;height:18px;border:1px solid #85858566;flex:none;border-radius:3px}
+.kit-extra-swatches>label{display:grid;gap:3px;font-size:12px}
+.kit-extra-swatches>label>input{width:100%;min-width:0}
+@media(max-width:740px){.kit-extra-list>button,.kit-extra-swatches>button{min-height:44px}}
+
+.kit-apply .kit-load{flex-wrap:wrap}
+.kit-apply .kit-load .tc-swatches{max-width:100%;flex-wrap:wrap}

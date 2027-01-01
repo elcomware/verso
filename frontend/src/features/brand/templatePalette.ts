@@ -35,7 +35,9 @@ function processPalette(b:Brand) {
 export function pageColours(page:Page,b:Brand):Page {
   if(brandLocked(page))return page
   const previous=page.brand
-  const brand={...(previous??neutral),name:b.name,ink:b.ink,accent:b.accent,paper:b.paper}
+  const {extraSwatches:oldExtras,...prior}=previous??neutral
+  const brand={...prior,name:b.name,ink:b.ink,accent:b.accent,paper:b.paper,
+    ...(b.extraSwatches?.length?{extraSwatches:[...b.extraSwatches]}:{})}
   const layers=page.layers??[]
   const indigo=page.edition==='indigo-wave'
   const violet=layers.some(l=>l.libraryPack==='Violet Grid'&&l.id==='grid')

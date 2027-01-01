@@ -415,6 +415,9 @@ try {
     (old) => document.querySelector('.brand-proof img').src !== old,
     pageOne.brand.logo,
   )
+  await $('.kit-extra-swatches > summary').click()
+  await label('Extra hex colour').fill('#A1B2C3')
+  await click('Add extra swatch')
   await click('Save as default')
   await $('.toast').filter({ hasText: /Your default is saved/ }).waitFor()
   await page.reload()
@@ -428,6 +431,7 @@ try {
   const [changed, untouched] = await pages()
   assert.deepEqual(untouched, older.pages[1])
   assert.equal(changed.brand.name, 'New content')
+  assert.deepEqual(changed.brand.extraSwatches,['#A1B2C3'])
   assert.notEqual(changed.brand.logo, pageOne.brand.logo)
   assert.equal(changed.brand.heading, 'Inter')
   assert.deepEqual(headline(changed), headline(older.pages[0]))

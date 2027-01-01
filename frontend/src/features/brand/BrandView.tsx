@@ -30,7 +30,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react'
-import { neutral, withBrand, brandLocked, contrast, mix, validBrand, type Brand } from './brand'
+import { neutral, withBrand, brandLocked, contrast, mix, validBrand, brandWithPalette, sameBrand, type Brand } from './brand'
 import { type Layer, stack } from '../layers/layers'
 import { blankPage, createProject, id, type Project, type Page } from '../projects/model'
 import { approach } from '../creative/flow'
@@ -92,7 +92,7 @@ const spacer = <span className="spacer" />
 function fromBrand(b: Brand | null, fr: boolean): Kit {
   const t = (en: string, french: string) => fr ? french : en
   const sample = !b
-  const brand = b || maison
+  const brand = b || {...maison,extraSwatches:['#E2C6A4','#729DB9']}
   return {
     brand,
     series: undefined,
@@ -101,12 +101,8 @@ function fromBrand(b: Brand | null, fr: boolean): Kit {
     colors: [
       { name: t('Ink', 'Encre'), hex: brand.ink, role: 'ink' },
       { name: sample ? t('Vermilion', 'Vermillon') : 'Accent', hex: brand.accent, role: 'accent' },
-      ...(sample
-        ? [
-            { name: t('Sand', 'Sable'), hex: '#E2C6A4' },
-            { name: t('Sea blue', 'Bleu mer'), hex: '#729DB9' },
-          ]
-        : []),
+      ...(brand.extraSwatches??[]).map((hex,i)=>({name:sample?[t('Sand','Sable'),t('Sea blue','Bleu mer')][i]:
+        t('Colour ','Couleur ')+(i+1),hex})),
       { name: sample ? t('Porcelain', 'Porcelaine') : t('Paper', 'Papier'), hex: brand.paper, role: 'paper' },
     ],
     styles: [
@@ -168,18 +164,20 @@ function validProfile(k: Kit) {
         c.name.length <= 40 &&
         (!c.role || ['ink', 'accent', 'paper'].includes(c.role)),
     ) &&
+    (!k.brand.extraSwatches?.length || sameBrand(k.brand,brandWithPalette(k.brand,k.colors))) &&
     (['ink', 'accent', 'paper'] as const).every(
       (role) => k.colors.filter(c => c.role === role).length === 1 &&
         k.colors.find(c => c.role === role)?.hex === k.brand[role],
     )
   )
 }
+function canonicalKit(k:Kit):Kit {return {...k,brand:brandWithPalette(k.brand,k.colors)}}
 function retrieve(key: string, b: Brand | null, fr: boolean): Kit {
   if (key && b)
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
-      if (validProfile(saved) && Object.keys(b).every((k) => saved.brand[k] === b[k as keyof Brand]))
-        return saved
+      if (validProfile(saved) && sameBrand(saved.brand,b))
+        return canonicalKit(saved)
     } catch {}
   return fromBrand(b, fr)
 }
@@ -413,7 +411,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   function selectEntry(next?:KitEntry){
     if(dirty||busy)return
     chooseEntry(next)
-    set(next?.kit??retrieve(key, kits.data.brand, fr))
+    set(next?canonicalKit(next.kit):retrieve(key, kits.data.brand, fr))
     markSample(!next&&!kits.data.brand)
     select(0);tab('Brand assets');report('')
   }
@@ -422,6 +420,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   }
   async function saveEntry(next:Kit,previous?:KitEntry){
     if(busy||!canSave)return
+    next=canonicalKit(next)
     const guard=beginKit()
     wait(true)
     try{
@@ -461,7 +460,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     launch(null)
   }
   function patch(next: Partial<Kit>) {
-    set((old) => ({ ...old, ...next }))
+    set((old) => canonicalKit({ ...old, ...next }))
     markDirty(true)
     markSample(false)
     close()
@@ -532,7 +531,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         throw Error(t('Select a valid Verso brand file.', 'Sélectionnez un fichier de marque Verso valide.'))
       const k: Kit = data.profile || fromBrand(data.brand, fr)
       if (!validProfile(k) || k.photos!==undefined || !k.wordmark.trim() ||
-          !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
+          !sameBrand(k.brand,data.brand))
         throw Error(t('The brand file contains unsupported values.', 'Ce fichier de marque contient des valeurs non prises en charge.'))
       for (const logo of [k.brand.logo, ...k.variations]) {
         if (!logo) continue
@@ -543,7 +542,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       }
       // A new kit replaces the entire profile, including any previous local templates.
       chooseEntry(undefined)
-      set(k)
+      set(canonicalKit(k))
       markDirty(true)
       markSample(false)
       includeNotes(false)
@@ -595,11 +594,24 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       wait(false)
     }
   }
+  function colourCandidate(){
+    const colors=kit.colors.slice()
+    colors[editing]={name:colour.name.trim(),hex:colour.hex.toUpperCase(),role:colour.role}
+    const brand=brandWithPalette(b,colors)
+    return {colors,brand,ready:validBrand(brand)&&colors.filter(c=>!c.role).length===(brand.extraSwatches?.length??0)}
+  }
+  function accentCandidate(){
+    const colors=kit.colors.slice(), old=colors.findIndex(v=>v.role==='accent')
+    if(old<0||editing>=colors.length)return undefined
+    colors[editing]={...colors[old],role:undefined}
+    colors[old]={...colour,hex:colour.hex.toUpperCase(),name:colour.name.trim(),role:'accent'}
+    const brand=brandWithPalette(b,colors)
+    return validBrand(brand)&&colors.filter(c=>!c.role).length===(brand.extraSwatches?.length??0)?{colors,brand}:undefined
+  }
   function saveColour() {
-    const colors = kit.colors.slice()
-    const { name, hex, role } = colour
-    colors[editing] = { name: name.trim(), hex: hex.toUpperCase(), role }
-    patch({ colors, brand: role ? { ...b, [role]: hex.toUpperCase() } : b })
+    const {colors,brand,ready}=colourCandidate()
+    if(!ready)return
+    patch({colors,brand})
   }
   function saveFont() {
     const styles = kit.styles.slice()
@@ -1158,7 +1170,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   apply={hex => inputColour({ ...colour, hex })}/>
                 <button data-access="action.brand.update_colour"
                   className="sb dark"
-                  disabled={!colour.name.trim() || !cssHex.test(colour.hex)}
+                  disabled={!colour.name.trim() || !cssHex.test(colour.hex) || !colourCandidate().ready}
                   onClick={saveColour}
                 >
                   {t('Update colour', 'Mettre à jour la couleur')}
@@ -1167,14 +1179,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   <>
                     <button data-access="action.brand.make_accent_colour"
                       className="sb"
-                      disabled={!cssHex.test(colour.hex) || !colour.name.trim()}
-                      onClick={() => {
-                        const colors = kit.colors.slice(),
-                          i = colors.findIndex((v) => v.role === 'accent')
-                        colors[editing] = { ...colors[i], role: undefined }
-                        colors[i] = { ...colour, role: 'accent' }
-                        patch({ colors, brand: { ...b, accent: colour.hex } })
-                      }}
+                      disabled={!cssHex.test(colour.hex) || !colour.name.trim() || !accentCandidate()}
+                      onClick={()=>{const next=accentCandidate();if(next)patch(next)}}
                     >
                       {t('Make accent colour', 'Utiliser comme couleur d’accent')}
                     </button>

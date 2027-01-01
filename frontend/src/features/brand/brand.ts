@@ -9,6 +9,7 @@ export interface Brand {
   paper: string
   font: Face
   heading?: Face
+  extraSwatches?: string[]
 }
 export interface Background {
   name: string
@@ -70,6 +71,45 @@ export function readable(b: Brand, light: boolean) {
   return target
 }
 export const validName = (v: unknown) => typeof v === 'string' && v.trim().length > 0 && v.length <= 80
+export const maxExtraSwatches=13
+const isHex=(value:unknown):value is string => typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value)
+// Preserve role values and authored order. Extra colours never acquire a role
+// or affect automatic recolouring, and case is ignored only for uniqueness.
+export function brandSwatches(b:Brand):string[]{
+  const seen=new Set<string>()
+  return [b.ink,b.accent,b.paper,...(b.extraSwatches??[])].filter(c=>{
+    const key=c.toLowerCase()
+    if(seen.has(key))return false
+    seen.add(key);return true
+  })
+}
+export function validExtraSwatches(roles:string[],extra:unknown){
+  if(extra==null)return true // absent (legacy) or JSON null means no extras
+  if(!Array.isArray(extra)||extra.length>maxExtraSwatches||!extra.every(isHex))return false
+  const seen=new Set(roles.map(c=>c.toLowerCase()))
+  return extra.every(c=>{
+    const key=c.toLowerCase()
+    if(seen.has(key))return false
+    seen.add(key);return true
+  })
+}
+export function sameBrand(a:Brand,b:Brand){
+  return (['name','logo','accent','ink','paper','font','heading'] as const).every(k=>a[k]===b[k])&&
+    JSON.stringify(a.extraSwatches??[])===JSON.stringify(b.extraSwatches??[])
+}
+// Extended profiles predate portable extra swatches. Retain their named rows
+// in the profile, derive only unique non-role values for the page snapshot.
+export function brandWithPalette(b:Brand,colours:{hex:string;role?:'ink'|'accent'|'paper'}[]):Brand{
+  const {extraSwatches:previous,...next}=b
+  for(const c of colours)if(c.role)next[c.role]=c.hex
+  const seen=new Set([next.ink,next.accent,next.paper].map(c=>c.toLowerCase()))
+  const extraSwatches=colours.filter(c=>!c.role&&isHex(c.hex)).map(c=>c.hex).filter(c=>{
+    const key=c.toLowerCase()
+    if(seen.has(key))return false
+    seen.add(key);return true
+  })
+  return extraSwatches.length?{...next,extraSwatches}:next
+}
 export const validBrand = (b: Brand) =>
   !!b &&
   validName(b.name) &&
@@ -77,7 +117,7 @@ export const validBrand = (b: Brand) =>
   (b.heading === undefined || validFace(b.heading)) &&
   typeof b.logo === 'string' &&
   (!b.logo || /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(b.logo)) &&
-  [b.ink, b.accent, b.paper].every((v) => typeof v === 'string' && /^#[a-f0-9]{6}$/i.test(v))
+  [b.ink, b.accent, b.paper].every(isHex) && validExtraSwatches([b.ink,b.accent,b.paper],b.extraSwatches)
 export const validBackground = (v: Background) =>
   !!v &&
   validName(v.name) &&

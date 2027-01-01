@@ -4,7 +4,7 @@ import { Palette, Pencil } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import type { KitData } from './Kits'
-import { contrast, neutral, validBrand, type Brand } from './brand'
+import { contrast, neutral, validBrand, sameBrand, type Brand } from './brand'
 import './templateColours.css'
 
 type Options = {
@@ -89,7 +89,7 @@ function EditColours({close,kits,workspace}:{close:()=>void;kits:KitData;workspa
       if(brand)try{
         const key='studio-brand-palette-v1-'+workspace
         const profile=JSON.parse(localStorage.getItem(key)??'null')
-        if(profile?.brand&&Object.keys(brand).every(k=>profile.brand[k]===brand[k as keyof Brand])&&Array.isArray(profile.colors)){
+        if(profile?.brand&&sameBrand(profile.brand,brand)&&Array.isArray(profile.colors)){
           profile.colors=profile.colors.map((swatch:{role?:typeof roles[number]})=>
             swatch.role&&roles.includes(swatch.role)?{...swatch,hex:patch[swatch.role]}:swatch)
           if(profile.wordmark===brand.name)profile.wordmark=patch.name

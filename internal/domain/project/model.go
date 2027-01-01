@@ -152,6 +152,7 @@ func (p Project) Validate() error {
 	}
 	seen := map[string]bool{}
 	durationTenths := 0
+	sourceDigests := map[string]string{}
 	for _, v := range p.Pages {
 		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 24 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
 			return ErrInvalid
@@ -177,6 +178,13 @@ func (p Project) Validate() error {
 		durationTenths += int(v.Duration * 10)
 		if durationTenths > video.MaxSeconds*10 || !validTiming(v.Timing, v.Duration) || (p.Schema == 1 && v.Timing != nil) {
 			return ErrInvalid
+		}
+		if v.Timing != nil && v.Timing.Source != nil && v.Timing.Source.SHA256 != "" {
+			source := v.Timing.Source
+			if prior := sourceDigests[source.Asset]; prior != "" && prior != source.SHA256 {
+				return ErrInvalid
+			}
+			sourceDigests[source.Asset] = source.SHA256
 		}
 		if v.Fill != "" && !hexInk.MatchString(v.Fill) {
 			return ErrInvalid

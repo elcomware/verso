@@ -144,3 +144,25 @@ func TestPackRevisions(t *testing.T) {
 		t.Fatal("invalid transfer destroyed rollback snapshot")
 	}
 }
+
+func TestExtraSwatchesStoredAndValidated(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "studio.db")
+	h, db := open(t, path)
+	body := `{"brand":{"name":"Atelier","logo":"","accent":"#84Af05","ink":"#113355","paper":"#fefefe","font":"Inter","extraSwatches":["#ABCDEF","#123456"]},"packs":[]}`
+	if got := request(t, h, "PUT", body, 200); !strings.Contains(got, `"extraSwatches":["#ABCDEF","#123456"]`) {
+		t.Fatal("swatches lost")
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	h, _ = open(t, path)
+	if got := request(t, h, "GET", "", 200); !strings.Contains(got, `"extraSwatches":["#ABCDEF","#123456"]`) {
+		t.Fatal("swatches lost on reopen")
+	}
+	for _, replacement := range []string{`["#123"]`, `["#ABCDEF","#abcdef"]`, `["#113355"]`, `["red"]`, `42`} {
+		request(t, h, "PUT", strings.Replace(body, `["#ABCDEF","#123456"]`, replacement, 1), 400)
+	}
+	if got := request(t, h, "GET", "", 200); !strings.Contains(got, `"extraSwatches":["#ABCDEF","#123456"]`) {
+		t.Fatal("invalid write changed swatches")
+	}
+}

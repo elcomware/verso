@@ -1,3 +1,4 @@
+import {sourceChecksum} from '../animation/videoSource'
 import {modelIDs,verifyModel} from '../projects/dependencies'
 import { maxVideoScenes } from '../plans/plans.ts'
 import { localNamespace } from '../../adapters/platform'
@@ -56,6 +57,8 @@ export function mediaInventory(project: Project, manifest: unknown) {
   const needed = assets(project)
   for (const clip of media.clips) {
     if (!exact(clip, [...originalKeys, 'asset']) || !needed.delete(clip.asset)) throw damaged()
+    const expected=sourceChecksum(project,clip.asset)
+    if(expected&&clip.digest!==expected)throw damaged()
     register(clip, 'video')
   }
   if (needed.size) throw damaged()

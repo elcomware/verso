@@ -104,3 +104,25 @@ func TestInvalidBrandAssets(t *testing.T) {
 		})
 	}
 }
+
+func TestAdditionalBrandSwatches(t *testing.T) {
+	doc := brandFixture(t)
+	doc.Pages[0].Brand.ExtraSwatches = []string{"#ABCDEF", "#123456"}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if err := json.Unmarshal(data, &restored); err != nil {
+		t.Fatal(err)
+	}
+	if err := restored.Validate(); err != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatalf("additional swatches did not round trip: %v", err)
+	}
+	for _, colors := range [][]string{{"#abc"}, {"#ABCDEF", "#abcdef"}, {"#101010"}, {"white"}, make([]string, 14)} {
+		doc.Pages[0].Brand.ExtraSwatches = colors
+		if !errors.Is(doc.Validate(), ErrInvalid) {
+			t.Fatalf("invalid swatches accepted: %v", colors)
+		}
+	}
+}

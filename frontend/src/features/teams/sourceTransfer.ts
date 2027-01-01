@@ -1,3 +1,5 @@
+import { sourceChecksum } from '../animation/videoSource'
+import { verifyClipIdentity } from '../video/clipIdentity'
 import { downloadCache } from '../media/downloadCache'
 import type { Project } from '../projects/model'
 import { localNamespace, studioFetch } from '../../adapters/platform'
@@ -184,6 +186,7 @@ export async function transferSources(
     if (upload && !file) throw Error('Original missing here. Restore or relink it first.')
     checkScope()
     const info = await transfer(path, -1)
+    if(file&&kind==='video'){await verifyClipIdentity(file,{sha256:sourceChecksum(p,asset)},p.locale);checkScope()}
     if (file)
       await send(path, file, kind === 'video' ? { gain: 0, muted: false } : confirmed!.mix, info, update, undefined, checkScope)
     else {
@@ -191,6 +194,8 @@ export async function transferSources(
       checkScope()
       if (kind !== 'video') await restoreTrack(p.id, received, readMix(info!, maxAudioSeconds), kind)
       else {
+        await verifyClipIdentity(received,{sha256:sourceChecksum(p,asset)},p.locale)
+        checkScope()
         const v = await localVideo(received)
         URL.revokeObjectURL(v.src)
         const expected = p.pages.find((g) => g.timing?.source?.asset === asset)?.timing?.source?.seconds

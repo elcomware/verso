@@ -6,6 +6,9 @@ import { readProject, writingFile } from '../../src/features/projects/verso.ts'
 import { newArticle } from '../../src/features/articles/articlePlan.ts'
 import { seal, unpack, parseJSON } from '../../src/ports/nativeFiles.ts'
 import { restore } from '../../src/features/media/versopack.ts'
+import {kitFile,kitCatalog} from '../../src/features/brand/portableKit.ts'
+import {neutral,validBrand} from '../../src/features/brand/brand.ts'
+import {brandFormat} from '../../src/features/projects/fileFormats.ts'
 import { projectInput, envelope } from '../helpers/native.mjs'
 
 const source = createProject()
@@ -199,4 +202,21 @@ test('cross-pack discovery uses bilingual tags and license without changing inst
  assert.equal(catalog(pack,'10','chaise wood CC0').length,1)
  assert.equal(catalog(pack,'1','chair').length,0)
  assert.equal(pack.assets.length,1)
+})
+
+test('real brand pack and project envelopes preserve additional palette colours',async()=>{
+  const brand={...neutral,name:'Authored palette',extraSwatches:['#ABCDEF','#123456']}
+  const pack=await kitFile({format:brandFormat,brand})
+  const recovered=await kitCatalog(new File([pack],'palette.versopack'),'brand')
+  assert.ok(validBrand(recovered.brand))
+  assert.deepEqual(recovered.brand,brand)
+  const source=createProject(brand)
+  const encoded=projectInput(source)
+  const {project:opened}=await readProject(new Blob([encoded.buffer]),'open')
+  const {project:copy}=await readProject(new Blob([encoded.buffer]),'copy')
+  assert.deepEqual(opened.pages[0].brand,brand)
+  assert.deepEqual(copy.pages[0].brand,brand)
+  assert.notEqual(copy.id,source.id)
+  const bad=createProject({...brand,extraSwatches:['#ABCDEF','#abcdef']})
+  await assert.rejects(readProject(new Blob([projectInput(bad).buffer]),'open'))
 })

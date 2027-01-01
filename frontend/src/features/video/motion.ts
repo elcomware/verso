@@ -61,7 +61,7 @@ export function saveClip(id: string, file?: File | null, onlyIfMissing = false, 
       if (file === null) s.delete(id)
       else if (file) {
         if (onlyIfMissing) s.add(file, id).onsuccess=()=>{try{guard()}catch{tx.abort()}}
-        else s.put(file, id)
+        else s.put(file, id).onsuccess=()=>{try{guard()}catch{tx.abort()}}
       } else {
         const get = s.get(id)
         get.onsuccess = () => {

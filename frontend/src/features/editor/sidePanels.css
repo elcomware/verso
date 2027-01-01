@@ -182,13 +182,12 @@
   display:flex;align-items:center;flex:none;gap:7px;padding:5px 9px;
   border-top:1px solid var(--el);min-height:44px;margin-top:auto
 }
-.pe-root .pe-work .ss-outline-foot .ss-brand-link {
-  display:flex;align-items:center;justify-content:flex-start;gap:6px;padding-inline:2px;
-  font:600 12px Inter;flex:1;min-width:0
+.pe-root .pe-work .ss-outline-foot .ss-quick-palette-label {
+  font:600 11px Inter;flex:1;min-width:0;color:var(--em);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.pe-root .ss-brand-link :is(svg,img) {width:17px;height:17px;object-fit:contain;flex:none;color:var(--sv-accent)}
-.pe-root .ss-brand-link span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pe-root .ss-brand-dots {display:flex;align-items:center;gap:0}
+.pe-root .ss-brand-dots {display:flex;align-items:center;gap:0;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.pe-root .ss-brand-dots button {flex:none}
 .pe-root .pe-work .ss-brand-dots button {
   width:24px;height:28px;padding:0;border:2px solid transparent;
   background-clip:padding-box!important;border-radius:7px;position:relative
@@ -216,8 +215,7 @@
 @container (max-width:245px) {
   .pe-root .pe-work .ss-outline-bar :is(button:not(.ss-outline-title),.ss-page-kind) {width:25px}
   .pe-root.sv-workspace .pe-work .ss-outline-bar button.ss-outline-title {gap:3px;padding-inline:0}
-  .pe-root .pe-work .ss-outline-foot .ss-brand-link {justify-content:center}
-  .pe-root .pe-work .ss-outline-foot .ss-brand-link span {display:none}
+  .pe-root .pe-work .ss-outline-foot .ss-quick-palette-label {display:none}
   .pe-root .pe-work .ss-outline-foot .ss-brand-dots button {width:24px}
 }
 @container (max-width:212px) {

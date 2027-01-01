@@ -23,7 +23,7 @@ await page.route('**/*',route=>new URL(route.request().url()).origin===url?route
 const loc=s=>page.locator(s)
 const bar=loc('.sv-ribbon')
 const button=(name,root=page)=>root.getByRole('button',{name,exact:true})
-const tool=name=>button(name,bar)
+const tool=name=>button(name,loc('.sv-ribbon,.sv-stage [data-context-rail]'))
 const labelled=(name,root=page)=>root.getByLabel(name,{exact:true})
 const pressed=async (b,expected=true)=>assert.equal(await b.getAttribute('aria-pressed'),String(expected))
 const settle=()=>page.evaluate(async()=>{
@@ -59,7 +59,10 @@ async function inspect(stage){
   await settle()
   assert.deepEqual(await loc('.sv-modes button').allInnerTexts(),['Écrire','Création','Vidéo','Publier'])
   const rows=await record(stage,'.sv-ribbon .sv-band button:visible,.sv-ribbon .sv-end button:visible')
-  assert.deepEqual(rows.map(r=>r.caption),labels[stage],stage+' French captions')
+  const moved={write:['Page','En continu','Source'],video:['Mixeur','Voix off','Sous-titres'],publish:['Plateforme et taille','Légende','Planifier'],design:[]}[stage]
+  assert.deepEqual(rows.map(r=>r.caption),labels[stage].filter(c=>!moved.includes(c)),stage+' French ribbon captions')
+  const context=await loc('.sv-stage [data-context-rail] button').allInnerTexts()
+  assert.deepEqual(context,{write:['Page','Continu','Texte brut'],video:['Mixeur','Voix','Sous-titres'],publish:['Taille','Légende','Planifier'],design:[]}[stage],stage+' French rail captions')
   assert.equal(new Set(rows.map(r=>r.label)).size,rows.length,stage+' duplicate command')
   const visual=stage==='design'||stage==='video'
   const work=loc('.pe-work')
@@ -76,7 +79,7 @@ async function inspect(stage){
   if(visual){
     const top=(await work.boundingBox()).y
     const dock=await loc('.sv-stage').boundingBox()
-    assert.ok(top<=before-12 && dock.y+dock.height<=top,stage+' folded ribbon returns space without covering work')
+    assert.ok(top<=before-12 && (dock.x+dock.width<=(await work.boundingBox()).x+1 || dock.y+dock.height<=top),stage+' folded ribbon returns space without covering work')
     assert.ok(await tool('Développer le ruban').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
   await tool('Développer le ruban').press('Enter')
@@ -160,8 +163,8 @@ try {
   const menu=page.getByRole('dialog',{name:'Styles de texte',exact:true})
   await menu.waitFor()
   assert.deepEqual(await menu.locator('.sv-options button').allTextContents(),
-    ['Grand titre','Sous-titre','Paragraphe','Surtitre','Éditorial','Signature'])
-  for(const [key,name] of [['End','Signature'],['ArrowDown','Grand titre'],['ArrowUp','Signature'],['Home','Grand titre']]){
+    ['Zone de texte','Grand titre','Sous-titre','Paragraphe','Surtitre','Éditorial','Signature'])
+  for(const [key,name] of [['End','Signature'],['ArrowDown','Zone de texte'],['ArrowUp','Signature'],['Home','Zone de texte']]){
     await page.keyboard.press(key)
     assert.ok(await button(name,menu).evaluate(el=>document.activeElement===el))
   }
@@ -228,8 +231,12 @@ try {
   assert.ok(await tool('Rechercher un outil').locator('svg').isVisible())
   const options=loc('.pm-options')
   const tabs=options.locator('.pm-tabs button:visible')
+  const mediaPanel=button('Médias · panneau',loc('.pm-bin-nav'))
+  if(await mediaPanel.isVisible())await mediaPanel.click()
   await button('Ouvrir le générateur de médias',loc('.pm-source-heading')).waitFor()
-  assert.match(await options.locator('.pe-row > div > b').first().innerText(),/01\s*•\s*Scène/)
+  const scenePanel=button('Scènes · panneau',loc('.pm-bin-nav'))
+  if(await scenePanel.isVisible())await scenePanel.click()
+  assert.equal(await options.locator('.pe-row > div > b').first().innerText(),'Au bord de la lagune','Real authored scene text is the inspector title')
   const modes=page.getByRole('group',{name:'Mode vidéo',exact:true})
   const tabTitles={
     Vidéo:'Réglages vidéo',Texte:'Réglages du texte',Effets:'Réglages des effets',

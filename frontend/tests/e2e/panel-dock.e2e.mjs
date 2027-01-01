@@ -1,3 +1,4 @@
+import {thinGrip} from '../helpers/resize-grips.mjs'
 // Move the real side panels, then keep editing the same saved poster.
 // Run with bash packaging/checks/acceptance.sh panel-dock.
 import assert from 'node:assert/strict'
@@ -48,6 +49,7 @@ async function at(role,slot){
     return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
   })
   assert.ok(hit,role+' handle covered')
+  await thinGrip(grip(role),slot!=='float')
   return {x:bar.x-work.x,y:bar.y-work.y,width:box.width}
 }
 async function docked(reverse=false){
@@ -79,6 +81,7 @@ async function option(role,name,keyboard=false){
   await menu.waitFor({state:'hidden'})
 }
 async function resize(role,dx){
+  await thinGrip(grip(role))
   const before=await panel(role).boundingBox(),r=await grip(role).boundingBox()
   await page.mouse.move(r.x+r.width/2,r.y+r.height/2)
   await page.mouse.down()

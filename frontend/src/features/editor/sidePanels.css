@@ -10,10 +10,8 @@
 .pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:none}
 .pe-root.pe-root .ss-page-list button:hover {background:var(--ea)}
 .pe-root.pe-root .pe-work .ss-page-list button > span {display:block;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;color:inherit;font:inherit}
-.pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:7px;margin:0 -3px;z-index:3}
-.pe-root .ss-grip:after {content:"";position:absolute;inset:46% 2px;background:var(--em);opacity:.45;border-radius:3px}
+.pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:11px;margin:0 -5px;z-index:3}
 .pe-root .ss-grip-pages {cursor:row-resize;width:100%;height:10px;margin:0}
-.pe-root .ss-grip-pages:after {inset:3px calc(50% - 18px)}
 .pe-root .ss-grip-pages:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
 .pe-root .pe-work .ss-pages[data-split=true] {
   display:flex;flex-direction:column;flex:0 1 auto;min-height:calc(var(--sv-outline-height) + 10px);border-bottom:0
@@ -25,7 +23,6 @@
   height:var(--ss-list-size,auto);min-height:var(--sv-outline-row);max-height:var(--ss-list-size,150px)
 }
 .pe-root.sv-workspace.pm-root .pe-work .ss-pages[data-split=true] .ss-page-list {min-height:44px}
-.pe-root .ss-grip:is(:hover,:focus-visible,:active):after {background:var(--ei);opacity:1}
 @media(min-width:1101px){
   .pe-root.pe-root .pe-work > :is(.pe-layers,.pm-bin) {width:var(--ss-panel-outline,270px)}
   .pe-root.pe-root .pe-work > :is(.pe-inspect,.pm-options) {width:var(--ss-panel-inspector,310px)}

@@ -1,0 +1,17 @@
+/* The visible marker is deliberately smaller than the existing full-height /
+   full-width pointer target. All panel separators share one quiet treatment.
+   Artboard object grips, reorder handles and panel-move buttons are distinct. */
+:is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]::after {
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:3px;height:24px;pointer-events:none;border:0;border-radius:2px;box-shadow:none;
+  background:var(--sv-muted,var(--ep-muted,var(--em,#687772)));opacity:.76;
+}
+:is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator][aria-orientation=horizontal]::after {
+  width:28px;height:3px;
+}
+:is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]:is(:hover,:active,:focus-visible)::after {
+  background:var(--sv-accent,var(--ei,#165d4a));opacity:1
+}
+:is(.ss-grip,.wr-split,.ep-grip,.pm-timeline-resizer)[role=separator]:focus-visible {
+  outline:2px solid var(--sv-accent,var(--ei,#165d4a));outline-offset:-2px
+}

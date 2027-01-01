@@ -1,3 +1,4 @@
+import {thinGrip} from '../helpers/resize-grips.mjs'
 // Isolated book editor. Persist editorial pages, nested groups & explicit matter.
 import { importBookFixture } from '../helpers/document-folds.mjs'
 import { documentProjects } from '../helpers/writing-gallery.mjs'
@@ -93,6 +94,8 @@ try {
   await page.goto(origin+'/#books')
   await importBookFixture(page, 'Brand guide')
   await nav.waitFor()
+  await thinGrip(split)
+  await thinGrip(editor.getByRole('separator',{name:'Resize the page outline'}))
   const initial=await sheets.count()
   assert.equal(initial,4)
   const numbers=()=>nav.locator('.wr-page-link small').allTextContents()

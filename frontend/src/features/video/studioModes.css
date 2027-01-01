@@ -26,3 +26,56 @@
 .pm-root .vm-stage .vm-remove{margin-top:8px}
 .pm-root .vm-notice{padding:14px 18px;margin:0;color:var(--em);font-size:13px}
 @media(max-height:540px){.pm-root .vm-band{padding-block:2px}.pm-root .vm-modes button{min-height:26px}}
+
+/* Full-height editor rail: modes and sound tasks share the same label
+   preference and docking behaviour as Write/Design/Video/Publish. */
+.pm-root .sv-stage .vm-band[data-rail] {
+  flex:none;display:flex;flex-direction:column;align-items:stretch;gap:3px;
+  border:0;border-top:1px solid var(--el);padding:6px 0 0;margin-top:3px;
+  container-type:normal;background:transparent;min-width:0
+}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes {
+  display:flex;flex-direction:column;gap:3px
+}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes button {
+  flex:none;flex-direction:column;gap:var(--label-gap,3px);
+  width:100%;height:var(--mode-height,44px);min-height:0;padding:2px 0;
+  font:550 var(--label-size,11px)/1.12 Inter,sans-serif;
+  letter-spacing:-.01em;border:0;border-radius:5px;
+}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes button[aria-pressed=true] {
+  background:var(--sv-soft);color:var(--sv-accent);font-weight:700
+}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes button svg {
+  display:block;flex:none;width:18px;height:18px;stroke-width:1.75
+}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes button span {display:none}
+.pm-root .sv-stage .vm-band[data-rail] .vm-modes button small {display:block}
+.pm-root .sv-stage[data-icons=true] .vm-band[data-rail] .vm-modes button small {display:none}
+.pm-root .sv-stage .vm-band[data-rail] .pv-device {align-self:center}
+.pm-root .sv-stage[data-dock=float][data-axis=row] .vm-band[data-rail] {
+  flex-direction:row;align-items:center;border:0;border-left:1px solid var(--el);padding:0 0 0 4px;margin:0
+}
+.pm-root .sv-stage[data-dock=float][data-axis=row] .vm-band[data-rail] .vm-modes {flex-direction:row}
+.pm-root .sv-stage[data-dock=float][data-axis=row] .vm-band[data-rail] .vm-modes button {
+  width:calc(var(--sv-dock-width) - 8px)
+}
+@media(min-width:1120px) and (min-height:520px) {
+  .pe-root.pm-root.sv-visual[data-video-rail=true]:not(.pm-full) .pm-monitor {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  .pe-root.pm-root.sv-visual[data-video-rail=true]:not(.pm-full) .pm-monitor>.pe-tools {
+    grid-area:3/1;min-width:0;width:100%;
+  }
+  /* Keep plain editing commands compact; names remain in accessible labels
+     and hover hints, while scene creation and imports retain text. */
+  .pe-root.pm-root[data-video-rail=true] .pm-controls>.pe-row:first-child
+    button:is(.pm-split-clip,.pm-select-range,.pm-copy,.pm-new-scene,[data-access="video.delete"],[data-access="audio.remove"],[data-access="video.trim"]) span {display:none}
+  .pe-root.pm-root[data-video-rail=true] .pm-controls>.pe-row:first-child
+    button:is(.pm-split-clip,.pm-select-range,.pm-copy,.pm-new-scene,[data-access="video.delete"],[data-access="audio.remove"],[data-access="video.trim"]) {
+    width:33px;min-width:30px;padding-inline:3px
+  }
+}
+
+.pm-root .vm-device-area {position:relative;flex:none;display:flex;align-items:center}
+.pm-root .vm-device-area .pv-device-tip {position:absolute;bottom:calc(100% + 6px);right:0;width:max-content;max-width:280px;z-index:8;box-shadow:0 1px 5px #10222127}

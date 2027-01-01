@@ -15,13 +15,14 @@
   align-items:center;
   font:15px DM;
   min-height:48px;
-  border-bottom:3px solid transparent;
+  border-bottom:2px solid transparent;
   border-radius:0;
   color:var(--sub);
 }
 .ss .pd-nav button[aria-pressed=true] {
   color:var(--ink);
-  border-color:currentColor;
+  border-bottom-color:currentColor;
+  background:transparent;
   font-weight:700;
 }
 .ss .pd {

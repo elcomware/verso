@@ -113,7 +113,7 @@ try {
       if(stage!=='write')await page.locator('.sv-modes [data-stage=write]').click()
       assert.equal(await page.getByRole('textbox',{name:'Headline',exact:true}).innerText(),'')
       if(route==='quick'){
-        await page.locator('.sv-ribbon').getByRole('button',{name:'Continuous',exact:true}).click()
+        await page.locator('.sv-ribbon,.sv-stage [data-context-rail]').getByRole('button',{name:'Continuous',exact:true}).click()
         assert.equal(await page.locator('.sv-paper').count(),3)
         await page.screenshot({path:out+'/blank-carousel.png'})
       }

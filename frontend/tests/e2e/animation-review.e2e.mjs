@@ -42,7 +42,7 @@ try{
           ctx.drawImage(canvas,0,0,32,18)
           const data=ctx.getImageData(0,0,32,18).data,palette=new Set()
           for(let i=0;i<data.length;i+=4)if(data[i+3]>200)palette.add([data[i]>>4,data[i+1]>>4,data[i+2]>>4].join(':'))
-          if(kind==='video-doodle'){
+          if(kind.startsWith('video-doodle')){
             // A stylus at the edge can contribute dozens of colours while
             // the actual artwork is still blank. Prove the moon is painted.
             let gold=0
@@ -55,6 +55,22 @@ try{
           return palette.size>8
         },name)
         await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      }
+      if(name.startsWith('video-')){
+        await p.locator('.pm-sound').waitFor()
+        const geometry=await p.evaluate(()=>{
+          const box=selector=>document.querySelector(selector).getBoundingClientRect()
+          const timeline=box('.pm-timeline'),sound=box('.pm-sound'),view=box('.pm-scroll')
+          const modeButtons=[...document.querySelectorAll('.vm-modes button')].map(el=>{
+            const r=el.getBoundingClientRect()
+            return r.width>=28&&r.height>=26&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+          })
+          return {timeline:timeline.height,waveform:sound.height,laneVisible:sound.bottom<=view.bottom+1,modeButtons}
+        })
+        console.log(theme,name,'sparse timeline geometry',JSON.stringify(geometry))
+        assert.ok(geometry.timeline>=170&&geometry.timeline<=180,'Automatic sparse timeline should not occupy the full mix height')
+        assert.ok(geometry.waveform>=40&&geometry.waveform<=48.5&&geometry.laneVisible,'Real single waveform must remain fully visible')
+        assert.deepEqual(geometry.modeButtons,[true,true,true,true])
       }
       await p.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
@@ -76,6 +92,13 @@ try{
       await p.locator('.platform-settings footer button').last().click()
       await p.locator('.pm-monitor .platform-size').filter({hasText:/1920 × 1080/}).waitFor()
       await choose('animate')
+      // With no audio or caption rows, preserve the scene strip rather
+      // than reserving the height of several absent tracks.
+      await p.waitForFunction(()=>{
+        const t=document.querySelector('.pm-timeline')
+        return t&&t.getBoundingClientRect().height>=150&&t.getBoundingClientRect().height<=170
+      })
+      assert.equal(await p.locator('.pm-sound').count(),0)
       await click('2D character',p.locator('.pm-start-scene'))
       await stage.waitFor()
       await stage.getByLabel(/Quick direction/).selectOption('greet')
@@ -93,7 +116,7 @@ try{
       await click('Play')
       await p.waitForFunction(()=>Number(document.querySelector('.pm-ruler').getAttribute('aria-valuenow'))>=8)
       await click('Pause')
-      await shot('video-2d')
+      await shot('video-2d-creation')
       await click('Keyframes')
       await click('Add keyframe')
       await button('Remove keyframe').waitFor()
@@ -114,7 +137,7 @@ try{
       // Seek through the real timeline beyond the 1.4s drawing duration.
       // Capture a completed drawing, not a transient start/hand-only frame.
       for(let n=0;n<8;n++)await playhead.press('PageUp')
-      await shot('video-doodle')
+      await shot('video-doodle-creation')
       await choose('edit')
       await click('New scene')
       await choose('3d')
@@ -143,6 +166,14 @@ try{
       await clips.first().click()
       await choose('animate')
       assert.equal(await clips.count(),3)
+      // Capture the same persisted three real scenes in each authored mode,
+      // not three unrelated blank projects or counterfeit timeline strips.
+      await shot('video-2d')
+      await choose('edit')
+      await clips.nth(1).click()
+      await choose('doodle')
+      assert.equal(await clips.nth(1).getAttribute('aria-pressed'),'true')
+      await shot('video-doodle')
       assert.deepEqual(errors,[])
     }catch(err){
       await shot('failed').catch(()=>{})

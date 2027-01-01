@@ -48,7 +48,7 @@ try {
       '-f',
       'lavfi',
       '-i',
-      'anoisesrc=amplitude=0.15:duration=3:seed=348:sample_rate=48000',
+      'anoisesrc=amplitude=0.8:duration=3:seed=348:sample_rate=48000',
       file,
     ])
     for (const label of ['Voiceover', 'Music']) {
@@ -76,9 +76,27 @@ try {
     // not behind the audio file editor. Both routes edit the same values.
     const settings=inspector.locator('.pm-audio-level')
     assert.ok((await settings.boundingBox()).y<(await inspector.locator('.pm-audio-source').boundingBox()).y)
+    await panel.getByText('Preview peaks · read-only',{exact:true}).waitFor()
+    // Two actual in-phase noise recordings at full gain exceed full scale.
+    // The preview meter warns; it must not pretend to normalize or limit.
+    await field('Gain · Music').fill('100')
+    await field('Gain · Voiceover').fill('100')
+    assert.equal(await field('Gain · Voiceover').getAttribute('aria-valuetext'),'100% (0 dB)')
+    await button('Play mix',panel).click()
+    await page.waitForFunction(()=>document.querySelector('.vm-mixer meter[aria-label="Master peak"]')?.getAttribute('aria-valuetext')?.includes('Clipping risk'))
+    assert.equal(await field('Master peak').evaluate(el=>el.value),1)
+    assert.ok(await panel.locator('.vm-monitor-bus[data-over=true] output').first().innerText().then(v=>v.endsWith('!')))
+    await button('Pause',panel).click()
+    assert.equal(await field('Master peak').evaluate(el=>el.value),0)
+    assert.ok(!(await field('Master peak').getAttribute('aria-valuetext')).includes('Clipping risk'))
+    await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
+    await field('Gain · Music').fill('70')
     await settings.getByRole('slider',{name:'Pan',exact:true}).fill('-50')
     assert.equal(await field('Pan · Voiceover').inputValue(),'-50')
+    assert.equal(await field('Pan · Voiceover').getAttribute('aria-valuetext'),'Left 50%')
+    await panel.locator('section[aria-label=Voiceover] label[data-control=pan] output').filter({hasText:'L 50'}).waitFor()
     await field('Gain · Voiceover').fill('65')
+    assert.equal(await field('Gain · Voiceover').getAttribute('aria-valuetext'),'65% (−3.7 dB)')
     assert.equal(await settings.getByRole('slider',{name:'Gain',exact:true}).inputValue(),'65')
     await settings.getByRole('slider',{name:'Fade in',exact:true}).fill('0.2')
     await settings.getByRole('slider',{name:'Fade out',exact:true}).fill('0.5')

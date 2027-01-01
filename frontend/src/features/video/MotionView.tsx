@@ -18,7 +18,7 @@ import {SceneComposer,type NewScene} from './SceneComposer'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { inspectorTabs } from './inspectorTabs'
-import { useVideoDevice } from './performance/VideoDevice'
+import { useVideoDevice, VideoDevice } from './performance/VideoDevice'
 import type { VideoMode } from './performance/check'
 import type { Stage } from './stage3d/validateStage'
 import { maxVideoSeconds } from '../plans/plans'
@@ -44,7 +44,7 @@ import Elements from '../layers/elements/ElementPicker'
 import {flowPatch} from '../layers/containerFlow'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { useOutlineSections } from '../editor/OutlineBar'
-import { useNarrowTools } from '../editor/useNarrowTools'
+import { useNarrowTools, useWorkspaceToolsRail } from '../editor/useNarrowTools'
 import { Group as RibbonGroup } from '../editor/Workflow'
 import { Captions as CaptionIcon } from 'lucide-react'
 import { Generate, type Mode } from '../ai/Generate'
@@ -318,6 +318,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const audioSelected=tab==="Audio"&&!!(sound||failure)
   const narrow = useNarrowTools(true)
   const [wideBin,setWideBin]=useState(()=>window.matchMedia('(min-width:1120px)').matches)
+  const wideTools=useWorkspaceToolsRail()
   const [wideMedia,setWideMedia]=useState(false)
   useEffect(()=>{
     const screen=window.matchMedia('(min-width:1120px)')
@@ -1426,10 +1427,25 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           : [...m.keys, { time: offset, scale: m.scale }].sort((a, b) => a.time - b.time),
     })
   }
+  const soundTools=(compact:boolean)=><>
+    <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
+      run={()=>{if(mixing)closeMixer();else openMixer()}}>{fr?'Mixeur':'Mixer'}</Tool>
+    <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
+      run={editNarration}>{compact?(fr?'Voix':'Voice'):narrationLabel}</Tool>
+    <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon}
+      run={()=>{play(false);show('Timed captions')}}>{compact?(fr?'Sous-titres':'Captions'):(fr?'Sous-titres':'Captions')}</Tool>
+  </>
+  const videoTools=wideTools&&<>
+    <StudioModes fr={fr} mode={mode} select={chooseMode} device={device} rail/>
+    <div className="sv-aids vm-sound-tools" data-context-rail="true" role="group" aria-label={fr?'Son et sous-titres':'Sound and captions'}>
+      {soundTools(true)}
+    </div>
+  </>
   return (
     <div
       ref={root}
       data-video-mode={mode}
+      data-video-rail={wideTools||undefined}
       data-playback={cinema || undefined}
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
@@ -1441,7 +1457,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           <ArrowLeft/>{fr ? 'Retour à l’éditeur' : 'Back to editor'}
         </button>
       </header>}
-      <EditorHead mediaBusy={busy||importing}
+      <EditorHead mediaBusy={busy||importing} workspaceTools={videoTools}
         playhead={time}
         seekNote={seek}
         pauseNotes={() => play(false)}
@@ -1575,11 +1591,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {addElement&&<Tool title={addLabel} icon={Component} access="tool.graphics" run={addElement}>{addLabel}</Tool>}
               <Tool title={fr?'Images clés':'Keyframes'} icon={DiamondPlus} access="motion.scene" run={()=>open('Motion','vm-keys')}>{fr?'Images clés':'Keyframes'}</Tool>
             </>}
-            <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
-              run={()=>{if(mixing)closeMixer();else openMixer()}}>{fr?'Mixeur':'Mixer'}</Tool>
-            <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
-              run={editNarration}>{narrationLabel}</Tool>
-            <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>
+            {!wideTools&&soundTools(false)}
           </RibbonGroup>}
           items={actions}
           active={tab === 'Motion' ? 'Effects' : tab === 'Audio' && voice ? '' : tab}
@@ -1697,19 +1709,19 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   </button>
                 ))}
           </div></>}
-          <button data-access={activeTracks.length?'video.audio':'audio.add'} className="pm-audio" onClick={audio}>
+          {!wideTools&&<button data-access={activeTracks.length?'video.audio':'audio.add'} className="pm-audio" onClick={audio}>
             <AudioLines />
             <span>{activeTracks.length?(fr?'Pistes audio':'Audio tracks')+' · '+activeTracks.length:(fr?'Ajouter un son':'Add audio')}
               <small>{activeTracks.length?kinds.filter(type=>activeTracks.some(k=>audioKind(k)===type)).map(slotName).join(' · '):audioStatus}</small>
             </span>
             {activeTracks.length?<ChevronLeft/>:<Plus/>}
-          </button>
+          </button>}
           </>}
           </>}
         </div>
         <Grip side="outline" standardWidth={245} fr={fr}/>
         <div className="pm-monitor">
-          <StudioModes fr={fr} mode={mode} select={chooseMode} device={device}/>
+          {!wideTools&&<StudioModes fr={fr} mode={mode} select={chooseMode} device={device}/>}
           <div className="pe-tools">
             <FormatPicker
               p={p}
@@ -1725,6 +1737,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             </button>:<button type="button" className="pm-import-mobile" data-access={modeAccess[mode]} onClick={()=>chooseMode(mode)}>
               {mode==='3d'?(fr?'Scène 3D':'3D stage'):focusLabel}
             </button>}
+            {wideTools&&mode!=='edit'&&<div className="vm-device-area"><VideoDevice device={device} fr={fr}/></div>}
             <Tool access="video.safe" title={fr?'Zone sûre':'Safe area'} active={safe} run={() => guide(!safe)} icon={ScanLine}>
               {fr?'Zone sûre':'Safe area'}
             </Tool>
@@ -2433,6 +2446,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 run={deleteSelected} disabled={audioSelected?busy:useEmptyScene&&p.pages.length===1}><span>{fr?'Retirer':'Delete'}</span></Tool>
               {m.source&&<Tool title={fr?'Rogner le clip':'Trim clip'} icon={Scissors} access="video.trim"
                 run={trimClip}><span>{fr?'Rogner':'Trim'}</span></Tool>}
+              {wideTools&&<i className="pe-sep" aria-hidden="true"/>}
               <Tool title={fr?'Ajouter une scène':'Add scene'} icon={Clapperboard} access="video.new" run={()=>{play(false);show('Compose scene')}} disabled={p.pages.length>=rights.videoScenes}>
                 <span>{fr?'Ajouter une scène':'Add scene'}</span>
               </Tool>

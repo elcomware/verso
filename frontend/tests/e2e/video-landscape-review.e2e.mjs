@@ -148,6 +148,22 @@ try {
     // the ordinary layer tree and media source actions via its adjacent tabs.
     const bin=page.locator('.pm-bin')
     const sceneList=bin.locator('.ss-page-list.pm-assets')
+    const flatPanel=async name=>{
+      const panel=bin.getByRole('button',{name,exact:true})
+      await page.mouse.move(1,1)
+      await panel.evaluate(async el=>{
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+        await Promise.allSettled(el.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished))
+      })
+      assert.equal(await panel.getAttribute('aria-pressed'),'true')
+      const style=await panel.evaluate(el=>{
+        const s=getComputedStyle(el)
+        return {left:s.borderBottomLeftRadius,right:s.borderBottomRightRadius,line:s.borderBottomWidth,
+          fill:s.backgroundColor,indicator:s.borderBottomColor,colour:s.color}
+      })
+      assert.deepEqual(style,{left:'0px',right:'0px',line:'2px',fill:'rgba(0, 0, 0, 0)',indicator:style.colour,colour:style.colour})
+    }
+    await flatPanel('Scenes panel')
     const visibleScenes=await sceneList.evaluate(el=>{
       const view=el.getBoundingClientRect()
       return [...el.querySelectorAll('button[aria-pressed]')].map(row=>{
@@ -159,10 +175,13 @@ try {
     await bin.getByRole('button',{name:'Layers panel',exact:true}).click()
     await bin.locator('.ss-structure .pe-tree').waitFor()
     assert.equal(await bin.locator('.ss-structure').getAttribute('data-expanded'),'true')
+    await flatPanel('Layers panel')
     await bin.getByRole('button',{name:'Media panel',exact:true}).click()
     await bin.getByRole('button',{name:'Samples',exact:true}).waitFor()
+    await flatPanel('Media panel')
     await bin.getByRole('button',{name:'Scenes panel',exact:true}).click()
     assert.equal(await bin.getByRole('button',{name:'Scenes panel',exact:true}).getAttribute('aria-pressed'),'true')
+    await flatPanel('Scenes panel')
     assert.equal(await sceneList.getByRole('button').count(),6)
     // Exercise an actual populated still-based scene before returning to the
     // imported video; these frames are rendered by the real editor.
@@ -233,6 +252,35 @@ try {
       assert.equal(await page.locator('.pm-title-lane,.pm-title-name,[data-title-track]').count(),0)
     }
     await checkTrackLabels(132)
+    const laneGeometry=()=>page.locator('.pm-scroll').evaluate(el=>{
+      const bounds=el.getBoundingClientRect()
+      const names=el.querySelectorAll('.pm-caption-name,.pm-lane-name')
+      const lanes=[...el.querySelectorAll('.pm-caption-lane,.pm-sound')].map((node,i)=>{
+        const r=node.getBoundingClientRect(),n=names[i].getBoundingClientRect()
+        const target=node.matches('button')?node:node.querySelector('button')
+        const hitRect=target.getBoundingClientRect()
+        return {height:r.height,aligned:Math.abs(r.top-n.top)<1&&Math.abs(r.bottom-n.bottom)<1,
+          visible:r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1,
+          hit:target.contains(document.elementFromPoint(hitRect.x+hitRect.width/2,hitRect.y+hitRect.height/2))}
+      })
+      return lanes
+    })
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const compact=await laneGeometry()
+    console.log('Compact caption and waveform lanes',compact)
+    assert.equal(compact.length,3)
+    assert.ok(compact.every(r=>r.aligned&&r.visible&&r.hit),JSON.stringify(compact))
+    assert.ok(compact[0].height>=24&&compact[0].height<=26.5,'Caption track is one compact line')
+    assert.ok(compact.slice(1).every(r=>r.height>=28&&r.height<=48.5),'Automatic audio lanes stay compact')
+    const timelineGrip=page.getByRole('separator',{name:'Resize timeline'})
+    await timelineGrip.press('End')
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const expanded=await laneGeometry()
+    assert.equal(expanded[0].height,compact[0].height,'Caption row never grows with waveform')
+    assert.ok(expanded.slice(1).every((r,i)=>r.height>compact[i+1].height&&r.height<=96.5&&r.aligned&&r.visible&&r.hit),JSON.stringify(expanded))
+    await timelineGrip.dblclick()
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert.deepEqual(await laneGeometry(),compact)
     // Capture an actual imported source, not a selected still/caption inspector.
     await clips.first().click()
     const options=page.locator('.pm-options')

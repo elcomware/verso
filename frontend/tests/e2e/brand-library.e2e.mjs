@@ -126,6 +126,15 @@ try {
     await btn('Save kit').waitFor({state:'hidden'})
     await page.reload()
     await btn('Maison Ora').click()
+    await page.mouse.move(1,1)
+    const activeKit=page.locator('.kit-list button[aria-pressed=true]')
+    assert.equal(await activeKit.innerText(),'Maison Ora')
+    const activeStyle=await activeKit.evaluate(el=>{
+      const s=getComputedStyle(el)
+      return {left:s.borderBottomLeftRadius,right:s.borderBottomRightRadius,bottom:s.borderBottomWidth,
+        fill:s.backgroundColor,indicator:s.borderBottomColor,colour:s.color}
+    })
+    assert.deepEqual(activeStyle,{left:'0px',right:'0px',bottom:'2px',fill:'rgba(0, 0, 0, 0)',indicator:activeStyle.colour,colour:activeStyle.colour})
     await page.locator('.kit-photos img').nth(3).waitFor()
     await page.locator('.bv-swatches button').nth(4).waitFor()
     await btn('Manage fonts').click()

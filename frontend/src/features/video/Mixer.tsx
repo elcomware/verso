@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { peakBar, peakDb } from './previewMonitor'
+import { gainReadout, panReadout } from './mixerReadout.ts'
 import { slotLabel, slots, trackSegment, level, balance, audioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
@@ -53,19 +54,21 @@ function PreviewLevels({audio,playing,fr}:Pick<Props,'audio'|'playing'|'fr'>) {
     return ()=>clearInterval(interval)
   },[playing,read])
   return <div className="vm-monitor" aria-label={t('Preview output peaks','Crêtes de sortie de l’aperçu')}>
-    <strong>{t('Preview peaks','Crêtes de l’aperçu')}</strong>
+    <strong>{t('Preview peaks · read-only','Crêtes · lecture seule')}</strong>
     <div className="vm-monitor-buses">
       {(['clip','master'] as const).map(bus=>{
         const peak=playing?peaks[bus]:0
         const db=peak===undefined?undefined:peakDb(peak)
         const text=db===undefined?'—':db===-Infinity?'−∞':(db>0?'+':'')+db
         const name=bus==='clip'?t('Clip audio','Son des clips'):t('Master output','Sortie générale')
-        return <div key={bus} className="vm-monitor-bus" data-over={peak!==undefined&&peak>=1}>
+        const over=peak!==undefined&&peak>=1
+        const risk=t('Clipping risk · lower gain','Risque de saturation · réduire le gain')
+        return <div key={bus} className="vm-monitor-bus" data-over={over}>
           <span>{name}</span>
           <meter aria-label={bus==='clip'?t('Clip peak','Crête des clips'):t('Master peak','Crête générale')}
             min={0} max={1} value={peakBar(peak??0)}
-            aria-valuetext={db===undefined?t('Unavailable','Indisponible'):text+' dBFS'}/>
-          <output>{text} {db===undefined?'':'dBFS'}</output>
+            aria-valuetext={db===undefined?t('Unavailable','Indisponible'):text+' dBFS'+(over?' · '+risk:'')}/>
+          <output title={over?risk:undefined}>{text} {db===undefined?'':'dBFS'}{over?' !':''}</output>
         </div>
       })}
     </div>
@@ -122,6 +125,8 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
             {(['gain', 'pan'] as const).map((field) => {
               const value = Math.round((track[field] ?? 0) * 100)
               const label = field === 'gain' ? 'Gain' : t('Pan', 'Balance')
+              const pan=panReadout(track.pan??0,fr)
+              const spoken=field==='gain'?gainReadout(track.gain,fr):pan.spoken
               return (
                 <label key={field} data-control={field}>
                   {label}
@@ -130,6 +135,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
                     disabled={busy}
                     data-access="audio.gain"
                     aria-label={label + ' · ' + name}
+                    aria-valuetext={spoken} title={spoken}
                     min={field === 'pan' ? -100 : 0}
                     max={100}
                     value={value}
@@ -138,9 +144,8 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
                         mix({ [field]: +e.target.value / 100 }, key)
                     }}
                   />
-                  <output>
-                    {value}
-                    {field === 'gain' ? '%' : ''}
+                  <output title={spoken}>
+                    {field==='gain'?value+'%':pan.short}
                   </output>
                 </label>
               )

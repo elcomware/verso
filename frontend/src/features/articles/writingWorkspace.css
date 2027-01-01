@@ -162,9 +162,7 @@ dialog.studio-articles.ss.sv-workspace[data-stage=write] {
   --ink:var(--wr-text);--bc-soft:var(--sv-hover);--bc-bg:var(--wr-ctrl);--bc-border:var(--wr-edge);
   --bc-tint:var(--sv-soft);--bc-accent:var(--sv-accent)
 }
-.studio-articles .ar-columns .ss-grip {z-index:2;width:9px;margin-inline:-4px}
-.studio-articles .ss-grip::after {content:'';position:absolute;inset:46% 3px;background:var(--sv-muted);border-radius:3px}
-.studio-articles .ss-grip:hover::after {background:var(--sv-accent)}
+.studio-articles .ar-columns .ss-grip {z-index:2;width:11px;margin-inline:-5px}
 .ss .ag-preview .ar-planner-preview {
   padding:24px;overflow:auto;background:var(--sv-panel);color:var(--sv-ink);overflow-wrap:anywhere;min-height:170px
 }

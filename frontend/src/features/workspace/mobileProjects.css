@@ -40,13 +40,14 @@
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
     gap:3px;
-    padding:3px;
-    background:var(--f-fill);
-    border:1px solid var(--f-line);
-    border-radius:10px;
+    padding:0;
+    background:transparent;
+    border:0;
+    border-bottom:1px solid var(--f-line);
+    border-radius:0;
   }
   & .mobile-project-tabs button {
-    border-radius:7px;
+    border-radius:0;
     font:500 13px/1.25 var(--f-font);
     min-height:36px;
     color:var(--f-text);
@@ -54,9 +55,9 @@
     overflow-wrap:anywhere;
   }
   & .mobile-project-tabs [aria-pressed=true] {
-    background:var(--f-paper);
-    box-shadow:0 1px 4px #121b1717;
-    color:var(--f-ink);
+    background:transparent;
+    box-shadow:inset 0 -2px currentColor;
+    color:var(--f-green);
     font-weight:630;
   }
 }

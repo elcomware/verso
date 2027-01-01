@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import '../editor/resizeHandles.css'
 import { Download, Monitor, Smartphone } from 'lucide-react'
 import { saveBlob } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'

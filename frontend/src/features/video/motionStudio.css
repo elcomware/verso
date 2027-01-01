@@ -421,12 +421,18 @@
 @media(min-width:1120px) {
   .pe-root.pm-root .pm-bin .pm-bin-nav {
     display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:3px; margin:0; padding:0 0 6px; flex:none;
+    gap:3px; margin:0; padding:0; flex:none;
     border-bottom:1px solid var(--sv-line);
   }
-  .pe-root.pm-root .pm-bin .pm-bin-nav .pe-btn {
+  .pe-root.pm-root.sv-workspace .pe-work .pm-bin .pm-bin-nav>.pe-btn {
     min-width:0; min-height:30px; padding:4px 3px; justify-content:center;
     font:600 11px/1.2 Inter,sans-serif;
+    background:transparent; color:var(--sv-muted); border:0;
+    border-bottom:2px solid transparent; border-radius:0; box-shadow:none;
+  }
+  .pe-root.pm-root.sv-workspace .pe-work .pm-bin .pm-bin-nav>.pe-btn[aria-pressed=true] {
+    background:transparent; color:var(--sv-accent); font-weight:650;
+    border-bottom-color:currentColor; box-shadow:none; border-radius:0;
   }
   .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-pages[data-fill=true] {
     flex:1 1 0; min-height:0;

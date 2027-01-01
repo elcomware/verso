@@ -1,3 +1,4 @@
+import {thinGrip} from '../helpers/resize-grips.mjs'
 // Fill every audio lane through the inspector, using only the included recordings.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -109,7 +110,9 @@ try {
   assert.equal(await lanes.last().getAttribute('data-slot'), 'effects-4')
   await snap('01-twelve-tracks')
   await grip.waitFor()
+  await thinGrip(grip)
   const initial = await heights()
+  assert.ok(initial['.pm-timeline'] >= 232, 'Dense real mixes retain their automatic timeline space')
   const tall = await drag(-160)
   grew(initial, tall)
   await reveal(0)

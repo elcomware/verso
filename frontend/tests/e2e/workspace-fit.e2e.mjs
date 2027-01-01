@@ -39,8 +39,24 @@ async function check(screen, width, main) {
     await document.fonts.ready
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
   })
+  await page.mouse.move(1,1)
   const issues = await page.evaluate(() => {
     const report = []
+    // Check these actual horizontal navigation tabs, not action buttons,
+    // filter chips, Agenda segments or vertical settings/sidebar navigation.
+    const topTabs='.new-modes,.kit-list,.bv-tabs,.ml-tabs,.pd-nav,.ws-project .s-tabs,.mobile-project-tabs'
+    for(const tab of document.querySelectorAll(topTabs)){
+      if(!tab.getClientRects().length)continue
+      for(const button of tab.querySelectorAll(':scope > button:is([aria-current],[aria-pressed=true],[aria-selected=true],.sel)')){
+        if(!button.getClientRects().length)continue
+        const style=getComputedStyle(button)
+        const underline=(parseFloat(style.borderBottomWidth)>=1.5&&parseFloat(style.borderBottomWidth)<=3&&style.borderBottomColor===style.color)||
+          (style.boxShadow.includes('inset')&&style.boxShadow.includes('-2px'))
+        if(parseFloat(style.borderBottomLeftRadius)!==0||parseFloat(style.borderBottomRightRadius)!==0||
+          !['transparent','rgba(0, 0, 0, 0)'].includes(style.backgroundColor)||!underline)
+          report.push([tab.className,button.textContent.trim(),'active navigation must be a flat unfilled underline',style.borderBottomLeftRadius,style.backgroundColor,style.borderBottomWidth,style.boxShadow])
+      }
+    }
     const nav = '.ss-header,.new-head,.new-modes,.ml-tabs,.s-tabs,.bv-tabs,.ag-switch,.pk-shelves,.ws-dock,.launch-head'
     const panes = 'html,body,.s-shell,.ws-stage,.ss-body,.sh-find,.ag-week,.ag-day,.ag-layout,.ag-start,.ag-main,.pack-store,.sv-help'
     const body = document.querySelector('.ss-body')

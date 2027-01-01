@@ -17,7 +17,7 @@ page.on('pageerror',e=>errors.push(e.message))
 const loc=selector=>page.locator(selector)
 const bar=loc('.sv-ribbon')
 const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true})
-const command=name=>button(name,bar)
+const command=name=>button(name,loc('.sv-ribbon,.sv-stage [data-context-rail]'))
 const dialog=name=>page.getByRole('dialog',{name,exact:true})
 const press=key=>page.keyboard.press(key)
 const labels={
@@ -36,7 +36,7 @@ const captions={
   'Text styles':'','Creative library':'Library','Find free images':'Free images','Media library':'Media','Copy this page':'Duplicate',
   'See all pages':'Overview','Find a tool':'Find tool Ctrl /','Help & shortcuts':'',
   'Browse project media':'Clips','Import footage':'Import clip','Browse sample clips':'Samples',
-  'Animate layers':'Animate','Edit captions':'Captions',
+  'Animate layers':'Animate','Edit captions':'Captions','Continuous':'Flow','Source':'Text only','Platform & size':'Size','Schedule post':'Schedule','Voiceover':'Voice',
 }
 const report={}
 let mode
@@ -55,12 +55,17 @@ async function inventory(stage) {
   assert.equal(await bar.getAttribute('aria-label'),({write:'Writing tools',publish:'Publishing tools'})[stage]??'Project tools')
   assert.equal(await loc('.sv-modes [aria-current=step]').count(),1)
   assert.equal(await loc('.sv-modes [aria-pressed=true]').count(),1)
-  const commands=await bar.locator('.sv-band button,.sv-end button').evaluateAll(items=>items.map(b=>({
+  const readCommands=scope=>scope.evaluateAll(items=>items.map(b=>({
     name:b.getAttribute('aria-label'),title:b.title,group:b.closest('[role=group]')?.getAttribute('aria-label')||'Ribbon',
     caption:b.innerText.trim(),disabled:b.disabled,
   })))
+  const ribbon=await readCommands(bar.locator('.sv-band button,.sv-end button'))
+  const context=await readCommands(loc('.sv-stage [data-context-rail] button'))
+  const moved={write:['Page','Continuous','Source'],video:['Mixer','Voiceover','Edit captions'],publish:['Platform & size','Caption','Schedule post'],design:[]}[stage]
+  assert.deepEqual(ribbon.map(c=>c.name),labels[stage].filter(name=>!moved.includes(name)),stage+' ribbon inventory')
+  assert.deepEqual(context.map(c=>c.name),moved,stage+' context rail inventory')
+  const commands=[...ribbon,...context]
   report[stage]={commands,actions:[]}
-  assert.deepEqual(commands.map(c=>c.name),labels[stage],stage+' command inventory changed')
   for(const c of commands) {
     assert.equal(c.name,c.title)
     assert.ok(c.group&&c.name)

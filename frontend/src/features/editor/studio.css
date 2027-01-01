@@ -53,7 +53,6 @@
 .pe-root.sv-workspace .pe-work .ss-page-list button[aria-pressed=true] {font-weight:650;border-radius:4px}
 .pe-root.sv-workspace .pe-work .ss-page-list button[aria-pressed=true] small {color:var(--sv-accent)}
 .pe-root.sv-workspace .pe-work :is(.pe-section,.ss-structure,.pe-inspect,.pe-layers,.pm-bin,.pm-options,.pe-tree) {scrollbar-width:thin;scrollbar-color:var(--el) transparent}
-.pe-root.sv-workspace .pe-work .ss-grip:after {background:var(--sv-accent)}
 .pe-root.sv-workspace .pe-work .ss-search {background:var(--sv-field)}
 .pe-root.sv-workspace .pe-work .pe-tile[aria-pressed=true] {outline-color:var(--sv-accent)}
 .pe-root.sv-workspace .pe-work :is(.pe-heading,.pe-summary,.ss-outline-bar) svg {color:var(--sv-accent)}

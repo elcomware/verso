@@ -41,3 +41,44 @@ vertical-final-1419	command-bar	0	exact final source browser replay: no clipped 
 vertical-final-1419	numeric-controls	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
 vertical-final-1419	text-box-width	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
 vertical-final-1419	canvas-phone	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
+next-1425	mixer-review	0	exact browser replay passed
+next-1425	writing-blocks	1	stale simultaneous outline selector; actual tab workflow fixed and exact retry green
+next-1425	canvas-dialogs	0	exact browser replay passed
+next-1425	animation-review	0	exact browser replay passed
+next-1425	timeline-resize	0	exact browser replay passed
+next-1425	writing-review	0	exact browser replay passed
+next-1425	article-flow	0	exact browser replay passed
+next-1425	video-landscape-review	0	exact browser replay passed
+rail-1433	timeline-review	0	exact browser replay passed
+rail-1433	animation-review	0	exact browser replay passed
+rail-1433	timeline-resize	0	exact browser replay passed
+rail-1433	panel-dock	0	exact browser replay passed
+rail-1433	document-structure	0	exact browser replay passed
+rail-1433	video-landscape-review	0	exact browser replay passed
+rail-1433	mixer-review	0	exact browser replay passed
+rail-1433	publish-studio	0	exact browser replay passed
+rail-1433	writing-blocks	0	exact browser replay passed
+rail-1433	video-modes	1	stale Samples accessible label; actual Browse sample clips on next exact green
+flatrail-1437	workspace-fit	0	exact browser replay passed
+flatrail-1437	brand-library	0	exact browser replay passed
+flatrail-1437	workflow	0	exact browser replay passed
+flatrail-1437	ribbon-actions	0	exact browser replay passed
+flatrail-1437	ribbon-locales	1	older French inventory omitted real Text box and pane navigation; exact retry green
+flatrail-1437	canvas-dialogs	0	exact browser replay passed
+flatrail-1437	video-landscape-review	0	exact browser replay passed
+flatrail-1437	animation-review	0	exact browser replay passed
+flatrail-1437	video-modes	0	exact browser replay passed
+flatrail-1437	timeline-review	0	exact browser replay passed
+flatrail-1437	panel-dock	0	exact browser replay passed
+flatrail-1437	caption-workflow	0	exact browser replay passed
+writing-retry-1429	writing-blocks	0	exact 1425 browser actual Coastal write and source-preserving edit proof
+rail-red-1430	timeline-review	1	old mode controls underneath canvas reproduced; corrected real rail on 1433 and 1437
+fr-rail-retry-1442	ribbon-locales	0	light French four-stage actual command inventory and real scene title, exact 1437
+flatrail-adjacent-1443	audio-tracks	0	exact final browser replay passed
+flatrail-adjacent-1443	ribbon-locales	0	exact final browser replay passed
+flatrail-adjacent-1443	mixer-review	0	exact final browser replay passed
+flatrail-adjacent-1443	publish-studio	0	exact final browser replay passed
+flatrail-adjacent-1443	stage-dock	0	exact final browser replay passed
+flatrail-adjacent-1443	writing-blocks	0	exact final browser replay passed
+flatrail-adjacent-1443	editor-fit	1	blank-video test expected old 301px mix reservation; actual compact 160px owner requirement and no clipping, exact retry green
+editor-fit-retry-1444	editor-fit	0	92 exact responsive layout cases; no blank film audio, correct 160px wide compact reserve and 194px narrow; actual bounds and track scroll passed

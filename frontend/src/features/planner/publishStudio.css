@@ -47,13 +47,7 @@
 .ep-studio .ep-sources .ep-checkbox {order:5;margin-inline-start:auto;background:transparent}
 .ep-studio .ep-sources [aria-pressed=true] .ep-checkbox {border-color:transparent;color:var(--sv-accent)}
 .ep-studio .ep-channels small {display:block;color:var(--ep-muted);font-weight:400}
-.ep-studio .ep-grip {width:14px;margin-inline:-7px;z-index:1;display:grid;place-items:center;cursor:col-resize;touch-action:none}
-.ep-studio .ep-grip:before {
-  content:'';width:10px;height:48px;border:1px solid var(--ep-rule);border-radius:8px;
-  box-shadow:0 2px 4px #0b201a14;
-  background:radial-gradient(circle at center,var(--ep-muted) 1px,transparent 1.5px) center/6px 6px repeat-y var(--sv-panel)
-}
-.ep-studio .ep-grip:is(:focus-visible,:hover):before {border-color:var(--sv-accent)}
+.ep-studio .ep-grip {position:relative;width:14px;margin-inline:-7px;z-index:1;display:grid;place-items:center;cursor:col-resize;touch-action:none}
 .ep-studio .ep-preview {background:var(--ep-board);padding:var(--ep-pad);container:preview/inline-size}
 .ep-studio .ep-preview-tools {align-items:center;margin-bottom:clamp(16px,3vh,42px);flex-wrap:wrap}
 .ep-studio .ep-preview-tools label {display:flex;align-items:center;gap:8px;min-width:130px}

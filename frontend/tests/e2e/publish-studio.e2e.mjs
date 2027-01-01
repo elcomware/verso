@@ -1,3 +1,4 @@
+import {thinGrip} from '../helpers/resize-grips.mjs'
 // Disposable loopback workspace. No external requests or connected publishing.
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -62,6 +63,8 @@ try{
   assert.equal(await width('.sv-social'),desktop)
   const left=await width('.ep-sources'),right=await width('.ep-options')
   const grip=side=>composer.getByRole('separator',{name:side})
+  await thinGrip(grip('Channels width'))
+  await thinGrip(grip('Post details width'))
   await grip('Channels width').press('ArrowRight')
   assert.equal(await width('.ep-sources'),left+12)
   await grip('Channels width').press('Enter')

@@ -3,7 +3,7 @@ import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Plus, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
-  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
+  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
   LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand/brand'
@@ -25,10 +25,11 @@ import { useCanvas } from '../canvas/Canvas'
 import { flowPatch } from '../layers/containerFlow'
 import { ProjectOutline } from './ProjectOutline'
 import { useOutlineSections } from './OutlineBar'
-import { useNarrowTools } from './useNarrowTools'
+import { useNarrowTools, useWorkspaceToolsRail } from './useNarrowTools'
 import { InlineInsert } from '../articles/InlineInsert'
 import { labels } from '../articles/ArticleElements'
 import { writingKinds, writingLayer, type WritingKind } from './writingBlocks'
+import { posterVisualLayers, writingDivider } from './posterManuscript'
 import { makeTable, writingTable, WritingTable } from './WritingTable'
 import { WritingInspector } from './WritingInspector'
 import type { LetterCase } from '../typography/richStyle'
@@ -37,7 +38,7 @@ import './captionStudio.css'
 
 import { Preview } from '../rendering/Preview'
 import { usePolicy } from '../../app/Policy'
-import { EditorHead, Popup } from '../canvas/CanvasView'
+import { EditorHead, Popup, Tool } from '../canvas/CanvasView'
 import { PostCopy } from '../publishing/PostCopy'
 import { BuildFromText } from '../creation/Guided'
 import type { EditorProps } from '../../app/types'
@@ -100,6 +101,7 @@ type ManuscriptProps={ x:EditorProps; plan:()=>void; openDoc:(doc:Project)=>void
 export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
   const {p,fr,i,page,t,move}=usePage(x)
   const lang=p.locale
+  const wideTools=useWorkspaceToolsRail()
   const policy=usePolicy()
   const sheets=useRef<HTMLDivElement>(null)
   const [panel,show]=useState('')
@@ -139,6 +141,10 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     requestAnimationFrame(()=>{
       const pg=sheets.current?.querySelector<HTMLElement>('[data-sheet="'+n+'"]')
       const field=l&&pg?.querySelector<HTMLElement>('[data-block="'+CSS.escape(l.id)+'"]')
+      // Selecting a backdrop through the real outline reveals its named
+      // Design row before scrolling/focusing, without changing saved layers.
+      const disclosure=field?.closest<HTMLDetailsElement>('.sv-design-layers')
+      if(disclosure)disclosure.open=true
       ;(field??pg)?.scrollIntoView({block:field?'center':'start',inline:'nearest'})
       const input=field?.matches('textarea,button')?field:field?.querySelector<HTMLElement>('[role=textbox],textarea')
       input?.focus({preventScroll:true})
@@ -208,10 +214,25 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
         if(layout!=='continuous'&&n!==i)return null
         const doc=pageForSize(g,p.format)
         const seenTables=new Set<string>()
+        const visual=p.contentType==='poster'?posterVisualLayers(doc,labels.divider):[]
+        const visualIds=new Set(visual.map(l=>l.id))
         return <article key={g.id+lang} className="sv-paper" data-sheet={n} aria-current={n===i?'page':undefined}
           onClick={()=>{if(n!==i)x.select(n)}}>
           <div className="sv-paper-top"><span>{p.name}</span><span>{String(n+1).padStart(2,'0')} / {String(p.pages.length).padStart(2,'0')}</span></div>
-          {stack(doc).filter(l=>!l.hidden).map(l=>{
+          {!!visual.length&&<details className="sv-design-layers">
+            <summary><Layers aria-hidden/><span>{t('Design layers','Calques de création')}</span><small>{visual.length}</small><ChevronDown aria-hidden/></summary>
+            <div className="sv-design-layer-list">
+              {visual.map(l=>{
+                const name=l.name||({image:t('Image','Image'),brand:t('Logo','Logo'),box:t('Rectangle','Rectangle'),ellipse:t('Ellipse','Ellipse'),line:t('Line','Trait'),element:t('Object','Objet')} as Partial<Record<Layer['kind'],string>>)[l.kind]||t('Object','Objet')
+                return <button key={l.id} type="button" data-block={l.id} aria-label={name}
+                  aria-pressed={n===i&&selected?.id===l.id} onClick={()=>start(n,l)}>
+                  {l.kind==='image'?<img loading="lazy" alt="" src={l.photo}/>:<Layers aria-hidden/>}
+                  <span>{name}</span>{l.locked&&<LockKeyhole aria-label={t('Locked','Verrouillé')}/>}
+                </button>
+              })}
+            </div>
+          </details>}
+          {stack(doc).filter(l=>!l.hidden&&!visualIds.has(l.id)).map(l=>{
             if(l.folderId&&seenTables.has(l.folderId))return null
             const table=layout==='source'?undefined:writingTable(doc,l)
             if(table) {
@@ -229,7 +250,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
                 aria-label={l.name||'Image'} aria-pressed={n===i&&selected?.id===l.id}
                 onClick={()=>start(n,l)}><img loading="lazy" alt="" src={l.photo}/></button>
             </div>
-            if(l.kind==='line'&&(l.id.startsWith('divider-')||l.name&&labels.divider.includes(l.name)))return <button key={l.id} type="button" className="sv-draft-divider"
+            if(writingDivider(l,labels.divider))return <button key={l.id} type="button" className="sv-draft-divider"
               aria-label={l.name||labels.divider[+fr]} data-block={l.id} aria-pressed={n===i&&selected?.id===l.id} onClick={()=>start(n,l)}><hr/></button>
             if(l.kind!=='text')return null
             const raw=content(doc,l,lang)
@@ -254,8 +275,17 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
       })}
     </div>
   )
+  const views=([['pages',NotebookText,t('Page','Page'),t('Page','Page')],
+    ['continuous',Files,t('Continuous','En continu'),t('Flow','Continu')],
+    ['source',CodeXml,t('Source','Source'),t('Text only','Texte brut')]] as const)
+  const chooseView=(mode:ViewMode)=>{view(mode);jump(i)}
+  const writeTools=wideTools&&<div className="sv-aids" data-context-rail="true" role="group" aria-label={t('Document view','Affichage')}>
+    {views.map(([mode,icon,name,short])=><Tool key={mode} access={'view.'+mode} title={name}
+      hint={mode==='source'?t('Edit plain text without formatting','Modifier le texte sans mise en forme'):name}
+      icon={icon} active={layout===mode} run={()=>chooseView(mode)}>{short}</Tool>)}
+  </div>
   return <div className="pe-root sv-workspace sv-flow sv-write">
-    <EditorHead x={x} preview={()=>dialog('preview')}/>
+    <EditorHead x={x} preview={()=>dialog('preview')} workspaceTools={writeTools}/>
     <Ribbon name={t('Writing tools','Outils de rédaction')} fr={fr}>
       <Group label={t('Draft','Brouillon')}>
         <Command access="tool.fromText" label={t('Build from text','Créer à partir de texte')} icon={ClipboardType} onClick={()=>dialog('build')}/>
@@ -271,10 +301,10 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
         <Command access="layer.uppercase" label={t('Uppercase','Majuscules')} icon={CaseUpper} disabled={blocked} onMouseDown={fp} onClick={()=>casing('upper')}/>
         <Command access="layer.lowercase" label={t('Lowercase','Minuscules')} icon={CaseLower} disabled={blocked} onMouseDown={fp} onClick={()=>casing('lower')}/>
       </Group>
-      <Group label={t('Document view','Affichage')}>
-        {([['pages',NotebookText,t('Page','Page')],['continuous',Files,t('Continuous','En continu')],['source',CodeXml,t('Source','Source')]] as const).map(([mode,icon,name])=>
-          <Command key={mode} access={'view.'+mode} label={name} icon={icon} active={layout===mode} onClick={()=>{view(mode);jump(i)}}/>)}
-      </Group>
+      {!wideTools&&<Group label={t('Document view','Affichage')}>
+        {views.map(([mode,icon,name])=>
+          <Command key={mode} access={'view.'+mode} label={name} icon={icon} active={layout===mode} onClick={()=>chooseView(mode)}/>)}
+      </Group>}
       <Group label={t('Pages','Pages')}>
         <Command access="page.copy" label={t('Duplicate','Dupliquer')} icon={CopyPlus} onClick={()=>addPage(true)}/>
         <Command label={t('Delete','Supprimer')} icon={Trash2} disabled={p.pages.length<2} onClick={()=>dialog('delete')}/>
@@ -499,8 +529,14 @@ export function Publication({x}:{x:EditorProps}) {
         <button type="button" aria-label={t('Next slide','Diapositive suivante')} disabled={sheet>=p.pages.length-1} onClick={()=>turn(p.pages[sheet+1].id)}><ChevronRight/></button>
       </div>}
     </>}/>
+  const wideTools=useWorkspaceToolsRail()
+  const delivery=wideTools&&<div className="sv-aids" data-context-rail="true" role="group" aria-label={t('Delivery','Diffusion')}>
+    {rights.enabled('control.size')&&<Tool access="control.size" title={t('Platform & size','Plateforme et taille')} icon={Settings2} run={()=>x.openTool('Resize')}>{t('Size','Taille')}</Tool>}
+    <Tool access="action.editor.caption" title={captionStudio?t('Back to post','Retour au post'):t('Caption','Légende')} icon={MessageSquareText} active={captionStudio} run={editCaption}>{captionStudio?t('Post','Post'):t('Caption','Légende')}</Tool>
+    {x.queueAvailable&&!manual&&<Tool access="menu.planner" title={t('Schedule post','Planifier')} icon={CalendarClock} run={openPlanner}>{t('Schedule','Planifier')}</Tool>}
+  </div>
   return <div className="pe-root sv-workspace sv-flow sv-publish">
-    <EditorHead x={x} preview={()=>review(true)}/>
+    <EditorHead x={x} preview={()=>review(true)} workspaceTools={delivery}/>
     {exportPages&&<CarouselExport notify={x.notify} p={p} current={sheet} close={()=>setExportPages(false)}/>}
     <Ribbon fr={fr} name={t('Publishing tools','Outils de publication')}>
       <Group label={t('Export','Exporter')}>
@@ -513,11 +549,11 @@ export function Publication({x}:{x:EditorProps}) {
         <Command label={t('Send a copy','Envoyer une copie')} icon={FileText} onClick={()=>x.exportAs?.('share')}/>
         <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('verso')}/>
       </Group>
-      <Group label={t('Delivery','Diffusion')}>
+      {!wideTools&&<Group label={t('Delivery','Diffusion')}>
         {rights.enabled('control.size')&&<Command access="control.size" label={t('Platform & size','Plateforme et taille')} icon={Settings2} onClick={()=>x.openTool('Resize')}/>}
         <Command access="action.editor.caption" label={captionStudio?t('Back to post','Retour au post'):t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
         {x.queueAvailable&&!manual&&<Command access="menu.planner" label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={openPlanner}/>}
-      </Group>
+      </Group>}
     </Ribbon>
     {captionStudio?<div className="wr-caption-studio">
       <nav aria-label={t('Captions','Légendes')}>

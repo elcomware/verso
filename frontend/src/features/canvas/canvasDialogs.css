@@ -68,6 +68,9 @@ dialog.cv-resize{width:min(540px,96vw);background:var(--sv-panel)}
 .cv-resize-dimensions small,.cv-resize-proof small{color:var(--sv-muted);font-size:12px}
 .cv-resize-dimensions strong{border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-field);padding:8px 10px;font-weight:600}
 .cv-resize button.cv-resize-change{margin-top:10px;justify-content:flex-start;background:none;color:var(--sv-accent)}
+.cv-resize-fit{display:flex;align-items:flex-start;gap:8px;margin-top:6px;font-size:13px;font-weight:600;color:var(--sv-ink);cursor:pointer}
+.cv-resize-fit input{width:16px;height:16px;flex:none;margin:2px 0 0;accent-color:var(--sv-accent)}
+.cv-resize-fit small{display:block;color:var(--sv-muted);font-size:11px;font-weight:400;margin-top:2px}
 .cv-resize .cv-resize-note{display:flex;align-items:flex-start;gap:8px;padding:10px;background:var(--sv-field);border-radius:7px;font-size:12px}
 .cv-resize-note svg{flex:none;margin-top:2px}
 .cv-resize .cv-resize-proof{flex-direction:column;align-items:center;gap:10px;justify-content:center;background:var(--sv-bg)}

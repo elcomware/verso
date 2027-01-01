@@ -1,7 +1,7 @@
 /* The labels and clips occupy one scrolling surface. They stay in sync when
    the user zooms horizontally or scrolls through a stack of recordings. */
 .pe-root.pm-root:not(.pm-full) .pm-timeline {
-  --transport:44px;--lane-h:32px;--scene-h:40px;--ruler-h:26px;--lane-gap:3px;
+  --transport:44px;--lane-h:32px;--caption-h:26px;--scene-h:40px;--ruler-h:26px;--lane-gap:3px;
   --labels:132px;min-height:0;
   position:relative;height:var(--timeline-h,194px);
 }
@@ -91,16 +91,6 @@
   position:absolute;inset:-7px 0 auto;height:12px;cursor:row-resize;
   touch-action:none;user-select:none;z-index:5;outline:none
 }
-.pm-root .pm-timeline-resizer:before {
-  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:84px;height:8px;border-radius:9px;background:var(--sv-panel);border:1px solid var(--sv-line)
-}
-.pm-root .pm-timeline-resizer:after {
-  content:"";position:absolute;inset:4px auto 4px 50%;width:56px;transform:translateX(-50%);
-  background:var(--sv-accent);border-radius:4px;opacity:.72
-}
-.pm-root .pm-timeline-resizer:is(:hover,:active,:focus-visible):before {border-color:var(--sv-accent)}
-.pm-root .pm-timeline-resizer:is(:hover,:active,:focus-visible):after {opacity:1}
 .pe-root.pm-root .pm-timeline[data-density=compact] .pm-sound>span {font-size:10px;line-height:1.1}
 .pe-root.pm-root .pm-timeline[data-density=compact] button.pm-sound>svg {height:42%}
 .pe-root.pm-root .pm-timeline[data-density=large] button.pm-sound>svg {height:calc(100% - 19px)}
@@ -212,13 +202,13 @@
 }
 /* The cue lane uses the same film clock as the ruler and the other tracks. */
 .pe-root.pm-root .pm-tracks[data-caption-track=true] :is(.pm-names,.pm-rows) {
-  grid-template-rows:var(--ruler-h) var(--lane-h) var(--scene-h);
+  grid-template-rows:var(--ruler-h) var(--caption-h) var(--scene-h);
 }
 .pe-root.pm-root .pm-tracks[data-caption-track=true] .pm-scroll {
-  scroll-padding-top:calc(var(--ruler-h) + var(--lane-h) + var(--scene-h) + 3 * var(--lane-gap));
+  scroll-padding-top:calc(var(--ruler-h) + var(--caption-h) + var(--scene-h) + 3 * var(--lane-gap));
 }
 .pe-root.pm-root .pm-tracks[data-caption-track=true] :is(.pm-line,.pm-scenes-name) {
-  position:sticky;top:calc(var(--ruler-h) + var(--lane-h) + 2 * var(--lane-gap));
+  position:sticky;top:calc(var(--ruler-h) + var(--caption-h) + 2 * var(--lane-gap));
   z-index:1;background-color:var(--sv-panel);box-shadow:0 -3px var(--sv-panel),0 3px var(--sv-panel);
 }
 .pe-root.pm-root .pm-caption-lane {

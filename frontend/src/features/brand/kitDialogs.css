@@ -30,12 +30,15 @@
   font: 600 14px var(--f-font);
   color: var(--f-text);
   padding: 12px 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
   overflow-wrap: anywhere;
 }
 .ss.folio .kit-list button[aria-pressed='true'] {
   color: var(--f-green);
-  border-color: currentColor;
+  border-bottom-color: currentColor;
+  background: transparent;
 }
 .ss.folio .bv .bv-name h1 {
   font: 650 19px var(--f-font);

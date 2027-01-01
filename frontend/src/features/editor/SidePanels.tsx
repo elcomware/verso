@@ -13,6 +13,7 @@ import { inFolder } from '../layers/folderTree'
 import type { Page } from '../projects/model'
 import { Preview } from '../rendering/Preview'
 import './sidePanels.css'
+import './resizeHandles.css'
 
 export const plain = (s:string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 type Engine = ReturnType<typeof useCanvas>

@@ -12,10 +12,10 @@ export const modes=[
   ['3d',Box,'3D studio','Studio 3D','3D','3D'],
 ] as const
 
-export function StudioModes({fr,mode,select,device}:{
-  fr:boolean;mode:VideoMode;select:(m:VideoMode)=>void;device:Parameters<typeof VideoDevice>[0]['device']
+export function StudioModes({fr,mode,select,device,rail=false}:{
+  fr:boolean;mode:VideoMode;select:(m:VideoMode)=>void;device:Parameters<typeof VideoDevice>[0]['device'];rail?:boolean
 }){
-  return <div className="vm-band">
+  return <div className="vm-band" data-rail={rail||undefined}>
     <div className="vm-modes" role="group" aria-label={fr?'Mode vidéo':'Video mode'}>
       {modes.map(([key,Icon,en,frName,short,frShort])=>
         <button key={key} type="button" data-access={modeAccess[key]} data-mode={key}
@@ -23,7 +23,7 @@ export function StudioModes({fr,mode,select,device}:{
           <Icon aria-hidden/><span>{fr?frName:en}</span><small>{fr?frShort:short}</small>
         </button>)}
     </div>
-    <VideoDevice device={device} fr={fr}/>
+    {!rail&&<VideoDevice device={device} fr={fr}/>}
   </div>
 }
 

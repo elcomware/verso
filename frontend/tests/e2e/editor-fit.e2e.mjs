@@ -54,7 +54,11 @@ async function check(view) {
       if(video && innerHeight>530) {
         const timeline=document.querySelector('.pm-timeline').offsetHeight
         const wide=innerWidth>1100 && innerHeight>=740
-        const expected=wide?Math.min(301,Math.round(innerHeight*.314)):194
+        // This scenario is an empty film: do not reserve the height of a
+        // populated audio mix. The twelve-track and populated film cases
+        // have their own exact resizing and lane tests.
+        if(document.querySelector('.pm-sound'))issues.push('unexpected audio in blank fixture')
+        const expected=wide?160:194
         if(timeline>expected || (wide && timeline!==expected))issues.push('unexpected timeline height '+timeline)
       }
       return issues

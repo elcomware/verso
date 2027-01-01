@@ -116,7 +116,7 @@ try{
   await button('Rise',quick).waitFor()
   assert.equal(await button('Rise',quick).getAttribute('aria-pressed'),'true')
   await choose('edit')
-  await button('Samples').click()
+  await button('Browse sample clips').click()
   await button('Add Crossing clip').click()
   await clip.nth(1).waitFor()
   await choose('3d')

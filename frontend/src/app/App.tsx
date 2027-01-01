@@ -1234,13 +1234,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
         />
       )}
       {['canvas','write','motion'].includes(view)&&!modal&&<RecoveryPrompt key={workspace+p.id} source={p} open={openPro} persist={persistCopy}/>}
-      {modal==='resize-copy'&&target&&<ResizeCopy p={candidate} source={p.format} close={()=>show('')} save={async()=>{
+      {modal==='resize-copy'&&target&&<ResizeCopy p={candidate} source={p} close={()=>show('')} save={async(draft)=>{
         const guard=beginDestination()
         await save()
         guard()
         const {independentCopy}=await import('../features/projects/independentCopy')
-        const [w,h]=formatInfo(candidate.format)
-        const doc=await independentCopy({...candidate,presetVersion},rights,w+' × '+h,guard,persistCopy)
+        const [w,h]=formatInfo(draft.format)
+        const doc=await independentCopy({...draft,presetVersion},rights,w+' × '+h,guard,persistCopy)
         guard()
         show('')
         open(false)

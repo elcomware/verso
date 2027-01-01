@@ -58,6 +58,17 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
     background:white;box-shadow:0 1px 3px #0001;color:#151817;
     border:0;font-weight:700;
   }
+  /* Real horizontal workspace navigation uses the same flat active line
+     on the responsive grid; leave the vertical settings list alone. */
+  .ss .ss-body.ss-brand .bv-tabs,.ss .ss-body.ss-projects .s-tabs {
+    padding:0;background:transparent;border:0;border-bottom:1px solid var(--sv-line);border-radius:0
+  }
+  .ss .ss-body :is(.bv-tabs,.ws-project .s-tabs) button {
+    border-radius:0;background:transparent;color:var(--sv-muted)
+  }
+  .ss .ss-body :is(.bv-tabs,.ws-project .s-tabs) button:is(.sel,[aria-current],[aria-pressed=true]) {
+    background:transparent;color:var(--sv-accent);box-shadow:inset 0 -2px currentColor
+  }
   .ss .guided .g-title button.sb {gap:5px;padding-inline:8px;font-size:13px}
   .ss .guided .g-title button.sb svg {width:15px}
   .ss .guided .g-title button.g-quick-preview {margin-right:auto}

@@ -112,7 +112,7 @@
 }
 .ss .ss-creating .new-head .new-modes {
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  gap:4px;padding:0 0 7px;margin:16px 0 18px;
+  gap:4px;padding:0;margin:16px 0 18px;
   border:0;border-bottom:1px solid var(--sv-line)
 }
 .ss .ss-creating .new-head .new-modes button {
@@ -122,14 +122,14 @@
   height:40px;
   font:550 13px DM,sans-serif;
   letter-spacing:-.01em;
-  border-radius:6px;
+  border-radius:0;
   color:var(--sv-muted)
 }
 .ss .ss-creating .new-modes button span {display:flex;color:inherit}
 .ss .ss-creating .new-modes button span svg {width:16px;height:16px;stroke-width:1.7}
 .ss .ss-creating .new-modes button:hover {background:var(--sv-hover)}
 .ss .ss-creating .new-head .new-modes button[aria-current] {
-  background:var(--sv-soft);color:var(--sv-accent);font-weight:650;
+  background:transparent;color:var(--sv-accent);font-weight:650;box-shadow:inset 0 -2px currentColor;
 }
 .ss .ss-creating .new-modes button[aria-current]::after {display:none}
 .ss .ss-creating :is(.sv-gallery-bar,.fs-heading) {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -241,7 +241,7 @@
   .ss .ss-creating .sv-gallery-bar h2 {font-size:17px}
 }
 @media(max-width:689px) {
-  .ss .ss-creating .new-head .new-modes {display:flex;flex-wrap:wrap;gap:2px;padding:0 0 6px;margin-block:12px 15px}
+  .ss .ss-creating .new-head .new-modes {display:flex;flex-wrap:wrap;gap:2px;padding:0;margin-block:12px 15px}
   .ss .ss-creating .new-head .new-modes button {flex:0 0 calc(25% - 2px);font-size:clamp(10px,2.85vw,12px);height:46px}
   .ss .ss-creating .sv-gallery-bar {gap:8px;margin-bottom:12px}
   .ss .ss-creating .sv-gallery-bar:has(.sv-search) h2 {flex-basis:100%}

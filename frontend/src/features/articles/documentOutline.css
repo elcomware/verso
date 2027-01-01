@@ -43,11 +43,6 @@
   height:10px;flex:none;position:relative;cursor:row-resize;touch-action:none;
   background:linear-gradient(var(--wr-edge),var(--wr-edge)) center / 100% 1px no-repeat
 }
-.studio-articles.ss #wr-tree .wr-split::after {
-  content:"";position:absolute;top:3px;left:calc(50% - 18px);width:36px;height:4px;
-  background:var(--sv-muted);opacity:.55;border-radius:4px
-}
-.studio-articles.ss #wr-tree .wr-split:is(:hover,:focus-visible)::after {background:var(--sv-accent);opacity:1}
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-layout-head {
   gap:0;padding-inline:6px;border-bottom:1px solid var(--wr-edge)
 }

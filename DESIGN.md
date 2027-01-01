@@ -1,0 +1,83 @@
+---
+version: alpha
+name: Verso
+description: Quiet, precise creative atelier for coordinated work across Write, Design, Video and Publish.
+colors:
+  visual-light-panel: "#ffffff"
+  visual-light-workbench: "#e8ebe7"
+  visual-light-ink: "#212a28"
+  visual-light-accent: "#105e4a"
+  visual-light-line: "#dce1dc"
+  visual-dark-panel: "#232727"
+  visual-dark-workbench: "#141717"
+  visual-dark-ink: "#e4e7e4"
+  visual-dark-accent: "#92dfbd"
+  visual-dark-line: "#393e3d"
+  workspace-light-background: "#e4e8e4"
+  workspace-light-panel: "#f1f2ed"
+  workspace-light-ink: "#1c3335"
+  workspace-light-accent: "#09675c"
+  workspace-dark-background: "#17272f"
+  workspace-dark-panel: "#20333b"
+  workspace-dark-ink: "#e3efea"
+  workspace-dark-accent: "#85d9be"
+typography:
+  utility:
+    fontFamily: "Inter, system-ui, sans-serif"
+  navigation:
+    fontFamily: "DM, Inter, sans-serif"
+omitted:
+  - section: spacing
+    reason: "Existing runtime values audited before shared spacing changes; no invented scale."
+  - section: rounded
+    reason: "Existing control recipes own radius; consolidate by evidence."
+components:
+  editor-titlebar: {}
+  stage-dock: {}
+  panel-dock: {}
+  inspector: {}
+  step-control: {}
+  preview-device-control: {}
+  dialog: {}
+  asset-gallery: {}
+---
+
+# Verso design system
+
+## Creative North Star
+
+A well-made working studio: a calm neutral desk, precisely arranged instruments and an expansive, honest view of the authored work. The interface is the frame, not the artwork. Bring the control and legibility of mature professional editors to everyday creators without technical intimidation. The distinctive move is an editable, linked content workbench that follows one idea across formats, not an ornamental dashboard.
+
+Desktop-first but genuinely usable on a laptop, tablet and phone. EN/FR and light/dark/system. Marketing may be expressive; workspaces, account, store, settings and inspectors are product UI. Customer art and Elcomware private assets remain separate; projects own their own typefaces, palettes and rights.
+
+## Token ownership
+
+Existing runtime CSS remains canonical (model B). Values above mirror frontend/src/features/editor/visualChrome.css and frontend/src/app/verso.css. Do not create another token namespace. Workspace legacy and Visual editor palettes currently differ; the approved neutral editor palette is the premium target for editor/dialog consistency. Audit sibling screens and theme adapters before changing durable global colors. Keep authored paper, colors and imagery independent of chrome. frontend/src/style.css and frontend/src/app/shell.css own Inter and DM declarations; authored typefaces remain a separate domain.
+
+| Semantic role | canonical runtime |
+| --- | --- |
+| Visual surface, text, line, action | editor visualChrome.css semantic sv variables in visual root and detached overlays |
+| Workspace surface and action | app/verso.css, folio aliases |
+| Numeric control | ui/NumberField.tsx, StepControl.tsx, RepeatStepButton.tsx, numericStep.css/stepControl.css |
+| Desktop titlebar | app/WindowControls.tsx, app/titlebar.css |
+| Workspace rail and panel adjustment | editor/StageDock.tsx, PanelDock.tsx, persisted workspaceLayout |
+| Inspector structure | editor/InspectorFold.tsx, ProjectOutline.tsx, feature panels |
+| Preview/export and theme | editor/EditorOutputActions.tsx, workspace/EditorTheme.tsx |
+| Preview device | publishing/PostPreviewDevices.tsx; output resolution separate |
+| Overlay frame/focus | ui/UI.tsx Dialog, useModalFocus.ts, ExitPrompt.tsx |
+
+Runtime remains authoritative. Change durable values and mapping together. No duplicate raw HEX sets for equivalent portals; migrate the correct mode aliases, never authored content.
+
+## Visual rules
+
+- Compact mature flat navigation and plain names. Underlined selected tabs, appropriate focus/pressed state, no filled pill navigation. Actual segmented edit choices are distinct. Compact icon commands, localized accessible labels and tooltips. Native desktop divider separates real minimize/maximize/restore/close; document exit is different. Web/mobile never fake OS chrome.
+- Shared workspace rail with movable documented positions and label preference; thin visible splitter with honest larger hit area and recognizable grip. Independent resizing and fold/search. Artwork Focus option rather than stretching artwork/copy.
+- One command owner: ribbon global; context quick; inspector detailed; timeline transport/edit. One common Brand treatment route, no duplicate controls.
+- Body utility Inter, DM titles/navigation, project-authored typefaces. Stable control fonts/weights and aligned inputs; vertically stacked up/down step controls, hold repeat/cancel, direct keyboard entry and coherent Undo. No hover-only mutation.
+- Restrained neutral surfaces, fine dividers, light elevation only for overlays/paper; dark near charcoal, readable contrast. No over-fat controls, needless empty areas, heavy draggers, repeated cards or decoration.
+- Editable physical canvas coordinate space. Tight text by default, genuine Auto/Fixed sizing, side handles reflow and corner handles proportionally scale; preserve frame aspect and data. True guides, zoom, active layers and snapping.
+- Four preview devices, desktop/laptop/tablet/mobile, one mobile icon. Viewport does not change authored or output dimensions. Audit 1920/2560 desktop, 1366×768 laptop, 768×1024 and short landscape tablet, 320/360/390 mobile and compact landscape. No hidden controls or page horizontal overflow; keyboard and genuine touch targets.
+- Actual playback and compact timeline, not decorative animation. Keep approved 26/37/48px caption/audio lanes and thin grips; 12 actual audio tracks. Respect reduced motion for decorative UI; retain user-controlled animation editing.
+- Real loading, empty, denied, offline, conflict, failure, cancellation, completion and focus restoration. No invented artwork, counts, receipts, entitlements or connected states. See UX-CONTRACT.md.
+
+This records accepted owner preferences and canonical implementation, not a claim every screen meets them. The premium-screen register requires individual actual interaction and current light/dark proof. Keep old approved refs versioned. Native, provider, performance and output proofs remain distinct.

@@ -1,8 +1,8 @@
 # Start here — Verso
 
-**Current work** · [J01 local continuation](checkpoints/j01-local.md).
+**Current work on the review/premium branch** · [Premium readiness before J01](checkpoints/premium-readiness.md) and [individual premium screen register](checkpoints/premium-screen-register.tsv). The owner explicitly paused J01 and the 12,965-story programme until the premium phase is ready. [J01 local continuation](checkpoints/j01-local.md) remains historical/resumable only after the gate.
 SS8 P1–P4 and [Review 03](checkpoints/review-03-next.md) are integrated.
-Continue the [J01–J15 fix and retest cycle](checkpoints/review-03-after-ui.md).
+Preserve the [J01–J15 fix and retest cycle](checkpoints/review-03-after-ui.md), but do not advance it until the premium gate closes.
 Keep private fixtures and evidence under ignored .local directories.
 
 - [SS8 specification](../specs/SS8-Universal-Creative-Core.md) covers editable starters, creative media and integration.

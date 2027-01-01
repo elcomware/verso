@@ -1,6 +1,12 @@
 # Review 03 — continuation handoff
 
 
+## 18:57 UTC — full rebuilt review regression green; premium phase is now active
+
+After recovering the exact committed 49e53a2 tree from a Dot computer reset, the rebuilt server passed **81/81** mapped and adjacent browser suites. Every one of the 228 mapped states has both fresh actual PNG hashes; all 456 dimensions match the approved viewport/scale. Total archived PNG evidence: 841. [Exact suite manifest](checkpoints/review03-final-regression.tsv) and [exact pair capture manifest](checkpoints/review03-final-captures.tsv). This is fresh whole-current-build browser regression/capture evidence and scoped visual acceptance, not a claim of native platform verification, pixel-perfect refs or premium readiness.
+
+**Owner decision supersedes the old J01 transition**: at 18:51 UTC, Frankline explicitly requested the premium-design backlog per screen and previously discussed capabilities before J01. Current work is [premium readiness](checkpoints/premium-readiness.md) using the [228 individual premium commitments](checkpoints/premium-screen-register.tsv) and shared [design](../../DESIGN.md) and [UX](../../UX-CONTRACT.md) contracts. All premium rows start AUDIT_REQUIRED; re-review actual screens rather than marking prior review as premium acceptance. Review main unchanged; no deployment or J01 execution.
+
 ## 18:30 UTC checkpoint — 228/228 scoped browser visual pairs, zero OPEN
 
 All 228 approved states (456 theme references) now have direct state-specific browser-scope acceptance in the [visual ledger](checkpoints/review03-recheck-status.tsv). Each accepted row identifies its exact actual capture, build and intended differences. This is **not** a claim of pixel equality or all-native/Android sign-off. The owner's revised shell, real fixture contents, safety guards and honest unsupported states supersede obsolete mockup particulars. The remaining premium capabilities and revised-reference work are explicit in the [premium reference backlog](checkpoints/review03-premium-reference-backlog.md).

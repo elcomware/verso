@@ -1,5 +1,7 @@
 # Review 03 closure plan
 
+**18:57 UTC:** rebuilt exact source 49e53a2 passed 81/81 mapped and adjacent browser suites with 456 current exact-dimension captures for all 228 states. The final [suite](review03-final-regression.tsv) and [pair](review03-final-captures.tsv) manifests verify that result. Native release signoff remains separate. Owner's 18:51 decision mandates the [premium readiness phase](premium-readiness.md) and every screen's [premium register](premium-screen-register.tsv) before J01; do not resume J01 on Review03 completion.
+
 **18:30 UTC, 1 January 2027:** All 228 paired states now have scoped direct visual acceptance (zero OPEN). The final exact targeted replay passed 15 suites and 732 frontend checks. The 20-suite preceding batch also passed. This closes the remaining paired-screen queue, not the separate whole-current-build regression or native-platform sign-off. Retain the historical work order below as the record of the required final full-build gate; see the visual ledger, exact follow-up manifests and premium-reference backlog.
 
 **Goal:** check all 228 approved states in light and dark on a current production build. J01 remains on hold. The integrated ledger identifies scenarios, not visual approvals. [Running checkpoint](review03-visual-recheck.md) · local comparison viewer (`.local/recheck/index.html`, local evidence) · per-theme review queue (`.local/recheck/acceptance.tsv`, local evidence).

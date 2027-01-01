@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 // Run against a fresh local profile so save/reopen checks never touch personal work.
 import {chromium} from 'playwright'
@@ -20,6 +21,8 @@ try{
   await click('Layouts',page.locator('.sv-ribbon'))
   await click('Two columns',page.locator('.sv-gallery'))
   await designFolds(page,'Arrange contents')
+  await actionIcons(inspector.locator('.sv-layer-heading'),['carousel'])
+  await actionIcons(inspector.locator('.ss-container-sections .pe-summary'),['carousel'])
   await click('Add row above',tools)
   assert.equal(await inspector.locator('.ss-layout-properties').getByLabel('Grid rows').inputValue(),'2')
   await click('Add column before',tools)
@@ -28,7 +31,8 @@ try{
   await designFolds(page,'Gradient and texture', 'Background shadow')
   await click('Add gradient',inspector)
   await click('Texture · Grid',inspector)
-  await click('Medium',inspector)
+  await property('Shadow style').selectOption('medium')
+  assert.equal(await property('Shadow style').inputValue(),'medium')
   await click('Find a setting',inspector)
   await inspector.getByRole('searchbox').fill('width')
   await property('Width').waitFor()

@@ -2,6 +2,7 @@ import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import {loadComposition} from '../helpers/composition.mjs'
 
 const root='http://127.0.0.1:'+process.env.STUDIO_PORT
 const out=process.env.STUDIO_RESULTS
@@ -282,7 +283,7 @@ try{
     await assets.getByText(/No logo assigned to this page/).waitFor()
     assert.equal(await assets.getByRole('button',{name:'Use page logo'}).count(),0)
     await assets.locator('summary').click()
-    await shot('edbrand')
+    await shot('edbrand-no-logo')
     await button('Body text',brand).click()
     await save(pg=>pg.layers.find(l=>l.id===text.id)?.face==='DM')
     await brand.locator('.brand-theme-editor > summary').click()
@@ -310,6 +311,83 @@ try{
     if(await brand.isVisible())await title('Back to layers').click()
     await title('Undo').click()
     await save(pg=>JSON.stringify(photo(pg))===JSON.stringify(priorPhoto))
+
+    // A separate positive logo-upload proof uses the actual editable ORA
+    // masthead from the copied, in-app licensed Coastal starter. Its light
+    // reversed variant uses the applied kit's existing paper colour. This is
+    // a test-authored logo asset, not a claim that Maison Ora ships a PNG.
+    // Never read private reference artwork or alter the bundled starter.
+    const beforeLogo=await save(pg=>pg.brand?.name==='Maison Ora'&&!pg.brand.logo)
+    const masthead=original.layers.find(l=>l.kind==='text'&&l.name==='Masthead')
+    const resort=original.layers.find(l=>l.kind==='text'&&l.en==='RESORT 27')
+    assert.equal(masthead.en,'ORA')
+    assert.ok(resort&&beforeLogo.layers.find(l=>l.id===resort.id)?.en==='RESORT 27')
+    await loadComposition(page,root)
+    const wordmark=await page.evaluate(async({pg,layer,format,ink})=>{
+      // Canonical Compose/DrawScene render the real native glyphs to a
+      // transparent canvas. Crop only transparent margins, not title art.
+      const source={...pg,picture:'',layers:[{...layer,ink}]}
+      const scene=art.compose(source,format,'en')
+      if(scene.items.length!==1||scene.items[0].raw!==layer.en)throw Error('Expected one genuine wordmark')
+      const canvas=document.createElement('canvas')
+      canvas.width=Math.ceil(scene.w);canvas.height=Math.ceil(scene.h)
+      const c=canvas.getContext('2d',{willReadFrequently:true})
+      await art.drawScene(c,scene,source,null,async()=>{throw Error('Wordmark requires no image')},'')
+      const pixels=c.getImageData(0,0,canvas.width,canvas.height).data
+      let left=canvas.width,right=-1,top=canvas.height,bottom=-1
+      for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)if(pixels[(y*canvas.width+x)*4+3]){
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)
+      }
+      if(right<=left||bottom<=top)throw Error('Native wordmark produced no glyphs')
+      const width=right-left+1,height=bottom-top+1,pad=8
+      const crop=document.createElement('canvas')
+      crop.width=width+pad*2;crop.height=height+pad*2
+      if(Math.max(crop.width,crop.height)>640)throw Error('Unexpected logo size')
+      crop.getContext('2d').drawImage(canvas,left,top,width,height,pad,pad,width,height)
+      return crop.toDataURL('image/png')
+    },{pg:{...beforeLogo,layers:[]},layer:masthead,format:(await read()).format,ink:beforeLogo.brand.paper})
+    assert.ok(wordmark.startsWith('data:image/png;base64,'))
+    await page.goto(root+'/#canvas')
+    await board.locator('canvas').first().waitFor()
+    await title('Select Coastal').click()
+    await tool('Brand').click()
+    await brand.waitFor()
+    const themeEditor=brand.locator('.brand-theme-editor')
+    if(await themeEditor.getAttribute('open')===null)await themeEditor.locator(':scope > summary').filter({hasText:'Design theme & defaults'}).click()
+    await brand.getByLabel('Apply to every page').uncheck()
+    await brand.getByLabel('Upload brand logo').setInputFiles({
+      name:'ORA-native-wordmark-reversed.png',mimeType:'image/png',buffer:Buffer.from(wordmark.split(',')[1],'base64')
+    })
+    const uploaded=brand.getByAltText('Logo proof',{exact:true})
+    await uploaded.waitFor()
+    await uploaded.evaluate(img=>img.decode())
+    const expectedLogo=await uploaded.getAttribute('src')
+    await button('Apply theme',brand).click()
+    await brand.waitFor({state:'hidden'})
+    const withLogo=await save(pg=>pg.brand?.logo===expectedLogo)
+    assert.deepEqual({...withLogo.brand,logo:''},beforeLogo.brand)
+    assert.deepEqual(withLogo.layers,beforeLogo.layers,'Logo metadata does not rewrite authored layers or campaign label')
+    assert.equal(withLogo.layers.find(l=>l.id===resort.id)?.en,'RESORT 27')
+    await title('Select Coastal').click()
+    await tool('Brand').click()
+    const logoProof=brand.getByRole('group',{name:'Applied brand proof'})
+    await logoProof.getByAltText('Applied logo').waitFor()
+    await logoProof.getByAltText('Applied logo').evaluate(img=>img.decode())
+    assert.equal(await logoProof.getByAltText('Applied logo').getAttribute('src'),expectedLogo)
+    assert.ok(await logoProof.getByText('Maison Ora',{exact:true}).isVisible())
+    const logoAssets=brand.locator('.brand-extra-section').filter({hasText:'Assets'})
+    await logoAssets.locator('summary').click()
+    await logoAssets.getByAltText('Page logo',{exact:true}).waitFor()
+    assert.equal(await logoAssets.getByAltText('Page logo',{exact:true}).getAttribute('src'),expectedLogo)
+    assert.ok(await button('Use page logo',logoAssets).isEnabled())
+    await logoAssets.locator('summary').click()
+    if(await themeEditor.getAttribute('open')!==null)await themeEditor.locator(':scope > summary').filter({hasText:'Design theme & defaults'}).click()
+    await shot('edbrand')
+    await title('Back to layers').click()
+    await title('Undo').click()
+    const withoutLogo=await save(pg=>pg.brand?.logo==='')
+    assert.deepEqual(withoutLogo.layers,beforeLogo.layers)
+    assert.deepEqual(withoutLogo.brand,beforeLogo.brand)
     assert.deepEqual(errors,[])
     await page.close()
   }

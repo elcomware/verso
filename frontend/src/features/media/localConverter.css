@@ -1,0 +1,11 @@
+.ml-local-converter {
+  align-self: start;
+  max-width: 100%;
+  border-block-start: 1px solid var(--sv-border);
+  padding-block: .65rem;
+}
+.ml-local-converter summary { cursor: pointer; font-weight: 600; }
+.ml-local-converter summary svg { vertical-align: middle; margin-inline-end: .25rem; }
+.ml-local-converter[open] > :not(summary) { margin-block-start: .55rem; }
+.ml-local-converter small { display: block; }
+.ml-local-converter p { overflow-wrap: anywhere; }

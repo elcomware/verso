@@ -1,3 +1,5 @@
+import { checkRecoverySelection, sameBackupEntry } from './backupInventory.ts'
+
 // Only sealed .verso documents belong here. Separate the manifest from
 // binaries so opening Settings never reads all recorded media into memory.
 export type Entry={
@@ -68,5 +70,42 @@ export async function storeFile(scope:string,entry:Entry,file:Blob,days:number){
       }
     }
     return meta.add(entry,entry.key)
+  })
+}
+
+// Capture metadata and immutable sealed blobs in ONE existing-database
+// readonly transaction. A missing/pruned row aborts the whole selected export.
+// Do not create a database when an unavailable scope was supplied.
+export async function readSelectedBackups(scope:string,rows:readonly Entry[],guard:()=>void){
+  guard()
+  checkRecoverySelection(rows)
+  const expected=rows.map(row=>({...row}))
+  return new Promise<Map<string,Blob>>((resolve,reject)=>{
+    const open=indexedDB.open(scope+'.project-backups',1)
+    open.onupgradeneeded=()=>{open.transaction?.abort();reject(Error('Backup history unavailable'))}
+    open.onerror=open.onblocked=()=>reject(Error('Backup history unavailable'))
+    open.onsuccess=()=>{
+      const db=open.result
+      try{
+        guard()
+        const tx=db.transaction(stores,'readonly')
+        const meta=tx.objectStore('entries'),files=tx.objectStore('files')
+        const requests=expected.map(row=>({row,entry:meta.get(row.key),file:files.get(row.key)}))
+        tx.onabort=()=>reject(Error('Backup history unavailable'))
+        tx.oncomplete=()=>{
+          try{
+            guard()
+            const snapshot=new Map<string,Blob>()
+            for(const {row,entry,file} of requests){
+              if(!entry.result||!sameBackupEntry(row,entry.result)||!(file.result instanceof Blob)||file.result.size!==row.size)
+                throw Error('Backup history changed')
+              snapshot.set(row.key,file.result)
+            }
+            resolve(snapshot)
+          }catch(error){reject(error)}
+        }
+      }catch(error){reject(error)}
+      finally{db.close()}
+    }
   })
 }

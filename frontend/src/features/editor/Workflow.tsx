@@ -33,12 +33,13 @@ export function Workflow({stage,onChange,fr,video=true,visual,defaultIcons,end}:
       {stages.map(([id,en,french])=>{
         if (id==='video'&&!video) return null
         const label=fr?french:en
-        const action=visual&&id==='design'
+        const activeMedia=id==='video'&&stage==='video'
+        const action=activeMedia?(fr?'Éditeur vidéo et audio':'Video & audio editor'):visual&&id==='design'
           ? stage==='video' ? (fr?'Retour au canevas':'Back to canvas') : (fr?'Éditeur de création':'Canvas editor')
           : visual&&id==='video' ? (fr?'Éditeur vidéo':'Video editor') : label
-        return <button key={id} type="button" data-stage={id} data-access={id==='video'?'video':id==='design'?undefined:'stage.'+id} title={action} aria-label={action}
+        return <button key={id} type="button" data-stage={id} data-access={id==='video'?'video':id==='design'?undefined:'stage.'+id} title={id==='video'?(fr?'Éditeur vidéo et audio':'Video & audio editor'):action} aria-label={action}
           aria-current={stage===id?'step':undefined} aria-pressed={stage===id}
-          onClick={()=>{if(stage!==id) onChange(id)}}><CategoryIcon kind={id}/>{label}</button>
+          onClick={()=>{if(stage!==id) onChange(id)}}><CategoryIcon kind={id}/>{activeMedia?<><span className="sv-video-label">{fr?'Vidéo et audio':'Video & audio'}</span><span className="sv-video-label-short">{label}</span></>:label}</button>
       })}
     </nav>
     {end}

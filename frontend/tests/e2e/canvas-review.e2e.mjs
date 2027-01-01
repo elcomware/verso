@@ -93,6 +93,8 @@ try{
       console.log(theme,'Combined photo controls before independent folds',JSON.stringify(combined))
     }
     assert.equal(await source.count(),1,'Photo source needs its own independent section')
+    await actionIcons(source.locator('.pe-summary'),['diagram'])
+    await actionIcons(tones.locator('.pe-summary'),['diagram'])
     const preview=source.locator('img')
     await preview.evaluate(img=>img.decode())
     await shot('image')
@@ -261,6 +263,9 @@ try{
     assert.ok(await shelf.locator('.ss-spectrum-apply').isVisible())
     await spectrum.click()
     assert.equal(await shelf.locator('.ss-spectrum').evaluate(el=>el.open),false)
+    await actionIcons(tool('Backgrounds'),[]) // active tool retains existing selected foreground
+    assert.equal(await tool('Backgrounds').locator('svg[data-action-icon]').first().getAttribute('data-action-icon'),'post')
+    await actionIcons(page.locator('.design-page [data-setting=Canvas] .pe-summary'),['carousel'])
     await shot('background')
     await colour.fill('#CEB5E2')
     await colour.press('Enter')

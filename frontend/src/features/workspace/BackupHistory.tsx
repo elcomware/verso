@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Download, FileClock, FolderOpen, History, RotateCcw, ShieldCheck } from 'lucide-react'
 import { saveBlob } from '../../adapters/files'
-import { localNamespace } from '../../adapters/platform'
+import { desktop, localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
 import { projectExtension } from '../../ports/nativeFiles'
 import { changed, historyEntries, readSchedule, setSchedule, type Entry, type Schedule } from './backupStore'
-import { allowed, backUp, canRestore, readBackup, recover, recoveryInventory } from './workspaceBackup'
+import { allowed, backUp, canRestore, readBackup, recover, recoveryInventory, saveRecoveryArchive } from './workspaceBackup'
 import { formatSize } from './deviceUsage'
 import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventory'
 import { DeviceRow } from './DeviceRow'
@@ -78,7 +78,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
     warn('')
     try{setSchedule(workspace,next);update(next)}catch{warn(unavailable)}
   }
-  async function run(action:'save'|'restore'|'download'|'inventory',row?:Entry){
+  async function run(action:'save'|'restore'|'download'|'inventory'|'archive',row?:Entry){
     if(!read||busy)return
     const guard=begin()
     wait(true);note('');warn('')
@@ -101,6 +101,11 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         const result=await saveBlob(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}),'Verso-recovery-inventory.json')
         guard()
         if(result!=='cancelled')note(t('Verification manifest exported. Keep the corresponding .verso files separately.','Manifeste de vérification exporté. Conservez les fichiers .verso séparément.'))
+      }else if(action==='archive'&&desktop&&validInventory){
+        const result=await saveRecoveryArchive(workspace,inventoryRows,rights,guard)
+        guard()
+        if(result==='saved')note(t('Selected recovery points saved together. Open individual .verso copies separately.',
+          'Points de récupération sélectionnés enregistrés ensemble. Ouvrez les copies .verso séparément.'))
       }else if(action==='restore'&&selected&&writable){
         await save()
         guard()
@@ -110,7 +115,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         note(t('Recovered copy saved in My projects.','Copie restaurée dans Mes projets.'))
       }
     }catch{
-      warn(action==='save'?unavailable:action==='inventory'?t('Could not verify the selected backups. Refresh and choose available versions.','Vérification des sauvegardes impossible. Actualisez puis choisissez des versions disponibles.'):t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
+      warn(action==='save'?unavailable:action==='archive'?t('Could not export all selected recovery points. Check permissions, media, and any site or schedule settings. No selected copy was changed.','Export impossible pour tous les points sélectionnés. Vérifiez les droits, médias et paramètres de site ou de programmation. Aucune copie n’a été modifiée.'):action==='inventory'?t('Could not verify the selected backups. Refresh and choose available versions.','Vérification des sauvegardes impossible. Actualisez puis choisissez des versions disponibles.'):t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
         'Ouverture impossible. Vérifiez le fichier, les polices, les droits et l’espace libre. L’original reste inchangé.'))
     }finally{wait(false)}
   }
@@ -172,7 +177,9 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
     </div>
     {folder&&<Dialog title={folderTitle} width={570} close={close} closeLabel={closeLabel} onEscape={close}>
       <div className="ds-dialog bh-folder">
-        {rows.length>0&&<p>{t('Choose saved versions to verify their exact file hashes. The manifest is not a backup; download the corresponding .verso files separately.',
+        {rows.length>0&&<p>{desktop?t('Export selected saved versions together as a ZIP, or verify their exact file hashes. Site and schedule settings are not allowed. This is not a workspace restore file.',
+          'Exportez les versions sélectionnées dans un fichier ZIP ou vérifiez leurs empreintes exactes. Les paramètres de site et de programmation sont exclus. Ce fichier ne restaure pas l’espace de travail.'):
+          t('Choose saved versions to verify their exact file hashes. The manifest is not a backup; download the corresponding .verso files separately.',
           'Choisissez des versions pour vérifier leurs empreintes exactes. Le manifeste n’est pas une sauvegarde : téléchargez les fichiers .verso séparément.')}</p>}
         <div className="bh-folder-rows">{rows.length?rows.map(row=><DeviceRow key={row.key} title={row.name+projectExtension} note={details(row)}>
           <input className="bh-select-version" type="checkbox" checked={inventoryKeys.includes(row.key)}
@@ -185,7 +192,8 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         {report}
         {status&&<p role="status">{status}</p>}
         {rows.length>0&&<footer><small>{inventoryRows.length} / {inventoryLimit} · {formatSize(inventorySize,fr)} / 128 MiB</small>
-          <button className="sb dark" type="button" disabled={!validInventory||busy} onClick={()=>run('inventory')}><ShieldCheck size={16}/>{t('Export verification manifest','Exporter le manifeste de vérification')}</button>
+          <button className={'sb'+(desktop?'':' dark')} type="button" disabled={!validInventory||busy} onClick={()=>run('inventory')}><ShieldCheck size={16}/>{t('Export verification manifest','Exporter le manifeste de vérification')}</button>
+          {desktop&&<button className="sb dark" type="button" disabled={!validInventory||busy} onClick={()=>run('archive')}><Download size={16}/>{t('Export selected recovery points','Exporter les points sélectionnés')}</button>}
         </footer>}
       </div>
     </Dialog>}

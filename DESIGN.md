@@ -81,3 +81,6 @@ Runtime remains authoritative. Change durable values and mapping together. No du
 - Real loading, empty, denied, offline, conflict, failure, cancellation, completion and focus restoration. No invented artwork, counts, receipts, entitlements or connected states. See UX-CONTRACT.md.
 
 This records accepted owner preferences and canonical implementation, not a claim every screen meets them. The premium-screen register requires individual actual interaction and current light/dark proof. Keep old approved refs versioned. Native, provider, performance and output proofs remain distinct.
+
+### Living studio refinements
+Editor-level project navigation uses the same mature folder artwork and a compact icon-only command with its localized accessible name/tooltip; the Home navigation remains labeled. Introduce colour through real content and category roles (native artwork, semantic audio lanes, media kind badges and task-specific destination icons), not arbitrary decoration. Maintain legibility and stable target geometry in both themes.

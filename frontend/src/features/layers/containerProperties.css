@@ -26,7 +26,7 @@
 .pe-root .pe-work .pe-group-inspector .ss-container-section .pe-summary {
   width:100%;display:flex;align-items:center;padding:0;text-align:left
 }
-.pe-root .pe-work .pe-group-inspector .ss-container-section .pe-summary svg:first-child {color:var(--sv-accent)}
+.pe-root .pe-work .pe-group-inspector .ss-container-section .pe-summary svg:first-child:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 .pe-root .pe-work .pe-group-inspector .ss-container-section .pe-summary b {flex:1;font-weight:640}
 .pe-root .pe-work .pe-group-inspector .ss-container-section .pe-summary small {
   flex:none;color:var(--sv-muted);font:550 11px Inter;font-variant-numeric:tabular-nums

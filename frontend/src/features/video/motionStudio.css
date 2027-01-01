@@ -452,3 +452,16 @@
   .pe-root.pm-root.sv-visual:not(.pm-full)>.sv-tools .sv-ribbon:not([data-folded=true]) {height:44px}
   .pe-root.pm-root.sv-visual:not(.pm-full)>.sv-tools .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {height:38px}
 }
+
+/* The desktop playback group follows the real monitor centre, never the
+   viewport. Collision-sensitive measure falls back to the regular flex row
+   in a small window, mark mode or any insufficient panel arrangement. */
+@media(min-width:1120px) and (min-height:540px) {
+  .pe-root.pm-root .pm-controls[data-center-transport]:not(:has(.pm-mark-controls)) {
+    position:relative
+  }
+  .pe-root.pm-root .pm-controls[data-center-transport]:not(:has(.pm-mark-controls))>.pm-transport {
+    position:absolute;left:var(--transport-center);top:50%;
+    transform:translate(-50%,-50%);z-index:1
+  }
+}

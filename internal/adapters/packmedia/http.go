@@ -19,6 +19,7 @@ func Mount(mux *http.ServeMux, db *sql.DB, dir string, source plans.Source) erro
 	}
 	mux.Handle("GET /api/pack-media", s)
 	mux.Handle("GET /api/pack-media/preview", s)
+	mux.Handle("GET /api/pack-media/discovery", s)
 	for _, op := range []string{"step", "use", "remove"} {
 		mux.Handle("POST /api/pack-media/"+op, s)
 	}
@@ -34,6 +35,14 @@ func (s *store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	if err := s.initialize(); err != nil {
 		fail(500, "storage")
+		return
+	}
+	if r.URL.Path == "/api/pack-media/discovery" {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			fail(http.StatusMethodNotAllowed, "invalid")
+			return
+		}
+		out(200, s.discoveryProjection())
 		return
 	}
 	if r.URL.Path == "/api/pack-media" {

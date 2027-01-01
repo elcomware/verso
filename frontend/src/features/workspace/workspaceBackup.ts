@@ -1,4 +1,4 @@
-import { browserDrafts, localNamespace, studioFetch } from '../../adapters/platform'
+import { browserDrafts, localNamespace, studioFetch, desktop, saveBlob } from '../../adapters/platform'
 import type { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { getSceneAccess } from '../animation/motionAccess'
@@ -9,8 +9,10 @@ import { request } from '../projects/project'
 import { readTrash } from '../projects/projectTrash'
 import { privateDesign, readProject, writingFile } from '../projects/verso'
 import { checkPictures, makeBackup, prepareRestore } from '../projects/portable'
-import { savedFile, storeFile, historyEntries, type Entry, type Schedule } from './backupStore'
+import { savedFile, storeFile, historyEntries, readSelectedBackups, type Entry, type Schedule } from './backupStore'
 import { inventoryLimit, makeRecoveryInventory, sameBackupEntry } from './backupInventory'
+
+import { makeRecoveryArchive } from './recoveryArchive'
 
 type Rights=ReturnType<typeof usePolicy>
 type Guard=()=>void
@@ -64,8 +66,8 @@ async function sealSource(row:Source,rights:Rights,guard:Guard){
   if(doc.id!==row.project||doc.revision!==row.revision||row.kind!==(doc.kind||'article'))throw Error('Changed')
   return writingFile(doc)
 }
-async function validate(row:Source,file:Blob){
-  const result=await readProject(file,'copy')
+async function validate(row:Source,file:Blob,intent:'open'|'copy'='copy'){
+  const result=await readProject(file,intent)
   if(result.info.projectId!==row.project||result.info.name!==row.name)throw Error('Invalid backup')
   if(result.kind==='visual'){
     if(row.kind!=='visual'||result.original.revision!==row.revision||privateDesign(result.original))throw Error('Invalid backup')
@@ -128,6 +130,56 @@ export async function recoveryInventory(scope:string,rows:readonly Entry[],right
   const manifest=await makeRecoveryInventory(rows,async row=>(await readBackup(scope,row,rights,check)).file,check)
   await current()
   return manifest
+}
+
+// Read-only selected RECOVERY POINT archive, not current workspace backup.
+export async function recoveryArchive(scope:string,rows:readonly Entry[],rights:Rights,guard:Guard){
+  const selection=rows.map(row=>({...row}))
+  const check=()=>{
+    verify(scope,rights,guard)
+    if(selection.some(row=>!canRead(row.kind,rights)))throw Error('Unavailable')
+  }
+  check()
+  const snapshot=await readSelectedBackups(scope,selection,check)
+  const file=await makeRecoveryArchive(selection,async row=>{
+    check()
+    const blob=snapshot.get(row.key)
+    if(!blob)throw Error('Backup history changed')
+    // Open intent preserves historical writing routing fields, so reject
+    // those members rather than silently exporting or rewriting them.
+    const validated=await validate(row,blob,'open')
+    check()
+    if(validated.kind==='writing'){
+      if(validated.article.site||validated.article.scheduledAt)throw Error('Writing backup contains site or schedule settings')
+    }else{
+      await checkPictures(validated.project)
+      check()
+      // Validate media dependencies and decoding; never invoke the returned
+      // restore closure, which is the only part that stages or saves files.
+      await prepareRestore(validated)
+      check()
+    }
+    return blob
+  },check)
+  // Backup storage uses add-only keys; recheck selection against the same
+  // metadata/bytes transaction to catch concurrent automatic pruning.
+  await readSelectedBackups(scope,selection,check)
+  check()
+  return file
+}
+
+// Explicit native handoff only; no automatic download, remote share or restore.
+// Callers must supply their committed selection/permission operation guard.
+export async function saveRecoveryArchive(scope:string,rows:readonly Entry[],rights:Rights,guard:Guard){
+  const selection=rows.map(row=>({...row}))
+  const check=()=>{
+    verify(scope,rights,guard)
+    if(!desktop||selection.some(row=>!canRead(row.kind,rights)))throw Error('Unavailable')
+  }
+  check()
+  const file=await recoveryArchive(scope,selection,rights,check)
+  check()
+  return saveBlob(file,'Verso-selected-recovery-points.zip',check)
 }
 
 export async function recover(scope:string,row:Entry,name:string,rights:Rights,guard:Guard){

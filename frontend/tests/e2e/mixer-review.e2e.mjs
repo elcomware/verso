@@ -97,6 +97,34 @@ try {
     // The selected real channel's mix settings belong ahead of its source,
     // not behind the audio file editor. Both routes edit the same values.
     const settings=inspector.locator('.pm-audio-level')
+    // One continuous slider and one compact editable number/stepper, with
+    // equal alignment in all four track rows, not three competing columns.
+    const adjustmentRows=await settings.locator('.pm-slider[data-numeric]').evaluateAll(rows=>rows.map(row=>{
+      const r=row.getBoundingClientRect(),slider=row.querySelector('input[type=range]').getBoundingClientRect()
+      const number=row.querySelector('input[type=number]').getBoundingClientRect(),step=row.querySelector('.numeric-step-stack').getBoundingClientRect()
+      const field=row.querySelector('.pe-num').getBoundingClientRect()
+      const [up,down]=[...row.querySelectorAll('.numeric-step-button')].map(el=>el.getBoundingClientRect())
+      return {sliderWidth:slider.width,numericX:field.x,numericWidth:number.width,stepWidth:step.width,
+        fits:slider.right<=field.left+1&&field.right<=r.right+1&&number.right<=step.left+1&&Math.abs(up.x-down.x)<1&&up.bottom<=down.top+1}
+    }))
+    assert.equal(adjustmentRows.length,4)
+    assert.ok(adjustmentRows.every(r=>r.sliderWidth>=42&&r.numericWidth>=24&&r.stepWidth>=20&&r.fits),'Actual slider and precision field share room: '+JSON.stringify(adjustmentRows))
+    assert.ok(adjustmentRows.every(r=>Math.abs(r.numericX-adjustmentRows[0].numericX)<1))
+    const gainValue=settings.getByRole('spinbutton',{name:'Gain value',exact:true})
+    await gainValue.fill('62');await gainValue.press('Enter')
+    assert.equal(await settings.getByRole('slider',{name:'Gain',exact:true}).inputValue(),'62')
+    await settings.getByRole('button',{name:'Increase gain',exact:true}).click()
+    assert.equal(await gainValue.inputValue(),'63')
+    assert.equal(await field('Gain · Voiceover').inputValue(),'63')
+    // Measure the actual video monitor, not the viewport or screen midpoint.
+    const centred=await page.evaluate(()=>{
+      const bar=document.querySelector('.pm-transport').getBoundingClientRect(),monitor=document.querySelector('.pm-monitor').getBoundingClientRect()
+      return {offset:Math.abs(bar.x+bar.width/2-monitor.x-monitor.width/2),centred:document.querySelector('.pm-controls').hasAttribute('data-center-transport')}
+    })
+    assert.ok(centred.centred&&centred.offset<=2,'Playback group centred on actual video monitor: '+JSON.stringify(centred))
+    const cardHeights=await inspector.locator('.pm-track-row').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height))
+    assert.ok(cardHeights.every(h=>h>=29&&h<=40),'Audio track cards compact but readable: '+cardHeights)
+
     assert.ok((await settings.boundingBox()).y<(await inspector.locator('.pm-audio-source').boundingBox()).y)
     await panel.getByText('Preview peaks · read-only',{exact:true}).waitFor()
     // Two actual in-phase noise recordings at full gain exceed full scale.

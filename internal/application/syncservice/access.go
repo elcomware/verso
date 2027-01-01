@@ -101,6 +101,12 @@ func ResourceAction(method, target string) string {
 			return "assets.write"
 		}
 	case "pack-media":
+		if len(p) == 2 && p[1] == "discovery" {
+			if get {
+				return "assets.read"
+			}
+			return ""
+		}
 		if get && (len(p) == 1 || len(p) == 2 && p[1] == "preview") {
 			return "projects.read"
 		}

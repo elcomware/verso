@@ -75,6 +75,7 @@ try{
     assert.equal(JSON.parse(new TextDecoder().decode(archive['project.json'])).id,source.id)
     const visualRow=dialog.locator('.ds-row').filter({hasText:name+'.verso'})
     const writingRow=dialog.locator('.ds-row').filter({hasText:books[0].title+'.verso'})
+    assert.equal(await button('Export selected recovery points',dialog).count(),0,'native-only archive action must not appear in the web review')
     const exportManifest=button('Export verification manifest',dialog)
     assert.equal(await exportManifest.isDisabled(),true)
     await visualRow.getByRole('checkbox').check()

@@ -1,4 +1,7 @@
+import { localNamespace } from '../../adapters/platform'
 import { MediaDestination, type Destination } from './MediaDestination'
+import { MixedDiscovery } from './MixedDiscovery'
+import { imageRows, type PackDiscoveryTarget } from './discoveryIndex'
 import { intakeDestinations, type IntakeDestination } from './intakeDestinations'
 import { blankContent } from '../creation/blankContent'
 import {MediaReview,type MediaStep} from './MediaReview'
@@ -89,7 +92,7 @@ type PickerProps = {
   workspace: string
 }
 type Panel = 'intake' | 'destination' | 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
-type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
+type Tab = 'Discover' | 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
 const photoName = (name: string) =>
@@ -109,7 +112,7 @@ const asAsset = (src: string, name: string, credit?: string): Asset => ({
   credit,
 })
 
-type MediaProps = WorkProps & { reveal?: {id: string; workspace: string}; revealed?: () => void }
+type MediaProps = WorkProps & { reveal?: {id: string; workspace: string}; revealed?: () => void; openPackCatalogue?: (target:PackDiscoveryTarget)=>void }
 export function Media(x: MediaProps) {
   return <Browser key={x.workspace} workspace={x.workspace} x={x} />
 }
@@ -136,6 +139,7 @@ function Browser({
   const currentRights=useRef(rights)
   currentRights.current=rights
   const [shelf,openShelf]=useState<ShelfKind>()
+  const [recordingTarget,setRecordingTarget]=useState<{id:string;kind:'video'|'audio'|'voice'}>()
   const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
   const [mode,view]=useState<Mode>()
   const [creativePrompt,seedPrompt]=useState('')
@@ -153,7 +157,7 @@ function Browser({
   const fr = x ? x.p.locale === 'fr' : rights.fr
   const t = (en:string, french:string) => fr ? french : en
   const tabLabels: Record<Tab, string> = {
-    'On device': 'Sur cet appareil', Photos: 'Photos', 'My uploads': 'Mes imports',
+    Discover:'Découvrir', 'On device': 'Sur cet appareil', Photos: 'Photos', 'My uploads': 'Mes imports',
     Backgrounds: 'Arrière-plans', Collections: 'Collections', Saved: 'Favoris',
   }
   const localAccess=(a:Asset,item=ruleFor(a))=>item ? photoAccess(item) : a.source==='Installed pack' ? ['packs'] : []
@@ -318,6 +322,7 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    setRecordingTarget(undefined)
     openShelf(undefined)
     announce('')
     setOnline(false)
@@ -331,6 +336,21 @@ function Browser({
     search('')
     report('')
     show(null)
+  }
+  function openDiscoveryImage(id:string){
+    if(!rights.can('assets.read')||workspace!==localNamespace())return
+    const candidates=all.filter(a=>a.id===id)
+    const asset=candidates.length===1?candidates[0]:undefined
+    if(!asset||missing(asset)||!localAccess(asset).every(key=>rights.enabled(key))){
+      report(t('This asset is unavailable.','Ce média est indisponible.'))
+      return
+    }
+    reset('On device')
+    const title=displayName(asset)
+    const found=all.filter(a=>matchesSearch(a,title)||(fr&&matchesSearch({...a,name:displayName(a)},title)))
+    const at=found.indexOf(asset)
+    if(at<0)return report(t('This asset is unavailable.','Ce média est indisponible.'))
+    search(title);pick(asset.id);change(Math.floor(at/12));launch('zoom')
   }
   useEffect(() => {
     const target = x?.reveal
@@ -1053,6 +1073,9 @@ function Browser({
         </>}
       </div>
       <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
+        {!picker&&x&&rights.can('assets.read')&&<button aria-current={!shelf&&!online&&!mode&&tab==='Discover'?'page':undefined} onClick={()=>reset('Discover')}>
+          <Search size={16}/>{t('Discover assets','Découvrir les ressources')}
+        </button>}
         <button
           aria-current={!shelf && !online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
@@ -1070,7 +1093,7 @@ function Browser({
           ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
           ['fonts',t('Fonts','Polices'),true],
         ] as const).map(([id,title,available])=>available&&<button key={id}
-          aria-current={shelf===id?'page':undefined} onClick={()=>openShelf(id)}>{title}</button>)}
+          aria-current={shelf===id?'page':undefined} onClick={()=>{setRecordingTarget(undefined);openShelf(id)}}>{title}</button>)}
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
@@ -1098,7 +1121,7 @@ function Browser({
         </p>
       )}
       {x && shelf ? <Suspense fallback={<progress/>}>
-        <MediaShelf key={shelf} workspace={x} kind={shelf} close={()=>openShelf(undefined)} insert={insertResult}
+        <MediaShelf key={shelf+":"+(recordingTarget?.id??"")} workspace={x} kind={shelf} initialRecording={recordingTarget} close={()=>{setRecordingTarget(undefined);openShelf(undefined)}} insert={insertResult}
           generate={kind=>{showMedium(kind);generateFrom('')}}/>
       </Suspense> : mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
@@ -1124,6 +1147,18 @@ function Browser({
           onOffline={() => reset('On device')}
         /></div>
       </>
+      ) : tab==='Discover' && x && !picker ? (
+        <MixedDiscovery key={JSON.stringify([workspace,rights.plan,rights.matrix,rights.licences,rights.can('assets.read'),rights.can('projects.read'),rights.enabled('video'),rights.enabled('video.audio'),rights.enabled('packs')])}
+          workspace={workspace} imagesLoading={!loaded}
+          images={rights.can('assets.read')&&loaded?imageRows(all.map(a=>({id:a.id,title:displayName(a),kind:a.kind,
+            source:sourceLabel(a.packRef?.pack.source??a.source),evidence:evidenceLabels[rightsEvidence(a)],preview:a.src,
+            allowed:!missing(a)&&localAccess(a).every(key=>rights.enabled(key))}))):[]}
+          openImage={openDiscoveryImage}
+          openRecording={target=>{
+            if(workspace!==localNamespace()||!rights.can('assets.read')||!rights.enabled('video')||(target.kind!=='video'&&!rights.enabled('video.audio')))return
+            setRecordingTarget(target);openShelf(target.kind==='video'?'video':'audio')
+          }}
+          openPack={target=>x.openPackCatalogue?.(target)}/>
       ) : tab === 'Photos' ? (
         <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>
           <PhotoLibrary access="action.media.photos" choose={useLibraryPhoto}/>

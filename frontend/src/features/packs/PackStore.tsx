@@ -19,6 +19,7 @@ import { categories, matchesWords, tagLine } from './packDiscovery'
 import { PackRecovery } from './PackRecovery'
 import { PackDownloads, PackNavigation, type PackMode } from './PackDownloads'
 import { AnnualButton, PackOffers } from './PackOffers'
+import type { PackDiscoveryTarget } from '../media/discoveryIndex'
 import './packStore.css'
 import { CategoryIcon, categoryColor } from '../../ui/CategoryIcon'
 import { packMaterial, materialCategory } from '../../ui/creativeMaterial'
@@ -71,6 +72,8 @@ type Props = {
   plan: () => void
   open: (p: Project) => void
   shelf: ReturnType<typeof usePackShelf>
+  target?:PackDiscoveryTarget
+  clearTarget?:()=>void
 }
 const industryName = (name: string) => (name === 'Nonprofit' ? 'Nonprofit / NGO' : name)
 function Filter({
@@ -237,7 +240,8 @@ export function PackStore(props: Props) {
 function Catalogue(props:Props) {
   const rights=usePolicy(), {fr}=rights, {shelf}=props
   const t=(en:string,french:string)=>fr?french:en
-  const [mode,chooseMode]=useState<PackMode>('bundled')
+  const [mode,chooseMode]=useState<PackMode>(props.target?'media':'bundled')
+  const [target,rememberTarget]=useState(props.target)
   const [section,go]=useState<(typeof shelves)[number]>('All packs')
   const [tier,plan]=useState('All plans'),[sector,industry]=useState('All industries')
   const [query,search]=useState(''),[sort,order]=useState('Featured')
@@ -271,7 +275,7 @@ function Catalogue(props:Props) {
   }
   const display=(name:string)=>labels[name]??industryName(name)
   if(mode!=='bundled')return <section className="pack-store">
-    <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect}/>
+    <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect} initialTarget={target} targetConsumed={()=>{rememberTarget(undefined);props.clearTarget?.()}}/>
   </section>
   return <section className="pack-store" data-filters={expanded}>
     {featured&&section==='All packs'&&!filtered&&<section className="pack-hero">

@@ -10,8 +10,10 @@
 }
 .sv-workspace .pe-work .sv-property-caption svg,
 .sv-workspace .pe-work .sv-layer-heading>svg {
-  width:16px;height:16px;flex:none;color:var(--sv-accent)
+  width:16px;height:16px;flex:none
 }
+.sv-workspace .pe-work .sv-property-caption svg:not([data-action-icon],[data-category-icon]),
+.sv-workspace .pe-work .sv-layer-heading>svg:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 .sv-workspace .pe-work .sv-property-caption strong {min-width:0;overflow-wrap:anywhere}
 .sv-workspace .pe-work .sv-property-caption span,
 .sv-workspace .pe-work .sv-layer-heading small {
@@ -123,7 +125,8 @@
 .sv-workspace .pe-inspect .sv-layer-heading .sv-layer-meta {
   display:flex;min-width:0;flex:1;align-items:center;gap:5px;flex-wrap:wrap;row-gap:1px
 }
-.sv-workspace .pe-inspect .sv-layer-meta svg {width:15px;height:15px;color:var(--sv-accent)}
+.sv-workspace .pe-inspect .sv-layer-meta svg {width:15px;height:15px}
+.sv-workspace .pe-inspect .sv-layer-meta svg:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 .sv-workspace .pe-inspect .sv-layer-meta small {margin:0;color:var(--sv-muted);font-size:10.5px}
 .pe-root.sv-workspace .pe-work .pe-inspect .sv-layer-heading button {
   height:28px;width:27px;min-height:0;min-width:0;position:relative;padding:0;flex:none

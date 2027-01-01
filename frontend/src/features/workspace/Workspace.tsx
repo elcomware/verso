@@ -2,6 +2,7 @@ import { sorts, type Preferences } from './workspacePreferences'
 import { WorkspaceSettings } from './WorkspaceSettings'
 import {newMockup} from '../mockup/model'
 import type {Placement} from '../media/MediaDestination'
+import type { PackDiscoveryTarget } from '../media/discoveryIndex'
 import {PackHub,type PackTab} from '../packs/PackHub'
 import type {Installed} from '../../ports/creative'
 import {FileReview,type FileStep} from './FileReview'
@@ -227,6 +228,8 @@ export function Workspace(x: WorkProps) {
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
   const manage = () => D(false,()=>choose('list'))
   const [assetTarget, revealAsset] = useState<{workspace: string; id: string}>()
+  const [packTarget,revealPack]=useState<{workspace:string;target:PackDiscoveryTarget}>()
+  useEffect(()=>{if(view!=='packs')revealPack(undefined)},[view,workspace])
   const [wizard, showWizard]=useState<boolean|'guided'>(false)
   const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
@@ -799,6 +802,8 @@ export function Workspace(x: WorkProps) {
               templates={() => go('create')}
               workspace={workspace}
               brand={kits.data.brand}
+              packTarget={packTarget?.workspace===workspace?packTarget.target:undefined}
+              clearPackTarget={()=>revealPack(undefined)}
             />
   return (
     <div lang={rights.fr?'fr':'en'} onDragOver={e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()}}
@@ -905,7 +910,10 @@ export function Workspace(x: WorkProps) {
           {view === 'planner' && scheduleView(false)}
           {view==='channels'&&canPlan&&<ChannelCenter key={workspace} workspace={teamName} fr={rights.fr} planner={()=>visit('planner')}/>}
           {view === 'brand' && <BrandView {...x} rows={rights.can('projects.read')?projects:[]} teamName={teamName} incoming={panelFile?.view==='brand'?panelFile.file:undefined} openTool={() => x.openTool('Brand')} />}
-          {view === 'media' && <Media {...x} reveal={assetTarget} revealed={() => revealAsset(undefined)} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
+          {view === 'media' && <Media {...x} openPackCatalogue={target=>{
+            if(!rights.can('assets.read')||!rights.can('projects.read')||!rights.enabled('packs'))return
+            revealPack({workspace,target});selectPackTab('discover');visit('packs')
+          }} reveal={assetTarget} revealed={() => revealAsset(undefined)} mediaProjects={rights.can('projects.read')?projects:[]} incomingPack={panelFile?.view==='media'?panelFile.file:undefined} useStarter={(f,restricted)=>receive(f,'starter',restricted)} />}
           {view==='packs'?<PackHub key={workspace+':'+libraryVersion} workspace={workspace} privateWorkspace={privateWorkspace}
             tab={packTab} select={tab=>{beginFile();selectPackTab(tab)}} pick={pickPack}
             useStarter={(f,restricted)=>receive(f,'starter',restricted)}>{guided}</PackHub>:guided}

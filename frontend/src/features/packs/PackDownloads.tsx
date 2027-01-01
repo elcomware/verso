@@ -18,11 +18,12 @@ import {
   bytes, expanded, localPaper, openOriginal, packRequest,
   type Inventory, type Original, type Release,
 } from './packMedia'
+import type { PackDiscoveryTarget } from '../media/discoveryIndex'
 import './packDownloads.css'
 
 export type PackMode = 'bundled' | 'media' | 'purchases' | 'storage'
 type Nav = { mode: PackMode; chooseMode: (mode: PackMode) => void; disabled?: boolean }
-type Props = Nav & { open: (p: Project) => void; inspect: (name: string) => void }
+type Props = Nav & { open: (p: Project) => void; inspect: (name: string) => void;initialTarget?:PackDiscoveryTarget;targetConsumed?:()=>void }
 
 export function PackNavigation({ mode, chooseMode, disabled }: Nav) {
   const { fr } = usePolicy()
@@ -82,13 +83,14 @@ function cleanError(e: unknown) {
   return e instanceof Error ? e.message : 'Unavailable'
 }
 
-export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
+export function PackDownloads({ mode, chooseMode, open, inspect, initialTarget,targetConsumed }: Props) {
   const rights = usePolicy()
   const { fr } = rights
   const t = (en: string, french: string) => fr ? french : en
   const title = (item: Original|Release) => fr ? item.french : item.name
   const size = (n: number) => bytes(n, fr)
   const [catalogue, setCatalogue] = useState<Inventory>()
+  const target=useRef(initialTarget)
   const [revision, choose] = useState('')
   const [selected, select] = useState('')
   const [checked, check] = useState<string[]>([])
@@ -160,7 +162,17 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   async function refresh() {
     const data = await packRequest<Inventory>(fr)
     if (!data?.packs?.length) throw Error(t('Catalogue unavailable.','Catalogue indisponible.'))
-    if (alive.current) setCatalogue(data)
+    if (alive.current) {
+      if(target.current){
+        const ref=target.current
+        const release=data.packs.find(p=>!p.archived&&p.revision===ref.revision)
+        const index=release?.items.findIndex(a=>a.id===ref.id&&a.digest===ref.digest)??-1
+        targetConsumed?.()
+        if(!release||index<0)throw Error(t('The requested catalogue item is no longer available.','L’élément demandé n’est plus disponible.'))
+        choose(release.revision);select(ref.id);turn(Math.floor(index/6));target.current=undefined
+      }
+      setCatalogue(data)
+    }
     return data
   }
   useEffect(() => {

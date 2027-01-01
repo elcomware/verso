@@ -154,3 +154,20 @@
     }
   }
 }
+
+
+/* The stable wrapper is transparent to ordinary authoring, including
+   selection and undo history. Fit clips transformed visual overflow to
+   an actual measured frame; transform never alters the sheet layout. */
+.studio-articles.ss .ar-story>.wr-fit-frame {display:contents}
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story {scrollbar-gutter:stable}
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true']>.wr-fit-frame {
+  display:block;position:relative;overflow:clip;width:100%;height:var(--wr-fit-height)
+}
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true']>.wr-fit-frame>.ab-editor {
+  position:absolute;top:0;left:50%;width:var(--wr-fit-width);max-width:none;
+  transform-origin:50% 0;transform:translateX(-50%) scale(var(--wr-fit-scale,1))
+}
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true'] .ab-editor[data-long=true]>.wr-sheet[data-fit-page] {
+  content-visibility:visible
+}

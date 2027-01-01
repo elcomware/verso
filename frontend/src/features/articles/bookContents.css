@@ -1,7 +1,7 @@
 .studio-articles.ss .ar-columns[data-index=true] .ar-story {
   container-type: inline-size;
 }
-.studio-articles.ss .ar-columns[data-index=true] .ar-story > .ab-editor {
+.studio-articles.ss .ar-columns[data-index=true] .ar-story > .wr-fit-frame {
   display: none;
 }
 .studio-articles.ss .ar-story .wr-index {

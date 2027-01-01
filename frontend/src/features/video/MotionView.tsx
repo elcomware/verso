@@ -198,6 +198,32 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     [scale, setScale] = useState(1)
   const cinema = full === 'preview'
   const root = useRef<HTMLDivElement>(null)
+  // The timeline spans the editor, but playback belongs under the actual
+  // monitor, including independently folded or resized side rails. Center
+  // the group only when there is room for both adjacent command groups.
+  useLayoutEffect(()=>{
+    const host=root.current
+    const monitor=host?.querySelector<HTMLElement>('.pm-monitor')
+    const controls=host?.querySelector<HTMLElement>('.pm-controls')
+    const transport=controls?.querySelector<HTMLElement>('.pm-transport')
+    if(!host||!monitor||!controls||!transport)return
+    const left=controls.firstElementChild as HTMLElement
+    const right=transport.nextElementSibling as HTMLElement
+    const measure=()=>{
+      const bar=controls.getBoundingClientRect(),frame=monitor.getBoundingClientRect()
+      const width=transport.getBoundingClientRect().width
+      const center=frame.left+frame.width/2-bar.left
+      const available=innerWidth>=1120&&innerHeight>=540&&!full&&width>0&&
+        center-width/2>=left.getBoundingClientRect().width+18&&
+        center+width/2<=bar.width-right.getBoundingClientRect().width-18
+      controls.toggleAttribute('data-center-transport',available)
+      controls.style.setProperty('--transport-center',center+'px')
+    }
+    const observer=new ResizeObserver(measure)
+    for(const el of [host,monitor,controls,transport,left,right,...host.querySelectorAll('.pm-bin,.pm-options')])observer.observe(el)
+    measure()
+    return()=>{observer.disconnect();controls.removeAttribute('data-center-transport');controls.style.removeProperty('--transport-center')}
+  },[full])
   const [previewCaptions, showPreviewCaptions] = useState<boolean>()
   const captionsOn = previewCaptions ?? track?.burn ?? false
   const [fullscreen, setFullscreen] = useState(false)
@@ -1240,7 +1266,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
                   title={mixing?(fr?'Mixage de la piste':'Track mix'):(fr?'Volume et lecture':'Volume & playback')}
                   summary={muted ? (fr?'Muet':'Muted') : Math.round(gain*100)+'%'}>
-                  <VideoSlider fr={fr} access="audio.gain"
+                  <VideoSlider fr={fr} access="audio.gain" numeric={mixing}
                     label={mixing?'Gain':'Volume'}
                     min={0}
                     max={100}
@@ -1249,11 +1275,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     unit="%"
                   />
                   {mixing&&<>
-                    <VideoSlider fr={fr} access="audio.gain" label={fr?'Balance':'Pan'}
+                    <VideoSlider fr={fr} access="audio.gain" numeric label={fr?'Balance':'Pan'}
                       n={Math.round((sound.pan??0)*100)} min={-100} max={100}
                       change={v=>mix({pan:v/100})}/>
                     {mixTiming?.filter(([key])=>key==='fadeIn'||key==='fadeOut').map(([key,label,max])=>(
-                      <VideoSlider key={key} fr={fr} access={'audio.'+key.toLowerCase()} label={label}
+                      <VideoSlider key={key} fr={fr} numeric access={'audio.'+key.toLowerCase()} label={label}
                         n={sound[key]} min={0} max={Math.max(0,max)} step={0.1} unit=" s"
                         change={value=>{play(false);mix({[key]:value})}}/>
                     ))}
@@ -2179,6 +2205,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('normalize-rms',fr)}}>{fr?'Normaliser RMS':'Normalize recording'}</button>
                 <button type="button" data-access="audio.replace" title={fr?'Atténue le grondement grave, pas le bruit général':'Reduces low-frequency rumble, not general background noise'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('high-pass-80',fr)}}>{fr?'Coupe-bas · 80 Hz':'Low cut · 80 Hz'}</button>
+                <button type="button" data-access="audio.replace"
+                  title={fr?'Égalisation fixe en cloche : 3 kHz, −3 dB, Q 0,9. Crée un fichier dérivé ; aucune réduction de bruit automatique.':'Fixed bell EQ: 3 kHz, −3 dB, Q 0.9. Creates a derived file; no automatic noise reduction.'}
+                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('eq-presence-cut',fr)}}>{fr?'Égalisation · 3 kHz −3 dB':'EQ · 3 kHz −3 dB'}</button>
                 {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
                   <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
               </InspectorFold>}
@@ -2549,7 +2578,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </Tool></>}
             </>}
           </div>
-          <div className="pe-row">
+          <div className="pe-row pm-transport">
             <Tool title={fr?'Clip précédent':'Previous clip'} icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
             <Tool
               title={playing?'Pause':busy?(fr?'Chargement du son…':'Loading audio…'):(fr?'Lire':'Play')}

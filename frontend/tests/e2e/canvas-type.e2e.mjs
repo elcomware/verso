@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -73,6 +74,11 @@ try{
     await hit.click()
     assert.equal(await tab('Type').getAttribute('aria-pressed'),'true')
     await field('Layer type size').waitFor()
+    await actionIcons(tool('Text'),['article'])
+    await actionIcons(tool('Media'),['diagram'])
+    await actionIcons(tool('Shapes'),['infographic'])
+    await actionIcons(tool('Layouts'),['carousel'])
+    await actionIcons(inspector.locator('[data-setting=Typography] .pe-summary'),['article'])
     const structure=page.locator('.pe-layers[data-canvas-structure]')
     const pagesTab=button('Pages in structure',structure)
     const layersTab=button('Layers in structure',structure)

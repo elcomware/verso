@@ -15,6 +15,11 @@ const number = async (name, value) => {
 }
 try {
   await page.goto(url + '/#motion')
+  const mediaStage=page.locator('.sv-modes [data-stage="video"]')
+  assert.equal(await mediaStage.getAttribute('aria-label'),'Video & audio editor')
+  assert.equal(await mediaStage.getAttribute('title'),'Video & audio editor')
+  await mediaStage.getByText('Video & audio',{exact:true}).waitFor()
+  assert.ok(await mediaStage.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1))
   await button('Video settings').click()
   await button('Video layers').click()
   await page.getByRole('combobox', { name: 'Artwork visibility', exact: true }).selectOption('title')
@@ -65,6 +70,9 @@ try {
   await label('Video language').selectOption('fr')
   for (const [width, height] of [[1366, 768], [320, 640]]) {
     await page.setViewportSize({ width, height })
+    assert.equal(await mediaStage.getAttribute('aria-label'),'Éditeur vidéo et audio')
+    assert.equal(await mediaStage.getAttribute('title'),'Éditeur vidéo et audio')
+    assert.ok(await mediaStage.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1))
     await button('Réglages des effets').click()
     await button('Animation de calque').click()
     await page.getByRole('combobox', { name: 'Calque à animer', exact: true }).selectOption('title')

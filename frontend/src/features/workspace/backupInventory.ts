@@ -24,15 +24,22 @@ function valid(row:Entry) {
     bounded(row.count,0,100000)&&bounded(row.media,0,1024)
 }
 
+// Validate selection before opening any local storage or allocating archive bytes.
+export function checkRecoverySelection(rows:readonly Entry[]){
+  if(!Array.isArray(rows)||rows.length<1||rows.length>inventoryLimit||
+    !rows.every(valid)||new Set(rows.map(row=>row.key)).size!==rows.length)throw invalid()
+  const totalBytes=rows.reduce((total,row)=>total+row.size,0)
+  if(totalBytes>inventoryBytes)throw invalid()
+  return totalBytes
+}
+
 // The reader supplied by the workspace validates the existing sealed .verso
 // and current authorization. Hash one file at a time, never retain payloads.
 // This receipt is not a backup archive, a proof of ownership, or a restore API.
 export async function makeRecoveryInventory(rows:readonly Entry[],load:(row:Entry)=>Promise<Blob>,guard:()=>void,now=Date.now()) {
   guard()
-  if(!bounded(now,1,Number.MAX_SAFE_INTEGER)||!Array.isArray(rows)||rows.length<1||rows.length>inventoryLimit||
-    !rows.every(valid)||new Set(rows.map(row=>row.key)).size!==rows.length)throw invalid()
-  const totalBytes=rows.reduce((total,row)=>total+row.size,0)
-  if(totalBytes>inventoryBytes)throw invalid()
+  if(!bounded(now,1,Number.MAX_SAFE_INTEGER))throw invalid()
+  const totalBytes=checkRecoverySelection(rows)
   const entries=[]
   for(const row of rows){
     guard()

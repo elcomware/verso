@@ -11,14 +11,17 @@ import { renderFace } from '../typography/localFonts'
 import { ModelControls } from '../video/models/ModelControls'
 import LibraryPicker from '../creative/LibraryPicker'
 import type { WorkProps } from '../workspace/Workspace'
+import { recordingRow } from './discoveryIndex'
+import LocalConverter from './LocalConverter'
 import { labelFor, library, type Creation, type OnInsert } from './recordingLibrary'
 
 export type ShelfKind='graphics'|'audio'|'video'|'models'|'fonts'
 type Props = {
   kind:ShelfKind; workspace:WorkProps; close:()=>void; insert:OnInsert
+  initialRecording?:{id:string;kind:'video'|'audio'|'voice'}
   generate:(kind:'audio'|'video')=>void
 }
-export default function MediaShelf({kind,workspace:x,close,insert,generate}:Props) {
+export default function MediaShelf({kind,workspace:x,close,insert,generate,initialRecording}:Props) {
   const policy=usePolicy()
   const {fr}=policy
   const t=(en:string,french:string)=>fr?french:en
@@ -58,15 +61,16 @@ export default function MediaShelf({kind,workspace:x,close,insert,generate}:Prop
       x.open({...project,name:text.trim().slice(0,60),locale:x.p.locale,pages:[sample]})
     }}>{t('Start a design','Commencer une création')}</button>
   </section>
-  return <Recordings kind={kind} {...{insert,generate}}/>
+  return <Recordings kind={kind} {...{insert,generate,initialRecording}}/>
 }
-function Recordings({kind,insert,generate}:Pick<Props,'generate'|'insert'> & {kind:'audio'|'video'}) {
+function Recordings({kind,insert,generate,initialRecording}:Pick<Props,'generate'|'insert'|'initialRecording'> & {kind:'audio'|'video'}) {
   const policy=usePolicy()
   const {fr}=policy
   const t=(en:string,french:string)=>fr?french:en
   const [rows,list]=useState<Creation[]>()
   const [query,search]=useState('')
-  const [selected,select]=useState('')
+  const [selected,select]=useState(initialRecording?.id??'')
+  const [requested,request]=useState(initialRecording)
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
   useEffect(()=>{
@@ -78,19 +82,21 @@ function Recordings({kind,insert,generate}:Pick<Props,'generate'|'insert'> & {ki
   },[kind])
   const filtered=rows?.filter(row=>[labelFor(row,fr),row.engine.provider,row.engine.model,row.credit].join(' ')
     .toLowerCase().includes(query.trim().toLowerCase()))
-  const item=filtered?.find(row=>row.id===selected)??filtered?.[0]
+  const exact=filtered?.find(row=>row.id===selected&&(!requested||(row.engine.kind===requested.kind&&!!recordingRow(row,fr,policy.enabled('video'),policy.enabled('video.audio')))))
+  const item=exact??(!requested?filtered?.[0]:undefined)
   return <section className="ml-shelf">
     <h2>{kind==='audio'?t('Audio and voice','Audio et voix'):t('Videos','Vidéos')}</h2>
     <p>{t('Saved recordings and generated media in this workspace.',
       'Enregistrements et médias générés dans cet espace.')}</p>
     <input type="search" aria-label={t('Search recordings','Rechercher des enregistrements')}
-      placeholder={t('Search recordings','Rechercher des enregistrements')} value={query} onChange={e=>search(e.target.value)}/>
+      placeholder={t('Search recordings','Rechercher des enregistrements')} value={query} onChange={e=>{request(undefined);search(e.target.value)}}/>
     {error && <p role="alert">{error}</p>}
     {!error&&!rows && <progress/>}
-    {filtered?.length===0 && <p role="status">{t('No matching recordings.','Aucun enregistrement correspondant.')}</p>}
+    {requested&&rows&&!item&&<p role="status">{t('The requested recording is no longer available.','L’enregistrement demandé n’est plus disponible.')} <button className="sb" onClick={()=>{request(undefined);select('')}}>{t('Browse saved recordings','Parcourir les enregistrements')}</button></p>}
+    {filtered?.length===0 && !requested && <p role="status">{t('No matching recordings.','Aucun enregistrement correspondant.')}</p>}
     {item && <div className="ml-recordings">
       <nav aria-label={t('Recordings','Enregistrements')}>
-        {filtered?.map(row=><button key={row.id} aria-pressed={item.id===row.id} onClick={()=>select(row.id)}>
+        {filtered?.map(row=><button key={row.id} aria-pressed={item.id===row.id} onClick={()=>{request(undefined);select(row.id)}}>
           {labelFor(row,fr)}<small>{row.engine.provider}</small>
         </button>)}
       </nav>
@@ -106,6 +112,7 @@ function Recordings({kind,insert,generate}:Pick<Props,'generate'|'insert'> & {ki
         }}>{t('Start a video','Commencer une vidéo')}</button>
       </div>
     </div>}
+    <LocalConverter fr={fr}/>
     {features.ai && policy.enabled('ai') && <button className="sb" onClick={()=>generate(kind)}>
       {kind==='audio'?t('Generate audio','Générer du son'):t('Generate video','Générer une vidéo')}
     </button>}

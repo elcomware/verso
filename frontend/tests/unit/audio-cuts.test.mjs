@@ -196,3 +196,48 @@ test('80 Hz low cut removes real rumble without resetting stereo state at the bl
   const dcView=await read(dcResult.file)
   assert.ok(Array.from({length:mixRate},(_,n)=>pcm(dcView,n)).every(n=>Math.abs(n)<=1))
 })
+
+test('3 kHz derived bell EQ cuts presence by 3 dB while retaining original bytes, stereo controls and duration', async()=>{
+  const tone=(hz,amplitude=.2)=>Float32Array.from({length:mixRate*2},(_,i)=>amplitude*Math.sin(2*Math.PI*hz*i/mixRate))
+  const centre=tone(3000),low=tone(300)
+  const original=source({start:.25,trimStart:.13,trimEnd:.19,gain:.61,muted:true,approved:false,pan:-.4,fadeIn:.12,fadeOut:.13,polarityInverted:true},[centre,low])
+  const result=await processRecording(original,'eq-presence-cut')
+  assert.ok(result);assert.match(result.file.name,/EQ 3 kHz/)
+  assert.deepEqual(result.mix,readMix(original,original.buffer.duration))
+  assert.equal(result.file.size,44+mixRate*2*2*2)
+  assert.equal(await original.file.text(),'original')
+  const view=await read(result.file)
+  assert.equal(view.getUint16(22,true),2);assert.equal(view.getUint32(24,true),mixRate)
+  function response(ch,input){
+    let raw=0,rendered=0
+    for(let n=mixRate/5;n<input.length;n++){
+      raw+=input[n]**2;rendered+=(pcm(view,2*n+ch)/32768)**2
+    }
+    return 20*Math.log10(Math.sqrt(rendered/raw))
+  }
+  assert.ok(Math.abs(response(0,centre)+3)<.025,'True centre-frequency response '+response(0,centre))
+  assert.ok(Math.abs(response(1,low))<.08,'Low frequencies left substantially unchanged '+response(1,low))
+  // Same periodic phase at either side of a processing-block boundary.
+  for(let ch=0;ch<2;ch++)assert.ok(Math.abs(pcm(view,2*(mixRate+4)+ch)-pcm(view,2*(mixRate/2+4)+ch))<=1)
+  const constant=source({},[new Float32Array(mixRate).fill(.2)])
+  const dc=await read((await processRecording(constant,'eq-presence-cut')).file)
+  assert.ok(Array.from({length:mixRate},(_,n)=>pcm(dc,n)).every(v=>Math.abs(v-.2*32768)<=1),'Unity DC steady state, no artificial opening transient')
+  assert.equal(await processRecording(original,'eq-presence-cut',false,()=>false),undefined)
+})
+
+test('3 kHz EQ impulse response persists across chunk boundaries, isolates channels and caps derived peaks', async()=>{
+  const impulse=new Float32Array(2*mixRate+200)
+  // First impulse crosses one-second boundary; second starts at a normal
+  // block interior. Their finite impulse responses must agree exactly.
+  const a=mixRate-2,b=mixRate+2000
+  impulse[a]=.8;impulse[b]=.8
+  const silent=new Float32Array(impulse.length)
+  const result=await processRecording(source({},[impulse,silent]),'eq-presence-cut')
+  const view=await read(result.file)
+  assert.ok(pcm(view,2*a)>0&&pcm(view,2*a+2)!==0)
+  for(let n=0;n<200;n++)assert.ok(Math.abs(pcm(view,2*(a+n))-pcm(view,2*(b+n)))<=1,'No filter reset at chunk edge')
+  for(let n=0;n<silent.length;n++)assert.equal(pcm(view,2*n+1),0,'No channel state bleed')
+  const full=source({},[Float32Array.from({length:500},(_,i)=>i<80?-1:1)])
+  const safe=await read((await processRecording(full,'eq-presence-cut')).file)
+  assert.ok(Array.from({length:500},(_,n)=>Math.abs(pcm(safe,n))).every(v=>v<=Math.ceil(.999*32768)),'Actual peak-safe derived file')
+})

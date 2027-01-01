@@ -34,11 +34,13 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
     <b className="pm-scenes-name">{fr?'Scènes':'Scenes'}</b>
     {active.map(key=>{
       const track=tracks[key], name=slotLabel(key,fr)
+      const num=key.split('-')[1]
+      const shortName=audioKind(key)==='effects'?(fr?'Effets':'SFX')+(num?' '+num:''):name
       const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name
       return <div key={key} data-kind={audioKind(key)} className="pm-lane-name">
         <button type="button" title={name} aria-label={(fr?'Modifier':'Edit')+' · '+name}
           aria-pressed={show&&selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
-          <AudioIcon slot={key}/><span>{name}</span>
+          <AudioIcon slot={key}/><span>{shortName}</span>
         </button>
         {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy} data-access="audio.mute"
           aria-pressed={track.muted} onClick={()=>mute(key)}>

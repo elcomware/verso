@@ -1,6 +1,8 @@
 import {thinGrip} from '../helpers/resize-grips.mjs'
-// Fill every audio lane through the inspector, using only the included recordings.
+// Fill every audio lane with distinct, local non-musical diagnostic signals or synthetic speech.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { addAudio } from '../helpers/audio-tracks.mjs'
@@ -83,19 +85,42 @@ try {
     ['effects', 'Sound effects', 'Shoreline ambience'],
   ]
   const labels = new Map()
+  const sourceNames=new Map()
   for (let number = 1; number <= 4; number++) {
     for (const [kind, label, source] of kinds) {
       const slot = number === 1 ? kind : kind + '-' + number
       labels.set(slot, number === 1 ? label : label + ' ' + number)
-      if (number > 1 || kind === 'effects') {
-        await addAudio(page, label)
-        await button(mixer, source).click()
-      }
-      await page.locator('.pm-sound[data-slot="' + slot + '"] svg path').waitFor({ state: 'attached' })
+      // Each category receives its own distinct real source. Replace the
+      // two inherited starter recordings without playing them. Test-only
+      // bed noise, synthetic speech and decaying pulses are not music.
+      const existing=page.locator('.pm-sound[data-slot="'+slot+'"]')
+      if(await existing.count()){
+        await existing.click()
+        await openVideoGroups(page,'Audio source')
+      }else await addAudio(page,label)
+      const basename=(kind==='soundtrack'?'Bed noise':kind==='voice'?'Voice take':'Effect pulse')+' '+String(number).padStart(2,'0')+'.wav'
+      const file=out+'/'+basename
+      const input=kind==='soundtrack'
+          ? 'anoisesrc=amplitude=0.13:duration='+(12+number)+':sample_rate=48000:seed='+(240+number)
+          : kind==='voice'
+          ? 'flite=text=Recording '+number+'. This is a genuine local speech take for the timeline and mixing check.:voice=slt'
+          : 'aevalsrc=0.3*sin(2*PI*'+(180+number*80)+'*t)*exp(-5*mod(t\\,1.5)):s=48000:d='+(7+number)
+      execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',input,'-ar','48000','-ac','1',file])
+      sourceNames.set(slot,basename)
+      await page.getByLabel('Import audio file',{exact:true}).setInputFiles(file)
+      await existing.getByText(basename,{exact:true}).waitFor()
+      const approval=page.getByRole('checkbox',{name:/I own this recording/})
+      if(!(await approval.isChecked()))await approval.check()
+      await existing.locator('svg path').waitFor({state:'attached'})
+
     }
   }
   assert.equal(await lanes.count(), 12)
   assert.equal(await mixer.locator('.pm-track-row').count(), 12)
+  for(const kind of ['soundtrack','voice','effects'])assert.equal(await page.locator('.pm-sound[data-kind='+kind+']').count(),4)
+  const paths=await lanes.evaluateAll(items=>items.map(el=>el.querySelector('svg path').getAttribute('d')))
+  assert.equal(new Set(paths).size,12,'All twelve actual decoded recordings have distinct waveform silhouettes')
+
   await mixer.getByText('All 12 tracks are in use.').waitFor()
   for (const root of [mixer, page.locator('.pm-names')])
     assert.ok(await button(root, 'Add audio').isDisabled(), 'No thirteenth track')
@@ -103,10 +128,16 @@ try {
     await reveal(i)
     const lane = lanes.nth(i)
     const label = labels.get(await lane.getAttribute('data-slot'))
+    await lane.getByText(sourceNames.get(await lane.getAttribute('data-slot')),{exact:true}).waitFor()
+
     await lane.click()
     assert.equal(await lane.getAttribute('aria-pressed'), 'true')
     assert.equal(await button(mixer, 'Edit ' + label).getAttribute('aria-pressed'), 'true')
   }
+  const sfxNames=page.locator('.pm-lane-name[data-kind=effects] button:first-child')
+  assert.deepEqual(await sfxNames.locator('span').allTextContents(),['SFX','SFX 2','SFX 3','SFX 4'])
+  assert.deepEqual(await sfxNames.evaluateAll(items=>items.map(el=>el.title)),['Sound effects','Sound effects 2','Sound effects 3','Sound effects 4'])
+  assert.ok(await sfxNames.locator('span').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)),'All SFX numbers readable at timeline width')
   assert.equal(await lanes.last().getAttribute('data-slot'), 'effects-4')
   await snap('01-twelve-tracks')
   await grip.waitFor()
@@ -118,11 +149,24 @@ try {
   await reveal(0)
   await snap('02-expanded-first')
   // A translucent disabled button lets scrolled track names bleed through.
-  const clip = await button(page.locator('.pm-names'), 'Add audio').boundingBox()
-  const header = await page.screenshot({ clip })
+  // Include all three pinned rows and the spaces between them. The
+  // old assertion covered only Add audio, missing overlapping captions.
+  const labelStack=await page.locator('.pm-names').evaluate(el=>{
+    const first=el.firstElementChild.getBoundingClientRect(), scene=el.querySelector('.pm-scenes-name').getBoundingClientRect()
+    return {x:first.x,y:first.y,width:first.width,height:scene.bottom-first.y}
+  })
+  const rowStack=await page.locator('.pm-rows').evaluate(el=>{
+    const ruler=el.querySelector('.pm-ruler').getBoundingClientRect(), scene=el.querySelector('.pm-line').getBoundingClientRect()
+    // Avoid the scrubber arrow at the current time, which can legitimately
+    // move vertically when the content scrolls. First third of ruler is fixed.
+    return {x:ruler.x,y:ruler.y,width:ruler.width/3,height:scene.bottom-ruler.y}
+  })
+  const labelHeader=await page.screenshot({clip:labelStack})
+  const rowHeader=await page.screenshot({clip:rowStack})
   await reveal(11)
   await snap('03-expanded-last')
-  assert.ok(header.equals(await page.screenshot({ clip })), 'Pinned Add audio stays clear when tracks scroll behind it')
+  assert.ok(labelHeader.equals(await page.screenshot({clip:labelStack})), 'Pinned Add audio, Captions and Scenes labels stay clear when tracks scroll behind them')
+  assert.ok(rowHeader.equals(await page.screenshot({clip:rowStack})), 'Pinned ruler, captions and scenes remain opaque when tracks scroll behind them')
   const compact = await drag(250)
   grew(compact, tall)
   await reveal(0)
@@ -139,6 +183,12 @@ try {
   assert.equal(await grip.getAttribute('aria-valuenow'), await grip.getAttribute('aria-valuemax'))
   for (let i = 0; i < labels.size; i++) await checkVisible(i)
   await snap('05-expanded-all')
+  await page.emulateMedia({colorScheme:'light'})
+  await page.locator('html[data-theme=light]').waitFor()
+  await settle()
+  for(let i=0;i<labels.size;i++)await checkVisible(i)
+  await snap('05-expanded-all-light')
+  console.log('Actual max-stack sources',JSON.stringify([...sourceNames]))
   assert.deepEqual(errors, [])
   console.log('All twelve independent tracks, capacity, scrolling, pointer resize, reset and keyboard sizing passed.')
 } catch (error) {

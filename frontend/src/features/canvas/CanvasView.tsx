@@ -1,4 +1,4 @@
-import { ActionIcon } from '../../ui/ActionIcon'
+import { ActionIcon, type ActionTone } from '../../ui/ActionIcon'
 import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
 import {GuideLines,useGuideSettings} from './GuideSettings'
@@ -68,7 +68,7 @@ import {
   AlignCenter,
   AlignRight,
   Boxes, Columns2, ChartNoAxesCombined,
-  ArrowLeft,
+  FolderClosed,
   ArrowRight,
 
   Blend,
@@ -161,6 +161,9 @@ const VectorSource = lazy(()=>import('../layers/elements/VectorSource'))
 const LibraryPicker = lazy(() => import('../creative/LibraryPicker'))
 
 export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+// Most tools inherit their shared action icon. Shapes and freehand drawing
+// are creative building blocks here, not the diagram-format destination.
+const toolTone:Partial<Record<string,ActionTone>>={Elements:'infographic',Shapes:'infographic',Draw:'infographic'}
 export function Tool({
   title,
   icon: Icon,
@@ -172,8 +175,10 @@ export function Tool({
   hint,
   gallery,
   access,
+  tone,
 }: {
   access?:string
+  tone?:ActionTone
   title: string
   icon?: LucideIcon
   run: () => void
@@ -197,7 +202,7 @@ export function Tool({
       className={'pe-btn ' + kind}
       onClick={run}
     >
-      {Icon && glyph(Icon)}
+      {Icon && (tone?<ActionIcon icon={Icon} tone={tone}/>:glyph(Icon))}
       {children}
     </button>
   )
@@ -344,7 +349,7 @@ export function Rail({
             const gallery=video?(name==='Import media'?'import-media':undefined):galleries[name as Gallery]?.[0]
             const split=gallery==='text'
             return <Tool key={name} access={access??railKey(name)} title={title??name} hint={fr?caption(name):undefined} active={active===name||undefined}
-              kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>
+              kind={split?'sv-text-styles':''} gallery={gallery} tone={video?undefined:toolTone[name]} icon={Icon} run={fn}>
               {!split&&<>
                 <span className="sv-long-name">{caption(name)}</span>
                 <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Inspector:'Styles',Layers:fr?'Calques':'Layers',Media:fr?'Média':'Media',Layouts:fr?'Grilles':'Layouts',Graphics:fr?'Graph.':'Charts'}[name]??caption(name)}</span>
@@ -370,7 +375,7 @@ export function Rail({
           if (e.key === 'Enter' && results.length) {e.preventDefault(); const key=results[0][4]??railKey(results[0][0]); if(!key||requireAccess(key)) choose(results[0][2])}
         }}/>
       <div className="ss-commands">
-        {results.map(([name, Icon, fn, title, access]) => <Tool key={name} access={access??railKey(name)} title={title ?? name} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
+        {results.map(([name, Icon, fn, title, access]) => <Tool key={name} access={access??railKey(name)} title={title ?? name} tone={video?undefined:toolTone[name]} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
         {!results.length && <p role="status">{fr ? 'Aucun outil trouvé' : 'No matching tools'}</p>}
       </div>
     </Popup>}
@@ -410,9 +415,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
         <button className="pe-product" aria-label={workspaceTitle} title={workspaceTitle} onClick={x.home}>
           <img alt="Verso" src="/verso.svg" /><span className="pe-wordmark">Verso</span>
         </button>
-        <Tool title={projectsTitle} icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
-          <b>{projectsTitle}</b>
-        </Tool>
+        <Tool title={projectsTitle} icon={FolderClosed} run={() => x.openTool('Projects')} kind="pe-projects" />
         <ChevronRight aria-hidden className="sv-breadcrumb-arrow" />
         {pg.brand?.name && (
           <span className="pe-breadcrumb" title={french ? 'Marque du projet' : 'Project brand'}>
@@ -550,6 +553,15 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
     </>
   )
 }
+// Override only contextual roles: a crop disclosure is a photo property;
+// a position/constraint disclosure belongs to layout. Shared ActionIcon
+// still owns object treatment, active, disabled and high-contrast states.
+const sectionTone:Partial<Record<string,ActionTone>>={
+  'Text box':'article','Text outline':'article',
+  Adjustments:'diagram','Colour filters':'diagram',Crop:'diagram',Framing:'diagram',Focus:'diagram',Edges:'diagram',
+  Shape:'infographic',Border:'infographic',Finish:'infographic',
+  Canvas:'carousel',Layout:'carousel',Position:'carousel',Dimensions:'carousel',Limits:'carousel',Spacing:'carousel','Stack order':'carousel',Guides:'carousel',
+}
 const sectionIcons: Record<string,LucideIcon> = {
   Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
   Typography: Type, 'Text box': Frame, 'Text outline': Type, Letters:Highlighter, Source:Images, 'Colour filters':SwatchBook, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
@@ -573,8 +585,10 @@ function Section({
   toggleLabel,
   summary,
   children,
+  tone,
 }: {
   title: string
+  tone?:ActionTone
   caption?: string
   toggleLabel?: string
   initiallyOpen?: boolean
@@ -601,7 +615,7 @@ function Section({
     <div className="pe-section" data-setting={title} ref={el}>
       <div className="vf-summary">
       <button type="button" className="pe-summary" aria-label={toggleLabel} aria-expanded={show} onClick={() => toggle(!show)}>
-        <ActionIcon icon={Icon}/><b>{caption ?? title}</b>
+        <ActionIcon icon={Icon} tone={tone??sectionTone[title]}/><b>{caption ?? title}</b>
         {summary&&!show&&<small title={summary}>{summary}</small>}
         {show ? <ChevronDown /> : <ChevronRight />}
       </button>
@@ -879,13 +893,14 @@ export function Inspector({
     unit = '',
   ) => <Num text={n} value={v} change={change} min={min} max={max} caption={caption} unit={unit} />
   const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
+  const layerTone:ActionTone=l.visual?'infographic':l.kind==='text'||l.kind==='brand'?'article':l.kind==='image'?'diagram':'infographic'
   return (
     <div className="pe-inspect vf-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
       <InspectorTools posterText={posterText} phoneText={phone&&l.kind==='text'} jump={jump} key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr}
         reset={patch=>change(update(pg,l,shapePatch(l,patch)))}
         heading={<>
           {posterText&&<strong className="vf-inspector-title">{t('Inspector','Inspecteur')}</strong>}
-          <Icon/>
+          <ActionIcon icon={Icon} tone={layerTone}/>
           <b>{l.visual?graphicTitle(l.visual,a.fr):a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
           <small>{Math.round(width)} × {Math.round(height)} px</small>
         </>}
@@ -898,7 +913,7 @@ export function Inspector({
             <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>}
         </>}
         colours={<SelectionColours a={a} phone={phone}/>}>
-        <Section title="Content" initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
+        <Section title="Content" tone={layerTone} initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
           {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch} select={a.selectMember} arrange={a.arrangeDiagram}/>}

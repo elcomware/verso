@@ -1,11 +1,10 @@
 import type { Handoff } from '../ports/host.ts'
 import { desktop, invoke, native } from './wails.ts'
 import { base64 } from './blob.ts'
+import {chunkSize,saveNativeFile} from '../ports/guardedFileSave.ts'
 
-// Base64 plus the JSON envelope stays below the Wails 512 KiB chunk threshold.
-const chunkSize = 360 * 1024
-
-export async function saveBlob(blob: Blob, filename: string): Promise<Handoff> {
+export async function saveBlob(blob: Blob, filename: string, guard:()=>void=()=>{}): Promise<Handoff> {
+  guard()
   if (!native) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -17,17 +16,7 @@ export async function saveBlob(blob: Blob, filename: string): Promise<Handoff> {
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
     return 'saved'
   }
-  if (!(await invoke<boolean>('Begin', filename, blob.size))) return 'cancelled'
-  try {
-    for (let offset = 0; offset < blob.size; offset += chunkSize) {
-      const data = await base64(blob.slice(offset, offset + chunkSize))
-      await invoke<void>('Append', offset, data)
-    }
-    return await invoke<Handoff>('Finish')
-  } catch (error) {
-    await invoke<void>('Abort').catch(() => undefined)
-    throw error
-  }
+  return saveNativeFile(blob,filename,invoke,guard,base64)
 }
 
 export async function desktopVideoAvailable() {

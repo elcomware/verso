@@ -50,7 +50,7 @@ export function GroupSections({a,name,hide,actions,colours,path,children,footer,
           onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stop(true)}}}/>
         <button type="button" title={clear} aria-label={clear} onClick={()=>stop(true)}><X/></button>
       </div>:<>
-        <Folder aria-hidden/>{name}
+        <ActionIcon icon={Folder} tone="carousel"/>{name}
         <button className="pe-btn" ref={trigger} type="button" title={find} aria-label={find} onClick={()=>search(true)}><Search/></button>
       </>}
       {actions}
@@ -106,7 +106,7 @@ export function GroupSection({tab,section,title,keywords,icon:Icon,detail,childr
   const open=query?!searchFolded:!folded
   return <section ref={target} hidden={!visible} className={'ss-container-section'+(visible?' pe-section':'')}>
     <button className="pe-summary" type="button" aria-expanded={open} onClick={()=>query?foldSearch(open):fold(open)}>
-      <ActionIcon icon={Icon}/><b>{title}</b>{detail!==undefined&&<small>{detail}</small>}
+      <ActionIcon icon={Icon} tone={tab==='Layout'?'carousel':undefined}/><b>{title}</b>{detail!==undefined&&<small>{detail}</small>}
       {open?<ChevronDown aria-hidden/>:<ChevronRight aria-hidden/>}
     </button>
     <fieldset disabled={locked} hidden={!open}>{children}</fieldset>

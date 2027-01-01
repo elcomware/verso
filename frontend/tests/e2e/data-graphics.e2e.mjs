@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
@@ -103,6 +104,7 @@ const diagram=await create('diagrams','Blank diagram')
     await shot('diagram')
     await add('Connector')
     await label('Label').fill('Review')
+    await actionIcons(page.locator('.pe-inspect [data-setting=Content] .pe-summary'),['infographic'])
     await label('Arrows').selectOption('both')
     const from=label('From'),to=label('To')
     const node=await from.inputValue()

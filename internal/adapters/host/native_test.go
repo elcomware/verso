@@ -80,7 +80,7 @@ func TestWailsBridge(t *testing.T) {
 	if err != nil || string(b) != "abc" {
 		t.Fatalf("exported %q (%v)", b, err)
 	}
-	for _, name := range []string{"DesktopVideoAvailable", "BeginVideo", "BeginVideoWithAudio", "AppendVideoAudio", "AppendVideo", "CommitFrame", "FinishVideo", "AbortVideo"} {
+	for _, name := range []string{"LocalConversionTargets", "ConvertLocalMedia", "DesktopVideoAvailable", "BeginVideo", "BeginVideoWithAudio", "AppendVideoAudio", "AppendVideo", "CommitFrame", "FinishVideo", "AbortVideo"} {
 		method := bindings.Get(&application.CallOptions{MethodName: reflect.TypeFor[Bridge]().PkgPath() + ".Bridge." + name})
 		if (method != nil) == phone {
 			t.Fatalf("unexpected video binding on this platform: %s", name)
@@ -88,6 +88,9 @@ func TestWailsBridge(t *testing.T) {
 	}
 	if phone {
 		return
+	}
+	if _, ok := call("LocalConversionTargets").([]string); !ok {
+		t.Fatal("invalid native conversion capability response")
 	}
 	picker := bridge.output.Choose
 	bridge.output.Choose = func(string) (string, error) { return "", nil }

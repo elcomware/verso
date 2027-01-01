@@ -25,12 +25,13 @@
 .pe-root.pm-root .pm-timeline .pm-names>b {padding-left:7px;color:var(--sv-muted)}
 .pe-root.pm-root .pm-timeline .pm-ruler,
 .pe-root.pm-root .pm-timeline .pm-names>:first-child {
-  position:sticky;top:0;z-index:2;background-color:var(--sv-panel);color:var(--sv-ink)
+  position:sticky;top:0;z-index:3;background-color:var(--sv-panel);color:var(--sv-ink);
+  box-shadow:0 var(--lane-gap) var(--sv-panel)
 }
 .pe-root.pm-root .pm-timeline .pm-line,
 .pe-root.pm-root .pm-timeline .pm-scenes-name {
   position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:1;
-  background-color:var(--sv-panel);box-shadow:0 -3px var(--sv-panel),0 3px var(--sv-panel)
+  background-color:var(--sv-panel);box-shadow:0 calc(-1 * var(--lane-gap)) var(--sv-panel),0 var(--lane-gap) var(--sv-panel)
 }
 .pe-root.pm-root .pm-head {z-index:3;height:100%;top:0;max-inline-size:2px;transform:translateX(-1px)}
 .pe-root.pm-root .pm-line .pm-clip .pm-scene-info {
@@ -213,6 +214,12 @@
 .pe-root.pm-root .pm-line .pm-clip:has(.vm-filmstrip[data-ready]) .pm-scene-info small {
   color:#f5f7f6;opacity:1
 }
+/* Every pinned row masks scrolled content, even the label column. A
+   rounded/transparent button or the row gap must never reveal another track. */
+.pe-root.pm-root .pm-timeline .pm-names button.pm-add-audio {
+  border-radius:0;box-shadow:0 var(--lane-gap) var(--sv-panel);
+}
+.pe-root.pm-root .pm-timeline .pm-names button.pm-caption-name:hover:enabled {background:var(--sv-hover)}
 /* The cue lane uses the same film clock as the ruler and the other tracks. */
 .pe-root.pm-root .pm-tracks[data-caption-track=true] :is(.pm-names,.pm-rows) {
   grid-template-rows:var(--ruler-h) var(--caption-h) var(--scene-h);
@@ -222,10 +229,11 @@
 }
 .pe-root.pm-root .pm-tracks[data-caption-track=true] :is(.pm-line,.pm-scenes-name) {
   position:sticky;top:calc(var(--ruler-h) + var(--caption-h) + 2 * var(--lane-gap));
-  z-index:1;background-color:var(--sv-panel);box-shadow:0 -3px var(--sv-panel),0 3px var(--sv-panel);
+  z-index:1;background-color:var(--sv-panel);box-shadow:0 calc(-1 * var(--lane-gap)) var(--sv-panel),0 var(--lane-gap) var(--sv-panel);
 }
 .pe-root.pm-root .pm-caption-lane {
   position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:2;background:var(--sv-panel);
+  box-shadow:0 calc(-1 * var(--lane-gap)) var(--sv-panel),0 var(--lane-gap) var(--sv-panel);
 }
 .pe-root.pm-root .pm-caption-lane button {
   position:absolute;height:100%;min-width:0;min-height:0;padding:0 6px;border-radius:4px;
@@ -234,6 +242,18 @@
 }
 .pe-root.pm-root .pm-caption-lane button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--tone)}
 
-.pe-root.pm-root .pm-caption-name {
-  position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:2;background:var(--sv-panel);
+.pe-root.pm-root .pm-timeline .pm-names button.pm-caption-name {
+  border-radius:0;position:sticky;top:calc(var(--ruler-h) + var(--lane-gap));z-index:2;background:var(--sv-panel);
+  box-shadow:0 calc(-1 * var(--lane-gap)) var(--sv-panel),0 var(--lane-gap) var(--sv-panel);
+}
+
+
+/* The track's name, file and value remain two readable lines with less
+   vertical chrome. Keep a separate real remove button and its touch target. */
+@media(min-width:1120px) and (pointer:fine) {
+  .pm-root .pm-track-row {grid-template-columns:minmax(0,1fr) 28px;gap:2px}
+  .pe-root.pm-root .pm-mixer .pm-track-row button {min-height:29px;padding:3px 5px;gap:4px}
+  .pe-root.pm-root .pm-mixer .pm-track-row span {gap:0;line-height:1.15}
+  .pe-root.pm-root .pm-mixer .pm-track-row small {margin:0;font-size:10px;line-height:1.2}
+  .pe-root.pm-root .pm-mixer .pm-track-row button+button {padding:3px;min-height:29px}
 }

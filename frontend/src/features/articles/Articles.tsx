@@ -21,16 +21,17 @@ import { BookProperties } from './BookTools'
 import { PreviewOutline, ReadingOutline } from './PreviewOutline'
 import { content, stack, type Layer } from '../layers/layers'
 import { BookPreview, type PreviewActions } from './BookPreview'
+import { observeBookSpreadFit } from './bookSpreadFit'
 import { Workflow, Ribbon, Group, Command } from '../editor/Workflow'
 import { Preview } from '../rendering/Preview'
 import { motionFromArticle } from './articleMotion'
 import { features } from '../../app/release'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   SpellCheck, ArrowLeft, Share2, Languages, ImagePlus, FilePenLine,
   Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, ChevronsLeft, ChevronsRight,
-  BookOpen,
+  BookOpen, Scan,
   ImageIcon,
   ClipboardList,
   ChevronRight,
@@ -107,6 +108,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [bookAction,setBookAction]=useState<BookAction>()
   const [webPreview,showWebPreview]=useState(false)
   const [spread,setSpread]=useState(false)
+  const [fitSpread,setFitSpread]=useState(false)
+  const [canFitSpread,setCanFitSpread]=useState(false)
+  const spreadStory=useRef<HTMLDivElement>(null)
   const [resume,setResume]=useState<ReturnType<BodyCommands['snapshot']>>()
   const [flow,setFlow]=useState(false)
   const [showTree,showOutline]=useState(true)
@@ -174,6 +178,12 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const workflow=stage==='cover'?'design':stage==='preview'||stage==='social'?'publish':stage
   const coverMode = writing && book && stage==='cover'
   const indexMode = writing && book && bookAction==='contents'
+  const editableSpread=!!a&&book&&writing&&spread&&!flow&&!coverMode&&!indexMode
+  useLayoutEffect(()=>{
+    const story=spreadStory.current
+    if(!editableSpread||!story){setCanFitSpread(false);return}
+    return observeBookSpreadFit(story,fitSpread,setCanFitSpread)
+  },[editableSpread,fitSpread,a?.id])
   const showList = !a
   const list = useMemo(() => !showList ? [] : rows
     .filter((r) =>
@@ -215,6 +225,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   function select(next?: Article) {
     setResume(undefined)
     if(next?.id!==current?.id || !next || next.status!=='draft'){
+      setFitSpread(false)
       setBookCaptions({})
       setNetwork('linkedin')
     }
@@ -793,8 +804,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {!coverMode&&<Command label={t('Review writing','Réviser le texte')} icon={SpellCheck}
                 active={activeTab==='.wr-proof'} onMouseDown={e=>e.preventDefault()} onClick={()=>property('.wr-proof')}/>}
               {!coverMode&&<Command label={t('Translation review','Réviser la traduction')} icon={Languages} onClick={()=>translate(true)}/>}
-              {book&&!coverMode&&<Command label={t('Spread','Double page')} icon={BookOpen} active={spread&&!flow} onClick={()=>{setSpread(!spread||flow);setFlow(false)}}/>}
-              {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
+              {book&&!coverMode&&<Command label={t('Spread','Double page')} icon={BookOpen} active={spread&&!flow} onClick={()=>{setSpread(!spread||flow);setFlow(false);setFitSpread(false)}}/>}
+              {editableSpread&&<Command label={t('Fit whole spread','Ajuster la double page')} icon={Scan}
+                title={fitSpread&&canFitSpread?t('Return to actual size','Revenir à la taille réelle'):t('Fit the actual spread to the viewport','Adapter la double page à la vue')}
+                active={fitSpread&&canFitSpread} disabled={!canFitSpread} onMouseDown={e=>e.preventDefault()} onClick={()=>setFitSpread(v=>!v)}/>}
+              {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>{setFlow(!flow);setFitSpread(false)}}/>}
             </Group>}
             {stage==='design'&&!indexMode&&<Group label={t('Layout','Disposition')}>
               {book&&<Command access="action.articles.page_setup" label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
@@ -970,7 +984,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           ) : (
             <div className="ar-columns pe-work" data-index={indexMode} data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow} data-spread={book&&spread&&!flow&&!indexMode}>
               <Grip key={social?'social-inspector':'document-inspector'} side="inspector" fr={fr} standardWidth={social?420:310}/>
-              <div className="ar-story" data-preview={social?'social':!writing}
+              <div className="ar-story" ref={spreadStory} data-preview={social?'social':!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
                 {indexMode&&<BookContents book={a} fr={fr} inspector={inspector} outline={outline} choose={closeContents} update={layout=>edit({layout})}/>}
                 {social?<DocumentPost article={a} workspace={workspace} fr={fr} network={network}
@@ -990,7 +1004,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 coverMode?<BookCoverEditor blocks={a.blocks} outline={outline} openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&book?<BookPreview a={a} fr={fr} actions={previewActions}/>:
-                <ArticleBody commands={body} resume={book&&resume?.blocks===a.blocks?resume:undefined}
+                <div className="wr-fit-frame"><ArticleBody commands={body} resume={book&&resume?.blocks===a.blocks?resume:undefined}
                   header={{title:a.title,excerpt:a.excerpt,edit}}
                   notes={book?undefined:{value:a.editorial?.notes||'',change:mutable?notes=>edit({editorial:{...a.editorial,notes}}):undefined}}
                   inspect={()=>{if(activeTab!=='.wr-document'&&activeTab!=='.wr-proof'){
@@ -1043,7 +1057,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     {a.excerpt && <p className="ar-lead">{a.excerpt}</p>}
                   </>
                 )}
-                </ArticleBody>}
+                </ArticleBody></div>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
                 <DocumentInspector key={stage} current={activeTab} fr={fr} links={sections} visit={(selector,keyboard)=>property(selector,keyboard,true)}

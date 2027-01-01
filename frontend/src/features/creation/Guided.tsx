@@ -59,6 +59,7 @@ import {
   type Collection,
   type Entry,
 } from '../catalog/guidedProjects'
+import type { PackDiscoveryTarget } from '../media/discoveryIndex'
 import { PackStore, usePackShelf } from '../packs/PackStore'
 import './guided.css'
 
@@ -78,6 +79,8 @@ type Props = {
   back?:()=>void
   workspace?: string
   brand?: Brand | null
+  packTarget?:PackDiscoveryTarget
+  clearPackTarget?:()=>void
 }
 const names = { quick: 'Carousel', info: 'Infographic' }
 const options = { Steps: ListOrdered, Workflow: GitBranch, Data: ChartColumn, Compare: Columns2 }
@@ -246,6 +249,7 @@ function Workspace({
   initialKind,
   startingDraft,
   back,
+  packTarget,clearPackTarget,
 }: Props) {
   const rights=usePolicy()
   const info = mode === 'info',
@@ -531,7 +535,7 @@ function Workspace({
       working(false)
     }
   }
-  if (mode === 'packs') return <PackStore plan={plan} shelf={shelf} open={open} />
+  if (mode === 'packs') return <PackStore plan={plan} shelf={shelf} open={open} target={packTarget} clearTarget={clearPackTarget} />
   const preview = (
     <div className="g-paper">
       <div

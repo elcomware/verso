@@ -108,7 +108,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
         value={Math.round(clipGain*100)} aria-valuetext={gainReadout(clipGain,fr)} disabled={audio.busy}
         onChange={e=>{if(rights.requireAccess('audio.volume')&&(+e.target.value===0||rights.requireAccess('audio.clip')))changeClip(+e.target.value/100)}}/><output>{Math.round(clipGain*100)}%</output></label>}
     </div>
-    <small>{t('Peaks: clips before master · master after preview mute','Crêtes : clips avant volume général · sortie après sourdine')}</small>
+    <small title={t('Clip peaks before master gain; master output measured after preview mute','Crêtes des clips avant le volume général ; sortie après sourdine d’aperçu')}>{t('Clip: pre-master · output: post-mute','Clip : avant volume · sortie : après sourdine')}</small>
     {(audio.hasClipAudio||Object.values(audio.tracks).some(Boolean))&&rights.enabled('audio.gain')&&<div className="vm-headroom">
       {checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
         <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze the current export sample peaks and reduce master to −1 dBFS if needed. Not a limiter.','Analyse des crêtes du mixage exporté et réduction à −1 dBFS si nécessaire. Pas de limiteur.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>}

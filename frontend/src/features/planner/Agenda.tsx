@@ -10,9 +10,11 @@ import { queueRequest as read } from './queueRequest'
 import { queueMessage } from './queueMessages'
 import { features } from '../../app/release'
 import { ReleaseDialog, type ChangeTime } from './ReleaseDialog'
+import { QueueEvidenceInspector } from './QueueEvidenceInspector'
+import { deliveryEvidenceTitle } from './DeliveryEvidence'
 import { ReleaseFilters } from './ReleaseFilters'
 import { expandSchedule, initialRule } from './socialSchedule'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Search,
   ArrowDownUp,
@@ -71,6 +73,17 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const scheduling = can('jobs.write') && !!schedule
   const publish = can('jobs.publish')
   const agenda = useRef<HTMLDivElement>(null)
+  const inspectorId=useId()
+  const [wideQueueSpace,setWideQueueSpace]=useState(false)
+  useEffect(()=>{
+    const element=agenda.current
+    if(!element)return
+    const measure=()=>setWideQueueSpace(element.clientWidth>=1060)
+    measure()
+    const observer=new ResizeObserver(measure)
+    observer.observe(element)
+    return ()=>observer.disconnect()
+  },[])
   const [status, setStatus] = useState('')
   const [zone, setZone] = useState(() => {
     const configured = releaseOptions()?.zone || organisationZone()
@@ -112,6 +125,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const calendar = view === 'calendar' || (view === 'all' && empty)
   const priorityQueue = !home && !phone && allDates && order==='priority'
   const fr = lang === 'fr'
+  const queueInspector=!home&&!phone&&allDates&&wideQueueSpace
+  const supportsInspector=(row:Job)=>queueInspector&&!row.article&&!!deliveryEvidenceTitle(row,fr)
   const [closed, setClosed] = useState(false)
   const [setup,startSetup]=useState(false)
   const [recovery,recover]=useState<Job['approval']>()
@@ -260,6 +275,12 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const active = dialog
     ? items.find((row) => row.id === selected)
     : visible.find((row) => row.id === selected) || visible[0]
+  const showInspector=!!active&&!closed&&active.id===selected&&supportsInspector(active)
+  const closeInspector=()=>{
+    // Return focus to the selected row before the evidence region unmounts.
+    agenda.current?.querySelector<HTMLButtonElement>('.ag-pick[aria-pressed=true]')?.focus()
+    setClosed(true)
+  }
   const canMove = (active:Job) =>
     can('jobs.write') &&
     !active.example && !active.article &&
@@ -477,7 +498,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               <button
                 className="ag-pick"
                 aria-pressed={active?.id === r.id && !closed}
+                aria-controls={showInspector&&active?.id===r.id?inspectorId:undefined}
                 onClick={() => {
+                  if(supportsInspector(r)){select(r);return}
                   const compact=(agenda.current?.clientWidth??0)<=865
                   const detail=!home&&allDates&&!compact&&!r.example&&!r.article&&r.status!=='queued'
                   select(r, r.status==='held'||detail?'actions':compact?'preview':'')
@@ -743,7 +766,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}
           </button>}
         </aside>}
-        {active && !closed && !fullCalendar && active.status !== 'held' && (
+        {showInspector&&active&&<QueueEvidenceInspector key={active.id} row={active} {...{lang,zone,publish,scheduling}}
+          id={inspectorId} close={closeInspector} manage={()=>select(active,'actions')}/>}
+        {active && !closed && !fullCalendar && !showInspector && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
               <strong>{t('postPreview')}</strong>

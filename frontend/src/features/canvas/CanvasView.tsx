@@ -40,7 +40,7 @@ import {CanvasKeys} from './CanvasKeys'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
-import { PhotoAdjustments } from './PhotoAdjustments'
+import { PhotoAdjustments, PhotoPreviewSource } from './PhotoAdjustments'
 import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
 import { contour, pigments } from '../layers/elements/elementPalette'
 import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
@@ -550,7 +550,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
 }
 const sectionIcons: Record<string,LucideIcon> = {
   Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
-  Typography: Type, Letters:Highlighter, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
+  Typography: Type, Letters:Highlighter, Source:Images, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
   Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
   'Stack order': Layers3, Animation: Film, Shape: Shapes,
 }
@@ -1009,9 +1009,14 @@ export function Inspector({
           <ShapeControls {...shapeProps}/>
         </Section>}
         {l.kind === 'image' ? <>
-          {!x.inVideo&&<Section title="Adjustments" caption={t('Adjustments','Réglages')} initiallyOpen>
-            <PhotoAdjustments a={a} replace={replacePhoto??(()=>x.media(photo=>a.patch({photo}),'Layer'))} hide={hide}/>
-          </Section>}
+          {!x.inVideo&&<>
+            <Section title="Source" caption={t('Source','Source')} initiallyOpen>
+              <PhotoPreviewSource a={a} replace={replacePhoto??(()=>x.media(photo=>a.patch({photo}),'Layer'))} hide={hide}/>
+            </Section>
+            <Section title="Adjustments" caption={t('Adjustments','Réglages')} initiallyOpen>
+              <PhotoAdjustments a={a}/>
+            </Section>
+          </>}
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
             {x.inVideo ? <button data-access="action.canvas.crop_on_canvas" className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
           </Section>

@@ -2,7 +2,7 @@ import { ConfirmSignOut } from '../accounts/ConfirmSignOut'
 import { afterWelcome } from '../accounts/welcomeRoute'
 import { returnToStart } from '../accounts/returnToStart'
 import { usePolicy } from '../../app/Policy'
-import { ArrowLeft, CheckCircle2, Monitor, RefreshCw, Server } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Monitor, RefreshCw, Server } from 'lucide-react'
 import { accountText, type AccountMessage } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { DriveBackups } from '../drive/DriveBackups'
@@ -284,7 +284,10 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         <div className="google-code">
           <p role="status">
             {challenge.url
-              ? welcome&&challenge.mode==='login'?tr('Finish signing in with Google, then return here. Verso will open your workspace automatically.','Terminez la connexion Google, puis revenez ici. Verso ouvrira automatiquement votre espace.') : t('browserStep')
+              ? (welcome && challenge.mode === 'login'
+                ? tr('Finish signing in with Google, then return here. Verso will open your workspace automatically.',
+                  'Terminez la connexion Google, puis revenez ici. Verso ouvrira automatiquement votre espace.')
+                : t('browserStep'))
               : t('nativeStep')}
           </p>
           <div className="google-actions">
@@ -416,11 +419,11 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     }}><ArrowLeft size={16} aria-hidden/>{tr('Back','Retour')}</button>
     return <div className="google-control google-welcome">
       {setup?<form className="wel-local" onSubmit={e=>{e.preventDefault();void configure()}}>
-         <p>{tr('Use the secure address supplied by your organisation.','Utilisez l’adresse sécurisée fournie par votre organisation.')}</p>
+         <p>{tr('Use the secure address supplied by your organisation to enable Google sign-in.','Utilisez l’adresse sécurisée fournie par votre organisation pour activer la connexion Google.')}</p>
          <label>{tr('Server address','Adresse du serveur')}<input autoFocus type="url" required autoComplete="off" spellCheck={false}
            value={address} onChange={e=>{editAddress(e.target.value);invalid(false)}}/></label>
          {serverError&&<p role="alert">{tr('Couldn’t connect. Check the address and your internet connection, then try again.','Connexion impossible. Vérifiez l’adresse et votre connexion Internet.')}</p>}
-         <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?<><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</>:tr('Use this server','Utiliser ce serveur')}</button>
+         <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?<><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</>:<>{tr('Use this server','Utiliser ce serveur')}<ArrowRight size={16} aria-hidden/></>}</button>
          {back}
        </form>:consent?<>{consent}{problem}</>:error?<>
          {problem}

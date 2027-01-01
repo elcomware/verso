@@ -88,7 +88,7 @@ try {
   await page.setViewportSize({ width: 360, height: 800 })
   await layer.tap()
   // A phone tap opens the selected layer's sheet. Crop is an explicit mode.
-  await page.locator('.photo-adjustments').getByRole('button',{name:'Crop',exact:true}).tap()
+  await page.locator('.photo-preview-source').getByRole('button',{name:'Crop',exact:true}).tap()
   await field('Crop zoom').waitFor()
   await field('Crop zoom').focus()
   await page.keyboard.press('PageUp')

@@ -20,6 +20,7 @@ import {
   Users,
   WifiOff,
   ArrowLeft,
+  RefreshCw,
 } from 'lucide-react'
 import { welcomeTemplate } from './welcomeRoute'
 import { carousels, slideCover } from '../creative/collections'
@@ -288,7 +289,7 @@ export function AccountWelcome({
                 {view === 'offline' && (
                   <p>
                     {tr(
-                      'You can keep working on this device. Reconnect to sign in with Google.',
+                      'You can keep working with projects on this device. Reconnect to sign in with Google.',
                       'Continuez sur cet appareil. Reconnectez-vous pour utiliser Google.',
                     )}
                   </p>
@@ -393,7 +394,7 @@ export function AccountWelcome({
                         )
                     }}
                   >
-                    {tr('Check connection', 'Vérifier la connexion')}
+                    <RefreshCw size={16} aria-hidden/>{tr('Check connection', 'Vérifier la connexion')}
                   </button>
                 )}
               </>

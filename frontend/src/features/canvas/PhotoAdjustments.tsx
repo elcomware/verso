@@ -9,9 +9,26 @@ const names:Record<ToneKey,[string,string]>={
   warmth:['Warmth','Chaleur'],highlights:['Highlights','Hautes lumières'],shadows:['Shadows','Ombres'],
 }
 
-export function PhotoAdjustments({a,replace,hide}:{
+export function PhotoPreviewSource({a,replace,hide}:{
   a:ReturnType<typeof useCanvas>;replace:()=>void;hide:()=>void
 }){
+  const item=a.item!.l
+  const fr=a.fr
+  return <div className="photo-preview-source">
+    <img src={item.photo} alt={fr?'Original':'Original photo'} draggable={false}/>
+    <div>
+      <button type="button" className="pe-btn outline" onClick={replace} data-access="tool.media">
+        <Images/>{fr?'Remplacer':'Replace'}
+      </button>
+      <button type="button" className="pe-btn outline" data-access="action.canvas.live_crop"
+        onClick={()=>{a.beginCrop();if(innerWidth<=1100)hide()}} disabled={item.hidden||a.cropping}>
+        <Crop/>{fr?'Recadrer':'Crop'}
+      </button>
+    </div>
+  </div>
+}
+
+export function PhotoAdjustments({a}:{a:ReturnType<typeof useCanvas>}) {
   const drag=useRef(false)
   const started=useRef(false)
   const item=a.item!.l
@@ -25,16 +42,6 @@ export function PhotoAdjustments({a,replace,hide}:{
     started.current=drag.current
   }
   return <div className="photo-adjustments">
-    <img src={item.photo} alt={fr?'Original':'Original photo'} draggable={false}/>
-    <div>
-      <button type="button" className="pe-btn outline" onClick={replace} data-access="tool.media">
-        <Images/>{fr?'Remplacer':'Replace'}
-      </button>
-      <button type="button" className="pe-btn outline" data-access="action.canvas.live_crop"
-        onClick={()=>{a.beginCrop();if(innerWidth<=1100)hide()}} disabled={item.hidden||a.cropping}>
-        <Crop/>{fr?'Recadrer':'Crop'}
-      </button>
-    </div>
     {toneKeys.map(key=>{
       const name=names[key][fr?1:0]
       return <label key={key}>{name}

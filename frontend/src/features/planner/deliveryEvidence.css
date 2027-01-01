@@ -59,3 +59,24 @@
     height:clamp(110px,13dvh,180px)
   }
 }
+
+/* Wide Queue evidence is a real third pane of the workspace, not a drawer
+   covering the rows. Full mutation/review dialogs remain unchanged. */
+.ss.folio .agenda .ag-inspector {
+  position:sticky;top:12px;max-height:calc(100dvh - 190px);overflow:auto;
+  display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;
+  background:var(--f-paper);padding:14px 16px;
+  & .ag-preview-head {justify-content:space-between;gap:12px}
+  & .ag-preview-head h2 {margin:0;font:600 18px/1.3 var(--f-font);letter-spacing:-.025em}
+  & .ag-preview-head .iconbtn {flex:none}
+  & .ag-release .ag-summary {align-items:flex-start;padding-top:0}
+  & .ag-release .ag-summary > div {min-width:0;overflow-wrap:anywhere}
+  & .ag-release .ag-summary .ag-badge {max-width:48%;white-space:normal}
+  & .ag-release .ag-when {align-items:flex-start}
+  & .ag-when svg {flex:none}
+  & .ag-inspector-approval {margin:12px 0;display:grid;gap:8px;font-size:12px}
+  & .ag-inspector-approval div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px}
+  & .ag-inspector-approval dt {color:var(--sv-muted)}
+  & .ag-inspector-approval dd {margin:0;overflow-wrap:anywhere}
+  & .ag-inspector-manage {width:100%;margin-top:9px;min-height:40px;justify-content:center}
+}

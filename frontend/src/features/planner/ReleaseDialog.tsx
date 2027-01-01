@@ -8,7 +8,7 @@ import { type Job, socialNames, clock, dateOf, localZone } from './agendaModel'
 import { agendaMessages } from './agendaMessages'
 import type { SocialNetwork } from './ConnectedAccounts'
 import { PlannerReview } from './PlannerReview'
-import { DeliveryEvidence } from './DeliveryEvidence'
+import { DeliveryEvidence, deliveryEvidenceTitle } from './DeliveryEvidence'
 import './deliveryEvidence.css'
 import { DeliveryApproval } from './DeliveryApproval'
 import { expandSchedule, initialRule, wallInZone } from './socialSchedule'
@@ -45,13 +45,7 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   const status=active.status
   const output=detailed&&actions&&!active.example&&!active.replacedBy
   const reviewing=output&&status==='awaiting'&&!!active.approval
-  const context=output?({
-    held:txt('Post on hold','Publication suspendue'),
-    manual:txt('Manual post','Publication manuelle'),
-    failed:txt('Delivery failed','Échec de l’envoi'),
-    published:txt('Delivery receipt','Reçu de publication'),
-    confirmed:txt('Manual confirmation','Confirmation manuelle'),
-  } as Partial<Record<Job['status'],string>>)[status]:undefined
+  const context=output?deliveryEvidenceTitle(active,fr):undefined
   const [time,setTime]=useState(()=>proposal||wallInZone(suggestedTime(active),localZone))
   const [target,setTarget]=useState(proposal?zone:localZone)
   const [approved,approve]=useState(false)

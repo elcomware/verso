@@ -1,7 +1,7 @@
-.pe-root .pe-work .pe-inspect .photo-adjustments {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;width:100%}
-.pe-root .photo-adjustments>img {width:100%;height:114px;object-fit:cover;object-position:50% 42%;border-radius:7px}
-.pe-root .pe-inspect .photo-adjustments>div {display:flex;flex-wrap:wrap;gap:6px}
-.pe-root .pe-inspect .photo-adjustments>div button {flex:1;justify-content:center;font-size:12px;min-height:33px}
+.pe-root .pe-work .pe-inspect :is(.photo-adjustments,.photo-preview-source) {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;width:100%}
+.pe-root .photo-preview-source>img {width:100%;height:114px;object-fit:cover;object-position:50% 42%;border-radius:7px}
+.pe-root .pe-inspect .photo-preview-source>div {display:flex;flex-wrap:wrap;gap:6px}
+.pe-root .pe-inspect .photo-preview-source>div button {flex:1;justify-content:center;font-size:12px;min-height:33px}
 .pe-root .pe-work .pe-inspect .photo-adjustments label {
   display:grid;grid-template-columns:minmax(76px,1fr) 1fr 46px;
   gap:6px;align-items:center;min-height:27px;font:450 12px/1.25 Inter,sans-serif;

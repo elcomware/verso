@@ -32,24 +32,38 @@ try{
   const click=(name,scope)=>button(name,scope).click()
   const board=page.locator('.agenda')
   const sheet=page.getByRole('dialog')
-  const pick=name=>board.locator('.ag-pick').filter({has:page.getByText(name,{exact:true})}).first().click()
+  const picker=name=>board.locator('.ag-pick').filter({has:page.getByText(name,{exact:true})}).first()
+  const pick=name=>picker(name).click()
+  const inspector=board.getByRole('complementary',{name:'Selected delivery'})
+  const showEvidence=async(name,title)=>{
+    await pick(name)
+    await inspector.getByRole('heading',{name:title,exact:true}).waitFor()
+    assert.equal(await sheet.count(),0,'Wide Queue evidence is not a top-layer dialog')
+    assert.equal(await picker(name).getAttribute('aria-pressed'),'true')
+    assert.equal(await board.getByRole('button',{name:'Queue',exact:true}).isEnabled(),true)
+    const layout=await inspector.evaluate(el=>{
+      const list=el.parentElement.querySelector('.ag-main')
+      return {left:el.getBoundingClientRect().left,right:list.getBoundingClientRect().right,width:el.clientWidth,scroll:el.scrollWidth}
+    })
+    assert.ok(layout.left>=layout.right-1&&layout.scroll<=layout.width+1,'Inspector fits alongside the real queue')
+  }
   const get=async path=>(await page.request.get(root+'/api/'+path)).json()
   const row=async id=>(await get('deliveries')).find(r=>r.id===id)
   const accounts=await get('channels')
   assert.ok(accounts.every(c=>!c.connected))
   const design=await seedDesign(page,root,'field')
   const current=await get('projects/'+design.id)
-  const shot=async id=>{
+  const shot=async (id,scope=sheet)=>{
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme})
       await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})
       await page.evaluate(async()=>{
         await document.fonts.ready
-        await Promise.all([...document.querySelectorAll('dialog img')].map(i=>i.decode()))
+        await Promise.all([...document.querySelectorAll('dialog img,.ag-inspector img')].map(i=>i.decode()))
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
-      assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-      if (id === 'pubRetry') {
+      assert.ok(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      if (id === 'pubRetry'&&scope===sheet) {
         const { bottom, edge } = await button('Done').evaluate(el => ({
           bottom: el.getBoundingClientRect().bottom,
           edge: Math.min(innerHeight, el.closest('dialog').getBoundingClientRect().bottom),
@@ -100,7 +114,12 @@ try{
   await click('Confirm withdrawal')
   await sheet.getByText(/Local review withdrawn/).waitFor()
   assert.equal((await row('review')).status,'held')
-  await shot('pubHeld')
+  await click('Done')
+  await showEvidence(design.name,'Post on hold')
+  await inspector.getByText(/Local review withdrawn/).waitFor()
+  assert.equal(await inspector.locator('img').count(),0,'Held delivery never fetches the media preview')
+  await shot('pubHeld',inspector)
+  await click('Review held delivery',inspector)
   assert.equal(await button('Download image').count(),0)
   assert.equal(await button('Reschedule').count(),0)
   await click('Prepare a new review')
@@ -123,9 +142,10 @@ try{
   const newer=jobs.find(r=>r.status==='awaiting')
   assert.equal(newer.approval.projectId,design.id)
   assert.equal(newer.auto,false)
-  await pick(sample.project)
-  await sheet.locator('.ag-proof-image img').waitFor()
-  await shot('pubManual')
+  await showEvidence(sample.project,'Manual post')
+  await inspector.locator('.ag-proof-image img').waitFor()
+  await shot('pubManual',inspector)
+  await click('Manage manual post',inspector)
   await click('Copy caption')
   await sheet.getByText('Copied',{exact:true}).waitFor()
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),caption)
@@ -137,14 +157,30 @@ try{
   await click('Mark as posted')
   await click('I posted this')
   await board.getByText('Manual publication recorded.').waitFor()
-  await pick(sample.project)
-  await sheet.getByText(/network has not verified/).waitFor()
-  await sheet.locator('.ag-proof-image img').waitFor()
+  await showEvidence(sample.project,'Manual confirmation')
+  await inspector.getByText(/network has not verified/).waitFor()
+  await inspector.locator('.ag-proof-image img').waitFor()
   const actual=await row(sample.id)
   assert.ok(actual.confirmedAt&&!actual.verifiedAt&&!actual.receipt)
-  assert.equal(await button('Copy link').count(),0)
-  await shot('pubProof')
-  await click('Done')
+  assert.equal(await button('Copy link',inspector).count(),0)
+  await shot('pubProof',inspector)
+  await click('Close',inspector)
+  assert.equal(await inspector.count(),0)
+  assert.ok(await picker(sample.project).evaluate(el=>document.activeElement===el))
+  // Compact desktop/phone keep the original dialog and native focus behavior.
+  for(const width of [1024,390]){
+    await page.setViewportSize({width,height:844})
+    await pick(sample.project)
+    await sheet.locator('.ag-release').waitFor()
+    // At 1024 CSS px a persistent workspace rail may put the remaining queue
+    // below the existing 865px compact-preview breakpoint, just like phone.
+    if(await sheet.locator('.ag-release').getAttribute('data-view')==='preview'){
+      await click('Manage post')
+    }
+    await sheet.getByText(/network has not verified/).waitFor()
+    await click('Done')
+  }
+  await page.setViewportSize({width:1480,height:960})
   assert.deepEqual(writes,['/api/deliveries/review/comments','/api/deliveries/review/approve',
     '/api/deliveries/review/withdraw','/api/deliveries','/api/deliveries/coastal/confirm'])
   assert.deepEqual(await get('projects/'+design.id),current)
@@ -158,10 +194,11 @@ try{
   )}):r.abort())
   await page.reload()
   await click('Queue',board)
-  await pick('Open studio')
-  await sheet.locator('.ag-proof-image img').waitFor()
-  await sheet.getByText(/Facebook Page verification failed/).waitFor()
-  await shot('pubRetry')
+  await showEvidence('Open studio','Delivery failed')
+  await inspector.locator('.ag-proof-image img').waitFor()
+  await inspector.getByText(/Facebook Page verification failed/).waitFor()
+  await shot('pubRetry',inspector)
+  await click('Review failure',inspector)
   assert.equal(await button('Reschedule').count(),0)
   assert.ok(await button('Prepare manual handoff').isEnabled())
   await click('Review connection')
@@ -170,14 +207,14 @@ try{
   assert.equal(await button('Facebook',accountsPanel).getAttribute('aria-pressed'),'true')
   await click('Close accounts',accountsPanel)
   await click('Done')
-  await pick(sample.project)
+  await showEvidence(sample.project,'Delivery receipt')
   const link='https://www.linkedin.com/feed/update/urn:li:share:242/'
-  await sheet.getByText(/Verified by provider/).waitFor()
-  await sheet.locator('.ag-proof-image img').waitFor()
-  await shot('pubProof-provider')
-  assert.equal(await sheet.getByRole('link',{name:'Open post'}).getAttribute('href'),link)
-  await click('Copy link')
-  await sheet.getByText('Copied',{exact:true}).waitFor()
+  await inspector.getByText(/Verified by provider/).waitFor()
+  await inspector.locator('.ag-proof-image img').waitFor()
+  await shot('pubProof-provider',inspector)
+  assert.equal(await inspector.getByRole('link',{name:'Open post'}).getAttribute('href'),link)
+  await click('Copy link',inspector)
+  await inspector.getByText('Copied',{exact:true}).waitFor()
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),link)
   for(const input of ['https://example.test','urn:li:share:123/../bad','urn:li:share:123?a=1'])assert.equal(receiptLink('published','linkedin',input),'')
   assert.equal(receiptLink('confirmed','linkedin',receipt),'')

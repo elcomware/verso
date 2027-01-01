@@ -641,3 +641,17 @@
     background: color-mix(in srgb, var(--f-active) 84%, var(--f-login));
   }
 }
+
+/* Offline recovery offers two distinct actions rather than a visually joined
+   control; preserve the gap at every responsive size. */
+.ss.folio .wel-card[data-welcome-state='offline'] .wel-form button.sb + button.sb {
+  margin-top: 12px;
+}
+@media (min-width:761px) {
+  .ss.folio .wel-card:is([data-welcome-state='expired'], [data-welcome-state='denied'], [data-welcome-state='limit']) .google-welcome [role='alert'] {
+    margin-bottom: 22px;
+  }
+  .ss.folio .wel-card:is([data-welcome-state='expired'], [data-welcome-state='denied'], [data-welcome-state='limit']) .google-welcome button.wel-quiet {
+    margin-top: 0;
+  }
+}

@@ -7,6 +7,20 @@ import { receiptLink } from './receiptLink'
 
 type Message=(en:string,fr:string)=>string
 
+// A contextual receipt/status surface can only describe the actual saved delivery.
+export function deliveryEvidenceTitle(row:Job,fr:boolean) {
+  if(row.example||row.replacedBy)return undefined
+  const t:Message=(en,french)=>fr?french:en
+  return ({
+    held:t('Post on hold','Publication suspendue'),
+    manual:t('Manual post','Publication manuelle'),
+    failed:t('Delivery failed','Échec de l’envoi'),
+    published:t('Delivery receipt','Reçu de publication'),
+    confirmed:t('Manual confirmation','Confirmation manuelle'),
+  } as Partial<Record<Job['status'],string>>)[row.status]
+}
+
+
 const problems:Record<string,string>={
   'The selected profile was removed. Review the destination again.':'Le profil sélectionné a été supprimé. Vérifiez la destination.',
   'The delivery changed. Prepare a new version for approval.':'L’envoi a changé. Préparez une nouvelle version à approuver.',

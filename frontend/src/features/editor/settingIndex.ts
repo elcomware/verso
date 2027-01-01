@@ -52,7 +52,7 @@ export const labels:Record<Key,[string,string]>={
 }
 export const categories:Record<string,Tab> = {Content:'Content',Position:'Layout',Dimensions:'Layout',Limits:'Layout',Spacing:'Layout','Stack order':'Layout',
   Shape:'Layout',Border:'Appearance',Finish:'Appearance',Shadow:'Appearance',Visibility:'Appearance',
-  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Adjustments:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
+  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Source:'Photo',Adjustments:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
 export const synonyms:Record<string,string>={
   Animation:'tip x tip y jitter frequency vibration fréquence pointe hand adjustments réglages de la main duration durée timing show from until start pacing easing direction anchor scale visibility window début fin minutage rythme direction ancrage échelle fade rise slide pop motion animate stroke path camera draw drawing hand left right hand size skin tone marker pen stylus chalk presenter doodle dessiner main gauche droite taille carnation feutre stylo stylet craie write cue effect exit pause animer tracé main caméra effet sortie',
   'Stack order':'layer order send to backward back bring forward front stacking z index ordre calques avancer reculer plan premier arrière',
@@ -64,6 +64,7 @@ export const synonyms:Record<string,string>={
   Dimensions:'size taille height width reflow',
   Finish:'gradient texture pattern grid lines dots motifs dégradé',
   Visibility:'mix transparency transparence hide visible opacity',
+  Source:'photo image replace crop source remplacer recadrer',
   Adjustments:'exposure contrast warmth highlights shadows exposition contraste chaleur hautes lumières ombres',
   Crop:'aspect ratio source mask image photo rapport proportions',
   Framing:'zoom horizontal vertical crop cadrage recadrage',
@@ -77,7 +78,7 @@ const sectionTitles:Record<string,[string,string]>={
   Spacing:['Padding','Marges internes'], 'Stack order':['Layer order','Ordre des calques'],
   Shape:['Shape','Forme'], Border:['Border','Contour'], Finish:['Gradient & texture','Dégradé et motif'],
   Typography:['Typography','Typographie'],Letters:['Letter styling','Style des caractères'],Framing:['Framing','Cadrage précis'],
-  Adjustments:['Adjustments','Réglages'],
+  Source:['Source','Source'],Adjustments:['Adjustments','Réglages'],
   Focus:['Focal point','Point focal'],Edges:['Crop by edge','Recadrer par bord'],
   Fill:['Fill','Remplissage'], Crop:['Photo shape & fit','Forme et cadrage'],
   Shadow:['Shadow','Ombre'], Visibility:['Blending & visibility','Fusion et visibilité'],
@@ -107,7 +108,7 @@ export function settingResults(layer:Layer,video:boolean,fr:boolean,query:string
       case 'Spacing':case 'Typography':case 'Letters':return layer.kind==='text'
       case 'Animation':return video
       case 'Shape':return supports(layer,'stroke')
-      case 'Adjustments':case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')
+      case 'Source':case 'Adjustments':case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')
       case 'Fill':return supports(layer,'paper')||!layer.outlineOnly
       case 'Border':return supports(layer,'shape')||supports(layer,'frame')
       case 'Finish':return canFinish(layer)&&!layer.outlineOnly

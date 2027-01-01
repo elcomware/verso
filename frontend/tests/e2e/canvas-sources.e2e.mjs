@@ -102,7 +102,7 @@ try{
     await title('Undo').click()
     await save(pg=>pg.layers.length===original.layers.length)
     await title('Select Coastal portrait').click()
-    const replace=button('Replace',page.locator('.photo-adjustments'))
+    const replace=button('Replace',page.locator('.photo-preview-source'))
     await replace.click()
     await shelf.getByText('Replace photo').waitFor()
     await forPhoto('Architecture')

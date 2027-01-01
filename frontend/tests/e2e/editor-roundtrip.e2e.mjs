@@ -25,13 +25,14 @@ const press = key => page.keyboard.press(key)
 const shot = name => page.screenshot({ path: out + '/' + name + '.png' })
 const pagePicker=async()=>{
   await area('.pe-pages > button').first().click()
-  const modal=page.getByRole('dialog',{name:'Pages',exact:true})
+  const modal=page.getByRole('dialog',{name:'Studio board',exact:true})
   await modal.waitFor()
   return modal
 }
 const choosePage=async n=>{
   const modal=await pagePicker()
-  await tool('Page '+n,modal).click()
+  await modal.locator('button[data-board-page][title="Page '+n+'"]').click()
+  await button('Open in Focus',modal).click()
   await modal.waitFor({state:'hidden'})
 }
 const open = async () => {
@@ -114,7 +115,16 @@ async function copiedPage(heading) {
   assert.ok(await tool('Delete group Photo & list').isDisabled())
   await tool('Copy group').click()
   const pagesPicker=await pagePicker()
+  const firstCard=pagesPicker.locator('[data-board-page][aria-pressed=true]')
+  const beforePage=await firstCard.getAttribute('data-board-page')
   await tool('Add page',pagesPicker).click()
+  await pagesPicker.locator('[data-board-page]').nth(1).waitFor()
+  await pagesPicker.locator('[data-board-page]').nth(1).and(pagesPicker.locator('[aria-pressed=true]')).waitFor()
+  const newCard=pagesPicker.locator('[data-board-page][aria-pressed=true]')
+  assert.equal(await pagesPicker.locator('[data-board-page]').count(),2)
+  assert.notEqual(await newCard.getAttribute('data-board-page'),beforePage)
+  const selectedId=await newCard.getAttribute('data-board-page')
+  assert.equal(await pagesPicker.locator('[data-board-page]').nth(1).getAttribute('data-board-page'),selectedId)
   await tool('Close',pagesPicker).click()
   await pagesPicker.waitFor({state:'hidden'})
   await tool('Paste layers').click()

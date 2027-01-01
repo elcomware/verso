@@ -53,6 +53,15 @@ func ResourceAction(method, target string) string {
 	get := method == "GET" || method == "HEAD"
 	post := method == "POST"
 	switch p[0] {
+	case "campaigns":
+		// Controlled source operations are private project authoring, never job
+		// approval or publishing. Restrict the exact supported verbs and paths.
+		if get && len(p) == 2 && p[1] != "" {
+			return "projects.read"
+		}
+		if post && (len(p) == 1 || len(p) == 3 && p[1] != "" && p[2] == "correct") {
+			return "projects.write"
+		}
 	case "projects":
 		if get && len(p) >= 3 && p[2] == "history" {
 			return "revisions.read"

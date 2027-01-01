@@ -40,8 +40,8 @@
 .pe-root.pm-full .ss-grip,.pe-root.pe-focus .ss-grip {display:none}
 @media(max-width:1100px){.pe-root .ss-grip:not(.ss-grip-pages){display:none}}
 .pe-root .ss-settings {padding:8px 10px 4px;border-bottom:1px solid var(--el)}
-.pe-root .ss-settings .ss-tabs {display:flex;gap:2px;flex-wrap:wrap;margin-bottom:6px}
-.pe-root.pe-root .ss-settings .ss-tabs button,.pe-root.pe-root .ss-settings .ss-search button {font:550 11px Inter;padding:5px 4px;min-height:29px;flex:1}
+.pe-root .ss-settings .ss-tabs {margin-bottom:6px}
+.pe-root.pe-root .ss-settings .ss-search button {font:550 11px Inter;padding:5px 4px;min-height:29px;flex:1}
 .pe-root.pe-root .ss-settings .ss-search button {flex:none}
 .pe-root.pe-root .ss-settings button[aria-pressed=true] {color:var(--ep);background:var(--ei)}
 .pe-root .ss-overrides {padding:10px 4px;font-size:12px}

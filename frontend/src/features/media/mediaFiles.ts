@@ -7,11 +7,25 @@ export function sameImage(a: Asset, b: Asset) {
     a.source === b.source &&
     a.credit === b.credit &&
     a.generatedFrom === b.generatedFrom &&
+    a.provider?.source === b.provider?.source &&
+    a.provider?.sourceUrl === b.provider?.sourceUrl &&
     a.provider?.author === b.provider?.author &&
+    a.provider?.license === b.provider?.license &&
+    a.provider?.commercialUse === b.provider?.commercialUse &&
+    a.provider?.redistribution === b.provider?.redistribution &&
     a.provider?.licenseUrl === b.provider?.licenseUrl &&
     (a.source !== 'Online stock' || (a.origin === b.origin && a.rights === b.rights)) &&
     (a.digest && b.digest ? a.digest === b.digest : a.src === b.src)
   )
+}
+
+// Evidence categories describe what is recorded, not a grant of permission.
+export type RightsEvidence = 'provider-review' | 'pack-terms' | 'user-note' | 'source-note' | 'missing'
+export function rightsEvidence(a: Pick<Asset, 'source' | 'provider' | 'packRef' | 'rights'>): RightsEvidence {
+  if (a.provider || a.source === 'Online stock') return 'provider-review'
+  if (a.source === 'Installed pack' && a.packRef?.pack.license.trim()) return 'pack-terms'
+  if (!a.rights?.trim()) return 'missing'
+  return a.source === 'My uploads' ? 'user-note' : 'source-note'
 }
 
 export function matchesSearch(a: Asset, query: string) {

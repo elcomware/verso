@@ -280,3 +280,65 @@ export function editGroup(blocks:Block[],sheet:Sheet,index:number,depth:number,a
   next.splice(first,ordered.length,...(start===0?pinLabels(blocks.slice(first,first+ordered.length),ordered):ordered))
   return {blocks:next,index:next.findIndex(b=>b.id===blocks[index].id)}
 }
+
+// A chapter is a semantic heading followed by its actual continuation
+// sheets. A heading in the middle of another chapter's sheet cannot be
+// moved as a whole page without moving unrelated material.
+export function chapterPageRange(pages:SheetInfo[],id:string) {
+  const start=pages.findIndex(p=>p.heading?.block.id===id)
+  if(start<0)return
+  const first=pages[start]
+  if(first.part!=='body'||first.body[0]?.block.id!==id)return
+  let end=start
+  while(pages[end+1]?.heading?.block.id===id&&pages[end+1].part==='body'&&pages[end+1].division===first.division)end++
+  for(let i=start;i<=end;i++){
+    const body=pages[i].body
+    if(!body.length||body.filter(v=>v.block.kind==='h2').length!==(i===start?1:0))return
+  }
+  return {start,end}
+}
+
+// Move atomic, adjacent chapters within the same named Part (or unnamed
+// main matter). Page-level break IDs belong to their physical boundaries;
+// heading/text/media/group data and page titles travel with their sheets.
+// No unrelated paragraphs, print matter or separator records are rebuilt.
+export function moveChapter(blocks:Block[],pages:SheetInfo[],id:string,direction:-1|1):Update|undefined {
+  const source=chapterPageRange(pages,id)
+  if(!source)return
+  const siblingPage=pages[direction<0?source.start-1:source.end+1]
+  const siblingId=siblingPage?.heading?.block.id
+  if(!siblingId||siblingId===id||siblingPage.division!==pages[source.start].division)return
+  const sibling=chapterPageRange(pages,siblingId)
+  if(!sibling||((direction<0?sibling.end+1:source.end+1)!==(direction<0?source.start:sibling.start)))return
+  const low=Math.min(source.start,sibling.start),high=Math.max(source.end,sibling.end)
+  const physical=pages.slice(low,high+1)
+  // Inside this range every boundary is an authored page break because
+  // matter does not change. Refuse an inconsistent input rather than lose a sheet.
+  if(physical.slice(0,-1).some(p=>!p.end))return
+  const reordered=direction<0?
+    [...pages.slice(source.start,source.end+1),...pages.slice(sibling.start,sibling.end+1)]:
+    [...pages.slice(sibling.start,sibling.end+1),...pages.slice(source.start,source.end+1)]
+  const start=physical[0].body[0].index
+  const last=physical.at(-1)!
+  const length=last.body.at(-1)!.index-start+1+(last.end?1:0)
+  const insert:Block[]=[]
+  for(const [i,page] of reordered.entries()){
+    const marker=physical[i].body[0].block.print?.part
+    for(const [n,b] of page.body.entries()){
+      const block=b.block
+      // The explicit front/body/back boundary stays in its original slot.
+      // Preserve all other print metadata on the original page/content.
+      if(n===0&&block.print?.part!==marker){
+        const print={...block.print}
+        if(marker)print.part=marker
+        else delete print.part
+        const {print:_,...content}=block
+        insert.push(Object.keys(print).length?{...content,print}:content)
+      }else insert.push(block)
+    }
+    const separator=physical[i].end
+    if(separator)insert.push(separator)
+  }
+  const next=[...blocks.slice(0,start),...insert,...blocks.slice(start+length)]
+  return {blocks:next,index:next.findIndex(b=>b.id===id)}
+}

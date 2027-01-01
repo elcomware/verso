@@ -130,6 +130,7 @@ import { BrandBrowser } from './BrandBrowser'
 import { neutral,brandSwatches } from '../brand/brand'
 import { PhotoShelf } from '../editor/PhotoShelf'
 import { PageOrder } from './PageOrder'
+import {StudioBoard} from './StudioBoard'
 import { PageInspector, type PageView } from './PageInspector'
 import { targetOf as guideTarget } from '../publishing/placement'
 import { useCanvas } from './Canvas'
@@ -1346,8 +1347,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     edit({ pages })
     select(index)
   }
-  const append = (copy = false) => {
-    if(!rights.requireAccess(copy?'page.copy':'page.add'))return
+  const append = (copy = false, afterId = master.id) => {
+    if(!rights.can('projects.write')||!rights.requireAccess(copy?'page.copy':'page.add'))return
+    const after=p.pages.findIndex(g=>g.id===afterId)
+    if(after<0)return
+    const source=p.pages[after]
     if (p.pages.length >= rights.pages)
       return notify(
         !features.plans || rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
@@ -1355,9 +1359,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           : 'Free designs support five pages.',
       )
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, copy ? clonePage(master) : withGroupPath(blankPage(pg.brand),groupPath(master)))
+    pages.splice(after + 1, 0, copy ? clonePage(source) : withGroupPath(blankPage(source.brand),groupPath(source)))
     edit({ pages })
-    select(i + 1)
+    select(after + 1)
   }
   const pageDelete = () => {
     if (p.pages.length < 2) return
@@ -1535,7 +1539,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   // never masquerade as an applied brand or invent palette entries by kit name.
   const brand = pg.brand ?? neutral
   const swatches = brandSwatches(brand)
-  const grid = (large = false) =>
+  const grid = () =>
     p.pages.map((g, n) => (
       <button
         key={g.id}
@@ -1553,11 +1557,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         aria-pressed={i === n}
         onClick={() => {
           inspectPage(n)
-          if (large) close()
         }}
       >
-        <Preview p={g} format={p.format} lang={p.locale} scale={large ? 0.26 : docked ? 0.1 : 0.12}
-          lazy={p.pages.length > 12} defer={n === i && a.editing && !large} still />
+        <Preview p={g} format={p.format} lang={p.locale} scale={docked ? 0.1 : 0.12}
+          lazy={p.pages.length > 12} defer={n === i && a.editing} still />
         <small>{n + 1}</small>
       </button>
     ))
@@ -1701,7 +1704,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           shortcuts={<RibbonGroup label="Pages">
             <Tool access="page.add" title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
             <Tool access="page.copy" title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
-            <Tool title={a.fr?'Afficher toutes les pages':'See all pages'} icon={LayoutGrid} run={()=>show('Pages')}>{a.fr?'Aperçu':'Overview'}</Tool>
+            <Tool title={a.fr?'Afficher toutes les pages':'See all pages'} icon={LayoutGrid} run={()=>show('Pages')}>{a.fr?'Planche':'Studio board'}</Tool>
           </RibbonGroup>}
           extra={[
             ['New page',Plus,()=>append()],['Copy this page',CopyPlus,()=>append(true)],['See all pages',LayoutGrid,()=>show('Pages')],
@@ -1929,7 +1932,14 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       {modal==='Preview'?<PreviewMode p={p} initial={i} inspect={inspectText} change={change} close={close}
         schedule={features.planner&&rights.can('jobs.write')?x.schedule:undefined}/>:
        modal==='Help & shortcuts'?<CanvasKeys fr={a.fr} close={close}/>:
-       modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (
+       modal==='Reorder pages' ? <PageOrder x={x} close={close}/> :
+       modal==='Pages'?<StudioBoard key={p.id} project={p} active={master.id} scope={x.workspaceKey}
+         close={close} addPage={rights.can('projects.write')?id=>append(false,id):undefined} openPage={id=>{
+           const index=p.pages.findIndex(page=>page.id===id)
+           if(index<0)return
+           close()
+           if(index!==i)inspectPage(index)
+         }} reorder={rights.can('projects.write')&&rights.enabled('page.order')?()=>show('Reorder pages'):undefined}/> : modal && (
         <Popup title={modal==='Design shortcuts'?t('Design shortcuts','Raccourcis de création'):modal} close={close}>
           {modal==='Design shortcuts'&&secondaryTools}
           {modal.startsWith('Delete page ') && (
@@ -1943,28 +1953,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 <Tool title="Delete page" kind="black" icon={Trash2} run={pageDelete}>
                   Delete page
                 </Tool>
-              </div>
-            </>
-          )}
-          {modal === 'Pages' && (
-            <>
-              <div className="pe-grid">{grid(true)}</div>
-              <div className="pe-row">
-                <Tool access="action.canvas.move_left" title="Move left" icon={ArrowLeft} disabled={!i} run={() => movePage(i, i - 1)} />
-                <Tool access="action.canvas.move_right"
-                  title="Move right"
-                  icon={ArrowRight}
-                  disabled={i === p.pages.length - 1}
-                  run={() => movePage(i, i + 1)}
-                />
-                <Tool access="action.canvas.add_page" title="Add page" icon={Plus} run={() => append()} />
-                <Tool access="page.copy" title="Duplicate page" icon={Copy} run={() => append(true)} />
-                <Tool
-                  title="Delete page"
-                  icon={Trash2}
-                  disabled={p.pages.length <= 1}
-                  run={pageDelete}
-                />
               </div>
             </>
           )}

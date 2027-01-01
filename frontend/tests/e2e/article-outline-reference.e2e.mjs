@@ -54,6 +54,15 @@ try{
     const field=index=>blocks.nth(index).locator('.ab-field')
     await editor.getByLabel('Article file',{exact:true}).setInputFiles(projectInput(JSON.parse(articleFile(draft))))
     await editor.getByLabel('Headline',{exact:true}).waitFor()
+    for(const label of ['Save .verso','Save draft']){
+      const action=button(label,editor.locator('.wr-header-actions'))
+      assert.equal(await action.getAttribute('title'),label)
+      assert.equal(await action.locator('svg').isVisible(),true,'Meaningful visible save icon')
+      assert.equal(await action.locator('span').isVisible(),false,'Compact shared titlebar, no duplicate text')
+      const bounds=await action.boundingBox()
+      assert.ok(bounds.width>=32&&bounds.width<=40&&bounds.height>=32)
+    }
+
     // A populated authored article starts with its true heading outline.
     await outline.waitFor()
     assert.equal(await button('Outline',editor.locator('.wr-article-mode')).getAttribute('aria-pressed'),'true')

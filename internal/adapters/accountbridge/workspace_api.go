@@ -75,6 +75,19 @@ func workspaceOperation(method string, parts []string) string {
 	}
 	get, post := method == "GET", method == "POST"
 	switch parts[0] {
+	case "campaigns":
+		if len(parts) == 1 && post {
+			return "campaigns"
+		}
+		if len(parts) < 2 || !project.ValidID(parts[1]) {
+			return ""
+		}
+		if len(parts) == 2 && get {
+			return "campaigns/" + parts[1]
+		}
+		if len(parts) == 3 && post && parts[2] == "correct" {
+			return "campaigns/" + parts[1] + "/correct"
+		}
 	case "projects":
 		if len(parts) == 1 && get {
 			return "projects"

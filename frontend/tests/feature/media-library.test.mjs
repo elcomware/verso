@@ -50,3 +50,21 @@ test('same pixels with different provider terms or authors remain independent', 
     assert.equal(sameImage(a, {...a,provider:{...a.provider,...change}}), false)
   assert.ok(matchesSearch(a,'Anne'))
 })
+
+test('Rights evidence distinguishes source obligations from notes and absent evidence', async () => {
+  const { rightsEvidence } = await import('../../src/features/media/mediaFiles.ts')
+  assert.equal(rightsEvidence(legacy), 'missing')
+  assert.equal(rightsEvidence({...legacy,rights:'   '}), 'missing')
+  assert.equal(rightsEvidence({...legacy,rights:'Internal only'}), 'user-note')
+  assert.equal(rightsEvidence({...legacy,source:'Online stock',rights:'CC BY'}), 'provider-review')
+  assert.equal(rightsEvidence({...legacy,source:'Installed pack',packRef:{pack:{license:'CC BY'}}}), 'pack-terms')
+  assert.equal(rightsEvidence({...legacy,source:'Installed pack',rights:'CC BY'}), 'source-note')
+  assert.equal(rightsEvidence({...legacy,source:'Generated',rights:'Local engine terms'}), 'source-note')
+  assert.equal(rightsEvidence({...legacy,source:'Included on device'}), 'missing')
+})
+test('Provider duplicate detection preserves distinct source records despite identical pixels and licence', () => {
+  const a = {...legacy,source:'Online stock',digest:'same',provider:{source:'Provider A',sourceUrl:'https://example.org/one',author:'Anne',licenseUrl:'https://example.org/licence',license:'CC BY',commercialUse:'verify',redistribution:'verify'}}
+  assert.ok(sameImage(a,{...a,src:'new preview'}))
+  assert.equal(sameImage(a,{...a,provider:{...a.provider,sourceUrl:'https://example.org/two'}}),false)
+  assert.equal(sameImage(a,{...a,provider:{...a.provider,source:'Provider B'}}),false)
+})

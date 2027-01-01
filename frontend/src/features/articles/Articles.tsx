@@ -1402,7 +1402,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   /></DocumentPanel>
                 )}
                 {!queueOnly&&a.revision > 0 && (write||can('projects.delete')&&(draft||a.status==='cancelled')) && (
-                  <section>
+                  <section className="wr-document-actions">
+                    <InspectorFold title={t('Document actions','Actions du document')} icon={Settings2}>
                     {write && (
                       <button onClick={() => save(true)}>
                         <Copy size={14} />
@@ -1415,6 +1416,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                         {t('Delete draft', 'Supprimer le brouillon')}
                       </button>
                     )}
+                    </InspectorFold>
                   </section>
                 )}
                 </>}

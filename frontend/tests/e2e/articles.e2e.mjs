@@ -220,6 +220,7 @@ try {
   await dialog.getByRole('checkbox').check()
   await click('Mark as published')
   await dialog.getByText(/Manually confirmed/).waitFor()
+  await group('Document actions')
   await click('Duplicate as draft')
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).waitFor()
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).fill('A new draft')
@@ -247,6 +248,7 @@ try {
     (await list()).map((r) => r.title).sort(),
     ['An intervening edit', 'Keep both versions (copy)', title].sort(),
   )
+  await group('Document actions')
   await click('Delete draft')
   await click('Confirm')
   await dialog.getByText('Draft removed.').waitFor()

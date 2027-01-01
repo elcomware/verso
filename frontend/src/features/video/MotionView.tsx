@@ -29,7 +29,7 @@ import { StageControls } from './stage3d/StageControls'
 import { AudioCutTools } from './AudioCutTools'
 import { TimelineHandles, type DragGuide } from './TimelineHandles'
 import { ProjectUploads, type InputFile } from './ProjectUploads'
-import { cutScenes, resizeClip, sourceSpans } from './clipEdits'
+import { cutScenes, resizeClip, sourceSpans,slipLimit,slipTiming } from './clipEdits'
 import { FolderOpen, BetweenVerticalStart, Undo2 } from 'lucide-react'
 import { defaultClipFraming } from './footageTransform'
 import { getMotionAccess, getSceneAccess, optionKey } from '../animation/motionAccess'
@@ -80,6 +80,7 @@ import {
   Images,
   Globe2,
   Ellipsis,
+  ArrowLeftRight,
   Maximize,
   Mic,
   Minus,
@@ -2349,6 +2350,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                           Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} {fr?'sur':'of'}{' '}
                           {timer(m.source.seconds)}
                         </small>
+                        {slipLimit(m,pg.duration)>1e-6&&<Tool title={fr?'Décaler la source':'Slip source'} access="video.trim" icon={ArrowLeftRight}
+                          disabled={missing===pg.id||!rights.can('projects.write')} run={()=>{if(rights.requireAccess('video.trim')){play(false);show('Slip source')}}}>{fr?'Décaler la source':'Slip source'}</Tool>}
                         <VideoSlider fr={fr} access="video.trim"
                           label={fr ? 'Point de départ' : 'Trim start'}
                           min={0}
@@ -2785,9 +2788,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           return target
         }}
         canMonitor={at=>soundtrack.canMonitorRecording(at,slot)} startMonitor={at=>soundtrack.monitorRecording(at,slot)}
-        close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
-        remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
-          if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
+        close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:(dialog==='Trim clip'||dialog==='Slip source')&&m.source?<ClipTrim key={pg.id+':'+dialog} project={p.id} m={m} fr={fr} duration={pg.duration}
+        mode={dialog==='Slip source'?'slip':'trim'} remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
+          if(!rights.requireAccess('video.trim')||!rights.can('projects.write'))return
+          if(dialog==='Slip source'){
+            try{
+              const next=slipTiming(m,pg.duration,start)
+              if(next!==m){play(false);updateScene({timing:next})}
+              // Deliberately preserve the actual timeline playhead. Slipping
+              // source video/audio does not move this scene or other tracks.
+              show('')
+            }catch{notify(fr?'Le décalage dépasse la source originale.':'Slip would exceed the original source.')}
+            return
+          }
+          if(!rights.requireAccess('video.length'))return
           cut({start,duration});show('')
         }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
         project={p} revision={revision} names={p.pages.map((g,n)=>g[p.locale].title.trim()||title(g)||describe(g,n,fr))} remaining={maxVideoSeconds-duration}

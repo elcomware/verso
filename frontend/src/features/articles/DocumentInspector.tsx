@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronsLeft, SlidersHorizontal } from 'lucide-react'
+import { FlatTabStrip } from '../../ui/FlatTabStrip'
 
 export type InspectorLink = [selector: string, title: string]
 const key=(selector:string)=>selector.slice(1)
@@ -27,16 +28,9 @@ export function DocumentInspector({links,fr,close,visit,current}:{
       {close&&<button type="button" aria-label={fr?'Masquer l’inspecteur':'Hide inspector'}
         title={fr?'Masquer l’inspecteur':'Hide inspector'} onClick={close}><ChevronsLeft size={15}/></button>}
     </div>
-    {links.length>1&&<nav role="tablist" aria-label={fr?'Sections de l’inspecteur':'Inspector sections'}>
-      {links.map(([selector,title],i)=><button key={selector} type="button" role="tab"
-        id={'tab-'+key(selector)} aria-controls={'panel-'+key(selector)}
-        aria-selected={current===selector} tabIndex={current===selector?0:-1}
-        onClick={()=>visit(selector)} onKeyDown={event=>{
-          const n=links.length
-          const target=event.key==='ArrowLeft'?(i+n-1)%n:event.key==='ArrowRight'?(i+1)%n:
-            event.key==='Home'?0:event.key==='End'?n-1:-1
-          if(target>=0){event.preventDefault();visit(links[target][0],true)}
-        }}>{title}</button>)}
-    </nav>}
+    {links.length>1&&<FlatTabStrip className="wr-inspector-tabs" tablist
+      label={fr?'Sections de l’inspecteur':'Inspector sections'}
+      items={links.map(([selector,title])=>({key:selector,text:title,id:'tab-'+key(selector),controls:'panel-'+key(selector)}))}
+      current={current} select={visit}/>}
   </div>
 }

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
 import { labels } from './ArticleElements'
 import { folio, partNames } from './bookDesign.ts'
 import type { Block } from './articleText.ts'
-import { arrange, editGroup, groupLayers, groupSpan, matters, pagePositions, partRange, type Matter, type Sheet, type SheetInfo, type Update } from './documentPages.ts'
+import { arrange, chapterPageRange, moveChapter, editGroup, groupLayers, groupSpan, matters, pagePositions, partRange, type Matter, type Sheet, type SheetInfo, type Update } from './documentPages.ts'
 
 type Base = {fr:boolean;close:()=>void;apply:(update:Update|undefined)=>void}
 function Actions({title,close,fr,children}:Pick<Base,'close'|'fr'>&{title:string; children:ReactNode}) {
@@ -19,6 +19,29 @@ function Actions({title,close,fr,children}:Pick<Base,'close'|'fr'>&{title:string
     <header><h3>{title}</h3><button type="button" aria-label={fr?'Fermer':'Close'} onClick={close}><X size={16}/></button></header>
     {children}
   </dialog>
+}
+
+export function ChapterActions({blocks,pages,id,fr,close,apply}:Base&{
+  blocks:Block[]; pages:SheetInfo[]; id:string
+}) {
+  const t=(en:string,french:string)=>fr?french:en
+  const heading=blocks.find(b=>b.id===id)
+  const range=chapterPageRange(pages,id)
+  const earlier=moveChapter(blocks,pages,id,-1),later=moveChapter(blocks,pages,id,1)
+  const title=heading?.text.trim()||t('Untitled chapter','Chapitre sans titre')
+  return <Actions title={t('Chapter order','Ordre du chapitre')} fr={fr} close={close}>
+    <p><strong>{title}</strong>{range&&<> · {range.end-range.start+1} {range.end===range.start?t('page','page'):t('pages','pages')}</>}</p>
+    <p>{t('Move this chapter together with its pages, sections and blocks. Page numbering and the table of contents follow the new order.',
+      'Déplacez ce chapitre avec ses pages, sections et blocs. La pagination et le sommaire suivent le nouvel ordre.')}</p>
+    <small>{!range?t('This chapter shares a page with other material. Begin it on its own page before moving it.',
+      'Ce chapitre partage une page avec d’autres éléments. Commencez-le sur une nouvelle page avant de le déplacer.'):
+      t('Only complete neighbouring chapters in the same part can be exchanged. You can undo the move.',
+        'Seuls les chapitres voisins complets de la même partie peuvent être échangés. Le déplacement peut être annulé.')}</small>
+    <footer>
+      <button type="button" disabled={!earlier} onClick={()=>apply(earlier)}><ArrowUp size={15}/>{t('Move chapter earlier','Monter le chapitre')}</button>
+      <button type="button" disabled={!later} onClick={()=>apply(later)}><ArrowDown size={15}/>{t('Move chapter later','Descendre le chapitre')}</button>
+    </footer>
+  </Actions>
 }
 
 function Boundaries({page,kind,active,fr,remove}:{

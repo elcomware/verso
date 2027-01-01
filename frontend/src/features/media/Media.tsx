@@ -41,7 +41,7 @@ import {
 import { library, PackPanel } from '../brand/Kits'
 import { blankPage, createProject, id, type Page } from '../projects/model'
 import { stack, type Layer } from '../layers/layers'
-import { ImageProblem, acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
+import { ImageProblem, acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage, rightsEvidence, type RightsEvidence } from './mediaFiles'
 import { Dialog } from '../../ui/UI'
 import { RecordingSearch } from './RecordingSearch'
 import { Generate, type Mode } from '../ai/Generate'
@@ -247,7 +247,15 @@ function Browser({
   const all = [...included, ...local, ...reusable, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
   const [facets,setFacets]=useState<Record<string,string>>({})
+  const evidenceLabels: Record<RightsEvidence,string> = {
+    'provider-review': t('Check provider terms','Vérifier les conditions du fournisseur'),
+    'pack-terms': t('Pack licence recorded','Licence du pack renseignée'),
+    'user-note': t('My rights note recorded','Ma note de droits renseignée'),
+    'source-note': t('Source terms recorded','Conditions de la source renseignées'),
+    missing: t('No rights note','Aucune note de droits'),
+  }
   const fields=[
+    {key:'evidence',label:t('Rights evidence','Informations sur les droits'),values:(a:Asset)=>[rightsEvidence(a)]},
     {key:'license',label:t('Usage rights','Droits d’utilisation'),values:(a:Asset)=>[a.rights]},
     {key:'format',label:t('Source format','Format source'),values:(a:Asset)=>[a.format ?? a.packRef?.asset.mime.split('/')[1]?.toUpperCase()]},
     {key:'role',label:t('Role','Rôle'),values:(a:Asset)=>a.packRef?.asset.role?.split(' ')??[]},
@@ -1340,10 +1348,11 @@ function Browser({
                   return options.length>0&&<label key={f.key}>{f.label}
                     <select value={facets[f.key]??''} onChange={e=>{setFacets({...facets,[f.key]:e.target.value});change(0)}}>
                       <option value="">{t('All','Tout')}</option>
-                      {options.map(value=><option key={value}>{value}</option>)}
+                      {options.map(value=><option key={value} value={value}>{f.key==='evidence'?evidenceLabels[value as RightsEvidence]:value}</option>)}
                     </select>
                   </label>
                 })}
+                <small>{t('Rights notes and source terms are evidence only, not permission to publish.','Les notes et conditions renseignées ne valent pas autorisation de publier.')}</small>
                 <div className="sx">
                   <button className="sb" onClick={() => reset(tab)}>
                     {t('Clear filters','Effacer les filtres')}
@@ -1374,6 +1383,7 @@ function Browser({
                     {!!choice.original&&<><dt>{t('File size','Taille')}</dt><dd>{choice.original.size.toLocaleString(fr?'fr':'en')} {t('bytes','octets')}</dd></>}
                     <dt>Source</dt><dd>{choice.origin||choice.source}</dd>
                     <dt>Licence</dt><dd>{choice.provider?.license||choice.rights||t('Unverified','À vérifier')}</dd>
+                    <dt>{t('Rights evidence','Informations sur les droits')}</dt><dd>{evidenceLabels[rightsEvidence(choice)]}</dd>
                   </dl>
                   {(choice.tags&&choice.tags!==choice.credit||localSource(choice)&&canWrite)&&<div className="asset-tags">
                     <strong>{t('Tags','Mots-clés')}</strong>

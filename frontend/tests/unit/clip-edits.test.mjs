@@ -1,13 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cutScenes,resizeClip,sourceSpans} from '../../src/features/video/clipEdits.ts'
+import {cutScenes,resizeClip,sourceSpans,slipLimit,slipTiming,stepSlip} from '../../src/features/video/clipEdits.ts'
 import {createProject,blankPage,importProject} from '../../src/features/projects/model.ts'
-import {defaults} from '../../src/features/animation/timing.ts'
+import {defaults,frameClock} from '../../src/features/animation/timing.ts'
 
 function clip(asset,offset=3,length=8) {
   return {...blankPage(),duration:length,timing:{...defaults,start:offset,source:{asset,seconds:22}}}
 }
 const restore=pages=>importProject(JSON.stringify({...createProject(),videoProject:true,pages})).pages
+test('Slip changes only source start, not duration, original identity, layer timing, scene position or other cuts',()=>{
+  const page=clip('checked',2,6)
+  page.timing={...page.timing,fps:24,speed:1.5,source:{asset:'checked',seconds:22,name:'original.webm',sha256:'a'.repeat(64)},
+    clipGain:.7,overlay:{start:.3,end:5.8},keys:[{time:0,scale:100},{time:5.5,scale:120}],crop:{x:.5,y:.5,zoom:1.2},dissolve:.4}
+  page.layers=[{kind:'text',id:'title',en:'Title',fr:'Titre',window:{start:.2,end:.7}}]
+  const original=structuredClone(page),other=clip('next',1,5),clock=frameClock([page,other])
+  assert.equal(slipLimit(page.timing,page.duration),13)
+  const changed=slipTiming(page.timing,page.duration,9.125)
+  assert.deepEqual(changed,{...page.timing,start:9.125})
+  assert.strictEqual(changed.source,page.timing.source)
+  assert.strictEqual(changed.keys,page.timing.keys)
+  assert.strictEqual(changed.overlay,page.timing.overlay)
+  assert.deepEqual(page,original)
+  const reloaded=restore([{...page,timing:changed},other])
+  assert.equal(reloaded[0].timing.start,9.125)
+  assert.deepEqual(reloaded[0].timing.source,page.timing.source)
+  assert.deepEqual(reloaded[0].layers,page.layers)
+  assert.deepEqual(frameClock(reloaded).cuts,clock.cuts)
+  assert.equal(frameClock(reloaded).frames,clock.frames)
+  assert.equal(stepSlip(page.timing,page.duration,9.125,1),9.1875)
+  assert.equal(stepSlip(page.timing,page.duration,13,1),13)
+  assert.equal(stepSlip(page.timing,page.duration,0,-1),0)
+  assert.strictEqual(slipTiming(page.timing,page.duration,page.timing.start),page.timing)
+  for(const n of [-1,13.000001,NaN,Infinity])assert.throws(()=>slipTiming(page.timing,page.duration,n),/exceed/)
+  assert.throws(()=>slipTiming(defaults,6,1),/exceed/)
+  assert.equal(slipLimit({...defaults,source:{asset:'full',seconds:6}},6),0)
+})
 test('Long uploads preserve every complete tenth with no unplayable short tail',()=>{
   assert.deepEqual(sourceSpans(15.6),[{start:0,duration:7.8},{start:7.8,duration:7.8}])
   for(const length of [1,14.9,15,15.1,30,30.04,44.99,1199.9,1200]){

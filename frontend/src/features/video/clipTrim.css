@@ -100,6 +100,20 @@
   }
 }
 
+/* An independent source-position control avoids disguising either trim
+   handle as a slip. Numeric fields and single-output-frame buttons remain
+   usable with keyboard and touch, even when source headroom is small. */
+.pm-root .vm-trim[data-slip=true] .vm-slip-position {display:grid;gap:6px;min-width:0}
+.pm-root .vm-trim[data-slip=true] .vm-slip-position label {gap:4px;font-weight:600}
+.pm-root .vm-trim[data-slip=true] .vm-slip-position input[type=range] {position:static;inset:auto;appearance:auto;pointer-events:auto;height:32px;min-width:0;accent-color:var(--sv-accent)}
+.pm-root .vm-trim[data-slip=true] .vm-slip-position input[type=range]::-webkit-slider-thumb {appearance:auto;width:18px;height:18px;border:0;background:none}
+.pm-root .vm-trim[data-slip=true] .vm-slip-position input[type=range]::-moz-range-thumb {width:18px;height:18px;border:0}
+.pm-root .vm-trim[data-slip=true] .vm-slip-steps {display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.pm-root .vm-trim[data-slip=true] .vm-slip-steps button {min-height:32px;padding:4px 9px;white-space:normal}
+.pm-root .vm-trim[data-slip=true] .vm-points input[readonly] {background:var(--sv-field)}
+.pm-root .vm-trim[data-slip=true] .vm-slip-note {color:var(--sv-muted);font-size:12px;line-height:1.45}
+@media(max-width:550px){.pm-root .vm-trim[data-slip=true] .vm-slip-steps button {min-height:44px}}
+
 .pm-root dialog.pe-popup:has(.vm-trim)::backdrop {
   background:rgb(18 34 31 / 34%); backdrop-filter:blur(2px);
 }

@@ -1,0 +1,54 @@
+dialog.studio-board[open] {
+  display:flex;flex-direction:column;box-sizing:border-box;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;
+  margin:0;border:0;border-radius:0;padding:0;overflow:hidden;
+  background:var(--sv-panel);color:var(--sv-ink);font:500 13px/1.35 Inter,sans-serif
+}
+dialog.studio-board::backdrop{background:#181d1b80}
+.studio-board :is(header,footer,.studio-board-toolbar){display:flex;align-items:center;gap:12px;flex:none;min-width:0;padding:10px 18px;background:var(--sv-panel)}
+.studio-board header,.studio-board-toolbar{border-bottom:1px solid var(--sv-line)}
+.studio-board footer{border-top:1px solid var(--sv-line)}
+.studio-board-head>div{display:grid;gap:3px;flex:1;min-width:0}
+.studio-board-head strong{font-size:17px;font-weight:650;letter-spacing:-.3px}
+.studio-board-head small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sv-muted)}
+.studio-board button:not(.studio-board-card){display:inline-flex;gap:6px;align-items:center;justify-content:center;
+  min-height:34px;padding:5px 10px;border:1px solid var(--sv-line);border-radius:5px;background:var(--sv-field);color:var(--sv-ink);font:600 12px Inter,sans-serif;cursor:pointer;flex:none}
+.studio-board button:not(.studio-board-card):hover{background:var(--sv-hover)}
+.studio-board button:focus-visible,.studio-board-viewport:focus-visible{outline:2px solid var(--sv-accent);outline-offset:2px}
+.studio-board button svg{width:16px;height:16px;flex:none}
+.studio-board-toolbar{justify-content:space-between;color:var(--sv-muted)}
+.studio-board-zoom{display:flex;align-items:center;gap:9px;min-width:0}
+.studio-board-zoom input{width:120px;min-width:56px;accent-color:var(--sv-accent)}
+.studio-board-zoom output{font-variant-numeric:tabular-nums;min-width:39px;text-align:right;color:var(--sv-ink)}
+.studio-board-viewport{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;background:var(--sv-bg);touch-action:pan-x pan-y;scrollbar-width:thin}
+.studio-board-viewport[data-panning]{cursor:grabbing}
+.studio-board-viewport[data-panning] *{cursor:grabbing!important;user-select:none}
+.studio-board-sheet{display:grid;align-content:start;align-items:start;box-sizing:border-box;width:max-content;min-width:100%;min-height:100%;justify-content:center}
+/* Shared editor button rules use .pe-root.pe-root and otherwise lay out
+   artboard buttons as horizontal, padded flex controls. The board owns this
+   geometry: art fills the grid track, label above, no active-button wash. */
+.pe-root.pe-root dialog.studio-board .studio-board-card{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:32px auto;
+  align-items:start;justify-content:stretch;justify-items:stretch;gap:6px;
+  width:100%;min-width:0;padding:0;border:0;border-radius:0;background:transparent;
+  color:var(--sv-ink);text-align:left;font:inherit;cursor:pointer;user-select:none
+}
+.pe-root.pe-root dialog.studio-board .studio-board-card:is(:hover,[aria-pressed=true]){background:transparent}
+.studio-board-card:focus-visible{outline-offset:5px}
+.studio-board-label{display:flex;align-items:center;min-width:0;width:100%;height:32px;overflow:hidden}
+.studio-board-label strong{display:block;max-width:100%;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-board-card[aria-pressed=true] .studio-board-label strong{color:var(--sv-accent)}
+.studio-artboard{display:block;min-width:0;max-width:100%;outline:1px solid var(--sv-line);background:var(--sv-field);box-shadow:0 4px 16px #13251e22}
+.studio-board-card[aria-pressed=true] .studio-artboard{outline:2px solid var(--sv-accent);outline-offset:2px}
+.studio-artboard img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.studio-board footer small{color:var(--sv-muted);font-size:12px}
+.studio-board-help{flex:1}
+.studio-board footer>.studio-board-open{background:var(--sv-accent);color:var(--sv-on-accent);border-color:var(--sv-accent);margin-inline-start:auto}
+.studio-board footer>.studio-board-open:hover{background:var(--sv-accent);filter:brightness(.95)}
+@media(max-width:740px){
+  .studio-board :is(header,footer,.studio-board-toolbar){padding:8px 10px;gap:7px;flex-wrap:wrap}
+  .studio-board-head strong{font-size:15px}
+  .studio-board button:not(.studio-board-card){min-height:44px}
+  .studio-board-toolbar>span{font-size:11px}
+  .studio-board-zoom{margin-inline-start:auto}
+  .studio-board-help{display:none}
+}

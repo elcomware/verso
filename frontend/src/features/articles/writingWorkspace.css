@@ -356,8 +356,11 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
 .studio-articles.ss.sv-workspace .wr-header-actions {
   flex:none;display:flex;align-items:center;gap:6px;min-width:0
 }
-.studio-articles.ss.sv-workspace .ar-top button.wr-portable-save {white-space:nowrap}
-.studio-articles.ss.sv-workspace .ar-top .wr-portable-save svg {display:none}
+.studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save) {
+  width:34px;min-width:34px;height:34px;min-height:34px;padding:0;justify-content:center
+}
+.studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>svg {display:block}
+.studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>span {display:none}
 @media(max-width:680px) {
   .studio-articles.ss.sv-workspace .ar-top .wr-header-actions>button:not(.sv-output-action) {
     width:34px;min-width:34px;height:36px;min-height:36px;padding:0;justify-content:center

@@ -4,6 +4,7 @@ import { createContext, useContext, useRef, useState, useLayoutEffect, type Reac
 import { RotateCcw, Search, History, X } from 'lucide-react'
 import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
+import { FlatTabStrip } from '../../ui/FlatTabStrip'
 
 const tabs: Record<Tab,string> = {Content:'Contenu',Type:'Police',Photo:'Photo',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
 const settings=createContext<{typeFill?:boolean;locked?:boolean;kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
@@ -102,23 +103,13 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
     </div>
     {!typeFill&&colours}
     <div className="ss-settings">
-      <div role="group" aria-label={fr?'Réglages du calque':'Layer settings'} className="ss-tabs"
-        onKeyDown={e=>{
-          const index=choices.indexOf(tab)
-          const next=e.key==='Home'?0:e.key==='End'?choices.length-1:e.key==='ArrowRight'?(index+1)%choices.length:
-            e.key==='ArrowLeft'?(index-1+choices.length)%choices.length:-1
-          if(next<0)return
-          e.preventDefault();e.stopPropagation()
-          const target=e.currentTarget.querySelectorAll('button')[next]
-          target.focus();target.click()
-        }}>
-        {choices.map(t=><button type="button" key={t} aria-pressed={!query&&!changed&&tab===t}
-          onClick={()=>{
-            const section=phoneText&&({Type:'Typography',Layout:'Spacing',Appearance:'Shadow'} as Partial<Record<Tab,string>>)[t]
-            focusSection(section?{layer:layer.id,tab:t,section}:undefined)
-            choose(t);endSearch();only(false)
-          }}>{label(t)}</button>)}
-      </div>
+      <FlatTabStrip className="ss-tabs" label={fr?'Réglages du calque':'Layer settings'}
+        items={choices.map(t=>({key:t,text:label(t)}))} current={!query&&!changed?tab:null} focusKey={tab}
+        select={t=>{
+          const section=phoneText&&({Type:'Typography',Layout:'Spacing',Appearance:'Shadow'} as Partial<Record<Tab,string>>)[t]
+          focusSection(section?{layer:layer.id,tab:t,section}:undefined)
+          choose(t);endSearch();only(false)
+        }}/>
       {changed && <div className="ss-overrides">
         <small>{changedLabel}</small>
         {different.map(key=>{

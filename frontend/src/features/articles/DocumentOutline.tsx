@@ -11,7 +11,7 @@ import { blockIcons } from './BlockProperties'
 import { partNames, type bookStructure } from './bookDesign.ts'
 import type { Block } from './articleText.ts'
 import { arrange, pageInfo, type Sheet, type Update } from './documentPages.ts'
-import { GroupActions, PageActions } from './DocumentActions'
+import { ChapterActions, GroupActions, PageActions } from './DocumentActions'
 import './documentOutline.css'
 
 type Structure = ReturnType<typeof bookStructure>
@@ -47,7 +47,7 @@ function branches() {
 
 type OutlineCommands={
   toggle:(key:string)=>void; jump:(i:number)=>void; gotoPage:(i:number)=>void
-  group:(i:number,depth?:number)=>void; page:(i:number)=>void
+  group:(i:number,depth?:number)=>void; page:(i:number)=>void; chapter:(i:number)=>void
 }
 type TreeProps={
   model:ReturnType<typeof branches>; fr:boolean; page:boolean; selected:number; readOnly:boolean
@@ -83,7 +83,10 @@ const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actio
           onClick={()=>actions.current.toggle(key)}><Caret size={13}/>{(layer||type==='matter-group')&&<Folder size={13}/>}
           <span>{name}</span>
         </button>{layer&&!readOnly&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
-          onClick={()=>actions.current.group(i,depth)}><MoreHorizontal size={14}/></button>}</>:
+          onClick={()=>actions.current.group(i,depth)}><MoreHorizontal size={14}/></button>}
+        {page&&type==='chapter'&&!readOnly&&<button type="button" className="wr-branch-action"
+          aria-label={t('Chapter options ','Options du chapitre ')+title} title={t('Chapter options','Options du chapitre')}
+          onClick={()=>actions.current.chapter(i)}><MoreHorizontal size={14}/></button>}</>:
         page?<><button className="wr-page-link" type="button" aria-pressed={selected===i} title={title}
           aria-label={'Page '+folio+' · '+title} onClick={()=>actions.current.gotoPage(i)}>
           <small>{folio}</small><span>{title}</span>
@@ -129,7 +132,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
   const [folded,fold]=useState(new Set<string>())
   const sections=useOutlineSections(false,'layers')
   const {pages:{expanded:pagesOpen,onExpand:showPages},layers:{expanded:layersOpen,onExpand:showLayers}}=sections
-  const [action,open]=useState<{kind:'page'}|{kind:'group';index:number;depth?:number}>()
+  const [action,open]=useState<{kind:'page'}|{kind:'group';index:number;depth?:number}|{kind:'chapter';id:string}>()
   const model=useMemo(()=>pageInfo(sheets,structure),[sheets,structure])
   const current=Math.max(0,sheets.findIndex(s=>s.some(v=>v.index===active)))
   const {body:sheet,folio,part}=model[current]
@@ -228,6 +231,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     toggle,jump,gotoPage,
     group:(index,depth)=>open({kind:'group',index,depth}),
     page:i=>{open({kind:'page'});setPageTarget(i)},
+    chapter:i=>{const id=model[i]?.heading?.block.id;if(id)open({kind:'chapter',id})},
   }
   const actions=useRef(commands)
   useLayoutEffect(()=>{actions.current=commands})
@@ -368,6 +372,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     </div>}
     {notes&&<ProjectNotes value={notes.value} fr={fr} change={notes.change}/>}
     {!readOnly&&action?.kind==='page'&&<PageActions pages={model} current={pageTarget} active={active} book={book} fr={fr} close={()=>open(undefined)} apply={apply}/>}
+    {!readOnly&&action?.kind==='chapter'&&<ChapterActions blocks={blocks} pages={model} id={action.id} fr={fr} close={()=>open(undefined)} apply={apply}/>}
     {!readOnly&&action?.kind==='group'&&<GroupActions blocks={blocks} index={action.index} depth={action.depth} sheet={sheet} fr={fr} close={()=>open(undefined)} apply={apply}/>}
   </div>
 }

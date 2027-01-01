@@ -8,7 +8,8 @@ import type { LibraryItem } from './projectLibrary'
 import { RecentCover } from './ProjectCover'
 import type { PreviewLookup } from '../projects/project'
 
-export const normalized = (text:string) => text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+import { normalized } from './projectDiscovery'
+export { normalized } from './projectDiscovery'
 
 async function textOf(item: LibraryItem, signal: AbortSignal) {
   const ref = item.document

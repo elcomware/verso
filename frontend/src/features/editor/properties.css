@@ -43,17 +43,15 @@
   display:flex;align-items:center;gap:5px;border-left:1px solid var(--el);
   border-radius:0;padding:0 6px 0 10px;font-variant-numeric:tabular-nums
 }
-.sv-workspace .pe-work .ss-settings .ss-tabs {gap:2px;margin:0}
-.pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button,
+.sv-workspace .pe-work .ss-settings .ss-tabs {margin:0;--flat-tab-padding:6px 5px;--flat-tab-font:530 12px/1.4 Inter,sans-serif}
 .pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn {
   min-width:0;flex:1 0 auto;min-height:31px;height:auto;font:530 11.5px/1.4 Inter;
   border:0;color:var(--sv-muted);padding:6px 3px;border-radius:0;background:transparent
 }
-.pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button[aria-pressed=true],
 .pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn[aria-pressed=true] {
   color:var(--sv-accent);font-weight:650;background:none;box-shadow:inset 0 -2px currentColor;border-radius:0
 }
-.pe-root.sv-workspace .pe-work :is(.ss-tabs,.pm-tabs) button:hover:enabled {background:var(--sv-hover)}
+.pe-root.sv-workspace .pe-work .pm-tabs button:hover:enabled {background:var(--sv-hover)}
 .pe-root.sv-workspace .pe-work .ss-overrides {padding:5px 2px 10px}
 .pe-root.sv-workspace .pe-work :is(.ss-overrides,.ss-no-settings)>button,
 .pe-root.sv-workspace .pe-work button.sv-edit-mode {
@@ -101,7 +99,7 @@
   }
 }
 @media(max-width:1100px),(pointer:coarse){
-  .pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button,.pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn,
+  .pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn,
   .pe-root.sv-workspace .pe-work .pe-inspect .pe-summary {min-height:36px}
   .sv-workspace.sv-write .sv-inspector .sv-metrics {grid-template-columns:minmax(0,1fr)}
   .sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step button {flex-basis:38px;height:38px}

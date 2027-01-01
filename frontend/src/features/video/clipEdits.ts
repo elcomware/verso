@@ -1,5 +1,28 @@
-import { defaults, splitTiming, cutLayers, tenths, trim } from '../animation/timing.ts'
+import { defaults, splitTiming, cutLayers, tenths, trim, validTiming, type Timing } from '../animation/timing.ts'
 import type { Page } from '../projects/model.ts'
+
+// A slip moves only the authored source interval, not the scene itself.
+// Duration, playback rate, source identity, timed layers, picture overlays,
+// captions and independent audio maintain the same project-time boundaries.
+export function slipLimit(t:Timing,duration:number) {
+  if(!t.source||!Number.isFinite(duration)||duration<1||duration>15||!validTiming(t,duration))return 0
+  return Math.max(0,t.source.seconds-duration*t.speed)
+}
+export function slipTiming(t:Timing,duration:number,start:number):Timing {
+  if(!t.source||!Number.isFinite(duration)||duration<1||duration>15||!validTiming(t,duration)||
+    !Number.isFinite(start)||start<0||start>slipLimit(t,duration))throw Error('Slip would exceed the original source.')
+  if(start===t.start)return t
+  const next={...t,start}
+  if(!validTiming(next,duration))throw Error('Slip would exceed the original source.')
+  return next
+}
+// One *output* frame of source time; this does not assert the file's native
+// frame rate. The exact source interval is valid even for variable-rate input.
+export function stepSlip(t:Timing,duration:number,start:number,by:number) {
+  if(!Number.isFinite(start)||!Number.isInteger(by))throw Error('Invalid source frame step.')
+  const max=slipLimit(t,duration)
+  return Math.max(0,Math.min(max,Number((start+by*t.speed/(t.fps??30)).toFixed(9))))
+}
 
 // Cuts share their source. Equal-ish spans avoid a sub-second tail which the
 // file format cannot represent as a stand-alone scene.

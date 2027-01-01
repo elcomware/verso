@@ -9,6 +9,7 @@ import { LayerTree } from './LayerOutline'
 import { PageOutline } from './SidePanels'
 import { OutlineBar, type useOutlineSections } from './OutlineBar'
 import {implicitBlankOutline} from './blankOutline'
+import {FlatTabStrip} from '../../ui/FlatTabStrip'
 
 type Props={
   x:EditorProps; page:Page; a:ReturnType<typeof useCanvas>
@@ -73,12 +74,11 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
           onClick={canvasStructure.add}><Plus/></button>
         {end}
       </div>
-      <div className="canvas-structure-tabs" role="group" aria-label={fr?'Vues de la structure':'Structure views'}>
-        <button type="button" aria-label={fr?'Pages dans la structure':'Pages in structure'}
-          aria-pressed={!structureLayers} onClick={showPages}>Pages</button>
-        <button type="button" aria-label={fr?'Calques dans la structure':'Layers in structure'}
-          aria-pressed={structureLayers} onClick={showLayers}>{fr?'Calques':'Layers'}</button>
-      </div>
+      <FlatTabStrip className="canvas-structure-tabs" label={fr?'Vues de la structure':'Structure views'}
+        items={[
+          {key:'pages',text:'Pages',label:fr?'Pages dans la structure':'Pages in structure'},
+          {key:'layers',text:fr?'Calques':'Layers',label:fr?'Calques dans la structure':'Layers in structure'},
+        ]} current={structureLayers?'layers':'pages'} select={key=>key==='layers'?showLayers():showPages()}/>
     </>}
     <PageOutline x={x} sections={sections} select={select} move={move} commitOrder={commitOrder}
       end={canvasStructure?undefined:end} canvasStructure={!!canvasStructure} currentOnly={structureLayers}/>

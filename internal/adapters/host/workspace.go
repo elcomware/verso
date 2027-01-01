@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/elcomware/verso/internal/adapters/accountbridge"
+	"github.com/elcomware/verso/internal/adapters/campaign"
 	"github.com/elcomware/verso/internal/adapters/httpapi"
 	"github.com/elcomware/verso/internal/adapters/kit"
 	"github.com/elcomware/verso/internal/adapters/media"
@@ -192,7 +193,12 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	}
 	mountDeviceLibrary(mux, dataDir, repo.DB)
 	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"))
-	httpapi.Mount(mux, application.ProjectService{Owner: cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID), Repo: repo.Projects, Now: time.Now}, syncer)
+	owner := cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID)
+	httpapi.Mount(mux, application.ProjectService{Owner: owner, Repo: repo.Projects, Now: time.Now}, syncer)
+	if err := campaign.Mount(mux, repo.DB, owner); err != nil {
+		repo.DB.Close()
+		return nil, nil, err
+	}
 	// The planner retains its existing verified publishing checks. Local
 	// feature grants never change publication authority or the editor preview.
 	publishSource := source

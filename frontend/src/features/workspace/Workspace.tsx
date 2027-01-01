@@ -104,6 +104,7 @@ import {DeviceHistory} from './DeviceHistory'
 import {RecentActions} from './RecentActions'
 import {RecentCover} from './ProjectCover'
 import { ProjectTextSearch, normalized } from './ProjectTextSearch'
+import { matchesMetadata, compareSavedDates } from './projectDiscovery'
 import { ProjectMove } from './ProjectMove'
 import { StarterBar, type StarterFilter } from './StarterBar'
 import { useNarrowTools } from '../editor/useNarrowTools'
@@ -863,7 +864,7 @@ export function Workspace(x: WorkProps) {
             scope={workspace} previewOf={x.previewOf} pick={pickFile} show={show} drop={dropFiles} close={()=>{beginFile();reviewFile(undefined)}}/>}
           {past&&rights.can('revisions.read')&&<DeviceHistory key={workspace+past.id} workspace={workspace} item={past} close={()=>historyOf(undefined)} save={x.save} notify={notify}/>}
           {view === 'home' && <Home historyOf={historyOf} locate={folder=>{enterFolder(folder);visit('projects')}} {...common} remove={trashAvailable?moveToTrash:undefined} go={visit} key={workspace} zone={org?.zone||prefs.zone}
-            recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)).slice(0,4)}
+            recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>compareSavedDates(a.updated,b.updated,false)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official&&!posterSources,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
@@ -1147,10 +1148,14 @@ function Projects({
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
   const needle = normalized(query)
-  const match = (name: string) => normalized(name).includes(needle)
   // Hide obsolete example folders unless they contain a user's saved work.
   const personalFolders = folders.filter(f=>!/^example[0-3]$/.test(f.id) || library.some(p=>f.items.includes(p.id)))
-  const visible = personalFolders.filter(f=>(f.parent??'')===(root?.id??'')&&match(f.name))
+  const folderOf=new Map<string,string>()
+  for(const f of personalFolders){
+    const path=folderLabel(personalFolders,f.id)
+    for(const id of f.items)if(!folderOf.has(id))folderOf.set(id,path)
+  }
+  const visible = personalFolders.filter(f=>(f.parent??'')===(root?.id??'')&&matchesMetadata(needle,[f.name,folderLabel(personalFolders,f.id)]))
   const key = (p: LibraryItem) => p.id + '-' + p.revision
   const candidates = library.filter(v=>
     (!root || root.items.includes(v.id)) &&
@@ -1159,11 +1164,11 @@ function Projects({
     (category==='all'||v.contentType===category) &&
     (format==='All formats'||(format==='custom'?v.format?.startsWith('custom-'):v.format===format)))
   const searchContent = personal && needle && candidates.length>0 && tab!=='Shared with me' && can('projects.read')
-  const rows = candidates.filter(v=>match(v.name))
+  const rows = candidates.filter(v=>matchesMetadata(needle,[v.name,v.author,folderOf.get(v.id),v.contentType,
+    ...categoryNames[v.contentType],v.document?.locale]))
   rows.sort((a,b)=>{
     if(sort===sorts[2]||sort===sorts[3])return a.name.localeCompare(b.name,fr?'fr':'en')*(sort===sorts[2]?1:-1)
-    if(!a.updated||!b.updated)return Number(!!b.updated)-Number(!!a.updated)
-    return (Date.parse(b.updated)-Date.parse(a.updated))*(sort===sorts[1]?-1:1)
+    return compareSavedDates(a.updated,b.updated,sort===sorts[1])
   })
   const pageSize = 8
   const count = Math.ceil(rows.length / pageSize),
@@ -1311,7 +1316,8 @@ function Projects({
               <input
                 type="search"
                 aria-label={t('Search folders and projects','Rechercher des dossiers et projets')}
-                placeholder={t('Search folders and projects','Rechercher des dossiers et projets')}
+                placeholder={t('Title, author, folder or type','Titre, auteur, dossier ou type')}
+                title={t('Search saved project details. Search project text separately.','Recherchez les informations des projets. Le texte des projets se recherche séparément.')}
                 value={query}
                 onChange={(e) => {
                   Q(e.target.value)
@@ -1563,7 +1569,7 @@ function Projects({
               <p>
                 {documents.state==='loading'
                   ? t('Loading projects…','Chargement des projets…')
-                  : searchContent ? t('No matching project names.', 'Aucun nom de projet correspondant.')
+                  : searchContent ? t('No matching project details.', 'Aucune information de projet correspondante.')
                   : query || category!=='all' || format !== 'All formats'
                     ? t('No matching projects.','Aucun projet correspondant.')
                     : root

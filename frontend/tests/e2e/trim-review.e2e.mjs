@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { chromium } from 'playwright'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import { saveLocal } from '../helpers/save-local.mjs'
 const out = process.env.STUDIO_RESULTS
@@ -16,6 +17,9 @@ execFileSync('ffmpeg', [
   'lavfi',
   '-i',
   'testsrc2=s=320x240:r=30:d=4',
+  // Real source-time marker: red before 1s, green at/after 1s, centered
+  // so the existing portrait canvas crop cannot obscure the pixel proof.
+  '-vf',"drawbox=x=120:y=90:w=80:h=60:color=0xE02020:t=fill:enable='lt(t,1)',drawbox=x=120:y=90:w=80:h=60:color=0x20C040:t=fill:enable='gte(t,1)'",
   '-c:v',
   'libvpx',
   '-threads',
@@ -61,6 +65,7 @@ try {
     await openVideoGroups(page, 'Clip timing')
     const start = page.getByLabel('Trim start', { exact: true })
     await start.waitFor()
+    assert.equal(await button('Slip source',page.locator('.pm-options')).count(),0,'A full source interval has no available slip')
     const open = button('Open clip trimmer',page.locator('.pm-options'))
     const dialog = page.getByRole('dialog', { name: 'Trim clip' })
     const inspector=page.locator('.pm-options')
@@ -111,6 +116,72 @@ try {
     assert.equal(saved.pages[0].timing.source.seconds, 4)
     assert.equal(saved.pages[0].timing.start, 0.5)
     assert.equal(saved.pages[0].duration, 3)
+    const original=saved.pages[0],identity=createHash('sha256').update(await readFile(file)).digest('hex')
+    assert.equal(original.timing.source.sha256,identity)
+    const slipOpen=button('Slip source',inspector)
+    const ruler=page.getByRole('slider',{name:'Timeline playhead'})
+    await ruler.press('PageUp')
+    const frame=await ruler.getAttribute('aria-valuenow')
+    await slipOpen.click()
+    const slip=page.getByRole('dialog',{name:'Slip source',exact:true})
+    const inPoint=slip.getByLabel('In point',{exact:true}),outPoint=slip.getByLabel('Out point',{exact:true})
+    const position=slip.getByRole('slider',{name:'Source position',exact:true}),apply=button('Apply slip',slip)
+    await slip.locator('canvas[data-ready=true]').waitFor()
+    assert.equal(await apply.isDisabled(),true)
+    assert.equal(await outPoint.evaluate(el=>el.readOnly),true)
+    await inPoint.fill('1.5')
+    assert.equal(await apply.isDisabled(),true,'No silent shortening when slipping beyond source bounds')
+    await inPoint.fill('0.5')
+    await button('+1 output frame',slip).click()
+    assert.ok(Math.abs(Number(await inPoint.inputValue())-(.5+1/30))<1e-6)
+    await button('−1 output frame',slip).click()
+    assert.ok(Math.abs(Number(await inPoint.inputValue())-.5)<1e-6)
+    await position.fill('1')
+    assert.equal(Number(await outPoint.inputValue()),4)
+    await button('Cancel',slip).click()
+    assert.equal(Number(await start.inputValue()),.5)
+    await slipOpen.click()
+    await slip.locator('canvas[data-ready=true]').waitFor()
+    await inPoint.fill('1')
+    assert.equal(await slip.locator('.vm-transport output').innerText(),'3.00 s fixed')
+    await shot('video-slip')
+    for(const size of [{width:390,height:844},{width:320,height:640}]){
+      await page.setViewportSize(size)
+      assert.ok(await slip.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+      assert.ok(await apply.isEnabled())
+      await apply.scrollIntoViewIfNeeded()
+      assert.ok(await apply.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),'Actual slip action remains reachable')
+    }
+    await page.setViewportSize({width:1480,height:960})
+    await apply.click()
+    assert.equal(await ruler.getAttribute('aria-valuenow'),frame,'Source slip preserves timeline playhead')
+    assert.equal(Number(await start.inputValue()),1)
+    assert.equal(Number(await page.getByLabel('Clip length',{exact:true}).inputValue()),3)
+    await button('Undo').click()
+    assert.equal(Number(await start.inputValue()),.5)
+    assert.equal(Number(await page.getByLabel('Clip length',{exact:true}).inputValue()),3)
+    await button('Redo').click()
+    assert.equal(Number(await start.inputValue()),1)
+    await saveLocal(page,false)
+    const slipped=await (await page.request.get(base+'/api/projects/'+saved.id)).json()
+    assert.deepEqual(slipped.pages[0],{...original,timing:{...original.timing,start:1}},'Only the selected source in-point changes')
+    assert.equal(slipped.pages[0].timing.source.sha256,identity)
+    await page.getByTitle('Export',{exact:true}).first().click()
+    const output=page.locator('dialog.export-design')
+    await output.getByLabel('Resolution',{exact:true}).selectOption('0.25')
+    await output.getByLabel('Frame rate',{exact:true}).selectOption('24')
+    await output.getByLabel('File name',{exact:true}).fill('slip-'+theme)
+    await output.locator('[data-output-resolution="270x480"]').waitFor()
+    const pending=page.waitForEvent('download',{timeout:90000});pending.catch(()=>{})
+    await button('Save MP4',output).click()
+    const download=await pending,path=out+'/'+download.suggestedFilename()
+    await download.saveAs(path)
+    const stream=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height,codec_name,nb_frames','-of','json',path])).streams[0]
+    assert.deepEqual([stream.width,stream.height,stream.codec_name,stream.nb_frames],[270,480,'h264','72'])
+    const pixels=execFileSync('ffmpeg',['-v','error','-ss','0.1','-i',path,'-frames:v','1','-vf','format=rgb24,crop=8:8:131:236','-f','rawvideo','pipe:1'])
+    let green=0
+    for(let n=0;n<pixels.length;n+=3)if(pixels[n+1]>pixels[n]+60&&pixels[n+1]>pixels[n+2]+40)green++
+    assert.ok(green>=60,'Actual output begins at the shifted green source interval: '+green)
     assert.deepEqual(errors, [])
     await page.close()
   }

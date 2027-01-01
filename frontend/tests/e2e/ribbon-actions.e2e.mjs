@@ -34,7 +34,7 @@ const labels={
 // icon-only Text styles and Help controls and the full keyboard hint.
 const captions={
   'Text styles':'','Creative library':'Library','Find free images':'Free images','Media library':'Media','Copy this page':'Duplicate',
-  'See all pages':'Overview','Find a tool':'Find tool Ctrl /','Help & shortcuts':'',
+  'See all pages':'Studio board','Find a tool':'Find tool Ctrl /','Help & shortcuts':'',
   'Browse project media':'Clips','Import footage':'Import clip','Browse sample clips':'Samples',
   'Animate layers':'Animate','Edit captions':'Captions','Continuous':'Flow','Source':'Text only','Platform & size':'Size','Schedule post':'Schedule','Voiceover':'Voice',
 }
@@ -447,8 +447,8 @@ try {
   assert.equal(await layers.count(),blank+1)
   await click('Copy this page')
   await click('See all pages')
-  assert.equal(await dialog('Pages').locator('.pe-tile').count(),7)
-  await dismiss(dialog('Pages'))
+  assert.equal(await dialog('Studio board').locator('[data-board-page]').count(),7)
+  await dismiss(dialog('Studio board'))
   await page.setViewportSize({width:960,height:768})
   await settle()
   const compactInspector=command('Open inspector')

@@ -30,6 +30,41 @@ func TestDataGraphics(t *testing.T) {
 		}
 	}
 	edge.To = "end"
+	edge.FromPort, edge.ToPort = "right", "bottom"
+	avoid := true
+	edge.AvoidShapes = &avoid
+	width, size := 2.0, 32.0
+	edge.LineWidth, edge.LabelSize, edge.LineStyle = &width, &size, "dashed"
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	width = 0
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid line width accepted")
+	}
+	width = 2
+	size = 100
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid label size accepted")
+	}
+	size = 32
+	edge.LineStyle = "fake"
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid line style accepted")
+	}
+	edge.LineStyle = "dashed"
+	edge.FromPort = "near"
+	if err := doc.Validate(); err == nil {
+		t.Error("invalid connector port accepted")
+	}
+	edge.FromPort = ""
+	edge.ToPort = ""
+	edge.AvoidShapes = nil
+	layers[0].Visual.AvoidShapes = &avoid
+	if err := doc.Validate(); err == nil {
+		t.Error("non-connector routing option accepted")
+	}
+	layers[0].Visual.AvoidShapes = nil
 	row := &layers[3].Visual.Rows[0]
 	for _, n := range []float64{-1, 1e10} {
 		row.Value = &n

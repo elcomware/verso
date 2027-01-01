@@ -4,7 +4,9 @@ export type Entry={label:string;value:number;colour:string}
 export type Chart={kind:'chart';rows:Entry[];note:string;layout:'bars'|'columns';values:boolean;grid:boolean}
 export const shapes=['terminal','process','decision','data','note'] as const
 export type Block={kind:'block';shape:typeof shapes[number];label:string}
-export type Connector={kind:'connector';from:string;to:string;path:'elbow'|'direct';arrow:'end'|'both'|'none';label:string}
+export const ports=['top','right','bottom','left'] as const
+export type Port=typeof ports[number]
+export type Connector={lineWidth?:number;lineStyle?:'solid'|'dashed'|'dotted';labelSize?:number;avoidShapes?:boolean;fromPort?:Port;toPort?:Port;kind:'connector';from:string;to:string;path:'elbow'|'direct';arrow:'end'|'both'|'none';label:string}
 export type DataGraphic=Chart|Block|Connector
 export const palette=['#194C40','#528674','#AD9954','#B96137','#47719D','#A57A91']
 const text=(v:string,max:number)=>typeof v==='string'&&new TextEncoder().encode(v).length<=max
@@ -16,12 +18,17 @@ export function validGraphic(layer:Layer,layers:Layer[]){
   const g=layer.visual
   if(g===undefined)return true
   if(!g||layer.kind!=='box')return false
+  if(g.kind!=='connector'&&('fromPort' in g||'toPort' in g||'avoidShapes' in g||'lineWidth' in g||'lineStyle' in g||'labelSize' in g))return false
   switch(g.kind){
     case 'chart':return validRows(g.rows)&&text(g.note,500)&&['bars','columns'].includes(g.layout)&&
       typeof g.grid==='boolean'&&typeof g.values==='boolean'
     case 'block':return shapes.includes(g.shape)&&text(g.label,240)
     case 'connector':return g.from!==g.to&&[g.from,g.to].every(endpoint=>layers.some(l=>l?.id===endpoint&&l?.visual?.kind==='block'))&&
-      text(g.label,240)&&['elbow','direct'].includes(g.path)&&['end','both','none'].includes(g.arrow)
+      text(g.label,240)&&['elbow','direct'].includes(g.path)&&['end','both','none'].includes(g.arrow)&&
+      (g.fromPort===undefined||ports.includes(g.fromPort))&&(g.toPort===undefined||ports.includes(g.toPort))&&(g.avoidShapes===undefined||typeof g.avoidShapes==='boolean')&&
+      (g.lineWidth===undefined||Number.isFinite(g.lineWidth)&&g.lineWidth>=1&&g.lineWidth<=24)&&
+      (g.lineStyle===undefined||['solid','dashed','dotted'].includes(g.lineStyle))&&
+      (g.labelSize===undefined||Number.isFinite(g.labelSize)&&g.labelSize>=8&&g.labelSize<=64)
     default:return false
   }
 }

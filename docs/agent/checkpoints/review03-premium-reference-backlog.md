@@ -30,7 +30,8 @@ Owner direction, 1 January 2027, 15:30–15:41 UTC: finish the current real visu
 - 04.07: current real page dimensions/theme/layout tools are useful; the older reference implies generic poster transitions that are not an implemented capability. Retain the actual page/scene distinction.
 - 04.19–04.21: retain native brush, grid/snap/safe-area, and direct layer actions. Reference placement and cascade menus are outdated; capture an undrawn state separately from real drawn evidence.
 - 04.26: preserve actual PDF/ZIP and destination choices, not the older abbreviated export reference.
-- 04.27–04.31: use the genuine representative graphics-reference fixture, not the blank data-graphics creation regression. Keep source note and true categories/edges; do not imply obstacle routing, per-edge typographic styling, or automatic arrangement that do not exist.
+- 04.27–04.31: use the genuine representative graphics-reference fixture, not the blank data-graphics creation regression. Keep source note and true categories/edges; real obstacle-aware orthogonal routing, chosen ports, line width/pattern and label size were added in the following review batch. Per-label font-family selection and automatic arrangement are still not implemented; do not imply they exist.
+- 03.11: current policy preserves the user’s trashed projects until explicit restore or permanent deletion. The older raster’s 30-day automatic purge/countdown is not the current contract.
 - 10.05, 10.16: actual portrait social preview and complete settings groups differ from the sparse mockups. Use accurate content/status and genuine account state, with usable mobile action targets and access to all settings.
 
 These are the initial marked families based on direct review and explicit owner feedback. Extend the list as remaining direct comparisons are completed. Not every state in a marked family needs a separate redesign; a shared component or approved reference family can resolve repeated issues.

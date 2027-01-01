@@ -5,7 +5,7 @@ import {stack,type Layer} from '../layers/layers'
 import type {Page} from '../projects/model'
 import {blockNames} from './GraphicTools'
 import {ChartData} from './ChartData'
-import {shapes,type DataGraphic,type Connector,validGraphic} from './model'
+import {shapes,ports,type Port,type DataGraphic,type Connector,validGraphic} from './model'
 
 export function graphicTitle(g:DataGraphic,fr:boolean){
   if(g.kind==='chart')return fr?'Graphique':'Chart'
@@ -90,15 +90,30 @@ export function GraphicProperties({page,layer,fr,patch,select}:{
               {i+1} · {n.visual?.kind==='block'&&n.visual.label||n.name}</option>)}
           </select>
         </label>)}
+        {(['fromPort','toPort'] as const).map(key=><label key={key}>{key==='fromPort'?t('Start side','Côté de départ'):t('End side','Côté d’arrivée')}
+          <select value={g[key]??''} onChange={e=>update({...g,[key]:e.target.value?e.target.value as Port:undefined})}>
+            <option value="">{t('Automatic','Automatique')}</option>
+            {ports.map((port,i)=><option key={port} value={port}>{[t('Top','Haut'),t('Right','Droite'),t('Bottom','Bas'),t('Left','Gauche')][i]}</option>)}
+          </select>
+        </label>)}
         <label>{t('Routing','Tracé')}<select value={g.path}
           onChange={e=>update({...g,path:e.target.value==='elbow'?'elbow':'direct'})}>
           <option value="elbow">{t('Elbow','Coudé')}</option><option value="direct">{t('Straight','Direct')}</option>
         </select></label>
+        {g.path==='elbow'&&<label><input type="checkbox" checked={!!g.avoidShapes}
+          onChange={e=>update({...g,avoidShapes:e.target.checked||undefined})}/>{t('Route around blocks when possible','Contourner les blocs si possible')}</label>}
         <label>{t('Arrows','Flèches')}<select value={g.arrow}
           onChange={e=>update({...g,arrow:e.target.value as Connector['arrow']})}>
           <option value="end">{t('End','Fin')}</option><option value="both">{t('Both ends','Deux extrémités')}</option>
           <option value="none">{t('None','Aucune')}</option>
         </select></label>
+        <label>{t('Line width (px)','Épaisseur (px)')}<input type="number" min="1" max="24" step="1" value={g.lineWidth??4}
+          onChange={e=>update({...g,lineWidth:e.target.valueAsNumber})}/></label>
+        <label>{t('Line style','Style de ligne')}<select value={g.lineStyle??'solid'} onChange={e=>update({...g,lineStyle:e.target.value as Connector['lineStyle']})}>
+          <option value="solid">{t('Solid','Continu')}</option><option value="dashed">{t('Dashed','Tirets')}</option><option value="dotted">{t('Dotted','Pointillés')}</option>
+        </select></label>
+        <label>{t('Label size (px)','Taille du libellé (px)')}<input type="number" min="8" max="64" step="1" value={g.labelSize??22}
+          onChange={e=>update({...g,labelSize:e.target.valueAsNumber})}/></label>
       </>}
     </>}
   </fieldset>

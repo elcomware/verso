@@ -73,6 +73,8 @@ try {
     const proof=page.getByRole('dialog',{name:'View-only project'})
     await proof.locator('.ro-paper canvas[data-rendered]').waitFor()
     await proof.locator('.ro-overlay canvas[data-rendered]').waitFor()
+    const viewerColor=await proof.evaluate(el=>getComputedStyle(el).backgroundColor)
+    if(theme==='dark')assert.equal(viewerColor,'rgb(35, 39, 39)','View-only canvas uses the shared neutral dark work surface')
     await shot('permission')
     await click('Keep viewing',proof)
     assert.equal(await proof.locator('textarea,[contenteditable],input').count(),0)

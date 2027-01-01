@@ -63,31 +63,47 @@ function block(c:Pen,g:Block,w:number,h:number,ink:string){
 
 function edge(c:Pen,g:Connector,points:Point[],ink:string){
   if(points.length<2)return
-  c.lineWidth=4
+  const width=g.lineWidth??4
+  c.lineWidth=width
+  if(g.lineStyle==='dashed')c.setLineDash([width*3,width*2])
+  else if(g.lineStyle==='dotted'){c.setLineDash([0,width*2.5]);c.lineCap='round'}
   c.strokeStyle=c.fillStyle=ink
   c.lineJoin='round'
   c.beginPath()
   points.forEach(p=>c.lineTo(p.x,p.y))
   c.stroke()
+  if(g.lineStyle==='dashed'||g.lineStyle==='dotted')c.setLineDash([])
   const arrow=(p:Point,other:Point)=>{
     c.save()
     c.translate(p.x,p.y)
     c.rotate(Math.atan2(p.y-other.y,p.x-other.x))
     c.beginPath()
-    c.moveTo(0,0);c.lineTo(-15,-8);c.lineTo(-15,8)
+    const length=Math.max(15,width*2.4),half=Math.max(8,width*1.3)
+    c.moveTo(0,0);c.lineTo(-length,-half);c.lineTo(-length,half)
     c.fill()
     c.restore()
   }
   if(g.arrow!=='none')arrow(points.at(-1)!,points.at(-2)!)
   if(g.arrow==='both')arrow(points[0],points[1])
   if(g.label){
-    const x=(points[0].x+points.at(-1)!.x)/2,y=(points[0].y+points.at(-1)!.y)/2
-    c.font='600 22px Inter,sans-serif'
+    let x=(points[0].x+points.at(-1)!.x)/2,y=(points[0].y+points.at(-1)!.y)/2
+    if(g.fromPort||g.toPort||g.avoidShapes){
+      // Label follows the real route, including a user-selected elbow.
+      const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y))
+      let distance=lengths.reduce((sum,v)=>sum+v,0)/2
+      for(let i=0;i<lengths.length;i++){
+        if(distance<=lengths[i]&&lengths[i]>0){const q=points[i],r=points[i+1],f=distance/lengths[i];x=q.x+(r.x-q.x)*f;y=q.y+(r.y-q.y)*f;break}
+        distance-=lengths[i]
+      }
+    }
+    const font=g.labelSize??22
+    c.font='600 '+font+'px Inter,sans-serif'
     c.textAlign='center'
     c.textBaseline='middle'
     const size=Math.min(160,c.measureText(g.label).width+16)
     c.fillStyle='#ffffff'
-    c.fillRect(x-size/2,y-15,size,30)
+    const boxHeight=g.labelSize===undefined?30:font+8
+    c.fillRect(x-size/2,y-boxHeight/2,size,boxHeight)
     c.fillStyle='#10271f'
     c.fillText(g.label,x,y,size-12)
   }

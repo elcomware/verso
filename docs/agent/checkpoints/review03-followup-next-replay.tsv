@@ -237,3 +237,15 @@ next-brand-graphics-1610	canvas-review	0	Exact integrated browser replay.
 next-brand-graphics-1610	carousel-reference	0	Exact integrated browser replay.
 next-brand-graphics-1610	canvas-phone	0	Exact integrated browser replay.
 next-brand-graphics-1610	graphics-reference-retry	0	Exact binary; compare prior persisted canonical chart before edit, true swatch and connected-node selection, both themes.
+next-routing-1619	frontend-unit	0	705 tests including new manual port/obstacle/style red-green checks.
+next-routing-1619	go-domain	0	Domain packages passed; new connector port and style validation.
+next-routing-1619	viewer-palette-red	1	Prior exact 1610 dark root was rgb(32,51,59), reproduced; current neutral dark exact rgb(35,39,39).
+next-routing-1619	graphics-reference	1	Test file variable name collision; corrected before replay.
+next-routing-1619	data-graphics	0	Exact integrated browser replay.
+next-routing-1619	home-projects	0	Exact integrated browser replay.
+next-routing-1619	poster-output	0	Exact integrated browser replay.
+next-routing-1619	canvas-phone	0	Exact integrated browser replay.
+next-routing-1619	canvas-review	0	Exact integrated browser replay.
+next-routing-1619	graphics-reference-retry	1	Locator needed accessible combobox role; fixed.
+next-routing-1619	graphics-reference-retry2	0	Both-theme actual chart and diagram, chosen sides/style, saved values, rendered canvas changed, unrelated layers unchanged.
+next-routing-1619	trash-confirm	0	Both-theme actual rows and guarded recovery/deletion.

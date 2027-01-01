@@ -60,3 +60,59 @@ test('moving a node refreshes ports and deletion removes incident lines only',()
   assert.ok(edge.l.hidden)
   assert.deepEqual(pruneLinks(layers.slice(1)).map(l=>l.id),['last','chart'])
 })
+
+test('manual connector sides route outwards and into the selected face, preserving valid project copies',async()=>{
+  const doc=sample(),layers=doc.pages[0].layers
+  const g=layers[2].visual
+  Object.assign(g,{fromPort:'right',toPort:'bottom'})
+  const items=layers.map((l,i)=>({l,x:i*180,y:20,w:100,h:60}))
+  const [a,b,edge]=items
+  a.y=220
+  routeConnectors(items)
+  const points=edge.route.map(p=>({x:edge.x+p.x,y:edge.y+p.y}))
+  assert.deepEqual(points[0],{x:100,y:250})
+  assert.deepEqual(points.at(-1),{x:230,y:80})
+  assert.ok(points[1].x>points[0].x&&points[1].y===points[0].y)
+  assert.ok(points.at(-2).y>points.at(-1).y&&points.at(-2).x===points.at(-1).x)
+  assert.ok(points.every((p,i)=>i===0||p.x===points[i-1].x||p.y===points[i-1].y))
+  const copy=await readProject(new Blob([projectInput(doc).buffer]),'copy')
+  assert.equal(copy.project.pages[0].layers[2].visual.fromPort,'right')
+  assert.equal(copy.project.pages[0].layers[2].visual.toPort,'bottom')
+  g.fromPort='near'
+  await assert.rejects(readProject(new Blob([projectInput(doc).buffer]),'open'))
+})
+
+test('orthogonal avoidance detours around actual visible blocks while retaining chosen ports',()=>{
+  const layers=sample().pages[0].layers
+  const items=layers.map((l,i)=>({l,x:i*180,y:20,w:100,h:60}))
+  const [a,b,edge]=items
+  b.x=400
+  const obstacle={l:{...a.l,id:'obstacle'},x:180,y:0,w:100,h:100}
+  items.push(obstacle)
+  Object.assign(edge.l.visual,{fromPort:'right',toPort:'left',avoidShapes:true})
+  routeConnectors(items)
+  const points=edge.route.map(p=>({x:edge.x+p.x,y:edge.y+p.y}))
+  assert.deepEqual(points[0],{x:100,y:50})
+  assert.deepEqual(points.at(-1),{x:400,y:50})
+  assert.ok(points.some(p=>p.y<0||p.y>100),'the line travels around the block')
+  for(let i=1;i<points.length;i++){
+    const p=points[i-1],q=points[i]
+    assert.ok(p.x===q.x||p.y===q.y)
+    assert.ok(!(p.y===q.y&&p.y>0&&p.y<100&&Math.min(p.x,q.x)<280&&Math.max(p.x,q.x)>180))
+    assert.ok(!(p.x===q.x&&p.x>180&&p.x<280&&Math.min(p.y,q.y)<100&&Math.max(p.y,q.y)>0))
+  }
+  obstacle.l.hidden=true
+  routeConnectors(items)
+  assert.ok(edge.route.every(p=>edge.y+p.y===50),'hidden blocks do not alter the route')
+})
+
+test('connector stroke and label styling survive portable copy and reject invalid bounds',async()=>{
+  const doc=sample(),g=doc.pages[0].layers[2].visual
+  Object.assign(g,{lineWidth:2,lineStyle:'dashed',labelSize:32})
+  const open=()=>readProject(new Blob([projectInput(doc).buffer]),'copy')
+  const saved=(await open()).project.pages[0].layers[2].visual
+  assert.equal(saved.lineWidth,2);assert.equal(saved.lineStyle,'dashed');assert.equal(saved.labelSize,32)
+  for(const [key,value] of [['lineWidth',0],['lineWidth',30],['lineStyle','fake'],['labelSize',100]]){
+    const old=g[key];g[key]=value;await assert.rejects(open());g[key]=old
+  }
+})

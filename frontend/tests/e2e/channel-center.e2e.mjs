@@ -60,6 +60,7 @@ try{
         new Promise(resolve=>setTimeout(resolve,500))
       ]))
       assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      await page.mouse.move(1,1)
       if(id==='pubConnect'||id==='pubAuth'){
         const portal=await page.locator('dialog[open]:has(.cc-connect)').evaluate(el=>({
           panel:getComputedStyle(el).backgroundColor,blur:getComputedStyle(el,'::backdrop').backdropFilter,
@@ -91,6 +92,13 @@ try{
   assert.deepEqual(await primary.evaluateAll(rows=>rows.map(row=>row.dataset.channel)),['linkedin','facebook','instagram'])
   const additional=dialog.locator('.cc-more-providers')
   assert.equal(await additional.getAttribute('open'),null)
+  const countGeometry=await additional.locator('summary').evaluate(el=>{
+    const count=el.querySelector('.cc-provider-count'),range=document.createRange()
+    range.selectNodeContents(el.firstChild)
+    const label=range.getBoundingClientRect(),value=count.getBoundingClientRect()
+    return {labelY:(label.top+label.bottom)/2,countY:(value.top+value.bottom)/2,labelRight:label.right,countLeft:value.left,summaryDisplay:getComputedStyle(el).display,summaryDirection:getComputedStyle(el).flexDirection,summaryWidth:el.clientWidth,countDisplay:getComputedStyle(count).display,countPosition:getComputedStyle(count).position}
+  })
+  assert.ok(Math.abs(countGeometry.labelY-countGeometry.countY)<3 && countGeometry.countLeft>=countGeometry.labelRight-1,'Remaining provider count is inline with its disclosure label: '+JSON.stringify(countGeometry))
   await additional.locator('summary').click()
   const other=additional.locator('[data-channel=mastodon]')
   assert.ok(await other.isVisible(),'Other real services remain accessible')

@@ -18,3 +18,10 @@
     position:sticky;bottom:0;justify-content:center;background:var(--sv-accent);color:var(--sv-panel);font-weight:650;
   }
 }
+
+/* Built-in subjects remain searchable without implying files or collections
+   that do not exist. Keep the selector compact beside the six-photo overview. */
+.sv-workspace .photo-category {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;font:550 12px Inter,sans-serif}
+.sv-workspace .photo-category select {min-width:0;max-width:100%;width:100%;min-height:37px;padding:5px 7px;font:500 12px Inter,sans-serif}
+.pe-root.sv-workspace .sv-gallery[data-kind=media] .photo-shelf button.photo-expand:not(header button) {justify-content:center;border:1px solid var(--el);border-radius:7px;font-weight:600;background:var(--sv-field)}
+@media(max-width:680px) {.sv-workspace .photo-category select {min-height:44px}}

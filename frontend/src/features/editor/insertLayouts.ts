@@ -1,4 +1,4 @@
-import { neutral, mix, readable } from '../brand/brand.ts'
+import { neutral, mix, readable, type Brand } from '../brand/brand.ts'
 import { id, formatInfo, type Page, type Format } from '../projects/model.ts'
 import type { Layer } from '../layers/layers.ts'
 import type { LayerGroup } from '../layers/layerGroupGeometry.ts'
@@ -12,9 +12,30 @@ const styles = {
   signature:['With thanks','Merci à vous',76,'Caveat',true],
 } as const
 export type InsertKind = keyof typeof styles | 'columns' | 'three' | 'article' | 'reading' | 'list' | 'aside' | 'feature' | 'briefing'
+// The preview and inserted text are the same existing bilingual presets.
+export const brandPairText=(fr:boolean)=>[styles.headline[fr?1:0],styles.kicker[fr?1:0]] as const
+export const brandPairAccess=['layer.group','preset.text.headline','preset.text.kicker'] as const
 const artboardHeight = (format:Format) => {
   const [w,h]=formatInfo(format)
   return 1080*h/w
+}
+// Keep the two editable layers together at a bounded placement point. Text
+// sizes scale for very wide formats; the applied brand supplies actual faces
+// and colour, never a fabricated typography preset.
+export function brandTypePair(page:Page,format:Format,brand:Brand,fr=false,point={x:.5,y:.5}):Layer[] {
+  const clamp=(value:number,max:number)=>Math.max(0,Math.min(max,value))
+  const width=.77,height=.25
+  const x=clamp(point.x-width/2,1-width),y=clamp(point.y-height/2,1-height)
+  const scale=Math.min(1,artboardHeight(format)/1000)
+  const [head]=blockLayers('headline',page,format)
+  const [label]=blockLayers('kicker',page,format)
+  const ink=page.light?brand.ink:brand.paper
+  return [
+    {...head,name:fr?'Titre de marque':'Brand heading',libraryItem:'preset.text.headline',
+      x,y,w:width,h:.14,size:Math.max(8,Math.round(head.size!*scale)),face:brand.heading??brand.font,ink},
+    {...label,name:fr?'Libellé de marque':'Brand label',libraryItem:'preset.text.kicker',
+      x,y:y+.17,w:width,h:.08,size:Math.max(8,Math.round(label.size!*scale)),face:brand.font,ink},
+  ]
 }
 export function containerChild(group:LayerGroup, format:Format, page:Page, photo?:string): Layer {
   const h=artboardHeight(format)

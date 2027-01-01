@@ -436,7 +436,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       name: labels[kind],libraryItem,
       x: text ? 0.09 : 0.33,
       y: text ? 0.68 : 0.36,
-      w: text ? 0.75 : 0.34,
+      // Free text starts fitted to its measured glyphs. Authored templates
+      // and presets still retain their explicit fixed-width frames.
+      w: text ? undefined : 0.34,
       h: kind === 'line' ? 0.005 : kind === 'ellipse' ? Math.min(0.31, (0.34 * w) / h) : 0.2,
       ...(text ? { en: 'Your text here', fr: 'Votre texte ici', size: 52, bold: true } : {}),
       ...(src ? { photo: src } : {}),
@@ -814,6 +816,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                   type="button"
                   title={direction === 'se' && !cropping && !group ? 'Resize layer' : gripName}
                   aria-label={gripName}
+                  aria-description={!cropping&&!group&&l.kind==='text'&&sy===0
+                    ?(fr?'Ajuster la largeur du texte. Maj-glisser pour redimensionner les caractères.':'Change text box width. Shift-drag to scale the type.')
+                    :undefined}
                   data-grip={direction}
                   className={'anchor resize-anchor' + (cropping ? ' trim-anchor' : '')}
                   style={{

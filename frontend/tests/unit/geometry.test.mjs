@@ -26,16 +26,20 @@ test('every grip preserves the opposite point, including rotated shapes and scal
         const [, sx, sy] = grip
         const [dx, dy] = rotate(sx * 60, sy * 32, angle)
         const p = dragSize(item, grip, dx, dy, width, height)
-        const aspect = kind === 'text' || kind === 'brand'
+        const reflow=kind==='text'&&sy===0
+        const aspect = !reflow&&(kind === 'text' || kind === 'brand')
         const w = p.w * width
-        const h = p.h === undefined ? (item.h * w) / item.w : p.h * height
+        const h = p.h === undefined ? (reflow?item.h:(item.h * w) / item.w) : p.h * height
         near(w, item.w * (sx || aspect ? 1.2 : 1))
         near(h, item.h * (sy || aspect ? 1.2 : 1))
         const [fx, fy] = rotate((-sx * item.w) / 2, (-sy * item.h) / 2, angle)
         const [tx, ty] = rotate((-sx * w) / 2, (-sy * h) / 2, angle)
         near(item.x + item.w / 2 + fx, p.x * width + w / 2 + tx)
         near(item.y + item.h / 2 + fy, p.y * height + h / 2 + ty)
-        if (kind === 'text') {
+        if (reflow) {
+          assert.equal(p.size,undefined)
+          assert.equal(p.tracking,undefined)
+        }else if (kind === 'text') {
           near(p.size, 72)
           near(p.tracking, -3.6)
         }
@@ -45,11 +49,14 @@ test('every grip preserves the opposite point, including rotated shapes and scal
   assert.equal(cursorFor(grips[0], 90), 'nesw-resize')
 })
 
-test('resizing obeys saved bounds and supports text reflow or proportional image sizing with Shift', () => {
+test('resizing obeys saved bounds, reflows text on side grips and keeps Shift proportional', () => {
   const frame = make('text')
-  const narrow = dragSize(frame, grips[3], -60, 0, width, height, true)
+  const narrow = dragSize(frame, grips[3], -60, 0, width, height)
   near(narrow.w * width, 240)
   assert.equal(narrow.size, undefined)
+  assert.equal(narrow.tracking, undefined)
+  const scale=dragSize(frame,grips[3],60,0,width,height,true)
+  near(scale.w*width,360);near(scale.size,72);near(scale.tracking,-3.6)
   const img = dragSize(make('image'), grips[3], 60, 0, width, height, true)
   near(img.h * height, 192)
   for (const kind of ['text', 'image', 'brand', 'box']) {

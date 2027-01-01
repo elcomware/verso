@@ -39,7 +39,7 @@
   & .cc-more-providers {min-width:0;border:1px solid var(--f-line);border-radius:8px;padding:8px 12px}
   & .cc-more-providers summary {cursor:pointer;color:var(--sv-muted);font-size:13px;font-weight:600}
   & .cc-more-providers summary:focus-visible {outline:2px solid var(--sv-accent);outline-offset:3px}
-  & .cc-more-providers summary small {margin-inline-start:4px}
+  & .cc-more-providers summary .cc-provider-count {display:inline-block;flex:none;margin-inline-start:6px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;vertical-align:baseline}
   & .cc-more-providers>div {display:grid;gap:8px;margin-top:8px}
 
   & .cc-choices span:not(.provider-mark) {flex:1;min-width:0;font-weight:600}

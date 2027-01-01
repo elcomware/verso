@@ -29,6 +29,7 @@ export function PaintField({
   clear,
   palette = [],
   expandSpectrum = false,
+  compactSpectrum = false,
 }: {
   name: string
   value?: string
@@ -36,6 +37,7 @@ export function PaintField({
   clear?: () => void
   palette?: string[]
   expandSpectrum?: boolean
+  compactSpectrum?: boolean
 }) {
   const {fr} = usePolicy()
   const [brand, updateBrand] = useState(kitSwatches)
@@ -121,7 +123,7 @@ export function PaintField({
           </button>
         )}
       </div>
-      <ColourSpectrum initiallyOpen={expandSpectrum} name={name} fr={fr} value={value} apply={apply}/>
+      <ColourSpectrum compact={compactSpectrum} initiallyOpen={expandSpectrum} name={name} fr={fr} value={value} apply={apply}/>
       <div className="paint-palette">
         {colours.map((c) => (
           <button

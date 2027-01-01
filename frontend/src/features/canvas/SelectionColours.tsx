@@ -67,7 +67,7 @@ export function ColourShortcut({a, details}:{a:Engine; details:()=>void}) {
   </button>
 }
 
-export function SelectionColours({a,fill=false}:{a:Engine;fill?:boolean}) {
+export function SelectionColours({a,fill=false,phone=false}:{a:Engine;fill?:boolean;phone?:boolean}) {
   const {brand}=useTemplateColours()
   const palette=[a.pageBrand,brand].flatMap(b=>b?[b.accent,b.ink,b.paper]:[])
   const host=useRef<HTMLDivElement>(null)
@@ -107,7 +107,7 @@ export function SelectionColours({a,fill=false}:{a:Engine;fill?:boolean}) {
       onBlurCapture={()=>{gesture.current=undefined}}>
       <CanvasSampler a={a} target={selected} key={JSON.stringify([target.targets,selected.hex])}/>
       <PaintField key={target.targets[0].id+target.targets[0].field+(target.targets[0].pigment??'')} name={caption(a,selected)}
-        value={selected.hex} palette={palette} expandSpectrum={fill}
+        value={selected.hex} palette={palette} expandSpectrum={fill||phone} compactSpectrum={fill||phone}
         change={hex=>a.changePaint(target,hex,gesture.current)}
         clear={clear?()=>a.changePaint(target):undefined}/>
       {!group&&selected.targets[0].pigment&&<button type="button" className="pe-btn"

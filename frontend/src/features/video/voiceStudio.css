@@ -147,3 +147,36 @@
 .pm-root .vm-voice .vm-record-countdown input {accent-color:var(--sv-accent)}
 
 .pm-root .vm-voice .vm-record-setup select {width:100%;min-width:0;font:inherit;color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-line);border-radius:5px;padding:6px}
+
+/* Voice catalogue is a mode of the same transactional studio. Its Back and
+   Done return to generation; there is no duplicated parent title or ribbon. */
+.pm-root dialog.pe-popup:has(.gen-voices[data-compact=true]) > div {
+  box-sizing:border-box;width:min(640px,94vw);max-height:91dvh;padding:0;gap:0;overflow:auto;
+}
+.pm-root dialog.pe-popup:has(.gen-voices[data-compact=true]) > div > .pe-row:first-child,
+.pm-root .vm-voice[data-source="generate"]:has(.gen-voices[data-compact=true]) .vm-sources {display:none}
+.pm-root .vm-voice[data-source="generate"]:has(.gen-voices[data-compact=true]) {padding:0}
+.pm-root dialog.pe-popup:has(.gen-voices[data-compact=true])::backdrop {
+  background:rgb(19 29 30 / 30%);backdrop-filter:blur(3px)
+}
+:root[data-theme=dark] .pm-root dialog.pe-popup:has(.gen-voices[data-compact=true])::backdrop {
+  background:rgb(13 19 21 / 55%)
+}
+/* The consent dialog stays in the native modal top layer, with its own focus
+   trap. Hide only the underlying parent's visual surface while it is open;
+   removing/closing it restores the actual opener and the live catalogue. */
+.pm-root dialog.pe-popup:has(dialog[open] .voice-download[data-compact=true]) {visibility:hidden}
+.pm-root dialog.pe-popup:has(dialog[open] .voice-download[data-compact=true])::backdrop {
+  background:transparent;backdrop-filter:none
+}
+.pm-root dialog.verso-dialog[open]:has(.voice-download[data-compact=true]) {visibility:visible}
+.pm-root .voice-download[data-compact=true] {
+  background:transparent;border:0;border-radius:0;padding:4px 0 0;gap:13px;
+}
+.pm-root .voice-download[data-compact=true] .voice-model-card {
+  display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--gen-border);border-radius:7px
+}
+.pm-root .voice-download[data-compact=true] .voice-model-card h3 {font-size:16px}
+.pm-root .voice-download[data-compact=true] .gen-actions {
+  border-top:1px solid var(--gen-border);padding-top:12px
+}

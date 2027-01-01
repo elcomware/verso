@@ -137,3 +137,24 @@ func (r ManualAlbumReview) Acknowledge(fingerprint, name string, reviewed bool, 
 	// one transaction. Repeating this calculation alone never releases a job.
 	return ManualAlbumAcknowledgement{Fingerprint: fingerprint, Approver: name, AcknowledgedAt: now.UTC().Truncate(time.Millisecond)}, nil
 }
+
+// RestoreManualAlbumReview reconstitutes only the original immutable local
+// candidate. Use the persisted preparation timestamp rather than today's time
+// so the initial late-window and fingerprint do not drift after a restart.
+// Comparison of the complete canonical record rejects malformed/tampered
+// persisted fields. This does not recheck database source/target or authority.
+func RestoreManualAlbumReview(album ManualAlbum, record ManualAlbumReviewRecord, preparedAt time.Time) (ManualAlbumReview, error) {
+	candidate, err := PrepareManualAlbumReview(album, ManualAlbumReviewInput{ID: record.ID, Project: record.Project, Caption: record.Caption, Audience: record.Audience, Target: record.Target, ScheduledAt: time.UnixMilli(record.ScheduledMS).UTC(), TimeZone: record.TimeZone, LocalTime: record.LocalTime}, preparedAt)
+	if err != nil {
+		return ManualAlbumReview{}, err
+	}
+	actual, err := json.Marshal(candidate.Record())
+	if err != nil {
+		return ManualAlbumReview{}, err
+	}
+	stored, err := json.Marshal(record)
+	if err != nil || string(actual) != string(stored) {
+		return ManualAlbumReview{}, ErrApproval
+	}
+	return candidate, nil
+}

@@ -23,6 +23,8 @@ export function PhotoShelf({project,pageId,selection,replacing,place,workspace}:
   const fr=project.locale==='fr'
   const drag=usePlacement()
   const [query,search]=useState('')
+  const [subject,setSubject]=useState('')
+  const [expanded,expand]=useState(false)
   const [picked,pick]=useState<Asset>()
   const [busy,work]=useState(false)
   const [error,warn]=useState(false)
@@ -30,11 +32,23 @@ export function PhotoShelf({project,pageId,selection,replacing,place,workspace}:
   const begin=useOperation(project,pageId,selection,replacing,workspace,rights.plan,
     rights.matrix,allowed)
   if(!allowed)return null
-  const options=included.filter(asset=>{
+  const permitted=included.filter(asset=>{
     const key=mediaRule(asset)
-    return key&&photoAccess(key).every(k=>rights.enabled(k))&&
-      [asset.name,asset.category,asset.tags].join(' ').toLowerCase().includes(query.toLowerCase().trim())
+    return key&&photoAccess(key).every(k=>rights.enabled(k))
   })
+  const categories=[...new Set(permitted.map(a=>a.category))].sort()
+  const category=categories.includes(subject)?subject:''
+  const translated:Record<string,string>={Architecture:'Architecture',Landscape:'Paysages',Hospitality:'Hôtellerie',
+    Furniture:'Mobilier',Craft:'Artisanat',Dining:'Restauration',Wellness:'Bien-être',People:'Personnes',
+    Fashion:'Mode',Product:'Produits',Floral:'Fleurs',Music:'Musique',Sport:'Sport'}
+  const categoryName=(value:string)=>fr?(translated[value]??value):value
+  const term=query.toLowerCase().trim()
+  const options=permitted.filter(asset=>(!category||asset.category===category)&&
+    [asset.name,asset.category,categoryName(asset.category),asset.tags].join(' ').toLowerCase().includes(term))
+  // Quick browse is not a recent-files claim. Search and categories always
+  // cover the entire entitled built-in catalogue, and replacement stays full.
+  const overview=!replacing&&!term&&!category
+  const visible=overview&&!expanded?options.slice(0,6):options
   const label=fr?'Rechercher une photo':'Search photos'
   async function choose(asset:Asset,point?:Parameters<Placement>[0]){
     const libraryItem=mediaRule(asset)
@@ -62,9 +76,17 @@ export function PhotoShelf({project,pageId,selection,replacing,place,workspace}:
     <b>{replacing?(fr?'Remplacer la photo':'Replace photo'):(fr?'Photos incluses':'Included photos')}</b>
     <input type="search" aria-label={label} placeholder={label} value={query}
       onChange={e=>{search(e.target.value);pick(undefined)}}/>
+    {categories.length>0&&<label className="photo-category">
+      {fr?'Catégorie':'Category'}
+      <select aria-label={fr?'Catégorie de photo':'Photo category'} value={category}
+        onChange={e=>{setSubject(e.target.value);pick(undefined)}}>
+        <option value="">{fr?'Toutes les catégories':'All categories'}</option>
+        {categories.map(name=><option key={name} value={name}>{categoryName(name)}</option>)}
+      </select>
+    </label>}
     {!options.length&&<small role="status">{fr?'Aucune photo disponible.':'No matching photos.'}</small>}
     <div className="photo-tiles">
-      {options.map(asset=><button type="button" key={asset.id} data-photo={asset.id}
+      {visible.map(asset=><button type="button" key={asset.id} data-photo={asset.id}
         disabled={busy} title={asset.name} aria-label={asset.name} aria-pressed={picked===asset}
         {...(replacing?{}:drag(point=>choose(asset,point)))}
         onClick={()=>innerWidth<=680?pick(asset):choose(asset)}>
@@ -72,7 +94,12 @@ export function PhotoShelf({project,pageId,selection,replacing,place,workspace}:
         {picked===asset&&<Check size={16}/>}
       </button>)}
     </div>
-    {picked&&options.includes(picked)&&<button className="photo-choose" type="button" disabled={busy}
+    {overview&&options.length>6&&<button className="photo-expand" type="button" aria-expanded={expanded}
+      onClick={()=>{expand(!expanded);pick(undefined)}}>
+      {expanded?(fr?'Afficher moins de photos':'Show fewer photos'):
+        (fr?'Afficher toutes les photos':'Show all photos')+' ('+options.length+')'}
+    </button>}
+    {picked&&visible.includes(picked)&&<button className="photo-choose" type="button" disabled={busy}
       onClick={()=>choose(picked)}>{replacing?(fr?'Remplacer la photo':'Replace photo'):(fr?'Insérer la photo':'Insert photo')}</button>}
     {error&&<small role="alert">{fr?'Impossible d’utiliser cette photo.':'Could not place this photo.'}</small>}
   </section>

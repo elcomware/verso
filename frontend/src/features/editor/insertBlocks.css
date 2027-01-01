@@ -32,3 +32,27 @@
 @media (max-width:1100px) {
   .pe-root .ss-block-member button {min-height:42px}
 }
+
+/* A compact specimen shelf separates ordinary insertion from optional real
+   brand fonts and keeps the existing preset tiles in reach. */
+.pe-root .ss-block-type {display:grid;gap:12px}
+.pe-root .ss-text-section {min-width:0;padding-top:10px;border-top:1px solid var(--el)}
+.pe-root .ss-text-section h3 {margin:0 0 8px;font:600 12px/1.4 Inter,sans-serif;color:var(--ei)}
+.pe-root .ss-text-brand-name {display:block;overflow-wrap:anywhere;color:var(--em);font-size:12px;margin-bottom:8px}
+.pe-root .ss-text-add {grid-template-columns:minmax(0,1fr);gap:2px}
+.pe-root .ss-text-add button {min-height:44px;justify-content:flex-start;text-align:left;border-color:transparent;background:none;padding-inline:8px}
+.pe-root .ss-text-add .ss-text-box {border-color:var(--el);background:var(--sv-field);justify-content:center}
+.pe-root .ss-text-add [data-sample=headline] {font-size:20px}
+.pe-root .ss-text-add [data-sample=subhead] {font-size:15px}
+.pe-root .ss-text-add [data-sample=paragraph] {font-weight:450}
+
+/* Preview uses the applied brand's real fonts and colour pair. Both labels
+   remain separately editable after the single grouped insertion. */
+.pe-root .ss-block-type button.ss-brand-pair {
+  display:grid;gap:7px;width:100%;min-height:98px;padding:12px 10px;text-align:left;
+  border:1px solid var(--el);border-radius:7px;overflow-wrap:anywhere
+}
+.pe-root .ss-brand-pair > span:first-child {font-size:19px;line-height:1.15}
+.pe-root .ss-brand-pair > small {font-size:10px;letter-spacing:.08em}
+.pe-root .ss-brand-pair .ss-pair-note {font:500 10px/1.3 Inter,sans-serif}
+.pe-root .ss-brand-pair:disabled {opacity:.5}

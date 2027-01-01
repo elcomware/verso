@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-As of 04:15 UTC, all 228 pairs have direct specific findings; 91 are accepted within browser scope and 137 remain OPEN. The complete 75-suite interaction replay and 456 exact-size PNGs passed after environment-only retries at source b2b89db. This does not satisfy the visual gate. Treat remaining ledger rows as the queue; keep J01 paused.
+As of 12:50 UTC, all 228 pairs have direct specific findings; 114 are accepted within scoped browser review and 114 remain OPEN. The earlier full replay covered 80 named suites across two exact corrective builds and 456 distinct reference-sized PNGs. Later increments include the owner-approved Video/Pack Store annotations, caption/cinema/Projects/translation/voice improvements and the owner text-box fix. Latest exact text-box candidate passed 667 frontend tests and seven targeted real browser suites; see the current evidence ledgers. This does not satisfy full visual or native acceptance. Treat remaining ledger rows as the queue; keep J01 paused.
 
 ## Work in order
 

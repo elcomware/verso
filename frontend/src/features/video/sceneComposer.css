@@ -5,7 +5,7 @@
 }
 .pm-root .vm-compose {
   display: grid;
-  gap: 18px;
+  gap: 14px;
   padding: 14px;
   color: var(--sv-ink);
   font:
@@ -27,6 +27,19 @@
     border: 1px solid var(--sv-line);
     border-radius: 7px;
   }
+  .vm-insertion {
+    display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:12px
+  }
+  .vm-insertion:has(.vm-insertion-thumb) {grid-template-columns:96px minmax(0,1fr)}
+  .vm-insertion-thumb {
+    width:96px;height:58px;position:relative;border-radius:5px;overflow:hidden;background:var(--sv-bg);
+  }
+  .vm-insertion-thumb canvas {display:block;width:100%;height:100%;object-fit:contain}
+  .vm-insertion-thumb .vm-filmstrip {position:absolute;inset:0;opacity:0;object-fit:cover}
+  .vm-insertion-thumb .vm-filmstrip[data-ready] {opacity:1}
+  .vm-insertion-summary {margin-top:0;color:var(--sv-muted)}
+  .vm-insertion label {gap:4px}
+  .vm-insertion select {padding:7px 9px}
   .vm-choices,
   .vm-values {
     display: grid;
@@ -74,3 +87,7 @@
     }
   }
 }
+
+/* These modal controls intentionally keep the populated timeline recognizable. */
+.pm-root dialog.pe-popup:has(.vm-compose)::backdrop {background:rgb(19 29 30 / 30%);backdrop-filter:blur(3px)}
+:root[data-theme=dark] .pm-root dialog.pe-popup:has(.vm-compose)::backdrop {background:rgb(13 19 21 / 55%)}

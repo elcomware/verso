@@ -214,6 +214,7 @@ try{
     await tool('Text styles').click()
     const textStyles=page.getByRole('searchbox',{name:'Search text styles'})
     await textStyles.waitFor()
+    assert.ok(await button('Text box',page.locator('.sv-gallery[data-kind=text]')).isVisible())
     await shot('edtext')
     await textStyles.fill('no style matches')
     await page.getByText('No matching text styles').waitFor()

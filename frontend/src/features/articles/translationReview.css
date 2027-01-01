@@ -10,6 +10,7 @@
   color: var(--f-ink);
   font: 450 15px/1.5 var(--f-font);
   border-radius: 0;
+  overflow: hidden;
 }
 .studio-articles.ss dialog.wr-translation[open] {
   display: grid;
@@ -27,6 +28,7 @@
 }
 .wr-translation footer {
   border-top: 1px solid var(--f-line);
+  background: var(--f-paper);
   justify-content: space-between;
 }
 .studio-articles.ss .wr-translation h2 {
@@ -60,11 +62,15 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 245px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
 }
 .tr-layout > aside,
 .tr-layout > main {
   overflow: auto;
   min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 .tr-layout > aside {
   padding: 24px 14px;

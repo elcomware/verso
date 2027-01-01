@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blankPage, createProject, importProject } from '../../src/features/projects/model.ts'
-import { blockLayers } from '../../src/features/editor/insertLayouts.ts'
+import { blockLayers, brandTypePair, brandPairAccess, brandPairText } from '../../src/features/editor/insertLayouts.ts'
 import { changeLayout, layoutSettings } from '../../src/features/layers/gridSettings.ts'
 import { editMembers, withBackPanel, backPanel } from '../../src/features/layers/groupEdits.ts'
 import { groupInsert } from '../../src/features/layers/layerFolders.ts'
@@ -60,4 +60,30 @@ test('an editable backdrop preserves paint order and identity, bulk edits respec
   assert.deepEqual(restored.pages[0].layers,page.layers)
   page.layers[2].locked=true
   assert.equal(editMembers(page,'outer',{opacity:.5}),undefined)
+})
+
+
+test('a genuine applied-brand type pairing keeps separate editable layers, bounded placement and provenance',()=>{
+  // Controlled explicit brand fixture models two user-selected bundled faces.
+  const brand={name:'Test brand',logo:'',accent:'#745B4A',ink:'#202226',paper:'#F9F5EE',font:'Inter',heading:'LiberationSerif'}
+  const page=blankPage(brand),before=structuredClone(page)
+  for(const format of ['portrait','cover','story','wide','custom-4096x1024']){
+    for(const point of [{x:0,y:0},{x:1,y:1},{x:.5,y:.5}]){
+      const pair=brandTypePair(page,format,brand,true,point)
+      assert.equal(pair.length,2)
+      const [head,label]=pair
+      assert.notEqual(head.id,label.id)
+      assert.equal(head.face,brand.heading)
+      assert.equal(label.face,brand.font)
+      assert.deepEqual([head.libraryItem,label.libraryItem],brandPairAccess.slice(1))
+      assert.deepEqual([head.fr,label.fr],brandPairText(true))
+      assert.ok(head.y+head.h<label.y&&label.y+label.h<=1)
+      assert.ok(pair.every(l=>l.x>=0&&l.x+l.w<=1&&l.y>=0&&l.size>=8))
+      const grouped=groupInsert(pair,'Association typographique')
+      assert.ok(grouped[0].folderId&&grouped[0].folderId===grouped[1].folderId)
+      const restored=importProject(JSON.stringify({...createProject(),format,pages:[{...page,layers:grouped}]}))
+      assert.deepEqual(restored.pages[0].layers,grouped)
+    }
+  }
+  assert.deepEqual(page,before)
 })

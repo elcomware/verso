@@ -59,7 +59,7 @@ export function ConnectChannel({fr,workspace,channels,initial,close}:Props){
       <div className="cc-choices">
         {prominent.map(provider)}
         {!!additional.length&&<details className="cc-more-providers">
-          <summary>{t('More services','Autres services')} <small>{additional.length}</small></summary>
+          <summary>{t('More services','Autres services')} <span className="cc-provider-count">{additional.length}</span></summary>
           <div>{additional.map(provider)}</div>
         </details>}
       </div>

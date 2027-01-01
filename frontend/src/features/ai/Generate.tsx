@@ -44,6 +44,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [models,list]=useState<Engine[]>([])
   const [online,connect]=useState<Engine[]>([])
   const [browsing,browse]=useState(false)
+  const browseButton=useRef<HTMLButtonElement>(null)
+  const leaveLibrary=()=>{browse(false);requestAnimationFrame(()=>browseButton.current?.focus({preventScroll:true}))}
   const [pace,setPace]=useState(savedPace)
   const script=useRef<HTMLTextAreaElement>(null)
   const [previousScript,remember]=useState<string>()
@@ -223,8 +225,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   )
   return <div className="gen" ref={view}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
-    {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} close={()=>browse(false)}
-      changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)browse(false);choose(voice);parent('');report('');say('')}}/>:<>
+    {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} compact={scope==='narration'} close={leaveLibrary}
+      changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)leaveLibrary();choose(voice);parent('');report('');say('')}}/>:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
         {scope!=='narration'&&kinds.filter(allowed).map(k=>{
@@ -255,7 +257,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             </optgroup>
           </select>
         </label>
-        {kind==='voice'&&<button disabled={!!busy} onClick={()=>browse(true)}><Mic/>{t('Browse and download voices','Parcourir et télécharger des voix')}</button>}
+        {kind==='voice'&&<button ref={browseButton} disabled={!!busy} onClick={()=>browse(true)}><Mic/>{t('Browse and download voices','Parcourir et télécharger des voix')}</button>}
         {website?<ProviderBrief key={choice+source} fr={fr} kind={kind} provider={website} busy={busy}
           text={prompt[kind]} edit={value=>edit({...prompt,[kind]:value})}
           source={source} save={saveImport}/>:engine?<>

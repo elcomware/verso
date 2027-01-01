@@ -31,7 +31,7 @@ try{
  const packs=()=>[
   {id:'kokoro',family:'Kokoro',licence:'Apache 2.0',licenceUrl:'https://www.apache.org/licenses/LICENSE-2.0',source:'https://huggingface.co/hexgrad/Kokoro-82M',credit:'Kokoro',bytes:410e6,installed:false},
   {id:'siwis',family:'Piper',licence:'CC BY 4.0',licenceUrl:'https://creativecommons.org/licenses/by/4.0/',source:'https://huggingface.co/rhasspy/piper-voices',credit:'SIWIS dataset',bytes:107e6,installed}]
- const voices=[{id:'kokoro_af_heart',pack:'kokoro',name:'Heart',language:'en-US',gender:'female'},{id:'piper_siwis',pack:'siwis',name:'Siwis',language:'fr-FR',gender:'female'}]
+ const voices=[{id:'kokoro_af_heart',pack:'kokoro',name:'Heart',language:'en-US',gender:'female'},{id:'kokoro_ff_siwis',pack:'kokoro',name:'Siwis',language:'fr-FR',gender:'female'},{id:'piper_siwis',pack:'siwis',name:'Siwis',language:'fr-FR',gender:'female'}]
  await page.route('**/api/media/generation/**',route=>{
   const req=route.request(),path=new URL(req.url()).pathname.split('/generation/')[1]
   if(req.method()==='POST')calls.push(path)
@@ -70,17 +70,23 @@ try{
  await button('Select Heart').click()
  assert.equal(await button('Selected: Heart').getAttribute('aria-pressed'),'true')
  await button('French').click()
+ const localSearch=gen.getByRole('searchbox',{name:'Search voices'})
+ await localSearch.fill('siwis Piper')
  assert.equal(await gen.getByText('Heart',{exact:true}).count(),0)
  await gen.getByText(/Include this credit: SIWIS dataset/).waitFor()
  assert.deepEqual(calls,[])
  await page.screenshot({path:out+'/browse.png'})
- await button('Download Siwis').click()
+ await button('Download Siwis · Piper').click()
  const confirm=page.getByRole('dialog',{name:'Download voice'})
  await confirm.getByRole('button',{name:'Cancel',exact:true}).click()
  assert.deepEqual(calls,[])
- await button('Download Siwis').click()
+ await button('Download Siwis · Piper').click()
  await confirm.getByRole('button',{name:'Download voice',exact:true}).click()
  await gen.getByRole('progressbar',{name:'Download progress'}).waitFor()
+ await localSearch.fill('Heart')
+ await gen.getByText(/Download continues outside the current filter/).waitFor()
+ await button('Stop download').waitFor()
+ await localSearch.fill('siwis Piper')
  // The downloaded voice becomes the chosen one, without another step.
  await gen.getByText('Siwis is ready and selected.').waitFor()
  await page.screenshot({path:out+'/ready.png'})
@@ -138,7 +144,7 @@ try{
  await button('Remove').click()
  assert.ok(!calls.includes('voices/siwis/remove'))
  await button('Remove voices').click()
- await button('Download Siwis').waitFor()
+ await button('Download Siwis · Piper').waitFor()
  // The panel keeps its settings for the next narration.
  await page.reload()
  await page.getByRole('button',{name:'Generate',exact:true}).click()

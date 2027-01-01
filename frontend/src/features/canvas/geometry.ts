@@ -51,7 +51,9 @@ export function sizeFromGrip(
   const [, sx, sy] = grip
   const kind = it.l.kind
   const angle = it.l.angle ?? 0
-  const reflow = shift && kind === 'text' && sy === 0
+  // A horizontal text handle changes the box width and wraps at the same
+  // type size. Corners/top/bottom (or Shift-drag on a side) scale type.
+  const reflow = !shift && kind === 'text' && sy === 0
   const proportional = !reflow && (kind === 'text' || kind === 'brand' || it.l.lockRatio || shift)
   // Content reflow or a new aspect preset may already be outside a bound.
   // Do not snap the other axis when the next resize starts.

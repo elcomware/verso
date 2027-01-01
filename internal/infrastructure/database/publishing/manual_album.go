@@ -122,8 +122,25 @@ func (s Repository) ReadManualAlbumArtifact(ctx context.Context, proof string) (
 		return core.ManualAlbum{}, err
 	}
 	defer tx.Rollback()
+	album, err := readFrozenManualAlbumArtifact(ctx, tx, proof)
+	if err != nil {
+		return core.ManualAlbum{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return core.ManualAlbum{}, err
+	}
+	return album, nil
+}
+
+// readFrozenManualAlbumArtifact deliberately uses the caller's transaction,
+// allowing the candidate's source, target, sealed artifact and decision to
+// be verified against the same database snapshot.
+func readFrozenManualAlbumArtifact(ctx context.Context, tx *sql.Tx, proof string) (core.ManualAlbum, error) {
+	if !core.ValidManualAlbumProof(proof) {
+		return core.ManualAlbum{}, core.ErrMedia
+	}
 	var exists bool
-	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='manual_album_artifacts')`).Scan(&exists); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='manual_album_artifacts')`).Scan(&exists); err != nil {
 		return core.ManualAlbum{}, err
 	}
 	if !exists {
@@ -132,7 +149,7 @@ func (s Repository) ReadManualAlbumArtifact(ctx context.Context, proof string) (
 	var raw []byte
 	var projectID string
 	var revision int64
-	err = tx.QueryRowContext(ctx, `SELECT manifest,project_id,revision FROM manual_album_artifacts WHERE proof=? AND sealed=1`, proof).Scan(&raw, &projectID, &revision)
+	err := tx.QueryRowContext(ctx, `SELECT manifest,project_id,revision FROM manual_album_artifacts WHERE proof=? AND sealed=1`, proof).Scan(&raw, &projectID, &revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return core.ManualAlbum{}, core.ErrMissing
 	}
@@ -176,9 +193,6 @@ func (s Repository) ReadManualAlbumArtifact(ctx context.Context, proof string) (
 	canonical, err := json.Marshal(album.Manifest())
 	if err != nil || string(canonical) != string(raw) || album.Manifest().Proof != proof {
 		return core.ManualAlbum{}, core.ErrMedia
-	}
-	if err = tx.Commit(); err != nil {
-		return core.ManualAlbum{}, err
 	}
 	return album, nil
 }

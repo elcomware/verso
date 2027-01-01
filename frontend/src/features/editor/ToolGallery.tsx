@@ -27,12 +27,12 @@ type Props={
   insert:(layers:Layer[],label:string,target?:Layer)=>void
   reuse:(layers:Layer[],selection:string,folder?:string,containers?:Page['containers'])=>void
   target?:string;clearTarget:()=>void;create:(flow?:'row'|'column')=>void
-  saved:boolean
+  saved:boolean;addText?:()=>void
 }
 
 // A gallery floats below its own command. The outline and inspector remain
 // mounted and usable while the user picks a different destination.
-export function ToolGallery({name,project,page,group,basic,photos,close,media,free,browse,insert,reuse,target,clearTarget,create,saved}:Props) {
+export function ToolGallery({name,project,page,group,basic,photos,close,media,free,browse,insert,reuse,target,clearTarget,create,saved,addText}:Props) {
   const rights=usePolicy(),fr=project.locale==='fr'
   const [kind,en,french]=galleries[name]
   const title=fr?french:en
@@ -119,7 +119,7 @@ export function ToolGallery({name,project,page,group,basic,photos,close,media,fr
       </div>}
       {(kind==='elements'||kind==='graphics')&&<GraphicTools page={page} fr={fr} charts={kind==='graphics'} insert={l=>insert([l],l.name!)}/>}
       <InsertBlocks fr={fr} view={kind} page={page} format={project.format} group={group}
-        media={pick=>{close();media(pick)}} insert={insert}/>
+        media={pick=>{close();media(pick)}} insert={insert} addText={addText}/>
       {kind==='graphics'&&<VisualObjects page={page} format={project.format} lang={project.locale}
         insert={added=>insert(added,added[0]?.folderName || (fr?'Graphique':'Graphic'))}/>}
       {kind==='reuse'&&<>

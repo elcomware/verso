@@ -888,7 +888,7 @@ export function Inspector({
           {phone?<button type="button" title="Close inspector" className="canvas-done" onClick={hide}>{t('Done','Terminé')}</button>:
             <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>}
         </>}
-        colours={<SelectionColours a={a}/>}>
+        colours={<SelectionColours a={a} phone={phone}/>}>
         <Section title="Content" initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
@@ -1598,6 +1598,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     : x.browser
   const browser = embedded || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
         basic={gallery==='Shapes'?a.shapes:gallery==='Media'&&!replacing?a.upload:null}
+        addText={a.addText}
         photos={gallery==='Media'&&<PhotoShelf project={p} pageId={pg.id} selection={a.selection}
           workspace={x.workspaceKey} replacing={replacing} place={layer=>{
             if(replacing){

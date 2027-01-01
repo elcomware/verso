@@ -66,6 +66,10 @@ async function assertPackHeader(){
   })
   assert.deepEqual([result.tabs,result.selection,result.fits,result.ordered,result.flat],[3,1,true,true,true])
   const {width}=page.viewportSize()
+  if(width<=560){
+    const touch=await hub.locator(':scope > header .sb, :scope > nav button, .pack-hero .sb, .pk-head .pd-nav button, .pk-grid .pk-bookmark').evaluateAll(nodes=>nodes.filter(el=>el.getBoundingClientRect().height>0).map(el=>({name:el.getAttribute('aria-label')||el.textContent,height:el.getBoundingClientRect().height})))
+    assert.ok(touch.every(item=>item.height>=44),JSON.stringify(touch))
+  }
   assert.ok(result.gap<=(width>=1101?108:154),'Pack Store title and tabs stay compact before the unchanged catalogue')
   if(width>=1101&&!result.collapsed)assert.ok(result.crumbAlignment<=2,'Pack Store breadcrumb uses the actual content gutter')
 }

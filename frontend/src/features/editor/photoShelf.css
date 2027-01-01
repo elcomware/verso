@@ -25,3 +25,29 @@
 .sv-workspace .photo-category select {min-width:0;max-width:100%;width:100%;min-height:37px;padding:5px 7px;font:500 12px Inter,sans-serif}
 .pe-root.sv-workspace .sv-gallery[data-kind=media] .photo-shelf button.photo-expand:not(header button) {justify-content:center;border:1px solid var(--el);border-radius:7px;font-weight:600;background:var(--sv-field)}
 @media(max-width:680px) {.sv-workspace .photo-category select {min-height:44px}}
+
+@media(max-width:680px) {
+  .pe-root.sv-workspace .sv-gallery[data-kind=media] header button {min-width:44px;min-height:44px}
+  .pe-root.sv-workspace .sv-gallery[data-kind=media] button:not(header button) {min-height:44px}
+  .sv-workspace .sv-gallery[data-kind=media] .photo-shelf input {height:44px}
+  .sv-workspace .sv-gallery[data-kind=media] .gallery-back {min-height:44px}
+  .pe-root.sv-workspace .sv-gallery[data-kind=media] .sv-options:has(>.photo-shelf[data-replacing=true]) {
+    display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;
+  }
+  .sv-workspace .sv-gallery[data-kind=media] .sv-options:has(>.photo-shelf[data-replacing=true])>button {flex:none}
+  .sv-workspace .photo-shelf[data-replacing=true] {
+    display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;gap:8px;
+  }
+  .sv-workspace .photo-shelf[data-replacing=true]>:not(.photo-tiles) {flex:none}
+  .sv-workspace .photo-shelf[data-replacing=true] .photo-tiles {
+    flex:1 1 auto;min-height:0;overflow:auto;align-content:start;grid-auto-rows:max-content;align-items:start;padding:3px;overscroll-behavior:contain;
+  }
+  .pe-root.sv-workspace .sv-gallery[data-kind=media] .photo-shelf[data-replacing=true] button.photo-choose:not(header button) {
+    position:static;min-height:44px;flex:none;
+  }
+}
+@media(max-width:680px) and (max-height:520px) {
+  .pe-root.sv-workspace .sv-gallery[data-kind=media] .sv-options:has(>.photo-shelf[data-replacing=true]) {display:block;overflow:auto}
+  .sv-workspace .photo-shelf[data-replacing=true] {display:grid;overflow:visible}
+  .sv-workspace .photo-shelf[data-replacing=true] .photo-tiles {overflow:visible}
+}

@@ -1,11 +1,12 @@
-import {useState} from 'react'
+import {useLayoutEffect,useState} from 'react'
 import {Plus,Trash2,Upload,X} from 'lucide-react'
 import {useModalFocus} from '../../ui/useModalFocus'
 import {palette,type Chart,validRows} from './model'
 import {parseCSV} from './csv'
 
-export function ChartData({fr,chart,close,apply}:{fr:boolean;chart:Chart;close:()=>void;apply:(g:Chart)=>void}){
+export function ChartData({fr,chart,close,apply,focusColour}:{fr:boolean;chart:Chart;close:()=>void;apply:(g:Chart)=>void;focusColour?:number}){
   const dialog=useModalFocus()
+  useLayoutEffect(()=>{if(focusColour!==undefined)dialog.current?.querySelector<HTMLInputElement>('[data-chart-colour="'+focusColour+'"]')?.focus()},[focusColour])
   const t=(en:string,french:string)=>fr?french:en
   const [rows,set]=useState(()=>chart.rows.map(r=>({...r,value:String(r.value)})))
   const [note,source]=useState(chart.note)
@@ -39,7 +40,7 @@ export function ChartData({fr,chart,close,apply}:{fr:boolean;chart:Chart;close:(
           onChange={e=>replace(i,'label',e.target.value)}/>
         <input aria-label={value+' '+(i+1)} type="number" min="0" max="1000000000" step="any"
           value={row.value} onChange={e=>replace(i,'value',e.target.value)}/>
-        <input aria-label={colour+' '+(i+1)} type="color" value={row.colour}
+        <input aria-label={colour+' '+(i+1)} data-chart-colour={i} type="color" value={row.colour}
           onChange={e=>replace(i,'colour',e.target.value)}/>
         <button type="button" aria-label={t('Remove row ','Supprimer la ligne ')+(i+1)} disabled={rows.length===1}
           onClick={()=>{set(rows.filter((_,j)=>i!==j));report('')}}><Trash2/></button>

@@ -208,3 +208,32 @@ next-media-settings-1552	media-library	0	Exact integrated browser replay.
 next-media-settings-1552	brand-selection	0	Exact integrated browser replay.
 next-media-settings-1552	accounts	0	Exact integrated browser replay.
 next-media-settings-1552	device-drive	0	Exact integrated browser replay.
+next-mobile-provenance-1604	frontend-unit	0	702 tests, exact build; no failures.
+next-mobile-provenance-1604	file-intake	0	Exact integrated browser replay.
+next-mobile-provenance-1604	canvas-sources	0	Exact integrated browser replay.
+next-mobile-provenance-1604	settings-design	0	Exact integrated browser replay.
+next-mobile-provenance-1604	pack-store	0	Exact integrated browser replay.
+next-mobile-provenance-1604	publish-studio	0	Exact integrated browser replay.
+next-mobile-provenance-1604	canvas-phone	0	Exact integrated browser replay.
+next-mobile-provenance-1604	planner-views	0	Exact integrated browser replay.
+next-mobile-provenance-1604	social-post	0	Exact integrated browser replay.
+next-mobile-provenance-1604	contextual	0	Exact integrated browser replay.
+next-mobile-provenance-1604	editor-roundtrip	0	Exact integrated browser replay.
+next-mobile-provenance-1604	photo	0	Exact integrated browser replay.
+next-mobile-provenance-1604	canvas-sources-grid-red	1	New row-overlap assertion reproduced actual mobile grid collision; corrected in next build.
+next-brand-graphics-1610	frontend-unit	0	702 tests; exact build, no failures.
+next-brand-graphics-1610	brand-library	0	Exact integrated browser replay.
+next-brand-graphics-1610	poster-output	0	Exact integrated browser replay.
+next-brand-graphics-1610	graphics-reference	1	Canonical saved chart adds empty label; fixture comparison corrected and re-run.
+next-brand-graphics-1610	canvas-dialogs	0	Exact integrated browser replay.
+next-brand-graphics-1610	data-graphics	0	Exact integrated browser replay.
+next-brand-graphics-1610	canvas-sources	0	Exact integrated browser replay.
+next-brand-graphics-1610	brand-selection	0	Exact integrated browser replay.
+next-brand-graphics-1610	format-chooser	0	Exact integrated browser replay.
+next-brand-graphics-1610	canvas-guides	0	Exact integrated browser replay.
+next-brand-graphics-1610	home-projects	0	Exact integrated browser replay.
+next-brand-graphics-1610	file-intake	0	Exact integrated browser replay.
+next-brand-graphics-1610	canvas-review	0	Exact integrated browser replay.
+next-brand-graphics-1610	carousel-reference	0	Exact integrated browser replay.
+next-brand-graphics-1610	canvas-phone	0	Exact integrated browser replay.
+next-brand-graphics-1610	graphics-reference-retry	0	Exact binary; compare prior persisted canonical chart before edit, true swatch and connected-node selection, both themes.

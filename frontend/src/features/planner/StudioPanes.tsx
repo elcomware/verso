@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import '../editor/resizeHandles.css'
-import { Download, Monitor, Smartphone } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { saveBlob } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { mediaBlob } from './plannerMedia'
 import type { Destination } from './releaseOptions'
+import {PostPreviewDevices} from '../publishing/PostPreviewDevices'
+import type {PostPreviewDevice} from '../publishing/SocialPost'
 
 export function PaneGrip({side,fr}:{side:'left'|'right';fr:boolean}) {
   const grip=useRef<HTMLDivElement>(null)
@@ -53,13 +55,8 @@ export function PaneGrip({side,fr}:{side:'left'|'right';fr:boolean}) {
     }}/>
 }
 
-export function PreviewSize({mobile,change,fr}:{mobile:boolean;change:(v:boolean)=>void;fr:boolean}){
-  return <div className="ep-segment ep-size" role="group" aria-label={fr?'Largeur de l’aperçu':'Preview width'}>
-    <button type="button" aria-pressed={!mobile} onClick={()=>change(false)} aria-label={fr?'Ordinateur':'Desktop'}>
-      <Monitor size={15}/><span>{fr?'Ordinateur':'Desktop'}</span></button>
-    <button type="button" aria-pressed={mobile} onClick={()=>change(true)} aria-label="Mobile">
-      <Smartphone size={15}/><span>Mobile</span></button>
-  </div>
+export function PreviewSize({device,change,fr}:{device:PostPreviewDevice;change:(v:PostPreviewDevice)=>void;fr:boolean}){
+  return <div className="ep-size"><PostPreviewDevices device={device} change={change} fr={fr}/></div>
 }
 
 type ExportProps={

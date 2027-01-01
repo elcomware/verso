@@ -515,3 +515,12 @@
   .ss.folio .pack-hub .pk-grid .g-pack {gap:3px}
   .ss.folio .pack-hub .pk-grid .pk-label {margin-top:4px}
 }
+
+@media(max-width:560px) {
+  .ss.folio .pack-hub > header .sb,
+  .ss.folio .pack-hub .pk-head .pd-nav button,
+  .ss.folio .pack-hub .pack-hero .sb {min-height:44px}
+  .ss.folio .pack-hub .pack-hero {min-height:160px;padding:14px;gap:6px}
+  .ss.folio .pack-hub .pack-hero .sb {margin-top:0}
+  .ss.folio .pack-hub .pk-grid .pk-bookmark {width:44px;height:44px;min-width:44px}
+}

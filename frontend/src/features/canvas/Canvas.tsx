@@ -322,6 +322,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   function patch(value: Partial<Layer>, record = true) {
     if (!l || !item) return
+    // A different source cannot inherit the former image's pack or item rights.
+    // A genuine picker result can supply new metadata; creditedEdit also
+    // attaches the authenticated metadata from the new full picker.
+    if('photo' in value&&value.photo!==l.photo)value={libraryPack:undefined,libraryItem:undefined,...value}
     if ((value.x !== undefined || value.y !== undefined) &&
         Object.keys(value).every((key) => key === 'x' || key === 'y')) {
       translate(item, value, record)

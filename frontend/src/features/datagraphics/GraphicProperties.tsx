@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Table2} from 'lucide-react'
+import {ArrowDownLeft,ArrowUpRight,Table2} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import {stack,type Layer} from '../layers/layers'
 import type {Page} from '../projects/model'
@@ -13,15 +13,26 @@ export function graphicTitle(g:DataGraphic,fr:boolean){
   return fr?'Forme':'Shape'
 }
 
-export function GraphicProperties({page,layer,fr,patch}:{
-  page:Page;layer:Layer;fr:boolean;patch:(p:Partial<Layer>)=>void
+export function GraphicProperties({page,layer,fr,patch,select}:{
+  page:Page;layer:Layer;fr:boolean;patch:(p:Partial<Layer>)=>void;select:(id:string)=>void
 }){
-  const [editing,edit]=useState(false)
+  const [editing,edit]=useState<{colour?:number}>()
   const policy=usePolicy()
   const g=layer.visual!
   const access=g.kind==='chart'?'tool.charts':'create.diagram'
   const t=(en:string,french:string)=>fr?french:en
-  const nodes=stack(page).filter(l=>l.visual?.kind==='block')
+  const layers=stack(page)
+  const nodes=layers.filter(l=>l.visual?.kind==='block')
+  // Relationships come from typed endpoints, never matching graphic labels
+  // or guessing positions. Selecting one opens its genuine line inspector.
+  const relationships=layers.flatMap(l=>{
+    const v=l.visual
+    if(v?.kind!=='connector'||(v.from!==layer.id&&v.to!==layer.id))return []
+    const incoming=v.to===layer.id
+    const other=nodes.find(node=>node.id===(incoming?v.from:v.to))
+    return other?[{layer:l,edge:v,incoming,other}]:[]
+  }).sort((a,b)=>Number(b.incoming)-Number(a.incoming))
+  const openData=(colour?:number)=>{if(policy.requireAccess(access))edit({colour})}
   function update(visual:DataGraphic){
     if(policy.requireAccess(access)&&validGraphic({...layer,visual},stack(page)))patch({visual})
   }
@@ -33,18 +44,46 @@ export function GraphicProperties({page,layer,fr,patch}:{
           <option value="columns">{t('Columns','Colonnes')}</option>
         </select>
       </label>
-      <button type="button" onClick={()=>policy.requireAccess(access)&&edit(true)}><Table2/>{t('Edit data','Modifier les données')}</button>
+      <button type="button" onClick={()=>openData()}><Table2/>{t('Edit data','Modifier les données')}</button>
       <label><input type="checkbox" checked={g.values} onChange={e=>update({...g,values:e.target.checked})}/>{t('Show values','Afficher les valeurs')}</label>
       <label><input type="checkbox" checked={g.grid} onChange={e=>update({...g,grid:e.target.checked})}/>{t('Grid lines','Quadrillage')}</label>
-      <small>{g.note}</small>
-      {editing&&<ChartData chart={g} fr={fr} close={()=>edit(false)} apply={next=>{update(next);edit(false)}}/>}
+      <div className="dg-series" aria-label={t('Chart series','Série du graphique')} role="group">
+        <strong>{t('Series','Série')}</strong>
+        <div><span>{t('Categories','Catégories')}</span><b>{g.rows.length}</b></div>
+        <div><span>{t('Total values','Total des valeurs')}</span><b>{g.rows.reduce((sum,r)=>sum+r.value,0).toLocaleString(fr?'fr':'en')}</b></div>
+        <strong>{t('Category colours','Couleurs des catégories')}</strong>
+        <div className="dg-series-colours">
+          {g.rows.map((row,i)=><button key={i} type="button" title={row.label}
+            aria-label={t('Edit colour for ','Modifier la couleur de ')+row.label}
+            onClick={()=>openData(i)}><span aria-hidden="true" style={{backgroundColor:row.colour}}/></button>)}
+        </div>
+      </div>
+      {g.note&&<small className="dg-source"><b>{t('Source note','Source')}</b> · {g.note}</small>}
+      {editing&&<ChartData chart={g} fr={fr} focusColour={editing.colour} close={()=>edit(undefined)} apply={next=>{update(next);edit(undefined)}}/>}
     </>:<>
       <label>{t('Label','Libellé')}<input type="text" value={g.label} maxLength={80}
         onChange={e=>update({...g,label:e.target.value})}/></label>
-      {g.kind==='block'?<label>{t('Shape','Forme')}<select value={g.shape}
+      {g.kind==='block'?<><label>{t('Shape','Forme')}<select value={g.shape}
         onChange={e=>update({...g,shape:shapes[e.target.selectedIndex]})}>
         {shapes.map((v,i)=><option key={v} value={v}>{blockNames(fr)[i]}</option>)}
-      </select></label>:<>
+      </select></label>
+        <div className="dg-connections" role="group" aria-label={t('Connections','Connexions')}>
+          <strong>{t('Connections','Connexions')} · {relationships.length}</strong>
+          {!relationships.length&&<small>{t('No connected lines yet. Add a connector to link blocks.','Aucune liaison. Ajoutez un connecteur pour relier les blocs.')}</small>}
+          {relationships.map(({layer:edgeLayer,edge,incoming,other})=>{
+            const nodeLabel=other.visual?.kind==='block'&&other.visual.label||other.name||t('Block','Bloc')
+            const name=edgeLayer.name||edge.label||t('Connector','Connecteur')
+            return <button key={edgeLayer.id} type="button" disabled={edgeLayer.hidden}
+              aria-label={t('Open connection: ','Ouvrir la connexion : ')+name}
+              onClick={()=>select(edgeLayer.id)}>
+              {incoming?<ArrowDownLeft/>:<ArrowUpRight/>}
+              <span><small>{incoming?t('From','De'):t('To','Vers')}{edge.label?' · '+edge.label:''}</small>
+                <b>{nodeLabel}</b></span>
+              {edgeLayer.hidden&&<small>{t('Hidden','Masqué')}</small>}
+            </button>
+          })}
+        </div>
+      </>:<>
 {(['from','to'] as const).map(k=><label key={k}>{k==='from'?t('From','Départ'):t('To','Arrivée')}
           <select value={g[k]} onChange={e=>update({...g,[k]:e.target.value})}>
             {nodes.map((n,i)=><option key={n.id} value={n.id} disabled={n.id===g[k==='from'?'to':'from']}>

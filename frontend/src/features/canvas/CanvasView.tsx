@@ -896,7 +896,7 @@ export function Inspector({
         <Section title="Content" initiallyOpen={posterText||!!l.visual} caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
-          {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch}/>}
+          {l.visual&&<GraphicProperties layer={l} page={pg} fr={a.fr} patch={a.patch} select={a.selectMember}/>}
           <ValuePair label={t('Name','Nom')}>
             <input data-access="layer.name" aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
               value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>

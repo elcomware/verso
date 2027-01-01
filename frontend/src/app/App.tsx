@@ -894,7 +894,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     selectTool(t)
   }
   const beginDestination=useOperation(workspace,route,rights.plan,rights.can('projects.read'),rights.can('projects.write'),rights.can('assets.read'),JSON.stringify(rights.matrix),JSON.stringify(rights.licences))
-  const editTarget:EditTarget=async(doc,index,guard,change)=>{
+  const editTarget:EditTarget=async(doc,index,guard,change,mode='edit')=>{
     const active=beginDestination()
     if(!rights.can('projects.write')||!rights.can('projects.read')||!rights.can('assets.read'))throw Error()
     await save()
@@ -908,8 +908,35 @@ function EditorStudio({ access, can, beforeLeaving }: {
     const {pages,imageSources}=change(base)
     if(pages.some(pg=>stack(pg).length>64)||(imageSources?.length??0)>128||
        new Blob([JSON.stringify({...base,pages,imageSources})]).size>16*1024*1024)throw Error()
-    openWithEdit(base,{pages,imageSources})
-    opened.current=base.id
+    if(mode==='copy'){
+      // Use the same validated independent project/media copy as Duplicate
+      // and Resize. No old review comments or approvals apply to this new
+      // branded output. Persist only the new ID, never edit the source.
+      const { independentCopy }=await import('../features/projects/independentCopy')
+      const check=()=>{
+        active();guard()
+        if(localNamespace()!==workspace||readTrash(workspace)?.includes(base.id)!==false)throw Error()
+      }
+      check()
+      const copy=await independentCopy({...base,pages,imageSources,reviewComments:undefined},
+        rights,rights.fr?'Copie de marque':'Brand copy',check,async candidate=>{
+          check()
+          // Media staging can take time. Verify the preview's exact saved
+          // source is still current before committing the independent copy.
+          const current=await request<Project>('/'+encodeURIComponent(base.id))
+          check()
+          if(current.id!==base.id||current.revision!==base.revision||
+            current.pages[index]?.id!==base.pages[index]?.id||current.videoProject||current.contentType==='video')throw Error()
+          return persistCopy(candidate)
+        })
+      check()
+      replace(copy)
+      opened.current=copy.id
+      window.dispatchEvent(new Event('studio:projectschange'))
+    }else{
+      openWithEdit(base,{pages,imageSources})
+      opened.current=base.id
+    }
     select(index)
     go('canvas')
     open(false)
@@ -1199,8 +1226,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
           tab={pick.tab}
           layer={pick.layer}
           workspace={workspace}
-          choose={(url, credit, libraryPack, libraryItem) => {
-            void useImage(url, credit, libraryPack, libraryItem)
+          choose={(url, credit, libraryPack, libraryItem, sourceImage) => {
+            void useImage(url, credit, libraryPack, libraryItem, sourceImage)
             setPick(null)
           }}
           close={() => setPick(null)}

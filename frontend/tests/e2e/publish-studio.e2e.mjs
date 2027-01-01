@@ -57,9 +57,17 @@ try{
   const image=await poster.getAttribute('src')
   const width=async selector=>composer.locator(selector).evaluate(el=>el.clientWidth)
   const desktop=await width('.sv-social')
-  await tap('Mobile')
-  assert.ok(await width('.sv-social')<desktop)
-  await tap('Desktop')
+  const previews=composer.getByRole('group',{name:'Preview device'})
+  assert.equal(await previews.getByRole('button').count(),4)
+  const widths=[]
+  for(const name of ['Desktop','Laptop','Tablet','Mobile']){
+    await previews.getByRole('button',{name:name+' preview',exact:true}).click()
+    assert.equal(await composer.locator('.sv-social').getAttribute('data-preview-device'),name.toLowerCase())
+    assert.equal(await previews.locator('button[aria-pressed=true]').count(),1)
+    widths.push(await width('.sv-social'))
+  }
+  assert.ok(widths[0]>=widths[1]&&widths[1]>=widths[2]&&widths[2]>widths[3],JSON.stringify(widths))
+  await previews.getByRole('button',{name:'Desktop preview',exact:true}).click()
   assert.equal(await width('.sv-social'),desktop)
   const left=await width('.ep-sources'),right=await width('.ep-options')
   const grip=side=>composer.getByRole('separator',{name:side})
@@ -79,7 +87,7 @@ try{
   assert.equal(await width('.ep-options'),right+29)
   await separator.dblclick()
   assert.equal(await width('.ep-options'),right)
-  await button('Desktop').focus()
+  await button('Desktop preview').focus()
   for(const colorScheme of ['light','dark']){
     await page.emulateMedia({colorScheme})
     await page.locator('html[data-theme='+colorScheme+']').waitFor({state:'attached'})

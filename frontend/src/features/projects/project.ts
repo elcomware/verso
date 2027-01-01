@@ -16,7 +16,7 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
 export type PreviewLookup = (row: Summary, workspace: string) => Project | undefined
 
 export type EditTarget=(doc:Project,index:number,guard:()=>void,
-  change:(current:Project)=>Pick<Project,'pages'|'imageSources'>)=>Promise<void>
+  change:(current:Project)=>Pick<Project,'pages'|'imageSources'>,mode?:'edit'|'copy')=>Promise<void>
 export function useProjects() {
   const kits = useKits()
   const [p, set] = useState<Project>(() => ({...createProject(),pages:[blankPage()]}))

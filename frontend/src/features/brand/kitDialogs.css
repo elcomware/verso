@@ -251,6 +251,11 @@
   .ss.folio .bv .bv-visual > canvas{width:auto;height:100%;max-width:94%;max-height:100%;aspect-ratio:auto;object-fit:contain}
 }
 
+/* The copy choice is independent of which brand properties are applied. */
+.ss.folio .kit-editor .kit-copy-choice {
+  display:grid;gap:5px;border-top:1px solid var(--f-line);padding-top:10px;min-width:0;
+}
+.ss.folio .kit-editor .kit-copy-choice small {line-height:1.4;overflow-wrap:anywhere}
 .ss.folio .kit-editor .kit-chips button.kit-chip-colour {
   background:none;border:0;height:auto;min-height:60px;padding:0;gap:4px;align-content:start;
 }

@@ -108,7 +108,7 @@ function PlannerDialog({
   const [channelError, setChannelError] = useState('')
   const [queue, setQueue] = useState<Delivery[] | null>(null)
   const [queueError, setQueueError] = useState('')
-  const [mobile, setMobile] = useState(false)
+  const [previewDevice, setPreviewDevice] = useState<import('../publishing/SocialPost').PostPreviewDevice>('desktop')
   const [confirming, confirm] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
   // Preview choice is separate from delivery selection and consent.
@@ -585,7 +585,7 @@ function PlannerDialog({
               <PublishChannels image={preview?.url} {...{name,fr,busy,selection,destinations,channels,channelError,profiles,
                 toggle,accounts,loadChannels,allowAutomatic}}/>
               <PaneGrip side="left" fr={fr}/>
-              <section className="ep-preview" data-mobile={mobile} aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
+              <section className="ep-preview" data-preview-device={previewDevice} aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
                 <div className="ep-preview-tools">
                   <label>
                     <span>{fr ? 'Aperçu' : 'Preview'}</span>
@@ -598,7 +598,7 @@ function PlannerDialog({
                   <button data-access="action.planner.edit_caption" type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
                     {fr ? 'Modifier la légende' : 'Edit caption'}
                   </button>
-                  <PreviewSize fr={fr} mobile={mobile} change={setMobile}/>
+                  <PreviewSize fr={fr} device={previewDevice} change={setPreviewDevice}/>
                 </div>
                 <SocialPost
                   network={network}
@@ -607,7 +607,7 @@ function PlannerDialog({
                   handle={profile?.handle} individual={profile?.kind==='profile'}
                   fr={fr}
                   title={name}
-                  compact={mobile}
+                  previewDevice={previewDevice}
                   audience={needsApproval && !automatic.length && audience === 'limited'
                     ? (fr ? 'Restreint' : 'Limited') : 'Public'}
                   text={active.caption}

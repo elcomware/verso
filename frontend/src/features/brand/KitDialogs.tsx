@@ -332,6 +332,7 @@ export function ApplyKit({
   const [index, select] = useState(0)
   const [busy, wait] = useState(false)
   const [error, report] = useState('')
+  const [copy, setCopy] = useState(true)
   const [scope, set] = useState<Scope>({
     all: true,
     logo: !!kit.brand.logo,
@@ -385,9 +386,11 @@ export function ApplyKit({
       await apply(doc, index, guard, (base) => ({
         pages: stylePages(base, kit, scope, index),
         imageSources: base.imageSources,
-      }))
+      }), copy?'copy':'edit')
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') report(failure)
+      if ((e as Error)?.name !== 'AbortError') report(copy?
+        t('Cannot create the copy. Check the saved source, size and project or media permissions.',
+          'Impossible de créer la copie. Vérifiez la source, la taille et les droits du projet ou des médias.'):failure)
     } finally {
       wait(false)
     }
@@ -428,7 +431,7 @@ export function ApplyKit({
             {doc && doc.pages.length > 1 && (
               <label>
                 Page
-                <select value={index} onChange={(e) => select(Number(e.target.value))}>
+                <select value={index} disabled={busy} onChange={(e) => select(Number(e.target.value))}>
                   {doc.pages.map((p, i) => (
                     <option key={p.id} value={i}>
                       Page {i + 1}
@@ -457,11 +460,21 @@ export function ApplyKit({
                 )}
               </small>
             )}
+            <div className="kit-copy-choice">
+              <label>
+                <input type="checkbox" disabled={busy} checked={copy} onChange={e=>setCopy(e.target.checked)}/>
+                {t('Apply to a new copy','Appliquer à une nouvelle copie')}
+              </label>
+              <small>{copy?t('A new editable project opens. The saved original stays unchanged.',
+                'Un nouveau projet modifiable s’ouvre. L’original reste inchangé.'):
+                t('Changes apply to the saved project. Undo is available in the editor.',
+                  'Les modifications s’appliquent au projet enregistré. Annuler est disponible dans l’éditeur.')}</small>
+            </div>
           </section>
         </div>
         <Actions
           {...{ fr, busy, error, close }}
-          label={t('Apply kit', 'Appliquer le kit')}
+          label={copy?t('Apply to copy','Appliquer à la copie'):t('Apply kit', 'Appliquer le kit')}
           disabled={
             !changed ||
             !(scope.logo || scope.fonts || scope.colors) ||

@@ -72,7 +72,7 @@ export function PhotoShelf({project,pageId,selection,replacing,place,workspace}:
       if(!(e instanceof DOMException&&e.name==='AbortError'))warn(true)
     }finally{work(false)}
   }
-  return <section className="photo-shelf" aria-busy={busy}>
+  return <section className="photo-shelf" data-replacing={replacing} aria-busy={busy}>
     <b>{replacing?(fr?'Remplacer la photo':'Replace photo'):(fr?'Photos incluses':'Included photos')}</b>
     <input type="search" aria-label={label} placeholder={label} value={query}
       onChange={e=>{search(e.target.value);pick(undefined)}}/>

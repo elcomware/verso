@@ -41,6 +41,8 @@ async function check(context,theme,locale='en'){
   const tabs=await nav.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label')))
   assert.ok(tabs.length>=6)
   if(mobile){
+    const touchRows=await nav.locator('button').evaluateAll(nodes=>nodes.map(el=>({label:el.getAttribute('aria-label'),height:el.getBoundingClientRect().height})))
+    assert.ok(touchRows.every(row=>row.height>=44),JSON.stringify(touchRows))
     await shot(width===390?'settings-mobile':'narrow-'+locale)
     for(const [i,label] of tabs.entries()){
       await select(label)

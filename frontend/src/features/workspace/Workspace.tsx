@@ -132,6 +132,7 @@ export type WorkProps = {
   previewOf?: PreviewLookup
   renamed:(row:Summary)=>void
   open: (p: Project) => void
+  openCaption?: (p: Project) => void
   windows: ReactNode
   currentPlan: Plan
   previewPlan?: (name: Plan) => void
@@ -800,6 +801,13 @@ export function Workspace(x: WorkProps) {
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser
         featured={{workspace,createStarter:x.createStarter,notify}}
+        caption={x.openCaption&&modes.some(([id])=>id==='posters')?()=>{
+          if(!rights.requireAccess('create.poster')||!rights.requireAccess('action.canvas.edit_caption')||!rights.can('projects.write'))return
+          showChooser(false)
+          const locale=org?.locale??(rights.fr?'fr':'en')
+          x.openCaption!({...blankContent('create',locale,rights.pages,kits.data.brand??undefined),
+            name:locale==='fr'?'Légende sans titre':'Untitled caption'})
+        }:undefined}
         mockup={modes.some(([id])=>id==='posters')?preset=>{
           if(!rights.requireAccess('create.mockup')||!rights.can('projects.write'))return
           showChooser(false)

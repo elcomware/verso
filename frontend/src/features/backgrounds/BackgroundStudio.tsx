@@ -34,6 +34,7 @@ import {
   tune,
   type Treatment,
 } from '../rendering/artwork'
+import {overviewPatterns,patternGroups as groups} from './backgroundShelf'
 import './backgroundStudio.css'
 
 // This selection belongs to the open tool, not the document or its undo log.
@@ -516,17 +517,13 @@ export function PhotoAdjustments(props: Props) {
     </div>
   )
 }
-const groups = [
-  { name: 'Soft', choices: [13, 14, 15, 16, 17, 18] },
-  { name: 'Detailed', choices: [6, 7, 8, 9, 10, 11] },
-  { name: 'Studio', choices: [19, 20, 21, 22, 23, 24] },
-  { name: 'Classic', choices: [12, 0, 1, 2, 3, 4, 5] },
-]
 export function BackgroundStudio({
   colours,
   prepare,
+  compact=false,
+  query='',
   ...props
-}: Props & { patternView: ReturnType<typeof usePatternView>; colours: ReactNode; prepare: () => Partial<Page> }) {
+}: Props & { patternView: ReturnType<typeof usePatternView>; colours: ReactNode; prepare: () => Partial<Page>; compact?:boolean; query?:string }) {
   const { page, change, format } = props
   const rights = usePolicy()
   const photo = !!(page.picture || page.background)
@@ -547,8 +544,45 @@ export function BackgroundStudio({
   const allowMotifs = rights.enabled('packs') && rights.enabled('tool.templates') &&
     rights.enabled('tool.graphics') && rights.enabled('control.background') && rights.can('projects.write')
   const fr = props.locale === 'fr' || rights.fr
+  const [expanded,expand]=useState(()=>!compact||!!motifState(page).current)
+  useEffect(()=>{if(compact&&query.trim())expand(false)},[compact,query])
+  const renderPattern=(style:number) => {
+    const selected = !photo && page.style === style
+    return (
+      <button
+        key={style}
+        data-access={style===12?undefined:'background.'+style}
+        title={style !== 12 && !rights.enabled('background.' + style) ? rights.unlock('background.' + style) : undefined}
+        aria-pressed={selected}
+        className={'tile' + (selected ? ' chosen' : '')}
+        onClick={() => {
+          if(style!==12&&!rights.requireAccess('background.'+style))return
+          const index=groups.findIndex(g=>g.choices.some(choice=>choice===style))
+          if(index>=0)group(index)
+          if(compact)displayMotifs(false)
+          pick(style)
+        }}
+      >
+        <Preview p={{...page,style,zoom:options.scale,
+          artwork:{base:page.artwork||selected?options:{...options,...studioSurface}},
+          picture:'',background:undefined}} blank/>
+        <span>{families[style]}</span>
+      </button>
+    )
+  }
+  if(compact&&!expanded){
+    const choices=overviewPatterns(query)
+    return <div className="bg-studio bg-pattern-overview">
+      <div className="gallery bg-grid">{choices.map(renderPattern)}</div>
+      {!choices.length&&<small role="status">{fr?'Aucun motif correspondant.':'No matching textures.'}</small>}
+      <button type="button" className="lineBtn" onClick={()=>expand(true)}>
+        <SlidersHorizontal/>{fr?'Tous les motifs et réglages':'All patterns and adjustments'}
+      </button>
+    </div>
+  }
   return (
     <div className="bg-studio">
+      {compact&&<button type="button" className="lineBtn" onClick={()=>expand(false)}>{fr?'Retour à l’aperçu des motifs':'Back to texture overview'}</button>}
       {allowMotifs && <div className="bg-source">
         <button data-access="action.backgrounds.patterns" aria-pressed={!motifs} onClick={() => displayMotifs(false)}>{fr ? 'Motifs' : 'Patterns'}</button>
         <button data-access="action.backgrounds.pack_motifs" aria-pressed={motifs} onClick={() => displayMotifs(true)}>{fr ? 'Motifs des packs' : 'Pack motifs'}</button>
@@ -577,38 +611,7 @@ export function BackgroundStudio({
             ))}
           </div>
           <div className="gallery bg-grid">
-            {groups[tab].choices.map((style) => {
-              const selected = !photo && page.style === style
-              return (
-                <button
-                  key={style}
-                  data-access={style===12?undefined:'background.'+style}
-                  title={
-                    style !== 12 && !rights.enabled('background.' + style)
-                      ? rights.unlock('background.' + style)
-                      : undefined
-                  }
-                  aria-pressed={selected}
-                  className={'tile' + (selected ? ' chosen' : '')}
-                  onClick={() => {if(style===12||rights.requireAccess('background.'+style))pick(style)}}
-                >
-                  <Preview
-                    p={{
-                      ...page,
-                      style,
-                      zoom: options.scale,
-                      artwork: {
-                        base: page.artwork || selected ? options : { ...options, ...studioSurface },
-                      },
-                      picture: '',
-                      background: undefined,
-                    }}
-                    blank
-                  />
-                  <span>{families[style]}</span>
-                </button>
-              )
-            })}
+            {groups[tab].choices.map(renderPattern)}
           </div>
           {photo && <small>Choosing a pattern replaces the photo on this page.</small>}
           <div ref={controls} className="bg-controls">

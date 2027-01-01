@@ -404,3 +404,47 @@
     background:transparent;
   }
 }
+
+/* Keep the actual catalogue search and all four native facets on one
+   compact desktop row. Duplicate category shortcuts are available on
+   demand, leaving the first two genuine product rows in view. */
+.ss.folio .pack-hub .pk-category-toggle {display:none}
+@container (min-width:920px) {
+  .ss.folio .pack-hub .pack-store .pack-hero {margin-bottom:12px}
+  .ss.folio .pack-hub .pack-store .pk-head {gap:6px;margin-bottom:6px}
+  .ss.folio .pack-hub .pack-store .pk-head .pd-nav button {min-height:34px}
+  .ss.folio .pack-hub .pk-shelves {padding:2px}
+  .ss.folio .pack-hub .pk-shelves button {min-height:30px;padding-inline:9px}
+  .ss.folio .pack-hub .pk-discovery-controls {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    gap:6px 10px;margin:0 0 12px;
+  }
+  .ss.folio .pack-hub .pk-facet-bar {display:contents}
+  .ss.folio .pack-hub .pk-discovery-controls .pk-filters {
+    grid-column:1;grid-row:1;display:flex;align-items:center;gap:6px;margin:0;min-width:0;
+  }
+  .ss.folio .pack-hub .pk-discovery-controls .pk-search {flex:1.8;min-width:160px}
+  .ss.folio .pack-hub .pk-discovery-controls .pk-filter {flex:1;min-width:88px}
+  .ss.folio .pack-hub .pk-discovery-controls :is(.pk-search input,.pk-filter select) {
+    min-height:36px;font-size:13px;
+  }
+  .ss.folio .pack-hub .pk-discovery-controls .pk-filter select {padding-left:9px;padding-right:23px}
+  .ss.folio .pack-hub .pk-discovery-controls .pk-filter svg {right:7px;width:13px;height:13px}
+  .ss.folio .pack-hub .pk-discovery-controls .pk-summary {
+    grid-column:2;grid-row:1;margin:0;min-height:36px;gap:6px;flex-wrap:wrap;
+  }
+  .ss.folio .pack-hub .pk-category-toggle {
+    display:flex;flex:none;align-items:center;gap:5px;
+    min-height:36px;padding:0 8px;border-radius:6px;
+    color:var(--f-text);background:var(--f-paper);border:1px solid var(--f-border);
+    font:600 12px var(--f-font);
+  }
+  .ss.folio .pack-hub .pk-category-toggle[aria-expanded=true] {background:var(--f-active);color:var(--f-green)}
+  .ss.folio .pack-hub .pk-discovery-controls .pk-categories {grid-column:1/-1;grid-row:2;margin:0}
+  .ss.folio .pack-hub .pk-discovery-controls[data-shortcuts=false] .pk-categories {display:none}
+  .ss.folio .pack-hub .pk-discovery-controls[data-shortcuts=false] {row-gap:0}
+  .ss.folio .pack-hub .pk-grid {gap:13px 20px}
+  .ss.folio .pack-hub .pk-grid :is(.pk-photo-art,.pk-piece-art) {aspect-ratio:2.95}
+  .ss.folio .pack-hub .pk-grid .g-pack {gap:3px}
+  .ss.folio .pack-hub .pk-grid .pk-label {margin-top:4px}
+}

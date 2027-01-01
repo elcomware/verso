@@ -33,7 +33,7 @@ try {
       await page.locator('.format-chooser').waitFor()
       await page.evaluate(async () => {
         await document.fonts.ready
-        await Promise.all([...document.querySelectorAll('.format-cards img')].map((i) => i.decode()))
+        await Promise.all([...document.querySelectorAll('.format-cards img,.home-tile img')].filter(i=>i.currentSrc||i.src).map(i=>i.decode()))
       })
       await checkInset()
     }
@@ -54,6 +54,8 @@ try {
     assert.ok(graph.width >= 16 && graph.height >= 16 && graph.width <= 32)
     assert.equal(await page.locator('.format-chooser .format-quick-grid').count(),1)
     assert.equal(await page.locator('.format-quick-grid [data-format]').count(),12)
+    assert.ok(await page.locator('.format-quick-grid [data-format=caption]').isVisible())
+    assert.ok(await page.locator('footer [data-format=mockup]').isVisible())
     for (const kind of ['whiteboard','animation-2d','animation-3d']) {
       assert.ok(await page.locator('.format-quick-grid [data-format='+kind+']').isVisible())
     }
@@ -189,6 +191,30 @@ try {
     return rows.some(row=>!prior.includes(row.id)&&row.name==='Coastal Forms')
   },prior)
   await phone.close()
+  for(const colorScheme of ['light','dark']){
+    const quick=await browser.newPage({viewport:{width:390,height:844},colorScheme})
+    await quick.addInitScript(()=>localStorage.setItem('social-studio.account-language','en'))
+    await quick.goto(url+'#home')
+    const prior=(await (await quick.request.get(url+'api/projects')).json()).map(row=>row.id)
+    await quick.locator('.home-primary:visible, .ws-dock .ws-to-create:visible').click()
+    await quick.locator('.format-quick-grid [data-format=caption]').click()
+    const caption=quick.getByLabel('Post caption',{exact:true}).last()
+    await caption.waitFor()
+    const text='Real caption draft from quick create '+colorScheme
+    await caption.fill(text)
+    await quick.keyboard.press('Control+s')
+    await quick.waitForFunction(async({prior,text})=>{
+      const rows=await (await fetch('/api/projects')).json()
+      const row=rows.find(row=>!prior.includes(row.id)&&row.name==='Untitled caption')
+      if(!row)return false
+      const project=await (await fetch('/api/projects/'+row.id)).json()
+      return project.pages[0].en.caption===text
+    },{prior,text})
+    await quick.goto(url+'#home')
+    await quick.locator('.home-intro').waitFor()
+    assert.equal(await quick.getByLabel('Post caption',{exact:true}).count(),0,'Leaving the draft clears the one-shot tool intent')
+    await quick.close()
+  }
   console.log(
     'Chooser, direct motion shortcuts, 6 starter galleries, wizard, new starter copy, custom dimensions and mobile persistence passed',
   )

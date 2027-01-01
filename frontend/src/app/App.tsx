@@ -21,6 +21,7 @@ import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
 import { pageTemplateKind, pageTemplateTiming } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
+import { BackgroundShelf } from '../features/backgrounds/BackgroundShelf'
 import { BackgroundStudio, PhotoAdjustments, usePatternView } from '../features/backgrounds/BackgroundStudio'
 import { RenderProgress, VideoJobStatus, useVideoJob } from '../features/video/VideoJob'
 import { Estimate, VideoSummary } from '../features/video/VideoSummary'
@@ -183,13 +184,19 @@ function EditorStudio({ access, can, beforeLeaving }: {
     query?: string
     source?: string
   } | null>(null)
-  function go(target: View) {
+  const pendingTool=useRef<{view:View;tool:'Caption'}|null>(null)
+  function go(target: View, initialTool?:'Caption') {
     const key=routeKey(target)
     if(key&&!rights.requireAccess(key))return
     const v = allowedView(hostView(target))
-    if (location.hash !== '#' + v) location.hash = v
+    const changed=location.hash!=='#'+v
+    // Hash navigation emits a later event; keep the deliberate new-project
+    // caption intent through that event, but never through an unrelated route.
+    pendingTool.current=changed&&initialTool?{view:v,tool:initialTool}:null
+    if(changed)location.hash=v
     setView(v)
-    open(false)
+    if(initialTool){choose(initialTool);open(true)}
+    else open(false)
     show('')
     setPick(null)
   }
@@ -201,7 +208,10 @@ function EditorStudio({ access, can, beforeLeaving }: {
         history.replaceState(history.state, '', '#' + next)
       }
       setView(next)
-      open(false)
+      const intent=pendingTool.current
+      pendingTool.current=null
+      if(intent?.view===next){choose(intent.tool);open(true)}
+      else open(false)
       show('')
       setPick(null)
     }
@@ -406,7 +416,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
   const persistCopy = (doc:Project) => request<Summary>('/'+doc.id,{
     method:'PUT',body:JSON.stringify(doc),headers:{'Content-Type':'application/json'},
   })
-  async function switchTo(doc: Project, next?: View, wizard=false, create?:()=>boolean) {
+  async function switchTo(doc: Project, next?: View, wizard=false, create?:()=>boolean, initialTool?:'Caption') {
     if(!doc.revision){
       const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
       if(key&&!rights.requireAccess(key))return
@@ -426,9 +436,9 @@ function EditorStudio({ access, can, beforeLeaving }: {
       // Restore its last page before the initial selection can replace it.
       opened.current = ''
       replace(doc)
-      if (next) go(next)
+      if(next)go(next,initialTool)
+      else open(false)
       select(next === 'motion' && !doc.revision && doc.pages[0].edition === 'film' ? 1 : 0)
-      open(false)
     } catch (e) {
       if(wizard)throw e
       notify(errMsg(e))
@@ -614,6 +624,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
       shade: 0,
     }
   }
+  const applyBackgroundPhoto = (src: string) => change({...backdrop(pg),picture:src,background:undefined,shade:38})
   function colors() {
     return (
       <>
@@ -711,10 +722,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
               plan={()=>plan()} blank={()=>applyPage(blankPage(kits.data.brand ?? neutral))} apply={applyPage} />
           </React.Suspense>
         )
-      case 'Backgrounds':
-        return (
-          <>
-            {cover && (
+      case 'Backgrounds': {
+        const coverControls=cover&&(
               <div className="cover-switch">
                 <span>
                   {cover.hidden
@@ -725,7 +734,8 @@ function EditorStudio({ access, can, beforeLeaving }: {
                   {cover.hidden ? 'Restore cover' : 'Hide cover'}
                 </button>
               </div>
-            )}
+            )
+        const colourControls=<>
             <PaintField
               name="Page colour"
               value={pg.style === 12 && !pg.picture && !pg.background ? pg.fill : undefined}
@@ -750,27 +760,31 @@ function EditorStudio({ access, can, beforeLeaving }: {
                 Apply colour to all {p.pages.length} pages
               </button>
             )}
+        </>
+        const studio=(query='',compact=false)=><BackgroundStudio
+          key={pg.id} patternView={patternView} page={pg} locale={lang} format={p.format}
+          change={change} prepare={()=>backdrop(pg)} colours={colors()} compact={compact} query={query}/>
+        if(view==='canvas'&&wideEditor&&p.contentType==='poster'&&!p.mockup){
+          return <BackgroundShelf key={pg.id} fr={rights.fr} colour={colourControls}
+            patterns={query=>studio(query,true)} photos={collection?.photos} currentPhoto={pg.picture}
+            choosePhoto={applyBackgroundPhoto} openPhoto={()=>selectTool('Photo')}
+            openPacks={rights.enabled('packs')?()=>selectTool('Packs'):undefined}
+            sourceNote={<>{coverControls}{pg.background&&<small>{rights.fr?'De votre bibliothèque':'From your library'} · {pg.background.name}</small>}</>}/>
+        }
+        return (
+          <>
+            {coverControls}{colourControls}
             <button className="lineBtn" onClick={() => selectTool('Photo')}>
-              <ImagePlus />
-              Photo backgrounds
+              <ImagePlus />Photo backgrounds
             </button>
             {rights.enabled('packs') && <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
-              <PackageOpen />
-              My background packs
+              <PackageOpen />My background packs
             </button>}
             {pg.background && <small>From your library · {pg.background.name}</small>}
-            <BackgroundStudio
-              key={pg.id}
-              patternView={patternView}
-              page={pg}
-              locale={lang}
-              format={p.format}
-              change={change}
-              prepare={() => backdrop(pg)}
-              colours={colors()}
-            />
+            {studio()}
           </>
         )
+      }
       case 'Photo':
         return (
           <>
@@ -822,9 +836,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
                 <button
                   className="tile"
                   key={name}
-                  onClick={() =>
-                    change({ ...backdrop(pg), picture: src, background: undefined, shade: 38 })
-                  }
+                  onClick={()=>applyBackgroundPhoto(src)}
                 >
                   <img src={src} alt="" />
                   <span>{name}</span>
@@ -1123,12 +1135,12 @@ function EditorStudio({ access, can, beforeLeaving }: {
               <h2>{rights.fr?'Arrière-plans':'Backgrounds'}</h2>
               <button type="button" aria-label={rights.fr?'Fermer':'Close tools'} onClick={()=>open(false)}>×</button>
             </header>
-            <nav aria-label={rights.fr?'Source':'Source'}>
+            {!(tool==='Backgrounds'&&p.contentType==='poster'&&!p.mockup)&&<nav aria-label={rights.fr?'Source':'Source'}>
               {(['Backgrounds','Photo','Packs'] as const).map((id,n)=>
                 (id!=='Packs'||rights.enabled('packs'))&&<button type="button" key={id} aria-pressed={tool===id} onClick={()=>selectTool(id)}>
                   {(rights.fr?['Couleur et motifs','Photos','Packs']:['Colour & patterns','Photos','Packs'])[n]}
                 </button>)}
-            </nav>
+            </nav>}
             <div className="tool-body">{panel()}</div>
             {note&&<div role="status" className="tool-feedback">{note}</div>}
           </section>)} />
@@ -1147,6 +1159,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
           go={go}
           importFile={importFile}
           open={openPro}
+          openCaption={doc=>{void switchTo(doc,'canvas',false,undefined,'Caption')}}
           placeImage={placeImage}
           editTarget={editTarget}
           createStarter={(doc,available)=>switchTo(doc,doc.videoProject?'motion':'canvas',true,available)}

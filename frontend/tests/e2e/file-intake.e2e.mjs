@@ -198,6 +198,13 @@ try {
     await btn('Close preview', dialog).click()
     await btn('Discover').click()
     await page.locator('.g-pack').first().waitFor()
+    await page.evaluate(()=>document.fonts.ready)
+    const firstSix=await page.locator('.pk-grid article').evaluateAll(cards=>cards.slice(0,6).map(card=>{
+      const r=card.getBoundingClientRect()
+      return r.top>=0&&r.bottom<=innerHeight+1
+    }))
+    assert.deepEqual(firstSix,Array(6).fill(true),'First two product rows including real labels fit the approved desktop viewport')
+    assert.equal(await btn('Category shortcuts').getAttribute('aria-expanded'),'false')
     await shot('packs')
     await page.getByRole('button',{name:/^Explore pack/}).click()
     await dialog.locator('.pk-artwork :is(canvas,img)').waitFor()

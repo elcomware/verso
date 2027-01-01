@@ -93,6 +93,26 @@ try {
     assert.deepEqual(authored.pages[0].layers.map(layer=>layer.en),['A STUDIO FILM','In Good','Hands'])
     assert.ok(authored.pages[0].timing.source,'Original imported footage remains linked after the real title adaptation')
     assert.equal(authored.pages.slice(1).filter((item,n)=>item.layers.some(l=>l.kind==='image'&&l.photo===scenePhotos[n+1])).length,5)
+    // Desktop Scenes-first navigation exposes every real scene while retaining
+    // the ordinary layer tree and media source actions via its adjacent tabs.
+    const bin=page.locator('.pm-bin')
+    const sceneList=bin.locator('.ss-page-list.pm-assets')
+    const visibleScenes=await sceneList.evaluate(el=>{
+      const view=el.getBoundingClientRect()
+      return [...el.querySelectorAll('button[aria-pressed]')].map(row=>{
+        const r=row.getBoundingClientRect()
+        return r.top>=view.top-1&&r.bottom<=view.bottom+1
+      })
+    })
+    assert.deepEqual(visibleScenes,Array(6).fill(true),'All six actual scenes fit in the default wide navigator')
+    await bin.getByRole('button',{name:'Layers panel',exact:true}).click()
+    await bin.locator('.ss-structure .pe-tree').waitFor()
+    assert.equal(await bin.locator('.ss-structure').getAttribute('data-expanded'),'true')
+    await bin.getByRole('button',{name:'Media panel',exact:true}).click()
+    await bin.getByRole('button',{name:'Samples',exact:true}).waitFor()
+    await bin.getByRole('button',{name:'Scenes panel',exact:true}).click()
+    assert.equal(await bin.getByRole('button',{name:'Scenes panel',exact:true}).getAttribute('aria-pressed'),'true')
+    assert.equal(await sceneList.getByRole('button').count(),6)
     // Exercise an actual populated still-based scene before returning to the
     // imported video; these frames are rendered by the real editor.
     const previous=await page.locator('.pm-screen canvas').evaluate(canvas=>{

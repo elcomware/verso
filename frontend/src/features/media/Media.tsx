@@ -30,6 +30,7 @@ import {
   Image as ImageIcon,
   Layers3,
   Maximize2,
+  Pencil,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -1211,7 +1212,7 @@ function Browser({
           close={() => {if(!busy)launch(modal==='destination'?'zoom':null)}}
           onEscape={()=>{if(!busy)launch(modal==='destination'?'zoom':null)}}
           closeLabel={t('Close','Fermer')}
-          width={modal === 'zoom' ? 930 : modal === 'packs' ? 640 : 485}
+          width={modal === 'zoom' ? 1000 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
             {modal==='destination'&&choice&&<MediaDestination rows={x?.mediaProjects??[]} fr={fr} busy={busy} cancel={()=>launch('zoom')} insert={target=>void use(choice,true,undefined,undefined,ruleFor(choice),target)}/>}
@@ -1339,16 +1340,32 @@ function Browser({
             {modal === 'zoom' && choice && (
               <div className="asset-details">
                 <img className="ml-zoom" alt={displayName(choice)} src={choice.src} onLoad={e=>measure({id:choice.id,text:e.currentTarget.naturalWidth+' × '+e.currentTarget.naturalHeight+' px'})}/>
-                <section>
-                  <h3>{displayName(choice)}</h3>
-                  <small>{choice.format||choice.kind}</small>
+                <section className="asset-metadata">
+                  <header className="asset-metadata-heading">
+                    <div>
+                      <h3>{displayName(choice)}</h3>
+                      <small>{choice.format||choice.kind}</small>
+                    </div>
+                    {localSource(choice)&&canWrite&&<button className="iconbtn" data-access="action.media.edit_details" disabled={busy}
+                      aria-label={t('Edit details','Modifier les détails')} title={t('Edit details','Modifier les détails')} onClick={()=>editUsage(choice)}>
+                      <Pencil size={16}/>
+                    </button>}
+                  </header>
                   <dl>
                     <dt>Dimensions</dt><dd>{dimensions?.id===choice.id?dimensions.text:'…'}</dd>
                     {!!choice.original&&<><dt>{t('File size','Taille')}</dt><dd>{choice.original.size.toLocaleString(fr?'fr':'en')} {t('bytes','octets')}</dd></>}
                     <dt>Source</dt><dd>{choice.origin||choice.source}</dd>
                     <dt>Licence</dt><dd>{choice.provider?.license||choice.rights||t('Unverified','À vérifier')}</dd>
-                    {choice.tags&&<><dt>{t('Tags','Mots-clés')}</dt><dd>{choice.tags}</dd></>}
                   </dl>
+                  {(choice.tags&&choice.tags!==choice.credit||localSource(choice)&&canWrite)&&<div className="asset-tags">
+                    <strong>{t('Tags','Mots-clés')}</strong>
+                    <div className="asset-tag-list">
+                      {choice.tags!==choice.credit&&choice.tags.split(',').map(s=>s.trim()).filter(Boolean).map((tag,i)=><span key={i}>{tag}</span>)}
+                      {localSource(choice)&&canWrite&&<button className="sb small" data-access="action.media.tags" disabled={busy} onClick={()=>editUsage(choice)}>
+                        <Tag size={14}/>{t('Edit tags','Modifier les mots-clés')}
+                      </button>}
+                    </div>
+                  </div>}
                   {onlineNote}
                   {useActions}
                 </section>

@@ -83,9 +83,18 @@ try {
   assert.ok((await copy.boundingBox()).height>folded)
   await shot('linkedin-expanded')
   await click('Show less',post)
+  // Artwork decoding and authoritative local profile loading are independent.
+  // Exercise the slower profile path without replacing any profile data.
+  const delayProfile=async route=>{
+    await new Promise(resolve=>setTimeout(resolve,1000))
+    await route.continue()
+  }
+  await page.route('**/api/channels/profiles',delayProfile)
   await click('Publish or queue')
   await planner.locator('.ep-poster img').waitFor()
+  await planner.locator('.svp-user').filter({hasText:'Atelier Amani'}).waitFor()
   assert.equal(await planner.locator('.svp-user').textContent(),'Atelier Amani')
+  await page.unroute('**/api/channels/profiles',delayProfile)
   assert.equal(await planner.locator('.sv-social-copy').textContent(),plain)
   assert.equal(await planner.locator('[aria-pressed=true].sp-target, .sp-targets [aria-pressed=true]').count(),0)
   assert.equal(await planner.locator('.cap-manual .sp-rich strong').textContent(),intro)

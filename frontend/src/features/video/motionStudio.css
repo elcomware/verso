@@ -415,3 +415,26 @@
     border-bottom: 0;
   }
 }
+
+/* On wide editors, give the complete scene navigator the rail instead of
+   stacking two constrained lists beneath unrelated media-library tabs. */
+@media(min-width:1120px) {
+  .pe-root.pm-root .pm-bin .pm-bin-nav {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px; margin:0; padding:0 0 6px; flex:none;
+    border-bottom:1px solid var(--sv-line);
+  }
+  .pe-root.pm-root .pm-bin .pm-bin-nav .pe-btn {
+    min-width:0; min-height:30px; padding:4px 3px; justify-content:center;
+    font:600 11px/1.2 Inter,sans-serif;
+  }
+  .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-pages[data-fill=true] {
+    flex:1 1 0; min-height:0;
+  }
+  .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-page-list {
+    flex:1 1 auto; max-height:none; min-height:44px; overflow:auto;
+  }
+  .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-structure[data-expanded=true] {
+    flex:1 1 0; min-height:0;
+  }
+}

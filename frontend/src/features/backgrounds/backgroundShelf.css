@@ -1,0 +1,39 @@
+/* Compact and real source categories only in the wide Poster Maker shelf.
+   Full colour, pattern and photo tools retain all their own controls. */
+.sv-workspace .canvas-browser .bg-shelf {
+  color:var(--ei);display:flex;flex-direction:column;gap:9px;min-width:0
+}
+.sv-workspace .canvas-browser .bg-shelf-search {
+  display:flex;align-items:center;gap:6px;padding:0 8px;height:32px;min-width:0;
+  background:var(--sv-field);color:var(--em);border:1px solid var(--el);border-radius:5px
+}
+.sv-workspace .canvas-browser .bg-shelf-search input {
+  width:100%;min-width:0;height:30px;padding:0;border:0;background:transparent;color:var(--ei);font:500 12px Inter,sans-serif
+}
+.sv-workspace .canvas-browser .bg-shelf-group {border-top:1px solid var(--el);padding-top:6px}
+.sv-workspace .canvas-browser .bg-shelf-group summary {
+  cursor:pointer;min-height:30px;display:list-item;padding:5px 0;
+  color:var(--ei);font:650 13px/1.4 Inter,sans-serif
+}
+.sv-workspace .canvas-browser .bg-shelf-colour {display:flex;flex-direction:column;gap:5px}
+.sv-workspace .canvas-browser .bg-shelf .paint-field {gap:6px;margin-block:3px}
+.sv-workspace .canvas-browser .bg-shelf .paint-palette {flex-wrap:wrap;gap:5px;padding:2px 0}
+.sv-workspace .canvas-browser .bg-shelf .paint-palette button {flex:0 0 24px;height:24px}
+.sv-workspace .canvas-browser .bg-shelf :is(.bg-pattern-overview,.bg-photo-overview) {gap:6px}
+.sv-workspace .canvas-browser .bg-shelf :is(.bg-pattern-overview .gallery,.bg-photo-overview) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;
+}
+.sv-workspace .canvas-browser .bg-shelf .bg-photo-overview .tile {
+  min-width:0;display:flex;flex-direction:column;white-space:normal;gap:2px;padding:0;
+}
+.sv-workspace .canvas-browser .bg-shelf .bg-photo-overview .tile img {
+  width:100%;aspect-ratio:280/172;object-fit:cover;border:1px solid var(--el);border-radius:5px;
+}
+.sv-workspace .canvas-browser .bg-shelf .bg-photo-overview .tile[aria-pressed=true] img {outline:2px solid var(--sv-accent);outline-offset:-2px}
+.sv-workspace .canvas-browser .bg-shelf :is(.bg-photo-overview,.bg-pattern-overview) .tile span {
+  font:500 11px/1.25 Inter,sans-serif;white-space:normal;overflow-wrap:anywhere;color:var(--em)
+}
+.sv-workspace .canvas-browser .bg-shelf .lineBtn {
+  min-height:31px;padding:5px 2px;text-align:left;font-size:12px;gap:6px;overflow-wrap:anywhere;
+}
+.sv-workspace .canvas-browser .bg-shelf > .lineBtn, .sv-workspace .canvas-browser .bg-shelf-group > .lineBtn {width:100%}

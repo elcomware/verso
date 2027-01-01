@@ -326,7 +326,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const fr = p.locale === 'fr'
   const audioSelected=tab==="Audio"&&!!(sound||failure)
   const narrow = useNarrowTools(true)
-  const sections = useOutlineSections(narrow==='phone'||narrow==='landscape','pages')
+  const [wideBin,setWideBin]=useState(()=>window.matchMedia('(min-width:1120px)').matches)
+  const [wideMedia,setWideMedia]=useState(false)
+  useEffect(()=>{
+    const screen=window.matchMedia('(min-width:1120px)')
+    const change=()=>setWideBin(screen.matches)
+    screen.addEventListener('change',change)
+    change()
+    return ()=>screen.removeEventListener('change',change)
+  },[])
+  const sections = useOutlineSections(wideBin||narrow==='phone'||narrow==='landscape','pages')
+  const mediaControls=!wideBin||wideMedia||bin!=='Project'||dialog==='Project media'
   const slotName = (key:Slot)=>slotLabel(key,fr)
   const kind=audioKind(slot)
   const voice=kind==='voice'
@@ -1567,10 +1577,30 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           help={() => show('Help & shortcuts')}
         />
       <div className="pe-work">
-        <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}>
+        <div className={'pm-bin' + (dialog === 'Project media'||mixing ? ' pm-library-open' : '')}
+          data-scenes-first={wideBin&&!mediaControls&&!mixing}>
           {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
             selected={tab==='Audio'?slot:undefined} select={editTrack}/>:<>
+          {wideBin&&<div className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>
+            {(['pages','layers','media'] as const).map(panel=>{
+              const label=panel==='pages'?(fr?'Scènes':'Scenes'):panel==='layers'?(fr?'Calques':'Layers'):(fr?'Médias':'Media')
+              return <button type="button" className="pe-btn" key={panel}
+                aria-label={fr?label+' · panneau':label+' panel'}
+                aria-pressed={panel==='media'?mediaControls:!mediaControls&&sections[panel].expanded}
+                onClick={()=>{
+                  play(false)
+                  if(panel==='media')setWideMedia(true)
+                  else {
+                    show('')
+                    switchBin('Project')
+                    setWideMedia(false)
+                    sections[panel].onExpand(true)
+                  }
+                }}>{label}</button>
+            })}
+          </div>}
+          {mediaControls&&<>
           <div className="pe-row pm-source-heading">
             {dialog === 'Project media' && (
               <Tool title={fr?'Fermer les médias du projet':'Close project media'} icon={ChevronRight} run={() => show('')}>
@@ -1611,7 +1641,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 {mediaTabs[n] ?? n}
               </Tool>
             ))}
-          </div>
+          </div></>}
           {bin==='Generate'?<Generate fr={fr} mode={generation} change={setGeneration} insert={generated} scope="motion" initialKind="video"/>:<>
           {bin==='Project'?<>
             <ProjectOutline a={artwork} x={x} page={scenePage} change={changeArtwork}

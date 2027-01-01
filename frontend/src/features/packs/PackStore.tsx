@@ -231,6 +231,7 @@ function Catalogue(props:Props) {
   const [tier,plan]=useState('All plans'),[sector,industry]=useState('All industries')
   const [query,search]=useState(''),[sort,order]=useState('Featured')
   const [expanded,expand]=useState(false)
+  const [shortcuts,showShortcuts]=useState(false)
   const [view,choose]=useState('All items')
   const [item,show]=useState<Row>()
   const selected=section==='Installed'?shelf.installed:section==='Saved'?shelf.saved:null
@@ -287,6 +288,7 @@ function Catalogue(props:Props) {
     {features.teams&&rights.enabled('packs')&&rights.signedIn&&<Organisation open={props.open} shelf={section} query={query}
       hidden={tier!=='All plans'||sector!=='All industries'||view!=='All items'}/>}
     {features.plans&&section==='All packs'&&!filtered&&<PackOffers inspect={inspect}/>}
+    <div className="pk-discovery-controls" data-shortcuts={shortcuts}>
     <div className="pk-facet-bar">
     <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')}>
       {[...categories,['Components','Components','Composants']].map(([key,en,french])=>
@@ -304,6 +306,9 @@ function Catalogue(props:Props) {
       {features.plans&&<Filter display={display} label={t('Plan','Offre')} value={tier} options={['All plans',...plans]} pick={plan}/>}
       <Filter display={display} label={t('Sort packs','Trier')} value={sort} options={['Featured','Included first','A to Z']} pick={order}/>
       <Filter display={display} label={t('Contents','Contenu')} value={view} options={['All items','component','pattern','Photos']} pick={choose}/>
+      <button type="button" className="pk-category-toggle" aria-expanded={shortcuts} aria-label={t('Category shortcuts','Raccourcis de catégories')}
+        onClick={()=>showShortcuts(!shortcuts)}><SlidersHorizontal/><span>{t('Categories','Catégories')}</span></button>
+    </div>
     </div>
     <div className="pk-grid">
       {results.map(p=>{

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, BookOpen, Box, ChartNoAxesCombined, ChevronRight, FileImage, Film, GalleryHorizontalEnd, Lightbulb, Maximize, MonitorSmartphone, Network, Newspaper, PencilLine, Shapes } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Box, ChartNoAxesCombined, ChevronRight, FileImage, Film, GalleryHorizontalEnd, Lightbulb, Maximize, MonitorSmartphone, MessageSquareText, Network, Newspaper, PencilLine, Shapes } from 'lucide-react'
 import { useDisplayMode } from '../workspace/DisplayMode'
 import { Dialog } from '../../ui/UI'
 import { FormatPreview } from './FormatPreview'
@@ -57,6 +57,7 @@ function QuickStarters({featured,close,browse}:{featured:FeaturedStarterContext;
 
 type Props = {
   featured?:FeaturedStarterContext
+  caption?:()=>void
   mockup?: (kind:MockupKind) => void
   custom?: (choice:CanvasChoice) => void
   wizard?: () => void
@@ -65,7 +66,7 @@ type Props = {
   close: () => void
   choose: (route: Modes[number][0], format?: Starter['format']) => void
 }
-export function FormatChooser({ modes, close, choose, wizard, resume, custom, mockup, featured }: Props) {
+export function FormatChooser({ modes, close, choose, wizard, resume, custom, mockup, featured, caption }: Props) {
   const { fr, requireAccess } = usePolicy()
   const appearance = useDisplayMode(fr)
   const [section, step] = useState<'formats'|'video'|'mockup'>('formats')
@@ -84,7 +85,7 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
     const target = section === 'formats'
       ? previous.current === 'video' ? 'videos' : 'mockup'
       : section === 'video' ? 'video' : 'website'
-    panel.current?.querySelector<HTMLButtonElement>(`[data-format="${target}"]`)?.focus()
+    panel.current?.closest('section')?.querySelector<HTMLButtonElement>(`[data-format="${target}"]`)?.focus()
     previous.current = section
   }, [section])
   const video = section==='video'
@@ -139,8 +140,8 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
               <span className="format-quick-icon"><Icon size={20}/></span><strong>{t(label[1],label[2])}</strong>
             </button>
           })}
-          {mockup&&<button type="button" data-format="mockup" data-access="create.mockup" onClick={()=>requireAccess('create.mockup')&&step('mockup')}>
-            <span className="format-quick-icon"><MonitorSmartphone size={20}/></span><strong>{t('Mockup','Maquette')}</strong>
+          {caption&&<button type="button" data-format="caption" data-access="action.canvas.edit_caption" onClick={()=>requireAccess('action.canvas.edit_caption')&&caption()}>
+            <span className="format-quick-icon"><MessageSquareText size={20}/></span><strong>{t('Caption','Légende')}</strong>
           </button>}
           {custom&&modes.some(([id])=>id==='posters')&&<button type="button" data-format="custom" data-access="control.size"
             onClick={()=>{if(requireAccess('create.poster')&&requireAccess('control.size'))size(true)}}>
@@ -224,6 +225,8 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
               {t('Open wizard', 'Ouvrir l’assistant')}
             </button>
           )}
+          {compact&&mockup&&<button type="button" data-format="mockup" data-access="create.mockup" onClick={()=>requireAccess('create.mockup')&&step('mockup')}>
+            <MonitorSmartphone size={16}/>{t('Mockup','Maquette')}<ChevronRight size={14}/></button>}
           {!resume && (
             <button type="button" onClick={() => choose('create')}>
               {t('Browse templates', 'Voir les modèles')}

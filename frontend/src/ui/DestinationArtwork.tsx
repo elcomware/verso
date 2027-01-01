@@ -10,6 +10,18 @@ export const destinationArtwork = {
     <path data-facet="strong" d="M2.5 10.5 12 3l9.5 7.5-2 2L12 6.8l-7.5 5.7Z"/>
     <path data-facet="strong" d="M10 21v-6h4v6" strokeLinejoin="round"/>
   </>,
+  'new-content': <>
+    <path data-facet="face" d="M5 3h9l5 5v13H5Z"/>
+    <path data-facet="strong" d="M14 3v5h5Z"/>
+    <path fill="none" strokeWidth="1.9" d="M12 11v7m-3.5-3.5h7"/>
+    <path data-facet="depth" d="M5 19h14v2H5Z" stroke="none"/>
+  </>,
+  trash: <>
+    <path data-facet="face" d="m5 8 1.5 13h11L19 8Z"/>
+    <path data-facet="strong" d="M3 5.5h18V9H3Z"/>
+    <path fill="none" d="M9 5.5V3h6v2.5M9 12v6m6-6v6"/>
+    <path data-facet="depth" d="m16 9 3 0-1.5 12H15Z" stroke="none"/>
+  </>,
   projects: <>
     <path data-facet="strong" d="M3 5h6l2 2h9a1 1 0 0 1 1 1v11H3Z"/>
     <path data-facet="face" d="M3 10h18l-2 10H3a1 1 0 0 1-1-1l1-9Z"/>

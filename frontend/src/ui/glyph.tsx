@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
+import { ActionIcon } from './ActionIcon'
 
 const drawn = new WeakMap<LucideIcon, ReactElement>()
 
@@ -8,6 +9,6 @@ const drawn = new WeakMap<LucideIcon, ReactElement>()
 // so give each plain icon one element instead of rebuilding its SVG.
 export function glyph(Icon: LucideIcon) {
   let element = drawn.get(Icon)
-  if (!element) drawn.set(Icon, element = <Icon />)
+  if (!element) drawn.set(Icon, element = <ActionIcon icon={Icon}/>)
   return element
 }

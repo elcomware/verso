@@ -46,6 +46,29 @@ async function capture(page, state, theme) {
       }))
     assert.deepEqual(await page.locator('.home-tile[data-starter]').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind)),['poster','video','book','carousel'])
   }
+  const badges=await page.locator('.folio-home .home-kind-badge').evaluateAll(nodes=>nodes.map(node=>{
+    const tile=node.closest('.home-tile'),cover=tile.querySelector('.recent-cover')
+    const style=getComputedStyle(node),c=document.createElement('canvas').getContext('2d')
+    const rgb=color=>{c.clearRect(0,0,1,1);c.fillStyle=color;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>v/255)}
+    const lum=a=>a.reduce((s,v,i)=>s+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0)
+    const a=lum(rgb(style.color)),b=lum(rgb(style.backgroundColor))
+    return {kind:node.dataset.contentKind,nativeKind:tile.dataset.kind,label:node.textContent,
+      wash:style.backgroundColor,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),
+      artFit:getComputedStyle(cover.querySelector('img,canvas')).objectFit}
+  }))
+  assert.deepEqual(badges.map(b=>b.kind).sort(),['book','carousel','poster','video'])
+  assert.ok(badges.every(b=>b.kind===b.nativeKind&&b.label&&b.contrast>=4.5&&b.artFit==='contain'))
+  assert.equal(new Set(badges.map(b=>b.wash)).size,4,'Actual project kinds use four distinct canonical material tints')
+  if(state==='empty'){
+    const date=page.locator('.agenda[data-home=true][data-empty=true] .ag-start-date')
+    await date.waitFor()
+    const plannerColour=await date.evaluate(e=>{
+      const probe=document.createElement('span');probe.style.color='var(--sv-category-carousel)';document.body.append(probe)
+      const expected=getComputedStyle(probe).color;probe.remove()
+      return {actual:getComputedStyle(e).color,expected}
+    })
+    assert.equal(plannerColour.actual,plannerColour.expected)
+  }
   await page.waitForFunction(() => [...document.querySelectorAll('.folio-home img')].every(i => i.complete && i.naturalWidth > 0))
   await page.evaluate(async () => {
     await document.fonts.ready

@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { useMemo, useState } from 'react'
 import {
   AlignHorizontalJustifyCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd,
@@ -38,7 +39,7 @@ function Action({ title, Icon, run, disabled = false, label }: {
   label?: string
 }) {
   return <button type="button" className="pe-btn" title={title} aria-label={title} disabled={disabled}
-    onClick={e => { e.preventDefault(); run() }}><Icon />{label}</button>
+    onClick={e => { e.preventDefault(); run() }}><ActionIcon icon={Icon}/>{label}</button>
 }
 
 function Lock({ a, layer, suffix = '' }: { a: Engine; layer: Layer; suffix?: string }) {
@@ -72,7 +73,7 @@ export function GroupHeading({ a, layer, select, layout }: {
         if (!selected && e.currentTarget.matches(':focus-visible')) a.selectGroup(layer.id, key)
       }}
       onClick={e => { e.preventDefault(); select() }}>
-      <Icon aria-hidden/><span>{name}</span>
+      <ActionIcon icon={Icon}/><span>{name}</span>
     </button>
     <Action title={(a.fr ? 'Nouveau sous-groupe dans ' : 'New subgroup in ') + name} Icon={FolderPlus}
       disabled={locked || pathOf(layer).length >= maxDepth} run={() => a.layerTools.newGroup(key)} />

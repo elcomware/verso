@@ -46,3 +46,6 @@
 }
 .cs-origin{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:10px 12px;background:var(--f-fill);border-inline-start:3px solid var(--f-border);overflow-wrap:anywhere}
 .cs-actual{grid-column:1/-1}
+
+.cs-action{grid-column:1/-1;display:grid;gap:8px;min-inline-size:0;padding-top:10px;border-top:1px solid var(--f-line);overflow-wrap:anywhere}
+.cs-action .sb{white-space:normal;min-inline-size:0}

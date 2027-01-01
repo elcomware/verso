@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import {PackActions} from '../video/PackActions'
 import { usePolicy } from '../../app/Policy'
 import { getMotionAccess, optionKey } from './motionAccess'
@@ -55,7 +56,7 @@ function Toggle({ label, on, change, icon: Icon }: {
 }) {
   return <button type="button" className="om-switch" data-access={on?undefined:"motion.enabled"} aria-pressed={on}
     onClick={() => change(!on)}>
-    <Icon aria-hidden />{label}<i aria-hidden />
+    <ActionIcon icon={Icon}/>{label}<i aria-hidden />
   </button>
 }
 
@@ -240,7 +241,7 @@ export function MotionPanel({ l, fr, page, project, patch, changePage, workspace
         return <button key={effect} type="button" data-access={lock??optionKey('motion.effect',effect)}
           aria-pressed={!!d && mode===effect && (!doodle || !!d.presenterEnabled)}
           onClick={()=>applyMotion(motion)}>
-          <Icon aria-hidden/>{label}
+          <ActionIcon icon={Icon}/>{label}
         </button>
       })}
     </div>}

@@ -281,16 +281,25 @@ try {
       assert.equal(await page.locator('.pm-title-lane,.pm-title-name,[data-title-track]').count(),0)
     }
     await checkTrackLabels(132)
-    // User-approved muted studio palette: track beds and waveforms remain
-    // distinct, readable, and use the same semantic kind in either theme.
-    const palette=await page.locator('.pm-scroll .pm-sound').evaluateAll(lanes=>lanes.map(lane=>{
-      const style=getComputedStyle(lane)
-      return {kind:lane.dataset.kind,ink:style.color,bed:style.backgroundColor,wave:getComputedStyle(lane.querySelector('svg')).color}
-    }))
-    const colours=theme==='light'
-      ? {soundtrack:['rgb(70, 92, 123)','rgb(222, 228, 239)'],voice:['rgb(53, 99, 84)','rgb(222, 232, 226)']}
-      : {soundtrack:['rgb(166, 183, 210)','rgb(48, 57, 67)'],voice:['rgb(172, 204, 184)','rgb(39, 61, 53)']}
-    assert.deepEqual(palette.map(({kind,ink,bed,wave})=>[kind,ink,bed,wave]),['soundtrack','voice'].map(k=>[k,...colours[k],colours[k][0]]))
+    const hues=await page.evaluate(()=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=1
+      const ctx=canvas.getContext('2d')
+      const rgb=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)}
+      const lum=c=>c.reduce((a,v,i)=>a+(v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4)*[.2126,.7152,.0722][i],0)
+      const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+      const cue=document.querySelector('.pm-caption-lane button'),music=document.querySelector('.pm-sound[data-kind=soundtrack]'),voice=document.querySelector('.pm-sound[data-kind=voice]')
+      const tracks=[cue,music,voice].map(el=>{const s=getComputedStyle(el),ink=rgb(s.color);return {ink,ratio:ratio(ink,rgb(s.backgroundColor)),wave:el.classList.contains('pm-sound')?rgb(getComputedStyle(el.querySelector('svg')).color):null}})
+      const unselected=[...document.querySelectorAll('.vm-modes button[aria-pressed=false]')].map(el=>rgb(getComputedStyle(el.querySelector('svg')).color))
+      const root=getComputedStyle(document.documentElement)
+      const roles=['article','carousel','post'].map(role=>rgb(root.getPropertyValue('--sv-category-'+role).trim()))
+      return {tracks,unselected,roles}
+    })
+    assert.equal(new Set(hues.tracks.map(c=>c.ink.join(','))).size,3,'Caption, music and voice use three distinct role colours')
+    assert.ok(hues.tracks.every(c=>c.ratio>=4.5),'Actual cue/track contrast: '+JSON.stringify(hues.tracks))
+    assert.deepEqual(hues.tracks.map(c=>c.ink),hues.roles,'Role colours match the canonical palette')
+    assert.deepEqual(hues.tracks.slice(1).map(c=>c.wave),hues.roles.slice(1),'Real waveform inks match their track roles')
+    assert.equal(new Set(hues.unselected.map(c=>c.join(','))).size,3,'Inactive video tools retain distinct role icons')
+
     const laneGeometry=()=>page.locator('.pm-scroll').evaluate(el=>{
       const bounds=el.getBoundingClientRect()
       const names=el.querySelectorAll('.pm-caption-name,.pm-lane-name')

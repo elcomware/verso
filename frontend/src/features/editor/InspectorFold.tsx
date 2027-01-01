@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import type { ReactNode, SyntheticEvent } from 'react'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import './inspectorFold.css'
@@ -14,7 +15,7 @@ export function InspectorFold({title,icon:Icon,summary,children,className='',onT
 }) {
   return <details className={'sv-fold '+className} onToggle={onToggle}>
     <summary aria-label={title}>
-      <Icon aria-hidden/><b>{title}</b><span>{summary}</span><ChevronDown aria-hidden/>
+      <ActionIcon icon={Icon}/><b>{title}</b><span>{summary}</span><ChevronDown aria-hidden/>
     </summary>
     <div className="sv-fold-body">{children}</div>
   </details>

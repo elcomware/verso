@@ -199,3 +199,26 @@
 .pm-root .pm-bin .vm-mixer .vm-headroom {display:grid;gap:3px}
 .pm-root .pm-bin .vm-mixer .vm-headroom button {font-size:11px;min-height:28px;text-align:start;padding:4px 6px}
 .pm-root .pm-bin .vm-mixer .vm-headroom small {font-size:10px;line-height:1.3}
+
+
+/* The same audible track keeps its identity in every editor surface.
+   Muted/solo switches, selection ring and real output peak warnings retain
+   their existing independent semantic treatments. */
+.pm-root .pm-bin .vm-mixer section[data-kind] .vm-wave {
+  background:var(--bed);color:var(--tone);border-radius:3px
+}
+.pm-root .pm-bin .vm-mixer section[data-kind] .vm-channel-select {
+  color:var(--tone);
+}
+.pm-root .pm-bin .vm-mixer section[data-kind] .vm-channel-select[aria-pressed=true] {
+  color:var(--tone);background:var(--bed);border-color:var(--tone)
+}
+.pm-root .pm-bin .vm-mixer section[data-kind] :is(input[type=range],meter) {
+  accent-color:var(--tone);
+}
+.pm-root .pm-bin .vm-mixer section[data-kind] meter::-webkit-meter-optimum-value {
+  background:var(--tone);
+}
+.pm-root .pm-bin .vm-mixer section[data-kind] meter::-moz-meter-bar {
+  background:var(--tone);
+}

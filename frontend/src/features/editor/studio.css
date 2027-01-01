@@ -55,7 +55,7 @@
 .pe-root.sv-workspace .pe-work :is(.pe-section,.ss-structure,.pe-inspect,.pe-layers,.pm-bin,.pm-options,.pe-tree) {scrollbar-width:thin;scrollbar-color:var(--el) transparent}
 .pe-root.sv-workspace .pe-work .ss-search {background:var(--sv-field)}
 .pe-root.sv-workspace .pe-work .pe-tile[aria-pressed=true] {outline-color:var(--sv-accent)}
-.pe-root.sv-workspace .pe-work :is(.pe-heading,.pe-summary,.ss-outline-bar) svg {color:var(--sv-accent)}
+.pe-root.sv-workspace .pe-work :is(.pe-heading,.pe-summary,.ss-outline-bar) svg:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 .pe-root.sv-workspace .pe-work .ss-settings button {font-size:11.5px}
 .pe-root.sv-workspace .pe-work .ss-settings button[aria-pressed=true] {box-shadow:inset 0 -2px var(--sv-accent);border-radius:4px 4px 0 0}
 .pe-root.sv-workspace .pe-work .ss-search input {color:var(--ei)}

@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 // Run only against the temporary loopback store provided by acceptance.sh.
 import assert from 'node:assert/strict'
 import { unzipSync } from 'fflate'
@@ -66,6 +67,8 @@ try {
     await more.click()
     await menu.waitFor()
     await menu.getByRole('button',{name:'Move to trash',exact:true}).waitFor()
+    await actionIcons(menu,['infographic','diagram','article','carousel','book','slate'])
+    assert.equal(await menu.locator('.recent-danger [data-action-icon]').count(),0,'Trash mutation keeps its danger intent')
     const menuFit=await menu.evaluate(el=>{
       const r=el.getBoundingClientRect(),last=el.querySelector('.recent-danger').getBoundingClientRect()
       const x=last.left+last.width/2,y=last.top+last.height/2

@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { withCorrection } from '../spelling/correction'
 import { usePolicy } from '../../app/Policy'
 import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spacing } from './BlockProperties'
@@ -364,7 +365,7 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
   const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean,access?:string)=>
     <button key={label} type="button" data-access={access} title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
-      onMouseDown={e=>e.preventDefault()} onClick={click}><Icon size={16}/></button>
+      onMouseDown={e=>e.preventDefault()} onClick={click}><ActionIcon icon={Icon} size={16}/></button>
   const options=(values:Block['kind'][])=>values.map(k=><option key={k} data-access={'block.'+k} value={k}>{blockName(k)}</option>)
   const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max,undefined,'block.'+k)
   const defaultSize=defaultFontSize(item?.kind)

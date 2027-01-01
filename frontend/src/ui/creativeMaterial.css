@@ -1,0 +1,18 @@
+/* The material swatch belongs to catalogue metadata, not the authored art.
+   All hues come from the canonical light/dark CategoryIcon palette. */
+:root .creative-material-caption {
+  background:color-mix(in srgb,var(--sv-category-color) 10%,var(--sv-panel));
+  border-inline-start:2px solid color-mix(in srgb,var(--sv-category-color) 65%,var(--sv-panel));
+  border-radius:3px;
+}
+:root .creative-material-emblem {
+  width:40px;height:40px;display:inline-grid;place-items:center;
+  background:color-mix(in srgb,var(--sv-category-color) 12%,var(--sv-panel));
+  border:1px solid color-mix(in srgb,var(--sv-category-color) 28%,var(--sv-panel));
+  border-radius:8px;color:var(--sv-category-color);
+}
+@media(forced-colors:active) {
+  :root .creative-material-caption,:root .creative-material-emblem {
+    background:Canvas;border-color:CanvasText;color:CanvasText
+  }
+}

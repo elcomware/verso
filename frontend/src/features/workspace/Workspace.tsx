@@ -610,14 +610,14 @@ export function Workspace(x: WorkProps) {
       .then(open)
       .catch((e) => notify(e.message))
   }
-  const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
+  const navItem = ([v, n]: (typeof navs)[number]) => visible(v) && (
     <button
       key={v} data-access={routeKey(v)} title={collapsed && !overlay ? navLabel(n) : undefined}
       aria-current={v === activeView ? 'page' : undefined}
       className={'snav ' + (v === activeView ? 'on' : '')}
       onClick={() => D(false,()=>visit(v))}
     >
-      {v==='create'||v==='trash'?<I size={18}/>:<CategoryIcon kind={v}/>}
+      <CategoryIcon kind={v==='create'?'new-content':v}/>
       {navLabel(n)}
     </button>
   )

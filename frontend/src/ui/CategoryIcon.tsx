@@ -1,7 +1,7 @@
 import {
-  BookOpen, Box, CalendarDays, ChartNoAxesCombined, CircleHelp, FileImage, Film,
+  BookOpen, Box, CalendarDays, ChartNoAxesCombined, CircleHelp, FileImage, FilePlus2, Film,
   FolderClosed, GalleryHorizontalEnd, House, Images, LayoutTemplate, Link2, Network, Newspaper, PanelsTopLeft,
-  PenLine, PencilLine, Send, Settings2, Shapes, ShoppingBag, SwatchBook,
+  PenLine, PencilLine, Send, Settings2, Shapes, ShoppingBag, SwatchBook, Trash2,
 } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import './categoryIcon.css'
@@ -16,6 +16,7 @@ const categories = {
   whiteboard: [PencilLine, 'infographic'], 'animation-2d': [Shapes, 'diagram'],
   'animation-3d': [Box, 'carousel'], templates: [LayoutTemplate, 'carousel'],
   home: [House, 'post'], projects: [FolderClosed, 'infographic'],
+  'new-content': [FilePlus2, 'post'], trash: [Trash2, 'slate'],
   planner: [CalendarDays, 'carousel'], media: [Images, 'diagram'],
   brand: [SwatchBook, 'article'], packs: [ShoppingBag, 'book'],
   channels: [Link2, 'diagram'], settings: [Settings2, 'slate'], help: [CircleHelp, 'slate'],

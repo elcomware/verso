@@ -109,7 +109,13 @@ func MountScopedWithApply(mux *http.ServeMux, database *sql.DB, owner, articles,
 	mux.HandleFunc("GET /api/campaigns/document/{id}/origin", origin(true))
 
 	mux.HandleFunc("GET /api/campaigns/{id}", func(w http.ResponseWriter, r *http.Request) {
-		v, e := repo.Get(r.Context(), r.PathValue("id"))
+		var v db.Record
+		var e error
+		if rules != nil {
+			v, e = repo.GetWithActions(r.Context(), r.PathValue("id"), rules(r.Context()))
+		} else {
+			v, e = repo.Get(r.Context(), r.PathValue("id"))
+		}
 		if e != nil {
 			failure(w, e)
 			return

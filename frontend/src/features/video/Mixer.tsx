@@ -149,7 +149,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
         const name = slotLabel(key, fr)
         const audible = playing && !track.muted && (!solo || solo === key)
         return (
-          <section key={key} aria-label={name}>
+          <section key={key} data-kind={audioKind(key)} aria-label={name}>
             <button type="button" className="vm-channel-select" data-access={'audio.'+audioKind(key)} aria-label={t('Inspect track','Inspecter la piste')+' · '+name}
               aria-pressed={selected===key} onClick={()=>select(key)}>{name}</button>
             <small title={track.file.name}>{track.file.name}</small>

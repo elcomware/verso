@@ -322,3 +322,26 @@ html body .format-chooser .format-idea button[data-plan-locked]::after {
 @media(max-width:510px){
   .format-quick footer {display:flex;justify-content:space-between;flex-wrap:wrap}
 }
+
+/* The chooser's existing semantic format icons now sit in restrained material
+   surfaces. No new categories, geometry, route or selection state. */
+.format-quick .format-quick-grid button[data-category-surface]:not(:hover):not(:focus-visible) {
+  background:color-mix(in srgb,var(--sv-category-color) 7%,var(--sv-panel));
+  border-color:color-mix(in srgb,var(--sv-category-color) 23%,var(--sv-panel));
+}
+.format-chooser:not(.format-quick) .format-cards button[data-category-surface] > strong {
+  background:color-mix(in srgb,var(--sv-category-color) 10%,var(--sv-panel));
+  border-inline-start:2px solid color-mix(in srgb,var(--sv-category-color) 65%,var(--sv-panel));
+  border-radius:3px;padding-inline:6px 3px;
+}
+@media(max-width:510px){
+  .format-quick .format-quick-grid button[data-category-surface]:not(:hover):not(:focus-visible) {
+    background:color-mix(in srgb,var(--sv-category-color) 5%,var(--sv-panel));
+  }
+}
+@media(forced-colors:active){
+  .format-quick .format-quick-grid button[data-category-surface]:not(:hover):not(:focus-visible),
+  .format-chooser:not(.format-quick) .format-cards button[data-category-surface] > strong {
+    background:Canvas;border-color:CanvasText;
+  }
+}

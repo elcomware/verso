@@ -20,6 +20,9 @@ import { PackRecovery } from './PackRecovery'
 import { PackDownloads, PackNavigation, type PackMode } from './PackDownloads'
 import { AnnualButton, PackOffers } from './PackOffers'
 import './packStore.css'
+import { CategoryIcon, categoryColor } from '../../ui/CategoryIcon'
+import { packMaterial, materialCategory } from '../../ui/creativeMaterial'
+import '../../ui/creativeMaterial.css'
 
 // The photos, artwork recipes and layouts ship inside the app. Store only references
 // per local account. Neither these preferences nor past installations grant access.
@@ -112,6 +115,7 @@ const lines = libraryPacks.map(name => {
 }).filter(row=>row.parts.length || row.media.length).sort((a,b)=>
   Number(b.sector==='Components')-Number(a.sector==='Components'))
 type Row = typeof lines[number]
+const materialFor=(row:Row)=>packMaterial(row.media.length,row.parts.map(part=>part.kind))
 const industries = [...new Set(lines.map(p=>p.sector))].sort()
 
 function PackArt({item,fr}:{item:Row;fr:boolean}) {
@@ -178,7 +182,7 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
   const preview=(asset:Entry|Photo)=>'load' in asset?
     <img alt="" src={asset.preview}/>:<EntryPreview entry={asset} page={blank} fr={fr}/>
   return <Dialog title={name} width={960} close={close} closeLabel={t('Close','Fermer')}>
-    <section className="creative-view pk-pieces">
+    <section className="creative-view pk-pieces" data-creative-material={materialFor(item)} style={categoryColor(materialCategory(materialFor(item)))}>
       <PackRecovery name={rule}/>
       <div className="pk-browser">
         <div className="pk-stage">
@@ -191,7 +195,7 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         </div>
         </div>
         {choice&&<aside className="pk-item-detail" aria-label={t('Item preview','Aperçu de l’élément')}>
-          <small>{t('Verso collection','Collection Verso')}</small>
+          <small className="pk-material-eyebrow">{t('Verso collection','Collection Verso')}</small>
           <h3>{name}</h3>
           <p>{item.tags[lang]}</p>
           <dl>
@@ -297,7 +301,7 @@ function Catalogue(props:Props) {
     {features.plans&&section==='All packs'&&!filtered&&<PackOffers inspect={inspect}/>}
     <div className="pk-discovery-controls" data-shortcuts={shortcuts}>
     <div className="pk-facet-bar">
-    <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')}>
+    <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')} style={categoryColor("packs")}>
       {[...categories,['Components','Components','Composants']].map(([key,en,french])=>
         <button key={key} aria-pressed={sector===key} onClick={()=>industry(key)}>{t(en,french)}</button>)}
     </div>
@@ -320,10 +324,10 @@ function Catalogue(props:Props) {
     <div className="pk-grid">
       {results.map(p=>{
         const installed=shelf.installed.includes(p.name), saved=shelf.saved.includes(p.name)
-        return <article key={p.name}>
+        return <article key={p.name} data-creative-material={materialFor(p)} style={categoryColor(materialCategory(materialFor(p)))}>
           <button className="g-pack" onClick={()=>show(p)} aria-label={t('Preview ','Aperçu ')+p.name}>
             <PackArt item={p} fr={fr}/>
-            <span className="pk-label"><b>{p.name}</b></span>
+            <span className="pk-label creative-material-caption"><b>{p.name}</b></span>
             <small>{p.tags[Number(fr)]} · {p.media.length+p.parts.length} {t('items','éléments')}
               {installed&&<span className="pk-installed"><Check/>{display('Installed')}</span>}</small>
           </button>
@@ -334,7 +338,8 @@ function Catalogue(props:Props) {
       })}
     </div>
     {!item&&shelf.error&&<p role="alert">{shelf.error}</p>}
-    {!results.length&&<div className="pk-empty">
+    {!results.length&&<div className="pk-empty" data-creative-material="collection" style={categoryColor("packs")}>
+      <span className="creative-material-emblem" aria-hidden="true"><CategoryIcon kind="packs" size={22}/></span>
       <h2>{t('No packs here','Aucun pack ici')}</h2>
       <button data-access="action.packs.browse_all_packs" className="sb" onClick={()=>{clear();go('All packs')}}>{t('Browse all packs','Voir tous les packs')}</button>
     </div>}

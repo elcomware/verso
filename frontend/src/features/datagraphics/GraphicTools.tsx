@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import {ChartColumn,Diamond,FileText,MoveRight,RectangleHorizontal,SquareDashed,Table2} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import {id,type Page} from '../projects/model'
@@ -42,7 +43,7 @@ export function GraphicTools({page,fr,insert,charts}:{page:Page;fr:boolean;inser
       <strong>{fr?'Blocs de diagramme':'Diagram blocks'}</strong>
       {shapes.map((shape,i)=>{
         const Icon=symbols[i],label=blockNames(fr)[i]
-        return <button type="button" key={shape} data-access="create.diagram" onClick={()=>add(shape,label)}><Icon/>{label}</button>
+        return <button type="button" key={shape} data-access="create.diagram" onClick={()=>add(shape,label)}><ActionIcon icon={Icon}/>{label}</button>
       })}
       <button type="button" disabled={!ports} data-access="create.diagram" onClick={()=>{
         if(ports&&policy.requireAccess('create.diagram'))insert({...base,id:id(),name:fr?'Connecteur':'Connector',

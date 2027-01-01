@@ -86,6 +86,7 @@ func TestExplicitPageApply(t *testing.T) {
 	source.Facts[0].Date = "2027-04-17"
 	call(t, mux, "POST", "/api/campaigns/controlled/correct", source, 201)
 	req := map[string]any{"requestId": "one", "linkId": "link", "sourceRevision": 2, "projectRevision": 1}
+	checkActions(t, mux, "controlled", "apply", float64(2), float64(1))
 	var sourceBefore, nativeBefore []byte
 	if e = s.DB.QueryRow("SELECT body FROM campaign_sources WHERE id='controlled' AND revision=2").Scan(&sourceBefore); e != nil {
 		t.Fatal(e)
@@ -107,6 +108,7 @@ func TestExplicitPageApply(t *testing.T) {
 	if _, e = s.DB.Exec("DELETE FROM campaign_applications WHERE request_id='one'"); e == nil {
 		t.Fatal("deletable receipt")
 	}
+	checkActions(t, mux, "controlled", "undo", float64(2), float64(2))
 	projection := call(t, mux, "GET", "/api/campaigns/controlled", nil, 200)
 	if len(projection.Applications) != 1 || projection.Applications[0].NewRevision != 2 || projection.Links[0].SourceRevision != 2 || projection.Fields[0].Revision != 2 {
 		t.Fatal(projection)
@@ -288,6 +290,18 @@ func TestPageApplyRejectsAndRollsBack(t *testing.T) {
 			var history int
 			if e = s.DB.QueryRow("SELECT count(*) FROM project_history").Scan(&history); e != nil {
 				t.Fatal(e)
+			}
+			switch name {
+			case "locked", "hidden", "rich", "override", "other-size-override", "unbound", "approved-term", "not-entire-field", "stale-native", "plan", "delivery", "album":
+				w := httptest.NewRecorder()
+				mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/campaigns/controlled", nil))
+				var record map[string]any
+				if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &record) != nil {
+					t.Fatal(w.Code, w.Body.String())
+				}
+				if record["actions"] != nil {
+					t.Fatal("unsafe host eligibility", record["actions"])
+				}
 			}
 			applyRequest(t, mux, req, status)
 			if !bytes.Equal(original, snapshot("SELECT document FROM projects WHERE id='school'")) || !bytes.Equal(source, snapshot("SELECT body FROM campaign_sources WHERE id='controlled' AND revision=2")) || !bytes.Equal(approval, snapshot("SELECT body FROM delivery_approvals WHERE delivery='frozen'")) {
@@ -546,5 +560,27 @@ func TestExplicitReceiptUndo(t *testing.T) {
 	}
 	if _, e = s.DB.Exec("DELETE FROM campaign_application_undos"); e == nil {
 		t.Fatal("inverse deletable")
+	}
+}
+
+func checkActions(t *testing.T, m *http.ServeMux, id, kind string, source, revision float64) {
+	t.Helper()
+	w := httptest.NewRecorder()
+	m.ServeHTTP(w, httptest.NewRequest("GET", "/api/campaigns/"+id, nil))
+	var record map[string]any
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &record) != nil {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	entries, ok := record["actions"].([]any)
+	if !ok || len(entries) != 1 {
+		t.Fatalf("missing exact server-advertised %s action: %+v", kind, record["actions"])
+	}
+	action, ok := entries[0].(map[string]any)
+	if !ok || action["linkId"] != "link" {
+		t.Fatal(action)
+	}
+	offered, ok := action[kind].(map[string]any)
+	if !ok || offered["sourceRevision"] != source || offered["projectRevision"] != revision {
+		t.Fatal(action)
 	}
 }

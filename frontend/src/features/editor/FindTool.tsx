@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { groupContiguously } from '../workspace/projectDiscovery'
 import { routeKey } from '../plans/catalogue'
 import { workspaceLabel } from '../workspace/workspaceLabels'
@@ -343,7 +344,7 @@ export default function FindTool({
                 >
                   {entry.cover && i < 4
                     ? <SmallCover item={entry.cover} workspace={workspace} previewOf={previewOf} />
-                    : <Icon size={18} />}
+                    : <ActionIcon icon={Icon} size={18}/>}
                   <span>
                     <b>{entry.title}</b>
                     <small>

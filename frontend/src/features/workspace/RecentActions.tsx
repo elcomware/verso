@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { formatInfo } from '../projects/formats'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
@@ -262,21 +263,21 @@ export function RecentActions({
         show(item.id)
       }}
     >
-      <FolderOpen />
+      <ActionIcon icon={FolderOpen}/>
       {submit.details}
     </button>
     {!item.document&&item.updated&&rights.can('projects.read')&&<button onClick={()=>{setMenu(false);view(true)}}>
-      <Eye/>{t('View only','Lecture seule')}
+      <ActionIcon icon={Eye} tone="diagram"/>{t('View only','Lecture seule')}
     </button>}
     {writable && (!item.document || item.document.status === 'draft') && (
       <button onClick={() => open('rename')}>
-        <Pencil />
+        <ActionIcon icon={Pencil}/>
         {t('Rename', 'Renommer')}
       </button>
     )}
     {copyable && (
       <button onClick={() => open('copy')}>
-        <Copy />
+        <ActionIcon icon={Copy}/>
         {shelf?t('Duplicate project','Dupliquer le projet'):t('Duplicate', 'Dupliquer')}
       </button>
     )}
@@ -286,14 +287,14 @@ export function RecentActions({
         dismiss()
       }}
     >
-      <Bookmark />
+      <ActionIcon icon={Bookmark}/>
       {starred
         ? t(shelf?'Remove from favourites':'Remove favourite', 'Retirer des favoris')
         : t(shelf?'Add to favourites':'Add favourite', 'Ajouter aux favoris')}
     </button>}
     {shelf && rights.enabled('tool.folders') && (
       <button data-access="tool.folders" onClick={shelf.move}>
-        <FolderInput/>{t('Move to folder','Déplacer vers un dossier')}
+        <ActionIcon icon={FolderInput}/>{t('Move to folder','Déplacer vers un dossier')}
       </button>
     )}
     {shelf && !item.document && rights.enabled('tool.templates') && (
@@ -304,20 +305,20 @@ export function RecentActions({
     )}
     {!item.document && copyable && rights.enabled('tool.templates') && (
       <button onClick={() => open('starter')}>
-        <LayoutTemplate />
+        <ActionIcon icon={LayoutTemplate}/>
         {t('Save as starter', 'Enregistrer comme modèle')}
       </button>
     )}
     {item.updated && rights.can('projects.read') && (
       <button disabled={busy} onClick={() => void run('export')}>
-        <Download />
+        <ActionIcon icon={Download}/>
         {t('Export .verso', 'Exporter .verso')}
       </button>
     )}
     {!browserDrafts && !!item.updated && item.contentType!=='mockup' && rights.can('projects.read') &&
-      <button onClick={()=>{setMenu(false);campaignOpen(true)}}><Link2/>{t('Controlled sources','Sources contrôlées')}</button>}
+      <button onClick={()=>{setMenu(false);campaignOpen(true)}}><ActionIcon icon={Link2}/>{t('Controlled sources','Sources contrôlées')}</button>}
     <button onClick={() => open('details')}>
-      <Info />
+      <ActionIcon icon={Info} tone="slate"/>
       {title.details}
     </button>
     {!item.document && !!item.updated && remove && rights.can('projects.delete') && (

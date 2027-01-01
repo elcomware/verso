@@ -246,3 +246,22 @@
     }
   }
 }
+
+/* View icons are categorical: calendar/agenda/queue/insights. Status markers,
+   selected controls, delivery/provider colours and plotted data stay separate. */
+.ss.folio .agenda .ag-mode button>svg.lucide-calendar-days {color:var(--sv-category-carousel)}
+.ss.folio .agenda .ag-mode button>svg.lucide-rows-3 {color:var(--sv-category-article)}
+.ss.folio .agenda .ag-mode button>svg.lucide-list {color:var(--sv-category-diagram)}
+.ss.folio .agenda .ag-mode button>svg.lucide-chart-no-axes-combined,
+.ss.folio .agenda .ag-mode button>svg.lucide-chart-no-axes-column,
+.ss.folio .agenda .ag-mode button>svg.lucide-chart-column,
+.ss.folio .agenda .ag-mode button>svg.lucide-bar-chart-3 {color:var(--sv-category-infographic)}
+/* The four actual labels remain, including French. On a 320px phone retain
+   the compact text-only fallback instead of squeezing targets. */
+@container ag (min-width:350px) and (max-width:680px) {
+  .ss.folio .agenda[data-home=false] .ag-mode button {gap:4px}
+  .ss.folio .agenda[data-home=false] .ag-mode button>svg {display:block;width:13px;height:13px;flex:none}
+}
+@media(forced-colors:active) {
+  .ss.folio .agenda .ag-mode button>svg {color:ButtonText}
+}

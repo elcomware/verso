@@ -220,6 +220,14 @@ try {
     }))
     assert.deepEqual(firstSix,Array(6).fill(true),'First two product rows including real labels fit the approved desktop viewport')
     assert.equal(await btn('Category shortcuts').getAttribute('aria-expanded'),'false')
+    const materialStyles=await page.locator('.pk-grid article').evaluateAll(cards=>cards.map(card=>{
+      const label=card.querySelector('.creative-material-caption')
+      const art=card.querySelector('.pk-photo-art,.pk-piece-art')
+      return {kind:card.dataset.creativeMaterial,swatch:getComputedStyle(label).backgroundColor,
+        border:getComputedStyle(label).borderInlineStartWidth,actual:art.querySelectorAll('img,canvas').length}
+    }))
+    assert.ok(materialStyles.every(row=>row.kind&&row.border==='2px'&&row.actual>0&&row.swatch!=='rgba(0, 0, 0, 0)'))
+    assert.ok(new Set(materialStyles.map(row=>row.swatch)).size>=2,'Real content types use distinct shared category tints')
     await shot('packs')
     await page.getByRole('button',{name:/^Explore pack/}).click()
     await dialog.locator('.pk-artwork :is(canvas,img)').waitFor()
@@ -234,9 +242,32 @@ try {
     await reviewPhone(page)
     const filters = btn('Pack filters')
     await shot('packs-mobile')
+    await page.setViewportSize({width:360,height:806})
+    assert.ok(await page.locator('.pack-store').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    // Supplemental 360px geometry uses the context's native 2x DPR. The
+    // approved 390px/3x pair above stays strictly governed by reviewPhone.
+    const materialPhone=await page.screenshot({path:out+'/packs-material-phone-'+theme+'.png',animations:'disabled'})
+    assert.equal(materialPhone.readUInt32BE(16),720)
+    assert.equal(materialPhone.readUInt32BE(20),1612)
+    assert.equal(await page.evaluate(()=>devicePixelRatio),2)
+    console.log(theme,'packs-material-phone (360×806 @2x)')
+    // Subsequent supplemental state is deliberately native 390px @2x,
+    // independent of the already captured official 390px @3x pair.
+    await page.setViewportSize({width:390,height:844})
     await filters.click()
     await page.getByLabel('Contents',{exact:true}).selectOption('Photos')
     await filters.click()
+    await btn('Clear filters').click()
+    await page.getByLabel('Search packs',{exact:true}).fill('no-such-pack-2197')
+    const emptyPack=page.locator('.pk-empty')
+    await emptyPack.locator('.creative-material-emblem [data-category-icon=packs]').waitFor()
+    assert.ok(await emptyPack.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    const emptyPhone=await page.screenshot({path:out+'/packs-material-empty-phone-'+theme+'.png',animations:'disabled'})
+    assert.equal(emptyPhone.readUInt32BE(16),780)
+    assert.equal(emptyPhone.readUInt32BE(20),1688)
+    assert.deepEqual(await page.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),
+      {width:390,height:844,dpr:2})
+    console.log(theme,'packs-material-empty-phone (390×844 @2x)')
     await btn('Clear filters').click()
     await page.getByLabel('Search packs',{exact:true}).click()
     await page.getByLabel('Plan',{exact:true}).waitFor()

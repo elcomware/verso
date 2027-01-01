@@ -70,6 +70,18 @@ try {
       assert.ok(await page.locator('.format-quick-grid [data-format='+kind+']').isVisible())
     }
     await page.mouse.move(1,1)
+    const materialCards=await page.locator('.format-quick-grid button[data-category-surface]').evaluateAll(nodes=>nodes.map(node=>{
+      const s=getComputedStyle(node),r=node.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d')
+      const rgb=v=>{c.clearRect(0,0,1,1);c.fillStyle=v;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data].slice(0,3).map(n=>n/255)}
+      const lum=a=>a.reduce((n,v,i)=>n+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0)
+      const a=lum(rgb(s.color)),b=lum(rgb(s.backgroundColor))
+      return {wash:s.backgroundColor,y:Math.round(r.y),contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
+    }))
+    assert.equal(materialCards.length,10,'Only actual format cards use category materials')
+    assert.ok(materialCards.every(card=>card.contrast>=4.5))
+    assert.ok(new Set(materialCards.map(card=>card.wash)).size>=7,'Real formats use shared semantic colour families')
+    assert.equal(await page.locator('.format-quick-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3)
+    assert.equal(new Set(materialCards.map(card=>card.y)).size,4,'Desktop keeps the four existing rows')
     await shot('quicknew')
     const button=(scope,name)=>scope.getByRole('button',{name,exact:true})
     const chooser=page.locator('.format-chooser')
@@ -145,6 +157,16 @@ try {
     await reviewPhone(page)
     await open()
     await shot('new-mobile')
+    await page.setViewportSize({width:360,height:806})
+    const compactCards=await page.locator('.format-quick-grid [data-format]').evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect();return {y:Math.round(r.y),width:r.width,height:r.height}
+    }))
+    assert.equal(compactCards.length,12)
+    assert.equal(new Set(compactCards.map(card=>card.y)).size,3)
+    assert.ok(compactCards.every(card=>card.width>=44&&card.height>=44))
+    assert.ok(await page.locator('.format-chooser').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await shot('new-material-360')
+    await page.setViewportSize({width:390,height:844})
     for(const starter of ['showcase-coastal-forms','showcase-room-to-grow']) {
       const card=page.locator('[data-quick-starter="'+starter+'"]')
       assert.ok(await card.isVisible())

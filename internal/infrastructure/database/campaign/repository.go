@@ -41,6 +41,7 @@ type Record struct {
 	Origin       *DraftSetOrigin   `json:"origin,omitempty"`
 	Undos        []UndoReceipt     `json:"undos,omitempty"`
 	Applications []ApplyReceipt    `json:"applications,omitempty"`
+	Actions      []LinkActions     `json:"actions,omitempty"`
 }
 type Repository struct {
 	db       *sql.DB
@@ -118,6 +119,7 @@ func size(format string) (*core.Size, error) {
 func (r Repository) insert(ctx context.Context, tx *sql.Tx, v Record) error {
 	v.Fields = nil
 	v.Applications = nil
+	v.Actions = nil
 	v.Undos = nil
 	body, e := json.Marshal(v)
 	if e != nil {

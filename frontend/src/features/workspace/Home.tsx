@@ -16,7 +16,8 @@ import { entries } from '../creative/starterSources'
 import { useFeaturedStarter, type FeaturedStarter } from './featuredStarter'
 import { RecentCover } from './ProjectCover'
 import { ProjectDate } from './ProjectDate'
-import type { LibraryItem } from './projectLibrary'
+import type { LibraryItem, LibraryCategory } from './projectLibrary'
+import { categoryColor, type Category } from '../../ui/CategoryIcon'
 import type { WorkProps } from './Workspace'
 import { RecentActions, type ProjectOperations } from './RecentActions'
 import { useSaved } from '../creation/savedTemplates'
@@ -35,6 +36,11 @@ type Props = Omit<ProjectOperations, 'bookmark'> &
     children?: ReactNode
     openDocument:(doc:Article)=>void
   }
+// Preserve actual content type; never colour-code a project status or source.
+const categoryFor=(kind:LibraryCategory):Category=>kind==='poster'?'post':kind==='mockup'?'templates':kind
+function HomeKind({kind,fr}:{kind:LibraryCategory;fr:boolean}){
+  return <span className="home-kind-badge" data-content-kind={kind}>{categoryName(kind,fr)}</span>
+}
 const featuredIds=['showcase-coastal-forms','rain-film','trail','seeds']
 const fallbackIds=['showcase-in-good-hands','showcase-room-to-grow','showcase-flux-studio']
 const featuredCatalog=[...featuredIds,...fallbackIds].flatMap(id=>entries.filter(e=>e.m.id===id))
@@ -167,6 +173,7 @@ export function Home({
                     disabled={busy}
                     data-starter={entry.m.id}
                     data-kind={formats[entry.m.format]}
+                    style={categoryColor(categoryFor(formats[entry.m.format]))}
                     className="home-tile"
                     onClick={() => start(entry)}
                   >
@@ -175,18 +182,18 @@ export function Home({
                       {entry.m.names[locale]}
                       <ArrowUpRight size={17} />
                     </b>
-                    <small>{categoryName(formats[entry.m.format],fr)} · {t('Starter','Modèle')}</small>
+                    <small><HomeKind kind={formats[entry.m.format]} fr={fr}/> · {t('Starter','Modèle')}</small>
                   </button>
                 ))
               : recent.map((item) => (
                   <div className="home-record" key={item.id}>
-                    <button className="home-tile" onClick={() => show(item.id)}>
+                    <button className="home-tile" data-kind={item.contentType} style={categoryColor(categoryFor(item.contentType))} onClick={() => show(item.id)}>
                       <span className="recent-cover">
                         <RecentCover {...{ item, workspace, previewOf }} />
                       </span>
                       <b>{item.name}</b>
                       <small>
-                        <ProjectDate kind={item.contentType} fr={fr} stamp={item.updated} zone={zone} now={now.getTime()}/>
+                        <ProjectDate kind={item.contentType} kindLabel={<HomeKind kind={item.contentType} fr={fr}/>} fr={fr} stamp={item.updated} zone={zone} now={now.getTime()}/>
                       </small>
                     </button>
                     <RecentActions

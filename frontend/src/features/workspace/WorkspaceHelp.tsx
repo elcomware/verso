@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, FilePenLine, Film,
@@ -138,7 +139,7 @@ export function WorkspaceHelp({go,build,openFile,modes,schedule,fr,centre,expand
     aria-haspopup="dialog" onClick={()=>showTour(true)}><BookOpen size={16}/>{tourTitle(fr)}</button>
   const topics=<section className="guide-topics">
     {(q?results:quick).map(({icon:Icon,...g})=><details key={g.id+q} open={!!q}>
-      <summary><Icon size={16}/>{g.title}<ChevronRight size={15}/></summary>
+      <summary><ActionIcon icon={Icon} size={16}/>{g.title}<ChevronRight size={15}/></summary>
       {content({...g,icon:Icon})}
     </details>)}
     {q&&!results.length&&!launch&&<div className="ws-empty" role="status">
@@ -162,7 +163,7 @@ export function WorkspaceHelp({go,build,openFile,modes,schedule,fr,centre,expand
     <div className="guide-banner"><h2>{t('How can we','Comment vous')} <em>{t('help?','aider ?')}</em></h2>{field}</div>
     {launch}
     {q?topics:<div className="guide-cards">{cards.map(g=><button key={g.id} onClick={()=>select(g)}>
-      <g.icon size={22}/><ArrowUpRight size={17}/><strong>{g.title}</strong><span>{g.hint}</span>
+      <ActionIcon icon={g.icon} size={22}/><ArrowUpRight size={17}/><strong>{g.title}</strong><span>{g.hint}</span>
     </button>)}</div>}
     <footer>
       <button className="sb" onClick={()=>select(keyboard)}><Keyboard size={17}/>{keyboard.title}</button>

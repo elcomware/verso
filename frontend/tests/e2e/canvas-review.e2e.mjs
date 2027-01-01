@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -50,6 +51,7 @@ try{
     }
     await board.locator('canvas').first().waitFor()
     const original=(await read()).pages[0]
+    await actionIcons(page.locator('.sv-tools .sv-ribbon'),['article','carousel','diagram','infographic','book','post'])
     const caption=board.locator('.canvas-board-caption')
     await caption.waitFor()
     assert.equal(await caption.locator('span').last().textContent(),'1080 × 1350 px')

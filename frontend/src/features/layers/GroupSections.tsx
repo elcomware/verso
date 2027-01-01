@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Folder, Search, X, type LucideIcon } from 'lucide-react'
 import { useHints } from '../editor/OutlineBar'
@@ -105,7 +106,7 @@ export function GroupSection({tab,section,title,keywords,icon:Icon,detail,childr
   const open=query?!searchFolded:!folded
   return <section ref={target} hidden={!visible} className={'ss-container-section'+(visible?' pe-section':'')}>
     <button className="pe-summary" type="button" aria-expanded={open} onClick={()=>query?foldSearch(open):fold(open)}>
-      <Icon aria-hidden/><b>{title}</b>{detail!==undefined&&<small>{detail}</small>}
+      <ActionIcon icon={Icon}/><b>{title}</b>{detail!==undefined&&<small>{detail}</small>}
       {open?<ChevronDown aria-hidden/>:<ChevronRight aria-hidden/>}
     </button>
     <fieldset disabled={locked} hidden={!open}>{children}</fieldset>

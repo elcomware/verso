@@ -79,3 +79,12 @@
 
 .pm-root .vm-device-area {position:relative;flex:none;display:flex;align-items:center}
 .pm-root .vm-device-area .pv-device-tip {position:absolute;bottom:calc(100% + 6px);right:0;width:max-content;max-width:280px;z-index:8;box-shadow:0 1px 5px #10222127}
+
+
+/* Inactive mode icons describe the real available tools. Active mode stays
+   the shared emerald selection, rather than altering the selection contract. */
+.pm-root .vm-modes button[data-mode=edit] {--mode-tone:var(--sv-category-video)}
+.pm-root .vm-modes button[data-mode=doodle] {--mode-tone:var(--sv-category-infographic)}
+.pm-root .vm-modes button[data-mode=animate] {--mode-tone:var(--sv-category-diagram)}
+.pm-root .vm-modes button[data-mode="3d"] {--mode-tone:var(--sv-category-carousel)}
+.pm-root .vm-modes button[aria-pressed=false]:not(:disabled)>svg:not(.sv-lock) {color:var(--mode-tone)}

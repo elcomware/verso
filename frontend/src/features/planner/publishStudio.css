@@ -144,3 +144,8 @@
   color:var(--ep-ink);font:650 13px/1.4 Inter,sans-serif;padding:7px 0
 }
 .ep-studio .ep-preview-tools .ep-preview-single:focus-visible {outline:2px solid var(--sv-accent);outline-offset:2px}
+
+/* Publishing remains a real planning operation. Only the existing planner
+   glyph receives the calendar family colour, not the submit/approval state. */
+.ep-studio .ep-head h2>svg {color:var(--sv-category-carousel)}
+@media(forced-colors:active) {.ep-studio .ep-head h2>svg {color:ButtonText}}

@@ -74,6 +74,9 @@ import {
   type Preferences,
 } from './mediaStore'
 import './media.css'
+import { CategoryIcon, categoryColor } from '../../ui/CategoryIcon'
+import { imageMaterial, materialCategory } from '../../ui/creativeMaterial'
+import '../../ui/creativeMaterial.css'
 
 import type { ShelfKind } from './MediaShelf'
 const MediaShelf = lazy(() => import('./MediaShelf'))
@@ -698,7 +701,7 @@ function Browser({
     }
   }
   const card = (a: Asset) => (
-    <div className="ml-card" key={a.id}>
+    <div className="ml-card" key={a.id} data-creative-material={picker?undefined:imageMaterial(a.kind)} style={picker?undefined:categoryColor(materialCategory(imageMaterial(a.kind)))}>
       <button
         className="ml-thumb"
         aria-label={t('Preview ', 'Aperçu de ') + displayName(a)}
@@ -724,7 +727,7 @@ function Browser({
           />
         )}
       </button>
-      <div className="sx">
+      <div className={picker?"sx":"sx creative-material-caption"}>
         <b>{displayName(a)}</b>
         {!missing(a)&&!picker&&<button className="ml-open-asset" aria-label={t('Asset details: ','Détails du média : ')+displayName(a)} onClick={()=>{pick(a.id);launch('zoom')}}>{a.format||t('Details','Détails')}</button>}
         {gap}
@@ -1200,7 +1203,8 @@ function Browser({
             {!!images.length ? (
               <div className="ml-cards">{images.map(card)}</div>
             ) : (
-              <div className="ml-empty">
+              <div className="ml-empty" data-creative-material={picker?undefined:"photo"} style={picker?undefined:categoryColor("media")}>
+                {!picker&&<span className="creative-material-emblem" aria-hidden="true"><CategoryIcon kind="media" size={22}/></span>}
                 <h3>
                   {query.trim()
                     ? t('No matching images in this view.','Aucune image correspondante.')

@@ -35,11 +35,8 @@
  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;padding:3px clamp(7px,.65vw,11px);min-width:44px;height:45px;min-height:0;max-width:none;width:auto;flex-direction:column;font:500 11.5px/1.15 Inter,sans-serif;
  white-space:nowrap;color:var(--ei);border:none;background:transparent;border-radius:5px;cursor:pointer;margin:0;box-shadow:none;text-overflow:clip
 }
-.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg {display:block;min-height:0;width:19px;height:19px;stroke-width:1.75;color:var(--sv-accent)}
-.sv-ribbon .sv-band .sv-group:nth-child(3n+2) button:not([aria-pressed=true]) svg {color:#547295}
-.sv-ribbon .sv-band .sv-group:nth-child(3n) button:not([aria-pressed=true]) svg {color:#ae603c}
-[data-theme=dark] .sv-ribbon .sv-band .sv-group:nth-child(3n+2) button:not([aria-pressed=true]) svg {color:#94b9e5}
-[data-theme=dark] .sv-ribbon .sv-band .sv-group:nth-child(3n) button:not([aria-pressed=true]) svg {color:#efb487}
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg {display:block;min-height:0;width:19px;height:19px;stroke-width:1.75}
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg:not([data-action-icon],[data-category-icon]) {color:currentColor}
 .sv-ribbon.sv-ribbon button.sv-step {width:24px;min-width:22px;padding:0 2px;height:30px;color:var(--em)}
 .sv-ribbon.sv-ribbon button.sv-step svg {width:15px;height:15px;flex:none}
 .sv-ribbon.sv-ribbon[data-folded=true] button.sv-fold {width:auto;flex-direction:row;height:22px;padding-inline:7px}

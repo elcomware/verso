@@ -434,3 +434,31 @@
 }
 
 .folio-home .home-starter-count{position:absolute;inset-inline-end:7px;bottom:7px;display:inline-flex;align-items:center;gap:4px;padding:3px 5px;background:#1c2524da;color:white;border-radius:4px;font:600 11px/1.2 Inter,sans-serif}
+
+/* Creative material labels: the native kind remains text, while the actual
+   contained artwork and compact Home card footprint stay unchanged. */
+.ss.s-shell.folio .folio-home .home-tile[data-kind] > .recent-cover {
+  background:color-mix(in srgb,var(--sv-category-color) 8%,var(--sv-panel));
+}
+.ss.s-shell.folio .folio-home .home-tile[data-kind]:not(:hover):not(:focus-visible) > .recent-cover {
+  outline:1px solid color-mix(in srgb,var(--sv-category-color) 32%,var(--sv-panel));
+  outline-offset:-1px;
+}
+.ss.s-shell.folio .folio-home .home-tile[data-kind] > small {
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ss.s-shell.folio .folio-home .home-kind-badge {
+  color:var(--sv-category-color);
+  background:color-mix(in srgb,var(--sv-category-color) 12%,var(--sv-panel));
+  font-weight:600;padding-inline:3px;border-radius:3px;
+}
+.ss.s-shell.folio .folio-home .agenda[data-home=true][data-empty=true] .ag-start {
+  background:color-mix(in srgb,var(--sv-category-carousel) 8%,var(--sv-surface));
+  border-color:color-mix(in srgb,var(--sv-category-carousel) 25%,var(--sv-panel));
+}
+.ss.s-shell.folio .folio-home .agenda[data-home=true][data-empty=true] .ag-start-date {
+  color:var(--sv-category-carousel);
+}
+@media(forced-colors:active){
+  .ss.s-shell.folio .folio-home .home-kind-badge{background:Canvas;color:CanvasText}
+}

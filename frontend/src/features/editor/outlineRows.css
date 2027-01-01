@@ -103,7 +103,8 @@
   background: var(--sv-soft);
   color: var(--sv-accent);
 }
-.pe-root .pe-work .ss-layer-outline .pe-group-pick > svg {color: var(--sv-accent); flex: none}
+.pe-root .pe-work .ss-layer-outline .pe-group-pick > svg {flex:none}
+.pe-root .pe-work .ss-layer-outline .pe-group-pick > svg:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 .pe-root .pe-work .ss-layer-outline .ss-layer-drop {
   margin: 2px 0 4px var(--row-toggle);
   padding: 6px 4px;

@@ -16,7 +16,8 @@
   overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:500 11px/1.35 Inter;
   font-variant-numeric:tabular-nums;
 }
-:is(.pe-root,.studio-articles) .sv-fold>summary>svg {flex:none;width:15px;height:15px;color:var(--sv-accent)}
+:is(.pe-root,.studio-articles) .sv-fold>summary>svg {flex:none;width:15px;height:15px}
+:is(.pe-root,.studio-articles) .sv-fold>summary>svg:not([data-action-icon],[data-category-icon]) {color:var(--sv-accent)}
 :is(.pe-root,.studio-articles) .sv-fold>summary>svg:last-child {width:13px;height:13px;color:var(--sv-muted)}
 :is(.pe-root,.studio-articles) .sv-fold:not([open])>summary>svg:last-child {transform:rotate(-90deg)}
 :is(.pe-root,.studio-articles) .sv-fold>.sv-fold-body {

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {AlertCircle,ArrowLeft,CalendarDays,Link2,Plus,ShieldCheck,Trash2} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import {studioFetch} from '../../adapters/platform'
@@ -16,7 +16,12 @@ type OriginLookup={origin:Origin;campaignId?:string;controlledOrigin?:Origin}
 type Manifest={receipt:Origin&{id:string};source:{id:string;revision:number;title:string;language:Locale};outputs:{id:string;kind:string;state:string}[]}
 type Native={kind:'project';value:Project}|{kind:'document';value:Article}
 type Projection={linkId:string;revision:number;state:'current'|'stale'|'locked'|'missing';nativeStatus:string;value?:string;override:boolean;locked:boolean;frozenVerified:boolean}
-type RecordValue={source:Snapshot;links:Link[];impacts:Impact[];fields?:Projection[];origin?:Origin}
+type RevisionAction={sourceRevision:number;projectRevision:number}
+type LinkActions={linkId:string;apply?:RevisionAction;undo?:RevisionAction&{applicationId:string}}
+type Receipt={request:{requestId:string;sourceRevision:number;projectRevision:number};sourceId:string;projectId:string;pageId:string;field:string;locale:Locale;before:string;after:string;newRevision:number}
+type Application=Receipt&{request:Receipt['request']&{linkId:string}}
+type Inverse=Receipt&{request:Receipt['request']&{applicationId:string}}
+type RecordValue={source:Snapshot;links:Link[];impacts:Impact[];fields?:Projection[];origin?:Origin;actions?:LinkActions[];applications?:Application[];undos?:Inverse[]}
 type Summary={id:string;revision:number;fact:Fact}
 type ListPage={items:Summary[];next?:string}
 type Target={id:string;nativeId:string;scope:'page'|'layer'|'block';pageId?:string;layerId?:string;blockId?:string;field:keyof Copy|'text';locale:Locale;frozenReleaseId?:string}
@@ -47,6 +52,9 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[available,setAvailable]=useState(false)
  const [correct,setCorrect]=useState<Fact>()
  const [notice,setNotice]=useState('')
+ const [confirmation,setConfirmation]=useState<{linkId:string;kind:'apply'|'undo'}>()
+ const requestIds=useRef(new Map<string,string>())
+
  const base='/api/campaigns',listPath=base+'/'+(document?'document':'project')+'/'+encodeURIComponent(projectId)
  const errorText=(e:unknown)=>e instanceof SourceError&&e.status===409?
    t('A saved revision changed. Close and reopen before reviewing again.','Une révision enregistrée a changé. Fermez et rouvrez avant de vérifier de nouveau.'):
@@ -54,7 +62,7 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
    t('Controlled sources are unavailable in this workspace or the linked project is no longer accessible.','Les sources contrôlées sont indisponibles dans cet espace ou le projet lié n’est plus accessible.')
  useEffect(()=>{
   const abort=new AbortController(),guard=begin()
-  setAvailable(false);setError('');setRecord(undefined);setCreating(false);setCorrect(undefined);setItems([]);setNext(undefined);setNatives([]);setOrigin(undefined);setBrief(undefined);setDeliveries([]);setBusy(true)
+  setAvailable(false);setError('');setConfirmation(undefined);requestIds.current.clear();setRecord(undefined);setCreating(false);setCorrect(undefined);setItems([]);setNext(undefined);setNatives([]);setOrigin(undefined);setBrief(undefined);setDeliveries([]);setBusy(true)
   if(!read){setBusy(false);return}
   const loadNative=async(nativeId:string,isDocument:boolean):Promise<Native>=>isDocument?
     {kind:'document',value:await request<Article>('/api/articles/'+encodeURIComponent(nativeId),undefined,abort.signal)}:
@@ -93,11 +101,11 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
   finally{setBusy(false)}
  }
  function back(){
-  setRecord(undefined);setCorrect(undefined);setCreating(false);setNotice('');setError('')
+  setRecord(undefined);setCorrect(undefined);setCreating(false);setConfirmation(undefined);setNotice('');setError('')
   void run(()=>request<ListPage>(listPath),r=>{setItems(r.items);setNext(r.next)})
  }
  const recordPath=(v:string)=>base+'/'+encodeURIComponent(v)
- const load=(v:string)=>run(()=>request<RecordValue>(recordPath(v)),r=>{setRecord(r);setCreating(false);setCorrect(undefined);setNotice('')})
+ const load=(v:string)=>run(()=>request<RecordValue>(recordPath(v)),r=>{setRecord(r);setCreating(false);setCorrect(undefined);setConfirmation(undefined);setNotice('')})
  const changeTarget=(key:string,patch:Partial<Target>)=>setTargets(v=>v.map(l=>l.id===key?{...l,...patch}:l))
  const nativeFor=(l:Target)=>natives.find(n=>n.value.id===l.nativeId)
  const eligible=(l:Target)=>l.scope==='page'?deliveries.filter(d=>d.approval?.approvedAt&&d.approval.projectId===l.nativeId&&d.approval.pageId===l.pageId&&d.approval.revision===nativeFor(l)?.value.revision):[]
@@ -118,8 +126,44 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
  function saveCorrection(){
   if(!write||!record||!correct||!validFact(correct))return
   const source={...record.source,revision:record.source.revision+1,facts:record.source.facts.map(f=>f.id===correct.id?correct:f)}
-  void run(()=>request<RecordValue>(recordPath(source.id)+'/correct',source),r=>{setRecord(r);setCorrect(undefined);setNotice(t('Source revised. Review the affected fields below.','Source révisée. Vérifiez les champs concernés ci-dessous.'))})
+  void run(async()=>{
+   const saved=await request<RecordValue>(recordPath(source.id)+'/correct',source)
+   try{return {record:await request<RecordValue>(recordPath(source.id)),fresh:true}}
+   catch{return {record:saved,fresh:false}}
+  },r=>{setRecord(r.record);setCorrect(undefined);setConfirmation(undefined);setNotice(r.fresh?t('Source revised. Review the affected fields below.','Source révisée. Vérifiez les champs concernés ci-dessous.'):t('Source revised. Reopen to check current draft actions.','Source révisée. Rouvrez pour vérifier les actions disponibles.'))})
  }
+ function changeDraft(link:Link,kind:'apply'|'undo'){
+  if(!write||!record||busy)return
+  const action=record.actions?.find(a=>a.linkId===link.id)?.[kind]
+  if(!action)return
+  const path=recordPath(record.source.id)
+  const key=JSON.stringify([record.source.id,link.id,kind,action])
+  let requestId=requestIds.current.get(key)
+  if(!requestId){requestId=id();requestIds.current.set(key,requestId)}
+  const payload={requestId,...action,...(kind==='apply'?{linkId:link.id}:{})}
+  void run(async()=>{
+   const receipt=await request<Receipt>(path+(kind==='apply'?'/apply':'/undo-application'),payload)
+   if(receipt.sourceId!==record.source.id||receipt.projectId!==link.projectId||receipt.request.requestId!==requestId||receipt.newRevision!==action.projectRevision+1)throw new SourceError(409)
+   // The native save is already committed. A failed refresh must not be
+   // described as a failed mutation or silently attempt another write.
+   const [fresh,native]=await Promise.allSettled([
+    request<RecordValue>(path),
+    request<Project>('/api/projects/'+encodeURIComponent(link.projectId))
+   ])
+   return {receipt,fresh,native}
+  },result=>{
+   requestIds.current.delete(key);setConfirmation(undefined)
+   if(result.fresh.status==='fulfilled')setRecord(result.fresh.value)
+   else setRecord(undefined) // Never label the pre-save projection as the current native value.
+   if(result.native.status==='fulfilled'&&result.native.value.id===link.projectId&&result.native.value.revision>=result.receipt.newRevision){
+    const saved=result.native.value
+    setNatives(v=>v.map(n=>n.kind==='project'&&n.value.id===saved.id?{kind:'project',value:saved}:n))
+   }else setNatives(v=>v.filter(n=>n.value.id!==link.projectId))
+   const revised=result.receipt.newRevision
+   setNotice((kind==='apply'?t('Applied to saved draft.','Appliqué au brouillon enregistré.'):t('Correction undone in saved draft.','Correction annulée dans le brouillon enregistré.'))+' '+t('Revision ','Révision ')+revised+'. '+t('Reopen the draft to review this saved version. Open editors were not replaced; nothing was approved or published.','Rouvrez le brouillon pour vérifier cette version enregistrée. Les éditeurs ouverts n’ont pas été remplacés ; rien n’a été validé ni publié.'))
+  })
+ }
+
  const editor=(f:Fact,change:(v:Fact)=>void,selectType:boolean)=><div className="cs-fact">
   {selectType&&<label>{t('Fact type','Type de fait')}<select aria-label={t('Fact type','Type de fait')} value={f.kind} onChange={e=>change(e.target.value==='date'?{id:f.id,kind:'date',date:''}:{id:f.id,kind:'message',en:'',fr:''})}><option value="date">{t('Date','Date')}</option><option value="message">{t('Bilingual message','Message bilingue')}</option></select></label>}
   {f.kind==='date'?<label>{t('Source date','Date source')}<input aria-label={t('Source date','Date source')} type="date" value={f.date} onChange={e=>change({...f,date:e.target.value})} required/></label>:<>
@@ -132,7 +176,7 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
   <section className="campaign-source">
    <header className="cs-intro"><Link2 size={22}/><div><strong>{selected?nativeName(selected):t('Saved draft','Brouillon enregistré')}</strong><small>{selected&&t('Saved revision ','Révision enregistrée ')+selected.value.revision+(project?' · '+formatInfo(project.format).slice(0,2).join(' × ')+' px':'')}</small></div></header>
    {brief&&<div className="cs-origin"><small>{t('Reviewed brief','Brief validé')} · {t('Revision ','Révision ')+brief.revision} · {brief.language.toUpperCase()}</small><strong>{brief.title}</strong>{origin?.controlledOrigin&&origin.controlledOrigin.sourceRevision!==brief.revision&&<small>{t('Controlled facts were first linked to reviewed brief revision ','Les faits contrôlés ont été liés à la révision ')+origin.controlledOrigin.sourceRevision}</small>}</div>}
-   <p className="cs-notice"><ShieldCheck size={18}/>{t('Review only. A source correction does not change the project, translate copy, approve or publish anything.','Vérification uniquement. Une correction de source ne modifie pas le projet, ne traduit pas le texte, ne valide ni ne publie rien.')}</p>
+   <p className="cs-notice"><ShieldCheck size={18}/>{record?.actions?.length?t('A source correction is review-only by default. Only an explicit available draft action changes one saved field; nothing is translated, approved or published.','Une correction de source est uniquement soumise à vérification par défaut. Seule une action explicite disponible modifie un champ enregistré ; rien n’est traduit, validé ni publié.'):t('Review only. A source correction does not change the project, translate copy, approve or publish anything.','Vérification uniquement. Une correction de source ne modifie pas le projet, ne traduit pas le texte, ne valide ni ne publie rien.')}</p>
    {error&&<p className="cs-error" role="alert"><AlertCircle size={17}/>{error}</p>}
    {notice&&<p role="status">{notice}</p>}
    {!available&&!error&&<p role="status">{busy?t('Opening saved source…','Ouverture de la source enregistrée…'):t('Unavailable','Indisponible')}</p>}
@@ -181,6 +225,10 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
       const impact=record.impacts.find(v=>v.linkId===l.id)
       const actual=record.fields?.find(v=>v.linkId===l.id)
       const state=actual?.frozenVerified?'frozen':actual?.override?'override':actual&&actual.state!=='current'?'conflict':impact?.state??(!actual&&l.frozenReleaseId?'frozen':!actual&&l.override?'override':undefined)
+      const actions=write?record.actions?.find(a=>a.linkId===l.id):undefined
+      const applied=record.applications?.find(a=>a.request.linkId===l.id)
+      const inverse=applied&&record.undos?.find(a=>a.request.applicationId===applied.request.requestId)
+      const savedLabel=applied&&applied.request.sourceRevision===record.source.revision&&actual?.revision===(inverse??applied).newRevision&&actual.value===(inverse??applied).after?(inverse?t('Undone · review required','Annulé · vérification requise'):t('Applied to saved draft','Appliqué au brouillon enregistré')):undefined
       const native=natives.find(n=>n.value.id===l.projectId)
       const visual=native?.kind==='project'?native.value:undefined
       const localPage=visual?.pages.findIndex(p=>p.id===(l.parentPageId??l.unitId))??-1
@@ -189,9 +237,18 @@ export function CampaignSource({workspace,projectId,document=false,close}:{works
       const targetName=localPage>=0?(t('Page / scene ','Page / scène ')+(localPage+1)+' · '+pageName):native?.kind==='document'?t('Saved text block','Bloc de texte enregistré'):t('Another linked draft','Autre brouillon lié')
       return <div className="cs-impact" key={l.id} data-state={state??'linked'}>
        <div><strong>{l.scope==='layer'?t('Independent text layer','Calque de texte indépendant'):l.scope==='block'?t('Text block','Bloc de texte'):fields[l.field as keyof Copy]?.[Number(fr)]??l.field} · {l.locale.toUpperCase()}</strong><small>{native?nativeName(native)+' · ':''}{targetName} · {t('Linked revision ','Révision liée ')+l.projectRevision}{l.size?' · '+l.size.width+' × '+l.size.height:''}</small></div>
-       <span className="cs-badge">{state?statuses[state][Number(fr)]:t('Linked · review only','Lié · vérification uniquement')}</span>
+       <span className="cs-badge">{savedLabel??(state?statuses[state][Number(fr)]:t('Linked · review only','Lié · vérification uniquement'))}</span>
        {actual&&<div className="cs-preview cs-actual"><small>{t('Actual saved field','Champ réellement enregistré')} · {t('Revision ','Révision ')+actual.revision}{actual.locked?' · '+t('Locked','Verrouillé'):actual.state==='stale'?' · '+t('Changed since linking','Modifié depuis la liaison'):''}</small><p>{actual.value??t('Current field unavailable','Champ actuel indisponible')}</p></div>}
        {impact&&<div className="cs-diff"><span><small>{t('Previous fact','Fait précédent')}</small>{impact.before}</span><span><small>{t('Corrected fact','Fait corrigé')}</small>{impact.after}</span>{impact.reapprovalRequired&&<small>{t('Requires a fresh review before any approval.','Une nouvelle vérification est requise avant toute validation.')}</small>}</div>}
+       {(actions?.apply||actions?.undo)&&<div className="cs-action">
+        {confirmation?.linkId===l.id&&actions[confirmation.kind]?<>
+         <p>{confirmation.kind==='apply'?t('Save this field only in the named draft? A new saved revision is created.','Enregistrer uniquement ce champ dans le brouillon nommé ? Une nouvelle révision sera créée.'):t('Restore this exact field to its value before the application? A new saved revision is created.','Rétablir ce champ à sa valeur avant l’application ? Une nouvelle révision sera créée.')}</p>
+         <footer><button type="button" className="sb" onClick={()=>setConfirmation(undefined)}>{t('Cancel','Annuler')}</button><button type="button" className="sb dark" onClick={()=>changeDraft(l,confirmation.kind)}>{confirmation.kind==='apply'?t('Confirm apply','Confirmer l’application'):t('Confirm undo','Confirmer l’annulation')}</button></footer>
+        </>:<footer>
+         {actions.apply&&<button className="sb dark" type="button" onClick={()=>setConfirmation({linkId:l.id,kind:'apply'})}>{t('Apply to this draft only','Appliquer à ce brouillon uniquement')}</button>}
+         {actions.undo&&<button className="sb" type="button" onClick={()=>setConfirmation({linkId:l.id,kind:'undo'})}>{t('Undo this application','Annuler cette application')}</button>}
+        </footer>}
+       </div>}
       </div>
      })}
     </>}

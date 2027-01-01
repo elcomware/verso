@@ -62,6 +62,28 @@ try {
     const music = await panel.getByLabel('Music', {exact:true}).boundingBox()
     const voice = await panel.getByLabel('Voiceover', {exact:true}).boundingBox()
     assert.ok(music && voice && Math.abs(music.y-voice.y)<2 && Math.abs(music.x-voice.x)>40,'Two tracks should be visible side by side in the mixer rail')
+    const colours=await panel.evaluate(mixer=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=1
+      const ctx=canvas.getContext('2d')
+      const rgb=colour=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=colour;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)}
+      const lum=c=>c.reduce((a,v,i)=>a+(v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4)*[.2126,.7152,.0722][i],0)
+      const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+      return [...mixer.querySelectorAll('section[data-kind]')].map(strip=>{
+        const wave=strip.querySelector('.vm-wave'),track=document.querySelector('.pm-sound[data-kind='+strip.dataset.kind+']')
+        const w=getComputedStyle(wave),t=getComputedStyle(track),label=getComputedStyle(strip.querySelector('.vm-channel-select'))
+        const ink=rgb(w.color),bed=rgb(w.backgroundColor),trackInk=rgb(t.color),trackBed=rgb(t.backgroundColor)
+        return {kind:strip.dataset.kind,ink,trackInk,label:rgb(label.color),contrast:contrast(ink,bed),trackContrast:contrast(trackInk,trackBed)}
+      })
+    })
+    assert.deepEqual(colours.map(c=>c.kind).sort(),['soundtrack','voice'])
+    assert.notDeepEqual(colours[0].ink,colours[1].ink,'Music and narration have distinct real track accents')
+    for(const c of colours){
+      assert.deepEqual(c.ink,c.trackInk,'Same track hue in waveform and timeline')
+      assert.deepEqual(c.ink,c.label,'Same track hue in selector')
+      assert.ok(c.contrast>=4.5&&c.trackContrast>=4.5,'Actual track colour contrast: '+JSON.stringify(c))
+    }
+    console.log(theme,'Measured semantic track contrast',JSON.stringify(colours))
+
     const inspector=page.getByRole('region',{name:'Video inspector'})
     const channel=name=>button('Inspect track · '+name,panel)
     assert.equal(await channel('Voiceover').getAttribute('aria-pressed'),'true')

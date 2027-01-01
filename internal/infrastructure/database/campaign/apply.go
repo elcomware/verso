@@ -205,7 +205,7 @@ func (r Repository) Apply(ctx context.Context, id string, in ApplyRequest, rules
 	if e != nil {
 		return out, e
 	}
-	if !rules.Enabled("wizard") || !rules.Enabled("create."+p.Category()) || len(p.Pages) > rules["pages"] {
+	if !planAllows(rules, p) {
 		return out, ErrApplyAccess
 	}
 	old, e := loadApplication(ctx, tx, in.RequestID)
@@ -223,40 +223,8 @@ func (r Repository) Apply(ctx context.Context, id string, in ApplyRequest, rules
 	} else if !errors.Is(e, sql.ErrNoRows) {
 		return out, e
 	}
-	// Compare persisted impact, not client values. Current source and native
-	// revision must be exact and the link must not already be applied.
-	if v.Source.Revision != in.SourceRevision || p.Revision != in.ProjectRevision || link.ProjectRevision != p.Revision || link.SourceRevision != in.SourceRevision-1 {
-		return out, core.ErrConflict
-	}
-	var impact *core.Impact
-	for i := range v.Impacts {
-		if v.Impacts[i].LinkID == link.ID {
-			impact = &v.Impacts[i]
-			break
-		}
-	}
-	if impact == nil || core.CheckReview(*impact, v.Source.Revision, p.Revision) != nil {
-		return out, core.ErrConflict
-	}
-	value, e := nativeField(&p, *link)
-	if e != nil {
-		return out, e
-	}
-	if *value != impact.Before || impact.Before == impact.After {
-		return out, core.ErrConflict
-	}
-	bound, e := hasDelivery(ctx, tx, p.ID)
-	if e != nil {
-		return out, e
-	}
-	if bound {
-		return out, core.ErrConflict
-	}
-	// Preserve owner authority and ordinary native validation/serialization/CAS.
-	current := p
-	*value = impact.After
 	now := time.Now().UTC()
-	next, e := application.PrepareExistingProject(p, current, r.owner, now)
+	next, impact, e := r.prepareApply(ctx, tx, v, *link, p, in.SourceRevision, in.ProjectRevision, now)
 	if e != nil {
 		return out, e
 	}
@@ -283,4 +251,48 @@ func (r Repository) Apply(ctx context.Context, id string, in ApplyRequest, rules
 		return ApplyReceipt{}, e
 	}
 	return out, nil
+}
+
+func (r Repository) prepareApply(ctx context.Context, tx *sql.Tx, v Record, l core.Link, p project.Project, sourceRevision, projectRevision int64, now time.Time) (project.Project, core.Impact, error) {
+	// Compare persisted impact, not client values. Current source and native
+	// revision must be exact and the link must not already be applied.
+	if v.Source.Revision != sourceRevision || p.Revision != projectRevision || l.ProjectRevision != p.Revision || l.SourceRevision != sourceRevision-1 {
+		return project.Project{}, core.Impact{}, core.ErrConflict
+	}
+	var impact *core.Impact
+	for i := range v.Impacts {
+		if v.Impacts[i].LinkID == l.ID {
+			impact = &v.Impacts[i]
+			break
+		}
+	}
+	if impact == nil || core.CheckReview(*impact, v.Source.Revision, p.Revision) != nil {
+		return project.Project{}, core.Impact{}, core.ErrConflict
+	}
+	value, e := nativeField(&p, l)
+	if e != nil {
+		return project.Project{}, core.Impact{}, e
+	}
+	if *value != impact.Before || impact.Before == impact.After {
+		return project.Project{}, core.Impact{}, core.ErrConflict
+	}
+	bound, e := hasDelivery(ctx, tx, p.ID)
+	if e != nil {
+		return project.Project{}, core.Impact{}, e
+	}
+	if bound {
+		return project.Project{}, core.Impact{}, core.ErrConflict
+	}
+	// Preserve owner authority and ordinary native validation/serialization/CAS.
+	current := p
+	*value = impact.After
+	now = now.UTC()
+	next, e := application.PrepareExistingProject(p, current, r.owner, now)
+	if e != nil {
+		return project.Project{}, core.Impact{}, e
+	}
+	if raw, e := json.Marshal(next); e != nil || len(raw) > project.MaxBytes {
+		return project.Project{}, core.Impact{}, project.ErrInvalid
+	}
+	return next, *impact, nil
 }

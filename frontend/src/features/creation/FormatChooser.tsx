@@ -133,7 +133,7 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
             if(!modes.some(([id])=>id===route))return null
             const label=direct??motionChoice!
             const category=formatCategory(key)
-            return <button type="button" key={key} data-format={key} data-access={routeKey(route)}
+            return <button type="button" key={key} data-format={key} data-category-surface={category} style={categoryColor(category)} data-access={routeKey(route)}
               onClick={()=>{if(!requireAccess(routeKey(route)))return
                 if(key==='videos')step('video')
                 else choose(route,motionChoice?.[0])}}>
@@ -161,6 +161,7 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
                 type="button"
                 key={key}
                 data-format={key}
+                data-category-surface={formatCategory(key)} style={categoryColor(formatCategory(key))}
                 data-access={routeKey(route)}
                 onClick={() => {
                   if (!requireAccess(routeKey(route))) return

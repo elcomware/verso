@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import {
   Building2, CalendarDays, ChevronRight, CreditCard, FilePenLine, FolderClosed, Globe, HardDrive,
@@ -192,7 +193,7 @@ export function WorkspaceSettings({
   ] as const
   const link=(Icon:typeof FolderClosed,name:string,hint:string,run:()=>void,accessKey?:string)=>(
     <button type="button" className="ws-destination" aria-label={name} data-access={accessKey} onClick={run}>
-      <i><Icon size={20} /></i>
+      <i><ActionIcon icon={Icon} size={20}/></i>
       <span><strong>{name}</strong><small>{hint}</small></span>
       <ChevronRight size={17} />
     </button>
@@ -223,7 +224,7 @@ export function WorkspaceSettings({
             <button type="button" aria-label={t(name,label)} className={tab===name?'sel':''} aria-pressed={!compact&&tab===name} onClick={()=>choose(name)}>
               {name==='Account'&&compact?<><b className="ws-account-picture">{picture}</b>
                 <span>{username.trim()||identityText}<small>{workspaceName}</small></span></>:
-                <><Icon aria-hidden size={16}/>{title}</>}
+                <><ActionIcon icon={Icon} size={16} tone={name==='Writing'?'article':name==='Account'?'post':name==='Workspace'||name==='Backups'||name==='Offline access'?'infographic':name==='Publishing'||name==='Google Drive & sync'?'diagram':'slate'}/>{title}</>}
               {compact&&<ChevronRight size={15}/>}
             </button>
           </div>)}

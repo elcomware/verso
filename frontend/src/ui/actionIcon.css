@@ -1,0 +1,21 @@
+/* Explicit UI action glyphs only. Do not target arbitrary SVG or authored art.
+   Geometry/typography retain crisp line icons; objects have two readable planes. */
+:root [data-action-icon] {color:var(--sv-action-color);stroke:currentColor;fill:none;flex:none}
+:root [data-action-icon][data-action-object=true] {fill:color-mix(in srgb,var(--sv-action-color) 23%,transparent)}
+:root [data-action-icon][data-action-object=true]:not([data-destination-art]) > :is(rect,circle,polygon) {
+  fill:color-mix(in srgb,var(--sv-action-color) 42%,transparent)
+}
+/* Keep selection/strong emphasis/disabled foreground authoritative. The same
+   action glyph remains recognizable; its label and state are never recolored. */
+:root :is(button:disabled,button[aria-disabled=true],button[aria-pressed=true],button[aria-current],
+  button.pe-btn[aria-expanded=true],button.pe-btn.black,button.sb.dark,button.pe-export-action,
+  .ab-add>button) [data-action-icon] {color:inherit;fill:none}
+:root :is(button:disabled,button[aria-disabled=true],button[aria-pressed=true],button[aria-current],
+  button.pe-btn[aria-expanded=true],button.pe-btn.black,button.sb.dark,button.pe-export-action,
+  .ab-add>button) [data-action-icon] > :is(rect,circle,polygon,[data-facet]) {fill:none}
+/* Theme changes must not briefly combine prior-theme backgrounds with new-
+   theme glyphs. Only buttons opting into category/action art are affected. */
+:root button:has(>[data-action-icon],>[data-category-icon]) {transition:none}
+@media(forced-colors:active) {
+  :root [data-action-icon],:root [data-action-icon] > :is(rect,circle,polygon,[data-facet]) {color:ButtonText;fill:none}
+}

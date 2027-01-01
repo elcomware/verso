@@ -1,3 +1,4 @@
+import {actionIcons} from '../helpers/category-icons.mjs'
 import { reviewDesktop, reviewPhoneContext } from '../helpers/review-viewport.mjs'
 // Disposable profiles. Reject external requests and leave every account untouched.
 import {chromium} from 'playwright'
@@ -40,6 +41,7 @@ async function check(context,theme,locale='en'){
   await nav.waitFor()
   const tabs=await nav.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label')))
   assert.ok(tabs.length>=6)
+  if(!mobile)await actionIcons(nav,['article','infographic','diagram','slate'])
   if(mobile){
     const touchRows=await nav.locator('button').evaluateAll(nodes=>nodes.map(el=>({label:el.getAttribute('aria-label'),height:el.getBoundingClientRect().height})))
     assert.ok(touchRows.every(row=>row.height>=44),JSON.stringify(touchRows))

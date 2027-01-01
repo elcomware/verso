@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
 import {GuideLines,useGuideSettings} from './GuideSettings'
@@ -600,7 +601,7 @@ function Section({
     <div className="pe-section" data-setting={title} ref={el}>
       <div className="vf-summary">
       <button type="button" className="pe-summary" aria-label={toggleLabel} aria-expanded={show} onClick={() => toggle(!show)}>
-        <Icon aria-hidden="true"/><b>{caption ?? title}</b>
+        <ActionIcon icon={Icon}/><b>{caption ?? title}</b>
         {summary&&!show&&<small title={summary}>{summary}</small>}
         {show ? <ChevronDown /> : <ChevronRight />}
       </button>

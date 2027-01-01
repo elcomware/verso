@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 
 // Measure rendered SVG colour against its actual opaque surface in the
 // browser, including both detached dialogs and navigation. Labels are separate.
-export async function categoryIcons(scope,expected){
-  const glyphs=await scope.locator('svg[data-category-icon]').evaluateAll(nodes=>{
+async function measureIcons(scope,action){
+  return scope.locator(action?'svg[data-action-icon]':'svg[data-category-icon]').evaluateAll((nodes,action)=>{
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=1
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -17,11 +17,13 @@ export async function categoryIcons(scope,expected){
     }
     return nodes.filter(node=>!node.closest('button:disabled,[aria-disabled=true]')&&node.getBoundingClientRect().width>0).map(node=>{
       const style=getComputedStyle(node),probe=document.createElement('i')
-      probe.style.color='var(--sv-category-color)'
+      const variable=action?'--sv-action-color':'--sv-category-color'
+      probe.style.color='var('+variable+')'
       // Keep the probe outside SVG; copy its actual resolved category role.
-      probe.style.setProperty('--sv-category-color',node.style.getPropertyValue('--sv-category-color'))
+      probe.style.setProperty(variable,node.style.getPropertyValue(variable))
       document.body.append(probe)
-      const role=getComputedStyle(probe).color
+      const emphasized=action&&!!node.closest('button[aria-pressed=true],button[aria-current],button.pe-btn[aria-expanded=true],button.pe-btn.black,button.sb.dark,button.pe-export-action,.ab-add>button')
+      const role=emphasized?getComputedStyle(node.parentElement).color:getComputedStyle(probe).color
       probe.remove()
       let bg
       for(let el=node.parentElement;el;el=el.parentElement){
@@ -30,24 +32,41 @@ export async function categoryIcons(scope,expected){
       }
       if(!bg){const p=document.createElement('i');p.style.backgroundColor='var(--sv-panel)';document.body.append(p);bg=rgba(getComputedStyle(p).backgroundColor);p.remove()}
       const a=luminance(rgba(style.color)),b=luminance(bg)
-      return {kind:node.getAttribute('data-category-icon'),color:style.color,role,
+      return {kind:node.getAttribute(action?'data-action-icon':'data-category-icon'),color:style.color,role,emphasized,
         ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),fill:style.fill,stroke:style.stroke,
         object:node.hasAttribute('data-destination-art'),
         facets:[...node.querySelectorAll('[data-facet]')].map(path=>({kind:path.getAttribute('data-facet'),opacity:Number(getComputedStyle(path).fillOpacity)}))}
     })
-  })
+  },action)
+}
+export async function categoryIcons(scope,expected){
+  const glyphs=await measureIcons(scope,false)
   const map={}
   for(const glyph of glyphs){
     assert.equal(glyph.color,glyph.role,'Semantic category colour: '+glyph.kind)
     assert.equal(glyph.stroke,glyph.role,'Category outline uses same role: '+glyph.kind)
     assert.ok(glyph.ratio>=3,'Icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))
     assert.notEqual(glyph.fill,'none','Two-tone category fill: '+glyph.kind)
-    if(['home','projects','planner','media','brand','packs','channels','settings','help'].includes(glyph.kind)){
+    if(['home','projects','planner','media','brand','packs','channels','settings','help','new-content','trash'].includes(glyph.kind)){
       assert.ok(glyph.object&&glyph.facets.some(f=>f.kind==='strong'&&f.opacity>=.6)&&
         glyph.facets.some(f=>f.kind==='face'&&f.opacity<=.25),'Destination uses deliberate primary and secondary object facets: '+glyph.kind)
     }
     map[glyph.kind]=glyph.color
   }
   for(const key of expected)assert.ok(map[key],'Category visible: '+key)
+  return map
+}
+
+
+export async function actionIcons(scope,expected){
+  const glyphs=await measureIcons(scope,true)
+  const map={}
+  for(const glyph of glyphs){
+    assert.equal(glyph.color,glyph.role,'Semantic action colour (or strong action foreground): '+JSON.stringify(glyph))
+    assert.equal(glyph.stroke,glyph.role,'Action outline uses actual semantic foreground')
+    assert.ok(glyph.ratio>=3,'Action icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))
+    if(!glyph.emphasized)map[glyph.kind]=glyph.color
+  }
+  for(const role of expected)assert.ok(map[role],'Actual action colour visible: '+role)
   return map
 }

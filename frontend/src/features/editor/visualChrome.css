@@ -51,7 +51,7 @@
   .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {
     flex-direction:row; font:500 13px/1.2 DM,sans-serif; gap:6px; padding-inline:8px;
   }
-  .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg {color:currentColor}
+  .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] svg:not([data-action-icon],[data-category-icon]) {color:currentColor}
   /* Collapse only the command ribbon, not the independent stage rail. */
   .pe-root.sv-workspace.sv-visual:has(>.sv-tools>.sv-ribbon[data-folded=true]) {
     --tool-height:32px;

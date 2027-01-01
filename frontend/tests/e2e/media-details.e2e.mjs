@@ -55,6 +55,16 @@ try {
     const gallery=page.locator('.ml')
     assert.equal(await gallery.getByLabel('Image type').locator('option:checked').textContent(),'All images')
     const initialNames=await gallery.locator('.ml-card b').allTextContents()
+    const materialStyles=await gallery.locator('.ml-card').evaluateAll(cards=>cards.map(card=>{
+      const caption=card.querySelector('.creative-material-caption')
+      const control=card.querySelector('.ml-open-asset')
+      const img=card.querySelector('.ml-thumb img')
+      return {kind:card.dataset.creativeMaterial,swatch:getComputedStyle(caption).backgroundColor,
+        border:getComputedStyle(caption).borderInlineStartWidth,chip:getComputedStyle(control).color,
+        image:img.getAttribute('src'),filter:getComputedStyle(img).filter}
+    }))
+    assert.ok(materialStyles.every(row=>row.kind==='photo'&&row.border==='2px'&&row.swatch!=='rgba(0, 0, 0, 0)'&&row.image&&row.filter==='none'))
+    assert.equal(new Set(materialStyles.map(row=>row.swatch)).size,1,'Same real media kind has one shared material tint')
     await btn('List view',gallery).click()
     assert.equal(await gallery.getAttribute('data-library-view'),'list')
     assert.deepEqual(await gallery.locator('.ml-card b').allTextContents(),initialNames,'List/grid use identical media')
@@ -70,6 +80,15 @@ try {
     assert.equal(await source.inputValue(),'Included on device')
     await source.selectOption('')
     await shot('media')
+    await page.setViewportSize({width:360,height:806})
+    assert.ok(await gallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await shot('media-material-phone')
+    await page.getByLabel('Search media').fill('no-such-catalogue-item-2197')
+    const empty=gallery.locator('.ml-empty')
+    await empty.locator('.creative-material-emblem [data-category-icon=media]').waitFor()
+    assert.ok(await empty.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await shot('media-material-empty-phone')
+    await page.getByLabel('Search media').fill('')
     await page.setViewportSize({width:1024,height:720})
     const tabs=page.locator('.ml-tabs')
     const shelf=page.locator('.ml-shelf')

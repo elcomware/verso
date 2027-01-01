@@ -84,7 +84,7 @@ func (r Repository) Undo(ctx context.Context, id string, in UndoRequest, rules p
 	if e != nil {
 		return out, e
 	}
-	if !rules.Enabled("wizard") || !rules.Enabled("create."+p.Category()) || len(p.Pages) > rules["pages"] {
+	if !planAllows(rules, p) {
 		return out, ErrApplyAccess
 	}
 	old, e := loadUndo(ctx, tx, in.RequestID)
@@ -102,31 +102,8 @@ func (r Repository) Undo(ctx context.Context, id string, in UndoRequest, rules p
 	} else if !errors.Is(e, sql.ErrNoRows) {
 		return out, e
 	}
-	var used bool
-	if e = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM campaign_application_undos WHERE application_id=?)", in.ApplicationID).Scan(&used); e != nil {
-		return out, e
-	}
-	if used || v.Source.Revision != in.SourceRevision || a.Request.SourceRevision != in.SourceRevision || link.SourceRevision != in.SourceRevision || a.NewRevision != in.ProjectRevision || p.Revision != in.ProjectRevision || link.ProjectRevision != in.ProjectRevision {
-		return out, core.ErrConflict
-	}
-	value, e := nativeField(&p, *link)
-	if e != nil {
-		return out, e
-	}
-	if *value != a.After {
-		return out, core.ErrConflict
-	}
-	bound, e := hasDelivery(ctx, tx, p.ID)
-	if e != nil {
-		return out, e
-	}
-	if bound {
-		return out, core.ErrConflict
-	}
-	current := p
-	*value = a.Before
 	now := time.Now().UTC()
-	next, e := application.PrepareExistingProject(p, current, r.owner, now)
+	next, e := r.prepareUndo(ctx, tx, v, *link, p, a, in.SourceRevision, in.ProjectRevision, now)
 	if e != nil {
 		return out, e
 	}
@@ -153,4 +130,39 @@ func (r Repository) Undo(ctx context.Context, id string, in UndoRequest, rules p
 		return UndoReceipt{}, e
 	}
 	return out, nil
+}
+
+func (r Repository) prepareUndo(ctx context.Context, tx *sql.Tx, v Record, l core.Link, p project.Project, a ApplyReceipt, sourceRevision, projectRevision int64, now time.Time) (project.Project, error) {
+	var used bool
+	if e := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM campaign_application_undos WHERE application_id=?)", a.Request.RequestID).Scan(&used); e != nil {
+		return project.Project{}, e
+	}
+	if used || v.Source.Revision != sourceRevision || a.Request.SourceRevision != sourceRevision || l.SourceRevision != sourceRevision || a.NewRevision != projectRevision || p.Revision != projectRevision || l.ProjectRevision != projectRevision {
+		return project.Project{}, core.ErrConflict
+	}
+	value, e := nativeField(&p, l)
+	if e != nil {
+		return project.Project{}, e
+	}
+	if *value != a.After {
+		return project.Project{}, core.ErrConflict
+	}
+	bound, e := hasDelivery(ctx, tx, p.ID)
+	if e != nil {
+		return project.Project{}, e
+	}
+	if bound {
+		return project.Project{}, core.ErrConflict
+	}
+	current := p
+	*value = a.Before
+	now = now.UTC()
+	next, e := application.PrepareExistingProject(p, current, r.owner, now)
+	if e != nil {
+		return project.Project{}, e
+	}
+	if raw, e := json.Marshal(next); e != nil || len(raw) > project.MaxBytes {
+		return project.Project{}, project.ErrInvalid
+	}
+	return next, nil
 }

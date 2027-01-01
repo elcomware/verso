@@ -380,3 +380,33 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
   .studio-articles.ss.sv-workspace .ar-top .wr-header-actions .ar-save svg {display:block}
   .studio-articles.ss.sv-workspace .ar-top .wr-header-actions :is(.wr-portable-save,.ar-save)>span {display:none}
 }
+
+/* Category colour identifies the kind of work, never its approval/selection
+   state. Scope to the editor's chrome (not the authored sheet, preview or
+   output). Existing labels, chevrons, selected backgrounds and focus remain. */
+.studio-articles.ss.sv-workspace #wr-properties :is(.wr-document,.wr-details,.wr-social-caption) .sv-fold>summary>svg:first-child {color:var(--sv-category-article)}
+.studio-articles.ss.sv-workspace #wr-properties :is(.bk-design,.bk-cover-card,.wr-cover-panel,.bk-block) .sv-fold>summary>svg:first-child {color:var(--sv-category-book)}
+.studio-articles.ss.sv-workspace #wr-properties .bk-design .sv-fold>summary>svg.lucide-layout-panel-top {color:var(--sv-category-carousel)}
+.studio-articles.ss.sv-workspace #wr-properties :is(.ar-feature,.wr-cover-panel) .sv-fold>summary>svg:is(.lucide-image,.lucide-palette) {color:var(--sv-category-post)}
+.studio-articles.ss.sv-workspace #wr-properties .wr-cover-panel .sv-fold>summary>svg.lucide-layout-grid {color:var(--sv-category-carousel)}
+.studio-articles.ss.sv-workspace #wr-properties .wr-site .sv-fold>summary>svg:first-child {color:var(--sv-category-diagram)}
+.studio-articles.ss.sv-workspace #wr-properties .wr-schedule .sv-fold>summary>svg.lucide-clock-3 {color:var(--sv-category-carousel)}
+.studio-articles.ss.sv-workspace #wr-properties .wr-social-caption .sv-fold>summary>svg.lucide-copy {color:var(--sv-category-slate)}
+/* Real block categories only in the navigation; never change document ink. */
+.studio-articles.ss.sv-workspace #wr-tree .wr-node-link[data-kind=image]>svg {color:var(--sv-category-diagram)}
+.studio-articles.ss.sv-workspace #wr-tree .wr-node-link:is([data-kind=audio],[data-kind=video])>svg {color:var(--sv-category-video)}
+.studio-articles.ss.sv-workspace #wr-tree .wr-node-link:is([data-kind=table],[data-kind=equation])>svg {color:var(--sv-category-infographic)}
+.studio-articles.ss.sv-workspace #wr-tree .wr-node-link:is([data-kind=h2],[data-kind=h3])>svg {color:var(--sv-category-article)}
+.studio-articles.ss.sv-workspace [data-kind=book] #wr-tree .wr-node-link:is([data-kind=h2],[data-kind=h3])>svg {color:var(--sv-category-book)}
+/* Existing catalogue tile, not a new badge or approval marker. */
+.studio-articles.ss.sv-workspace .ar-list .ar-row i:has(>svg.lucide-file-text) {--wr-row-category:var(--sv-category-article)}
+.studio-articles.ss.sv-workspace .ar-list .ar-row i:has(>svg.lucide-book-open) {--wr-row-category:var(--sv-category-book)}
+.studio-articles.ss.sv-workspace .ar-list .ar-row i:has(>svg:is(.lucide-file-text,.lucide-book-open)) {
+  color:var(--wr-row-category);
+  background:color-mix(in srgb,var(--wr-row-category) 13%,var(--sv-panel))
+}
+@media(forced-colors:active) {
+  .studio-articles.ss.sv-workspace #wr-properties .sv-fold>summary>svg:first-child,
+  .studio-articles.ss.sv-workspace #wr-tree .wr-node-link>svg,
+  .studio-articles.ss.sv-workspace .ar-list .ar-row i {color:ButtonText}
+}

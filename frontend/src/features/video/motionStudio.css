@@ -438,3 +438,11 @@
     flex:1 1 0; min-height:0;
   }
 }
+
+/* Keep both navigation bands and every visible media command, but avoid
+   wasting vertical space on their padding in portrait mobile editing. */
+@media(max-width:559px) and (min-height:740px) {
+  .pe-root.pm-root.sv-visual:not(.pm-full) .vm-band {padding-block:2px}
+  .pe-root.pm-root.sv-visual:not(.pm-full)>.sv-tools .sv-ribbon:not([data-folded=true]) {height:44px}
+  .pe-root.pm-root.sv-visual:not(.pm-full)>.sv-tools .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {height:38px}
+}

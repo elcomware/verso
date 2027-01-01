@@ -26,6 +26,14 @@ export async function homeViewports({browser,root,out,theme,errors}){
     await tile.waitFor()
     await page.locator('.ag-job').first().waitFor()
     await page.waitForFunction(()=>[...document.querySelectorAll('.home-record img')].every(img=>img.hasAttribute('data-rendered')))
+    const covers=await home.locator('.home-record .home-tile > .recent-cover img[data-rendered]').evaluateAll(images=>
+      images.filter(img=>img.getClientRects().length).map(img=>{
+        const r=img.getBoundingClientRect(), style=getComputedStyle(img)
+        return {width:r.width,height:r.height,imageWidth:img.naturalWidth,imageHeight:img.naturalHeight,fit:style.objectFit}
+      }))
+    assert.equal(covers.length,mobile?2:4,'All visible actual recent covers are rendered')
+    assert.ok(covers.some(c=>c.imageWidth/c.imageHeight<c.width/c.height),'The fixture includes real portrait artwork in landscape Home cards')
+    assert.ok(covers.every(c=>c.fit==='contain'),'Full project artwork stays visible instead of cropping off authored text')
     await shot(id)
     if(mobile){
       await page.locator('.ag-job').nth(3).waitFor()
@@ -42,7 +50,7 @@ export async function homeViewports({browser,root,out,theme,errors}){
         console.log(theme,lang,compactWidth,'phone home density',JSON.stringify(metrics))
         assert.ok(metrics.scrollWidth<=metrics.width+1,'Phone home fits at all compact widths')
         assert.ok(metrics.controls.every(r=>r.width>=24&&r.height>=32),'Home actions keep adequate hit areas')
-        if(compactWidth===390)assert.ok(metrics.jobs.slice(0,3).every(row=>row.bottom<=metrics.dock.top-8),'Three complete real schedule rows fit above the phone dock')
+        if(compactWidth===390)assert.ok(metrics.jobs.slice(0,4).every(row=>row.bottom<=metrics.dock.top-8),'Four complete real schedule rows fit above the phone dock')
       }
       if(lang==='fr'){
         assert.equal(await home.locator('.agenda').getAttribute('lang'),'fr')

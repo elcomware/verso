@@ -157,6 +157,12 @@
     position: absolute;
     inset: 0;
   }
+  /* Recent projects are editable designs, not decorative previews. Keep
+     the entire authored artwork visible within the landscape Home card. */
+  & .home-tile > .recent-cover :is(img, canvas) {
+    object-fit: contain;
+    object-position: center;
+  }
   & .recent-paper {
     padding: 15px;
     overflow-wrap: anywhere;

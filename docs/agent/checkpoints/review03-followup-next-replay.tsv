@@ -1,0 +1,43 @@
+batch	suite	result	note
+numeric-undo-red	numeric-controls	1	Held control required multiple Undo operations; reproduced 71 vs pre-hold 65.
+numeric-undo-1351	numeric-controls	0	exact browser replay passed
+numeric-undo-1351	canvas-type	0	exact browser replay passed
+numeric-undo-1351	editor-roundtrip	1	stale fixture expected expanded Video Layers list; open actual Layers section, retain selected item assertion
+numeric-undo-1351	caption-review	0	exact browser replay passed
+numeric-undo-1351	text-box-width	0	exact browser replay passed
+numeric-undo-1351	canvas-phone	0	exact browser replay passed
+numeric-undo-1351-retry	editor-roundtrip	1	real group copy then old Add page thumbnail unavailable when folded; corrected actual Pages dialog route
+numeric-undo-1351-retry2	editor-roundtrip	0	actual real group transfer and offline reopen, EN/FR 1080x1350 PNG / 60-frame H264, visible title only exact target frames
+owner-vertical-1358	numeric-controls	1	real desktop stacked geometry/hold passed; phone expected desktop-only TypeFill as fourth stack. Corrected actual Typography 3 stacks and separate live opacity slider test.
+owner-vertical-1358	blank-design	0	exact integrated browser suite passed
+owner-vertical-1358	home-routes	0	exact integrated browser suite passed
+owner-vertical-1358	planner-views	0	exact integrated browser suite passed
+owner-vertical-1358	text-box-width	0	exact integrated browser suite passed
+owner-vertical-1358	canvas-phone	0	exact integrated browser suite passed
+owner-vertical-1358	canvas-type	0	exact integrated browser suite passed
+owner-vertical-1358	video-landscape-review	0	exact integrated browser suite passed
+owner-vertical-1358	command-bar	1	narrow inline toolbar actual two 7px overlaps, coarse pointer width on desktop; measured and compact budget fix prepared, retain both arrow and neighbour hit assertions
+owner-vertical-1358	editor-fit	0	exact integrated browser suite passed
+owner-vertical-1358	folders	0	exact integrated browser suite passed
+owner-vertical-1358-retry	numeric-controls	0	actual desktop/phone stack geometry, real hold, one Undo/Redo, separate opacity slider and saved values verified both themes
+owner-vertical-1404	command-bar	0	exact browser replay passed
+owner-vertical-1404	editor-fit	0	exact browser replay passed
+owner-vertical-1404	stage-dock	0	exact browser replay passed
+owner-vertical-1404	caption-review	0	exact browser replay passed
+owner-vertical-1404	numeric-controls	0	exact browser replay passed
+owner-vertical-1404	editor-roundtrip	0	exact browser replay passed
+owner-vertical-1404	text-box-width	0	exact browser replay passed
+owner-vertical-1404	canvas-phone	0	exact browser replay passed
+vertical-digits-1410	text-box-width	1	real three-digit toolbar value clipped; measured input visual regression retained
+vertical-digits-1410	numeric-controls	0	exact browser replay passed
+vertical-digits-1410	command-bar	0	exact browser replay passed
+vertical-digits-1410	canvas-phone	0	exact browser replay passed
+vertical-digits-1415	text-box-width	0	exact browser replay passed
+vertical-digits-1415	command-bar	1	measured narrow 1101 data field 25px available vs glyph 27px; remove only unused padding and empty unit gap
+vertical-digits-1415	numeric-controls	0	exact browser replay passed
+vertical-digits-1415	canvas-phone	0	exact browser replay passed
+numeric-digits-red	text-box-width	1	actual 1404 screenshot 194 visibly clipped to 19 and measured real input width confirmed
+vertical-final-1419	command-bar	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
+vertical-final-1419	numeric-controls	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
+vertical-final-1419	text-box-width	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior
+vertical-final-1419	canvas-phone	0	exact final source browser replay: no clipped three-digit number, independent vertical stack hit and phone real behavior

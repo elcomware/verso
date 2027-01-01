@@ -103,8 +103,10 @@ export function Num({
         {input}
         <span>{unit}</span>
       </label>
-      {adjust(false)}
-      {adjust(true)}
+      <span className="numeric-step-stack">
+        {adjust(true)}
+        {adjust(false)}
+      </span>
     </div>
   )
 }

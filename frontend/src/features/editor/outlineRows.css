@@ -180,3 +180,17 @@
     --row-toggle: 17px;
   }
 }
+
+/* Empty authored design, not a deletion of the legacy authoring slots. */
+.pe-root .pe-work .blank-outline-state{
+  display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;
+  padding:28px 12px;color:var(--sv-muted,var(--em));font:500 12px/1.45 Inter
+}
+.pe-root .blank-outline-state strong{font-size:13px;color:var(--sv-ink,var(--ei))}
+.pe-root .blank-outline-state small{max-width:180px}
+.pe-root .pe-work :is(.blank-outline-state,.pe-tree) button.blank-outline-hide,
+.pe-root .pe-work .blank-outline-state button{
+  min-height:34px;padding:6px 10px;border:1px solid var(--el);
+  background:var(--sv-field,var(--ef));color:var(--sv-accent,var(--ei));border-radius:6px;font:550 12px Inter
+}
+.pe-root .pe-work .pe-tree button.blank-outline-hide{margin:6px;max-width:calc(100% - 12px)}

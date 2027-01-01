@@ -71,6 +71,8 @@ try {
   await button('Blank post').click()
   await loc('.sv-modes [data-stage="design"]').click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
+  await leaf('title').or(button('Show writing slots')).first().waitFor()
+  if(await button('Show writing slots').isVisible())await button('Show writing slots').click()
   await leaf('title').waitFor()
   const initial = await loc('.pe-layer').count()
   for (const [id,copy] of [['title','Collection'],['body','A short description']]) {

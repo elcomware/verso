@@ -1,5 +1,6 @@
 import {stageSnapshot,forgetSnapshot} from './recovery'
 import { scheduleAutosave } from '../canvas/gestureSave'
+import { activeNumericGesture } from '../../ui/numericGesture'
 import { useKits, library } from '../brand/Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readTrash } from './projectTrash'
@@ -160,6 +161,7 @@ export function useProjects() {
   // Inline changes still autosave. Group consecutive writes to the same
   // editing session so Undo and Cancel both return to the pre-edit text.
   function edit(patch: Partial<Project>, remember = true, group?: symbol) {
+    group ??= activeNumericGesture()
     if (remember && (!group || editGroup.current !== group)) {
       H([...history.slice(-39), p])
       F([])

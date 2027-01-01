@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-As of 13:47 UTC, 128 of the 228 pairs have scoped browser visual acceptance and 100 remain OPEN. All 456 reference-sized app captures and earlier 80 named suites are recorded; new owner rail/text sizing, actual clip rotation/fit, nested local folders, article editor, compact phone text actions and Elements gallery refinements have targeted real-browser and export proof. This is not full visual parity/native sign-off. Treat remaining rows as the queue and keep J01 paused.
+As of 14:02 UTC, 134 of the 228 pairs have scoped browser visual acceptance and 94 remain OPEN. All 456 reference-sized app captures and earlier 80 named suites are recorded; new owner rail/text sizing, actual clip rotation/fit, nested local folders, article editor, compact phone text actions and Elements gallery refinements have targeted real-browser and export proof. This is not full visual parity/native sign-off. Treat remaining rows as the queue and keep J01 paused.
 
 ## Work in order
 
@@ -20,7 +20,7 @@ As of 13:47 UTC, 128 of the 228 pairs have scoped browser visual acceptance and 
 
 - All editing workspaces share the same full-height left workspace rail on desktop. The document-specific and film-specific tools may differ, but the shell/navigation patterns must not drift.
 - Preview and Export use consistent icon-only header commands with accessible localized labels and tooltips. Keep actual task-specific routing, authorization and saved-output checks.
-- Numeric fields use genuine increase/decrease controls, not repeated plus/minus click targets. Users can hold a direction to repeat, type an exact value, or use keyboard arrows. Preserve bounds, release/cancel behaviour, focus, touch targets, and real edit/undo. Semantically adding/removing objects is separate.
+- Numeric fields use genuine increase/decrease controls, not repeated plus/minus click targets. Owner clarified at 13:54–13:55 that the arrows must be stacked on the same vertical line, increase above decrease, just like the font-size toolbar example. Users can hold a direction to repeat, type an exact value, or use keyboard arrows. Preserve bounds, release/cancel behaviour, focus, touch targets, and real edit/undo. Semantically adding/removing objects is separate.
 - Newly inserted text defaults to tight auto-width; existing explicitly authored fixed boxes remain editable and can switch between Auto and Fixed. Side handles reflow rather than scale font; corners proportionally scale.
 
 ## Repeat for each state

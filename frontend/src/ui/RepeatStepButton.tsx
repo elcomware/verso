@@ -1,6 +1,7 @@
 import {useLayoutEffect,useRef} from 'react'
 import {ChevronDown,ChevronUp} from 'lucide-react'
 import {usePolicy} from '../app/Policy'
+import {withNumericGesture} from './numericGesture'
 
 type Props={
   up:boolean;label:string;title?:string;disabled?:boolean;access?:string;className?:string
@@ -18,7 +19,7 @@ export function RepeatStepButton({up,label,title,disabled,access,className,step}
   const stop=()=>{active.current?.()}
   useLayoutEffect(()=>stop,[])
   useLayoutEffect(()=>{if(disabled)stop()},[disabled])
-  function run(node:HTMLButtonElement,fast:boolean){
+  function run(node:HTMLButtonElement,fast:boolean,group?:symbol){
     const current=latest.current
     if(current.disabled||!node.isConnected)return false
     // Timer callbacks do not pass through the document's capture guard.
@@ -27,7 +28,7 @@ export function RepeatStepButton({up,label,title,disabled,access,className,step}
       const key=el.dataset.access
       if(key&&!current.policy.requireAccess(key))return false
     }
-    return current.step(fast)
+    return withNumericGesture(group,()=>current.step(fast))
   }
   const Icon=up?ChevronUp:ChevronDown
   return <button type="button" className={['numeric-step-button',up?'num-increase':'num-decrease',className].filter(Boolean).join(' ')}
@@ -38,6 +39,7 @@ export function RepeatStepButton({up,label,title,disabled,access,className,step}
       event.preventDefault()
       pointer.current=true
       const node=event.currentTarget,id=event.pointerId,fast=event.shiftKey,focused=document.activeElement
+      const group=Symbol('numeric hold')
       let timer:ReturnType<typeof setTimeout>|undefined
       const end=(ev:PointerEvent)=>{if(ev.pointerId===id)cleanup()}
       const hidden=()=>{if(document.hidden)cleanup()}
@@ -63,10 +65,10 @@ export function RepeatStepButton({up,label,title,disabled,access,className,step}
       try{node.setPointerCapture(id)}catch{}
       const tick=()=>{
         if(active.current!==cleanup)return
-        if(run(node,fast))timer=setTimeout(tick,90)
+        if(run(node,fast,group))timer=setTimeout(tick,90)
         else cleanup()
       }
-      if(run(node,fast))timer=setTimeout(tick,350)
+      if(run(node,fast,group))timer=setTimeout(tick,350)
       else cleanup()
     }}
     onBlur={stop}

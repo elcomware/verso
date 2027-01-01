@@ -6,7 +6,7 @@ const clamp = (n:number, min:number, max:number) => Math.max(min,Math.min(max,Ma
 
 // Preserve a usable preview after window, screen orientation and ribbon changes.
 // The automatic height follows the first four tracks. Larger mixes can scroll.
-export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:number;captions?:boolean}) {
+export function TimelineGrip({fr,tracks,captions=false,aspect}:{fr:boolean;tracks:number;captions?:boolean;aspect:number}) {
   const grip=useRef<HTMLDivElement>(null)
   const [preferred,set]=useState(()=>{
     try {return Number(localStorage.getItem(preference))||0} catch {return 0}
@@ -28,7 +28,21 @@ export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:numbe
       // A tall phone has enough unused monitor margin to present captions and
       // the first two audio tracks together. Keep compact empty projects and
       // short/split windows unchanged; larger mixes still scroll.
-      const phoneHeight=narrowPhone?Math.min(286,Math.floor(height*.34),194+31*Math.max(0,lanes-1)+(lanes>1?24:0)):194
+      let phoneHeight=narrowPhone?Math.min(286,Math.floor(height*.34),194+31*Math.max(0,lanes-1)+(lanes>1?24:0)):194
+      // A landscape canvas is width-bound on a tall phone. Use only the
+      // monitor's genuine spare vertical room, not the cropped artwork or
+      // playback receipt. The work height minus the screen height measures
+      // the live mode/format tabs, margins and any fixed adjacent controls.
+      // Do not alter portrait films, sparse timelines or explicit resizing.
+      if(narrowPhone&&lanes>=3&&aspect>=1.2){
+        const screen=work.querySelector<HTMLElement>('.pm-screen')
+        if(screen?.clientWidth){
+          const chrome=Math.max(100,work.getBoundingClientRect().height-screen.getBoundingClientRect().height)
+          const fitHeight=screen.clientWidth*.94/aspect
+          const spare=Math.floor(available-chrome-fitHeight-10)
+          phoneHeight=Math.max(phoneHeight,Math.min(Math.floor(height*.46),spare))
+        }
+      }
       const normal=short?143:root.clientWidth<=810?phoneHeight:
         root.clientWidth>1100 && height>=740 ? clamp(Math.min(301,height*.314)+35*Math.max(0,tracks-2),232,Math.max(301,height*.34)) :
         clamp(194+35*(tracks-2),194,Math.max(194,height*.34))
@@ -39,7 +53,7 @@ export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:numbe
     observer.observe(root)
     update()
     return ()=>observer.disconnect()
-  },[tracks,captions])
+  },[tracks,captions,aspect])
   const {min,max,normal}=bounds
   const size=preferred&&!bounds.split?clamp(preferred,min,max):normal
   const change=(value?:number)=>{

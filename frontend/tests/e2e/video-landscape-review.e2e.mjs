@@ -535,6 +535,25 @@ try {
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     const restored=await page.locator('.pm-screen canvas').first().boundingBox()
     assert.ok(restored.height>=180&&restored.y<220,'Dismissed receipt restores the tall-phone editing area')
+    async function phoneDensity(width){
+      const geometry=await page.locator('.pm-root').evaluate(root=>{
+        const box=s=>root.querySelector(s).getBoundingClientRect()
+        const art=box('.pm-screen canvas'),tools=box('.pm-monitor .pe-tools'),timeline=box('.pm-timeline')
+        const modes=[...root.querySelectorAll('.vm-modes button')].map(el=>{
+          const r=el.getBoundingClientRect()
+          return r.height>=30&&r.width>=24&&r.left>=0&&r.right<=innerWidth+1&&
+            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })
+        return {art:[art.width,art.height,art.y],gap:tools.top-art.bottom,timeline:[timeline.top,timeline.height],modes}
+      })
+      console.log('Phone timeline geometry',width,geometry)
+      assert.ok(geometry.art[0]>=width*.83&&geometry.art[1]>=width*.46,'Fit-sized landscape artwork is retained')
+      assert.ok(geometry.gap>=-1&&geometry.gap<=40,'No unused vertical gulf between artwork and its actual tools: '+geometry.gap)
+      assert.deepEqual(geometry.modes,[true,true,true,true],'All four real video modes remain usable')
+    }
+    await phoneDensity(390)
+    const tightTimeline=await page.locator('.pm-timeline').boundingBox()
+    assert.ok(tightTimeline.height>=310,'Recovered monitor space gives the populated timeline real room')
     await shot('timeline-mobile-populated')
     await tracks.locator('.pm-caption-lane button').nth(1).click()
     await btn('Edit caption track').click()
@@ -545,6 +564,8 @@ try {
     await captions.waitFor({state:'hidden'})
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:740})
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      await phoneDensity(width)
       await checkTrackLabels(104)
       assert.ok(await tracks.evaluate(el=>el.clientWidth<=innerWidth && el.scrollHeight>=el.clientHeight))
       for(const lane of await tracks.locator('.pm-sound').all()){

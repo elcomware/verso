@@ -2413,7 +2413,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           run={() => void toggleFullscreen()} />
       </div>}
       <div className="pm-timeline">
-        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')}/>}
+        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')} aspect={w/h}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             {marks?<div className="pm-mark-controls">

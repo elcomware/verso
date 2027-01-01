@@ -9,6 +9,22 @@ const out=process.env.STUDIO_RESULTS
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const pause=(page,ms=260)=>page.waitForTimeout(ms)
+async function verticalSteps(scope,minimum=1) {
+  const stacks=await scope.locator('.numeric-step-stack').evaluateAll(nodes=>nodes
+    .filter(node=>node.getClientRects().length).map(node=>{
+      const up=node.querySelector('.num-increase'),down=node.querySelector('.num-decrease')
+      const box=n=>{const r=n.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y,top:r.top,bottom:r.bottom,width:r.width,height:r.height}}
+      return {up:box(up),down:box(down),parent:box(node),label:up.getAttribute('aria-label')}
+    }))
+  assert.ok(stacks.length>=minimum,'Actual adjustment stacks exist')
+  for(const {up,down,parent,label} of stacks){
+    assert.ok(Math.abs(up.x-down.x)<=.5,label+' shares a vertical centre line')
+    assert.ok(up.bottom<=down.top+.5&&up.y<down.y,label+' places Increase above Decrease without overlap')
+    assert.ok(up.width>=28-.5&&down.width>=28-.5&&up.height>=16&&down.height>=16,label+' retains independent hit areas')
+    assert.ok(up.top>=parent.top-.5&&down.bottom<=parent.bottom+.5,label+' remains within its step column')
+  }
+  return stacks.map(stack=>stack.label)
+}
 async function pressHold(page,button,ms=800,release=true){
   await button.scrollIntoViewIfNeeded()
   const r=await button.boundingBox()
@@ -52,6 +68,8 @@ try{
   const field=harness.getByRole('spinbutton',{name:'Test value'})
   const inc=harness.getByRole('button',{name:'Increase test value',exact:true})
   const dec=harness.getByRole('button',{name:'Decrease test value',exact:true})
+  await inc.waitFor()
+  await verticalSteps(harness,2)
   await inc.click()
   assert.equal(await field.inputValue(),'51','a pointer click changes exactly once')
   await pressHold(harness,inc)
@@ -124,6 +142,7 @@ try{
     const down=typography.getByRole('button',{name:'Decrease layer type size',exact:true})
     assert.equal(await up.locator('svg.lucide-chevron-up').count(),1)
     assert.equal(await down.locator('svg.lucide-chevron-down').count(),1)
+    await verticalSteps(inspector,4)
     const saved=async check=>{
       await page.keyboard.press('Control+s')
       for(let i=0;i<100;i++){
@@ -143,6 +162,12 @@ try{
     await pause(page,400)
     assert.equal(Number(await size.inputValue()),grown)
     await saved(l=>l.size===grown)
+    await page.locator('.pe-head').getByTitle('Undo',{exact:true}).click()
+    assert.equal(Number(await size.inputValue()),from+1,'One hold is one undoable gesture')
+    await saved(l=>l.size===from+1)
+    await page.locator('.pe-head').getByTitle('Redo',{exact:true}).click()
+    await saved(l=>l.size===grown)
+    assert.equal(Number(await size.inputValue()),grown)
     const leading=typography.getByRole('spinbutton',{name:'Line height',exact:true})
     await pressHold(page,typography.getByRole('button',{name:'Increase line height',exact:true}))
     const lh=Number(await leading.inputValue())
@@ -161,6 +186,7 @@ try{
     await pause(page,400)
     assert.equal(await opacity.inputValue(),'100')
     const toolbar=page.locator('.pe-text-tools').filter({has:page.getByRole('spinbutton',{name:'Font size',exact:true})}).first()
+    await verticalSteps(toolbar)
     const font=toolbar.getByRole('spinbutton',{name:'Font size',exact:true})
     await font.fill('72');await font.press('Enter')
     await saved(l=>l.size===72)
@@ -179,6 +205,11 @@ try{
     // Existing phone inspector opens the same real selected layer.
     if(!await inspector.isVisible())await page.getByTitle('Open inspector',{exact:true}).first().tap()
     await size.waitFor()
+    // Phone deliberately renders Style without the desktop-only TypeFill.
+    // Check every actual type adjustment rather than count an absent field.
+    const phoneStacks=await verticalSteps(typography,3)
+    for(const label of ['Increase layer type size','Increase line height','Increase tracking'])
+      assert.ok(phoneStacks.includes(label),label+' is present and vertically stacked on phone')
     const previous=Number(await size.inputValue())
     await up.tap()
     await saved(l=>l.size===previous+1)
@@ -194,6 +225,19 @@ try{
     await pause(page,400)
     assert.equal(Number(await size.inputValue()),touched)
     await saved(l=>l.size===touched)
+    // The phone opacity control is the genuine range slider under Effects,
+    // not the desktop numeric Fill field; exercise its actual saved value.
+    await inspector.getByRole('button',{name:'Effects',exact:true}).tap()
+    const visibility=inspector.locator('[data-setting=Visibility]')
+    const disclosure=visibility.locator('.pe-summary')
+    if(await disclosure.getAttribute('aria-expanded')!=='true')await disclosure.tap()
+    const phoneOpacity=visibility.getByRole('slider',{name:'Layer opacity',exact:true})
+    await phoneOpacity.waitFor()
+    assert.equal(await phoneOpacity.inputValue(),'100')
+    await phoneOpacity.focus()
+    await phoneOpacity.press('ArrowLeft')
+    assert.equal(await phoneOpacity.inputValue(),'99')
+    await saved(l=>Math.abs((l.opacity??1)-.99)<.0001)
     assert.equal(await page.locator('.hit.picked').getAttribute('data-layer'),layer.id)
     assert.deepEqual(errors,[])
     await page.close()

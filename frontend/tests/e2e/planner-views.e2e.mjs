@@ -31,6 +31,28 @@ async function capture(page,id){
       await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
     })
     assert.ok(await page.locator('.agenda').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Planner fits')
+    if(id==='pubInsights-local'){
+      // Initial viewport, not a scrolled screenshot that hides real review
+      // and filter controls. Both actual attention records must be fully
+      // actionable within the same dashboard view.
+      const layout=await page.locator('.agenda').evaluate(el=>{
+        const scroll=el.closest('.ss-body')
+        if(scroll)scroll.scrollTop=0
+        const edge=Math.min(innerHeight,scroll?.getBoundingClientRect().bottom??innerHeight)
+        const rows=[...el.querySelectorAll('.ag-insights .ag-attention')].map(row=>{
+          const b=row.getBoundingClientRect()
+          return {top:b.top,bottom:b.bottom,height:b.height,
+            hit:row.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}
+        })
+        const graph=el.querySelector('.ag-bars').getBoundingClientRect()
+        const controls=[...el.querySelectorAll(':scope>.ri-open,:scope>.ag-tools select,:scope>.ag-tools button,.ag-insights>header select,.ag-insights>header button')].filter(btn=>btn.getBoundingClientRect().height>0)
+        return {edge,rows,chart:graph.height,controls:controls.map(btn=>{const b=btn.getBoundingClientRect();return {top:b.top,bottom:b.bottom}})}
+      })
+      console.log(colorScheme,'Insights initial viewport',layout)
+      assert.ok(layout.rows.length>0&&layout.rows.every(row=>row.top>=0&&row.bottom<=layout.edge-12&&row.height>=40&&row.hit),'Every real attention row fits and is actionable')
+      assert.ok(layout.chart>=140,'Do not collapse the actual computed plot')
+      assert.ok(layout.controls.length>=4&&layout.controls.every(b=>b.top>=0&&b.bottom<=layout.edge),'Review inbox, real filters/month and CSV remain in view')
+    }
     await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
     console.log(colorScheme,id)
   }
@@ -224,12 +246,16 @@ try{
       const first=bounds(el.querySelector('.ag-job'))
       const last=bounds(el.querySelectorAll('.ag-job')[3])
       const controls=[...el.querySelectorAll('.ag-head .sb,.ag-head .iconbtn,.ag-mode button,.ag-phone-controls button,.ag-phone-controls .ag-zone,.ag-tools .ag-date,.ag-tools .iconbtn,.ag-tools .sb,.ag-week .ag-day,.ag-job .iconbtn,.ag-job .ag-pick')]
-      return {width:el.clientWidth,scroll:el.scrollWidth,first:first.top,last:last.bottom,dock:bounds(dock).top,controls:controls.map(e=>[(e.querySelector('select')?.getAttribute('aria-label')||e.textContent.trim()),bounds(e).width,bounds(e).height])}
+      return {width:el.clientWidth,scroll:el.scrollWidth,first:first.top,last:last.bottom,dock:bounds(dock).top,jump:[...el.querySelectorAll('.ag-jump button')].map(e=>{const r=bounds(e);return {height:r.height,bottom:r.bottom,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}}),controls:controls.map(e=>[(e.querySelector('select')?.getAttribute('aria-label')||e.textContent.trim()),bounds(e).width,bounds(e).height])}
     })
     console.log('compact agenda',g)
     assert.ok(g.scroll<=g.width+1,'Agenda fits phone')
     assert.ok(g.controls.every(([,w,h])=>w>=24&&h>=32),'Agenda controls retain generous hit area')
-    if(expectFour)assert.ok(g.last<=g.dock-16,'Four complete deliveries plus breathing room visible above bottom navigation at 390×844')
+    if(expectFour){
+      assert.ok(g.last<=g.dock-16,'Four complete deliveries plus breathing room visible above bottom navigation at 390×844')
+      assert.equal(g.jump.length,2,'Keep actual earlier and later navigation in the initial view')
+      assert.ok(g.jump.every(b=>b.height>=32&&b.bottom<=g.dock-8&&b.hit),'Both genuine schedule navigation buttons visible and actionable')
+    }
   }
   for(const width of [320,360,390]){
     await phone.setViewportSize({width,height:844})

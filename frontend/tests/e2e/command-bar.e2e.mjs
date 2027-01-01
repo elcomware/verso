@@ -88,8 +88,29 @@ async function canvasRow() {
     const stage=el.closest('.pe-centre').querySelector('.pe-stage').getBoundingClientRect()
     if(stage.top<bounds.bottom-1 || stage.top-bounds.top>52)bad.push('stage gap')
     let end=bounds.left
-    const controls=[...el.querySelectorAll('button, select, input')]
-      .map(node=>({name:node.getAttribute('aria-label')||node.title,rect:node.getBoundingClientRect()}))
+    // The two independently hit-testable steppers form one horizontal
+    // command column. Check both vertical halves and then the whole column
+    // against its neighbours; do not discard overflowing/clipped actions.
+    for(const stack of el.querySelectorAll('.numeric-step-stack')){
+      const r=stack.getBoundingClientRect()
+      if(!r.width||!r.height)continue
+      const up=stack.querySelector('.num-increase').getBoundingClientRect()
+      const down=stack.querySelector('.num-decrease').getBoundingClientRect()
+      const compact=stack.closest('.pe-step-compact'),minimum=compact&&innerWidth>=1101&&innerWidth<1250?21.5:27.5
+      if(Math.abs(up.x+up.width/2-down.x-down.width/2)>.5||
+        up.bottom>down.top+.5||up.top<r.top-.5||down.bottom>r.bottom+.5||
+        up.width<minimum||down.width<minimum||up.height<16||down.height<16)
+        bad.push('numeric step geometry')
+      if(compact){
+        const input=compact.querySelector('input[type=number]'),style=getComputedStyle(input)
+        const ctx=document.createElement('canvas').getContext('2d');ctx.font=style.font
+        const available=input.clientWidth-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0')
+        if(ctx.measureText('400').width>available+.5)bad.push('three-digit font size clipped')
+      }
+    }
+    const controls=[...el.querySelectorAll('button, select, input, .numeric-step-stack')]
+      .filter(node=>!node.matches('button.numeric-step-button'))
+      .map(node=>({name:node.getAttribute('aria-label')||node.title||'Numeric adjustments',rect:node.getBoundingClientRect()}))
       .filter(({rect})=>rect.width && rect.height)
       .sort((a,b)=>a.rect.left-b.rect.left)
     for (const {name,rect} of controls) {
@@ -286,6 +307,8 @@ try {
   await parts.waitFor({state:'hidden'})
   assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('data-gallery')==='reuse' ||
     document.activeElement?.getAttribute('aria-label')==='More design shortcuts'))
+  await loc('[data-outline-path="item-title"]').or(button('Show writing slots')).first().waitFor()
+  if(await button('Show writing slots').isVisible())await button('Show writing slots').click()
   await loc('[data-outline-path="item-title"]').click()
   await size(960,640)
   await button('Layers',rail).click()

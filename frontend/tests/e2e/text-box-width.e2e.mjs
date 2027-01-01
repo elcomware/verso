@@ -59,6 +59,13 @@ for(const theme of ['light','dark']){
   assert.ok(auto[2]<old[2]*.65)
   assert.equal(tight.layers.find(l=>l.id===word.id).size,word.size)
   assert.deepEqual(tight.layers.filter(l=>l.id!==word.id),coastal.layers.filter(l=>l.id!==word.id))
+  const displayedSize=page.locator('.pe-text-tools input[aria-label="Font size"]:visible').first()
+  assert.ok(await displayedSize.evaluate(input=>{
+    const style=getComputedStyle(input),c=document.createElement('canvas').getContext('2d')
+    c.font=style.font
+    const available=input.clientWidth-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0')
+    return c.measureText(input.value).width<=available+.5
+  }),'Complete three-digit font size must remain visible in the compact vertical stepper')
   await shot('coastal-auto')
 
   // A genuine empty editable design lets us compare rendered glyph pixels

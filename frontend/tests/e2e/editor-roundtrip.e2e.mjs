@@ -23,6 +23,17 @@ const tool = (name, root = page) => root.getByTitle(name, { exact: true })
 const area = selector => page.locator(selector)
 const press = key => page.keyboard.press(key)
 const shot = name => page.screenshot({ path: out + '/' + name + '.png' })
+const pagePicker=async()=>{
+  await area('.pe-pages > button').first().click()
+  const modal=page.getByRole('dialog',{name:'Pages',exact:true})
+  await modal.waitFor()
+  return modal
+}
+const choosePage=async n=>{
+  const modal=await pagePicker()
+  await tool('Page '+n,modal).click()
+  await modal.waitFor({state:'hidden'})
+}
 const open = async () => {
   await page.goto(base + '/#canvas')
   await area('.pe-board canvas[width="1080"]').waitFor()
@@ -102,7 +113,10 @@ async function copiedPage(heading) {
   assert.ok(await field('Width', area('.pe-group-inspector')).isDisabled())
   assert.ok(await tool('Delete group Photo & list').isDisabled())
   await tool('Copy group').click()
-  await tool('Add page').click()
+  const pagesPicker=await pagePicker()
+  await tool('Add page',pagesPicker).click()
+  await tool('Close',pagesPicker).click()
+  await pagesPicker.waitFor({state:'hidden'})
   await tool('Paste layers').click()
   await tool('Select group Photo & list copy').waitFor()
   assert.ok(await tool('Delete group Photo & list copy').isDisabled())
@@ -128,7 +142,7 @@ async function copiedPage(heading) {
       if (typeof a[key] === 'number') assert.ok(Math.abs(a[key] - b[key]) < 1e-9, a.name + ' ' + key)
       else assert.deepEqual(b[key], a[key], a.name + ' ' + key)
   }
-  await tool('Page 1').click()
+  await choosePage(1)
 }
 
 async function offlineCopy() {
@@ -145,7 +159,7 @@ async function offlineCopy() {
   assert.ok(response.fromServiceWorker())
   await button('Continue editing').click()
   await tool('Unlock Meet the team').waitFor()
-  await tool('Page 2').click()
+  await choosePage(2)
   await tool('Select Fresh starts copy').click()
   await field('Language').selectOption('fr')
   await button('Écrire demain copy', area('.pe-tree .pe-layer')).click()
@@ -154,7 +168,7 @@ async function offlineCopy() {
   await context.setOffline(false)
   page = await context.newPage()
   await open()
-  await tool('Page 2').click()
+  await choosePage(2)
   await tool('Delete current page').click()
   await button('Delete page').click()
   assert.equal((await save()).pages.length, 1)
@@ -288,6 +302,9 @@ try {
   await field('Language').selectOption('en')
   await tool('Select Fresh starts').click()
   await button('Video editor').click()
+  const videoLayers=area('.pm-bin .ss-layers-bar .ss-outline-title')
+  await videoLayers.waitFor()
+  if(await videoLayers.getAttribute('aria-expanded')==='false')await videoLayers.click()
   const active = area('.pm-bin .pe-layer.chosen')
   await tool('Select Fresh starts', active).click()
   await button('Set visibility window').click()

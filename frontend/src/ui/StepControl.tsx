@@ -30,9 +30,11 @@ export function StepControl({ name, fr = false, min, max, value, step = 1, chang
   }
   return (
     <div className="value-step">
-      {button(false)}
       {children}
-      {button(true)}
+      <span className="numeric-step-stack">
+        {button(true)}
+        {button(false)}
+      </span>
     </div>
   )
 }

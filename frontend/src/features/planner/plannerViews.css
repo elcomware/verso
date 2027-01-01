@@ -218,3 +218,26 @@
   .ss.folio .agenda .ag-insights .ag-chart {grid-template-columns:18px minmax(0,1fr);margin-bottom:20px}
   .ss.folio .agenda .ag-insights .ag-bars {height:126px;gap:2px}
 }
+
+/* The real review inbox and filters consume their own vertical space. On
+   wide Insights keep that work reachable and both attention rows in the
+   initial viewport by trimming excess dashboard/card spacing, not controls.
+   Longer review lists continue to scroll in the ordinary planner. */
+@container ag (min-width:901px) {
+  .ss.folio .agenda[data-home=false][data-view=insights] {
+    & .ag-head {padding-bottom:8px}
+    & > .ri-open {margin-top:6px}
+    & > .ag-tools {margin-bottom:6px}
+    & .ag-insights {
+      gap:10px;padding-top:8px;
+      & .ag-insight-note {margin-top:-3px}
+      & :is(dl,section) {padding:14px 16px}
+      & dl div {padding-inline:8px}
+      & dd {margin:7px 0 3px}
+      & .ag-graphs {gap:12px}
+      & .ag-chart {margin:12px 0 20px}
+      & .ag-bars {height:144px}
+      & :is(.ag-count,.ag-attention) {min-height:44px}
+    }
+  }
+}

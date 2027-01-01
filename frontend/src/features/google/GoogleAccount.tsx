@@ -2,7 +2,7 @@ import { ConfirmSignOut } from '../accounts/ConfirmSignOut'
 import { afterWelcome } from '../accounts/welcomeRoute'
 import { returnToStart } from '../accounts/returnToStart'
 import { usePolicy } from '../../app/Policy'
-import { ArrowLeft, ArrowRight, CheckCircle2, Monitor, RefreshCw, Server } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, Monitor, RefreshCw, Server } from 'lucide-react'
 import { accountText, type AccountMessage } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { DriveBackups } from '../drive/DriveBackups'
@@ -399,7 +399,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
     )
     return t(error)
   }
-  const problem=error&&<p role="alert">{recoveryMessage()}</p>
+  const problem=error&&<p role="alert">{welcome&&flow==='failed'&&<CircleAlert size={16} aria-hidden/>}{recoveryMessage()}</p>
   const login=<button type="button" aria-label={welcome?t('signInGoogle'):undefined} className={action==='login'?'sb google-sign-in':'sb'}
     disabled={busy} onClick={()=>void call('start',action)}>
     <img src={google} width={20} height={20} alt="" />{welcome?tr('Continue with Google','Continuer avec Google'):action==='login'?t('signInGoogle'):t('linkGoogle')}
@@ -422,7 +422,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
          <p>{tr('Use the secure address supplied by your organisation to enable Google sign-in.','Utilisez l’adresse sécurisée fournie par votre organisation pour activer la connexion Google.')}</p>
          <label>{tr('Server address','Adresse du serveur')}<input autoFocus type="url" required autoComplete="off" spellCheck={false}
            value={address} onChange={e=>{editAddress(e.target.value);invalid(false)}}/></label>
-         {serverError&&<p role="alert">{tr('Couldn’t connect. Check the address and your internet connection, then try again.','Connexion impossible. Vérifiez l’adresse et votre connexion Internet.')}</p>}
+         {serverError&&<p role="alert"><CircleAlert size={16} aria-hidden/>{tr('Couldn’t connect. Check the address and your internet connection, then try again.','Connexion impossible. Vérifiez l’adresse et votre connexion Internet.')}</p>}
          <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?<><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</>:<>{tr('Use this server','Utiliser ce serveur')}<ArrowRight size={16} aria-hidden/></>}</button>
          {back}
        </form>:consent?<>{consent}{problem}</>:error?<>

@@ -45,6 +45,12 @@ const read=async()=> (await page.request.get(api)).json()
       await d.locator('.po-proof img').waitFor()
       await d.getByText('Your browser will download the file.').waitFor()
       assert.ok(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      assert.equal(await d.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(3px)','Poster export uses the same neutral scrim as video')
+      if(theme==='dark'){
+        const bg=await d.evaluate(el=>getComputedStyle(el).backgroundColor)
+        const rgb=bg.match(/\d+/g).slice(0,3).map(Number)
+        assert.ok(Math.max(...rgb)-Math.min(...rgb)<=8,'Dark export panel uses neutral graphite, not the old blue theme: '+bg)
+      }
     }
     const download=async(name,ext)=>{
       const [dl]=await Promise.all([page.waitForEvent('download'),button(name,d).click()])

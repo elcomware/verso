@@ -89,6 +89,13 @@ try {
     const cloneName = 'New release ' + theme
     await dialog.getByLabel('Project name').fill(cloneName)
     await dialog.getByLabel('Save in').selectOption({ label: 'Editorial' })
+    const copyCover = dialog.locator('.recent-form[data-project-action=copy] .recent-summary img[data-rendered]')
+    await copyCover.waitFor()
+    assert.ok((await copyCover.getAttribute('data-rendered')).startsWith(head.pages[0].id + ':'))
+    assert.ok(await copyCover.evaluate(async (img) => {
+      await img.decode()
+      return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0
+    }))
     await shot('projectCopy')
     await btn('Create copy', dialog).click()
     await dialog.waitFor({ state: 'hidden' })

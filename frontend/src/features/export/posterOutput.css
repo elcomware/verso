@@ -1,9 +1,9 @@
 dialog.poster-output{width:min(464px,94vw);max-height:92dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
-  border:1px solid var(--sv-line);background:var(--sv-field);color:var(--sv-ink);margin:auto;padding:0;border-radius:14px;
+  border:1px solid var(--sv-line);background:var(--sv-panel);color:var(--sv-ink);margin:auto;padding:0;border-radius:14px;
   font:500 13px/1.5 Inter,sans-serif;box-shadow:0 25px 85px #03191236}
 .poster-output::backdrop{background:#041b1860}
 .poster-output :is(header,footer,.po-summary){display:flex;justify-content:space-between;align-items:center;gap:8px}
-.poster-output header,.poster-output footer{background:var(--sv-field);padding:14px 20px;border-bottom:1px solid var(--sv-line)}
+.poster-output header,.poster-output footer{background:var(--sv-panel);padding:14px 20px;border-bottom:1px solid var(--sv-line)}
 .poster-output header h2{font:650 18px/1.35 Inter;letter-spacing:-.45px;margin:0;color:inherit}
 .poster-output footer{border-bottom:0;border-top:1px solid var(--sv-line);position:sticky;bottom:0}
 .poster-output section{display:grid;gap:16px;padding:20px;grid-template-columns:minmax(0,1fr)}

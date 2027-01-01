@@ -655,3 +655,13 @@
     margin-top: 0;
   }
 }
+
+/* Keep recoverable error feedback separate from the editable server input.
+   Decorative icons explain the alert without replacing its real message. */
+.ss.folio .wel-card[data-welcome-state='servererror'] .wel-local [role='alert'] {
+  margin-top: 12px;
+}
+.ss.folio .wel-card :is(.google-welcome,.wel-local) [role='alert'] > svg {
+  flex: none;
+  margin-top: 2px;
+}

@@ -2,8 +2,12 @@
 dialog.export-design:not([open]) {
   display: none;
 }
-dialog.export-design::backdrop {
-  background: #16181d52;
+dialog:is(.export-design,.poster-output)::backdrop {
+  background: rgb(16 22 21 / 34%);
+  backdrop-filter: blur(3px);
+}
+:root[data-theme='dark'] dialog:is(.export-design,.poster-output)::backdrop {
+  background: rgb(5 10 9 / 56%);
 }
 dialog.export-design[open] {
   display: flex;

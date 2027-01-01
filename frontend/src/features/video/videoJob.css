@@ -168,7 +168,8 @@ dialog.vm-result[open] {
   .vm-render progress::-webkit-progress-bar {background: var(--sv-line)}
   .vm-render progress::-webkit-progress-value {background: var(--sv-accent)}
 }
-dialog.vm-result::backdrop {background: #0a23294f}
+dialog.vm-result::backdrop {background: rgb(16 22 21 / 34%); backdrop-filter:blur(3px)}
+:root[data-theme='dark'] dialog.vm-result::backdrop {background:rgb(5 10 9 / 56%)}
 .vm-result-layer {background: transparent}
 button.vm-job-chip {
   max-width: calc(100vw - 28px);

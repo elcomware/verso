@@ -344,7 +344,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     if(row.article && view) { selectArticle(row.article); setDialog(''); return }
     setDialog(view)
   }
-  const act = async (action:'cancel'|'confirm'|'time'|'caption'|'image', change?:ChangeTime) => {
+  const act = async (action:'cancel'|'confirm'|'time'|'caption'|'image', change?:ChangeTime,link?:string) => {
     if (busy || !active || active.example || active.article) return
     if (
       (['image', 'caption'].includes(action) && (!publish || ['held', 'awaiting'].includes(active.status))) ||
@@ -405,7 +405,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                 auto: active.auto,
                 account: active.account,
               }
-            : { posted: true }
+            : { posted: true, ...(link?{manualPostLink:link}:{}) }
         const receipt = await read(endpoint(active) + (action === 'time' ? '/replace' : '/confirm'), {
           method: 'POST',
           body: JSON.stringify(body),

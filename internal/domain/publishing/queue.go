@@ -95,6 +95,7 @@ type Delivery struct {
 	ReplacedBy     string     `json:"replacedBy,omitempty"`
 	Status         string     `json:"status"`
 	Receipt        string     `json:"receipt"`
+	ManualPostLink string     `json:"manualPostLink,omitempty"`
 	Error          string     `json:"error"`
 	Caption        string     `json:"caption"`
 	Alt            string     `json:"alt"`
@@ -119,7 +120,7 @@ type Store interface {
 	List(context.Context) ([]Delivery, error)
 	Due(context.Context) (int, error)
 	Cancel(context.Context, string) error
-	ConfirmManual(context.Context, string, time.Time) error
+	ConfirmManual(context.Context, string, time.Time, string) error
 	ForReplacement(context.Context, string) (Snapshot, error)
 	Media(context.Context, string) (string, error)
 	Claim(context.Context, string, time.Time) (Snapshot, error)

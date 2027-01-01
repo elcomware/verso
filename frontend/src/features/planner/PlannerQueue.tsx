@@ -11,6 +11,9 @@ import { StudioHelp } from '../workspace/StudioHelp'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { mediaBlob } from './plannerMedia'
 import { PlannerReview } from './PlannerReview'
+import { ManualLinkField } from './ManualLinkField'
+import { ManualPostEvidence } from './DeliveryEvidence'
+import { invalidManualPostLink,manualPostLink } from './manualPostLink'
 import { DeliveryApproval, type Approval } from './DeliveryApproval'
 
 export type Delivery = {
@@ -29,6 +32,7 @@ export type Delivery = {
   retryAt?: string
   checkedAt?: string
   confirmedAt?: string
+  manualPostLink?: string
   replacedBy?: string
   status:
     | 'awaiting'
@@ -83,9 +87,12 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
   const rights=usePolicy()
   const [seriesCancel, confirmSeries] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [postLinks,setPostLinks]=useState<Record<string,string>>({})
   const [change, setChange] = useState<{ id: string; when: string; approved: boolean }>()
   async function update(item: Delivery, action: 'confirm' | 'replace') {
     if (!rights.can(action === 'confirm' ? 'jobs.publish' : 'jobs.write')) return
+    const manualLink=postLinks[item.id]??''
+    if(action==='confirm'&&(item.status!=='manual'||invalidManualPostLink(item.channel,manualLink)))return
     const date = change && change.id === item.id && future(change.when)
     if (action === 'replace' && (!date || +date < retryTime(item) || (item.auto && !change?.approved))) {
       setNotice({ error: true, text: 'Check the time and approval for this destination.' })
@@ -103,7 +110,7 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
               account: item.account,
               auto: item.auto,
             }
-          : { posted: true }
+          : { posted: true, ...(manualPostLink(item.channel,manualLink)?{manualPostLink:manualPostLink(item.channel,manualLink)}:{}) }
       const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id) + '/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -114,6 +121,7 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
         body.id ? { ...body, profileID: item.target?.id, channel: item.channel } : { id: item.id, status: 'confirmed' },
       )
       setChange(undefined)
+      if(action==='confirm')setPostLinks(previous=>({...previous,[item.id]:''}))
       setNotice({
         text: action === 'confirm' ? 'Manual publication recorded.' : 'New delivery time saved.',
       })
@@ -388,6 +396,7 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
                   Confirmed by you · {new Date(item.confirmedAt).toLocaleString()}
                 </p>
               )}
+              {item.status==='confirmed'&&!item.auto&&!item.receipt&&<ManualPostEvidence channel={item.channel} link={item.manualPostLink} fr={fr}/>}
               {item.replacedBy && <p className="ep-note">Replaced by a new delivery</p>}
               {item.error && <p className="ep-error">{item.error}</p>}
               {item.approval && (
@@ -446,6 +455,8 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
                   </button>
                 </div>
               )}
+              {rights.can('jobs.publish')&&item.status==='manual'&&<ManualLinkField channel={item.channel}
+                value={postLinks[item.id]??''} change={value=>setPostLinks(previous=>({...previous,[item.id]:value}))} fr={fr} disabled={busy}/>}
               {item.status !== 'cancelled' &&
                 item.status !== 'unknown' &&
                 item.status !== 'sending' && (
@@ -454,7 +465,7 @@ export function PlannerQueue({queue,queueError,channels,fr,zone,allowAutomatic,b
                       <button
                         className="ep-plain"
                         type="button"
-                        disabled={busy}
+                        disabled={busy||invalidManualPostLink(item.channel,postLinks[item.id]??'')}
                         onClick={() => update(item, 'confirm')}
                       >
                         I posted this

@@ -32,6 +32,7 @@ export type Job = {
   error?: string
   replacedBy?: string
   receipt?: string
+  manualPostLink?: string
   verifiedAt?: string
   retryAt?: string
   checkedAt?: string

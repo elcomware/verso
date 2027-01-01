@@ -4,6 +4,7 @@ import { desktop, native, openDesktopURL } from '../../adapters/platform'
 import { agendaMessages } from './agendaMessages'
 import type { Job } from './agendaModel'
 import { receiptLink } from './receiptLink'
+import { manualPostLink } from './manualPostLink'
 
 type Message=(en:string,fr:string)=>string
 
@@ -73,6 +74,21 @@ function CopyAction({t,text,label}:{t:Message;text:string;label:string}){
     {copied==='error'&&<textarea readOnly value={text} aria-label={label} onFocus={e=>e.target.select()}/>}
   </>
 }
+export function ManualPostEvidence({channel,link,fr}:{channel:string;link?:string;fr:boolean}){
+  const address=manualPostLink(channel,link)
+  if(!address)return null
+  const t:Message=(en,french)=>fr?french:en
+  return <div className="ag-evidence manual-post-evidence">
+    <small>{t('Post link supplied by you. Not verified by the network.','Lien fourni par vous. Non vérifié par le réseau.')}</small>
+    {(!native||desktop)&&<a className="sb" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+      href={address} onClick={event=>{
+        if(!desktop)return
+        event.preventDefault()
+        void openDesktopURL(address).catch(()=>window.prompt(t('Copy this address into your browser','Copiez cette adresse dans votre navigateur'),address))
+      }}><ArrowUpRight size={16}/>{t('Open supplied post link','Ouvrir le lien fourni')}</a>}
+    <CopyAction t={t} label={t('Copy link','Copier le lien')} text={address}/>
+  </div>
+}
 export function DeliveryEvidence({row,fr,publish}:{row:Job;fr:boolean;publish:boolean}){
   const {t,dateTime}=agendaMessages(fr?'fr':'en')
   const text:Message=(en,french)=>fr?french:en
@@ -95,6 +111,7 @@ export function DeliveryEvidence({row,fr,publish}:{row:Job;fr:boolean;publish:bo
     {row.status==='confirmed'?<>
       {row.confirmedAt&&<p>{t('confirmedByYou')} · {dateTime(row.confirmedAt)}</p>}
       <small>{text('Manual confirmation. The network has not verified this post.','Confirmation manuelle. Le réseau n’a pas vérifié cette publication.')}</small>
+      {!row.auto&&!row.receipt&&<ManualPostEvidence channel={row.channel} link={row.manualPostLink} fr={fr}/>}
     </>:<>
       {row.receipt&&<p>{t('receipt')} · {row.receipt}</p>}
       {row.verifiedAt&&<p>{t('verified')} · {dateTime(row.verifiedAt)}</p>}

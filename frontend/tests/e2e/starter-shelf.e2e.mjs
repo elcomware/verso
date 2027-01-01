@@ -57,7 +57,44 @@ try {
     assert.ok(Math.abs(cy(headingBox)-cy(filterBox))<2 && Math.abs(cy(filterBox)-cy(savedBox))<2,
       'Collection heading and real advanced controls fit the same desktop row')
     assert.ok(headingBox.x+headingBox.width<=filterBox.x && filterBox.x+filterBox.width<=savedBox.x)
+    // The collection's first page is curated from genuine, still-filterable
+    // inventory, and retains the source's format (never relabel a poster).
+    const expected=[
+      ['showcase-coastal-forms','Poster'],['trail','Book'],['showcase-built-for-work','Poster'],['seeds','Carousel'],
+      ['rain-film','Video'],['clay','Article'],['walk','Infographic'],['rain','Diagram'],
+    ]
+    const ids=()=>gallery.locator('.sh-tile').evaluateAll(cards=>cards.map(c=>c.dataset.starter))
+    assert.deepEqual(await ids(),expected.map(([id])=>'official:'+id))
+    for(const [id,format] of expected){
+      const card=gallery.locator('[data-starter="official:'+id+'"]')
+      assert.match(await card.locator('.sh-open small').innerText(),new RegExp('^'+format+' · '))
+    }
+    await page.waitForFunction(()=>{
+      const covers=[...document.querySelectorAll('.starter-collection .official .sh-cover')]
+      return covers.length===8&&covers.every(el=>{
+        const image=el.querySelector('img'),canvas=el.querySelector('canvas'),sample=el.querySelector('.wr-sample .wr-heading')
+        if(image)return image.complete&&image.naturalWidth>0&&image.naturalHeight>0
+        if(canvas)return canvas.width>0&&canvas.height>0&&canvas.getContext('2d')?.getImageData(
+          Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data[3]>0
+        return !!sample?.textContent?.trim()
+      })
+    })
+    const fitCovers=()=>gallery.locator('.sh-cover').evaluateAll(covers=>covers.every(el=>{
+      const r=el.getBoundingClientRect(),art=el.querySelector(':scope > img,:scope > canvas,:scope > .wr-sample')
+      if(!art)return false
+      const b=art.getBoundingClientRect()
+      return b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&
+        (art.classList.contains('wr-sample')||getComputedStyle(art).objectFit==='contain')
+    }))
+    assert.ok(await fitCovers(),'Original whole artwork fits each collection frame')
+    const bottom=await gallery.locator('.sh-tile').evaluateAll(cards=>Math.max(...cards.map(c=>c.getBoundingClientRect().bottom)))
+    assert.ok(bottom<=960,'Both rows of real starter cards fit in the initial desktop view')
     await shot('projectStarters')
+    await btn('Next results',gallery).click()
+    assert.ok((await ids()).every(id=>!expected.some(([key])=>id==='official:'+key)),'Pagination contains no repeated curated entries')
+    await btn('Previous results',gallery).click()
+    await tile.waitFor()
+    assert.deepEqual(await ids(),expected.map(([id])=>'official:'+id))
     await shelfFilters.click()
     await dialog.getByLabel('Language',{exact:true}).waitFor()
     assert.equal(await dialog.getByLabel('Format',{exact:true}).count(),0,'Shared format already lives in the main collection filter')
@@ -117,11 +154,15 @@ try {
     await btn('Reset',library.locator('.starter-bar')).click()
     assert.equal(await query.inputValue(),'')
     await tile.waitFor()
-    await page.setViewportSize({width:320,height:680})
-    assert.ok(await library.locator('.starter-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    assert.ok(await shelfBar.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    assert.ok(await shelfFilters.evaluate(el=>el.getBoundingClientRect().height>=44))
-    assert.ok(await shelfSaved.evaluate(el=>el.getBoundingClientRect().height>=44))
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:680})
+      assert.ok(await library.locator('.starter-bar').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      assert.ok(await shelfBar.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      assert.ok(await shelfFilters.evaluate(el=>el.getBoundingClientRect().height>=44))
+      assert.ok(await shelfSaved.evaluate(el=>el.getBoundingClientRect().height>=44))
+      assert.ok(await gallery.locator('.sh-grid').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      assert.ok(await tile.locator('.sh-cover img').evaluate(img=>getComputedStyle(img).objectFit==='contain'))
+    }
 
     await page.setViewportSize({width:1480,height:960})
     await page.goto(root + '/#home')

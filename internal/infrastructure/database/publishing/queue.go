@@ -173,13 +173,27 @@ func (s Repository) ForReplacement(ctx context.Context, id string) (core.Snapsho
 	return v, err
 }
 
-func (s Repository) ConfirmManual(ctx context.Context, id string, now time.Time) error {
-	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status='confirmed',updated=?
- WHERE id=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt='' AND NOT `+pendingTwin, now.UnixMilli(), id, now.UnixMilli()))
+func (s Repository) ConfirmManual(ctx context.Context, id string, now time.Time, rawLink string) error {
+	// Validate against the stored destination, not a caller-supplied channel.
+	// Preserve the existing guarded update: any status or destination change
+	// between the read and write prevents confirmation.
+	var channel string
+	if err := s.db.QueryRowContext(ctx, `SELECT channel FROM deliveries WHERE id=? AND auto=0 AND status='manual'`, id).Scan(&channel); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return core.ErrConflict
+		}
+		return err
+	}
+	link, err := core.ManualPostLink(channel, rawLink)
+	if err != nil {
+		return err
+	}
+	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status='confirmed',updated=?,manual_post_link=?
+ WHERE id=? AND channel=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt='' AND NOT `+pendingTwin, now.UnixMilli(), link, id, channel, now.UnixMilli()))
 }
 
 func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,channel,project,scheduled,caption,alt,auto,account,status,receipt,error,updated,
+	rows, err := s.db.QueryContext(ctx, `SELECT id,channel,project,scheduled,caption,alt,auto,account,status,receipt,error,updated,COALESCE(manual_post_link,''),
  COALESCE(time_zone,'UTC'),COALESCE(local_time,''),COALESCE(replaced_by,''),
  (SELECT MAX(c.checked) FROM delivery_checks c WHERE c.delivery=deliveries.id),
  (SELECT l.until_ms FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND deliveries.status IN ('queued','failed','unknown'))
@@ -197,7 +211,7 @@ func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
 		var checked, retry, approved, invalidated sql.NullInt64
 		var body, approver, profile sql.NullString
 		var profileID, styles string
-		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback, &v.SeriesID, &profileID, &styles, &profile); err != nil {
+		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.ManualPostLink, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback, &v.SeriesID, &profileID, &styles, &profile); err != nil {
 			return nil, err
 		}
 		if styles != "null" {
@@ -226,6 +240,11 @@ func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
 		}
 		if v.Status == core.Confirmed {
 			v.ConfirmedAt = &stamp
+			// Never expose malformed legacy/directly modified evidence as a link.
+			v.ManualPostLink, _ = core.ManualPostLink(v.Channel, v.ManualPostLink)
+		}
+		if v.Status != core.Confirmed || v.Auto || v.Receipt != "" {
+			v.ManualPostLink = ""
 		}
 		if checked.Valid {
 			at := time.UnixMilli(checked.Int64).UTC()

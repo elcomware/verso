@@ -165,12 +165,15 @@ func register(mux *http.ServeMux, q core.Queue) {
 		reply(w, item, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/confirm", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Posted bool }
+		var body struct {
+			Posted         bool
+			ManualPostLink string `json:"manualPostLink"`
+		}
 		if !jsonBody(w, r, 1024, &body) || !body.Posted {
 			reply(w, nil, core.ErrInvalid)
 			return
 		}
-		err := q.Store.ConfirmManual(r.Context(), r.PathValue("id"), q.Now().UTC())
+		err := q.Store.ConfirmManual(r.Context(), r.PathValue("id"), q.Now().UTC(), body.ManualPostLink)
 		reply(w, map[string]string{"id": r.PathValue("id"), "status": core.Confirmed}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/reconcile", func(w http.ResponseWriter, r *http.Request) {

@@ -165,7 +165,7 @@ func TestApprovalManualWithdrawal(t *testing.T) {
 	if n, err := q.Store.Due(ctx); err != nil || n != 0 {
 		t.Fatal("held item remains due", n, err)
 	}
-	if err := q.Store.ConfirmManual(ctx, j.ID, q.Now()); !errors.Is(err, core.ErrConflict) {
+	if err := q.Store.ConfirmManual(ctx, j.ID, q.Now(), ""); !errors.Is(err, core.ErrConflict) {
 		t.Fatal("confirmed a held job")
 	}
 	if _, err := q.Store.Media(ctx, j.ID); err == nil {

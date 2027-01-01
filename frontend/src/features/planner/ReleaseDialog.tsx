@@ -9,6 +9,8 @@ import { agendaMessages } from './agendaMessages'
 import type { SocialNetwork } from './ConnectedAccounts'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryEvidence, deliveryEvidenceTitle } from './DeliveryEvidence'
+import { ManualLinkField } from './ManualLinkField'
+import { invalidManualPostLink,manualPostLink } from './manualPostLink'
 import './deliveryEvidence.css'
 import { DeliveryApproval } from './DeliveryApproval'
 import { expandSchedule, initialRule, wallInZone } from './socialSchedule'
@@ -25,7 +27,7 @@ type Props = {
   setDialog:(view:ReleaseView|'')=>void
   detailed:boolean; restart?:()=>void; reconnect?:()=>void
   edit?:()=>void; refresh:(matched?:boolean)=>void
-  act:(action:Action,change?:ChangeTime)=>void
+  act:(action:Action,change?:ChangeTime,link?:string)=>void
 }
 export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dialog,busy,notice,publish,scheduling,
   allowAutomatic,moveable,cancellable,setDialog,detailed,restart,reconnect,edit,refresh,act}:Props) {
@@ -49,10 +51,11 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
   const [time,setTime]=useState(()=>proposal||wallInZone(suggestedTime(active),localZone))
   const [target,setTarget]=useState(proposal?zone:localZone)
   const [approved,approve]=useState(false)
+  const [postLink,setPostLink]=useState('')
   const [fold,choose]=useState<typeof initialRule.fold>('')
   const check=dialog==='time'?expandSchedule(time,target,initialRule):undefined
   const plan=check?.error==='fold'&&fold?expandSchedule(time,target,{...initialRule,fold}):check
-  const disabled=busy||!!plan&&(!!plan.error||+plan.rows[0].at<retryTime(active)||active.auto&&!approved)
+  const disabled=busy||(dialog==='confirm'&&invalidManualPostLink(active.channel,postLink))||!!plan&&(!!plan.error||+plan.rows[0].at<retryTime(active)||active.auto&&!approved)
   const open=edit && <button className="sb" onClick={edit} disabled={busy}>
     <Pencil size={15}/>{active.example?t('editPost'):t('openProject')}
   </button>
@@ -154,13 +157,16 @@ export function ReleaseDialog({active,lang,workspace,zone,channels,proposal,dial
               <input type="checkbox" disabled={busy} checked={approved} onChange={e=>approve(e.target.checked)}/>{' '}
               {messages.approve(active.account)}
             </label>}
-          </div>:<p>{t(dialog==='cancel'?'cancelQuestion':'confirmQuestion')}</p>}
+          </div>:<>
+            <p>{t(dialog==='cancel'?'cancelQuestion':'confirmQuestion')}</p>
+            {dialog==='confirm'&&<ManualLinkField channel={active.channel} value={postLink} change={setPostLink} fr={fr} disabled={busy}/>}
+          </>}
           <footer>
             <button disabled={busy} className="sb" onClick={()=>setDialog('actions')}>
               {dialog==='cancel'?txt('Keep scheduled','Maintenir la publication'):txt('Cancel','Annuler')}
             </button>
             <button disabled={disabled} className={'sb dark'+(dialog==='cancel'?' ag-destructive':'')}
-              onClick={()=>act(dialog,{time,zone:target,approved,fold})}>
+              onClick={()=>act(dialog,{time,zone:target,approved,fold},dialog==='confirm'?manualPostLink(active.channel,postLink):undefined)}>
               {t(dialog==='time'?'saveTime':dialog==='cancel'?'confirmCancel':'posted')}
             </button>
           </footer>

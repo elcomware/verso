@@ -23,6 +23,13 @@ import './folioGallery.css'
 
 import {entries as catalog} from './starterSources'
 const entries=[...catalog].sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
+// The broad project collection introduces actual editable formats instead of
+// starting with an entire page (or several pages) of posters. These are IDs
+// of inventoried starters, not alternate names or generated artwork.
+const collectionOrder=[
+  'showcase-coastal-forms','trail','showcase-built-for-work','seeds',
+  'rain-film','clay','walk','rain','moon','cast','wheel',
+]
 const labels:Record<string,[string,string]>={
   posters:['Poster','Affiche'],carousels:['Carousel','Carrousel'],infographics:['Infographic','Infographie'],
   diagrams:['Diagram','Diagramme'],articles:['Article','Article'],books:['Book','Livre'],video:['Video','Vidéo'],
@@ -140,7 +147,9 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
   const featuredView=posters||(templates&&!Object.values(filters).some(Boolean)&&!term.trim()&&!included)
   const featured=['showcase-coastal-forms','showcase-built-for-work','showcase-room-to-grow','showcase-flux-studio',
     ...(featuredView?['showcase-open-air','showcase-room-to-work','showcase-built-for-learning','showcase-the-brand-book','showcase-in-good-hands']:['cycle'])]
-  const rank=(id:string)=>featured.includes(id)?featured.indexOf(id):featured.length
+  const mixedCollection=!!collection&&!kind&&!Object.values(filters).some(Boolean)&&!term.trim()&&!included
+  const order=mixedCollection?collectionOrder:featured
+  const rank=(id:string)=>order.includes(id)?order.indexOf(id):order.length
   const visible=rows.filter(row=>(!included||(row.doc&&allowed(row.m,row.doc)))&&Object.entries(filters).every(([k,v])=>!v||value(row,k)===v)&&
     Object.values(row.m.names).join(' ').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())).sort((a,b)=>rank(a.m.id)-rank(b.m.id))
   const focused=visible.find(r=>r.m.id===chosen)??visible[0]

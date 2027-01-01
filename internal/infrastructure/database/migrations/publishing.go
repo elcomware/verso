@@ -29,7 +29,7 @@ func SQLitePublishing(db *sql.DB) error {
 	}
 	// Add scheduling metadata without rebuilding the table or rewriting
 	// approved media. Existing queues retain their original UTC instants.
-	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by", "profile_id", "series_id", "styles"} {
+	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by", "profile_id", "series_id", "styles", "manual_post_link"} {
 		var exists bool
 		if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('deliveries') WHERE name=?)", col).Scan(&exists); err != nil {
 			return err
@@ -42,6 +42,15 @@ func SQLitePublishing(db *sql.DB) error {
 	}
 	if _, err = tx.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS delivery_revision ON deliveries(channel,account,revision,scheduled)
  WHERE auto=1 AND status IN ('queued','sending','published','unknown')`); err != nil {
+		return err
+	}
+	// A supplied post link is append-only, separate from provider evidence.
+	if _, err = tx.Exec(`CREATE TRIGGER IF NOT EXISTS confirm_manual_post_link
+ BEFORE UPDATE OF manual_post_link ON deliveries
+ WHEN OLD.manual_post_link IS NOT NEW.manual_post_link
+ AND NOT (OLD.status='manual' AND NEW.status='confirmed' AND OLD.auto=0 AND NEW.auto=0
+ AND OLD.receipt='' AND NEW.receipt='' AND COALESCE(OLD.manual_post_link,'')='')
+ BEGIN SELECT RAISE(ABORT,'Immutable manual post link'); END;`); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(reliabilityTables); err != nil {

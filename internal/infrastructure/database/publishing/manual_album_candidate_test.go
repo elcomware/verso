@@ -137,7 +137,7 @@ func TestClosedManualAlbumCandidateReopenAndLocalAcknowledgement(t *testing.T) {
 	if _, err := repo.Media(ctx, input.ID); err == nil {
 		t.Fatal("candidate media exposed")
 	}
-	if err := repo.ConfirmManual(ctx, input.ID, now.Add(48*time.Hour)); err == nil {
+	if err := repo.ConfirmManual(ctx, input.ID, now.Add(48*time.Hour), ""); err == nil {
 		t.Fatal("candidate confirmed")
 	}
 	if _, err := repo.ForReplacement(ctx, input.ID); err == nil {

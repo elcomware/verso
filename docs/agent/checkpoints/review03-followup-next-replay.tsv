@@ -189,3 +189,13 @@ next-queue-book-1544	starter-shelf	0	Exact both-theme browser/domain/PDF geometr
 next-queue-book-1544	article-social	0	Exact both-theme browser/domain/PDF geometry replay.
 next-queue-book-1544	go-book-domain-adapter	0	Exact both-theme browser/domain/PDF geometry replay.
 next-queue-book-1544	physical-pdf-geometry	0	Exact both-theme browser/domain/PDF geometry replay.
+manual-link-go-red	TestManualPostLink	1	Existing idempotency guard correctly refused two same-channel/same-caption/same-time fixtures; made test input genuinely distinct, targeted replay passed.
+next-manual-link-1549	delivery-evidence	0	Exact integrated browser/domain replay.
+next-manual-link-1549	delivery-approval	0	Exact integrated browser/domain replay.
+next-manual-link-1549	starter-shelf	0	Exact integrated browser/domain replay.
+next-manual-link-1549	release-setup	0	Exact integrated browser/domain replay.
+next-manual-link-1549	poster-catalog-reference	0	Exact integrated browser/domain replay.
+next-manual-link-1549	starter-access	0	Exact integrated browser/domain replay.
+next-manual-link-1549	planner-views	0	Exact integrated browser/domain replay.
+next-manual-link-1549	pack-store	0	Exact integrated browser/domain replay.
+next-manual-link-1549	go-publishing-guards	0	Exact integrated browser/domain replay.

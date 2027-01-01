@@ -306,6 +306,19 @@
 @media(max-width:560px){
   .ss.s-shell.folio .starter-collection .official .sv-gallery-bar>button {min-height:44px}
 }
+/* The mixed collection uses a shared landscape-sized tile, but the actual
+   poster/jacket/canvas must stay intact. Do not crop source titles or relabel
+   portrait artwork as landscape. Dedicated creation shelves keep their layout. */
+.ss.s-shell.folio .starter-collection .official .sh-cover {
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  padding:0;
+}
+.ss.s-shell.folio .starter-collection .official .sh-cover :is(img,canvas) {
+  min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain !important;
+  object-position:center;background:transparent;
+}
+.ss.s-shell.folio .starter-collection .official .sh-grid {margin-top:6px;row-gap:16px}
+.ss.s-shell.folio .starter-collection .official .sh-pagination {margin-top:12px}
 @media(min-width:810px){
   .ss.s-shell.folio .starter-collection{margin-block:12px}
   .ss.s-shell.folio .starter-collection>.sx:not(.starter-bar){margin-bottom:10px}

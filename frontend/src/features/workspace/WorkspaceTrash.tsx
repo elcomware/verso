@@ -3,7 +3,8 @@ import type { PreviewLookup } from '../projects/project'
 import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
 import { features } from '../../app/release'
-import { foldersOf } from './workspaceFolders'
+import { foldersOf, folderLabel, type Folder } from './workspaceFolders'
+import { restoreToFolder, type RestoreDestination } from './restoreTrash'
 import { purgeProjects } from './trashActions'
 import { categoryNames } from './projectLibrary'
 import { useEffect, useRef, useState } from 'react'
@@ -14,7 +15,7 @@ import { readTrash, updateTrash, trashedAt, trashTimeKey } from '../projects/pro
 import './workspaceTrash.css'
 
 export function useTrash(workspace: string, notify: (message: string) => void) {
-  const { fr, can } = usePolicy()
+  const { fr, can, enabled } = usePolicy()
   const [ids, set] = useState(() => readTrash(workspace))
   useEffect(() => {
     const refresh = (e: StorageEvent) => {
@@ -23,9 +24,20 @@ export function useTrash(workspace: string, notify: (message: string) => void) {
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
   }, [workspace])
-  function change(id: string, restore = false) {
+  function change(id: string, restore = false, destination?:RestoreDestination) {
     if (!can('projects.delete')) return
-    const next = updateTrash(workspace, id, restore)
+    let next:string[]|undefined
+    if(restore&&destination){
+      if(!enabled('tool.folders')||!can('projects.write'))return
+      const result=restoreToFolder(workspace,id,destination)
+      if(result.status!=='restored')throw Error(result.status==='changed'
+        ?(fr?'Les dossiers ou la corbeille ont changé. Rouvrez cette boîte de dialogue.':'Folders or Trash changed. Reopen this dialog.')
+        :result.status==='rollback'
+          ?(fr?'Restauration interrompue. Vérifiez le dossier du projet dans la corbeille.':'Restore interrupted. Check the project’s folder in Trash.')
+          :(fr?'Restauration impossible. Vérifiez le stockage local.':'Could not restore. Check local storage.'))
+      next=result.ids
+      window.dispatchEvent(new Event('studio:folderschange'))
+    }else next=updateTrash(workspace,id,restore)
     if (!next) {
       notify(
         fr
@@ -65,7 +77,7 @@ export function WorkspaceTrash({
   previewOf?: PreviewLookup
   items: Summary[]
   available: boolean
-  restore: (id: string) => boolean | undefined
+  restore: (id: string, destination?:RestoreDestination) => boolean | undefined
   projects: () => void
   language: string
   zone: string
@@ -74,18 +86,26 @@ export function WorkspaceTrash({
   removed: (id: string) => void
   active: string
 }) {
-  const { fr, can } = usePolicy()
+  const { fr, can, enabled, requireAccess } = usePolicy()
   const t = (en: string, french: string) => (fr ? french : en)
   const back = useRef<HTMLButtonElement>(null)
-  const [selection, prompt] = useState<{ kind: 'restore' | 'purge'; items: Summary[] }>()
+  const [selection, prompt] = useState<{ kind: 'restore' | 'purge'; items: Summary[]; folders?:Folder[] }>()
+  const [destination,aim]=useState('')
+  const [,refreshFolderNames]=useState(0)
+  useEffect(()=>{
+    const refresh=(e:StorageEvent)=>{if(!e.key||e.key===workspace+'.folders')refreshFolderNames(n=>n+1)}
+    window.addEventListener('storage',refresh)
+    return ()=>window.removeEventListener('storage',refresh)
+  },[workspace])
   const [query, search] = useState('')
   const [format, filter] = useState('')
   const [error, warn] = useState('')
   const [busy, wait] = useState(false)
   const deleting = can('projects.delete')
+  const choosingFolder=deleting&&can('projects.write')&&enabled('tool.folders')
   const inspect = features.planner && can('jobs.read')
   const canPurge = deleting && (!features.planner || inspect)
-  const begin = useOperation(workspace, deleting, inspect)
+  const begin = useOperation(workspace, deleting, inspect, choosingFolder)
   const stamp = (iso:string) => new Date(iso).toLocaleString(language, {
     dateStyle:'medium', timeStyle:'short', timeZone:zone,
   })
@@ -97,13 +117,18 @@ export function WorkspaceTrash({
    .sort((a,b)=>(b.moved??'').localeCompare(a.moved??''))
   const ask = (kind: 'restore' | 'purge', rows: Summary[]) => {
     warn('')
-    prompt({ kind, items: rows })
+    let folders:Folder[]|undefined
+    if(kind==='restore'&&choosingFolder){
+      try {folders=foldersOf(workspace)}catch{/* Default restore remains available. */}
+    }
+    aim(folders?.find(f=>f.items.includes(rows[0].id))?.id??'')
+    prompt({ kind, items: rows, folders })
   }
+  const home=t('My projects','Mes projets')
   const folder = (id: string) => {
     try {
-      return (
-        foldersOf(workspace).find((f) => f.items.includes(id))?.name || t('My projects', 'Mes projets')
-      )
+      const folders=foldersOf(workspace)
+      return folderLabel(folders,folders.find(f=>f.items.includes(id))?.id??'')||home
     } catch {
       return t('Folder unavailable', 'Dossier indisponible')
     }
@@ -117,7 +142,10 @@ export function WorkspaceTrash({
     try {
       if (selection.kind === 'restore') {
         const row = selection.items[0]
-        if (!readTrash(workspace)?.includes(row.id) || !restore(row.id))
+        guard()
+        if(selection.folders&&(!choosingFolder||!requireAccess('tool.folders')))return
+        const choice=selection.folders?{expected:selection.folders,folder:destination}:undefined
+        if (!readTrash(workspace)?.includes(row.id) || !restore(row.id,choice))
           throw Error(t('Could not restore this project.', 'Restauration impossible.'))
       } else {
         await save()
@@ -202,8 +230,8 @@ export function WorkspaceTrash({
         <>
           <p>
             {t(
-              'Projects stay here until you restore or permanently delete them. Restoring returns them to their original folder when available. Scheduled posts are unchanged.',
-              'Les projets restent ici jusqu’à leur restauration ou suppression définitive. Les projets restaurés retrouvent leur dossier s’il existe encore. Les publications planifiées restent inchangées.',
+              'Projects stay here until you restore or permanently delete them. Restoring returns them to their original folder when available, or another folder you choose. Scheduled posts are unchanged.',
+              'Les projets restent ici jusqu’à leur restauration ou suppression définitive. Les projets restaurés retrouvent leur dossier s’il existe encore, ou un autre de votre choix. Les publications planifiées restent inchangées.',
             )}
           </p>
           <div className="trash-filter">
@@ -240,22 +268,28 @@ export function WorkspaceTrash({
               {t('No matches · Clear filters', 'Aucun résultat · Effacer les filtres')}
             </button>
           )}
+          {!!visible.length&&<div className="trash-column-head" aria-hidden="true">
+            <span>{t('Name','Nom')}</span><span>{t('Folder','Dossier')}</span>
+            <span>{t('Moved to trash','Mis à la corbeille')} ↓</span><span>{t('Last edited','Dernière modification')}</span>
+            {deleting&&<span/>}
+          </div>}
           <ul>
             {visible.map((v) => (
               <li key={v.id}>
-                <SmallCover item={v} workspace={workspace} previewOf={previewOf} />
-                <div>
-                  <strong id={'trash-' + v.id}>{v.name}</strong>
-                  <small>
-                    {v.contentType && categoryNames[v.contentType][Number(fr)]} · {folder(v.id)}
-                  </small>
+                <div className="trash-name">
+                  <SmallCover item={v} workspace={workspace} previewOf={previewOf} />
+                  <div>
+                    <strong id={'trash-' + v.id}>{v.name}</strong>
+                    <small>{v.contentType && categoryNames[v.contentType][Number(fr)]}</small>
+                  </div>
                 </div>
+                <small className="trash-location"><span className="trash-cell-label">{t('Folder','Dossier')} · </span>{folder(v.id)}</small>
                 <small className="trash-times">
-                  <span>{t('Moved to trash', 'Mis à la corbeille')} ·{' '}
+                  <span><span className="trash-cell-label">{t('Moved to trash', 'Mis à la corbeille')} · </span>
                     {v.moved ? <time className="trashed-at" dateTime={v.moved}>{stamp(v.moved)}</time>
                       : t('Date unavailable','Date indisponible')}
                   </span>
-                  <span>{t('Last edited', 'Dernière modification')} ·{' '}
+                  <span><span className="trash-cell-label">{t('Last edited', 'Dernière modification')} · </span>
                     <time className="last-edited" dateTime={v.updated}>{stamp(v.updated)}</time>
                   </span>
                 </small>
@@ -309,9 +343,15 @@ export function WorkspaceTrash({
             </div>
             {recovering ? (
               <>
-                <p>
-                  {t('Restore to', 'Restaurer dans')} · <b>{folder(selection.items[0].id)}</b>
-                </p>
+                {selection.folders&&choosingFolder ? <label className="trash-destination">
+                  <b>{t('Restore to','Restaurer dans')}</b>
+                  <select aria-label={t('Restore to','Restaurer dans')} value={destination} disabled={busy}
+                    onChange={e=>aim(e.target.value)}>
+                    <option value="">{home}</option>
+                    {selection.folders.filter(f=>f.id===destination||!/^example[0-3]$/.test(f.id)||f.items.length>0)
+                      .map(f=><option key={f.id} value={f.id}>{folderLabel(selection.folders!,f.id)}</option>)}
+                  </select>
+                </label>:<p>{t('Restore to', 'Restaurer dans')} · <b>{folder(selection.items[0].id)}</b></p>}
                 <p>
                   {t(
                     'Your saved edits and linked media will be available again.',
@@ -340,7 +380,7 @@ export function WorkspaceTrash({
               <button
                 type="button"
                 className={'sb dark ' + selection.kind}
-                disabled={busy || !!error || !deleting}
+                disabled={busy || !!error || !deleting || (!!selection.folders&&!choosingFolder)}
                 onClick={() => void submit()}
               >
                 {recovering ? restoreTitle : removeTitle}

@@ -160,6 +160,8 @@ try {
   await fits(button('Restore'))
   await page.screenshot({ path: out + '/phone.png' })
   await button('Restore').tap()
+  const destination=page.getByLabel('Restore to',{exact:true})
+  if(await destination.count())await fits(destination)
   await button('Restore project').tap()
   await page.getByText('Trash is empty', { exact: true }).waitFor()
   await fits(button('Open My projects'))

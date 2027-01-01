@@ -80,6 +80,7 @@ type Args = {
   inactive: boolean
   board?: React.RefObject<HTMLCanvasElement | null>
   overlays?:Guides
+  isolateCropPreview?:boolean
   onPreviewStart?: () => void
 }
 type Grab = {
@@ -101,7 +102,7 @@ type MarkKey = 'bold' | 'italic' | 'underline'
 // Re-grabbing a selected layer should not replace two already-empty ranges.
 const emptyRange: RangePair = [0, 0]
 
-export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart, overlays }: Args) {
+export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart, overlays, isolateCropPreview }: Args) {
   const rights=usePolicy()
   const [fontRevision, refresh] = useState(0)
   const localFaces = useLocalFaces()
@@ -128,6 +129,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const [fieldRange, setFieldRange] = useState<RangePair>(emptyRange)
   const [crop, setCrop] = useState<symbol>()
   const [featherMode, feather] = useState(false)
+  const [cropPageContext, showCropPageContext] = useState(false)
   const original = useRef<HTMLImageElement | null>(null)
   const frame = useRef<HTMLDivElement>(null),
     drag = useRef<Grab | null>(null)
@@ -170,6 +172,15 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
   const feathering = cropping && featherMode
+  // Isolate only the live Design preview, never the editable page or its
+  // composed layout. Keep the actual page background and selected photo.
+  // If a photo already has no other artwork, the extra toggle is unnecessary.
+  const cropContextAvailable=!!(isolateCropPreview&&cropping&&!feathering&&scene.items.some(it=>
+    it!==item&&!it.l.hidden&&it.l.opacity!==0&&(it.l.kind!=='text'||!!it.raw)&&
+    (it.l.kind!=='brand'||p.logo!=='none')))
+  const cropScene=React.useMemo(()=>
+    cropContextAvailable&&!cropPageContext&&item?{...scene,items:[item]}:undefined,
+    [cropContextAvailable,cropPageContext,item,scene])
   const group = !single && !editing && !cropping ? layerGroup(scene, l, selectedFolder) : undefined
   const emptyPath=selectedFolder&&!group&&!item?containerPaths(p).get(selectedFolder):undefined
   const activeFolder=group?.layer.folderId??emptyPath?.at(-1)?.id
@@ -194,6 +205,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     closePanel()
     isolate(true)
     feather(fade)
+    showCropPageContext(false)
     setCrop(Symbol())
   }
   function stopCrop(cancel = false) {
@@ -685,7 +697,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       <div
         className="layer-surface"
         style={{ width: w, height: h, transform: 'scale(' + scale + ')' }}
-        onPointerDown={reset}
+        onPointerDown={()=>{if(!cropping)reset()}}
         onPointerMove={move}
         onPointerUp={release}
         onPointerCancel={release}
@@ -695,6 +707,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           const obj = it.l,
             active = obj.id === selection
           if (
+            (cropContextAvailable&&!active) ||
             obj.hidden ||
             (obj.kind === 'brand' && p.logo === 'none') ||
             (!it.raw && obj.kind === 'text' && !active)
@@ -866,6 +879,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           host={frame.current?.closest('.pe-centre')}
           item={item}
           feathering={feathering}
+          pageContext={cropContextAvailable?cropPageContext:undefined}
+          togglePageContext={()=>showCropPageContext(v=>!v)}
           patch={patch}
           reset={() => patch(feathering ? { feather: undefined } : resetCrop(item, w, h))}
           finish={stopCrop}
@@ -1265,7 +1280,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     showPaint,
     changePaint,
     pageBrand:p.brand,
-    preparedScene: fontRevision ? scene : undefined,
+    preparedScene: cropScene ?? (fontRevision ? scene : undefined),
     restoreFrame,
     selection,
     fr,

@@ -54,8 +54,9 @@ async function check(host, theme = 'light') {
   let signed = true,
     requests = 0,
     deny = !installed,
-    failSave = !installed
-  const stores = desktop ? {profile:await homeStore('profile'),guest:await homeStore('guest')} : undefined
+    failSave = false,
+    failedPuts = 0
+  const stores = (desktop || host==='web') ? {profile:await homeStore('profile'),guest:await homeStore('guest')} : undefined
   const plan = () => ({
     tier: 'free',
     configured: false,
@@ -86,6 +87,11 @@ async function check(host, theme = 'light') {
     const store=stores?.[scope]
     const respond=(data,status=200)=>({status,headers:{'Content-Type':'application/json','X-Studio-Workspace':scope},body:JSON.stringify(data)})
     const summary=({id,name,updated,revision,contentType,format})=>({id,name,updated,revision,contentType,format})
+    if(failSave && method==='PUT' && path.startsWith('/api/projects/')){
+      if(store && headers['x-studio-workspace']!==scope)return respond({error:'Workspace changed'},403)
+      failedPuts++
+      return respond({error:'Simulated save failure'},503)
+    }
     if(store && (path.startsWith('/api/projects') || path.startsWith('/api/deliveries'))) {
       // Never let a stale native bridge request see the other local store.
       if(headers['x-studio-workspace']!==scope) return respond({error:'Workspace changed'},403)
@@ -113,12 +119,6 @@ async function check(host, theme = 'light') {
       }
       if(path.startsWith('/api/deliveries')) return respond({error:'Publishing is disabled in this fixture'},403)
     }
-    if (failSave && method === 'PUT' && path.startsWith('/api/projects/'))
-      return {
-        status: 503,
-        headers: { 'Content-Type': 'application/json', 'X-Studio-Workspace': 'profile' },
-        body: JSON.stringify({ error: 'Simulated save failure' }),
-      }
     if (path === '/api/deliveries')
       return {
         status: 200,
@@ -170,7 +170,7 @@ async function check(host, theme = 'light') {
     const { pathname, origin: address } = new URL(req.url())
     if (address !== (installed ? 'https://wails.localhost' : origin)) return route.abort()
     if (!installed) {
-      if (pathname.startsWith('/api/')) return route.fulfill(api(req.method(), pathname))
+      if (pathname.startsWith('/api/')) return route.fulfill(api(req.method(), pathname,req.postData(),req.headers()))
       return route.continue()
     }
     if (/^\/assets\/dist-[\w-]+\.js$/.test(pathname))
@@ -222,7 +222,7 @@ async function check(host, theme = 'light') {
     }
   }
   async function settledHome(scope){
-    if(!desktop)return
+    if(!stores)return
     const home=page.locator('.folio-home')
     await home.waitFor()
     await page.waitForFunction(()=>document.querySelectorAll('.home-record img[data-rendered]').length===4)
@@ -242,6 +242,20 @@ async function check(host, theme = 'light') {
     })
   }
   await settledHome('profile')
+  if(desktop){
+    const nav=page.locator('#studio-navigation')
+    const expanded=await nav.boundingBox()
+    await button(page,'Collapse navigation').click()
+    const current=nav.getByRole('button',{name:'Home',exact:true}).and(nav.locator('[aria-current=page]'))
+    await current.waitFor()
+    const folded=await nav.boundingBox()
+    assert.ok(folded.width>=44&&folded.width<expanded.width/2)
+    await page.locator('.folio-home .home-record').nth(3).waitFor()
+    await page.locator('.folio-home .ag-job').nth(3).waitFor()
+    await page.screenshot({path:out+'/fold-populated-'+theme+'.png',animations:'disabled'})
+    await button(page,'Expand navigation').click()
+    assert.equal((await nav.boundingBox()).width,expanded.width)
+  }
   await trigger.click()
   await menu.getByText(profile.email).waitFor()
   // Open account is available only for Google-only account configuration.
@@ -343,28 +357,70 @@ async function check(host, theme = 'light') {
   assert.equal(requests, 0)
   await menu.waitFor()
   if (!installed) {
-    await button(menu, 'Account settings').click()
-    await page.locator('.ws-settings').waitFor()
+    // Go to the actual populated Home, open a real document and make a
+    // genuine pending rename. Same-document browser Back keeps the dirty
+    // editor object in memory; sign-out from Home must still guard its save.
+    await page.keyboard.press('Escape')
+    await button(page.locator('#studio-navigation'),'Home').click()
+    await settledHome('profile')
+    const original=[...stores.profile.projects.values()][0]
+    const revised=original.name+' · Unsaved revision'
+    await page.locator('.home-record').filter({hasText:original.name}).locator('.home-tile').click()
+    await page.locator('.pe-board').waitFor()
+    failSave=true
+    await page.getByTitle('Project options').click()
+    await page.getByLabel('Project name',{exact:true}).fill(revised)
+    await button(page,'Rename').click()
+    assert.equal(stores.profile.projects.get(original.id).name,original.name)
+    await page.goBack()
+    await page.waitForURL(/#home$/)
+    await settledHome('profile')
     await trigger.click()
     await button(menu, 'Sign out').click()
     await button(confirmation, 'Sign out').click()
     const failure = page.getByRole('dialog',{name:'Couldn’t save your work'})
     await failure.waitFor()
+    assert.ok(failedPuts>0)
+    await failure.getByText(/You’re still signed in/).waitFor()
     await button(failure,'Stay signed in').click()
     await failure.waitFor({state:'hidden'})
     assert.equal(requests,0)
+    assert.equal(signed,true)
     await button(menu,'Sign out').click()
     await button(confirmation,'Sign out').click()
     await failure.waitFor()
+    const failureGeometry=await failure.evaluate(el=>{
+      const r=el.getBoundingClientRect(),style=getComputedStyle(el)
+      return {rect:r.toJSON(),theme:document.documentElement.dataset.theme,
+        color:style.backgroundColor,ink:style.color,paperToken:style.getPropertyValue('--f-paper').trim(),
+        active:el.contains(document.activeElement)?document.activeElement.textContent?.trim():null,
+        viewport:[innerWidth,innerHeight]}
+    })
+    console.log(host,theme,'Failed save prompt geometry',JSON.stringify(failureGeometry))
+    assert.equal(failureGeometry.theme,theme)
+    const {rect,viewport}=failureGeometry
+    assert.ok(rect.width<=490&&rect.height<=290&&rect.left>=0&&rect.top>=0&&
+      rect.right<=viewport[0]&&rect.bottom<=viewport[1],'Compact failure dialog fully fits the viewport')
+    assert.equal(failureGeometry.color,theme==='dark'?'rgb(35, 39, 39)':'rgb(255, 255, 255)','Actual folio neutral surface, not generic dialog blue')
+    assert.equal(failureGeometry.ink,theme==='dark'?'rgb(228, 231, 228)':'rgb(33, 42, 40)','Actual folio contrast')
+    assert.equal(failureGeometry.active,'Stay signed in','Default focus is the safe action, not Retry')
+    assert.equal(await page.locator('.folio-home .home-record img[data-rendered]').count(),4)
+    assert.equal(await page.locator('.folio-home .ag-job .ag-picture img').count(),4)
     await page.evaluate(()=>document.fonts.ready)
     await page.screenshot({path:out+'/saveerror-'+theme+'.png',animations:'disabled'})
+    const previousFailures=failedPuts
     await button(failure,'Try again').click()
-    await button(failure,'Stay signed in').waitFor()
+    await button(failure,'Try again').waitFor()
+    assert.ok(failedPuts>previousFailures,'Retry attempts the actual failed save again')
     assert.equal(requests, 0)
+    assert.equal(stores.profile.projects.get(original.id).name,original.name)
     failSave = false
     await button(failure,'Try again').click()
     await menu.getByRole('alert').filter({ hasText: 'Could not confirm' }).waitFor()
-    assert.equal(new URL(page.url()).hash, '#settings')
+    assert.equal(new URL(page.url()).hash, '#home')
+    assert.equal(stores.profile.projects.get(original.id).name,revised)
+    assert.equal(stores.profile.projects.size,4)
+    assert.equal(signed,true)
     deny = false
   }
   await page.evaluate(() => sessionStorage.setItem('social-studio.preview-plan', 'mini'))

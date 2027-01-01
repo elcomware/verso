@@ -1219,6 +1219,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const showRulers=(rulers:boolean)=>guides.update({rulers})
   const a = useCanvas({
     overlays:guides,
+    isolateCropPreview:true,
     board:cv,
     onPreviewStart:frames.clear,
     p: pg,

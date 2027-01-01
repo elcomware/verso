@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { restoreToFolder } from '../../src/features/workspace/restoreTrash.ts'
+import { readTrash, updateTrash } from '../../src/features/projects/projectTrash.ts'
 import test from 'node:test'
 import { foldersOf, storeFolders, folderPath, canPlaceFolder, removeFolder } from '../../src/features/workspace/workspaceFolders.ts'
 
@@ -15,6 +17,7 @@ function fixture(t) {
     value: {
       getItem: (key) => data.get(key) ?? null,
       setItem: (key, value) => data.set(key, value),
+      removeItem: key=>data.delete(key),
     },
   })
   return data
@@ -84,4 +87,67 @@ test('folder moves exclude self, descendants and depth overflow; parent removal 
   assert.deepEqual(promoted,[{...child,parent:undefined},grand,other])
   assert.ok(storeFolders('mine',[],promoted))
   assert.deepEqual(folderPath(foldersOf('mine'),'grand').map(f=>f.name),['Spring','Design'])
+})
+
+
+test('restore chooses a real nested folder or root without altering others',t=>{
+  fixture(t)
+  const nested={id:'spring',name:'Spring',items:['three'],parent:'press'}
+  assert.ok(storeFolders('mine',[],[folder,nested]))
+  assert.ok(updateTrash('mine','two',false))
+  assert.ok(updateTrash('mine','other-project',false))
+  assert.ok(updateTrash('other','two',false))
+  assert.deepEqual(restoreToFolder('mine','two',{expected:foldersOf('mine'),folder:'spring'}),
+    {status:'restored',ids:['other-project']})
+  assert.deepEqual(foldersOf('mine'),[{...folder,items:['document:one']},{...nested,items:['three','two']}])
+  assert.deepEqual(readTrash('other'),['two'])
+  assert.ok(updateTrash('mine','two',false))
+  assert.equal(restoreToFolder('mine','two',{expected:foldersOf('mine'),folder:''}).status,'restored')
+  assert.deepEqual(foldersOf('mine'),[{...folder,items:['document:one']},nested])
+  assert.deepEqual(readTrash('mine'),['other-project'])
+})
+
+test('restore rejects missing or stale folder choices and missing Trash markers',t=>{
+  fixture(t)
+  const target={id:'spring',name:'Spring',items:[]}
+  assert.ok(storeFolders('mine',[],[folder,target]))
+  assert.ok(updateTrash('mine','two',false))
+  const expected=foldersOf('mine')
+  assert.equal(restoreToFolder('mine','two',{expected,folder:'unknown'}).status,'changed')
+  assert.ok(storeFolders('mine',expected,[folder,{...target,name:'Updated'}]))
+  assert.equal(restoreToFolder('mine','two',{expected,folder:'spring'}).status,'changed')
+  assert.equal(restoreToFolder('mine','another',{expected:foldersOf('mine'),folder:'spring'}).status,'changed')
+  assert.deepEqual(readTrash('mine'),['two'])
+  assert.deepEqual(foldersOf('mine'),[folder,{...target,name:'Updated'}])
+})
+
+test('failed Trash write rolls back folder membership without losing project marker',t=>{
+  const data=fixture(t)
+  const target={id:'spring',name:'Spring',items:[]}
+  assert.ok(storeFolders('mine',[],[folder,target]))
+  assert.ok(updateTrash('mine','two',false))
+  const expected=foldersOf('mine')
+  t.mock.method(localStorage,'setItem',(key,value)=>{
+    if(key==='mine.trash')throw Error('storage full')
+    data.set(key,value)
+  })
+  assert.equal(restoreToFolder('mine','two',{expected,folder:'spring'}).status,'storage')
+  assert.deepEqual(readTrash('mine'),['two'])
+  assert.deepEqual(foldersOf('mine'),expected)
+})
+
+test('a concurrent folder edit is never overwritten by failed-restore rollback',t=>{
+  const data=fixture(t)
+  const target={id:'spring',name:'Spring',items:[]}
+  assert.ok(storeFolders('mine',[],[folder,target]))
+  assert.ok(updateTrash('mine','two',false))
+  const expected=foldersOf('mine')
+  const changed=[{...folder,items:['document:one']},{...target,name:'Other window',items:['two','new']}]
+  t.mock.method(localStorage,'setItem',(key,value)=>{
+    if(key==='mine.trash'){ data.set('mine.folders',JSON.stringify(changed));throw Error('storage full') }
+    data.set(key,value)
+  })
+  assert.equal(restoreToFolder('mine','two',{expected,folder:'spring'}).status,'rollback')
+  assert.deepEqual(readTrash('mine'),['two'])
+  assert.deepEqual(foldersOf('mine'),changed)
 })

@@ -35,8 +35,11 @@ export function ExitPrompt({ issue, fr, count = 0, busy = false, stay, proceed }
         return [t('Project copy pending', 'Copie du projet en attente'),
           t('Finish saving the .verso copy or cancel it in the export dialog before closing Verso.',
             'Terminez l’enregistrement de la copie .verso ou annulez-le dans la fenêtre d’export avant de fermer Verso.')]
-      case 'save':
       case 'signout':
+        return [t('Couldn’t save your work', 'Enregistrement impossible'),
+          t('Verso couldn’t save your latest changes. You’re still signed in. Check storage and your connection, then try again.',
+            'Verso n’a pas pu enregistrer vos dernières modifications. Vous êtes toujours connecté. Vérifiez l’espace disponible et votre connexion, puis réessayez.')]
+      case 'save':
         return [t('Couldn’t save your work', 'Enregistrement impossible'),
           t('Verso couldn’t save your latest changes. Check your available storage and connection, then try again.',
             'Verso n’a pas pu enregistrer vos dernières modifications. Vérifiez l’espace disponible et votre connexion, puis réessayez.')]

@@ -96,3 +96,14 @@ welcome-1452	welcome-web	0	exact 1452 actual browser replay passed
 welcome-1452	welcome-states	0	exact 1452 actual browser replay passed
 palette-red-1447	video-landscape-review	1	actual old saturated music/voice colours before correction, exact green 1452
 device-red-1450	social-post	1	actual previous device group missing four choices, exact green 1452
+next-1501	trash-confirm	0	Exact 1501 browser replay
+next-1501	trash	0	Exact 1501 browser replay
+next-1501	account-menu	1	Exact 1501 replay; account dark neutral palette failure corrected for 1506
+next-1501	canvas-review	0	Exact 1501 browser replay
+next-1501	voice-install	0	Exact 1501 browser replay
+next-1501	photo	0	Exact 1501 browser replay
+next-1501	voice-review	0	Exact 1501 browser replay
+next-1501	canvas-phone	0	Exact 1501 browser replay
+next-1501	geometry	0	Exact 1501 browser replay
+next-1501	canvas-type	0	Exact 1501 browser replay
+next-1506	account-menu	0	Exact corrected neutral dialog replay, all account flows both themes

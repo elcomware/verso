@@ -319,3 +319,20 @@
   .gen.gen .gen-voices[data-compact=true] .gen-row button {min-height:44px}
   .gen .gen-voices[data-compact=true] .gen-voice-list {max-height:min(365px,42dvh)}
 }
+
+/* A narration draft needs its text editor, not a large blank result pane.
+   An actual result, provider website or History restores the full studio. */
+.pe-root.pm-root dialog.pe-popup:has(.vm-voice[data-source="generate"] .gen[data-narration-draft=true])>div {
+  width:min(640px,94vw);max-height:92dvh;overflow:auto;
+}
+.pe-root.pm-root .vm-voice .gen[data-narration-draft=true] .gen-layout {
+  grid-template-columns:minmax(0,1fr);gap:0;
+}
+.pe-root.pm-root .vm-voice .gen[data-narration-draft=true] .gen-result {display:none}
+.gen .gen-selected-voice {
+  display:grid;gap:4px;padding:10px;border:1px solid var(--gen-border);border-radius:7px;
+  color:var(--gen-ink);background:var(--gen-sub);min-width:0;overflow-wrap:anywhere
+}
+.gen .gen-selected-voice strong {display:flex;align-items:center;gap:6px;font-size:14px}
+.gen .gen-selected-voice svg {width:14px;height:14px;flex:none;vertical-align:middle}
+.gen .gen-selected-voice strong svg {color:var(--sv-accent)}

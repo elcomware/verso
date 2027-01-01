@@ -8,7 +8,8 @@ import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
 import { VoiceLibrary } from './VoiceLibrary'
 import { VoicePacing, keepPace, naturalPace, savedPace } from './VoicePacing'
-import { onlineId, onlineState, problemText } from './voices'
+import { onlineId, onlineState, problemText, voiceState, type VoiceState } from './voices'
+import { Site } from './Site'
 import './generation.css'
 
 import { PreviewFile } from '../creation/PreviewFile'
@@ -43,6 +44,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const names={image:'Image',video:t('Video','Vidéo'),audio:'Audio',voice:t('Voice','Voix')}
   const [models,list]=useState<Engine[]>([])
   const [online,connect]=useState<Engine[]>([])
+  const [catalogue,setCatalogue]=useState<VoiceState>()
   const [browsing,browse]=useState(false)
   const browseButton=useRef<HTMLButtonElement>(null)
   const leaveLibrary=()=>{browse(false);requestAnimationFrame(()=>browseButton.current?.focus({preventScroll:true}))}
@@ -82,6 +84,13 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const remote=!!engine?.id.startsWith(onlineId)
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
   const item=shown.find(c=>c.id===picked)??shown[0]
+  const narration=scope==='narration'&&kind==='voice'
+  const narrationDraft=narration&&mode==='generate'&&!item&&!website&&!browsing
+  // Only the local catalogue AND registered available engine establish an
+  // installed offline voice. Configured and online engines retain their own
+  // existing descriptions instead of claiming catalogue provenance.
+  const voice=narration&&engine&&!remote?catalogue?.voices.find(v=>v.id===engine.id):undefined
+  const installedPack=voice&&catalogue?.packs.find(p=>p.id===voice.pack&&p.installed)
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
     let mounted=true
@@ -97,6 +106,12 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     }).catch(()=>{if(live)warn(t('Model service unavailable. Local Verso tools and saved history still work.','Service indisponible. Les outils Verso et l’historique restent accessibles.'))})
     return ()=>{live=false}
   },[reload])
+  useEffect(()=>{
+    if(!narration)return
+    let live=true
+    voiceState().then(state=>{if(live)setCatalogue(state)}).catch(()=>{if(live)setCatalogue(undefined)})
+    return ()=>{live=false}
+  },[narration,reload])
   // The premium account is contacted only once Voice is open.
   useEffect(()=>{
     if(kind!=='voice'||imageOnly)return
@@ -184,6 +199,21 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     return saved
   }
   const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):(scope==='motion'||scope==='narration')?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
+  const scriptEditor=<>
+            <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
+              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
+            </label>
+            {narration&&<div className="vm-script">
+              <small>{prompt.voice.length} / 1500</small>
+              {sceneText&&(prompt.voice===sceneText&&previousScript!==undefined?
+                <button type="button" disabled={!!busy} onClick={()=>{
+                  edit({...prompt,voice:previousScript});remember(undefined);script.current?.focus()
+                }}>{t('Restore script','Restaurer le texte')}</button>:
+                <button type="button" disabled={!!busy||prompt.voice===sceneText} onClick={()=>{
+                  remember(prompt.voice);edit({...prompt,voice:sceneText});script.current?.focus()
+                }} >{t('Use scene text','Utiliser le texte de la scène')}</button>)}
+            </div>}
+  </>
   const options=(
     <div className="gen-options">
       <div className="gen-title"><strong>{t('AI providers','Fournisseurs IA')}</strong><button onClick={()=>change('generate')}><ArrowLeft/>{t('Back','Retour')}</button></div>
@@ -223,7 +253,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
     </div>
   )
-  return <div className="gen" ref={view}>
+  return <div className="gen" ref={view} data-narration-draft={narrationDraft}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
     {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} compact={scope==='narration'} close={leaveLibrary}
       changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)leaveLibrary();choose(voice);parent('');report('');say('')}}/>:<>
@@ -261,7 +291,12 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         {website?<ProviderBrief key={choice+source} fr={fr} kind={kind} provider={website} busy={busy}
           text={prompt[kind]} edit={value=>edit({...prompt,[kind]:value})}
           source={source} save={saveImport}/>:engine?<>
-          <small>{engine.format} · {engine.licence}</small>
+          {voice&&installedPack?<section className="gen-selected-voice" aria-label={t('Installed offline voice','Voix hors ligne installée')}>
+            <strong><Check/>{voice.name} · {voice.language}</strong>
+            <small>{installedPack.family} · {engine.format} · {t('Installed for offline use','Installée pour usage hors ligne')}</small>
+            <small>{t('Licence: ','Licence : ')}<Site fr={fr} url={installedPack.licenceUrl}>{installedPack.licence}</Site> · <Site fr={fr} url={installedPack.source}>{t('Model source','Source du modèle')}</Site></small>
+            {installedPack.credit&&<small>{installedPack.credit}</small>}
+          </section>:<small>{engine.format} · {engine.licence}</small>}
           {source&&<div className="gen-help">{t('The original stays in History. Adjust settings to create a new version.','L’original reste dans l’historique. Modifiez les réglages pour créer une version.')}</div>}
           {builtin?kind==='audio'?<label>{t('Ambience','Ambiance')}
             <select data-access="action.ai.ambience" disabled={!!busy} value={sound} onChange={e=>noise(e.target.value)}>
@@ -277,19 +312,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             <div className="gen-row"><label>{t('Aspect ratio','Proportions')}<select data-access="action.ai.aspect_ratio" disabled={!!busy} value={shape} onChange={e=>resize(e.target.value)}>{shapes.map(v=><option key={v}>{v}</option>)}</select></label>
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
-            <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
-              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
-            </label>
-            {scope==='narration'&&sceneText&&<div className="vm-script">
-              <small>{prompt.voice.length} / 1500</small>
-              {prompt.voice===sceneText&&previousScript!==undefined?
-                <button type="button" disabled={!!busy} onClick={()=>{
-                  edit({...prompt,voice:previousScript});remember(undefined);script.current?.focus()
-                }}>{t('Restore script','Restaurer le texte')}</button>:
-                <button type="button" disabled={!!busy||prompt.voice===sceneText} onClick={()=>{
-                  remember(prompt.voice);edit({...prompt,voice:sceneText});script.current?.focus()
-                }}>{t('Use scene text','Utiliser le texte de la scène')}</button>}
-            </div>}
+            {scriptEditor}
             {kind==='voice'&&<VoicePacing fr={fr} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
             <label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
               {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
@@ -301,7 +324,13 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
               <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
-        </>:<div className="gen-help">{kind==='voice'?t('Download a natural English or French voice, or connect ElevenLabs. No terminal needed.','Téléchargez une voix naturelle en français ou en anglais, ou connectez ElevenLabs. Aucun terminal requis.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
+        </>:<>
+          <div className="gen-help">{kind==='voice'?t('Download a natural English or French voice, or connect ElevenLabs. No terminal needed.','Téléchargez une voix naturelle en français ou en anglais, ou connectez ElevenLabs. Aucun terminal requis.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
+          {narration&&<>{scriptEditor}
+            <small>{t('You can write your script now. Choose or download a voice to generate it.','Vous pouvez écrire votre texte maintenant. Choisissez ou téléchargez une voix pour le générer.')}</small>
+            <button type="button" className="gen-main" disabled><Component/>{t('Generate','Générer')}</button>
+          </>}
+        </>}
       </div>:<div className="gen-controls">
         <div className="gen-title"><strong>{t('History','Historique')}</strong><small>{shown.length} / 40</small></div>
         {shown.map(c=><button key={c.id} disabled={!!busy} className="gen-history" aria-pressed={c.id===item?.id} onClick={()=>preview(c)}>

@@ -206,3 +206,47 @@
     grid-column: 1/-1;
   }
 }
+
+/* The wide list shares actual metadata columns; phone rows retain visible
+   field labels. No invented retention clock or fabricated storage size. */
+.ss.folio .ws-trash {container-type:inline-size}
+.ss.folio .ws-trash>p {padding:11px 14px;margin-block:13px 17px;border-radius:7px}
+.ss.folio .ws-trash .trash-column-head {display:none}
+.ss.folio .ws-trash .trash-name {display:flex;gap:12px;align-items:center;min-width:0;flex:1}
+.ss.folio .ws-trash .trash-name>div {min-width:0}
+.ss.folio .ws-trash .trash-name small {margin-top:2px}
+.ss.folio .ws-trash .trash-location {margin:0;color:var(--f-text)}
+.ss.folio .ws-trash .trash-tools {justify-content:flex-end;gap:6px}
+.ss.folio .ws-trash .trash-tools .sb {min-height:34px}
+.ss.folio .trash-confirm .trash-destination {display:grid;gap:6px;color:var(--f-ink);font:500 13px/1.4 var(--f-font)}
+.ss.folio .trash-confirm .trash-destination select {
+  min-width:0;width:100%;height:42px;padding:0 10px;
+  color:var(--f-ink);background:var(--f-paper);border:1px solid var(--f-border);border-radius:6px;
+  font:500 13px/1.4 var(--f-font)
+}
+.ss.folio .trash-confirm .trash-destination select:focus-visible {outline:2px solid var(--f-green);outline-offset:2px}
+@container(min-width:860px) {
+  .ss.folio .ws-trash :is(.trash-column-head,li) {
+    display:grid;grid-template-columns:minmax(190px,1.65fr) minmax(110px,1fr) repeat(2,minmax(120px,1fr)) minmax(135px,auto);
+    align-items:center;gap:14px;
+  }
+  .ss.folio .ws-trash .trash-column-head {padding:9px 0;color:var(--f-text);font:500 12px/1.4 var(--f-font)}
+  .ss.folio .ws-trash li {padding:10px 0}
+  .ss.folio .ws-trash li>div:nth-child(2) {min-width:0}
+  .ss.folio .ws-trash .trash-times {display:contents}
+  .ss.folio .ws-trash .trash-times>span {font:500 12px/1.4 var(--f-font);color:var(--f-text)}
+  .ss.folio .ws-trash .trash-cell-label {
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap
+  }
+  .ss.folio .ws-trash .trash-tools button {white-space:nowrap}
+}
+@container(max-width:859px) {
+  .ss.folio .ws-trash li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0}
+  .ss.folio .ws-trash li .trash-name,
+  .ss.folio .ws-trash li .trash-location,
+  .ss.folio .ws-trash li .trash-times,
+  .ss.folio .ws-trash li .trash-tools {grid-column:1/-1}
+  .ss.folio .ws-trash .trash-tools {justify-content:flex-start}
+  .ss.folio .ws-trash .trash-tools .sb {min-height:42px}
+}

@@ -4,7 +4,7 @@ import { Num } from '../../ui/NumberField'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeftRight, Check, Crop, Feather, RotateCcw, X, FlipHorizontal, FlipVertical,
-  Maximize2, Minimize2, TriangleAlert, Scan, Images, Globe2, Diamond, Square, Circle, RectangleHorizontal,
+  Maximize2, Minimize2, TriangleAlert, Scan, Images, Globe2, Diamond, Square, Circle, RectangleHorizontal, Layers3,
 } from 'lucide-react'
 import type { useCanvas } from './Canvas'
 import type { Layer, PhotoTrim } from '../layers/layers'
@@ -312,12 +312,14 @@ export function FeatherGuide({ item, scale }: { item: Item; scale: number }) {
   )
 }
 
-export function PhotoBar({ fr, host, item, pixelWidth, feathering, patch, finish, reset }: {
+export function PhotoBar({ fr, host, item, pixelWidth, feathering, pageContext, togglePageContext, patch, finish, reset }: {
   fr: boolean
   pixelWidth: number
   host: Element | null | undefined
   item: Item
   feathering: boolean
+  pageContext?: boolean
+  togglePageContext?: () => void
   patch: (change: Partial<Layer>) => void
   finish: (cancel?: boolean) => void
   reset: () => void
@@ -366,6 +368,11 @@ export function PhotoBar({ fr, host, item, pixelWidth, feathering, patch, finish
       <button type="button" title={resetLabel} aria-label={resetLabel} onClick={reset}>
         <RotateCcw />
       </button>
+      {pageContext!==undefined&&<button type="button" className="crop-context"
+        aria-pressed={pageContext} aria-label={fr?'Afficher les autres calques':'Show page context'}
+        title={fr?'Afficher les autres calques':'Show page context'} onClick={togglePageContext}>
+        <Layers3 aria-hidden/>{fr?'Page entière':'Page context'}
+      </button>}
       <div className="crop-actions">
         <button type="button" title={cancelLabel} aria-label={cancelLabel} onClick={() => finish(true)}>
           <X aria-hidden />{fr?'Annuler':'Cancel'}

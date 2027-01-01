@@ -110,11 +110,30 @@ try{
     await title('Reset adjustments').click()
     const neutral=await save(pg=>!photo(pg).tone)
     assert.deepEqual(photo(neutral),portrait)
+    // Wait for the complete original page after resetting the tone, so the
+    // two preview modes can be compared using actual rendered pixels.
+    await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
+    const previewPixels=()=>artwork.evaluate(el=>el.toDataURL())
     const crop=async()=>{
       await button('Crop',source).click()
       const toolbar=page.locator('.crop-controls')
       const cancel=button('Cancel crop',toolbar)
       const apply=button('Apply crop',toolbar)
+      const context=button('Show page context',toolbar)
+      await context.waitFor()
+      assert.equal(await context.getAttribute('aria-pressed'),'false')
+      // Photo-only is a true rendering choice, not hidden DOM text: the
+      // selected artwork is on the real canvas and other layers are unmodified.
+      await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()!==initial,initial)
+      const isolated=await previewPixels()
+      assert.equal(await board.locator('.hit[data-layer]').count(),1,'Other objects cannot intercept a live crop')
+      await context.click()
+      assert.equal(await context.getAttribute('aria-pressed'),'true')
+      await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
+      assert.equal(await board.locator('.hit[data-layer]').count(),1,'Page context is preview-only')
+      assert.deepEqual((await read()).pages[0].layers,original.layers)
+      await context.click()
+      await page.waitForFunction(isolated=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===isolated,isolated)
       assert.equal(await cancel.innerText(),'Cancel')
       assert.equal(await apply.innerText(),'Apply crop')
       for(const action of [cancel,apply]){
@@ -129,11 +148,19 @@ try{
       await page.mouse.down()
       await page.mouse.move(grip.x+55,grip.y+grip.height/2,{steps:8})
       await page.mouse.up()
+      const art=await artwork.boundingBox()
+      // Clicking the exposed page outside the trimmed photo must not cancel
+      // or commit the in-progress crop or switch selection.
+      await page.mouse.click(art.x+4,art.y+art.height/2)
+      assert.ok(await toolbar.isVisible())
+      assert.equal(await board.locator('.hit.picked').getAttribute('data-layer'),portrait.id)
     }
     await crop()
     await shot('cropping')
     await title('Cancel crop').click()
     await adjustments.waitFor()
+    await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
+    assert.deepEqual((await save(pg=>!photo(pg).trim)).layers,original.layers)
     await crop()
     await title('Apply crop').click()
     const cropped=await save(pg=>photo(pg).trim?.left>0)
@@ -141,6 +168,25 @@ try{
     await title('Undo').click()
     const undone=await save(pg=>!photo(pg).trim)
     assert.deepEqual(undone.layers,original.layers)
+    await page.waitForFunction(initial=>document.querySelector('.pe-board .artboard>canvas').toDataURL()===initial,initial)
+    // The same context toggle remains visible, usable and reversible in the
+    // narrow editor, without sacrificing explicit Apply / Cancel.
+    await page.setViewportSize({width:390,height:844})
+    await title('Crop on canvas').click()
+    const phoneCrop=page.locator('.crop-controls')
+    const phoneContext=button('Show page context',phoneCrop)
+    for(const action of [phoneContext,button('Cancel crop',phoneCrop),button('Apply crop',phoneCrop)]){
+      assert.ok(await action.evaluate(el=>{
+        const r=el.getBoundingClientRect()
+        return r.width>=39&&r.height>=34&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&
+          el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }),'All phone crop actions are reachable')
+    }
+    await phoneContext.click()
+    assert.equal(await phoneContext.getAttribute('aria-pressed'),'true')
+    await button('Cancel crop',phoneCrop).click()
+    assert.deepEqual((await save(pg=>!photo(pg).trim)).layers,original.layers)
+    await page.setViewportSize({width:1480,height:960})
     await page.locator('.ss-page-list button').first().click()
     const pageSettings=page.locator('.pe-inspect.design-page')
     await pageSettings.waitFor()

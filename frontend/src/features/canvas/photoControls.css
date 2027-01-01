@@ -337,3 +337,21 @@
 .pe-root .crop-controls .crop-actions button.crop-apply:hover:enabled {
   background:var(--sv-accent,#105e4a);color:var(--sv-on-accent,#fff);
 }
+
+/* A preview-only context choice; the other editable layers stay in the
+   project. Use the same quiet styling as the nearby crop commands. */
+.pe-root .pe-centre>.crop-controls button.crop-context,
+.pe-root .artboard .crop-controls button.crop-context {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:auto;flex:none;min-width:0;padding-inline:8px;
+  border:1px solid var(--sv-line,var(--el));border-radius:4px;
+  background:transparent;color:var(--sv-muted,var(--em));
+  white-space:nowrap;font:550 11px Inter,sans-serif;
+}
+.pe-root .crop-controls button.crop-context svg {width:15px;height:15px;flex:none}
+.pe-root .pe-centre>.crop-controls button.crop-context[aria-pressed=true] {
+  color:var(--sv-accent);background:var(--sv-soft);border-color:var(--sv-accent);
+}
+.pe-root .crop-controls button.crop-context:focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:1px;
+}

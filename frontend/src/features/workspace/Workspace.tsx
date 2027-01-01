@@ -919,7 +919,7 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'trash' && (
             <WorkspaceTrash previewOf={x.previewOf} workspace={workspace} active={x.p.id} save={x.save} removed={id=>L(rows=>rows.filter(row=>row.id!==id))} items={list.filter(v => trash.includes(v.id))} available={trashAvailable}
-              restore={id => moveToTrash(id, true)} projects={() => visit('projects')}
+              restore={(id, destination) => moveToTrash(id, true, destination)} projects={() => visit('projects')}
               language={prefs.language} zone={prefs.zone} />
           )}
           {view === 'settings' && (

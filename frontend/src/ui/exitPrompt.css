@@ -4,7 +4,8 @@
   height: 0;
   --wails-draggable: no-drag;
 }
-.ss.exit-layer dialog.win-confirm {
+/* The exit prompt belongs to the folio palette, not the generic dark dialog. */
+.ss.folio.exit-layer dialog.win-confirm {
   width: min(484px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   overflow: auto;

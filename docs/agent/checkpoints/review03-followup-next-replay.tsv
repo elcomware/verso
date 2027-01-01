@@ -365,3 +365,16 @@ next-editorial-author-header-1741	article-outline-reference-header	0	Exact both 
 next-editorial-author-header-1741	writing-proof	0	Existing real spelling/grammar/clarity and Undo preserved.
 next-editorial-author-header-1741	document-inspector	0	Actual inspector navigation and book controls.
 next-editorial-author-header-1741	frontend-unit	0	715 frontend tests.
+next-matter-contents-1748	book-layout-red	1	Old contents contract rejected optional named group navigation setting.
+next-matter-contents-1748	book-matter-contents	1	Duplicate synthetic project names across themes caused ambiguous reopen; use unique theme names.
+next-matter-contents-1748	book-matter-named-replay	0	Both theme actual group move/reopen, private default and opt-in HTML/EPUB/print links.
+next-matter-contents-1748	book-review	0	Actual previous book output regression.
+next-matter-contents-1748	document-structure	0	Actual named matter groups and folios.
+next-matter-epub-1752	book-matter-contents	0	Real EPUB navigation uses selected chapter/page/subheading inclusion and front exclusion.
+next-matter-epub-1752	book-review	0	Previous EPUB and HTML book output options retained.
+next-matter-epub-1752	document-structure	0	Actual grouped matter regression.
+next-matter-epub-1752	article-bilingual	0	Real EN/FR book and article workflows.
+next-matter-paper-1755	book-matter-contents	0	Both themes actual named group reorder, persisted folios, contents links, selected EPUB navigation and print.
+next-matter-paper-1755	book-review	0	Both themes physical paper, actual sheet ratio and 390px preview plus output regressions.
+next-matter-paper-1755	frontend-unit	0	716 frontend tests.
+next-matter-paper-1755	go-articles	0	All Go article domain/adapter tests including saved contents codec.

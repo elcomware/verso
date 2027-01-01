@@ -1,10 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { RefreshCw } from 'lucide-react'
 import { type Article } from './articlePlan'
 import { bookStructure, defaultContents, defaultLayout, type BookLayout, type ContentsOptions } from './bookDesign'
-import { contentsCaption } from './bookPages'
-import { bookCoverSVG } from './bookCover'
+import { contentsTitles, matterGroupStarts } from './bookPages'
+import { bookCoverSVG, coverSize } from './bookCover'
 import { ReadingOutline } from './PreviewOutline'
 import './bookContents.css'
 
@@ -25,25 +25,24 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
   const focus=useRef<HTMLElement>(null)
   useLayoutEffect(()=>{focus.current?.focus()},[])
   const lines=bookStructure(book.blocks,book.locale==='fr',layout)
-  const entries=book.blocks.flatMap((b,i)=>{
-    const title=contentsCaption(b,i,lines,value)
-    return title?[{i,title,folio:lines[i].folio}]:[]
-  })
+  const groupStarts=matterGroupStarts(book.blocks,lines,value)
+  const entries=book.blocks.flatMap((b,i)=>contentsTitles(b,i,lines,value,groupStarts).map(title=>({i,title,folio:lines[i].folio})))
   const issue=!entries.length||book.blocks.some(b=>b.kind==='h2'&&!b.text.trim())
   const picture=useMemo(()=>layout.cover?
     'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bookCoverSVG(layout.cover,book.title,layout.author,layout.paper,'front')):
     book.blocks.find(b=>b.kind==='image'&&b.src)?.src,[layout.cover,book.title,layout.author,layout.paper,book.blocks])
+  const paper=coverSize(layout.paper||'A4',0)
   const title=value.title.trim()||((book.locale||t('en','fr'))==='fr'?'Sommaire':'Contents')
   function change(values:Partial<ContentsOptions>) {
     show(false)
     update({...layout,contents:{...value,...values}})
   }
   const choice=(key:'include'|'list'|'font'|'leader',label:string,options:Record<string,string>)=>
-    <label>{label}<select value={value[key]} onChange={e=>change({[key]:e.target.value})}>
+    <label>{label}<select aria-label={label} value={value[key]} onChange={e=>change({[key]:e.target.value})}>
       {Object.entries(options).map(([id,text])=><option key={id} value={id}>{text}</option>)}
     </select></label>
-  const checkbox=(key:'front'|'numbers'|'links',label:string)=>
-    <label><input type="checkbox" checked={value[key]} onChange={e=>change({[key]:e.target.checked})}/>{label}</label>
+  const checkbox=(key:'front'|'numbers'|'links'|'matterGroups',label:string)=>
+    <label><input type="checkbox" checked={!!value[key]} onChange={e=>change({[key]:e.target.checked})}/>{label}</label>
   return <>
     {outline&&createPortal(<ReadingOutline article={book} fr={fr} jump={choose}/>,outline)}
     {inspector&&createPortal(<div className="wr-index-settings">
@@ -60,6 +59,8 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
       {checkbox('numbers',t('Show page numbers','Afficher les numéros de page'))}
       {checkbox('links',t('Link chapter titles','Lier les titres de chapitre'))}
       {checkbox('front',t('Include front matter','Inclure les pages liminaires'))}
+      {checkbox('matterGroups',t('Include named matter groups','Inclure les groupes des pages liminaires et annexes'))}
+      {value.matterGroups&&<small>{t('Group names become contents links, not body text. EPUB follows the selected headings without fixed folios.','Les groupes deviennent des liens du sommaire, pas du texte du livre. L’EPUB suit les titres choisis sans folios fixes.')}</small>}
       <button type="button" disabled={issue} onClick={()=>{
         if(!layout.toc)update({...layout,toc:true})
         show(true)
@@ -73,7 +74,7 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
       {choice('font',t('Text style','Style du texte'),{serif:t('Serif','Avec empattements'),sans:t('Sans serif','Sans empattements')})}
       {choice('leader',t('Leader','Points de suite'),{none:t('None','Aucun'),dots:t('Dots','Points'),rule:t('Line','Trait')})}
     </div>,inspector)}
-    <section tabIndex={-1} ref={focus} className="wr-index" aria-label={t('Contents spread','Double page du sommaire')}>
+    <section tabIndex={-1} ref={focus} className="wr-index" style={{'--contents-sheet-ratio':paper.trim+'/'+paper.height} as CSSProperties} aria-label={t('Contents spread','Double page du sommaire')}>
       <div className="wr-index-left">
         {picture?<img alt={book.title} src={picture}/>:<strong>{book.title}</strong>}
       </div>
@@ -87,8 +88,8 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
             {value.numbers&&<><i/><b>{folio}</b></>}
           </>
           return value.links?
-            <button type="button" key={i} onClick={()=>choose(i)}>{label}</button>:
-            <div key={i}>{label}</div>
+            <button type="button" key={i+'-'+index} onClick={()=>choose(i)}>{label}</button>:
+            <div key={i+'-'+index}>{label}</div>
         })}
       </div>
     </section>

@@ -127,3 +127,44 @@ test('Media transcripts are authored text, round-trip independently of captions 
   }
   assert.throws(()=>readArticleFile(articleFile({...a,blocks:[...a.blocks.slice(0,-1),{...makeBlock('paragraph'),text:'Caption',transcript:reading}]})))
 })
+
+test('Named matter groups stay private unless explicitly included in real contents; continuation links are never duplicated',async()=>{
+  const a=newArticle('UTC','en','book')
+  const block=(text,print,kind='paragraph')=>({...makeBlock(kind),text,print})
+  const pb=()=>makeBlock('pagebreak')
+  a.blocks=[
+    block('Opening prose',{part:'front',matterGroup:'Preface collection',pageTitle:'Opening'}),
+    pb(),block('Preface continued',{part:'front',matterGroup:'Preface collection',pageTitle:'Continuation'}),
+    pb(),block('Chapter one',{part:'body'},'h2'),block('Main story'),
+    pb(),block('Bibliography prose',{part:'back',matterGroup:'Bibliography collection',pageTitle:'Bibliography'}),
+    pb(),block('Evidence prose',{part:'back',matterGroup:'Appendix A',pageTitle:'Evidence'}),
+    pb(),block('Evidence continued',{part:'back',matterGroup:'Appendix A',pageTitle:'Evidence continuation'}),
+  ]
+  a.title='A grouped book'
+  a.layout={...defaultLayout,toc:true,contents:{title:'Index',include:'chapters',front:true,numbers:true,links:true,list:'numbered',font:'serif',leader:'dots'}}
+  const index=source=>source.match(/<nav aria-labelledby="contents"[^]*?<\/nav>/)?.[0]||''
+  const privateIndex=index(articleBook(a,false))
+  assert.doesNotMatch(privateIndex,/Preface collection|Appendix A|Bibliography collection/)
+  a.layout.contents.matterGroups=true
+  const reopened=readArticleFile(articleFile(a))
+  assert.equal(reopened.layout.contents.matterGroups,true)
+  const source=articleBook(reopened,false)
+  const contents=index(source)
+  assert.match(contents,/Preface collection<\/a><i><\/i><b>i<\/b>/)
+  assert.match(contents,/Bibliography collection<\/a><i><\/i><b>2<\/b>/)
+  assert.match(contents,/Appendix A<\/a><i><\/i><b>3<\/b>/)
+  assert.equal((contents.match(/Appendix A/g)||[]).length,1)
+  for(const match of contents.matchAll(/href="#([^"]+)"/g))assert.ok(source.includes('id="'+match[1]+'"'))
+  reopened.layout.contents.front=false
+  assert.doesNotMatch(index(articleBook(reopened,false)),/Preface collection/)
+  assert.match(index(articleBook(reopened,false)),/Appendix A/)
+  const {arrange,pageInfo,sheetsOf}=await import('../../src/features/articles/documentPages.ts')
+  const {bookStructure}=await import('../../src/features/articles/bookDesign.ts')
+  const pages=pageInfo(sheetsOf(reopened.blocks,bookStructure(reopened.blocks,false,reopened.layout)),bookStructure(reopened.blocks,false,reopened.layout))
+  const shifted=arrange(pages,4,{kind:'position',part:'back',division:'',matterGroup:'Appendix A',title:'Evidence',to:3,wholePart:true},true)
+  reopened.blocks=shifted.blocks
+  const movedIndex=index(articleBook(reopened,false))
+  assert.match(movedIndex,/Appendix A<\/a><i><\/i><b>2<\/b>/)
+  assert.match(movedIndex,/Bibliography collection<\/a><i><\/i><b>4<\/b>/)
+  assert.ok(movedIndex.indexOf('Appendix A')<movedIndex.indexOf('Bibliography collection'))
+})

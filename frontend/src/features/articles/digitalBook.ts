@@ -1,4 +1,6 @@
 import { zipSync, strToU8 } from 'fflate'
+import {bookStructure} from './bookDesign'
+import {contentsTitles,matterGroupStarts} from './bookPages'
 import { bookCoverSVG, coverSize } from './bookCover'
 import { articleIssue, htmlBody, mediaKinds, photoName } from './articleText'
 import type { Article } from './articlePlan'
@@ -45,14 +47,25 @@ export async function digitalBook(a: Article, fr: boolean, cover: boolean, conte
   if (a.kind !== 'book' || !a.title.trim() || articleIssue(a.blocks, fr, true)) throw Error()
   const title = xml(a.title),
     lang = a.locale || (fr ? 'fr' : 'en')
-  const navigation = lang === 'fr' ? 'Sommaire' : 'Contents'
+  const navigation = xml((contents&&a.layout?.contents?.title?.trim()) || (lang === 'fr' ? 'Sommaire' : 'Contents'))
   const resources: Record<string, Uint8Array> = {}
   const manifest: string[] = []
   const links: string[] = []
   const serializer = new XMLSerializer()
   const chunks: string[] = []
   let math = false
+  // EPUB requires clickable navigation even if the author does not include
+  // a printed-style contents page. When authored contents options exist,
+  // use the very same selected titles as HTML/print; no physical folios in
+  // a reflowable reader. Without those options preserve legacy H2 navigation.
+  const lines=bookStructure(a.blocks,lang==='fr',a.layout)
+  const navOptions=contents?a.layout?.contents:undefined
+  const groups=navOptions?matterGroupStarts(a.blocks,lines,navOptions):new Map<number,string>()
   for (const [index, b] of a.blocks.entries()) {
+    const selected=navOptions?contentsTitles(b,index,lines,navOptions,groups):undefined
+    const anchor=navOptions?lines[index].anchor:'chapter-'+index
+    const link=(label:string)=>links.push('<li><a href="book.xhtml#'+anchor+'">'+xml(label)+'</a></li>')
+    const wrap=(body:string)=>selected?.length?'<section id="'+anchor+'">'+body+'</section>':body
     const localPhoto = b.kind === 'image' && !!b.src
     if (localPhoto) {
       const path = photoName(b)
@@ -60,7 +73,8 @@ export async function digitalBook(a: Article, fr: boolean, cover: boolean, conte
       manifest.push('<item id="photo' + index + '" href="' + path + '" media-type="image/jpeg"/>')
     }
     if (mediaKinds.includes(b.kind) && !localPhoto) {
-      chunks.push('<p>' + xml([b.alt, b.caption, b.url].filter(Boolean).join(' · ')) + '</p>' + (b.transcript?.trim() ? '<div style="white-space:pre-wrap">'+xml(b.transcript.trim())+'</div>' : ''))
+      selected?.forEach(link)
+      chunks.push(wrap('<p>' + xml([b.alt, b.caption, b.url].filter(Boolean).join(' · ')) + '</p>' + (b.transcript?.trim() ? '<div style="white-space:pre-wrap">'+xml(b.transcript.trim())+'</div>' : '')))
       continue
     }
     // Use the same escaped rich text as the web export. A detached template
@@ -70,13 +84,17 @@ export async function digitalBook(a: Article, fr: boolean, cover: boolean, conte
     if (b.kind === 'h2') {
       const heading = fragment.content.querySelector('h2')
       if (!heading?.textContent?.trim()) throw Error()
-      heading.id = 'chapter-' + index
-      links.push('<li><a href="book.xhtml#' + heading.id + '">' + xml(heading.textContent) + '</a></li>')
-    }
+      heading.id=anchor
+      ;(selected??[heading.textContent]).forEach(link)
+    }else selected?.forEach(link)
     if (fragment.content.querySelector('math')) math = true
-    chunks.push(serializer.serializeToString(fragment.content))
+    const body=serializer.serializeToString(fragment.content)
+    chunks.push(b.kind==='h2'?body:wrap(body))
   }
-  if (!links.length) throw Error()
+  if(!links.length){
+    if(!navOptions)throw Error()
+    links.push('<li><a href="book.xhtml#book-start">'+title+'</a></li>')
+  }
   const page = (label: string, body: string) =>
     strToU8(
       documentXML +
@@ -97,7 +115,7 @@ export async function digitalBook(a: Article, fr: boolean, cover: boolean, conte
   resources['EPUB/book.xhtml'] = page(
     title,
     (resources['EPUB/cover.jpg'] ? '<img alt="' + title + '" src="cover.jpg"/>' : '') +
-      '<h1>' +
+      '<h1 id="book-start">' +
       title +
       '</h1>' +
       (a.excerpt ? '<p>' + xml(a.excerpt) + '</p>' : '') +

@@ -7,14 +7,15 @@ import (
 
 // Optional: legacy books use the original continuous single-column layout.
 type ContentsOptions struct {
-	Title   string `json:"title"`
-	Include string `json:"include"`
-	Front   bool   `json:"front"`
-	Numbers bool   `json:"numbers"`
-	Links   bool   `json:"links"`
-	List    string `json:"list"`
-	Font    string `json:"font"`
-	Leader  string `json:"leader"`
+	Title        string `json:"title"`
+	Include      string `json:"include"`
+	Front        bool   `json:"front"`
+	MatterGroups bool   `json:"matterGroups,omitempty"`
+	Numbers      bool   `json:"numbers"`
+	Links        bool   `json:"links"`
+	List         string `json:"list"`
+	Font         string `json:"font"`
+	Leader       string `json:"leader"`
 }
 
 func (c *ContentsOptions) valid() bool {

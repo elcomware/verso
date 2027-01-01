@@ -19,6 +19,27 @@ export function contentsCaption(b:Block,i:number,lines:ReturnType<typeof bookStr
   return pageTitle||((heading||b.kind==='h3')?readable(b):[...b.text.trim()].slice(0,80).join(''))||'Page '+folio
 }
 
+// Organizer groups are private by default. If the editor explicitly includes
+// them, link the first real page of each named group without changing page
+// numbering, the body, or inserting redundant continuation entries.
+export function matterGroupStarts(blocks:Block[],lines:ReturnType<typeof bookStructure>,options=defaultContents) {
+  const entries=new Map<number,string>(),seen=new Set<string>()
+  if(!options.matterGroups)return entries
+  blocks.forEach((block,i)=>{
+    const part=lines[i].part,first=i===0||lines[i-1].sheet!==lines[i].sheet
+    if(!first||block.kind==='pagebreak'||part==='body'||(part==='front'&&!options.front))return
+    const name=block.print?.matterGroup?.trim()
+    if(!name)return
+    const key=part+':'+name.toLowerCase()
+    if(!seen.has(key)){seen.add(key);entries.set(i,name)}
+  })
+  return entries
+}
+export function contentsTitles(b:Block,i:number,lines:ReturnType<typeof bookStructure>,options=defaultContents,groups:Map<number,string>=new Map()){
+  const group=groups.get(i),caption=contentsCaption(b,i,lines,options)
+  return group&&group.toLowerCase()!==caption.trim().toLowerCase()?[group,...(caption?[caption]:[])]:caption?[caption]:[]
+}
+
 export function bookStyles(layout:BookLayout) {
   if (!validBookLayout(layout)) throw Error('Invalid layout')
   const paper=layout.paper||'A4'
@@ -97,6 +118,7 @@ export function designedPages(a:Article,fr:boolean,range?:SheetRange, embedRecor
   const lines=bookStructure(a.blocks,fr,layout)
   const toc:string[]=[],bookmarks:string[]=[],body:string[]=[]
   const options=layout.contents||defaultContents
+  const groupStarts=matterGroupStarts(a.blocks,lines,options)
   let count=0, newPage=false
   const flush=()=>{if(count)body.push('</div>');count=0}
   for(const [i,b] of a.blocks.entries()) {
@@ -108,8 +130,8 @@ export function designedPages(a:Article,fr:boolean,range?:SheetRange, embedRecor
     const chip=(index:string,caption:string)=>'<li style="--accent:'+accent+'"><span>'+index+'</span><a href="#'+anchor+'">'+caption+'</a></li>'
     const first=i===0||lines[i-1].sheet!==sheet
     const pageTitle=first&&p?.pageTitle?.trim()?esc(p.pageTitle.trim()):''
-    const caption=esc(contentsCaption(b,i,lines,options))
-    if(caption) {
+    for(const title of contentsTitles(b,i,lines,options,groupStarts)){
+      const caption=esc(title)
       if (!layout.contents) toc.push(chip(folio,caption))
       else {
         const label=options.links?'<a href="#'+anchor+'">'+caption+'</a>':'<strong>'+caption+'</strong>'

@@ -6,6 +6,7 @@ export type ContentsOptions = {
   title: string
   include: 'pages'|'chapters'|'sections'
   front: boolean
+  matterGroups?:boolean
   numbers: boolean
   links: boolean
   list: 'numbered'|'plain'
@@ -13,7 +14,7 @@ export type ContentsOptions = {
   leader: 'none'|'dots'|'rule'
 }
 export const defaultContents:ContentsOptions = {
-  title:'',include:'pages',front:true,numbers:true,links:true,list:'plain',font:'serif',leader:'none',
+  title:'',include:'pages',front:true,matterGroups:false,numbers:true,links:true,list:'plain',font:'serif',leader:'none',
 }
 /** Physical trim margins in millimetres. In fixed mode inside/outside
  * mean left/right; mirror mode swaps them on physical verso pages. */
@@ -86,7 +87,7 @@ export function validBookLayout(v:BookLayout):boolean {
     (c===undefined || (fields(c,Object.keys(defaultContents)) && short(c.title,100) &&
       ['pages','chapters','sections'].includes(c.include) && ['plain','numbered'].includes(c.list) &&
       ['sans','serif'].includes(c.font) && ['none','dots','rule'].includes(c.leader) &&
-      [c.front,c.numbers,c.links].every(x=>typeof x==='boolean'))) &&
+      [c.front,c.numbers,c.links].every(x=>typeof x==='boolean') && (c.matterGroups===undefined||typeof c.matterGroups==='boolean'))) &&
     [1,2,3].includes(v.columns) && color(v.accent) && short(v.author,160) &&
     ['classic','journal','modern'].includes(v.style) && typeof v.toc==='boolean' &&
     [undefined,'A4','A5','Letter'].includes(v.paper) && (v.cover===undefined||isBookCover(v.cover)) &&

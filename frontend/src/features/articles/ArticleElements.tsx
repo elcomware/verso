@@ -53,6 +53,7 @@ export function MediaPreview({b,fr}:{b:Block;fr:boolean}) {
         <small>{fr?'Média distant masqué pour votre confidentialité':'Remote media hidden for privacy'}</small>
         {articleURL(b.url) && <small>{b.url}</small>}</div>}
     {b.caption && <figcaption>{b.caption}</figcaption>}
+    {b.transcript?.trim()&&['audio','video'].includes(b.kind)&&<details className="ab-media-transcript"><summary>{fr?'Transcription':'Transcript'}</summary><p style={{whiteSpace:'pre-wrap'}}>{b.transcript}</p></details>}
   </figure>
 }
 export function Reader({blocks,fr,locale}:{blocks:Block[];fr:boolean;locale?:'fr'|'en'}) {
@@ -160,8 +161,8 @@ export async function localPhoto(file:File, frame?:Frame) {
     URL.revokeObjectURL(url)
   }
 }
-export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,cover,quickSources=false}:Props&{
-  inspector?:boolean;loading?:(value:boolean)=>void;replace?:()=>void;preview?:ReactNode;cover?:boolean;quickSources?:boolean
+export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,cover,quickSources=false,transcriptEditor=true}:Props&{
+  inspector?:boolean;loading?:(value:boolean)=>void;replace?:()=>void;preview?:ReactNode;cover?:boolean;quickSources?:boolean;transcriptEditor?:boolean
 }) {
   const t=(en:string,f:string)=>fr?f:en
   const file=useRef<HTMLInputElement>(null)
@@ -284,6 +285,9 @@ export function MediaEdit({b,fr,n,patch,inspector=false,loading,replace,preview,
     {!cover&&<label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
       <input aria-label={inspector?undefined:title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>}
     {!button && <label>{t('Caption','Légende')}<input data-access="action.articles.caption" aria-label={inspector?undefined:t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
+    {transcriptEditor&&!photo&&!button&&<label>{t('Transcript (optional)','Transcription (facultative)')}
+      <textarea rows={3} maxLength={16000} data-access="action.articles.caption" aria-label={inspector?t('Transcript','Transcription'):t('Transcript ','Transcription ')+n}
+        value={b.transcript||''} onChange={e=>patch({transcript:e.target.value||undefined})}/></label>}
     {!!b.url&&!articleURL(b.url)&&<small role="alert">{t('Use a public HTTPS address.','Utilisez une URL HTTPS publique.')}</small>}
   </div>
   if(!inspector)return <div className="ab-media">{picture}{details}</div>

@@ -328,3 +328,12 @@ next-group-density-1710	page-groups	0	Four actual themes/workspace cases: nested
 next-group-density-1710	book-review	0	Repeat both theme EPUB/HTML offline archive including WAV and option checks.
 next-group-density-1710	canvas-phone	0	Both themes: actual mobile typography/canvas/layers, gestures and image tools.
 next-group-density-1710	frontend-unit	0	712 frontend checks.
+next-media-transcripts-1717	frontend-unit	0	713 frontend tests.
+next-media-transcripts-1717	go-article-domain-adapter	0	Real transcript limits and escaped CMS preview, all article domain/adapter tests.
+next-media-transcripts-1717	book-review	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	writing-review	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	document-structure	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	article-outline-reference	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	article-rich	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	article-bilingual	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.
+next-media-transcripts-1717	book-media-video	0	Exact verified candidate; authored linked transcripts, existing separate paragraphs, offline publication and article regressions.

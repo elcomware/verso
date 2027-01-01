@@ -3,10 +3,14 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir, readFile } from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
+import { execFileSync } from 'node:child_process'
 import { unzipSync, strFromU8 } from 'fflate'
 const base = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
+const videoFile=out+'/offline-book-test.mp4'
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','lavfi','-i','color=c=0x286a5e:s=160x96:r=8:d=1','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoFile])
+const embeddedVideo='data:video/mp4;base64,'+(await readFile(videoFile)).toString('base64')
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 try {
   for (const theme of ['light', 'dark']) {
@@ -36,7 +40,7 @@ try {
     }
     await page.goto(base + '/#books')
     const recording='data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
-    await importBookFixture(page, 'School code', book=>({...book,blocks:[...book.blocks,{id:'offline-cue',kind:'audio',text:'',alt:'Reading cue',caption:'Authored cue caption',src:recording}]}))
+    await importBookFixture(page, 'School code', book=>({...book,blocks:[...book.blocks,{id:'offline-cue',kind:'audio',text:'',alt:'Reading cue',caption:'Authored cue caption',transcript:'Original words from the recording.',src:recording},{id:'offline-video',kind:'video',text:'',alt:'One second colour demonstration',caption:'Video description',src:embeddedVideo}]}))
     const heading = board.getByLabel('Heading 1', { exact: true })
     const original = await heading.innerText()
     const pages = board.locator('.wr-sheet')
@@ -249,11 +253,14 @@ try {
     assert.equal(Object.keys(epub)[0], 'mimetype')
     assert.equal(strFromU8(epub.mimetype), 'application/epub+zip')
     assert.match(strFromU8(epub['EPUB/nav.xhtml']), /Opening &amp; introduction/)
+    assert.match(strFromU8(epub['EPUB/book.xhtml']), /Original words from the recording/)
     assert.ok(epub['EPUB/cover.jpg'].length > 100)
     assert.ok(!epub['article.json'])
     await modal.getByLabel('Format',{exact:true}).selectOption('html')
+    assert.doesNotMatch(await modal.getByRole('status').innerText(),/EPUB exported/)
     await shot('wrEbook')
     assert.ok(await modal.getByLabel('Embed local audio and video').isChecked())
+    assert.ok(await modal.getByLabel('Include attached transcripts').isChecked())
     const htmlDownload=page.waitForEvent('download')
     await button('Export book',modal).click()
     const htmlFile=await htmlDownload
@@ -264,12 +271,16 @@ try {
     assert.match(html,/class="digital-cover"/)
     assert.match(html,/id="contents"/)
     assert.ok(html.includes(recording))
+    assert.ok(html.includes(embeddedVideo))
     assert.match(html,/Authored cue caption/)
+    assert.match(html,/Original words from the recording/)
     const offline=await browser.newPage({offline:true})
     await offline.setContent(html)
     assert.ok(await offline.locator('.digital-cover img').evaluate(img=>img.complete&&img.naturalWidth>0))
     await offline.locator('audio').evaluate(el=>el.load())
     await offline.waitForFunction(()=>{const audio=document.querySelector('audio');return audio&&audio.readyState>=1&&audio.duration>0})
+    await offline.locator('video').evaluate(el=>el.load())
+    await offline.waitForFunction(()=>{const video=document.querySelector('video');return video&&video.readyState>=1&&video.duration>0&&video.videoWidth===160})
     const target=await offline.locator('#contents + ol a, nav[aria-labelledby="contents"] a').first().getAttribute('href')
     assert.ok(target?.startsWith('#'))
     assert.equal(await offline.locator(target).count(),1)
@@ -277,13 +288,17 @@ try {
     await modal.getByLabel('Include cover').uncheck()
     await modal.getByLabel('Link table of contents').uncheck()
     await modal.getByLabel('Embed local audio and video').uncheck()
+    await modal.getByLabel('Include attached transcripts').uncheck()
     const textDownload=page.waitForEvent('download')
     await button('Export book',modal).click()
     const textFile=await textDownload
     const textHTML=strFromU8(unzipSync(await readFile(await textFile.path()))['index.html'])
     assert.doesNotMatch(textHTML,/class="digital-cover"|id="contents"|<audio controls|<video controls/)
     assert.match(textHTML,/Authored cue caption/)
+    assert.doesNotMatch(textHTML,/Original words from the recording/)
     assert.ok(!textHTML.includes(recording))
+    assert.ok(!textHTML.includes(embeddedVideo))
+    assert.match(textHTML,/Video description/)
     await button('Cancel', modal).click()
     await button('Write').click()
     assert.equal(await heading.innerText(), 'Opening & introduction')

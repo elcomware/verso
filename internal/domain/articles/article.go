@@ -35,25 +35,26 @@ func (b Block) validGroups() bool {
 }
 
 type Block struct {
-	Groups    []BlockGroup `json:"groups,omitempty"`
-	Print     *PrintBlock  `json:"print,omitempty"`
-	ID        string       `json:"id"`
-	Kind      string       `json:"kind"`
-	Text      string       `json:"text"`
-	URL       string       `json:"url,omitempty"`
-	Alt       string       `json:"alt,omitempty"`
-	Caption   string       `json:"caption,omitempty"`
-	Rich      bool         `json:"rich,omitempty"`
-	Runs      []Run        `json:"runs,omitempty"`
-	Align     string       `json:"align,omitempty"`
-	Font      string       `json:"font,omitempty"`
-	Size      *int         `json:"size,omitempty"`
-	Leading   *int         `json:"leading,omitempty"`
-	Tone      string       `json:"tone,omitempty"`
-	Cells     [][]string   `json:"cells,omitempty"`
-	Featured  bool         `json:"featured,omitempty"`
-	Placement string       `json:"placement,omitempty"`
-	Src       string       `json:"src,omitempty"`
+	Groups     []BlockGroup `json:"groups,omitempty"`
+	Print      *PrintBlock  `json:"print,omitempty"`
+	ID         string       `json:"id"`
+	Kind       string       `json:"kind"`
+	Text       string       `json:"text"`
+	URL        string       `json:"url,omitempty"`
+	Alt        string       `json:"alt,omitempty"`
+	Caption    string       `json:"caption,omitempty"`
+	Transcript string       `json:"transcript,omitempty"`
+	Rich       bool         `json:"rich,omitempty"`
+	Runs       []Run        `json:"runs,omitempty"`
+	Align      string       `json:"align,omitempty"`
+	Font       string       `json:"font,omitempty"`
+	Size       *int         `json:"size,omitempty"`
+	Leading    *int         `json:"leading,omitempty"`
+	Tone       string       `json:"tone,omitempty"`
+	Cells      [][]string   `json:"cells,omitempty"`
+	Featured   bool         `json:"featured,omitempty"`
+	Placement  string       `json:"placement,omitempty"`
+	Src        string       `json:"src,omitempty"`
 }
 
 type Summary struct {

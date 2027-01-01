@@ -41,7 +41,7 @@ func TestRichArticleRoundTripAndPreview(t *testing.T) {
 		{ID: "attention", Kind: "callout", Tone: "warning", Rich: true, Text: "Review the **record**."},
 		{ID: "list", Kind: "ordered", Text: "One\nDeux\n\nTrois", Runs: []articles.Run{{From: 1, To: 6, Bold: true}}},
 		{ID: "formula", Kind: "equation", Text: `\frac{p_i^2}{\sqrt{12}}`},
-		{ID: "video", Kind: "video", URL: "https://example.org/demo.mp4", Alt: "Watch <here>", Caption: "Demo"},
+		{ID: "video", Kind: "video", URL: "https://example.org/demo.mp4", Alt: "Watch <here>", Caption: "Demo", Transcript: "First line\n<script>unsafe</script>"},
 		{ID: "audio", Kind: "audio", URL: "https://example.org/demo.mp3", Alt: "Listen"},
 	}
 	saved := s.read("PUT", "/rich", a)
@@ -84,7 +84,7 @@ func TestRichArticleRoundTripAndPreview(t *testing.T) {
 		"<ol><li>O<strong>ne</strong></li><li><strong>De</strong>ux</li><li>Trois</li></ol>",
 		"<mfrac><mrow><msubsup><mi>p</mi><mi>i</mi><mn>2</mn></msubsup></mrow>",
 		"<msqrt><mrow><mn>12</mn></mrow></msqrt>",
-		`<video controls preload="none"`, `aria-label="Watch &lt;here&gt;"`, `<audio controls preload="none"`,
+		`<video controls preload="none"`, `aria-label="Watch &lt;here&gt;"`, `<audio controls preload="none"`, `class="media-transcript"`, "First line", "&lt;script&gt;unsafe&lt;/script&gt;",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q from %s", want, html)

@@ -29,6 +29,7 @@ const bookStyle = `
   hr[style*="break-after"] { border-top-style: dashed }
   figure { margin: 1em 0 }
   img, video, audio { display: block; max-width: 100%; height: auto; margin: auto }
+  .media-transcript { font-size:.9em; margin:.75em 0 1.5em; border-inline-start:2px solid #bfcdd3; padding-inline-start:1em }
   figcaption { font: .84em/1.45 system-ui, sans-serif; color: #435963; padding-top: .6em }
   figure, aside, tr, math { break-inside: avoid }
   table { clear: both; table-layout: fixed; width: 100%; border-collapse: collapse; margin: 1.5em 0 }
@@ -45,11 +46,11 @@ const bookStyle = `
   }
 `
 
-function readingBody(a: Article, french: boolean, embedRecordings=true) {
+function readingBody(a: Article, french: boolean, embedRecordings=true,includeTranscripts=true) {
   const mode = embedRecordings?'book':'book-static'
-  if (a.kind==='book' && (a.layout||a.blocks.some(b=>b.print))) return designedPages(a,french,undefined,embedRecordings)
+  if (a.kind==='book' && (a.layout||a.blocks.some(b=>b.print))) return designedPages(a,french,undefined,embedRecordings,includeTranscripts)
   const chapters = a.blocks.flatMap((b, i) => b.kind === 'h2' ? [i] : [])
-  if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, mode)
+  if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, mode,includeTranscripts)
   // Use structural anchors, never a title or an imported ID as markup. A
   // linked heading contributes plain text to the table of contents.
   const links = chapters.map((i, n) => {
@@ -58,15 +59,15 @@ function readingBody(a: Article, french: boolean, embedRecordings=true) {
     return `<li><a href="#chapter-${n + 1}">${escapeText(label.trim())}</a></li>`
   })
   const sections = chapters.map((i, n) =>
-    `<section id="chapter-${n + 1}">\n${htmlBody(a.blocks.slice(i, chapters[n + 1]), mode)}\n</section>`)
+    `<section id="chapter-${n + 1}">\n${htmlBody(a.blocks.slice(i, chapters[n + 1]), mode,includeTranscripts)}\n</section>`)
   return [
     `<nav aria-labelledby="contents"><h2 id="contents">${french ? 'Sommaire' : 'Contents'}</h2><ol>${links.join('')}</ol></nav>`,
-    htmlBody(a.blocks.slice(0, chapters[0]), mode),
+    htmlBody(a.blocks.slice(0, chapters[0]), mode,includeTranscripts),
     ...sections,
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='', publication?:{cover:boolean;embedRecordings:boolean}) {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='', publication?:{cover:boolean;embedRecordings:boolean;includeTranscripts?:boolean}) {
   const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
@@ -91,7 +92,7 @@ export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' 
 <article>
 ${cover}
 ${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${signature?'<span class="byline">'+escapeText(signature)+'</span>':''}</header>`}
-${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range,publication?.embedRecordings) : readingBody(a, french,publication?.embedRecordings)}
+${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range,publication?.embedRecordings,publication?.includeTranscripts) : readingBody(a, french,publication?.embedRecordings,publication?.includeTranscripts)}
 </article>
 </body>
 </html>`

@@ -102,3 +102,28 @@ test('Offline digital book is a standalone publication with explicit cover, link
   assert.match(stripped,/Authored caption &lt;&amp;&gt;/)
   assert.equal(JSON.stringify(a),snapshot)
 })
+
+test('Media transcripts are authored text, round-trip independently of captions and respect offline export choices',async()=>{
+  const {offlineDigitalBook}=await import('../../src/features/articles/offlineDigitalBook.ts')
+  const {unzipSync,strFromU8}=await import('fflate')
+  const a=bookStarters[0].make(newArticle('UTC','en','book'),false)
+  const reading='Words spoken \n <script>alert(1)</script>'
+  const local={...makeBlock('audio'),src:'data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==',alt:'Recording',caption:'Short caption',transcript:reading}
+  a.blocks.push(local)
+  const reopened=readArticleFile(articleFile(a))
+  assert.equal(reopened.blocks.at(-1).transcript,reading)
+  const options={cover:false,contents:false,embedRecordings:false,includeTranscripts:true}
+  const unpack=async options=>strFromU8(unzipSync(new Uint8Array(await offlineDigitalBook(a,false,options).arrayBuffer()))['index.html'])
+  const full=await unpack(options)
+  assert.match(full,/Short caption/)
+  assert.match(full,/Words spoken/)
+  assert.match(full,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+  assert.doesNotMatch(full,/<script>|data:audio\/wav/)
+  const omitted=await unpack({...options,includeTranscripts:false})
+  assert.match(omitted,/Short caption/)
+  assert.doesNotMatch(omitted,/Words spoken/)
+  for(const transcript of ['x'.repeat(16001),'invalid\u0000control']){
+    assert.throws(()=>readArticleFile(articleFile({...a,blocks:[...a.blocks.slice(0,-1),{...local,transcript}]})))
+  }
+  assert.throws(()=>readArticleFile(articleFile({...a,blocks:[...a.blocks.slice(0,-1),{...makeBlock('paragraph'),text:'Caption',transcript:reading}]})))
+})

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { desktop } from '../../adapters/platform'
@@ -36,6 +36,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
     [toc, setToc] = useState(layout.toc)
   const [format, setFormat] = useState<'epub'|'html'>('epub')
   const [recordings, setRecordings] = useState(true)
+  const [includeTranscripts,setIncludeTranscripts]=useState(true)
   const [bleed, setBleed] = useState(false)
   const [marks, setMarks] = useState(false)
   const sheet = sheetSize(paper, bleed, marks)
@@ -44,6 +45,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const portable = mode === 'print' && systemPaper && (bleed || marks || !!layout.margins)
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState('')
+  useEffect(()=>setStatus(''),[format,name,cover,toc,recordings,includeTranscripts,paper,first,last,bleed,marks])
   const print = mode === 'print'
   const title = print
     ? t('Print book', 'Imprimer le livre')
@@ -93,7 +95,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
           : t('Choose Save as PDF in the print window.', 'Choisissez Enregistrer en PDF dans la fenêtre d’impression.'))
       } else {
         const blob = format==='html'
-          ? (await import('./offlineDigitalBook')).offlineDigitalBook(a,fr,{cover,contents:toc,embedRecordings:recordings})
+          ? (await import('./offlineDigitalBook')).offlineDigitalBook(a,fr,{cover,contents:toc,embedRecordings:recordings,includeTranscripts})
           : await (await import('./digitalBook')).digitalBook(a,fr,cover,toc)
         const result = await saveBlob(blob,name.trim().replace(/\.(epub|zip)$/i,'')+(format==='html'?'.zip':'.epub'))
         if (result === 'saved') setStatus(format==='html'
@@ -232,10 +234,16 @@ export function BookOutput({ a, fr, mode, close }: Props) {
                   />
                   {t('Include cover', 'Inclure la couverture')}
                 </label>
-                {format==='html'&&<label>
-                  <input type="checkbox" checked={recordings} onChange={e=>setRecordings(e.target.checked)}/>
-                  {t('Embed local audio and video','Intégrer les fichiers audio et vidéo locaux')}
-                </label>}
+                {format==='html'&&<>
+                  <label>
+                    <input type="checkbox" checked={recordings} onChange={e=>setRecordings(e.target.checked)}/>
+                    {t('Embed local audio and video','Intégrer les fichiers audio et vidéo locaux')}
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={includeTranscripts} onChange={e=>setIncludeTranscripts(e.target.checked)}/>
+                    {t('Include attached transcripts','Inclure les transcriptions jointes')}
+                  </label>
+                </>}
               </>
             )}
             {(!print || (+first === 1 && +last === count)) && (

@@ -42,7 +42,7 @@ export function printSheet(a:Article,fr:boolean,settings:PrintSettings) {
   const {paper,first,last,count}=settings
   const layout={...(a.layout||defaultLayout),paper,toc:settings.toc&&first===1&&last===count}
   const whole=first===1&&last===count
-  const source=articleBook({...a,layout},fr,'book',whole?undefined:{first,last})
+  const source=articleBook({...a,layout},fr,'book',whole?undefined:{first,last},'',{cover:false,embedRecordings:false,includeTranscripts:true})
   const {trim,height,allowance,border,widthMM,heightMM}=sheetSize(paper,settings.bleed,settings.marks)
   const margins=printMargins(layout,border)
   const cover=layout.cover&&settings.cover&&first===1?

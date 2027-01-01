@@ -141,7 +141,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     requestAnimationFrame(()=>searchButton.current?.focus({preventScroll:true}))
   }
   function matches(b:Block,i:number,query:string) {
-    return plain([b.text,b.alt,b.caption,b.print?.bookmark,b.cells?.flat().join(' '),
+    return plain([b.text,b.alt,b.caption,b.transcript,b.print?.bookmark,b.cells?.flat().join(' '),
       structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(query)
   }
   const index=useMemo(()=>{

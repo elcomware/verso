@@ -26,6 +26,7 @@ export type Block = {
   url?: string
   alt?: string
   caption?: string
+  transcript?: string
 }
 
 export const articleKinds: Block['kind'][] = ['paragraph', 'h2', 'h3', 'list', 'ordered', 'quote', 'callout',
@@ -186,6 +187,8 @@ export function validGroups(groups: BlockGroup[] | undefined) {
 }
 export function validLayout(b: Block) {
   if (!validGroups(b.groups)) return false
+  if(b.transcript!==undefined&&(!['audio','video'].includes(b.kind)||typeof b.transcript!=='string'||[...b.transcript].length>16000||
+    /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(b.transcript)))return false
   const isText = textKinds.includes(b.kind)
   if (!range(b.size,12,96) || !range(b.leading,100,240) ||
       !opt(b.align,['left','right','justify','center']) || !opt(b.font,Object.keys(fonts)) ||
@@ -250,7 +253,7 @@ function formatted(b: Block, format: Format, start: number, end: number) {
 export const photoName = (b:Block) => b.kind === 'audio' ? 'audio-'+b.id+'.wav' :
   b.kind === 'video' ? 'video-'+b.id+'.mp4' : (b.featured ? 'featured-' : 'image-') + b.id + '.jpg'
 type Output = 'site' | 'package' | 'book' | 'book-static'
-function render(b: Block, format: Format, output:Output): string {
+function render(b: Block, format: Format, output:Output, includeTranscripts=true): string {
   if (!validLayout(b)) return ''
   const raw = b.text.trim(), url=b.url?.trim() || ''
   const html = format === 'html', md = format === 'markdown'
@@ -272,20 +275,22 @@ function render(b: Block, format: Format, output:Output): string {
   if (b.kind === 'equation') return html ? displayMath(raw) : md ? '$$\n'+markdown(raw).replaceAll('\\\\','\\')+'\n$$' : raw
   if (mediaKinds.includes(b.kind)) {
     const photo = b.kind === 'image'
+    const spoken = !photo&&includeTranscripts?b.transcript?.trim():''
+    const transcript = spoken ? (html ? '<div class="media-transcript" style="white-space:pre-wrap">'+escape(spoken)+'</div>' : '\n\n'+(md?markdown(spoken):spoken)) : ''
     const offline = output==='book' || output==='book-static'
     const src = b.src && output!=='site' ? (offline ? b.src : photoName(b)) : articleURL(url) ? url : ''
     const alt=b.alt?.trim() || '', caption=b.caption?.trim() || ''
     if (!src && !b.src) return ''
     if (output==='book-static' && !photo) {
       const label = [alt, b.src ? '' : url, caption].filter(Boolean).join(' · ')
-      return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
+      return (html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label)+transcript
     }
     if (!src || (offline && !b.src)) {
       const label = [alt, src || photoName(b), caption].filter(Boolean).join(' · ')
-      return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
+      return (html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label)+transcript
     }
-    if (!html) return md ? (photo?'!':'')+'['+markdown(alt)+']('+mdURL(src)+')'+(caption?'\n\n'+markdown(caption):'') :
-      [alt,src,caption].filter(Boolean).join('\n')
+    if (!html) return (md ? (photo?'!':'')+'['+markdown(alt)+']('+mdURL(src)+')'+(caption?'\n\n'+markdown(caption):'') :
+      [alt,src,caption].filter(Boolean).join('\n'))+transcript
     let css = '', cap = ''
     if (b.placement === 'left' || b.placement === 'right')
       css = 'float:'+b.placement+';width:42%;margin:'+(b.placement==='left'?'0 1.5em 1em 0':'0 0 1em 1.5em')
@@ -296,7 +301,7 @@ function render(b: Block, format: Format, output:Output): string {
     if (b.placement==='front') css='text-align:center;width:70%;margin:1em auto'
     const m = photo ? '<img src="'+escape(src)+'" alt="'+escape(alt)+'"'+(b.placement?' style="width:100%;height:auto"':'')+'>' :
       '<'+b.kind+' controls preload="none" src="'+escape(src)+'" aria-label="'+escape(alt)+'">'+escape(alt)+'</'+b.kind+'>'
-    return '<figure'+attrs(css)+'>'+m+(caption ? '<figcaption'+cap+'>'+escape(caption)+'</figcaption>' : '')+'</figure>'
+    return '<figure'+attrs(css)+'>'+m+(caption ? '<figcaption'+cap+'>'+escape(caption)+'</figcaption>' : '')+'</figure>'+transcript
   }
   if (!raw) return ''
   if (b.kind==='button') {
@@ -325,9 +330,9 @@ function render(b: Block, format: Format, output:Output): string {
   const tag=b.kind==='h2'||b.kind==='h3'?b.kind:'p'
   return html ? '<'+tag+attrs()+'>'+value+'</'+tag+'>' : (md && tag==='h2'?'## ':md && tag==='h3'?'### ':'')+value
 }
-function exportBlocks(blocks: Block[], format: Format, output: Output = 'site') {
-  return blocks.map(b=>render(b,format,output)).filter(Boolean).join(format==='html'?'\n':'\n\n')
+function exportBlocks(blocks: Block[], format: Format, output: Output = 'site',includeTranscripts=true) {
+  return blocks.map(b=>render(b,format,output,includeTranscripts)).filter(Boolean).join(format==='html'?'\n':'\n\n')
 }
-export const htmlBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'html',output)
+export const htmlBody = (blocks: Block[], output:Output='site',includeTranscripts=true) => exportBlocks(blocks,'html',output,includeTranscripts)
 export const textBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'text',output)
 export const markdownBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'markdown',output)

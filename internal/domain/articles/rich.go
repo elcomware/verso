@@ -105,7 +105,7 @@ func (b Block) validTable(complete bool) bool {
 }
 
 func (b Block) valid(complete bool) bool {
-	if !short(b.Text, 16000, true) || !short(b.Alt, 1000, false) || !short(b.Caption, 1000, false) ||
+	if !short(b.Transcript, 16000, true) || (b.Transcript != "" && b.Kind != "audio" && b.Kind != "video") || !short(b.Text, 16000, true) || !short(b.Alt, 1000, false) || !short(b.Caption, 1000, false) ||
 		len(b.URL) > 2048 || !short(b.URL, 2048, false) || !within(b.Size, 12, 96) || !within(b.Leading, 100, 240) {
 		return false
 	}

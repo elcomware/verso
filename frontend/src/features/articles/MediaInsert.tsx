@@ -40,8 +40,9 @@ export function MediaInsert({
   const replace = mode !== 'insert'
   const available = blocks.filter((other) => other.kind === b.kind && other.src && other.id !== initial.id)
   const [frame, reframe] = useState(original)
-  const [include, includeTranscript] = useState(false)
-  const [words, setWords] = useState('')
+  const [include, includeTranscript] = useState(!!initial.transcript?.trim())
+  const [words, setWords] = useState(initial.transcript||'')
+  const [placement,setTranscriptPlacement]=useState<'media'|'paragraph'>('media')
   const transcript = include ? words.trim() : ''
   const description = [b.alt?.trim(), b.caption?.trim()].filter(Boolean).join(' · ')
   function revise(values: Partial<Block>) {
@@ -97,10 +98,10 @@ export function MediaInsert({
   const invalid =
     clip && (!clip.from || !clip.to || !(from >= 0 && to > from && to <= clip.sound.buffer.duration))
   const issue =
-    (remaining < Number(include) && t('No room for another block. Shorten this document or choose another insertion point.', 'Il manque de la place pour un bloc. Raccourcissez le document ou changez le point d’insertion.')) ||
+    (remaining < Number(include&&placement==='paragraph') && t('No room for another block. Shorten this document or choose another insertion point.', 'Il manque de la place pour un bloc. Raccourcissez le document ou changez le point d’insertion.')) ||
     (include && !transcript && t('Enter a transcript for this range.', 'Saisissez une transcription pour cette plage.')) ||
     (cover && (!b.src || [...description].length > 320) && t('Choose a photo with a description and credit up to 320 characters in total.', 'Choisissez une photo et limitez sa description et son crédit à 320 caractères au total.')) ||
-    articleIssue([b], fr) ||
+    articleIssue([{...b,transcript:placement==='media'&&transcript?transcript:undefined}], fr) ||
     (invalid
       ? t('Choose a range inside the clip.', 'Choisissez une plage dans l’extrait.')
       : error
@@ -126,7 +127,7 @@ export function MediaInsert({
       return
     }
     if (!clip || (from === 0 && to === clip.sound.buffer.duration)) {
-      insert(b, transcript)
+      insert({...b,transcript:placement==='media'&&transcript?transcript:undefined},placement==='paragraph'?transcript:undefined)
       return
     }
     working(true)
@@ -137,7 +138,7 @@ export function MediaInsert({
       )
         throw Error()
       const src = await blobDataURL(excerptAudio(clip.sound, from, to, fr))
-      if (ref.current && scope === localNamespace()) insert({ ...b, src }, transcript)
+      if (ref.current && scope === localNamespace()) insert({ ...b, src,transcript:placement==='media'&&transcript?transcript:undefined },placement==='paragraph'?transcript:undefined)
     } catch {
       fail(true)
     } finally {
@@ -203,6 +204,7 @@ export function MediaInsert({
         <MediaEdit
           loading={read}
           quickSources={image&&mode==='insert'}
+          transcriptEditor={false}
           b={b}
           n={position}
           fr={fr}
@@ -250,9 +252,18 @@ export function MediaInsert({
         )}
         {!image && (b.src || b.url) && <div className="wr-words">
           <label><input type="checkbox" checked={include} onChange={e=>includeTranscript(e.target.checked)}/>
-            {t('Include transcript as a paragraph', 'Inclure la transcription dans un paragraphe')}</label>
-          {include&&<label>{t('Transcript of selected range','Transcription de la plage sélectionnée')}
-            <textarea value={words} maxLength={16000} rows={2} onChange={e=>setWords(e.target.value)}/></label>}
+            {t('Include transcript', 'Inclure la transcription')}</label>
+          {include&&<>
+            <label>{t('Transcript placement','Emplacement de la transcription')}
+              <select aria-label={t('Transcript placement','Emplacement de la transcription')} value={placement}
+                onChange={e=>setTranscriptPlacement(e.target.value as typeof placement)}>
+                <option value="media">{t('Attach to media','Joindre au média')}</option>
+                <option value="paragraph">{t('Separate paragraph','Paragraphe séparé')}</option>
+              </select>
+            </label>
+            <label>{t('Transcript of selected range','Transcription de la plage sélectionnée')}
+              <textarea value={words} maxLength={16000} rows={2} onChange={e=>setWords(e.target.value)}/></label>
+          </>}
         </div>}
       </div>
       {(b.src || b.url) && issue && <p role="status">{issue}</p>}

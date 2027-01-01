@@ -60,7 +60,7 @@ export async function digitalBook(a: Article, fr: boolean, cover: boolean, conte
       manifest.push('<item id="photo' + index + '" href="' + path + '" media-type="image/jpeg"/>')
     }
     if (mediaKinds.includes(b.kind) && !localPhoto) {
-      chunks.push('<p>' + xml([b.alt, b.caption, b.url].filter(Boolean).join(' · ')) + '</p>')
+      chunks.push('<p>' + xml([b.alt, b.caption, b.url].filter(Boolean).join(' · ')) + '</p>' + (b.transcript?.trim() ? '<div style="white-space:pre-wrap">'+xml(b.transcript.trim())+'</div>' : ''))
       continue
     }
     // Use the same escaped rich text as the web export. A detached template

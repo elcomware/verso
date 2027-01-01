@@ -184,7 +184,11 @@ func media(b articles.Block) string {
 	if caption != "" {
 		body += "<figcaption" + styleAttr(legend) + ">" + caption + "</figcaption>"
 	}
-	return "<figure" + styleAttr(figure) + ">" + body + "</figure>"
+	transcript := ""
+	if (b.Kind == "audio" || b.Kind == "video") && strings.TrimSpace(b.Transcript) != "" {
+		transcript = `<div class="media-transcript" style="white-space:pre-wrap">` + html.EscapeString(strings.TrimSpace(b.Transcript)) + "</div>"
+	}
+	return "<figure" + styleAttr(figure) + ">" + body + "</figure>" + transcript
 }
 
 func writeBlock(b articles.Block, out *strings.Builder) {

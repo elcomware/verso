@@ -221,6 +221,10 @@ export function readArticleFile(source: string): Article {
       row.alt = line(block.alt, 1000)
       row.caption = line(block.caption ?? '', 1000)
     }
+    if(block.transcript!==undefined){
+      if(row.kind!=='audio'&&row.kind!=='video')throw Error()
+      row.transcript=line(block.transcript,16000,true)
+    }
     for (const k of ['groups','align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
       if (Object.hasOwn(block, k)) Object.assign(row, { [k]: block[k] })
     }

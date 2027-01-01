@@ -68,13 +68,32 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
     assert.ok(await board.evaluate(b=>{
       const r=b.getBoundingClientRect(),stage=b.closest('.pe-stage').getBoundingClientRect(),label=b.querySelector('.canvas-board-caption').getBoundingClientRect()
-      return r.height>=500&&r.bottom<=stage.bottom&&label.top>=stage.top&&label.bottom<r.top
-    }),'Compact laptop keeps a large fitted portrait and its label entirely visible')
+      return r.height>=536&&r.width>=428&&r.bottom<=stage.bottom+.5&&label.top>=stage.top-.5&&label.bottom<r.top
+    }),'Compact laptop fits at least 428×536 of the actual portrait with its caption outside the artwork')
     const laptopRibbon=page.locator('.sv-tools .sv-ribbon')
     assert.ok((await laptopRibbon.boundingBox()).height<=44.5)
     assert.ok(await laptopRibbon.locator('.sv-band button.pe-btn[title]').first().evaluate(b=>b.getBoundingClientRect().height>=30))
     assert.deepEqual((await read()).pages[0].layers,original.layers)
+    assert.ok(await laptopInspector.evaluate(inspector=>{
+      const body=inspector.querySelector('.ss-inspector-body'),letters=body.querySelector('[data-setting="Letters"]')
+      const bounds=body.getBoundingClientRect(),r=letters.getBoundingClientRect()
+      return r.top>=bounds.top&&r.bottom<=bounds.bottom+1
+    }),'Letter styling disclosure is visible without scrolling the laptop inspector')
     await shot('editor-laptop')
+    await button('Canvas view').click()
+    const rulerToggle=page.locator('.ss-view-menu').getByTitle('Rulers',{exact:true})
+    await rulerToggle.click()
+    await page.locator('.sv-rulers').waitFor({state:'hidden'})
+    await page.keyboard.press('Escape')
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+    assert.ok(await board.evaluate(b=>{
+      const r=b.getBoundingClientRect(),stage=b.closest('.pe-stage').getBoundingClientRect(),label=b.querySelector('.canvas-board-caption').getBoundingClientRect()
+      return r.height>=536&&r.bottom<=stage.bottom+.5&&label.top>=stage.top-.5&&label.bottom<r.top
+    }),'Without rulers the compact laptop caption and portrait fit the stage')
+    await button('Canvas view').click()
+    await rulerToggle.click()
+    await page.locator('.sv-rulers').waitFor()
+    await page.keyboard.press('Escape')
     await page.setViewportSize({width:1480,height:960})
     const portrait=original.layers.find(l=>l.name==='Coastal portrait')
     const photo=pg=>pg.layers.find(l=>l.id===portrait.id)

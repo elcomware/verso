@@ -11,6 +11,7 @@ export function EditorOutputActions({fr,preview,exportDesign,disabled=false,busy
   const previewTitle=fr?'Aperçu':'Preview'
   const exportTitle=fr?'Exporter':'Export'
   return <>
+    <span className="sv-output-divider" aria-hidden="true"/>
     <button type="button" className="pe-btn outline pe-preview-play sv-output-action"
       data-access="tool.preview" title={previewTitle} aria-label={previewTitle}
       disabled={disabled||busy} onClick={preview}>{glyph(Play)}</button>

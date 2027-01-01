@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties } from 'react'
 import { BarChart3, CalendarDays, Clock3, ChevronDown, List, Rows3 } from 'lucide-react'
-import { type Job, add, clock, key, phase, statusFilters, label } from './agendaModel'
+import { type Job, add, clock, key, phase, statusFilters, label, monthCellCount } from './agendaModel'
 import { JobImage } from './AgendaPreview'
 import type { agendaMessages } from './agendaMessages'
 import { Network } from '../../ui/UI'
@@ -42,10 +42,7 @@ export function PlannerMonth({messages,zone,fr,today,start,week,scope,rows,go,se
   let hasMovable=false
   const monthly=scope==='month'
   const limit=monthly?2:6
-  const monthFirst=new Date(start.getFullYear(),start.getMonth(),1,12)
-  const leading=(monthFirst.getDay()+6)%7
-  const daysInMonth=new Date(start.getFullYear(),start.getMonth()+1,0,12).getDate()
-  const cells=monthly?Math.ceil((leading+daysInMonth)/7)*7:7
+  const cells=monthly?monthCellCount(start):7
   return <><div className="ag-month" data-scope={scope} style={{'--calendar-weeks':cells/7} as CSSProperties}>
     {Array.from({length:7},(_,i)=><strong key={i}>{when(add(week,i),{weekday:'short'})}</strong>)}
     {Array.from({length:cells},(_,i)=>{

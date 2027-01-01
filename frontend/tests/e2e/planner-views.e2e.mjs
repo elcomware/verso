@@ -332,7 +332,7 @@ try{
   await list.getByLabel('Go to date').fill(date)
   assert.equal(await list.locator('.ag-job').count(),2)
   await click(list,'Calendar')
-  assert.equal(await list.locator('.ag-day').count(),42)
+  assert.equal(await list.locator('.ag-day').count(),monthSize(date),'Mobile month has the same complete real weeks as desktop')
   assert.equal(await list.getByRole('group',{name:'Calendar scope'}).count(),0)
   await click(list,'Queue')
   assert.equal(await list.locator('.ag-job').count(),4)

@@ -88,6 +88,14 @@ export const key = (d: Date) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.g
 export const wall = (d: Date) => key(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes())
 export const add = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12)
 export const first = (d: Date) => add(d, -((d.getDay() + 6) % 7))
+// The smallest set of complete Monday-start weeks covering the actual
+// local calendar month. Shared by the Home widget and Planner full month.
+export function monthCellCount(date:Date) {
+  const monthFirst=new Date(date.getFullYear(),date.getMonth(),1,12)
+  const leading=(monthFirst.getDay()+6)%7
+  const daysInMonth=new Date(date.getFullYear(),date.getMonth()+1,0,12).getDate()
+  return Math.ceil((leading+daysInMonth)/7)*7
+}
 export const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export function zoned(date: Date, zone: string) {
   if (zone === localZone) return date

@@ -33,3 +33,36 @@
     height:32px;min-height:32px;max-height:32px
   }
 }
+
+/* One quiet header command family. Distinguish output from theme/notes by
+   a real divider, not different button shapes or exceptionally large fills. */
+:root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action),
+:root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action) {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;max-height:34px;
+  padding:0;margin:0;border:1px solid transparent;border-radius:5px;
+  color:var(--sv-ink);background:transparent;box-shadow:none;opacity:1
+}
+:root .pe-root.pe-root.sv-workspace .pe-head button.pe-notes-launch {display:none}
+@media(min-width:941px) {
+  :root .pe-root.pe-root.sv-workspace .pe-head button.pe-notes-launch {display:inline-flex}
+}
+:root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action) svg,
+:root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action) svg {
+  width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px;max-height:16px;stroke-width:1.8;stroke:currentColor;color:inherit;fill:none
+}
+:root .sv-workspace :is(.pe-head,.ar-top) button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action) svg > :is(rect,circle,polygon,[data-facet]) {fill:none}
+:root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action):is(:hover:enabled,[aria-expanded=true]),
+:root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action):is(:hover:enabled,[aria-expanded=true]) {background:var(--sv-hover);color:var(--sv-ink)}
+:root .sv-workspace :is(.pe-head,.ar-top) button.sv-output-action.pe-export-action:not(:disabled) {color:var(--sv-accent)}
+:root .sv-workspace :is(.pe-head,.ar-top) button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action):disabled {opacity:.42}
+.sv-output-divider {width:1px;height:20px;flex:none;background:var(--sv-line);margin-inline:3px}
+@media(max-width:940px) {.sv-output-divider {display:none}}
+@media(max-width:400px) {
+  :root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.sv-output-action),
+  :root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action) {width:32px;min-width:32px;max-width:32px}
+}
+@media(max-height:530px) {
+  :root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action),
+  :root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action) {height:32px;min-height:32px;max-height:32px}
+}

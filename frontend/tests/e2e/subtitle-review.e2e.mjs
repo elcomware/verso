@@ -168,7 +168,7 @@ try {
     // caption settings below must remain unchanged.
     const stamp = await page.locator('.vm-playback time').first().innerText()
     await button('Back to editor').click()
-    assert.ok((await page.locator('.pm-controls code').innerText()).startsWith(stamp))
+    assert.ok((await page.locator('.pm-controls .pm-elapsed').innerText()).startsWith(stamp))
     assert.equal(await selected(), before)
     await preview.click()
     await scrub.focus()

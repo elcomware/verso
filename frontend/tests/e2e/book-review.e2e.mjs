@@ -187,6 +187,36 @@ try {
     await openDocumentGroups(page,'Front background','Front text')
     await button('Enlarge').click()
     await surface.evaluate(el=>el.decode())
+    const coverFit=()=>board.locator('.bc-board').evaluate(el=>{
+      const art=el.getBoundingClientRect(),work=el.closest('.bc-artboard').getBoundingClientRect()
+      const view=el.closest('.ar-story').getBoundingClientRect()
+      const image=el.querySelector(':scope>img').getBoundingClientRect()
+      return {art:art.toJSON(),image:image.toJSON(),work:work.toJSON(),view:view.toJSON(),ratio:art.width/art.height}
+    })
+    const assertCoverFit=async()=>{
+      const {art,image,work,view,ratio}=await coverFit()
+      for(const dimension of ['x','y','width','height'])assert.ok(Math.abs(image[dimension]-art[dimension])<1,'Actual SVG and editable surface share '+dimension)
+      assert.ok(Math.abs(ratio-210/297)<.003,'The view preserves the actual A4 trim aspect')
+      assert.ok(Math.abs((art.x+art.width/2)-(work.x+work.width/2))<2,'Cover is horizontally centered in its workspace')
+      assert.ok(Math.abs((art.y+art.height/2)-(work.y+work.height/2))<2,'Cover is vertically centered in its workspace')
+      assert.ok(art.y>=view.y-1&&art.bottom<=view.bottom+1&&art.x>=view.x-1&&art.right<=view.right+1,'Actual cover stays inside visible canvas')
+      assert.ok(art.height>Math.min(work.height-30, (work.width-30)*297/210)-2,'Cover makes use of available width and height')
+    }
+    await assertCoverFit()
+    const zoomedSVG=await surface.getAttribute('src')
+    await page.setViewportSize({width:1366,height:768})
+    await assertCoverFit()
+    assert.equal(await surface.getAttribute('src'),zoomedSVG,'Viewport resize cannot alter exported cover SVG')
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await board.locator('.bc-board').evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      const image=el.querySelector(':scope>img').getBoundingClientRect()
+      return r.left>=-1&&r.right<=innerWidth+1&&Math.abs(r.width/r.height-210/297)<.003&&
+        ['x','y','width','height'].every(key=>Math.abs(r[key]-image[key])<1)
+    }),'Phone retains the original cover ratio without horizontal overflow')
+    assert.equal(await surface.getAttribute('src'),zoomedSVG)
+    await page.setViewportSize({width:1480,height:960})
+    await assertCoverFit()
     await shot('wrCover')
     await button('Edit pages').click()
     await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Heading 1')
@@ -225,6 +255,26 @@ try {
     await index.getByText('Contents up to date', {exact:false}).waitFor()
     assert.equal(await button('Include contents in book').count(),0,'Already-live contents need no fake refresh')
     await board.locator('.wr-contents').getByText('Opening & introduction', { exact: true }).waitFor()
+    const contentsFit=()=>board.getByRole('region',{name:'Contents spread'}).evaluate(el=>{
+      const view=el.closest('.ar-story').getBoundingClientRect(),spread=el.getBoundingClientRect()
+      const left=el.querySelector('.wr-index-left').getBoundingClientRect(),right=el.querySelector('.wr-contents').getBoundingClientRect()
+      return {view:view.toJSON(),spread:spread.toJSON(),left:left.toJSON(),right:right.toJSON()}
+    })
+    const assertContentsFit=async()=>{
+      const {view,spread,left,right}=await contentsFit()
+      assert.ok(Math.abs((spread.x+spread.width/2)-(view.x+view.width/2))<3,'Contents is horizontally centered')
+      assert.ok(Math.abs((spread.y+spread.height/2)-(view.y+view.height/2))<3,'Contents is vertically centered')
+      assert.ok(spread.y>=view.y-1&&spread.bottom<=view.bottom+1&&spread.x>=view.x-1&&spread.right<=view.right+1,'Facing pages fit visible canvas')
+      assert.ok(Math.abs(left.width/left.height-210/297)<.003&&Math.abs(right.width/right.height-210/297)<.003,'The actual A4 facing page proportions are preserved')
+      assert.ok(spread.width>=Math.min(view.width-42,(view.height-42)*2*210/297,940)-2,'Contents uses available working canvas')
+    }
+    await assertContentsFit()
+    const originalContents=await board.locator('.wr-contents').innerText()
+    await page.setViewportSize({width:1366,height:768})
+    await assertContentsFit()
+    assert.equal(await board.locator('.wr-contents').innerText(),originalContents,'Resize preserves contents and actual folios')
+    await page.setViewportSize({width:1480,height:960})
+    await assertContentsFit()
     await shot('wrContents')
     await page.setViewportSize({width:390,height:844})
     assert.ok(await board.locator('.wr-index-left').isHidden())

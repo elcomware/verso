@@ -104,8 +104,23 @@ try {
   assert.equal(alpha, 255)
   await tap('Undo')
   assert.deepEqual((await saved()).pages, doc.pages)
-  await input('Text frame fill').fill('#314256')
-  await input('Text colour').fill('#f2fdff')
+  // Idle phone selection now has a compact action row; the canonical
+  // inspector owns the same actual text background and foreground channels.
+  await tap('Open inspector')
+  const textSettings=page.locator('.pe-inspect')
+  await textSettings.waitFor()
+  const chip=(name)=>textSettings.getByRole('button',{name,exact:true})
+  await chip('Background · None').tap()
+  const paint=textSettings.locator('.ss-paint-expanded')
+  await paint.getByLabel('Background hex',{exact:true}).fill('#314256')
+  await paint.getByRole('button',{name:'Apply background',exact:true}).tap()
+  await chip('Close colours').tap()
+  await chip('Text · #223344').tap()
+  await paint.getByLabel('Text hex',{exact:true}).fill('#f2fdff')
+  await paint.getByRole('button',{name:'Apply text',exact:true}).tap()
+  await chip('Close colours').tap()
+  await chip('Done').tap()
+  await textSettings.waitFor({state:'hidden'})
   const [title] = (await saved()).pages[0].layers.filter((l) => l.field === 'title')
   assert.equal(title.textBackground.toLowerCase(), '#314256')
   assert.equal(title.ink.toLowerCase(), '#f2fdff')
@@ -115,10 +130,10 @@ try {
   await within('Play')
   await tap('Play')
   await button('Pause').waitFor()
-  const clock = page.locator('.pm-controls code')
+  const clock = page.locator('.pm-controls .pm-elapsed')
   const before = await clock.textContent()
   await page.waitForFunction(
-    (v) => document.querySelector('.pm-controls code').textContent !== v,
+    (v) => document.querySelector('.pm-controls .pm-elapsed').textContent !== v,
     before,
   )
   await tap('Pause')

@@ -1392,6 +1392,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   }, [time, playing, rowWidth, duration])
   const [dragGuide,guideDrag]=useState<DragGuide>()
   const [marks,mark]=useState<number[]>()
+  // Capture the scene identity at entry. Seeking the second mark can change
+  // the preview scene, but must never silently change the cut target.
+  const [markScene,setMarkScene]=useState<string>()
   const range=marks?.length===2?[Math.min(...marks),Math.max(...marks)]:undefined
   const selectionKey=audioSelected?slot:'video'
   useEffect(()=>{mark(undefined);guideDrag(undefined)},[selectionKey,p.pages,sound?.file])
@@ -1401,10 +1404,18 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     mark(marks.length===1?[marks[0],point]:[point])
   }
   const cutKey=audioSelected?'audio.cut':'video.cut'
+  const targetIndex=p.pages.findIndex(g=>g.id===markScene)
+  const targetScene=p.pages[targetIndex]
+  const targetStart=cuts[targetIndex]?.start??0
+  const insideSelected=!!range&&!!targetScene&&range[0]>=targetStart&&range[1]<=targetStart+targetScene.duration+1e-8
+  const validSelection=audioSelected||insideSelected
+  const outsideMessage=fr?'Les deux points doivent rester dans le clip sélectionné.':'Both marks must stay inside the selected clip.'
+
   function selectRange(){
     if(!rights.requireAccess(cutKey))return
     play(false)
     showOptions(false)
+    setMarkScene(audioSelected?undefined:pg.id)
     mark([])
   }
   async function removeRange(){
@@ -1417,7 +1428,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     }
     try{
       if(!rights.requireAccess('video.delete')||!rights.requireAccess('video.split'))return
-      const pages=cutScenes(p.pages,a,b,id,fr)
+      if(!insideSelected||!targetScene){notify(outsideMessage);return}
+      // Reuse the existing exact source/layer cut engine on this single
+      // scene. The other Page objects are retained without changes; later
+      // picture clips shift earlier to close the gap, but audio/caption
+      // project-time coordinates remain independent.
+      const pieces=cutScenes([targetScene],a-targetStart,b-targetStart,id,fr)
+      const pages=[...p.pages.slice(0,targetIndex),...pieces,...p.pages.slice(targetIndex+1)]
       if(pages.length>rights.videoScenes)return sceneLimit()
       const clock=frameClock(pages)
       const at=Math.min(a,clock.duration)
@@ -1463,7 +1480,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         if(range)void removeRange()
         else if(!marks)deleteSelected()
       }else if(e.key==='Enter'&&range&&el.closest('.pm-ruler'))void removeRange()
-      else if(e.key.toLowerCase()==='i'&&rights.requireAccess(cutKey))mark([time])
+      else if(e.key.toLowerCase()==='i'&&rights.requireAccess(cutKey)){setMarkScene(audioSelected?undefined:pg.id);mark([time])}
       else if(e.key.toLowerCase()==='o'&&marks?.length)mark([marks[0],time])
       else return
       e.preventDefault();e.stopImmediatePropagation()
@@ -2544,8 +2561,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             {marks?<div className="pm-mark-controls">
               <span role="status">{range?timer(range[0])+' – '+timer(range[1]):marks.length?(fr?'Choisir la fin':'Pick end point'):(fr?'Choisir le début':'Pick start point')}</span>
               {!range&&<button type="button" onClick={()=>selectPoint(time)}>{fr?'Curseur':'Use playhead'}</button>}
-              {range&&<span className="pm-cut-target">{audioSelected?(fr?'Piste sélectionnée':'Selected audio only'):(fr?'Image uniquement':'Picture only')}</span>}
-              {range&&<button type="button" title={audioSelected?(fr?'Coupe uniquement la piste sélectionnée':'Cuts only the selected audio track'):(fr?'Referme le vide dans l’image ; sons et sous-titres gardent leurs positions':'Closes the picture gap; independent audio and captions retain their timecodes')} data-access={cutKey} disabled={busy||range[0]===range[1]} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
+              {range&&<span className="pm-cut-target">{audioSelected?(fr?'Piste sélectionnée':'Selected audio only'):(fr?'Clip sélectionné uniquement':'Selected clip only')}</span>}
+              {range&&!validSelection&&<small role="alert" title={outsideMessage}>{outsideMessage}</small>}
+              {range&&<button type="button" title={audioSelected?(fr?'Coupe uniquement la piste sélectionnée':'Cuts only the selected audio track'):(fr?'Coupe le clip sélectionné, referme le vide ; sons et sous-titres gardent leurs positions':'Cuts the selected clip and closes the picture gap; independent audio and captions retain their timecodes')} data-access={cutKey} disabled={busy||range[0]===range[1]||!validSelection} onClick={()=>void removeRange()}><Scissors/>{fr?'Couper':'Cut out'}</button>}
               <button type="button" onClick={()=>mark(undefined)}>{fr?'Annuler':'Cancel'}</button>
             </div>:<>
               <Tool title={audioSelected?(fr?'Scinder la piste':'Split audio here'):(fr?'Scinder le clip':'Split clip')} kind="pm-split-clip"
@@ -2579,6 +2597,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             </>}
           </div>
           <div className="pe-row pm-transport">
+            <code className="pm-elapsed" aria-label={fr?'Temps écoulé':'Elapsed time'}>{timer(time)}</code>
             <Tool title={fr?'Clip précédent':'Previous clip'} icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
             <Tool
               title={playing?'Pause':busy?(fr?'Chargement du son…':'Loading audio…'):(fr?'Lire':'Play')}
@@ -2588,10 +2607,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               run={()=>toggle()}
             />
             <Tool title={fr?'Clip suivant':'Next clip'} icon={SkipForward} run={() => seek(starts[i + 1] ?? duration)} />
-            <i className="pe-sep" />
-            <code>
-              {timer(time)} <small>/ {timer(duration)}</small>
-            </code>
+            <code className="pm-total" aria-label={fr?'Durée totale':'Total duration'} title={fr?'Durée totale':'Total duration'}>{timer(duration)}</code>
           </div>
           <div className="pe-row">
             <Tool access="video.repeat" title={fr?'Lecture en boucle':'Repeat'} icon={Repeat2} active={repeat} run={() => loop(!repeat)} />

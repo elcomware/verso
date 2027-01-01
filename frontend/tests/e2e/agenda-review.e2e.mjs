@@ -114,7 +114,28 @@ try {
   await click('Apply filters',modal)
   assert.equal(await jobs.count(),4)
   await click('Calendar')
-  await home.getByLabel('Go to date',{exact:true}).fill(date)
+  const grid=home.locator('.ag-week.monthly')
+  const dates=grid.locator('button.ag-day')
+  const datePicker=home.getByLabel('Go to date',{exact:true})
+  for(const [target,count,first,last] of [
+    ['2027-02-15',28,'2027-02-01','2027-02-28'],
+    ['2027-01-15',35,'2026-12-28','2027-01-31'],
+    ['2027-05-15',42,'2027-04-26','2027-06-06'],
+  ]){
+    await datePicker.fill(target)
+    await grid.locator('[data-date="'+target+'"][aria-pressed=true]').waitFor()
+    assert.equal(await dates.count(),count,'Actual complete weeks for '+target)
+    assert.equal(await dates.first().getAttribute('data-date'),first)
+    assert.equal(await dates.last().getAttribute('data-date'),last)
+    assert.equal(await grid.locator('button[aria-pressed=true]').count(),1)
+    assert.match(await dates.first().getAttribute('aria-label'),/Monday/i)
+    assert.match(await dates.last().getAttribute('aria-label'),/Sunday/i)
+  }
+  // Adjacent dates remain genuine navigable days, not filler cells.
+  await dates.first().click()
+  await grid.locator('[data-date="2027-04-26"][aria-pressed=true]').waitFor()
+  if(await modal.isVisible())await click('Close',modal)
+  await datePicker.fill(date)
   const selected=home.locator('.ag-day[aria-pressed=true]')
   await selected.getByText('3 posts').waitFor({state:'attached'})
   await page.evaluate(()=>document.querySelector('.ss-body').scrollTo(0,0))
@@ -192,6 +213,20 @@ try {
   assert.deepEqual(await (await page.request.get(root+'/api/projects/'+project.id)).json(),original)
   assert.deepEqual(await accounts(),before)
   assert.deepEqual(errors,[])
+  // Local labels remain translated without changing the real Monday grid.
+  const french=await browser.newPage({viewport:{width:390,height:844},timezoneId:'Africa/Lome',serviceWorkers:'block'})
+  await french.addInitScript(()=>localStorage.setItem('social-studio.account-language','fr'))
+  await french.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+  await french.goto(root+'/#home')
+  const frHome=french.locator('.folio-home .agenda')
+  await frHome.getByRole('button',{name:'Calendrier',exact:true}).click()
+  await frHome.getByLabel('Aller à la date',{exact:true}).fill('2027-02-15')
+  const frGrid=frHome.locator('.ag-week.monthly')
+  await frGrid.locator('[data-date="2027-02-15"][aria-pressed=true]').waitFor()
+  assert.equal(await frGrid.locator('button.ag-day').count(),28)
+  assert.match(await frGrid.locator('button.ag-day').first().getAttribute('aria-label'),/lundi.*février/i)
+  assert.match(await frGrid.locator('button.ag-day').last().getAttribute('aria-label'),/dimanche.*février/i)
+  await french.close()
 } finally {
   await browser.close()
 }

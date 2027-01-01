@@ -3,6 +3,7 @@
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
+import { saveLocal } from '../helpers/save-local.mjs'
 import assert from 'node:assert/strict'
 const out=process.env.STUDIO_RESULTS||'test-results/timeline-edit'
 await mkdir(out,{recursive:true})
@@ -89,7 +90,7 @@ try{
   await ruler.press('PageUp')
   await ruler.press('PageUp')
   await ruler.press('o')
-  assert.equal(await el('.pm-cut-target').innerText(),'Picture only')
+  assert.equal(await el('.pm-cut-target').innerText(),'Selected clip only')
   await shot('range')
   await click('Cut out',el('.pm-controls'))
   await length(420)
@@ -98,6 +99,39 @@ try{
   await length(480)
   await pick('Upload audio',audio)
   await lanes.nth(1).waitFor()
+  // Choose the actual first clip. A ruler seek may preview the next scene,
+  // but orange range scope must never follow that change silently.
+  await scenes.first().click()
+  const markButton=button('Select range',el('.pm-controls'))
+  const box=await ruler.boundingBox()
+  const markAt=async seconds=>ruler.click({position:{x:box.width*seconds/16,y:8}})
+  await markButton.click();await markAt(2);await markAt(6)
+  assert.equal(await button('Cut out',el('.pm-controls')).isDisabled(),true)
+  assert.equal(await el('.pm-mark-controls [role=alert]').innerText(),'Both marks must stay inside the selected clip.')
+  await ruler.press('Delete')
+  await length(480);assert.equal(await scenes.count(),3)
+  await click('Cancel',el('.pm-controls'))
+  // Both marks inside selected clip: exactly this clip gets split, original
+  // hashes and neighboring saved Page identities continue unchanged.
+  await saveLocal(page,false)
+  const [project]=await (await page.request.get(base+'/api/projects')).json()
+  const persisted=async()=>await (await page.request.get(base+'/api/projects/'+project.id)).json()
+  const beforeCut=await persisted()
+  await scenes.first().click()
+  await markButton.click();await markAt(2);await markAt(4)
+  await shot('selected-picture-marks')
+  await click('Cut out',el('.pm-controls'))
+  await length(420)
+  await saveLocal(page,false)
+  const afterCut=await persisted()
+  assert.deepEqual(afterCut.pages.slice(2),beforeCut.pages.slice(1),'Unselected neighboring scenes unchanged')
+  assert.deepEqual(afterCut.pages.slice(0,2).map(g=>g.timing.source.sha256),[beforeCut.pages[0].timing.source.sha256,beforeCut.pages[0].timing.source.sha256])
+  assert.deepEqual(afterCut.pages.slice(0,2).map(g=>[g.duration,g.timing.start]),[[2,0],[1,4]])
+  // Existing project audio data and captions are independent absolute time.
+  for(const key of Object.keys(beforeCut).filter(k=>/audio|soundtrack|voice|caption/i.test(k)))assert.deepEqual(afterCut[key],beforeCut[key],key)
+  await click('Undo');await length(480);await saveLocal(page,false)
+  assert.deepEqual((await persisted()).pages,beforeCut.pages)
+
   await lanes.first().click({position:{x:80,y:12}})
   await shot('audio')
   const handles=lanes.first().locator('[data-edge=end]')

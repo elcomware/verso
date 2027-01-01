@@ -2,7 +2,7 @@ import { useNarrowTools } from '../editor/useNarrowTools'
 import { CalendarScopePicker, DisplayZone, PlannerMonth, PlannerViews, type CalendarScope, type Mode } from './PlannerViews'
 import { DeliveryInsights } from './DeliveryInsights'
 import { ChannelFilters, DateNavigation, ReleasePages } from './AgendaControls'
-import { type Job, socialNames, articleJobs, phase, label, endpoint, key, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
+import { type Job, socialNames, articleJobs, phase, label, endpoint, key, add, first, monthCellCount, localZone, zoned, dateOf, clock } from './agendaModel'
 import { examples } from './agendaExamples'
 import { Badge, JobImage, Post } from './AgendaPreview'
 import { agendaMessages } from './agendaMessages'
@@ -446,6 +446,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       <button
         type="button"
         key={key(d)}
+        data-date={key(d)}
         className={'ag-day' + (d.getMonth() !== month.getMonth() && calendar ? ' ag-dim' : '')}
         aria-label={longDay(d) + ', ' + messages.posts(jobs.length)}
         aria-current={key(d) === key(today) ? 'date' : undefined}
@@ -685,7 +686,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                   {when(add(week, i), { weekday: 'short' })}
                 </span>
               ))}
-            {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
+            {Array.from({ length: calendar ? monthCellCount(month) : 7 }, (_, i) => day(add(week, i)))}
           </div>}
           {results.length > 6 && <ReleasePages t={t} fr={fr} position={position} perPage={perPage} total={results.length}
             pageCount={pageCount} offset={offset} shown={visible.length}

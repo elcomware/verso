@@ -31,7 +31,7 @@ async function checkOutputActions(target,fr=false) {
   const head=target.locator('.pe-head:visible,.ar-top:visible')
   const names=fr?['Aperçu','Exporter']:['Preview','Export']
   const {width,height}=target.viewportSize()
-  const expected=[width<=400?32:36,height<=530?32:width<=400?34:36]
+  const expected=[width<=400?32:34,height<=530?32:34]
   for(const name of names){
     const action=head.getByRole('button',{name,exact:true})
     await action.waitFor({state:'visible'})

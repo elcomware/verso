@@ -74,14 +74,18 @@
 .pe-root.pm-root .pm-timeline .pm-rows button.pm-empty-audio {
   position:relative;display:flex;height:100%;min-height:0;min-width:0;align-items:center;
   justify-content:flex-start;padding:0 6px;gap:6px;border:none;border-radius:4px;
-  background:var(--bed,var(--sv-panel));color:var(--tone,var(--sv-muted));
+  background:var(--sv-hover);color:var(--tone,var(--sv-muted));
   overflow:clip;text-align:left;font:550 11px/1.3 Inter;white-space:nowrap
 }
 .pe-root.pm-root .pm-timeline .pm-rows button.pm-empty-audio {
   border:1px dashed var(--sv-line);white-space:normal;overflow:hidden;
 }
 .pm-root .pm-empty-audio svg {flex:none;width:15px;height:15px}
-.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound:is([aria-pressed=true],:hover:enabled) {
+.pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip {
+  container-type:inline-size;container-name:audio-clip;position:absolute;inset-block:0;display:flex;align-items:flex-start;overflow:hidden;
+  background:var(--bed);border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 35%,transparent)
+}
+.pe-root.pm-root .pm-timeline .pm-sound:is([aria-pressed=true],:hover:enabled) .pm-audio-clip {
   box-shadow:inset 0 0 0 1px var(--tone)
 }
 .pe-root.pm-root .pm-timeline .pm-rows button.pm-sound>svg {
@@ -89,12 +93,12 @@
   color:var(--tone);background:transparent;pointer-events:none;
   box-sizing:border-box;border-inline:1px solid color-mix(in srgb,var(--tone) 32%,transparent);
 }
-.pe-root.pm-root .pm-timeline .pm-sound>span {
-  display:flex;align-items:center;gap:8px;min-width:0;max-width:min(85%,300px);border-radius:3px;
-  align-self:flex-start;padding:1px 2px;position:sticky;left:calc(var(--labels) + 5px);line-height:1.25
+.pe-root.pm-root .pm-timeline .pm-sound :is(.pm-audio-clip-label,.pm-audio-missing) {
+  display:flex;align-items:center;gap:8px;min-width:0;max-width:min(100%,300px);border-radius:3px;
+  align-self:flex-start;padding:1px 5px;position:sticky;left:calc(var(--labels) + 5px);line-height:1.25;white-space:nowrap
 }
-.pe-root.pm-root .pm-timeline .pm-rows button.pm-sound[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--tone)}
-.pe-root.pm-root .pm-timeline .pm-sound[data-overhang=true]>span {max-width:min(70%,300px)}
+.pe-root.pm-root .pm-timeline button.pm-sound[aria-pressed=true] .pm-audio-clip {box-shadow:inset 0 0 0 2px var(--tone)}
+.pe-root.pm-root .pm-timeline .pm-sound[data-overhang=true] .pm-audio-clip-label {max-width:min(70%,300px)}
 .pm-root .pm-sound .pm-audio-overhang {position:absolute;right:2px;top:1px;z-index:1;padding:1px 4px;background:var(--bed);color:var(--tone);border-inline-end:2px dashed currentColor;border-radius:2px;pointer-events:none;font-variant-numeric:tabular-nums}
 .pm-root .pm-sound b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pm-root .pm-sound small {font:550 10px Inter;white-space:nowrap}
@@ -105,10 +109,10 @@
   position:absolute;inset:-7px 0 auto;height:12px;cursor:row-resize;
   touch-action:none;user-select:none;z-index:5;outline:none
 }
-.pe-root.pm-root .pm-timeline[data-density=compact] .pm-sound>span {font-size:10px;line-height:1.1}
+.pe-root.pm-root .pm-timeline[data-density=compact] .pm-sound .pm-audio-clip-label {font-size:10px;line-height:1.1}
 .pe-root.pm-root .pm-timeline[data-density=compact] button.pm-sound>svg {height:42%}
 .pe-root.pm-root .pm-timeline[data-density=large] button.pm-sound>svg {height:calc(100% - 19px)}
-.pe-root.pm-root .pm-timeline[data-density=large] .pm-sound>span {font-size:12px}
+.pe-root.pm-root .pm-timeline[data-density=large] .pm-sound .pm-audio-clip-label {font-size:12px}
 .pm-root .pm-timeline[data-density=large] .pm-scene-info b {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .pm-root .pm-timeline[data-density=large] .pm-scene-info {max-height:100%}
 
@@ -172,7 +176,7 @@
   .pe-root.pm-root .pm-timeline .pm-names {padding:0 2px}
   .pe-root.pm-root .pm-timeline .pm-names button {font-size:11px;gap:3px;padding:0 3px}
   .pe-root.pm-root .pm-timeline .pm-lane-name button:first-child svg {display:none}
-  .pe-root.pm-root .pm-timeline .pm-sound>span {max-width:min(95%,54vw)}
+  .pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip-label {max-width:min(95%,54vw)}
 }
 @media(max-height:530px) {
   .pe-root.pm-root:not(.pm-full) .pm-timeline {
@@ -256,4 +260,26 @@
   .pe-root.pm-root .pm-mixer .pm-track-row span {gap:0;line-height:1.15}
   .pe-root.pm-root .pm-mixer .pm-track-row small {margin:0;font-size:10px;line-height:1.2}
   .pe-root.pm-root .pm-mixer .pm-track-row button+button {padding:3px;min-height:29px}
+}
+
+/* The right track list already names its purpose. Use one clear compact add
+   icon, retaining the full accessible command and an easy touch target. */
+.pe-root.pm-root .pm-mixer .pm-audio-heading button.pm-add-track {
+  width:32px;min-width:32px;height:32px;min-height:32px;padding:0;flex:none
+}
+@media(pointer:coarse),(max-width:810px) {
+  .pe-root.pm-root .pm-mixer .pm-audio-heading button.pm-add-track {
+    width:44px;min-width:44px;height:44px;min-height:44px
+  }
+}
+
+/* Put the label at the actual clip start, not at the old full-lane sticky
+   gutter offset. A narrow clip never expands to fit its title; the full
+   filename, gain and slot remain available in the existing lane tooltip. */
+.pe-root.pm-root .pm-timeline .pm-sound .pm-audio-clip-label {position:relative;left:auto}
+.pm-root .pm-audio-clip-label b {flex:1;min-width:0}
+.pm-root .pm-audio-clip-label small {flex:none}
+@container audio-clip (max-width:96px) {
+ .pe-root.pm-root .pm-timeline .pm-rows .pm-sound .pm-audio-clip .pm-audio-clip-label {padding-inline:2px;gap:0}
+ .pm-root .pm-audio-clip-label small {display:none}
 }

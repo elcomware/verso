@@ -434,14 +434,17 @@
     background:transparent; color:var(--sv-accent); font-weight:650;
     border-bottom-color:currentColor; box-shadow:none; border-radius:0;
   }
-  .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-pages[data-fill=true] {
-    flex:1 1 0; min-height:0;
+  .pe-root.pm-root .pe-work .pm-bin[data-scenes-first=true] > .ss-pages[data-fill=true] {
+    /* At maximum timeline height there may not be room for two complete
+       outline groups. Reserve the title, one actual row and the grip;
+       scroll the enclosing left rail rather than paint over Layers. */
+    flex:1 1 0;min-height:calc(var(--sv-outline-height) + 44px + 10px);
   }
   .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-page-list {
     flex:1 1 auto; max-height:none; min-height:44px; overflow:auto;
   }
-  .pe-root.pm-root .pm-bin[data-scenes-first=true] .ss-structure[data-expanded=true] {
-    flex:1 1 0; min-height:0;
+  .pe-root.pm-root .pe-work .pm-bin[data-scenes-first=true] > .ss-structure[data-expanded=true] {
+    flex:1 1 0;min-height:calc(var(--sv-outline-height) + 44px);
   }
 }
 
@@ -465,3 +468,11 @@
     transform:translate(-50%,-50%);z-index:1
   }
 }
+
+/* Elapsed and total are equal-width bookends. The playback button itself
+   now sits on the monitor center, not at one side of a combined time label. */
+.pe-root.pm-root .pm-transport>code {
+  flex:0 0 8.5ch;width:8.5ch;white-space:nowrap;padding:0;
+  text-align:right;font-variant-numeric:tabular-nums
+}
+.pe-root.pm-root .pm-transport>code.pm-total {text-align:left;color:var(--sv-muted)}

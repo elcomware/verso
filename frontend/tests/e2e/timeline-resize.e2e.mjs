@@ -103,12 +103,13 @@ try {
       const input=kind==='soundtrack'
           ? 'anoisesrc=amplitude=0.13:duration='+(12+number)+':sample_rate=48000:seed='+(240+number)
           : kind==='voice'
-          ? 'flite=text=Recording '+number+'. This is a genuine local speech take for the timeline and mixing check.:voice=slt'
+          ? 'flite=text=Recording '+number+'. This is a genuine local speech take for the timeline and mixing check.'+(number===3?' Our next step is a real recording that can be trimmed and moved across the full timeline. Each spoken phrase adds a useful cue. We save the original recording and verify its start and duration and only change the selected track. Other recordings remain exactly where they were.':'')+':voice=slt'
           : 'aevalsrc=0.3*sin(2*PI*'+(180+number*80)+'*t)*exp(-5*mod(t\\,1.5)):s=48000:d='+(7+number)
       execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',input,'-ar','48000','-ac','1',file])
       sourceNames.set(slot,basename)
       await page.getByLabel('Import audio file',{exact:true}).setInputFiles(file)
-      await existing.getByText(basename,{exact:true}).waitFor()
+      await existing.getByText(basename,{exact:true}).waitFor({state:'attached'})
+      assert.ok((await existing.getAttribute('title')).includes(basename),'Full exact short source identity remains available in its real lane tooltip')
       const approval=page.getByRole('checkbox',{name:/I own this recording/})
       if(!(await approval.isChecked()))await approval.check()
       await existing.locator('svg path').waitFor({state:'attached'})
@@ -128,7 +129,15 @@ try {
     await reveal(i)
     const lane = lanes.nth(i)
     const label = labels.get(await lane.getAttribute('data-slot'))
-    await lane.getByText(sourceNames.get(await lane.getAttribute('data-slot')),{exact:true}).waitFor()
+    const filename=sourceNames.get(await lane.getAttribute('data-slot'))
+    await lane.getByText(filename,{exact:true}).waitFor({state:'attached'})
+    assert.ok((await lane.getAttribute('title')).includes(filename))
+    const identity=await lane.locator('.pm-audio-clip').evaluate(clip=>{
+      const label=clip.querySelector('b'),gain=clip.querySelector('small'),r=clip.getBoundingClientRect(),name=label.getBoundingClientRect()
+      return {width:r.width,nameWidth:name.width,inClip:name.left>=r.left-1&&name.right<=r.right+1,gainHidden:getComputedStyle(gain).display==='none'}
+    })
+    assert.ok(identity.inClip&&identity.nameWidth>0,'Source name retains real visible space: '+JSON.stringify(identity))
+    if(identity.width<=96)assert.ok(identity.gainHidden,'Short clips prioritize source name over gain')
 
     await lane.click()
     assert.equal(await lane.getAttribute('aria-pressed'), 'true')
@@ -139,6 +148,72 @@ try {
   assert.deepEqual(await sfxNames.evaluateAll(items=>items.map(el=>el.title)),['Sound effects','Sound effects 2','Sound effects 3','Sound effects 4'])
   assert.ok(await sfxNames.locator('span').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)),'All SFX numbers readable at timeline width')
   assert.equal(await lanes.last().getAttribute('data-slot'), 'effects-4')
+  // Different real sources now occupy independent bounded intervals, not
+  // full-length colored lanes. Move Music 2 and Voiceover 3 using the same
+  // real pointer handles a user drags, then cut only the selected voice.
+  const geometry=()=>lanes.evaluateAll(items=>Object.fromEntries(items.map(row=>{
+    const clip=row.querySelector('.pm-audio-clip'),wave=row.querySelector('svg')
+    return [row.dataset.slot,{start:Number(clip.dataset.start),end:Number(clip.dataset.end),wave:wave.querySelector('path').getAttribute('d')}]
+  })))
+  const close=(actual,target,tolerance=.2)=>assert.ok(Math.abs(actual-target)<=tolerance,`${actual} differs from ${target}`)
+  async function slide(slot,edge,seconds){
+    const lane=page.locator('.pm-sound[data-slot="'+slot+'"]')
+    const index=await lane.evaluate(n=>Array.from(n.parentElement.querySelectorAll('.pm-sound')).indexOf(n))
+    await reveal(index)
+    // The lane centre may be empty, but selection refers to the real Slot.
+    await lane.click({position:{x:Math.min(70,(await lane.boundingBox()).width/2),y:10}})
+    const grip=lane.locator('[data-edge='+edge+']')
+    const p=await grip.boundingBox(),r=await lane.boundingBox()
+    await page.mouse.move(p.x+p.width/2,p.y+p.height/2)
+    await page.mouse.down()
+    await page.mouse.move(p.x+p.width/2+r.width*seconds/180,p.y+p.height/2,{steps:14})
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+    await settle()
+    await lane.locator('.pm-audio-clip').waitFor()
+  }
+  let previous=await geometry()
+  await slide('soundtrack-2','move',51-previous['soundtrack-2'].start)
+  let changed=await geometry()
+  close(changed['soundtrack-2'].start,51)
+  close(changed['soundtrack-2'].end-changed['soundtrack-2'].start,previous['soundtrack-2'].end-previous['soundtrack-2'].start)
+  for(const slot of Object.keys(previous))if(slot!=='soundtrack-2')assert.deepEqual(changed[slot],previous[slot])
+  previous=changed
+  await slide('voice-3','move',70-previous['voice-3'].start)
+  changed=await geometry();close(changed['voice-3'].start,70)
+  for(const slot of Object.keys(previous))if(slot!=='voice-3')assert.deepEqual(changed[slot],previous[slot])
+  previous=changed
+  assert.ok(previous['voice-3'].end>90,'Actual generated test speech must last over 20s')
+  await slide('voice-3','end',90-previous['voice-3'].end)
+  changed=await geometry();close(changed['voice-3'].start,70);close(changed['voice-3'].end,90)
+  for(const slot of Object.keys(previous))if(slot!=='voice-3')assert.deepEqual(changed[slot],previous[slot])
+  const sceneWidths=await page.locator('.pm-clip').evaluateAll(items=>items.map(x=>x.style.width))
+  const captions=await page.locator('.pm-caption-lane button').evaluateAll(items=>items.map(x=>[x.textContent,x.style.left,x.style.width]))
+  await snap('06-independent-audio-positions')
+  const ruler=page.locator('.pm-ruler'),r=await ruler.boundingBox()
+  await page.locator('.pm-controls').getByRole('button',{name:'Select range',exact:true}).click()
+  for(const second of [75,80])await ruler.click({position:{x:r.width*second/180,y:8}})
+  assert.equal(await page.locator('.pm-cut-target').innerText(),'Selected audio only')
+  await snap('07-selected-audio-two-marks')
+  await page.locator('.pm-controls').getByRole('button',{name:'Cut out',exact:true}).click()
+  await page.waitForFunction(end=>Math.abs(Number(document.querySelector('.pm-sound[data-slot="voice-3"] .pm-audio-clip').dataset.end)-end)<.25,85)
+  previous=changed;changed=await geometry()
+  close(changed['voice-3'].start,70);close(changed['voice-3'].end,85)
+  for(const slot of Object.keys(previous))if(slot!=='voice-3')assert.deepEqual(changed[slot],previous[slot])
+  assert.deepEqual(await page.locator('.pm-clip').evaluateAll(items=>items.map(x=>x.style.width)),sceneWidths)
+  assert.deepEqual(await page.locator('.pm-caption-lane button').evaluateAll(items=>items.map(x=>[x.textContent,x.style.left,x.style.width])),captions)
+  await snap('08-selected-audio-cut')
+  await page.getByRole('button',{name:'Undo',exact:true}).first().click()
+  await page.waitForFunction(end=>Math.abs(Number(document.querySelector('.pm-sound[data-slot="voice-3"] .pm-audio-clip').dataset.end)-end)<.25,90)
+  assert.deepEqual(await geometry(),previous)
+  console.log('Independent actual Music 2 and Voice 3 timing, cut, sibling state and undo passed')
+  await reveal(11);await lanes.last().click({position:{x:60,y:10}})
+  // Keep the live orange scrubber outside the first-third pinned screenshot
+  // comparison. Only the scrubber arrow can legitimately change on scroll.
+  const pinRuler=await page.locator('.pm-ruler').boundingBox()
+  await page.locator('.pm-ruler').click({position:{x:pinRuler.width*.75,y:8}})
+  await settle()
+
   await snap('01-twelve-tracks')
   await grip.waitFor()
   await thinGrip(grip)
@@ -181,11 +256,21 @@ try {
   await grip.press('End')
   await settle()
   assert.equal(await grip.getAttribute('aria-valuenow'), await grip.getAttribute('aria-valuemax'))
+  // Extreme expansion must never overlap the actual scene list and Layers
+  // header. The left panel can scroll, but the two groups remain separate.
+  const outlineFits=async()=>page.locator('.pm-bin').evaluate(bin=>{
+    const pages=bin.querySelector('.ss-pages'),list=pages.querySelector('.ss-page-list'),layers=bin.querySelector('.ss-structure')
+    const p=pages.getBoundingClientRect(),l=list.getBoundingClientRect(),g=layers.getBoundingClientRect()
+    return {fits:l.bottom<=p.bottom+1&&p.bottom<=g.top+1&&l.height>=43,sceneList:l.height,sceneEnd:p.bottom,layerStart:g.top}
+  })
+  assert.ok((await outlineFits()).fits,'Maximum timeline has non-overlapping real outline '+JSON.stringify(await outlineFits()))
+
   for (let i = 0; i < labels.size; i++) await checkVisible(i)
   await snap('05-expanded-all')
   await page.emulateMedia({colorScheme:'light'})
   await page.locator('html[data-theme=light]').waitFor()
   await settle()
+  assert.ok((await outlineFits()).fits,'Light theme maximum timeline outline remains separate')
   for(let i=0;i<labels.size;i++)await checkVisible(i)
   await snap('05-expanded-all-light')
   console.log('Actual max-stack sources',JSON.stringify([...sourceNames]))

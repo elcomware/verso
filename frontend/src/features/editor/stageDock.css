@@ -128,22 +128,3 @@
 @media(min-width:811px) and (min-height:520px){
  .sv-workspace .sv-stage[data-dock=float][data-axis=row][data-maximised=true]{width:calc(100% - 12px);justify-content:center}
 }
-
-/* The current video workspace includes actual sound editing. Give its full
-   name two readable lines on a normal rail; retain short mobile/small-height
-   text, accessible name and tooltip, and do not expand icon-only docks. */
-.sv-stage .sv-video-label {display:none}
-.sv-stage .sv-video-label-short {display:inline}
-@media(min-width:811px) and (min-height:661px) {
-  .sv-workspace .sv-stage:not([data-icons=true]) .sv-modes button[data-stage=video][aria-pressed=true]:has(.sv-video-label) {
-    gap:2px;padding-block:1px
-  }
-  .sv-workspace .sv-stage:not([data-icons=true]) .sv-video-label {
-    display:block;max-width:100%;white-space:normal;text-align:center;
-    font-size:10.5px;line-height:1.02;overflow-wrap:normal
-  }
-  .sv-workspace .sv-stage:not([data-icons=true]) .sv-video-label-short {display:none}
-}
-@media(min-width:811px) and (min-height:520px) {
-  .sv-stage[data-icons=true] :is(.sv-video-label,.sv-video-label-short) {display:none}
-}

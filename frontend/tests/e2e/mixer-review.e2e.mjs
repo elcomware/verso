@@ -119,9 +119,11 @@ try {
     // Measure the actual video monitor, not the viewport or screen midpoint.
     const centred=await page.evaluate(()=>{
       const bar=document.querySelector('.pm-transport').getBoundingClientRect(),monitor=document.querySelector('.pm-monitor').getBoundingClientRect()
-      return {offset:Math.abs(bar.x+bar.width/2-monitor.x-monitor.width/2),centred:document.querySelector('.pm-controls').hasAttribute('data-center-transport')}
+      const play=document.querySelector('.pm-transport button.black').getBoundingClientRect()
+      const elapsed=document.querySelector('.pm-elapsed').getBoundingClientRect(),total=document.querySelector('.pm-total').getBoundingClientRect()
+      return {offset:Math.abs(bar.x+bar.width/2-monitor.x-monitor.width/2),playOffset:Math.abs(play.x+play.width/2-monitor.x-monitor.width/2),bookends:elapsed.right<play.x&&total.x>play.right,centred:document.querySelector('.pm-controls').hasAttribute('data-center-transport')}
     })
-    assert.ok(centred.centred&&centred.offset<=2,'Playback group centred on actual video monitor: '+JSON.stringify(centred))
+    assert.ok(centred.centred&&centred.offset<=2&&centred.playOffset<=2&&centred.bookends,'Playback group centred on actual video monitor: '+JSON.stringify(centred))
     const cardHeights=await inspector.locator('.pm-track-row').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height))
     assert.ok(cardHeights.every(h=>h>=29&&h<=40),'Audio track cards compact but readable: '+cardHeights)
 

@@ -121,3 +121,23 @@
 }
 .studio-articles.ss #wr-tree .wr-contents-navigation > button span {min-width:0;overflow-wrap:anywhere}
 .studio-articles.ss #wr-tree .wr-contents-navigation > button small {flex:none;color:var(--sv-muted)}
+
+
+/* Centre the authored TOC preview in the actual desktop workbench, fitting
+   two sheets into the available area. A long contents list remains scrollable:
+   auto block margins fall back to zero when the natural page content is taller.
+   Mobile keeps the existing independent single-sheet readable layout. */
+@media(min-width:1101px) {
+  .studio-articles.ss .ar-columns[data-index=true] .ar-story {
+    container-type:size;display:flex;flex-direction:column
+  }
+  .studio-articles.ss .ar-columns[data-index=true] .ar-story>.wr-index {
+    flex:none;margin:auto;
+    width:min(100%,940px,calc(100cqh * (var(--contents-sheet-ratio)) * 2))
+  }
+  @container (max-width:640px) {
+    .studio-articles.ss .ar-columns[data-index=true] .ar-story>.wr-index {
+      width:min(100%,940px)
+    }
+  }
+}

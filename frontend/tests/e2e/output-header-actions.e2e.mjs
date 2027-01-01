@@ -75,6 +75,13 @@ try {
         assert.equal(await preview.count(),1)
         assert.equal(await output.count(),1)
         assert.equal(await head.locator('.sv-output-action').count(),2)
+        const chrome=await head.locator('button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action):visible').evaluateAll(nodes=>nodes.map(el=>{
+          const r=el.getBoundingClientRect(),svg=el.querySelector('svg'),s=getComputedStyle(el)
+          return {name:el.getAttribute('aria-label'),width:r.width,height:r.height,stroke:getComputedStyle(svg).strokeWidth,icon:svg.getBoundingClientRect().width,
+            bg:s.backgroundColor,border:s.borderRadius}
+        }))
+        assert.ok(chrome.length>=3&&chrome.every(c=>c.width===chrome[0].width&&c.height===chrome[0].height&&c.stroke===chrome[0].stroke&&c.icon===chrome[0].icon&&c.bg===chrome[0].bg&&c.border===chrome[0].border),'Common aligned header icon geometry and treatments: '+JSON.stringify(chrome))
+        if((await page.viewportSize()).width>=941)assert.ok(await head.locator('.sv-output-divider').isVisible())
         assert.equal(await page.getByRole('button',{name:label('Preview','Aperçu'),exact:true}).count(),1,'No duplicate preview command')
         assert.equal(await page.getByRole('button',{name:label('Export','Exporter'),exact:true}).count(),1,'No duplicate export command')
         await preview.click()

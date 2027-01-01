@@ -410,3 +410,35 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
   .studio-articles.ss.sv-workspace #wr-tree .wr-node-link>svg,
   .studio-articles.ss.sv-workspace .ar-list .ar-row i {color:ButtonText}
 }
+
+
+/* Fit the existing SVG and its real percentage hit surface to the actual
+   canvas slot, rather than subtracting a guessed window-height toolbar.
+   Only the visual board changes size; trim, content and pointer math remain
+   identical. The intrinsic minimum retains scrolling on short windows. */
+@media(min-width:1101px) {
+  .studio-articles.ss.sv-workspace .ar-columns[data-cover=true]>.ar-story>.book-cover {
+    height:100%;box-sizing:border-box
+  }
+  .studio-articles.ss .ar-story>.book-cover>.bc-work {
+    height:100%;align-items:stretch
+  }
+  .studio-articles.ss .ar-story>.book-cover .bc-proof {
+    min-height:0;display:grid;grid-template-rows:auto minmax(264px,1fr) auto auto
+  }
+  .studio-articles.ss .ar-story>.book-cover .bc-proof .bc-artboard {
+    container-type:size;display:flex;align-items:center;justify-content:center;min-width:0;
+    padding:10px 12px
+  }
+  .studio-articles.ss .ar-story>.book-cover .bc-proof .bc-board {
+    --bc-available-height:100cqh;flex:none
+  }
+}
+
+
+/* The real SVG image and its percentage hit overlay must share the same
+   rectangle. Override legacy image-only viewport limits on the cover face
+   (the board already handles desktop fit and mobile fallback). */
+.studio-articles.ss .ar-story>.book-cover .bc-proof .bc-artboard .bc-board>img {
+  display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:fill
+}

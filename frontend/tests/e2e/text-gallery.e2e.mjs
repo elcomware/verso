@@ -25,6 +25,29 @@ try{
     const read=async pid=>(await page.request.get(root+'/api/projects/'+pid)).json()
     let original=await read(id)
     const gallery=page.getByRole('dialog',{name:'Text styles',exact:true})
+    const assertPairContrast=async()=>{
+      const pair=btn('Insert brand pairing',gallery)
+      await pair.waitFor()
+      const result=await pair.evaluate(el=>{
+        const hex=value=>{
+          const c=document.createElement('canvas');c.width=c.height=1
+          const ctx=c.getContext('2d');ctx.fillStyle=value;ctx.fillRect(0,0,1,1)
+          return [...ctx.getImageData(0,0,1,1).data]
+        }
+        const l=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+          .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0)
+        const base=getComputedStyle(el),bg=l(hex(base.backgroundColor))
+        return [...el.children].map(child=>{
+          const fg=getComputedStyle(child).color,ink=l(hex(fg))
+          return {text:child.textContent,fg,expected:base.color,ratio:(Math.max(bg,ink)+.05)/(Math.min(bg,ink)+.05)}
+        })
+      })
+      assert.equal(result.length,3)
+      for(const row of result){
+        assert.equal(row.fg,row.expected,'Pairing label must use actual brand foreground: '+JSON.stringify(row))
+        assert.ok(row.ratio>=4.5,'Pairing sample text contrast: '+JSON.stringify(row))
+      }
+    }
     const open=async()=>{
       await page.locator('.pe-board canvas').first().waitFor()
       await page.locator('.sv-tools').getByTitle('Text styles',{exact:true}).first().click()
@@ -79,6 +102,7 @@ try{
     await gallery.getByText('Brand styles',{exact:true}).waitFor()
     await gallery.getByText(brand.name,{exact:true}).waitFor()
     await btn('Insert brand pairing',gallery).waitFor()
+    await assertPairContrast()
     await page.screenshot({path:out+'/text-gallery-brand-'+theme+'.png',animations:'disabled'})
     await btn('Brand heading',gallery).click()
     await edit('A branded heading')
@@ -126,6 +150,7 @@ try{
     assert.ok(await pairing.isVisible())
     assert.equal(await btn('Headline',gallery).count(),0)
     await gallery.getByRole('searchbox',{name:'Search text styles'}).fill('')
+    await assertPairContrast()
     await page.screenshot({path:out+'/text-gallery-pairing-'+theme+'.png',animations:'disabled'})
     const checkPair=async()=>{
       const inserted=await save(distinct.id,p=>p.layers.length===source.layers.length+2)

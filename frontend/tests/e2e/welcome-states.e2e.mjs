@@ -89,10 +89,43 @@ try {
         { theme, variant },
       )
       const shot = async (id) => {
-        await page.evaluate(async () => {
+        // A workspace/welcome transition can replace image elements or their sources while
+        // decode() is pending. Verify a stable, fully decoded current image set,
+        // including every required image: never accept persistent decode failures.
+        const imageRecovery = await page.evaluate(async ({ id, theme, variant }) => {
           await document.fonts.ready
-          await Promise.all([...document.images].map((i) => i.decode()))
-        })
+          const until = performance.now() + 8_000
+          let last = []
+          let recovered = null
+          do {
+            const images = [...document.images]
+            const sources = images.map((image) => image.currentSrc || image.src)
+            const decoded = await Promise.allSettled(images.map((image) =>
+              Promise.race([
+                image.decode(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('decode pending')), 2_000)),
+              ])))
+            const current = [...document.images]
+            const stable = images.length === current.length &&
+              images.every((image, index) => image === current[index] &&
+                sources[index] === (image.currentSrc || image.src))
+            last = images.map((image, index) => ({
+              source: sources[index].startsWith('data:') ? sources[index].slice(0, 48) : sources[index],
+              connected: image.isConnected,
+              complete: image.complete,
+              width: image.naturalWidth,
+              height: image.naturalHeight,
+              result: decoded[index].status,
+            }))
+            if (stable && images.every((image, index) =>
+              decoded[index].status === 'fulfilled' && image.complete &&
+              image.naturalWidth > 0 && image.naturalHeight > 0)) return recovered
+            if (!recovered) recovered = { id, theme, variant, stable, images: last }
+            await new Promise((resolve) => requestAnimationFrame(resolve))
+          } while (performance.now() < until)
+          throw new Error('Image decode did not settle: ' + JSON.stringify({ id, theme, variant, images: last }))
+        }, { id, theme, variant })
+        if (imageRecovery) console.log("WELCOME_IMAGE_DECODE_RETRY", JSON.stringify(imageRecovery))
         await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
         console.log(theme, id)
       }

@@ -95,6 +95,7 @@ export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,poi
   return <>{active.map(key=>{
     const track=tracks[key], name=slotLabel(key,fr)
     const file=track?.file.name??(fr?'Source indisponible':'Source unavailable')
+    const occupied=track?trackSegment(track,duration):undefined
     const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
     const beyond=track?sourceOverhang(track.start,track.buffer.duration,track.trimStart,track.trimEnd,duration):0
     const more=beyond<=.0001?'':beyond<.01?(fr?'<0,01':'<0.01'):new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:2}).format(beyond)
@@ -105,8 +106,11 @@ export function TrackLanes({active,tracks,selected,duration,fr,add,busy,show,poi
         const r=e.currentTarget.getBoundingClientRect()
         point(key,e.detail?duration*(e.clientX-r.x)/r.width:undefined)
       }}>
+      {occupied?<span className="pm-audio-clip" style={{left:100*occupied.at/duration+'%',width:100*(occupied.end-occupied.at)/duration+'%'}}
+        data-start={occupied.at} data-end={occupied.end}>
+        <span className="pm-audio-clip-label"><b>{file}</b><small>{status}</small></span>
+      </span>:<span className="pm-audio-missing"><b>{file}</b><small>{track?(fr?'Hors du film':'Outside film'):status}</small></span>}
       {track&&<Wave track={track} duration={duration}/>}
-      <span><b>{file}</b><small>{status}</small></span>
       {more&&<small className="pm-audio-overhang" aria-hidden title={continuation}>+{more} s ›</small>}
       {show&&key===selected&&handles}
     </button>
@@ -125,7 +129,8 @@ export function ProjectTracks({fr,active,selected,tracks,edit,add,busy,full,remo
   return <div className="pm-project-audio">
     <div className="pm-audio-heading">
       <b>{fr?'Pistes audio':'Audio tracks'} · {active.length}</b>
-      <button type="button" data-access="audio.add" onClick={add} disabled={busy||full}><Plus/>{fr?'Ajouter un son':'Add audio'}</button>
+      <button type="button" className="pm-add-track" data-access="audio.add" onClick={add} disabled={busy||full}
+        title={fr?'Ajouter un son':'Add audio'} aria-label={fr?'Ajouter un son':'Add audio'}><Plus aria-hidden/></button>
     </div>
     {full&&<small>{fr?'Les 12 pistes sont utilisées.':'All 12 tracks are in use.'}</small>}
     <div className="pm-audio-list" role="group" aria-label={fr?'Piste à modifier':'Track to edit'}>

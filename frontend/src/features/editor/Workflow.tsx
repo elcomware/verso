@@ -133,14 +133,14 @@ export function Ribbon({name,fr,children,end,className=''}:{
 
 // Rulers occupy the two fixed viewport edges. Only the graduated strips
 // travel with the board, so zero stays on the page origin while panning.
-export function BoardRulers({w,h,screenWidth,unit,major,ppi,fr,onSettings}:{w:number;h:number;screenWidth:number;unit:RulerUnit;major:number;ppi:number;fr:boolean;onSettings:()=>void}) {
+export function BoardRulers({w,h,screenWidth,unit,major,ppi,fr,onSettings,viewportSelector='.pe-stage',paperSelector='.pe-board'}:{w:number;h:number;screenWidth:number;unit:RulerUnit;major:number;ppi:number;fr:boolean;onSettings:()=>void;viewportSelector?:string;paperSelector?:string}) {
   const box=useRef<HTMLDivElement>(null)
   const [measured,measure]=useState({x:screenWidth,y:screenWidth*h/w})
   useLayoutEffect(()=>{
     const el=box.current!
     const host=el.parentElement!
-    const viewport=host.querySelector<HTMLElement>('.pe-stage')
-    const paper=viewport?.querySelector<HTMLElement>('.pe-board')
+    const viewport=host.querySelector<HTMLElement>(viewportSelector)
+    const paper=viewport?.querySelector<HTMLElement>(paperSelector)
     if(!viewport||!paper)return
     let handle=0
     const update=()=>{
@@ -167,7 +167,7 @@ export function BoardRulers({w,h,screenWidth,unit,major,ppi,fr,onSettings}:{w:nu
       viewport.removeEventListener('scroll',schedule)
       cancelAnimationFrame(handle)
     }
-  },[w,h,screenWidth])
+  },[w,h,screenWidth,viewportSelector,paperSelector])
   const decimals=new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:4,useGrouping:false})
   return <div ref={box} className="sv-rulers">
     {[w,h].map((total,j)=>{

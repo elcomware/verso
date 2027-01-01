@@ -476,3 +476,9 @@
   text-align:right;font-variant-numeric:tabular-nums
 }
 .pe-root.pm-root .pm-transport>code.pm-total {text-align:left;color:var(--sv-muted)}
+
+.pm-root .pm-monitor {position:relative}
+.pm-root .pm-monitor>.pm-screen:has(+.sv-rulers) {
+  padding:24px 8px 8px 24px;box-sizing:border-box
+}
+.pm-root .pm-monitor .pm-ruler-settings-button {flex:none;width:30px;min-width:30px;padding:0;justify-content:center}

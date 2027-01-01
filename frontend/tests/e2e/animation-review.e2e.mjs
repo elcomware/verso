@@ -161,6 +161,35 @@ try{
       const sceneHeading=p.locator('.pm-bin .ss-pages .ss-outline-title')
       assert.ok(!/Scenes|Scènes/.test(await sceneHeading.innerText()),'The visible scene tab must not repeat its label in the command row')
       assert.match(await sceneHeading.getAttribute('aria-label'),/Scenes/)
+      // Spatial monitor and scene timeline are independent units.
+      await click('Ruler settings')
+      const rulerDialog=p.getByRole('dialog',{name:'Ruler settings',exact:true})
+      await rulerDialog.getByLabel('Show rulers').check()
+      await rulerDialog.getByLabel('Ruler units').selectOption('percent')
+      await rulerDialog.getByLabel('Major division').selectOption('10')
+      await button('Close',rulerDialog).click()
+      const monitorRuler=p.locator('.pm-monitor .sv-rulers')
+      await monitorRuler.waitFor()
+      const rulerEvidence=async()=>p.evaluate(async()=>{
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+        const b=document.querySelector('.pm-screen canvas').getBoundingClientRect()
+        return ['x','y'].map((axis,i)=>{
+          const el=document.querySelector('.pm-monitor .sv-measure-'+axis+' .sv-scale'),r=el.getBoundingClientRect()
+          return {size:i?r.height:r.width,expect:i?b.height:b.width,origin:i?r.top-b.top:r.left-b.left,
+            major:parseFloat(getComputedStyle(el).getPropertyValue('--ruler-major')),unit:el.dataset.unit}
+        })
+      })
+      for(const data of await rulerEvidence()){
+        assert.equal(data.unit,'percent')
+        assert.ok(Math.abs(data.size-data.expect)<1.5&&Math.abs(data.origin)<1.5&&Math.abs(data.major-data.expect/10)<1,JSON.stringify(data))
+      }
+      await p.locator('.pm-monitor .pm-fit').selectOption('0.5')
+      for(const data of await rulerEvidence())assert.ok(Math.abs(data.major-data.expect/10)<1,JSON.stringify(data))
+      await p.locator('.pm-monitor .pm-fit').selectOption('1')
+      await p.locator('.pm-monitor .sv-origin').click()
+      await rulerDialog.getByLabel('Show rulers').uncheck()
+      await button('Close',rulerDialog).click()
+      await monitorRuler.waitFor({state:'hidden'})
       // With no audio or caption rows, preserve the scene strip rather
       // than reserving the height of several absent tracks.
       await p.waitForFunction(()=>{

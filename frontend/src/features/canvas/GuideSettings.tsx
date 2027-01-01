@@ -31,8 +31,8 @@ function restore(raw:string):Settings{
 
 // Save relative guide coordinates in the active workspace's view preferences.
 // Neither the document nor the exported artwork contains editor overlays.
-export function useGuideSettings(defaultRulers:boolean,width:number,height:number) {
-  const [saved,save]=useLayoutValue('canvas.overlays',restore)
+export function useGuideSettings(defaultRulers:boolean,width:number,height:number,preferenceKey='canvas.overlays') {
+  const [saved,save]=useLayoutValue(preferenceKey,restore)
   useLayoutReset(()=>save({}))
   return {
     layout:layoutGuides(saved,width,height),
@@ -48,10 +48,13 @@ export function RulerControls({guides:g,fr,resize,reveal}:{guides:Guides;fr:bool
   const t=(en:string,french:string)=>fr?french:en
   const name=(g.rulerUnit==='percent'?'%':g.rulerUnit)
   const details=useRef<HTMLDetailsElement>(null)
-  useEffect(()=>{if(reveal&&details.current){details.current.open=true;details.current.querySelector('select')?.focus({preventScroll:true})}},[reveal])
+  const [expanded,expand]=useState(reveal)
+  useEffect(()=>{if(reveal)expand(true)},[reveal])
+  useEffect(()=>{if(reveal&&expanded)details.current?.querySelector('select')?.focus({preventScroll:true})},[reveal,expanded])
   const physical=!['px','percent'].includes(g.rulerUnit)
-  return <details className="canvas-ruler-settings" ref={details}>
+  return <details className="canvas-ruler-settings" ref={details} open={expanded} onToggle={e=>expand(e.currentTarget.open)}>
     <summary>{t('Ruler settings','Réglages des règles')}</summary>
+    {expanded&&<>
     <label>{t('Units','Unités')}
       <select aria-label={t('Ruler units','Unités des règles')} value={g.rulerUnit}
         onChange={e=>{const unit=e.target.value;if(validRulerUnit(unit))g.update({rulerUnit:unit,rulerMajor:0,rulers:true})}}>
@@ -79,6 +82,7 @@ export function RulerControls({guides:g,fr,resize,reveal}:{guides:Guides;fr:bool
       g.rulerUnit==='percent'?t('Each axis uses its own full canvas dimension as 100%.','Chaque axe utilise sa dimension totale comme 100 %.'):
       t('Measurements are authored canvas pixels, even while zooming.','Les mesures utilisent les pixels du canevas, même avec le zoom.')}</small>
     <button type="button" onClick={resize}><Maximize/>{t('Change canvas size','Modifier la taille du canevas')}</button>
+    </>}
   </details>
 }
 

@@ -49,7 +49,9 @@ import {flowPatch} from '../layers/containerFlow'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { useOutlineSections } from '../editor/OutlineBar'
 import { useNarrowTools, useWorkspaceToolsRail } from '../editor/useNarrowTools'
-import { Group as RibbonGroup } from '../editor/Workflow'
+import { Group as RibbonGroup, BoardRulers } from '../editor/Workflow'
+import {RulerControls,useGuideSettings} from '../canvas/GuideSettings'
+import {Ruler} from 'lucide-react'
 import { Captions as CaptionIcon } from 'lucide-react'
 import { Generate, type Mode } from '../ai/Generate'
 import { credited } from '../media/recordingProject'
@@ -182,6 +184,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const [w, h] = formatInfo(p.format),
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
+  const spatialGuides=useGuideSettings(false,w,h,'video.overlays')
   const [mode,setMode]=useState<VideoMode>(()=>{
     const suggested=initialMode(pg,p.creativeMode)
     return rights.enabled(modeAccess[suggested]) ? suggested : 'edit'
@@ -1847,6 +1850,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             <Tool access="video.safe" title={fr?'Zone sûre':'Safe area'} active={safe} run={() => guide(!safe)} icon={ScanLine}>
               {fr?'Zone sûre':'Safe area'}
             </Tool>
+            <Tool title={fr?'Réglages des règles':'Ruler settings'} icon={Ruler} kind="pm-ruler-settings-button"
+              active={spatialGuides.rulers} run={()=>{play(false);show('Ruler settings')}}/>
             <i className="pe-sep" />
             <select
               data-access="video.monitor" aria-label={fr?'Taille de l’aperçu':'Preview size'}
@@ -1894,6 +1899,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   <button type="button" onClick={design}><Component/>{fr?'Outils de création':'Open design tools'}</button></>}
                 </section>}
           </div>
+          {spatialGuides.rulers&&!cinema&&<BoardRulers w={w} h={h} screenWidth={previewWidth*(full?1:scale)}
+            unit={spatialGuides.rulerUnit} major={spatialGuides.rulerMajor} ppi={spatialGuides.rulerPpi}
+            fr={fr} viewportSelector=".pm-screen" paperSelector="canvas[data-project]"
+            onSettings={()=>{play(false);show('Ruler settings')}}/>}
         </div>
 
         <Grip side="inspector" standardWidth={282} fr={fr}/>
@@ -2778,7 +2787,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </div>
       </Popup>}
-      {dialog==='Import media'?<Popup key="import-media" title={importMediaLabel} close={()=>show('')}>
+      {dialog==='Ruler settings'?<Popup title={fr?'Réglages des règles':'Ruler settings'} close={()=>show('')}>
+        <div className="pm-ruler-settings">
+          <label className="page-check"><input type="checkbox" checked={spatialGuides.rulers}
+            onChange={e=>spatialGuides.update({rulers:e.target.checked})}/>{fr?'Afficher les règles':'Show rulers'}</label>
+          <RulerControls guides={spatialGuides} fr={fr} reveal resize={()=>{show('');x.openTool('Resize')}}/>
+          <small>{fr?'Les règles de l’image sont distinctes de la règle temporelle.':'The picture ruler is separate from the timeline clock.'}</small>
+        </div>
+      </Popup>:dialog==='Import media'?<Popup key="import-media" title={importMediaLabel} close={()=>show('')}>
         <div className="pm-import-menu">
           <button type="button" data-access="video.import" disabled={importing||busy}
             onClick={()=>{show('');pickClip()}}><Film/>{fr?'Importer un clip':'Import clip'}</button>

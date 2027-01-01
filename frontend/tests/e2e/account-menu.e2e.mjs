@@ -1,6 +1,6 @@
 // All account and native host calls are simulated locally.
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
@@ -10,6 +10,31 @@ const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWS
 const errors = []
 const profile = { id: '3'.repeat(32), email: 'designer@example.test' }
 const button = (el, name) => el.getByRole('button', { name, exact: true })
+
+// Feed the installed-profile simulation real editable bundled documents, not
+// screenshots or display-only project summaries. Signed and guest stores are
+// independently cloned, with distinct document and delivery IDs.
+async function homeStore(scope) {
+  const projects = new Map(), releases = [], media = new Map()
+  for (const [i, name] of ['coastal-forms','in-good-hands','room-to-grow','flux-studio'].entries()) {
+    const doc = JSON.parse(await readFile('../assets/builtin/starters/posters/showcase-'+name+'/project.json','utf8'))
+    doc.id = scope+'-'+doc.id
+    doc.revision = 1
+    doc.updated = new Date(Date.now()-i*3600000).toISOString()
+    projects.set(doc.id, doc)
+    const id = scope+'-release-'+i
+    // The one pre-existing synthetic automatic pending item in the signed
+    // scope exercises the sign-out warning; every other item is a local
+    // reminder, and none has an external target or publication receipt.
+    releases.push({id, project:doc.name, channel:i%2?'instagram':'linkedin',
+      auto:scope==='profile'&&i===0, status:'queued', account:'',
+      scheduledAt:new Date(Date.now()+(i+1)*3600000).toISOString(), timeZone:'UTC',
+      caption:'Explore the new collection in our spring issue.', alt:doc.name})
+    const photo=await readFile('../assets/builtin/images/studio/'+['arch','audio','hero','veil'][i]+'.jpg')
+    media.set(id,{image:'data:image/jpeg;base64,'+photo.toString('base64')})
+  }
+  return {projects,releases,media,readProjects:new Set(),readMedia:new Set()}
+}
 
 async function check(host, theme = 'light') {
   const installed = host !== 'web'
@@ -30,6 +55,7 @@ async function check(host, theme = 'light') {
     requests = 0,
     deny = !installed,
     failSave = !installed
+  const stores = desktop ? {profile:await homeStore('profile'),guest:await homeStore('guest')} : undefined
   const plan = () => ({
     tier: 'free',
     configured: false,
@@ -55,7 +81,38 @@ async function check(host, theme = 'light') {
             },
           })),
   })
-  function api(method, path) {
+  function api(method, path, body, headers={}) {
+    const scope=signed?'profile':'guest'
+    const store=stores?.[scope]
+    const respond=(data,status=200)=>({status,headers:{'Content-Type':'application/json','X-Studio-Workspace':scope},body:JSON.stringify(data)})
+    const summary=({id,name,updated,revision,contentType,format})=>({id,name,updated,revision,contentType,format})
+    if(store && (path.startsWith('/api/projects') || path.startsWith('/api/deliveries'))) {
+      // Never let a stale native bridge request see the other local store.
+      if(headers['x-studio-workspace']!==scope) return respond({error:'Workspace changed'},403)
+      if(method==='GET'&&path==='/api/projects') return respond([...store.projects.values()].map(summary).sort((a,b)=>b.updated.localeCompare(a.updated)))
+      const docId=path.match(/^\/api\/projects\/([\w-]+)$/)?.[1]
+      if(docId&&method==='GET'){
+        if(!store.projects.has(docId)) return respond({error:'Project not found'},404)
+        store.readProjects.add(docId)
+        return respond(store.projects.get(docId))
+      }
+      if(docId&&method==='PUT'){
+        const doc=JSON.parse(body)
+        if(doc.id!==docId||!store.projects.has(docId)) return respond({error:'Project not found'},404)
+        doc.revision=store.projects.get(docId).revision+1
+        doc.updated=new Date().toISOString()
+        store.projects.set(docId,doc)
+        return respond(summary(doc))
+      }
+      if(method==='GET'&&path==='/api/deliveries') return respond(store.releases)
+      const delivery=path.match(/^\/api\/deliveries\/([\w-]+)\/media$/)?.[1]
+      if(method==='GET'&&delivery){
+        if(!store.media.has(delivery)) return respond({error:'Media not found'},404)
+        store.readMedia.add(delivery)
+        return respond(store.media.get(delivery))
+      }
+      if(path.startsWith('/api/deliveries')) return respond({error:'Publishing is disabled in this fixture'},403)
+    }
     if (failSave && method === 'PUT' && path.startsWith('/api/projects/'))
       return {
         status: 503,
@@ -122,8 +179,8 @@ async function check(host, theme = 'light') {
         body: `
         export const Window = { IsMaximised: async () => false }
         export const Events = { On: () => () => {} }
-        export const Call = { ByName: async (name, method, path) =>
-          name.endsWith('.Request') ? window.fixtureApi(method, path) : undefined }
+        export const Call = { ByName: async (name, method, path, body, headers) =>
+          name.endsWith('.Request') ? window.fixtureApi(method, path, body, headers) : undefined }
       `,
       })
     return route.fulfill({ path: 'dist' + (pathname === '/' ? '/index.html' : pathname) })
@@ -164,8 +221,32 @@ async function check(host, theme = 'light') {
       assert.ok(Math.abs(g.toolButtons[1].top-g.toolButtons[0].top)<=1&&g.toolButtons.every(b=>b.width>=100),'Plan and support share a desktop row without hiding either action')
     }
   }
+  async function settledHome(scope){
+    if(!desktop)return
+    const home=page.locator('.folio-home')
+    await home.waitFor()
+    await page.waitForFunction(()=>document.querySelectorAll('.home-record img[data-rendered]').length===4)
+    const rows=home.locator('.ag-job')
+    await rows.nth(3).waitFor()
+    await page.waitForFunction(()=>document.querySelectorAll('.folio-home .ag-job .ag-picture img').length===4)
+    // Actual rendered project previews must come from the current store.
+    for(const doc of stores[scope].projects.values()) await home.getByText(doc.name,{exact:true}).first().waitFor()
+    await home.locator('.ag-pick').first().click()
+    await home.locator('.ag-preview .ag-picture img').waitFor()
+    assert.deepEqual([...stores[scope].readProjects].sort(),[...stores[scope].projects.keys()].sort())
+    assert.deepEqual([...stores[scope].readMedia].sort(),[...stores[scope].media.keys()].sort())
+    await page.waitForFunction(()=>[...document.querySelectorAll('.folio-home img')].every(img=>img.complete&&img.naturalWidth>0))
+    await page.evaluate(async()=>{
+      await document.fonts.ready
+      await Promise.all([...document.querySelectorAll('.folio-home img')].map(img=>img.decode()))
+    })
+  }
+  await settledHome('profile')
   await trigger.click()
   await menu.getByText(profile.email).waitFor()
+  // Open account is available only for Google-only account configuration.
+  // This native local-profile / ordinary web fixture has no such authority.
+  assert.equal(await button(menu,'Open account').count(),0)
   assert.ok(
     await menu.evaluate(
       (el) => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth,
@@ -299,8 +380,10 @@ async function check(host, theme = 'light') {
   assert.equal(new URL(page.url()).search, desktop ? '?host=desktop' : '')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('social-studio.preview-plan')), null)
   await page.locator('.wel-guest').click()
+  await settledHome('guest')
   await trigger.click()
   assert.equal(await menu.getByText(profile.email).count(), 0)
+  assert.equal(await button(menu,'Open account').count(),0)
   await menuGeometry({guest:true})
   await shot('guestaccount')
   assert.equal(await menu.getByText(/Signed-in devices/).count(),0)

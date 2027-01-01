@@ -52,7 +52,22 @@ const read=async url=> (await page.request.get(url)).json()
       await recovery.locator('canvas[data-rendered]').first().waitFor()
       assert.equal(await recovery.getByRole('radio').count(),2)
       await checkPosterPortalTheme(recovery,theme)
+      assert.equal(await recovery.locator('.vr-project-summary').count(),1,
+        'Identify the real project and its dimensions before selecting a version')
+      await recovery.locator('.vr-project-summary canvas[data-rendered]').waitFor()
+      assert.match(await recovery.locator('.vr-project-summary').innerText(),/Coastal Forms.*1080 × 1350 px/s)
+      await recovery.getByText('Available versions',{exact:true}).waitFor()
+      assert.ok(await recovery.evaluate(el=> {
+        const box=el.getBoundingClientRect()
+        return box.width>=500&&box.height>=470&&box.height<=660&&el.scrollHeight<=el.clientHeight+2
+      }),'The recovery decision uses a readable, contained desktop modal')
       await shot('autosave')
+      await page.setViewportSize({width:320,height:680})
+      assert.ok(await recovery.evaluate(el=>el.scrollWidth<=el.clientWidth+2),
+        'Project identity and available versions fit a narrow phone')
+      await button('Recover a copy',recovery).scrollIntoViewIfNeeded()
+      assert.ok(await button('Recover a copy',recovery).isVisible())
+      await page.setViewportSize({width:1480,height:960})
       await button('Cancel',recovery).click()
       await recovery.waitFor({state:'hidden'})
       assert.deepEqual(await read(api),saved)

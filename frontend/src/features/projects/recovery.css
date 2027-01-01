@@ -1,18 +1,24 @@
-dialog.vr-compare{width:min(460px,96vw);box-sizing:border-box;padding:0;margin:auto;border:1px solid var(--sv-line);
-  border-radius:14px;font:500 13px/1.5 Inter,sans-serif;max-height:90dvh;overflow:auto;
+dialog.vr-compare{width:min(512px,96vw);box-sizing:border-box;padding:0;margin:auto;border:1px solid var(--sv-line);
+  border-radius:14px;font:500 14px/1.5 Inter,sans-serif;max-height:90dvh;overflow:auto;
   background:var(--sv-field);color:var(--sv-ink);box-shadow:0 25px 70px #071f1a30}
 .vr-compare::backdrop{background:#061e196b}
 .vr-compare :is(header,footer){display:flex;align-items:center;gap:10px;padding:15px 18px;justify-content:space-between;border-bottom:1px solid var(--sv-line)}
 .vr-compare footer{justify-content:flex-end;border:0;border-top:1px solid var(--sv-line)}
-.vr-compare h2{font:650 17px Inter;margin:0;letter-spacing:-.3px}
+.vr-compare h2{font:650 19px Inter;margin:0;letter-spacing:-.3px}
 .vr-compare button{font:600 13px Inter;padding:10px 12px;border:1px solid var(--sv-line);border-radius:7px;
   background:var(--sv-field);color:var(--sv-ink);cursor:pointer}
 .vr-compare header button{border:none;padding:4px}
 .vr-compare footer button:last-child{background:var(--sv-accent);color:var(--sv-on-accent)}
-.vr-compare section{padding:18px;display:grid;gap:10px;overflow-wrap:anywhere}
+.vr-compare section{padding:20px;display:grid;gap:12px;overflow-wrap:anywhere}
+.vr-project-summary{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--sv-line);border-radius:8px}
+.vr-project-summary span{min-width:0}
+.vr-project-summary strong{display:block}
+.vr-version-heading{font-size:13px}
 .vr-compare label{display:flex;align-items:center;gap:12px;border:1px solid var(--sv-line);border-radius:8px;cursor:pointer;padding:10px}
 .vr-compare label:has(:checked){background:var(--sv-soft);border-color:var(--sv-accent)}
 .vr-compare small{display:block;font-size:12px;color:var(--sv-muted)}
 .vr-compare canvas{width:48px;height:58px;object-fit:contain}
 .vr-compare input{accent-color:var(--sv-accent)}
 .vr-compare p{margin:0;background:var(--sv-panel);border-radius:8px;padding:10px}
+.vr-compare .vr-recovery-note{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--sv-line)}
+.vr-recovery-note svg{flex:none;margin-top:2px}

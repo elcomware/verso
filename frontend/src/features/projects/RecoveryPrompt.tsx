@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {X} from 'lucide-react'
+import {Info,X} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import {useModalFocus} from '../../ui/useModalFocus'
 import {useOperation} from '../../ui/useOperation'
@@ -35,6 +35,7 @@ function Compare({source,row,dismiss,persist,open}:Props&{row:Snapshot;dismiss:(
   const [message,warn]=useState('')
   const [choice,choose]=useState(0)
   const versions=[row.draft,source]
+  const [sourceWidth,sourceHeight]=formatInfo(source.format)
   const begin=useOperation(row.workspace,source.id,source.revision,policy.plan,policy.can('projects.write'),policy.can('assets.read'))
   const when=(value:string|number)=>new Date(value).toLocaleString(fr?'fr':'en',{dateStyle:'medium',timeStyle:'short'})
   async function recover(){
@@ -65,7 +66,13 @@ return <dialog className="vr-compare" ref={dialog} aria-labelledby="recover-titl
       <button disabled={busy} title={t('Close','Fermer')} onClick={dismiss}><X size={16}/></button>
     </header>
     <section>
-      <strong>{source.name}</strong>
+      <div className="vr-project-summary">
+        <Preview p={source.pages[0]} format={source.format} lang={source.locale} scale={120/Math.max(sourceWidth,sourceHeight)}/>
+        <span><strong>{source.name}</strong>
+          <small>{sourceWidth} × {sourceHeight} px · {source.pages.length} {source.pages.length===1?t('page','page'):t('pages','pages')}</small>
+        </span>
+      </div>
+      <strong className="vr-version-heading">{t('Available versions','Versions disponibles')}</strong>
       {versions.map((p,n)=>{
         const [w,h]=formatInfo(p.format)
         const page=Math.max(0,p.pages.findIndex((pg,j)=>JSON.stringify(pg)!==JSON.stringify(versions[1-n].pages[j])))
@@ -77,7 +84,7 @@ return <dialog className="vr-compare" ref={dialog} aria-labelledby="recover-titl
           </span>
         </label>
       })}
-      <p>{t('Recovery creates a new project. Cancel keeps both versions available.',
+      <p className="vr-recovery-note"><Info size={16} aria-hidden="true"/>{t('Recovery creates a new project. Cancel keeps both versions available.',
         'La récupération crée un autre projet. Annuler conserve les deux versions.')}</p>
       {message&&<p role="alert">{message}</p>}
     </section>

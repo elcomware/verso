@@ -41,6 +41,12 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 - Detached Poster portals now neutral graphite and approved scrim; Model Review and caption footer graphite with real artwork unchanged. Compact account menu real signed/native/guest 263px, web signed 299px, French 306px, touch actions 44px. Actual account/guest state and carousel context remain OPEN; missing-font, model import and wizard review now directly accepted. **88 visual pairs accepted, 140 OPEN.** Not a new whole-app replay or native sign-off.
 - Further red findings: actual recovery lacks project dimensions/header and available versions grouping; actual docked-caption backdrop blurs the genuine timeline. Both reproduced on this release; further correction is in progress, not yet verified.
 
+## Recovery framing and docked captions — 04:15 UTC
+
+- Production binary `f82fbe9b8393897b1daf986ea84295dce008e016b521773e6cdb4dab26785bc1`, index `f58a057d733bbe5163275fa9b4a49b5ed0a2c35ed09c921369c089439c1cc6f9`. **8/8 targeted/adjacent suites and a separate account-menu replay passed**; two real 30-second landscape H264 outputs, 92 viewport checks, actual original-safe recovery and 320px phone, caption style/save/preview plus genuine timeline readability.
+- Actual recovery now includes real decoded saved project preview, dimensions, Available versions, selection and truthful independent-copy notice. Docked caption editor no longer blurs underlying actual timeline; still modal staged edit/save/return, no fake background interaction. Account screenshot fixture revised independently using actual bundled editable project data and separate profile/guest stores with media-backed local delivery records; no live send/provider calls. Three direct pairs newly accepted (04.36,06.04,02.08), **91 accepted, 137 OPEN**. Guest menu still exposes real preferences/support beyond the approved two-action rendering, remains OPEN.
+- Next confirmed product gaps: missing distinct true text box group (real auto/fixed width exists but buried), title lane from actual editable layer visibility, and glyph outline model/rendering genuinely absent (frame stroke not equivalent). Do not fake these controls; coordinate real implementation and regression tests. The previous full 75-suite replay is a separate earlier source; run consolidated again before closure.
+
 ## Evidence
 
 Local only, under .local/recheck (`.local/recheck/`, local evidence). Do not ship reference art, test profiles or screenshots.

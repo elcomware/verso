@@ -65,3 +65,12 @@
 :root[data-theme=dark] .ss dialog.verso-dialog:has(.cc-form) .cc-form footer {
   background:var(--sv-panel);
 }
+/* A docked caption editor occupies the workbench above the timeline. The
+   inactive timeline remains a readable contextual reference, unlike a
+   separate modal whose underlying content may be deliberately blurred. */
+:root[data-theme] .ss dialog.verso-dialog[data-docked]:has(.cc-form)::backdrop {
+  background:rgb(19 29 30 / 12%);backdrop-filter:none;
+}
+:root[data-theme] .ss dialog.verso-dialog[data-docked]:has(.cc-form[data-inspector=style])::backdrop {
+  background:rgb(19 29 30 / 5%);
+}

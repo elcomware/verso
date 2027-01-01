@@ -112,6 +112,8 @@ try {
     await field('Position').selectOption('top')
     await page.waitForFunction(before=>document.querySelector('.cc-monitor canvas')?.toDataURL()!==before,originalFrame)
     await button('Apply to all captions', dialog).click()
+    assert.equal(await dialog.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'none',
+      'Docked caption editing keeps the actual timeline visually readable')
     if(theme==='dark'){
       assert.equal(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)')
       assert.equal(await dialog.locator('footer').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)')

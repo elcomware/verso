@@ -80,6 +80,15 @@ dialog.studio-articles.ss.sv-workspace[data-stage=write] {
   background:var(--wr-sheet);color:var(--wr-ink);border:1px solid var(--wr-rule);border-radius:2px;
   box-shadow:0 2px 6px #1b32260e;min-height:min(73dvh,950px)
 }
+/* Spread is an editable paper view, not the theme of the workbench.
+   Use the existing light proof inks only inside those real sheets; single
+   page and continuous writing continue to follow the chosen app theme. */
+.studio-articles.ss .ar-columns[data-kind=book][data-spread=true] .wr-sheet {
+  --wr-sheet:#fffefb;--wr-ink:#223434;--wr-muted:#657171;
+  --wr-rule:#dce3df;--wr-subtle:#f0f4ef;
+  --sv-accent:#14624f;--sv-soft:#d8e9e0;
+  color-scheme:light
+}
 .studio-articles.ss .wr-sheet+.wr-sheet {margin-top:20px}
 .studio-articles.ss .ar-columns[data-flow=true] .wr-sheet {padding-block:14px;min-height:0;margin-block:0;box-shadow:none;border-block:0}
 .studio-articles.ss .ar-columns[data-flow=false] .wr-sheet::after {

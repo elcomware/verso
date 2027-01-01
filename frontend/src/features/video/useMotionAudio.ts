@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
 import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
 import { usePolicy } from '../../app/Policy'
-import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio } from './audioCuts'
+import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
 import { balance, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
 import {
@@ -33,6 +33,8 @@ export function useMotionAudio(
   const history = useRef<{ changes: AudioEdit; slot: Slot }[]>([])
   const future = useRef<{ changes: AudioEdit; slot: Slot }[]>([])
   const writing = useRef(false)
+  const [processing,setProcessing]=useState<RecordingTreatment>()
+  const cancelTreatment=useRef(false)
   const [tracks, setTracks] = useState<Partial<Record<Slot, Soundtrack>>>({})
   const [slot, selectSlot] = useState<Slot>('soundtrack')
   const selectedProject=useRef(project)
@@ -125,6 +127,7 @@ export function useMotionAudio(
       selectSlot('soundtrack')
     }
     history.current = []; future.current = []
+    cancelTreatment.current=true;setProcessing(undefined)
     setTracks({})
     problem({})
     wait(true)
@@ -193,20 +196,22 @@ export function useMotionAudio(
   // History holds file handles and controls only, never twelve decoded tracks.
   // A conflicting edit clears history. The original recordings also survive
   // a reload in My audio, independent of this in-session undo.
-  async function editAudio(changes: AudioEdit, next: Slot, fr: boolean,
+  async function editAudio(input: AudioEdit|((alive:()=>boolean)=>Promise<AudioEdit|undefined>), next: Slot, fr: boolean,
     originals: { slot: Slot; sound: Soundtrack }[] = [], direction: 'edit' | 'undo' | 'redo' = 'edit') {
     if (busy || decoding || writing.current) return false
     const version = ++revision.current
     const alive = () => version === revision.current
-    const before: AudioEdit = new Map()
-    for (const key of changes.keys()) {
-      const t = tracks[key]
-      before.set(key, t ? { file: t.file, mix: readMix(t, t.buffer.duration) } : undefined)
-    }
     silence()
     wait(true)
     writing.current = true
     try {
+      const changes=typeof input==='function'?await input(alive):input
+      if(!alive()||!changes?.size)return false
+      const before:AudioEdit=new Map()
+      for(const key of changes.keys()){
+        const t=tracks[key]
+        before.set(key,t?{file:t.file,mix:readMix(t,t.buffer.duration)}:undefined)
+      }
       const result = await writeAudioEdit(project, tracks, changes, originals, alive)
       if (!alive()) return false
       for (const key of changes.keys()) mixEdits.current.delete(key)
@@ -234,6 +239,23 @@ export function useMotionAudio(
   }
   function audioAccess(...keys: string[]) {
     return ['video.audio', 'audio.' + audioKind(slot), ...keys].every(key => rights.requireAccess(key))
+  }
+  async function processTrack(kind:RecordingTreatment,fr:boolean){
+    if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save'))return false
+    cancelTreatment.current=false
+    return editAudio(async alive=>{
+      setProcessing(kind)
+      try{
+        const result=await processRecording(sound,kind,fr,()=>alive()&&!cancelTreatment.current)
+        if(!result){
+          if(alive()&&!cancelTreatment.current)notify(fr?'Aucun traitement nécessaire.':'No processing needed.')
+          return
+        }
+        const authority=currentRights.current
+        if(!authority.enabled('video.audio')||!authority.enabled('audio.replace')||!authority.enabled('audio.save')||!authority.enabled('audio.'+audioKind(slot)))return
+        return new Map([[slot,result]])
+      }finally{if(alive())setProcessing(undefined)}
+    },slot,fr,[{slot,sound}])
   }
   async function splitAt(time: number, fr: boolean) {
     if (!sound || busy || !audioAccess('audio.split', 'audio.add')) return false
@@ -495,6 +517,7 @@ export function useMotionAudio(
     moveTo,
     cutRange,
     joinWith,
+    processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
     undoAudio,
     canUndoAudio: !!history.current.length,
     redoAudio,

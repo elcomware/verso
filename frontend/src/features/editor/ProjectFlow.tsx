@@ -3,7 +3,7 @@ import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Plus, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
-  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, Smartphone, Monitor, Laptop, Tablet, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
+  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
   LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand/brand'
@@ -15,6 +15,7 @@ import { targetOf } from '../publishing/placement'
 import { channelFor, channels } from '../publishing/copy'
 import { ProviderMark } from '../../ui/ProviderMark'
 import { SocialPost, type PostPreviewDevice } from '../publishing/SocialPost'
+import { PostPreviewDevices } from '../publishing/PostPreviewDevices'
 import { PublishMovie } from '../publishing/PublishMovie'
 import { CarouselExport } from '../export/CarouselExport'
 import { prepareWatermark } from '../export/watermark'
@@ -601,16 +602,7 @@ export function Publication({x}:{x:EditorProps}) {
               {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
               {video&&<option value="movie">{t('Video','Vidéo')}</option>}
             </select>
-            <div className="svp-devices" role="group" aria-label={t('Preview device','Appareil d’aperçu')}>
-              {([
-                ['desktop',Monitor,t('Desktop preview','Aperçu ordinateur')],
-                ['laptop',Laptop,t('Laptop preview','Aperçu portable')],
-                ['tablet',Tablet,t('Tablet preview','Aperçu tablette')],
-                ['mobile',Smartphone,t('Mobile preview','Aperçu téléphone')],
-              ] as const).map(([key,Icon,label])=><button key={key} data-device={key}
-                data-access={key==='mobile'?'action.editor.phone_preview':'action.editor.desktop_preview'}
-                type="button" aria-pressed={device===key} title={label} aria-label={label} onClick={()=>setDevice(key)}><Icon aria-hidden/></button>)}
-            </div>
+            <PostPreviewDevices fr={fr} device={device} change={setDevice}/>
             <div className="svp-fit-control">
               <button type="button" className="svp-fit" aria-pressed={fit} title={t('Fit post to window','Ajuster à la fenêtre')}
                 aria-label={t('Fit post to window','Ajuster à la fenêtre')} onClick={()=>fitPost(!fit)}><Scan/></button>

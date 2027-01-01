@@ -38,6 +38,66 @@ function header(samples: number, channels: number) {
 
 export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 
+export type RecordingTreatment = 'normalize-rms' | 'high-pass-80'
+// Both operations derive a new full-duration source, preserving every trim and
+// mix control. The same decoded WAV is used in preview and either export path.
+export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true):Promise<AudioSource|undefined> {
+  const {buffer}=track, count=buffer.length, channels=buffer.numberOfChannels
+  if(buffer.sampleRate!==mixRate||!Number.isInteger(count)||count<=0||count>mixRate*maxAudioSeconds||
+    ![1,2].includes(channels)||44+count*channels*2>limit)
+    throw Error(fr?'Enregistrement non compatible avec le traitement.':'Recording is not compatible with audio processing.')
+  const data=Array.from({length:channels},(_,ch)=>buffer.getChannelData(ch))
+  if(data.some(samples=>samples.length!==count))throw short(fr)
+  const w=2*Math.PI*80/mixRate, c=Math.cos(w), alpha=Math.sin(w)/Math.SQRT2, a0=1+alpha
+  const b0=(1+c)/(2*a0), b1=-(1+c)/a0, b2=b0, a1=-2*c/a0, a2=(1-alpha)/a0
+  function highPass(){
+    // Start each channel at its DC steady state and keep the filter state
+    // across blocks. Do not create artificial clicks by filtering the trim only.
+    const z1=data.map(samples=>-b0*samples[0]),z2=data.map(samples=>b2*samples[0])
+    return (x:number,ch:number)=>{
+      const y=b0*x+z1[ch]
+      z1[ch]=b1*x-a1*y+z2[ch]
+      z2[ch]=b2*x-a2*y
+      return y
+    }
+  }
+  const lowCut=kind==='high-pass-80', filter=highPass()
+  let sum=0,peak=0,outputPeak=0
+  const yieldBlock=()=>new Promise<void>(resolve=>setTimeout(resolve,0))
+  for(let block=0;block<count;block+=mixRate){
+    if(!alive())return
+    const stop=Math.min(count,block+mixRate)
+    for(let n=block;n<stop;n++)for(let ch=0;ch<channels;ch++){
+      const value=data[ch][n]
+      if(!Number.isFinite(value))throw short(fr)
+      peak=Math.max(peak,Math.abs(value));sum+=value*value
+      if(lowCut)outputPeak=Math.max(outputPeak,Math.abs(filter(value,ch)))
+    }
+    if(block%(4*mixRate)===0)await yieldBlock()
+  }
+  if(!alive()||peak<1e-8)return
+  const rms=Math.sqrt(sum/(count*channels))
+  // RMS, not LUFS: target −20 dBFS and peak ceiling −1 dBFS.
+  const factor=lowCut?(outputPeak>0?Math.min(1,.999/outputPeak):1):
+    Math.min(10**(12/20),10**(-20/20)/rms,10**(-1/20)/peak)
+  if(!lowCut&&Math.abs(20*Math.log10(factor))<.1)return
+  const output:BlobPart[]=[header(count,channels)], process=highPass()
+  for(let block=0;block<count;block+=mixRate){
+    if(!alive())return
+    const stop=Math.min(count,block+mixRate),chunk=new DataView(new ArrayBuffer((stop-block)*channels*2))
+    for(let n=block;n<stop;n++)for(let ch=0;ch<channels;ch++){
+      const x=data[ch][n],y=(lowCut?process(x,ch):x)*factor
+      chunk.setInt16(((n-block)*channels+ch)*2,Math.max(-32768,Math.min(32767,Math.round(y*32768))),true)
+    }
+    output.push(chunk.buffer)
+    if(block%(4*mixRate)===0)await yieldBlock()
+  }
+  if(!alive())return
+  const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
+  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):(fr?'Normalisé RMS':'Normalized RMS')
+  return {file:new File(output,label+' · '+effect+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
+}
+
 // A lane stores a single source and a pair of trims. Keep its original bytes
 // whenever possible. Only a discontinuous edit or a cut through a fade needs
 // a new source. Render at the same 48 kHz clock as preview and export.

@@ -151,3 +151,23 @@ owner-master-1523	go-video-project-ffmpeg	0	Exact 1523 browser/domain replay
 owner-master-1523-retry	mixer-review	1	Test compared logarithmic meter bar to a linear bound; check actual dBFS and concurrent nonzero source peak in corrected test.
 owner-master-1523-retry	canvas-phone	0	Exact 1523 browser/domain replay
 owner-master-1523-meter	mixer-review	0	Exact 1523 browser/domain replay
+next-writing-1530	article-social	1	Initial document import bypassed actual busy UI; wait real import availability.
+next-writing-1530	book-review	1	Initial book selector targeted implicit label, corrected exact combobox.
+next-writing-1530	book-layout	0	Exact browser replay, actual output and interactions.
+next-writing-1530	social-post	0	Exact browser replay, actual output and interactions.
+next-writing-1530	caption-workflow	0	Exact browser replay, actual output and interactions.
+next-writing-1530	writing-review	0	Exact browser replay, actual output and interactions.
+next-writing-1530	article-outline-reference	0	Exact browser replay, actual output and interactions.
+next-writing-1530	writing-proof	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	book-review	1	Responsive line wrapping changed End key from logical text offset; test now uses actual logical offset and preserves independent caret restoration proof.
+next-writing-inline-1535	article-social	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	audio-cuts	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	timeline-edit	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	audio-tracks	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	canvas-type	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	animation-review	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	canvas-phone	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	article-outline-reference	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535	voice-review	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535-retry	audio-cuts	0	Exact browser replay, actual output and interactions.
+next-writing-inline-1535-retry	book-review	0	Exact browser replay, actual output and interactions.

@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 const out = process.env.STUDIO_RESULTS || 'test-results/audio-cuts'
 await mkdir(out, { recursive:true })
 const testNames = ['First','Second','Third'].map((name, i) => {
@@ -57,6 +58,64 @@ try {
   await lanes(2)
   await page.getByRole('button',{name:'Undo',exact:true}).first().click()
   await mixer.getByText(/Second · Cut\.wav/).first().waitFor({state:'attached'})
+  // Real derived processing on a deliberately quiet non-musical diagnostic
+  // signal. Inspect the actual decoded source after each persisted operation.
+  const diagnostic=out+'/Diagnostic.wav'
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','aevalsrc=0.03*sin(2*PI*10*t)+0.02*sin(2*PI*1000*t):s=48000:d=2','-y',diagnostic])
+  const choose=page.waitForEvent('filechooser')
+  await page.locator('.sv-ribbon').getByRole('button',{name:'Import media',exact:true}).click()
+  await page.getByRole('dialog',{name:'Import media',exact:true}).getByRole('button',{name:'Upload audio',exact:true}).click()
+  await (await choose).setFiles(diagnostic)
+  await lanes(3)
+  await page.locator('.pm-sound').filter({hasText:'Diagnostic.wav'}).click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source','Audio processing')
+  await page.getByRole('checkbox',{name:/I own this recording/}).check()
+  const decode=()=>page.locator('.pm-audio-source audio').evaluate(async el=>{
+    const response=await fetch(el.src)
+    const bytes=await response.arrayBuffer()
+    const context=new AudioContext({sampleRate:48000})
+    try{
+      const buffer=await context.decodeAudioData(bytes)
+      const samples=buffer.getChannelData(0)
+      let sum=0,lo=0,hi=0
+      for(let i=4800;i<samples.length;i++){
+        sum+=samples[i]*samples[i]
+        lo+=samples[i]*Math.sin(2*Math.PI*10*i/48000)
+        hi+=samples[i]*Math.sin(2*Math.PI*1000*i/48000)
+      }
+      return {duration:buffer.duration,rms:Math.sqrt(sum/(samples.length-4800)),lo:Math.abs(lo),hi:Math.abs(hi)}
+    }finally{await context.close()}
+  })
+  const source=await decode()
+  await control('Normalize recording').click()
+  await mixer.getByText(/Diagnostic · Normalized RMS\.wav/).first().waitFor({state:'attached'})
+  const normalized=await decode()
+  assert.ok(Math.abs(normalized.duration-source.duration)<.01)
+  assert.ok(Math.abs(normalized.rms-.1)<.005,JSON.stringify(normalized))
+  await page.getByRole('button',{name:'Undo',exact:true}).first().click()
+  await mixer.getByText('Diagnostic.wav',{exact:true}).first().waitFor({state:'attached'})
+  assert.ok(Math.abs((await decode()).rms-source.rms)<.001)
+  await page.getByRole('button',{name:'Redo',exact:true}).first().click()
+  await mixer.getByText(/Diagnostic · Normalized RMS\.wav/).first().waitFor({state:'attached'})
+  await openVideoGroups(page,'Audio processing')
+  await control('Low cut · 80 Hz').click()
+  await mixer.getByText(/Diagnostic · Normalized RMS · Low cut 80 Hz\.wav/).first().waitFor({state:'attached'})
+  const filtered=await decode()
+  assert.ok(filtered.lo/normalized.lo<.04,JSON.stringify({filtered,normalized}))
+  assert.ok(filtered.hi/normalized.hi>.96&&filtered.hi/normalized.hi<1.04)
+  assert.equal(await page.getByRole('checkbox',{name:/I own this recording/}).isChecked(),true)
+  await shot('audio-processing')
+  await control('My audio').click()
+  await mixer.locator('.pm-recording').filter({hasText:'Diagnostic.wav'}).first().waitFor()
+  assert.ok(await mixer.locator('.pm-recording').filter({hasText:'Diagnostic.wav'}).first().getByRole('button',{name:'Remove from My audio'}).isVisible(),'Original retained transactionally in the local library')
+  await control('My audio').click()
+  await page.reload()
+  await page.locator('.pm-sound').filter({hasText:'Diagnostic · Normalized RMS · Low cut 80 Hz.wav'}).click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source')
+  const reopened=await decode()
+  assert.ok(Math.abs(reopened.rms-filtered.rms)<.0001,'Actual processed source survives reload')
+  console.log('Derived audio RMS and low-frequency response',JSON.stringify({source,normalized,filtered}))
+
   assert.deepEqual(errors,[])
   console.log('Multiple audio imports, split, ripple cut, two join modes, upload permission and undo passed.')
 } catch(e) {

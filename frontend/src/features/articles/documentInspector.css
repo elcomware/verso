@@ -135,26 +135,27 @@
   .studio-articles.ss #wr-properties .wr-inspector-head {position:static}
 }
 .studio-articles.ss.sv-workspace .ar-top h2 {letter-spacing:0}
-:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone] {
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .ar-columns:not([data-spread=true]) .wr-sheet [data-tone] {
   --wr-tone-fill:#2a4350;--wr-tone-line:#80bfe6;--wr-tone-text:#e4eeec
 }
-:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=success] {
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .ar-columns:not([data-spread=true]) .wr-sheet [data-tone=success] {
   --wr-tone-fill:#254b42;--wr-tone-line:#70c2a5
 }
-:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=warning] {
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .ar-columns:not([data-spread=true]) .wr-sheet [data-tone=warning] {
   --wr-tone-fill:#4b4029;--wr-tone-line:#edb769
 }
-:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone=note] {
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .ar-columns:not([data-spread=true]) .wr-sheet [data-tone=note] {
   --wr-tone-fill:#3a3553;--wr-tone-line:#b8a5e3
 }
-:root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone] .ab-field:empty::before {
+:root[data-theme=dark] .studio-articles.ss[data-stage=write] .ar-columns:not([data-spread=true]) .wr-sheet [data-tone] .ab-field:empty::before {
   color:var(--wr-muted)
 }
 /* The paper retains its own inks in Design and Publish even when the
    surrounding application uses the dark palette. Allow the original CSS
    colours of links, captions, tables and headings to cascade within it. */
 .studio-articles.ss .ar-story[data-preview=true]:has(>.ab-preview),
-.studio-articles.ss[data-stage=design] .wr-sheet {
+.studio-articles.ss[data-stage=design] .wr-sheet,
+.studio-articles.ss .ar-columns[data-kind=book][data-spread=true] .wr-sheet {
   --dm-ink:initial;--dm-muted:initial;--dm-panel:initial;--dm-soft:initial;
   --dm-raised:initial;--dm-line:initial;--dm-green:initial;--dm-green-soft:initial;
   --dm-amber:initial;--dm-amber-soft:initial;--dm-blue:initial;--dm-blue-soft:initial;

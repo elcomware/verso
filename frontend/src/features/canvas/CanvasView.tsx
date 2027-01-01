@@ -5,7 +5,7 @@ import './canvasPhone.css'
 import './canvasStructure.css'
 import '../editor/visualChrome.css'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
-import {ScenePreview} from '../animation/ScenePreview'
+import {InlineScenePreview,ScenePreview} from '../animation/ScenePreview'
 import {MotionPanel} from '../animation/MotionPanel'
 import {GroupContext} from '../layers/GroupControls'
 import {LimitFields,ColourField,TransformFields,FrameFields,BlendField,TimingFields,ShadowFields,SpacingFields,TypeFields,ValuePair} from './LayerFields'
@@ -135,7 +135,7 @@ import { PageInspector, type PageView } from './PageInspector'
 import { targetOf as guideTarget } from '../publishing/placement'
 import { useCanvas } from './Canvas'
 import { type Layer, update, revise } from '../layers/layers'
-import { type Page, formatInfo, clonePage, blankPage } from '../projects/model'
+import { type Page, type Project, formatInfo, clonePage, blankPage } from '../projects/model'
 import { paint } from '../rendering/render'
 import { frameBuffer, interactionScale } from './frameBuffer'
 import { glyph } from '../../ui/glyph'
@@ -826,10 +826,14 @@ export function Inspector({
   jump,
   view,
   replacePhoto,
+  playOnPage,
+  stopOnPage,
   phone=false,
 }: {
   phone?:boolean
   replacePhoto?:()=>void
+  playOnPage?:()=>void
+  stopOnPage?:()=>void
   view?: PageView
   jump?: PropertyJump
   a: Engine
@@ -1130,7 +1134,7 @@ export function Inspector({
           </div>
         </Section>
         {rights.enabled('video') && <MotionSections>
-          {l.motion&&<ScenePreview fr={a.fr} project={x.p} page={pg} selected={l.id}/>}
+          {l.motion&&<ScenePreview fr={a.fr} project={x.p} page={pg} selected={l.id} playOnPage={playOnPage} stopOnPage={stopOnPage}/>}
           <MotionPanel changePage={change} l={l} fr={a.fr} page={pg} project={x.p} patch={a.patch}/>
           <InspectorFold icon={CalendarClock} title={t('Visibility window','Plage de visibilité')} className="om-window"
             summary={((l.window?.start??0)*pg.duration).toFixed(1)+' – '+((l.window?.end??1)*pg.duration).toFixed(1)+' s'}>
@@ -1251,6 +1255,17 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     inactive: false,
   })
   const { item, scene } = a
+  const [pagePreview,setPagePreview]=useState<{project:Project;page:Page;layer:string;board:HTMLElement}>()
+  const canPreviewOnPage=structured&&!x.sizing&&!a.editing&&!a.cropping&&!drawing&&!a.multiple&&
+    !!item?.l.motion&&!item.l.hidden&&rights.enabled('video')&&rights.enabled('motion.enabled')
+  const livePreview=pagePreview&&canPreviewOnPage&&pagePreview.project===p&&pagePreview.page===pg&&
+    pagePreview.layer===item?.l.id?pagePreview:undefined
+  useEffect(()=>{if(pagePreview&&!livePreview)setPagePreview(undefined)},[pagePreview,livePreview])
+  const playOnPage=canPreviewOnPage?()=>{
+    const board=a.frame.current
+    if(!livePreview&&board&&item&&rights.requireAccess('motion.enabled'))
+      setPagePreview({project:p,page:pg,layer:item.l.id,board})
+  }:undefined
   useEffect(()=>draw(false),[a.selection])
   function insertLayers(added:Layer[], label:string, target?:Layer) {
     if (!a.insertLayers(added,label,target)) return false
@@ -1755,7 +1770,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>
           <div className="pe-stage" data-viewport-touch={touch||undefined} ref={stage}
             onPointerDown={e=>{
-              if(e.button!==0||drawing||a.editing||a.cropping||e.pointerType==='touch')return
+              if(e.button!==0||drawing||a.editing||a.cropping||livePreview||e.pointerType==='touch')return
               if(e.target===e.currentTarget||(e.target as Element).classList.contains('layer-surface')){
                 a.reset()
                 if(!docked)setInspect(true)
@@ -1785,12 +1800,14 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               <GuideLines guides={guides}/>
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
-                {!x.sizing && a.overlay}
+                {!x.sizing && !livePreview && a.overlay}
               </div>
             </div>
           </div>
           {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} />}
           {docked && selectionTools}
+          {livePreview&&<InlineScenePreview fr={a.fr} page={livePreview.page} project={livePreview.project}
+            selected={livePreview.layer} board={livePreview.board} close={()=>setPagePreview(undefined)}/>}
           <MissingFont x={x} key={p.id}><TypeWarning scene={scene} inspect={inspectText} /></MissingFont>
           <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>
             <button onClick={() => show('Pages')}>
@@ -1843,7 +1860,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {inspect && <Grip side="inspector" standardWidth={290} fr={a.fr}/>}
         {inspect && <Inspector phone={phone} jump={jump} a={a} x={x} change={change} hide={() => setInspect(false)}
           replacePhoto={()=>openGallery('Media',false,true)}
-          view={guides}/>}
+          view={guides} playOnPage={playOnPage} stopOnPage={()=>setPagePreview(undefined)}/>}
       </div>
       {docked && browser}
       {modal==='Preview'?<PreviewMode p={p} initial={i} inspect={inspectText} change={change} close={close}

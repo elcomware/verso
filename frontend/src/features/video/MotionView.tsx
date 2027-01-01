@@ -2115,6 +2115,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </InspectorFold>
               {sound && <>
               {!mixing&&trackMix}
+              {sound&&<InspectorFold className="pm-audio-processing" icon={AudioLines} title={fr?'Traitement audio':'Audio processing'}>
+                <small>{fr?'Crée une nouvelle version audio et conserve l’original dans Mes sons.':'Creates a new audio version and retains the original in My audio.'}</small>
+                <button type="button" data-access="audio.replace" title={fr?'Cible RMS −20 dBFS, crête −1 dBFS, amplification limitée à +12 dB':'RMS target −20 dBFS; peak ceiling −1 dBFS; maximum +12 dB boost'}
+                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('normalize-rms',fr)}}>{fr?'Normaliser RMS':'Normalize recording'}</button>
+                <button type="button" data-access="audio.replace" title={fr?'Atténue le grondement grave, pas le bruit général':'Reduces low-frequency rumble, not general background noise'}
+                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('high-pass-80',fr)}}>{fr?'Coupe-bas · 80 Hz':'Low cut · 80 Hz'}</button>
+                {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
+                  <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
+              </InspectorFold>}
                 <InspectorFold icon={Timer} className="pm-track-timing" title={fr?'Durée de la piste':'Track timing'}
                   summary={loss?audioStatus:timer(sound.buffer.duration-sound.trimStart-sound.trimEnd)}>
                   {loss&&<div className="pm-cut-note" role="status">

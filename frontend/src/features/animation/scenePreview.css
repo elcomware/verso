@@ -24,3 +24,16 @@
 .pe-root .va-preview aside span{height:5px;background:var(--sv-line);border-radius:3px;overflow:hidden}
 .pe-root .va-preview aside i{display:block;height:100%;min-width:2px;background:var(--sv-accent)}
 @media(max-width:730px){.pe-root .va-stage {grid-template-columns:1fr}.pe-root .va-stage aside{display:none}.pe-root .va-preview header span{display:none}.pe-root .va-preview header button{margin-left:auto}.pe-root .va-preview footer{flex-wrap:wrap}}
+
+/* Live page preview stays in the existing artwork bounds, independent from
+   the still editor canvas, with a compact transport beneath the stage. */
+.pe-root .va-inline-stage {position:absolute;inset:0;z-index:4;background:var(--sv-bg);display:grid;place-items:center}
+.pe-root .va-inline-stage canvas {width:100%;height:100%;display:block}
+.pe-root .va-inline-stage [role=alert] {position:absolute;inset:auto 12px 12px;padding:10px;background:var(--sv-panel);color:var(--sv-ink)}
+.pe-root.sv-workspace .pe-work .va-inline-transport {display:flex;align-items:center;flex:none;gap:6px;padding:5px 10px;border-top:1px solid var(--sv-line);background:var(--sv-panel);color:var(--sv-ink);min-width:0;font:500 12px/1.4 Inter}
+.pe-root.sv-workspace .pe-work .va-inline-transport button {display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;background:transparent;color:inherit}
+.pe-root.sv-workspace .pe-work .va-inline-transport button:hover {background:var(--sv-soft);color:var(--sv-accent)}
+.pe-root .va-inline-transport svg {width:16px;height:16px}
+.pe-root .va-inline-transport input {flex:1;min-width:24px;accent-color:var(--sv-accent)}
+.pe-root .va-inline-transport output {font-variant-numeric:tabular-nums;white-space:nowrap}
+.pe-root .va-inline-transport small {white-space:nowrap}

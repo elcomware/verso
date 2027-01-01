@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { excerptAudio, cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio } from '../../src/features/video/audioCuts.ts'
+import { excerptAudio, cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio, processRecording } from '../../src/features/video/audioCuts.ts'
 import { mixRate, readMix } from '../../src/features/video/audioMix.ts'
 
 function source(controls = {}, channels = [new Float32Array(mixRate)]) {
@@ -126,4 +126,51 @@ test('Writing voice excerpt renders just the selected interval without changing 
   assert.ok(bytes.getInt16(bytes.byteLength-2,true)>16000)
   assert.equal(await track.file.text(),'original')
   for(const [a,b] of [[0,0],[.5,.1],[-1,.5],[0,2],[0,NaN]])assert.throws(()=>excerptAudio(track,a,b))
+})
+
+
+test('RMS processing derives a complete source, preserves controls and original bytes, and obeys peak ceiling',async()=>{
+  const signal=Float32Array.from({length:mixRate},(_,i)=>i%2?.05:-.05)
+  const quiet=source({start:.5,trimStart:.1,trimEnd:.2,gain:.7,muted:true,approved:false,pan:.3,fadeIn:.1,fadeOut:.1},[signal])
+  const result=await processRecording(quiet,'normalize-rms')
+  assert.ok(result);assert.match(result.file.name,/Normalized RMS/)
+  assert.deepEqual(result.mix,readMix(quiet,quiet.buffer.duration))
+  assert.equal(result.file.size,44+mixRate*2)
+  const view=await read(result.file)
+  assert.ok(Math.abs(pcm(view,0)/32768+.1)<1/32768)
+  assert.ok(Math.abs(pcm(view,1)/32768-.1)<1/32768)
+  assert.equal(await quiet.file.text(),'original')
+  assert.ok(Math.abs(signal[0]+.05)<1e-8)
+  const crest=source({},[Float32Array.from({length:100},(_,i)=>i===0?.8:0)])
+  const limited=await processRecording(crest,'normalize-rms')
+  assert.ok(Math.abs(pcm(await read(limited.file),0)/32768-10**(-1/20))<1/32768)
+  assert.equal(await processRecording(source(),'normalize-rms'),undefined)
+  assert.equal(await processRecording(quiet,'normalize-rms',false,()=>false),undefined)
+})
+
+test('80 Hz low cut removes real rumble without resetting stereo state at the block boundary', async()=>{
+  const signal=hz=>Float32Array.from({length:mixRate*2},(_,i)=>.2*Math.sin(2*Math.PI*hz*i/mixRate))
+  const low=signal(10),high=signal(1000)
+  const original=source({trimStart:.1,trimEnd:.2,start:.1,approved:false},[low,high])
+  const result=await processRecording(original,'high-pass-80')
+  assert.ok(result)
+  assert.deepEqual(result.mix,readMix(original,original.buffer.duration))
+  assert.equal(result.file.size,44+mixRate*2*2*2)
+  const view=await read(result.file)
+  const ratio=(channel,samples)=>{
+    let raw=0,out=0
+    for(let n=mixRate/5;n<samples.length;n++){
+      raw+=samples[n]**2;out+=(pcm(view,2*n+channel)/32768)**2
+    }
+    return Math.sqrt(out/raw)
+  }
+  assert.ok(ratio(0,low)<.03)
+  assert.ok(ratio(1,high)>.98&&ratio(1,high)<1.02)
+  // Periodic high tone on either side of the 1 second processing block has
+  // identical output once initial transient has decayed.
+  assert.ok(Math.abs(pcm(view,2*(mixRate+4)+1)-pcm(view,2*(mixRate/2+4)+1))<=1)
+  const dc=source({},[new Float32Array(mixRate).fill(.2)])
+  const dcResult=await processRecording(dc,'high-pass-80')
+  const dcView=await read(dcResult.file)
+  assert.ok(Array.from({length:mixRate},(_,n)=>pcm(dcView,n)).every(n=>Math.abs(n)<=1))
 })

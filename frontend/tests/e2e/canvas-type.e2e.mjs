@@ -339,7 +339,31 @@ try{
     // a scrolled-away primary inspector. The separate live player is real.
     await inspector.locator('.ss-inspector-body').evaluate(el=>el.scrollTop=0)
     await button('Preview animation',inspector).scrollIntoViewIfNeeded()
+    await button('Play on page',inspector).click()
+    const inline=page.getByRole('group',{name:'Page animation preview',exact:true})
+    const inlineCanvas=page.locator('.artboard .va-inline-stage canvas')
+    await page.locator('.va-inline-stage canvas[data-frame]').waitFor()
+    const firstFrame=Number(await inlineCanvas.getAttribute('data-frame'))
+    await page.waitForFunction(first=>Number(document.querySelector('.va-inline-stage canvas')?.dataset.frame)>first,firstFrame)
+    assert.equal(await page.locator('dialog.va-preview[open]').count(),0)
+    // The preview must visibly occupy the actual artwork, not a new dialog.
+    const [inlineBounds,stillBounds]=await Promise.all([inlineCanvas.boundingBox(),art.boundingBox()])
+    for(const side of ['x','y','width','height'])assert.ok(Math.abs(inlineBounds[side]-stillBounds[side])<2)
+    const inlineSeek=async frame=>{
+      await inline.getByLabel('Animation playhead').fill(String(frame))
+      return page.locator('.va-inline-stage canvas[data-frame="'+frame+'"]').evaluate(c=>c.toDataURL())
+    }
+    const inlineStart=await inlineSeek(0),inlineMid=await inlineSeek(14)
+    assert.notEqual(inlineStart,inlineMid)
     await shot('animtext')
+    await inline.getByRole('button',{name:'Close page preview',exact:true}).click()
+    assert.equal(await inlineCanvas.count(),0)
+    await button('Play on page',inspector).click()
+    await inlineCanvas.waitFor()
+    await page.keyboard.press('Escape')
+    await inlineCanvas.waitFor({state:'detached'})
+    assert.equal(await image(),staticArtwork)
+    assert.deepEqual((await read()).pages[0].layers,animated.layers)
     await button('Preview animation',inspector).click()
     const player=page.locator('.va-preview')
     const seek=async frame=>{
@@ -348,6 +372,8 @@ try{
     }
     const start=await seek(0)
     const mid=await seek(14)
+    assert.equal(start,inlineStart,'Inline and dedicated preview disagree at the start frame')
+    assert.equal(mid,inlineMid,'Inline and dedicated preview disagree at the selected animation frame')
     await shot('animation-playback')
     // At 30 fps, frame 25 is just before the configured exit. By frame
     // 75 the selected layer has fully disappeared again.

@@ -194,6 +194,28 @@ try{
     assert.equal(await caption.inputValue(),draft.excerpt)
     await network.selectOption('linkedin')
     assert.equal(await caption.inputValue(),actual)
+    const devices=editor.getByRole('group',{name:'Preview device',exact:true})
+    const social=editor.locator('.wr-social-view .sv-social')
+    const profiles=[['desktop','Desktop preview',540],['laptop','Laptop preview',480],['tablet','Tablet preview',415],['mobile','Mobile preview',350]]
+    assert.equal(await devices.getByRole('button').count(),4)
+    const actualWidths=[]
+    for(const [profile,name,width] of profiles){
+      const control=devices.getByRole('button',{name,exact:true})
+      await control.focus()
+      await control.press('Space')
+      assert.equal(await control.getAttribute('title'),name)
+      assert.equal(await control.getAttribute('aria-pressed'),'true')
+      assert.equal(await devices.locator('button[aria-pressed=true]').count(),1)
+      assert.equal(await social.getAttribute('data-preview-device'),profile)
+      const box=await social.boundingBox()
+      actualWidths.push(box.width)
+      assert.ok(Math.abs(box.width-width)<=2,name+' actual source preview width '+box.width)
+      assert.equal(await caption.inputValue(),actual)
+      assert.equal(await postImage.getAttribute('src'),photo.photo)
+    }
+    console.log(theme,'Article caption device widths',actualWidths)
+    assert.equal(new Set(actualWidths).size,4)
+    await devices.getByRole('button',{name:'Desktop preview',exact:true}).click()
     if(await captionFold.getAttribute('open')===null)await captionFold.locator('summary').click()
     const copyGroup=editor.locator('.wr-social-caption .sv-fold').last()
     if(await copyGroup.getAttribute('open')===null)await copyGroup.locator('summary').click()
@@ -204,8 +226,22 @@ try{
     await page.evaluate(()=>document.fonts.ready)
     await page.mouse.move(1,1)
     await page.screenshot({path:out+'/wrCaption-article-'+theme+'.png',animations:'disabled',caret:'hide'})
-    await page.setViewportSize({width:390,height:844})
-    assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:844})
+      for(const [profile,name] of profiles){
+        const control=devices.getByRole('button',{name,exact:true})
+        await control.scrollIntoViewIfNeeded()
+        await control.click()
+        assert.equal(await social.getAttribute('data-preview-device'),profile)
+        assert.ok(await control.evaluate(el=>{
+          const r=el.getBoundingClientRect()
+          return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth+1&&
+            el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        }))
+        assert.ok(await social.evaluate(el=>el.getBoundingClientRect().width<=innerWidth&&el.scrollWidth<=el.clientWidth+2))
+      }
+      assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    }
     const still=await (await page.request.get(root+'/api/articles/'+stored.id)).json()
     assert.equal(still.excerpt,draft.excerpt)
     assert.equal(still.revision,stored.revision)

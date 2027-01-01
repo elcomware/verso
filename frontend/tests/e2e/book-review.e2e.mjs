@@ -38,19 +38,67 @@ try {
     await importBookFixture(page, 'School code')
     const heading = board.getByLabel('Heading 1', { exact: true })
     const original = await heading.innerText()
-    await button('Spread').click()
     const pages = board.locator('.wr-sheet')
+    const single=await pages.first().evaluate(el=>getComputedStyle(el).backgroundColor)
+    if(theme==='dark')assert.equal(single,'rgb(35, 39, 39)','Ordinary book writing uses dark paper')
+    await button('Spread').click()
+    const spreadColours=await pages.first().evaluate(el=>{
+      const sheet=getComputedStyle(el),panel=getComputedStyle(el.closest('.ar-story'))
+      const field=el.querySelector('.ab-field'),callout=el.querySelector('[data-kind=callout] .ab-field')
+      return {paper:sheet.backgroundColor,ink:getComputedStyle(field).color,workbench:panel.backgroundColor,
+        callout:callout?getComputedStyle(callout).backgroundColor:undefined,tone:callout?.closest('[data-tone]').dataset.tone}
+    })
+    const toneColors={info:'rgb(236, 244, 255)',success:'rgb(230, 245, 238)',warning:'rgb(255, 244, 219)',note:'rgb(241, 238, 255)'}
+    assert.equal(spreadColours.paper,'rgb(255, 254, 251)','Spread remains actual light paper')
+    assert.equal(spreadColours.ink,'rgb(34, 52, 52)','Editable default ink remains dark on paper')
+    assert.equal(spreadColours.callout,toneColors[spreadColours.tone],'Real authored callout uses its original print tone')
+    assert.notEqual(spreadColours.workbench,spreadColours.paper,'Only paper changes, not the workbench')
+    if(theme==='dark')assert.equal(spreadColours.workbench,'rgb(20, 23, 23)')
+    console.log(theme,'Editable spread paper',spreadColours)
     const left = await pages.nth(0).boundingBox()
     const right = await pages.nth(1).boundingBox()
     assert.equal(left.y, right.y)
     assert.ok(right.x >= left.x + left.width - 1)
-    await heading.fill('Opening & introduction')
-    await heading.press('End')
-    await heading.press('ArrowLeft')
-    const caret = () => page.evaluate(() => window.getSelection().focusOffset)
-    const offset = await caret()
-    assert.ok(offset > 0)
+    const editedTitle='Opening & introduction'
+    await heading.fill(editedTitle)
+    // Use the logical end of the editable heading, not End (which means
+    // the end of the visual line and changes with spread wrapping).
+    const positionCaret=async()=>{
+      await heading.focus()
+      await heading.press('Control+End')
+      await heading.press('ArrowLeft')
+    }
+    const caret=()=>heading.evaluate(el=>{
+      const selection=window.getSelection()
+      if(!selection?.focusNode||!el.contains(selection.focusNode)||!selection.isCollapsed)return -1
+      const range=document.createRange()
+      range.selectNodeContents(el)
+      range.setEnd(selection.focusNode,selection.focusOffset)
+      return range.toString().length
+    })
+    await positionCaret()
+    const offset=editedTitle.length-1
+    assert.equal(await caret(),offset,'Keyboard establishes a real logical heading offset')
+    await shot('wrBook-edit')
+    // Show the actual page-layout inspector beside the same editable spread.
+    // The visual proof does not manufacture margins or a page layout.
+    await board.getByRole('tab',{name:'Layout',exact:true}).click()
+    await openDocumentGroups(page,'Page layout')
+    await board.getByRole('combobox',{name:'Paper',exact:true}).waitFor()
     await shot('wrBook')
+    await page.setViewportSize({width:390,height:844})
+    assert.ok(await pages.first().evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width<=innerWidth&&r.left>=0&&r.right<=innerWidth+1&&getComputedStyle(el).backgroundColor==='rgb(255, 254, 251)'
+    }),'Narrow spread falls back to readable single paper sheets without overflow')
+    assert.ok(await board.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await page.setViewportSize({width:1480,height:960})
+    await button('Spread').click()
+    assert.equal(await pages.first().evaluate(el=>getComputedStyle(el).backgroundColor),single,'Return to ordinary themed editing')
+    await button('Spread').click()
+    assert.equal(await heading.innerText(),editedTitle,'Responsive spread toggles retain authored text')
+    await positionCaret()
+    assert.equal(await caret(),offset,'Establish the same logical offset before the independent cover round trip')
     await button('Cover').click()
     await button('Front').click()
     await openDocumentGroups(page, 'Front text')

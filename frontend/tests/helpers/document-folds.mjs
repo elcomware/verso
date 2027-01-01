@@ -19,6 +19,11 @@ export async function importBookFixture(page, name) {
   if (index < 0) throw new Error('Unknown book fixture ' + name)
   const book = writingDraft('book', 'UTC', 'en', index + 1)
   await importDocument(page, 'book')
+  // The real document window starts a locked catalogue refresh. A hidden file
+  // input can receive setInputFiles even while its enclosing surface is inert;
+  // wait until normal user interaction is ready before dispatching the file.
+  await page.locator('.studio-articles .ar-scroll[aria-busy="false"]').waitFor()
+  await page.getByRole('button', { name: 'Import a draft', exact: true }).waitFor()
   await page.getByLabel('Book file', { exact: true }).setInputFiles({
     name: 'book.verso', mimeType: projectMime, buffer: Buffer.from(await (await writingFile(book)).arrayBuffer()),
   })

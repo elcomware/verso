@@ -4,7 +4,8 @@ import { CaptionField } from '../publishing/CaptionField'
 import type { Piece } from '../planner/socialSchedule'
 import { useRef, useState } from 'react'
 import { Copy, PenLine, RotateCcw, Share2 } from 'lucide-react'
-import { SocialPost } from '../publishing/SocialPost'
+import { SocialPost, type PostPreviewDevice } from '../publishing/SocialPost'
+import { PostPreviewDevices } from '../publishing/PostPreviewDevices'
 import { channels, writingCount, type PostCaptions } from '../publishing/copy'
 import { articleSite, type Article } from './articlePlan'
 import { bookCoverSVG } from './bookCover'
@@ -57,6 +58,7 @@ function PostMedia({ article: a, fr, network }: Pick<Preview, 'article' | 'fr' |
 export function DocumentPost({ article:a, workspace, fr, network, text, switchTo, focusCaption }: Preview) {
   const t = (en:string, french:string) => fr ? french : en
   const {profile,selector}=usePreviewIdentity(workspace,network,fr)
+  const [device,setDevice]=useState<PostPreviewDevice>('desktop')
   return <div className="wr-social-view">
     <div className="wr-social-bar">
       <label>{t('Preview network','Réseau à prévisualiser')}
@@ -66,10 +68,11 @@ export function DocumentPost({ article:a, workspace, fr, network, text, switchTo
         </select>
       </label>
       {selector}
+      <PostPreviewDevices fr={fr} device={device} change={setDevice}/>
       <button data-access="action.articles.post_text" type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
     </div>
     <SocialPost network={network} fr={fr} author={profile?.name || a.layout?.author.trim() || workspace} handle={profile?.handle} individual={profile?.kind==='profile'}
-      title={a.title} text={text} media={<PostMedia article={a} fr={fr} network={network}/>} />
+      title={a.title} text={text} previewDevice={device} media={<PostMedia article={a} fr={fr} network={network}/>} />
     <p className="wr-social-note">{t('Local preview only. Copy your text and share manually in the app.',
       'Aperçu local. Copiez le texte et publiez vous-même dans l’application.')}</p>
   </div>

@@ -612,3 +612,20 @@
 .ss .ml-portable section { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
 .ss .ml-portable summary { cursor: pointer; margin-top: 12px; }
 .ss .ml-portable small { color: var(--sub); }
+
+/* Native import destinations: one entry, distinct storage and review owners. */
+.ss .ml-intake { display:grid; gap:14px; }
+.ss .ml-intake > p { margin:0; color:var(--sub); line-height:1.45; }
+.ss .ml-intake-routes { display:grid; gap:6px; }
+.ss .ml-intake-route {
+  display:grid; grid-template-columns:24px minmax(0,1fr) 16px;
+  align-items:center; gap:10px; text-align:left; min-height:58px;
+  padding:10px 12px; color:var(--ink); border:1px solid var(--line);
+  border-radius:6px; background:transparent;
+}
+.ss .ml-intake-route:hover:enabled,.ss .ml-intake-route:focus-visible {
+  color:var(--sv-accent); border-color:var(--sv-accent);
+}
+.ss .ml-intake-route strong,.ss .ml-intake-route small { display:block; overflow-wrap:anywhere; }
+.ss .ml-intake-route small { color:var(--sub); margin-top:4px; line-height:1.35; }
+.ss .ml-intake footer { display:flex; justify-content:flex-end; }

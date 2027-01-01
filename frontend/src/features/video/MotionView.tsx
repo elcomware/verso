@@ -1,4 +1,4 @@
-import {ClipActions} from './ClipActions'
+import {AudioActions,ClipActions} from './ClipActions'
 import {describeClip,verifyClipIdentity} from './clipIdentity'
 import {mergeVideoSource} from '../animation/videoSource'
 import './characters/characters.css'
@@ -2509,7 +2509,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           run={() => void toggleFullscreen()} />
       </div>}
       <div className="pm-timeline">
-        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')} aspect={w/h}/>}
+        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')} aspect={w/h} audioDock={audioSelected&&!marks}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             {marks?<div className="pm-mark-controls">
@@ -2705,6 +2705,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </div>
       </div>
+      {!full&&audioSelected&&!marks&&<AudioActions fr={fr} busy={busy||importing} hasSource={!!sound}
+        canUndo={soundtrack.canUndoAudio} canRedo={soundtrack.canRedoAudio}
+        split={splitSelected} range={selectRange} mixer={openMixer} undo={undoAudio} redo={redoAudio} remove={deleteSelected}/>}
       {!full&&!audioSelected&&!marks&&<ClipActions fr={fr} footage={!!m.source}
         busy={busy||importing} atLimit={p.pages.length>=rights.videoScenes}
         lastBlank={useEmptyScene&&p.pages.length===1} split={splitSelected}

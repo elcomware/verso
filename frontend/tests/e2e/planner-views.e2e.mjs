@@ -31,6 +31,20 @@ async function capture(page,id){
       await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
     })
     assert.ok(await page.locator('.agenda').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Planner fits')
+    if(id==='pubCalendar'){
+      const reminders=page.locator('.ag-card[data-stage=reminder]')
+      assert.equal(await reminders.count(),8,'All 8 actual manual reminders use the Reminder state in calendar')
+      const colors=await page.locator('.ag-month').evaluate(el=>{
+        const reminder=el.querySelector('.ag-card[data-stage=reminder]')
+        const legend=el.nextElementSibling
+        const marker=getComputedStyle(reminder.lastElementChild.firstElementChild,'::after').backgroundColor
+        const r=getComputedStyle(legend.querySelector('[data-stage=reminder]'),'::before').backgroundColor
+        const scheduled=getComputedStyle(legend.querySelector('[data-stage=scheduled]'),'::before').backgroundColor
+        return {marker,r,scheduled}
+      })
+      assert.equal(colors.marker,colors.r,'The actual reminder status marker agrees with the legend')
+      assert.notEqual(colors.marker,colors.scheduled,'A manual reminder must not visually claim automatic scheduling')
+    }
     if(id==='pubInsights-local'){
       // Initial viewport, not a scrolled screenshot that hides real review
       // and filter controls. Both actual attention records must be fully
@@ -91,6 +105,12 @@ try{
   await board.getByLabel('Go to date').fill(date)
   await board.locator('.ag-job').first().waitFor()
   await board.locator('.ag-card .ag-thumb img').nth(7).waitFor()
+  const monthSize=iso=>{
+    const first=new Date(iso.slice(0,7)+'-01T12:00:00Z')
+    const days=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
+    return Math.ceil((((first.getUTCDay()+6)%7)+days)/7)*7
+  }
+  assert.equal(await board.locator('.ag-cell').count(),monthSize(date),'Month contains only the needed complete calendar weeks')
   await capture(page,'pubCalendar')
   const scope=board.getByRole('group',{name:'Calendar scope'})
   assert.equal(await button(scope,'Month').getAttribute('aria-pressed'),'true')
@@ -146,13 +166,21 @@ try{
   await board.getByLabel('Go to date').fill(date)
   await click(scope,'Month')
   assert.equal(await button(scope,'Month').getAttribute('aria-pressed'),'true')
-  assert.equal(await board.locator('.ag-cell').count(),42)
+  assert.equal(await board.locator('.ag-cell').count(),monthSize(date))
   assert.equal(await board.getByLabel('Go to date').inputValue(),date)
+  for(const [selected,count,first,last] of [['2027-02-01',28,'2027-02-01','2027-02-28'],['2027-05-01',42,'2027-04-26','2027-06-06']]){
+    await board.getByLabel('Go to date').fill(selected)
+    const dates=await displayedDates()
+    assert.equal(dates.length,count)
+    assert.equal(dates[0],first)
+    assert.equal(dates.at(-1),last)
+  }
+  await board.getByLabel('Go to date').fill(date)
   await click(board,'Next month')
   assert.equal(await board.getByLabel('Go to date').inputValue(),date.slice(0,5)+'06-01')
   await click(board,'Previous month')
   await board.getByLabel('Go to date').fill(date)
-  assert.equal(await board.locator('.ag-cell').count(),42)
+  assert.equal(await board.locator('.ag-cell').count(),monthSize(date))
   assert.deepEqual(await queue(),original)
   const card=board.locator('.ag-card').first()
   const target=date.slice(0,-2)+'17'
@@ -226,12 +254,13 @@ try{
   await french.goto(root+'/#planner')
   const translated=french.locator('.agenda')
   await translated.locator('.ag-cell').first().waitFor()
+  await translated.getByLabel('Aller à la date',{exact:true}).fill(date)
   const frenchScope=translated.getByRole('group',{name:'Période du calendrier'})
   await click(frenchScope,'Semaine')
   assert.equal(await translated.locator('.ag-cell').count(),7)
   await button(translated,'Semaine suivante').waitFor()
   await click(frenchScope,'Mois')
-  assert.equal(await translated.locator('.ag-cell').count(),42)
+  assert.equal(await translated.locator('.ag-cell').count(),monthSize(date))
   await french.close()
   const phone=await session(true)
   const list=phone.locator('.agenda')

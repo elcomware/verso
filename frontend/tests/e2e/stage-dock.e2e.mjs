@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { createProject } from '../../src/features/projects/model.ts'
+import {categoryIcons} from '../helpers/category-icons.mjs'
 
 const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
 const out=process.env.STUDIO_RESULTS||'test-results/stage-dock'
@@ -276,6 +277,20 @@ try {
   for(const theme of ['light','dark']){
     await page.emulateMedia({colorScheme:theme})
     await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
+    const kinds=await dock.locator('[data-stage]').evaluateAll(items=>items.map(item=>item.dataset.stage))
+    const colors=await categoryIcons(dock.locator('.sv-modes'),kinds)
+    // A system appearance change must not hold onto the prior theme's
+    // selected surface while its semantic icon colour has already changed.
+    const selected=await dock.locator('[data-stage][aria-pressed=true]').evaluate(el=>{
+      const style=getComputedStyle(el),probe=document.createElement('i')
+      probe.style.backgroundColor='var(--sv-soft)';el.append(probe)
+      const expected=getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return {actual:style.backgroundColor,expected,transition:style.transitionProperty}
+    })
+    assert.equal(selected.actual,selected.expected,'Selected stage switches surface atomically with appearance')
+    assert.equal(selected.transition,'none')
+    assert.equal(new Set(Object.values(colors)).size,kinds.length,'Distinct workflow stage icon colours')
     for(const id of ['write','design','video','publish']){
       if(await stage(id).count()){
         await stage(id).click()

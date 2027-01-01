@@ -89,6 +89,31 @@ async function check(theme){
     await graphics.getByLabel('Lightweight preview').check()
   }
   await openGraphics()
+  for(const [width,height] of [[1480,960],[390,844],[320,640]]){
+    await page.setViewportSize({width,height})
+    const row=graphics.getByLabel('Lightweight preview').locator('..')
+    await row.scrollIntoViewIfNeeded()
+    const actual=await row.evaluate(label=>{
+      const input=label.querySelector('input')
+      const text=[...label.childNodes].find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim())
+      const range=document.createRange()
+      range.selectNode(text)
+      const radio=input.getBoundingClientRect(), word=range.getBoundingClientRect()
+      const probe=document.createElement('i');probe.style.color='var(--sv-accent)';label.append(probe)
+      const accent=getComputedStyle(probe).color
+      probe.remove()
+      return {
+        accent,radioAccent:getComputedStyle(input).accentColor,
+        aligned:word.left>=radio.right&&Math.abs((word.top+word.bottom-radio.top-radio.bottom)/2)<=3,
+        fits:label.scrollWidth<=label.clientWidth+1
+      }
+    })
+    assert.equal(actual.radioAccent,actual.accent,theme+' semantic graphics radio')
+    assert.ok(actual.aligned&&actual.fits,theme+' '+width+' graphics radio and label stay on one line')
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  await page.setViewportSize({width:1480,height:960})
+  await dialog.evaluate(el=>{el.scrollTop=0})
   await shot('graphics')
   await button('Cancel',graphics).click()
   assert.deepEqual(await saved(),original)

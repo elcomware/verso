@@ -123,8 +123,8 @@ func workspaceOperation(method string, parts []string) string {
 		if len(parts) == 2 && get {
 			return "campaigns/" + parts[1]
 		}
-		if len(parts) == 3 && post && parts[2] == "correct" {
-			return "campaigns/" + parts[1] + "/correct"
+		if len(parts) == 3 && post && (parts[2] == "correct" || parts[2] == "apply" || parts[2] == "undo-application") {
+			return "campaigns/" + parts[1] + "/" + parts[2]
 		}
 	case "projects":
 		if len(parts) == 1 && get {

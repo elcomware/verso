@@ -37,7 +37,8 @@ await measure(async page => {
   const posts = new Map()
   for (const {id,name} of networks){
     await button(name,planner.locator('.ep-channels')).click()
-    await choose.selectOption(id)
+    if(await choose.count())await choose.selectOption(id)
+    else await planner.getByText('Preview: '+name,{exact:true}).waitFor()
     await waitFrames(page)
     assert.equal(await preview.getAttribute('data-network'),id)
     assert.ok((await preview.locator('.sv-social-copy').textContent()).endsWith(text(id)))

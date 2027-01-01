@@ -1,3 +1,4 @@
+import { groupContiguously } from '../workspace/projectDiscovery'
 import { routeKey } from '../plans/catalogue'
 import { workspaceLabel } from '../workspace/workspaceLabels'
 import { usePolicy } from '../../app/Policy'
@@ -243,11 +244,12 @@ export default function FindTool({
     const tokens = clean([title, e.group, e.aliases].join(' '))
     return words.every((word) => tokens.includes(word)) ? 3 : 4
   }
-  const found = entries
+  const ranked = entries
     .map((e) => ({ e, n: rank(e) }))
     .filter(({ n }) => !q || n < 4)
     .sort((a, b) => a.n - b.n)
     .map(({ e }) => e)
+  const found=q?ranked:groupContiguously(ranked)
   if (
     media && q &&
     !/^(api|stock|wiki|free photos|free images|openverse|artic|wikimedia)$/.test(q)

@@ -1,0 +1,37 @@
+/* Only opted-in semantic category glyphs get colour; no global SVG rules.
+   The fill is a restrained second tone and preserves the familiar outline. */
+:root [data-category-icon] {
+  color:var(--sv-category-color);
+  stroke:currentColor;
+  fill:color-mix(in srgb,var(--sv-category-color) 15%,transparent);
+  flex:none;
+}
+/* Destination object illustrations use three deliberate planes, rather
+   than a uniform tint; only their explicitly labelled paths are filled. */
+:root [data-destination-art] [data-facet] {fill:currentColor}
+:root [data-destination-art] [data-facet=face] {fill-opacity:.18}
+:root [data-destination-art] [data-facet=depth] {fill-opacity:.34}
+:root [data-destination-art] [data-facet=strong] {fill-opacity:.68}
+:root :is(button:disabled,[aria-disabled=true]) [data-destination-art] [data-facet] {fill:none}
+:root [data-category-badge] {
+  --category-badge-tint:color-mix(in srgb,var(--sv-category-color) 12%,var(--sv-panel));
+}
+@media(max-width:510px) {
+:root .format-quick .format-quick-icon[data-category-badge] {
+  background:var(--category-badge-tint);
+  border-color:color-mix(in srgb,var(--sv-category-color) 28%,var(--sv-panel));
+}
+}
+:root :is(button:disabled,[aria-disabled=true]) [data-category-icon] {
+  color:inherit;
+  fill:none;
+}
+:root .ss.s-shell:not([data-custom-look]) .steam > b[data-workspace-initial=true] {
+  background:linear-gradient(145deg,var(--sv-panel),var(--sv-soft));
+  border:1px solid color-mix(in srgb,var(--sv-accent) 24%,var(--sv-panel));
+  color:var(--sv-accent);
+}
+@media(forced-colors:active) {
+  :root [data-category-icon] {color:ButtonText;fill:none}
+  :root [data-destination-art] [data-facet] {fill:none}
+}

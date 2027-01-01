@@ -1,4 +1,4 @@
-import { unpack, seal } from './archiveCodec.ts'
+import { unpack, seal, InvalidVersoFile } from './archiveCodec.ts'
 self.onmessage = async ({ data }) => {
   try {
     if (data.method === 'seal') {
@@ -9,6 +9,6 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ value }, { transfer })
     }
   } catch (e) {
-    self.postMessage({ error: (e as Error).message || 'Invalid archive' })
+    self.postMessage({ error: (e as Error).message || 'Invalid archive', invalidFile:e instanceof InvalidVersoFile })
   }
 }

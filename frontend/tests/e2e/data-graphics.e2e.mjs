@@ -39,7 +39,22 @@ for(const theme of ['light','dark']){
     await page.locator('.sv-tools [data-gallery=elements]').first().click()
     const pick=byName(name,page.locator('.dg-gallery'))
     await pick.waitFor()
-    if(screenshot)await shot(screenshot)
+    if(screenshot){
+      const tiles=page.locator('.sv-gallery .ve-elements .ve-grid button')
+      const sizes=await tiles.evaluateAll(buttons=>buttons.map(b=>({
+        width:b.getBoundingClientRect().width,label:b.textContent.trim(),
+        words:Array.from(b.childNodes).filter(n=>n.nodeType===3).flatMap(n=>{
+          return [...n.textContent.matchAll(/\S+/g)].map(m=>{
+            const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length)
+            return {word:m[0],lines:r.getClientRects().length}
+          })
+        })
+      })))
+      assert.ok(sizes.length>0)
+      assert.ok(sizes.every(x=>x.width>=84),JSON.stringify(sizes))
+      assert.ok(sizes.every(x=>x.words.every(w=>w.lines===1)),JSON.stringify(sizes))
+      await shot(screenshot)
+    }
     await pick.click()
     await properties.waitFor()
     await page.locator('.dg-gallery').waitFor({state:'hidden'})
@@ -92,6 +107,19 @@ const diagram=await create('diagrams','Blank diagram')
     const from=label('From'),to=label('To')
     const node=await from.inputValue()
     assert.ok(await to.locator('option[value="'+node+'"]').isDisabled())
+    const fromBounds=await board.locator('[data-layer="'+node+'"]').first().boundingBox()
+    const toBounds=await board.locator('[data-layer="'+await to.inputValue()+'"]').first().boundingBox()
+    const connectorBounds=await board.locator('.hit.picked[data-layer]').boundingBox()
+    assert.ok(fromBounds&&toBounds&&connectorBounds)
+    // Compose uses a 1080-unit scene, with 12 units of conservative line/
+    // arrow padding at the default width. Compare that actual padding in
+    // CSS pixels rather than an arbitrary fixed tolerance at different zooms.
+    const sceneScale=await board.locator('.layer-surface').evaluate(el=>el.getBoundingClientRect().width/1080)
+    const tolerance=12*sceneScale+1
+    assert.ok(connectorBounds.x>=fromBounds.x+fromBounds.width-tolerance,
+      JSON.stringify({message:'Connector overlaps source beyond actual route padding',fromBounds,toBounds,connectorBounds,tolerance}))
+    assert.ok(connectorBounds.x+connectorBounds.width<=toBounds.x+tolerance,
+      JSON.stringify({message:'Connector overlaps target beyond actual route padding',fromBounds,toBounds,connectorBounds,tolerance}))
     await shot('flow')
     await label('Routing').selectOption('direct')
     await from.selectOption({index:0})

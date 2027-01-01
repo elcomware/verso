@@ -91,29 +91,46 @@ func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Su
 	if err := p.Validate(); err != nil {
 		return project.Summary{}, err
 	}
-	if p.Revision > 0 {
-		old, err := s.Repo.Get(ctx, p.ID)
-		if err != nil {
-			return project.Summary{}, err
-		}
-		if old.PrivateOwner() {
-			p.OwnerRestricted = true
-		}
+	old, err := s.Repo.Get(ctx, p.ID)
+	if err != nil {
+		return project.Summary{}, err
+	}
+	next, err := PrepareExistingProject(p, old, s.Owner, s.Now())
+	if err != nil {
+		return project.Summary{}, err
+	}
+	if err = s.Repo.Put(ctx, next, p.Revision); err != nil {
+		return project.Summary{}, err
+	}
+	return project.Summary{ContentType: next.Category(), Format: next.Format, ID: next.ID, Name: next.Name, Revision: next.Revision, Updated: next.Updated}, nil
+}
+
+// PrepareExistingProject is shared with a transaction-bound native correction.
+// The caller supplies the current saved project; persistence must still CAS.
+func PrepareExistingProject(p, old project.Project, owner bool, now time.Time) (project.Project, error) {
+	if p.Validate() != nil {
+		return project.Project{}, project.ErrInvalid
+	}
+	if old.ID != p.ID {
+		return project.Project{}, project.ErrConflict
+	}
+	if old.PrivateOwner() {
+		p.OwnerRestricted = true
 	}
 	if p.PrivateOwner() {
-		if !s.Owner {
-			return project.Summary{}, projectsync.ErrAccess
+		if !owner {
+			return project.Project{}, projectsync.ErrAccess
 		}
 		p.OwnerRestricted = true
 	}
-	expected := p.Revision
-	p.Revision++
-	p.Updated = s.Now().UTC()
-	if err := s.Repo.Put(ctx, p, expected); err != nil {
-		return project.Summary{}, err
+	if p.Revision <= 0 || old.Revision != p.Revision {
+		return project.Project{}, project.ErrConflict
 	}
-	return project.Summary{ContentType: p.Category(), Format: p.Format, ID: p.ID, Name: p.Name, Revision: p.Revision, Updated: p.Updated}, nil
+	p.Revision++
+	p.Updated = now.UTC()
+	return p, nil
 }
+
 func (s ProjectService) Delete(ctx context.Context, id string, v int64) error {
 	if !project.ValidID(id) || v < 1 {
 		return project.ErrInvalid

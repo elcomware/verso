@@ -34,11 +34,13 @@ type Target struct {
 	FrozenReleaseID string `json:"frozenReleaseId,omitempty"`
 }
 type Record struct {
-	Source  core.Snapshot     `json:"source"`
-	Links   []core.Link       `json:"links"`
-	Impacts []core.Impact     `json:"impacts"`
-	Fields  []FieldProjection `json:"fields,omitempty"`
-	Origin  *DraftSetOrigin   `json:"origin,omitempty"`
+	Source       core.Snapshot     `json:"source"`
+	Links        []core.Link       `json:"links"`
+	Impacts      []core.Impact     `json:"impacts"`
+	Fields       []FieldProjection `json:"fields,omitempty"`
+	Origin       *DraftSetOrigin   `json:"origin,omitempty"`
+	Undos        []UndoReceipt     `json:"undos,omitempty"`
+	Applications []ApplyReceipt    `json:"applications,omitempty"`
 }
 type Repository struct {
 	db       *sql.DB
@@ -55,7 +57,23 @@ func OpenScoped(db *sql.DB, owner, articles, video bool) (Repository, error) {
  CREATE TRIGGER IF NOT EXISTS immutable_campaign_source BEFORE UPDATE ON campaign_sources
  BEGIN SELECT RAISE(ABORT,'immutable campaign revision'); END;
  CREATE TRIGGER IF NOT EXISTS immutable_campaign_source_delete BEFORE DELETE ON campaign_sources
- BEGIN SELECT RAISE(ABORT,'immutable campaign revision'); END;`)
+ BEGIN SELECT RAISE(ABORT,'immutable campaign revision'); END;
+ CREATE TABLE IF NOT EXISTS campaign_applications (
+  request_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, link_id TEXT NOT NULL,
+  source_revision INTEGER NOT NULL, body BLOB NOT NULL,
+  UNIQUE(source_id,link_id,source_revision),
+  FOREIGN KEY(source_id,source_revision) REFERENCES campaign_sources(id,revision));
+ CREATE TRIGGER IF NOT EXISTS immutable_campaign_application BEFORE UPDATE ON campaign_applications
+ BEGIN SELECT RAISE(ABORT,'immutable campaign application'); END;
+ CREATE TRIGGER IF NOT EXISTS immutable_campaign_application_delete BEFORE DELETE ON campaign_applications
+ BEGIN SELECT RAISE(ABORT,'immutable campaign application'); END;
+ CREATE TABLE IF NOT EXISTS campaign_application_undos (
+ request_id TEXT PRIMARY KEY, application_id TEXT UNIQUE NOT NULL, body BLOB NOT NULL,
+ FOREIGN KEY(application_id) REFERENCES campaign_applications(request_id));
+ CREATE TRIGGER IF NOT EXISTS immutable_campaign_application_undo BEFORE UPDATE ON campaign_application_undos
+ BEGIN SELECT RAISE(ABORT,'immutable campaign application inverse'); END;
+ CREATE TRIGGER IF NOT EXISTS immutable_campaign_application_undo_delete BEFORE DELETE ON campaign_application_undos
+ BEGIN SELECT RAISE(ABORT,'immutable campaign application inverse'); END;`)
 	return Repository{db, owner, articles, video}, e
 }
 func (r Repository) project(ctx context.Context, tx *sql.Tx, id string) (project.Project, error) {
@@ -99,6 +117,8 @@ func size(format string) (*core.Size, error) {
 }
 func (r Repository) insert(ctx context.Context, tx *sql.Tx, v Record) error {
 	v.Fields = nil
+	v.Applications = nil
+	v.Undos = nil
 	body, e := json.Marshal(v)
 	if e != nil {
 		return e
@@ -174,6 +194,10 @@ func (r Repository) read(ctx context.Context, tx *sql.Tx, id string) (Record, er
 	}
 	if json.Unmarshal(body, &v) != nil || v.Source.ID != id || v.Source.Revision != revision {
 		return v, ErrMissing
+	}
+	// Project the latest verified application without rewriting any source row.
+	if e = r.projectApplications(ctx, tx, &v); e != nil {
+		return v, e
 	}
 	// Recheck current accessible native targets and build a fresh projection;
 	// never trust the stored body for the current native field value.

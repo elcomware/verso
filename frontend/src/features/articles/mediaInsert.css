@@ -285,3 +285,11 @@
   .studio-articles.ss .wr-media-insert[data-voice=true] .ab-meta {grid-template-columns:minmax(0,1fr)}
   .studio-articles.ss .wr-media-insert[data-voice=true] .ab-controls button {min-height:38px}
 }
+
+/* The six-photo quick shelf must show complete cards, not bisect the
+   second row. Let the dialog scroll on compact screens; only a larger
+   expanded/search result list needs its own bounded scroll region. */
+.wr-media-insert .wr-included-grid:not(:has(.wr-included-photo:nth-child(7))) {
+  max-height:none;
+  overflow:visible
+}

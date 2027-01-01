@@ -15,6 +15,11 @@
   max-height: min(370px, 55dvh);
   overflow: auto;
 }
+/* The full authorized menu fits on a tall desktop instead of concealing
+   the final action behind its short-scroll cap. Small screens still scroll. */
+@media (min-width: 1050px) and (min-height: 850px) {
+  .ss.folio .recent-actions { max-height: min(464px, 55dvh); }
+}
 .ss.folio .recent-actions button {
   display: flex;
   align-items: center;

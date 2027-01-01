@@ -11,6 +11,8 @@ import (
 	"net/http"
 
 	core "github.com/elcomware/verso/internal/domain/campaign"
+	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/domain/project"
 	db "github.com/elcomware/verso/internal/infrastructure/database/campaign"
 )
 
@@ -25,7 +27,11 @@ func failure(w http.ResponseWriter, e error) {
 	switch {
 	case errors.Is(e, core.ErrInvalid):
 		status, text = 400, "Invalid campaign or target"
-	case errors.Is(e, core.ErrConflict):
+	case errors.Is(e, db.ErrApplyAccess):
+		status, text = 403, "Draft correction unavailable for this plan"
+	case errors.Is(e, project.ErrInvalid):
+		status, text = 400, "Native correction is invalid"
+	case errors.Is(e, core.ErrConflict), errors.Is(e, project.ErrConflict):
 		status, text = 409, "Review the changed revision"
 	case errors.Is(e, db.ErrMissing):
 		status, text = 404, "Campaign or target unavailable"
@@ -45,6 +51,9 @@ func Mount(mux *http.ServeMux, database *sql.DB, owner bool) error {
 	return MountScoped(mux, database, owner, false, true)
 }
 func MountScoped(mux *http.ServeMux, database *sql.DB, owner, articles, video bool) error {
+	return MountScopedWithApply(mux, database, owner, articles, video, nil)
+}
+func MountScopedWithApply(mux *http.ServeMux, database *sql.DB, owner, articles, video bool, rules plans.Source) error {
 	repo, e := db.OpenScoped(database, owner, articles, video)
 	if e != nil {
 		return e
@@ -120,5 +129,34 @@ func MountScoped(mux *http.ServeMux, database *sql.DB, owner, articles, video bo
 		}
 		reply(w, 201, v)
 	})
+	if rules != nil {
+		mux.HandleFunc("POST /api/campaigns/{id}/undo-application", func(w http.ResponseWriter, r *http.Request) {
+			var in db.UndoRequest
+			if !decode(w, r, &in) {
+				failure(w, core.ErrInvalid)
+				return
+			}
+			receipt, e := repo.Undo(r.Context(), r.PathValue("id"), in, rules(r.Context()))
+			if e != nil {
+				failure(w, e)
+				return
+			}
+			reply(w, 201, receipt)
+		})
+		mux.HandleFunc("POST /api/campaigns/{id}/apply", func(w http.ResponseWriter, r *http.Request) {
+			var in db.ApplyRequest
+			if !decode(w, r, &in) {
+				failure(w, core.ErrInvalid)
+				return
+			}
+			policy := rules(r.Context()) // the existing policy can read the same SQLite connection
+			receipt, e := repo.Apply(r.Context(), r.PathValue("id"), in, policy)
+			if e != nil {
+				failure(w, e)
+				return
+			}
+			reply(w, 201, receipt)
+		})
+	}
 	return nil
 }

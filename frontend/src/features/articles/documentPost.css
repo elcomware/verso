@@ -86,3 +86,9 @@
    approved release. The same existing article-save authority owns the action. */
 .studio-articles.ss #wr-properties .wr-social-caption .wr-caption-draft-label {display:block;margin-top:7px;padding:5px 8px;border:1px solid var(--sv-line);border-radius:5px;color:var(--sv-muted);background:var(--sv-panel)}
 .studio-articles.ss #wr-properties .wr-social-caption .wr-caption-save {flex:1 1 100%;min-height:38px}
+
+/* Keep a single network picker in the preview bar. Give the authored text
+   actual room while the source occupies its own collapsible outline. */
+.studio-articles.ss .wr-social-source-pane {padding:14px;overflow:auto;height:100%;box-sizing:border-box}
+.studio-articles.ss .wr-social-source-pane h3 {font:650 13px/1.4 Inter;margin:0 0 12px;color:var(--sv-ink)}
+.studio-articles.ss #wr-properties .wr-social-caption textarea {min-height:200px;font-size:15px;line-height:1.55}

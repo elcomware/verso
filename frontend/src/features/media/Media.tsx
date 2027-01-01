@@ -1,4 +1,6 @@
 import { MediaDestination, type Destination } from './MediaDestination'
+import { intakeDestinations, type IntakeDestination } from './intakeDestinations'
+import { blankContent } from '../creation/blankContent'
 import {MediaReview,type MediaStep} from './MediaReview'
 import './mediaReview.css'
 import {imageOriginal} from '../../adapters/creativeLibrary'
@@ -37,6 +39,9 @@ import {
   SlidersHorizontal,
   Trash2,
   Upload,
+  Type,
+  Box,
+  Film,
 } from 'lucide-react'
 import { library, PackPanel } from '../brand/Kits'
 import { blankPage, createProject, id, type Page } from '../projects/model'
@@ -80,7 +85,7 @@ type PickerProps = {
   close: () => void
   workspace: string
 }
-type Panel = 'destination' | 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Panel = 'intake' | 'destination' | 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
 type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
@@ -175,6 +180,10 @@ function Browser({
   const [review,stageMedia]=useState<MediaStep>()
   const [progress,showProgress]=useState('')
   const canWrite=rights.can('assets.write')
+  const importOptions=intakeDestinations({
+    fullWorkspace:!!x&&!picker,canRead:rights.can('assets.read'),canWriteAssets:canWrite,
+    canWriteProjects:rights.can('projects.write'),videoScenes:rights.videoScenes,enabled:rights.enabled
+  })
   const importRoutes=x&&rights.can('projects.write')&&rights.enabled('video')?[
     rights.enabled('video.audio')
       ?t('Video and audio: Video Maker → Import media.','Vidéo et audio : Studio vidéo → Importer des médias.')
@@ -757,10 +766,28 @@ function Browser({
       <span>{t('New collection','Nouvelle collection')}</span>
     </button>
   )
+  function chooseIntake(kind:IntakeDestination['kind']){
+    if(busy||!importOptions.some(option=>option.kind===kind))return
+    launch(null)
+    if(kind==='images'){
+      openFiles(files.current)
+      return
+    }
+    if(!x||picker)return
+    if(kind==='fonts'||kind==='models'){
+      reset('On device')
+      openShelf(kind)
+      return
+    }
+    // Explicitly creates a native video draft, not a shared library recording.
+    x.newVideo(blankContent('videos',x.p.locale,rights.pages,x.kits.data.brand??undefined))
+  }
   const uploadButton = (
-    <button className="sb dark" disabled={busy||!canWrite} onClick={() => openFiles(files.current)}>
+    <button className="sb dark" disabled={busy||!importOptions.length}
+      aria-haspopup={picker?undefined:'dialog'} aria-expanded={picker?undefined:modal==='intake'}
+      onClick={() => picker?openFiles(files.current):launch('intake')}>
       <Upload />
-      {busy ? t('Preparing…','Préparation…') : t('Upload images','Importer des images')}
+      {busy ? t('Preparing…','Préparation…') : picker?t('Upload images','Importer des images'):t('Import assets','Importer des ressources')}
     </button>
   )
   const onlineNote = choice?.credit && <small className="ml-credit">{t('Photo credit','Crédit photo')} · {choice.credit}</small>
@@ -955,6 +982,7 @@ function Browser({
     </aside>
   )
   const titles = {
+    intake:t('Import assets','Importer des ressources'),
     details:t('Media rights and attribution','Droits et attribution'),
     destination:t('Add to existing project','Ajouter à un projet existant'),
     new: t('New collection','Nouvelle collection'),
@@ -1239,9 +1267,32 @@ function Browser({
           close={() => {if(!busy)launch(modal==='destination'?'zoom':null)}}
           onEscape={()=>{if(!busy)launch(modal==='destination'?'zoom':null)}}
           closeLabel={t('Close','Fermer')}
-          width={modal === 'zoom' ? 1000 : modal === 'details' ? 520 : modal === 'packs' ? 640 : 485}
+          width={modal === 'zoom' ? 1000 : modal === 'details' || modal==='intake' ? 520 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
+            {modal==='intake'&&<div className="ml-intake">
+              <p>{t('Choose a file type to use its native import. Images and fonts belong to the workspace; video, audio and models are attached to projects.','Choisissez un type de fichier pour utiliser son import natif. Les images et polices appartiennent à l’espace ; les vidéos, sons et modèles sont rattachés aux projets.')}</p>
+              <div role="group" aria-label={t('Asset types','Types de ressources')} className="ml-intake-routes">
+                {importOptions.map(option=>{
+                  const label=option.kind==='images'?t('Images','Images'):
+                    option.kind==='fonts'?t('Fonts','Polices'):
+                    option.kind==='models'?t('3D models','Modèles 3D'):
+                    t('Start a video project','Créer un projet vidéo')
+                  const description=option.kind==='images'?t('JPEG, PNG, WebP, SVG · image library','JPEG, PNG, WebP, SVG · médiathèque d’images'):
+                    option.kind==='fonts'?t('TTF, OTF, WOFF, WOFF2 · font library, permission required','TTF, OTF, WOFF, WOFF2 · polices, autorisation requise'):
+                    option.kind==='models'?t('Self-contained GLB/glTF · review before creating a scene','GLB/glTF autonome · aperçu avant création d’une scène'):
+                    option.clips&&option.audio?t('In the video editor, choose Import media for clips and audio.','Dans l’éditeur vidéo, choisissez Importer des médias pour les clips et le son.'):
+                    option.clips?t('In the video editor, choose Import media for clips.','Dans l’éditeur vidéo, choisissez Importer des médias pour les clips.'):
+                    t('In the video editor, choose Import media for audio.','Dans l’éditeur vidéo, choisissez Importer des médias pour le son.')
+                  const Icon=option.kind==='images'?ImageIcon:option.kind==='fonts'?Type:option.kind==='models'?Box:Film
+                  return <button type="button" key={option.kind} aria-label={label} disabled={busy}
+                    onClick={()=>chooseIntake(option.kind)} className="ml-intake-route">
+                    <Icon size={20} aria-hidden/><span><strong>{label}</strong><small>{description}</small></span><ArrowRight size={16} aria-hidden/>
+                  </button>
+                })}
+              </div>
+              <footer><button className="sb" type="button" onClick={()=>launch(null)}>{t('Cancel','Annuler')}</button></footer>
+            </div>}
             {modal==='destination'&&choice&&<MediaDestination rows={x?.mediaProjects??[]} fr={fr} busy={busy} cancel={()=>launch('zoom')} insert={target=>void use(choice,true,undefined,undefined,ruleFor(choice),target)}/>}
             {modal === 'details' && choice && (
               <form

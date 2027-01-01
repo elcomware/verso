@@ -1,6 +1,6 @@
 import type {Item} from '../rendering/scene.ts'
 import type {Chart,Block,Connector} from './model.ts'
-import type {Point} from './route.ts'
+import {connectorLabelFont,connectorLabelHeight,connectorLabelWidth,connectorLabelPoint,type Point} from './route.ts'
 
 type Pen=CanvasRenderingContext2D
 function chart(c:Pen,g:Chart,w:number,h:number,ink:string,fr:boolean){
@@ -126,23 +126,13 @@ function edge(c:Pen,g:Connector,points:Point[],ink:string){
   if(g.arrow!=='none')arrow(points.at(-1)!,points.at(-2)!)
   if(g.arrow==='both')arrow(points[0],points[1])
   if(g.label){
-    let x=(points[0].x+points.at(-1)!.x)/2,y=(points[0].y+points.at(-1)!.y)/2
-    if(g.fromPort||g.toPort||g.avoidShapes){
-      // Label follows the real route, including a user-selected elbow.
-      const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y))
-      let distance=lengths.reduce((sum,v)=>sum+v,0)/2
-      for(let i=0;i<lengths.length;i++){
-        if(distance<=lengths[i]&&lengths[i]>0){const q=points[i],r=points[i+1],f=distance/lengths[i];x=q.x+(r.x-q.x)*f;y=q.y+(r.y-q.y)*f;break}
-        distance-=lengths[i]
-      }
-    }
-    const font=g.labelSize??22
-    c.font='600 '+font+'px Inter,sans-serif'
+    const {x,y}=connectorLabelPoint(g,points)
+    c.font=connectorLabelFont(g)
     c.textAlign='center'
     c.textBaseline='middle'
-    const size=Math.min(160,c.measureText(g.label).width+16)
+    const size=connectorLabelWidth(c,g)
     c.fillStyle='#ffffff'
-    const boxHeight=g.labelSize===undefined?30:font+8
+    const boxHeight=connectorLabelHeight(g)
     c.fillRect(x-size/2,y-boxHeight/2,size,boxHeight)
     c.fillStyle='#10271f'
     c.fillText(g.label,x,y,size-12)

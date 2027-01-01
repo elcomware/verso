@@ -6,7 +6,7 @@ const clamp = (n:number, min:number, max:number) => Math.max(min,Math.min(max,Ma
 
 // Preserve a usable preview after window, screen orientation and ribbon changes.
 // The automatic height follows the first four tracks. Larger mixes can scroll.
-export function TimelineGrip({fr,tracks,captions=false,aspect}:{fr:boolean;tracks:number;captions?:boolean;aspect:number}) {
+export function TimelineGrip({fr,tracks,captions=false,aspect,audioDock=false}:{fr:boolean;tracks:number;captions?:boolean;aspect:number;audioDock?:boolean}) {
   const grip=useRef<HTMLDivElement>(null)
   const [preferred,set]=useState(()=>{
     try {return Number(localStorage.getItem(preference))||0} catch {return 0}
@@ -20,7 +20,9 @@ export function TimelineGrip({fr,tracks,captions=false,aspect}:{fr:boolean;track
       // Export receipts reserve real space below the editor. Use the usable
       // height rather than reallocating those same pixels to the timeline.
       const height=root.clientHeight-bottomInset, short=height<=530
-      const available=root.getBoundingClientRect().bottom-work.getBoundingClientRect().top-bottomInset
+      const dock=audioDock ? root.querySelector<HTMLElement>('.vm-audio-actions') : null
+      const dockHeight=dock?.getBoundingClientRect().height??0
+      const available=root.getBoundingClientRect().bottom-work.getBoundingClientRect().top-bottomInset-dockHeight
       const min=short?115:150
       const max=Math.max(min,Math.floor(available-(short?126:root.clientWidth<=1100?206:172)))
       const narrowPhone=root.clientWidth<560&&height>=740
@@ -40,7 +42,12 @@ export function TimelineGrip({fr,tracks,captions=false,aspect}:{fr:boolean;track
           const chrome=Math.max(100,work.getBoundingClientRect().height-screen.getBoundingClientRect().height)
           const fitHeight=screen.clientWidth*.94/aspect
           const spare=Math.floor(available-chrome-fitHeight-10)
-          phoneHeight=Math.max(phoneHeight,Math.min(Math.floor(height*.46),spare))
+          // The old no-dock lane reserve is a preference, not a reason
+          // to shrink width-bound landscape art. The genuine context dock
+          // consumes its own space; fit the remaining timeline around the
+          // actual canvas, allowing bounded vertical lane scrolling.
+          const fitted=Math.min(Math.floor(height*.46),spare)
+          phoneHeight=dockHeight>0?Math.max(194,fitted):Math.max(phoneHeight,fitted)
         }
       }
       const normal=short?143:root.clientWidth<=810?phoneHeight:
@@ -54,11 +61,11 @@ export function TimelineGrip({fr,tracks,captions=false,aspect}:{fr:boolean;track
       measure({min,max,normal:Math.min(normal,max),split:getComputedStyle(work).display==='contents'})
     }
     const observer=new ResizeObserver(update)
-    for(const el of root.querySelectorAll(':scope > .pe-head, :scope > .sv-tools')) observer.observe(el)
+    for(const el of root.querySelectorAll(':scope > .pe-head, :scope > .sv-tools, :scope > .vm-audio-actions')) observer.observe(el)
     observer.observe(root)
     update()
     return ()=>observer.disconnect()
-  },[tracks,captions,aspect])
+  },[tracks,captions,aspect,audioDock])
   const {min,max,normal}=bounds
   const size=preferred&&!bounds.split?clamp(preferred,min,max):normal
   const change=(value?:number)=>{

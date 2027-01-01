@@ -48,7 +48,12 @@
   background:var(--sv-field);border:1px solid var(--el);color:var(--ei);border-radius:5px
 }
 @media(min-width:470px){
-  .sv-gallery .sv-options .ss-block-layouts,.sv-gallery .ve-elements .ve-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sv-gallery .sv-options .ss-block-layouts {grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* The same gallery may be docked in a narrow resizable inspector. Size
+     labelled tiles to the actual shelf width, not the viewport width. */
+  .sv-gallery .ve-elements .ve-grid:not(.ve-quick-shapes,.ve-quick-illustrations) {
+    grid-template-columns:repeat(auto-fill,minmax(min(84px,100%),1fr))
+  }
   .sv-gallery .ss-block-layouts button {min-height:98px}
   .sv-gallery .ve-elements .ve-grid button {min-height:88px}
 }

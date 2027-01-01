@@ -22,8 +22,14 @@ export async function hash(data: Uint8Array) {
     n.toString(16).padStart(2, '0'),
   ).join('')
 }
+export class InvalidVersoFile extends Error {
+  constructor(){
+    super('Invalid or damaged Verso file')
+    this.name='InvalidVersoFile'
+  }
+}
 function check(ok: unknown): asserts ok {
-  if (!ok) throw Error('Invalid or damaged Verso file / Fichier Verso invalide ou endommagé')
+  if (!ok) throw new InvalidVersoFile()
 }
 const types: Record<string, string> = {
   json: 'application/json',

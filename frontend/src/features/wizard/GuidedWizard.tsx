@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, AudioLines, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, GripVertical, Info, Network, Newspaper, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, AudioLines, Check, FileText, GripVertical, Info, Plus, X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -34,7 +34,7 @@ const proofs = {
   infographic: 'a-greener-city',
 }
 type Format = keyof typeof proofs
-const formatIcons = { article: Newspaper, book: BookOpen, carousel: GalleryHorizontalEnd, video: Film, diagram: Network, infographic: ChartNoAxesCombined }
+import { CategoryIcon } from '../../ui/CategoryIcon'
 type Props = {
   x: WorkProps
   team: string
@@ -470,13 +470,12 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
         {step === 1 && (
           <>
             {shown.map((k, i) => {
-              const Icon = formatIcons[k]
               return <button key={k} className="gw-card" aria-pressed={kind === k}
                 aria-label={labels[k] + (!i ? ' ' + t('Suggested', 'Suggéré') : '')}
                 aria-describedby={'gw-format-' + k} onClick={() => select(k)}>
                 <img alt="" src={proof(k)} />
                 <div className="gw-format-info">
-                  <strong><Icon size={16} aria-hidden="true" />{labels[k]}
+                  <strong><CategoryIcon kind={k} size={16}/>{labels[k]}
                     {!i && <small>{t('Suggested', 'Suggéré')}</small>}
                   </strong>
                   <span id={'gw-format-' + k} className="gw-format-description">{descriptions[k]}</span>

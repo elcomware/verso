@@ -8,7 +8,7 @@ import type { LibraryItem } from './projectLibrary'
 import { RecentCover } from './ProjectCover'
 import type { PreviewLookup } from '../projects/project'
 
-import { normalized } from './projectDiscovery'
+import { matchedExcerpt } from './projectDiscovery'
 export { normalized } from './projectDiscovery'
 
 async function textOf(item: LibraryItem, signal: AbortSignal) {
@@ -18,15 +18,15 @@ async function textOf(item: LibraryItem, signal: AbortSignal) {
     if (!response.ok) throw Error()
     const doc: Article = await response.json()
     if (doc.id!==ref.id || doc.revision!==item.revision) throw Error()
-    return [doc.excerpt,...doc.blocks.flatMap(b=>[b.text,b.alt,b.caption,...(b.cells?.flat()??[])])]
+    return [{text:doc.excerpt,location:'excerpt' as const,index:0},...doc.blocks.flatMap((b,index)=>[b.text,b.alt,b.caption,...(b.cells?.flat()??[])].map(text=>({text,location:'block' as const,index:index+1})))]
   }
   const doc = await request<Project>('/'+encodeURIComponent(item.id),{signal})
   if (doc.id!==item.id || doc.revision!==item.revision) throw Error()
-  return doc.pages.flatMap(p=>[...Object.values(p.en??{}),...Object.values(p.fr??{}),
-    ...(p.layers??[]).flatMap(layer=>[layer.en,layer.fr])])
+  return doc.pages.flatMap((p,index)=>[...Object.values(p.en??{}),...Object.values(p.fr??{}),
+    ...(p.layers??[]).flatMap(layer=>[layer.en,layer.fr])].map(text=>({text,location:'page' as const,index:index+1})))
 }
 
-type Match = { item: LibraryItem; excerpt: string }
+type Match = { item: LibraryItem; excerpt: NonNullable<ReturnType<typeof matchedExcerpt>>; location:'excerpt'|'block'|'page'; index:number }
 type Props = {
   items: LibraryItem[]
   workspace: string
@@ -55,11 +55,12 @@ export function ProjectTextSearch({items,workspace,previewOf,query,open,fr,onCle
         try{
           const lines=await textOf(item,signal)
           if(signal.aborted)return
-          const line=lines.find(s=>s && normalized(s).includes(query))?.trim()
-          if(line){
-            const start=Math.max(0,normalized(line).indexOf(query)-45)
-            const excerpt=(start?'…':'')+line.slice(start,start+152)+(line.length>start+152?'…':'')
-            show(old=>[...old,{item,excerpt}])
+          for(const line of lines){
+            const excerpt=line.text&&matchedExcerpt(line.text,query)
+            if(excerpt){
+              show(old=>[...old,{item,excerpt,location:line.location,index:line.index}])
+              break
+            }
           }
         }catch{if(signal.aborted)return;skip(n=>n+1)}
         setDone(i+1)
@@ -71,9 +72,9 @@ export function ProjectTextSearch({items,workspace,previewOf,query,open,fr,onCle
   if(!items.length)return null
   return <section className="library-text-search" data-recovery={onClear?true:undefined}>
     {limit>0 && <h2>{t('Matches in project text','Résultats dans le texte des projets')}</h2>}
-    {matches.map(({item,excerpt})=><button key={item.id} className="library-match" onClick={()=>open(item)}>
+    {matches.map(({item,excerpt,location,index})=><button key={item.id} className="library-match" onClick={()=>open(item)}>
       <span className="recent-cover" aria-hidden="true"><RecentCover item={item} workspace={workspace} previewOf={previewOf}/></span>
-      <strong>{item.name}</strong><span>{excerpt}</span><ArrowUpRight size={17}/>
+      <strong>{item.name}</strong><span><small>{location==='page'?t('Page','Page')+' '+index:location==='block'?t('Block','Bloc')+' '+index:t('Excerpt','Extrait')}</small><br/>{excerpt.before}<mark>{excerpt.match}</mark>{excerpt.after}</span><ArrowUpRight size={17}/>
     </button>)}
     <div className="sx">
       {onClear&&<button className="sb" onClick={onClear}>{t('Clear filters','Effacer les filtres')}</button>}

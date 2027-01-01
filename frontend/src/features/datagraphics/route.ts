@@ -1,5 +1,5 @@
 import type {Item} from '../rendering/scene.ts'
-import type {Port} from './model.ts'
+import type {Connector,Port} from './model.ts'
 import {clearSegment,detour} from './obstacleRoute.ts'
 export type Point={x:number;y:number}
 const distanceAlong=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
@@ -19,9 +19,31 @@ function manualElbow(start:Point,end:Point,from:Port,to:Port):Point[]{
   return [start,a,...bends,b,end].filter((p,i,ps)=>!i||p.x!==ps[i-1].x||p.y!==ps[i-1].y)
 }
 
+// Shared label position/maximum box: retain exact legacy label placement
+// while deriving the selected bounds from the actual route and its label,
+// rather than padding BOTH route endpoints by the entire label half-width.
+export const connectorLabelMaxWidth=160
+export const connectorLabelFont=(g:Connector)=>'600 '+(g.labelSize??22)+'px Inter,sans-serif'
+export function connectorLabelWidth(c:CanvasRenderingContext2D,g:Connector){
+  return Math.min(connectorLabelMaxWidth,c.measureText(g.label).width+16)
+}
+export function connectorLabelHeight(g:Connector){return g.labelSize===undefined?30:g.labelSize+8}
+export function connectorLabelPoint(g:Connector,points:Point[]):Point{
+  let x=(points[0].x+points.at(-1)!.x)/2,y=(points[0].y+points.at(-1)!.y)/2
+  if(g.fromPort||g.toPort||g.avoidShapes){
+    const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y))
+    let distance=lengths.reduce((sum,v)=>sum+v,0)/2
+    for(let i=0;i<lengths.length;i++){
+      if(distance<=lengths[i]&&lengths[i]>0){const q=points[i],r=points[i+1],f=distance/lengths[i];x=q.x+(r.x-q.x)*f;y=q.y+(r.y-q.y)*f;break}
+      distance-=lengths[i]
+    }
+  }
+  return {x,y}
+}
+
 // Determine ports from the resolved scene so that alignment, translations
 // and container reflow use the same endpoints in the editor and output.
-export function routeConnectors(items:Item[]){
+export function routeConnectors(items:Item[],measureLabel?:(g:Connector)=>number){
   if(!items.some(it=>it.l.visual?.kind==='connector'))return
   const nodes=new Map(items.filter(it=>it.l.visual?.kind==='block').map(it=>[it.l.id,it]))
   for(const item of items){
@@ -58,12 +80,17 @@ export function routeConnectors(items:Item[]){
         distanceAlong(ps[i-1],p)+distanceAlong(p,ps[i+1])!==distanceAlong(ps[i-1],ps[i+1])||
         !(ps[i-1].x===p.x&&p.x===ps[i+1].x||ps[i-1].y===p.y&&p.y===ps[i+1].y))
     }
-    const padding=Math.max(g.label?24:12,g.lineWidth===undefined?0:g.lineWidth*2.4+2,g.label&&g.labelSize!==undefined?(g.labelSize+8)/2+2:0)
+    const padding=Math.max(12,(g.lineWidth??4)*2.4+2)
     const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
-    item.x=Math.min(...xs)-(g.label?Math.max(84,padding):padding)
-    item.y=Math.min(...ys)-padding
-    item.w=Math.max(...xs)-Math.min(...xs)+(g.label?Math.max(168,padding*2):padding*2)
-    item.h=Math.max(...ys)-Math.min(...ys)+padding*2
+    let left=Math.min(...xs)-padding,top=Math.min(...ys)-padding
+    let right=Math.max(...xs)+padding,bottom=Math.max(...ys)+padding
+    if(g.label){
+      const pos=connectorLabelPoint(g,points),halfWidth=(measureLabel?.(g)??connectorLabelMaxWidth)/2+4
+      const halfHeight=connectorLabelHeight(g)/2+4
+      left=Math.min(left,pos.x-halfWidth);right=Math.max(right,pos.x+halfWidth)
+      top=Math.min(top,pos.y-halfHeight);bottom=Math.max(bottom,pos.y+halfHeight)
+    }
+    item.x=left;item.y=top;item.w=right-left;item.h=bottom-top
     item.route=points.map(({x,y})=>({x:x-item.x,y:y-item.y}))
   }
 }

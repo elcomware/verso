@@ -117,7 +117,6 @@ export function DocumentCaption({article,network,fr,text,custom,editable,change,
       {article.kind!=='book'&&<small className="wr-caption-draft-label">{custom?
         t('Private network caption','Légende privée du réseau'):t('Using article excerpt','Extrait de l’article utilisé')}</small>}
     </InspectorFold>
-    <CaptionSource article={article} fr={fr}/>
     <InspectorFold title={editable?t('Copy & reset','Copier et réinitialiser'):t('Copy text','Copier le texte')} icon={Copy}>
       <div className="wr-social-actions">
         {saveDraft&&<button type="button" className="wr-caption-save" disabled={saveDisabled} onClick={saveDraft}>
@@ -138,12 +137,12 @@ export function DocumentCaption({article,network,fr,text,custom,editable,change,
 // These labels describe the local article preview only, not an approved
 // attachment or remotely published card. Dimensions come from the decoded
 // source image, not an assumed social platform crop or synthetic file name.
-function CaptionSource({article,fr}:Pick<Preview,'article'|'fr'>) {
+export function CaptionSource({article,fr}:Pick<Preview,'article'|'fr'>) {
   const t=(en:string,french:string)=>fr?french:en
   const image=featuredImage(article)
   const [size,measure]=useState<{source:string;w:number;h:number}>()
   return <section className="wr-caption-source" aria-label={t('Caption source','Source de la légende')}>
-    <small>{t('Source · Article','Source · Article')}</small>
+    <small>{article.kind==='book'?t('Source · Book','Source · Livre'):t('Source · Article','Source · Article')}</small>
     <strong>{article.title||t('Untitled','Sans titre')}</strong>
     <small>{t('Preview media','Média aperçu')}</small>
     {image?<div className="wr-caption-media">

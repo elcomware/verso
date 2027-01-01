@@ -12,8 +12,8 @@ import { useHints } from '../editor/OutlineBar'
 import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
 import { writingDraft } from './writingStarters.ts'
-import { DocumentCaption, DocumentPost } from './DocumentPost'
-import { channels, type PostCaptions } from '../publishing/copy'
+import { CaptionSource, DocumentCaption, DocumentPost } from './DocumentPost'
+import { type PostCaptions } from '../publishing/copy'
 import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
@@ -132,7 +132,6 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   // Legacy books retain their independent session-only share previews.
   const previewActions=useRef<PreviewActions>(null)
   const [storyboard,setStoryboard]=useState({index:0,layer:''})
-  const [postLayer,focusPost]=useState('caption')
   const [network,setNetwork] = useState<keyof PostCaptions>('linkedin')
   const [bookCaptions,setBookCaptions] = useState<PostCaptions>({})
   const social = stage==='social'
@@ -970,7 +969,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             </div>
           ) : (
             <div className="ar-columns pe-work" data-index={indexMode} data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow} data-spread={book&&spread&&!flow&&!indexMode}>
-              <Grip side="inspector" fr={fr}/>
+              <Grip key={social?'social-inspector':'document-inspector'} side="inspector" fr={fr} standardWidth={social?420:310}/>
               <div className="ar-story" data-preview={social?'social':!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
                 {indexMode&&<BookContents book={a} fr={fr} inspector={inspector} outline={outline} choose={closeContents} update={layout=>edit({layout})}/>}
@@ -1437,19 +1436,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     items:stack(pg).map(l=>({kind:l.kind==='image'?'image':l.kind==='box'?'divider':l.field==='title'?'h2':'paragraph',name:sceneName(l)+(l.kind==='text'?' · '+content(pg,l,trailer.locale):''),
                       selected:l===sceneItem,choose:()=>choose(l.id)})),
                   }
-                })}/>:social?<PreviewOutline fr={fr} label={t('Networks','Réseaux')} pages={channels.map(({id,name})=>{
-                  const choose=(layer='')=>{
-                    setNetwork(id)
-                    focusPost(layer)
-                    setPanel('')
-                    if(layer==='caption')property('.wr-social-caption')
-                    else showInPreview(layer?'.svp-media':'.wr-social-bar')
-                  }
-                  return {name,selected:id===network,choose:()=>choose(),items:[
-                    {name:t('Post caption','Légende de publication'),selected:id===network&&postLayer==='caption',choose:()=>choose('caption')},
-                    {name:t('Preview image','Image d’aperçu'),kind:'image',selected:id===network&&postLayer==='image',choose:()=>choose('image')},
-                  ]}
-                })}/>:<ReadingOutline article={a} fr={fr} jump={(n,anchor)=>{
+                })}/>:social?<div className="wr-social-source-pane"><h3>{t('Source','Source')}</h3><CaptionSource article={a} fr={fr}/></div>:<ReadingOutline article={a} fr={fr} jump={(n,anchor)=>{
                   if(book){setPanel('');previewActions.current?.reveal(n,anchor)}
                   else showInPreview('.ab-preview > *',n)
                 }}/>)}

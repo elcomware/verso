@@ -1,7 +1,7 @@
 import {useRef,useState,useEffect} from 'react'
 import {usePolicy} from '../../app/Policy'
 import {canPrepareWhiteboard} from './whiteboard'
-import { CheckCircle2, CircleAlert, ChevronLeft, ChevronRight, ChevronDown, FolderOpen, Layers, Image, GalleryHorizontalEnd, ChartNoAxesCombined, Network, Film, Newspaper, BookOpen } from 'lucide-react'
+import { CheckCircle2, CircleAlert, ChevronLeft, ChevronRight, ChevronDown, FolderOpen, Layers } from 'lucide-react'
 import { studioFetch } from '../../adapters/platform'
 import { id } from '../projects/model'
 import { Preview } from '../rendering/Preview'
@@ -14,7 +14,7 @@ import { names } from './Brief'
 import type { ReviewProps } from './Review'
 import { approvalIssue,versoAgent,type Kind } from '../../verso-agent/index.ts'
 
-const kindIcons={post:Image,carousel:GalleryHorizontalEnd,infographic:ChartNoAxesCombined,diagram:Network,video:Film,article:Newspaper,book:BookOpen}
+import { CategoryIcon } from '../../ui/CategoryIcon'
 
 type Props=Pick<ReviewProps,'s'|'t'|'pages'|'brand'|'workspace'|'batch'> & {loaded:boolean}
 export function DraftSetReview({s,t,pages,brand,workspace,batch,loaded}:Props){
@@ -213,9 +213,8 @@ export function DraftSetReview({s,t,pages,brand,workspace,batch,loaded}:Props){
       <div className="cw-draft-plan-summary" aria-label={t('Selected copy readiness','État des textes sélectionnés')}>
         <p>{plan.filter(row=>row.ready).length} / {plan.length} {t('drafts ready to prepare','brouillons prêts à préparer')}</p>
         {plan.map(row=>{
-          const Icon=kindIcons[row.kind]
           return <div key={row.kind} className="cw-draft-plan-row">
-            <span><Icon aria-hidden="true"/><strong>{labels[row.kind]}</strong></span>
+            <span><CategoryIcon kind={row.kind}/><strong>{labels[row.kind]}</strong></span>
             <small>{!row.allowed?t('Unavailable','Indisponible'):!row.valid?t('Needs copy review','Texte à vérifier'):s.cover?t('Image review needed','Image à vérifier'):
               row.sections+' '+(row.sections===1?t('section prepared','section préparée'):t('sections prepared','sections préparées'))}</small>
           </div>
@@ -234,14 +233,13 @@ export function DraftSetReview({s,t,pages,brand,workspace,batch,loaded}:Props){
             const count=entry?total+' '+('project' in entry?kind==='video'?
               (total===1?t('scene','scène'):t('scenes','scènes')):(total===1?t('page','page'):t('pages','pages')):
               (total===1?t('editable block','bloc modifiable'):t('editable blocks','blocs modifiables'))):''
-            const Icon=kindIcons[kind]
             const status=stored?(observed?.state==='stale'?t('Changed','Modifié'):observed?.state==='deleted'?t('Deleted','Supprimé'):observed?.state==='unavailable'?t('Unavailable','Indisponible'):t('Saved','Enregistré')):entry?t('Ready','Prêt'):t('Blocked','Bloqué')
             const state=stored?'saved':entry?'ready':'blocked'
             const openLabel=t('Open saved ','Ouvrir le brouillon ')+labels[kind]
             return <div key={kind} className="cw-draft-set-row" data-slot={kind} data-state={state}>
               <button type="button" className="cw-draft-select" aria-label={t('Preview ','Prévisualiser ')+labels[kind]}
                 aria-pressed={entry?output?.kind===kind:undefined} disabled={!entry||busy||batch.busy} onClick={()=>{select(kind);setPage(0)}}>
-                <Icon aria-hidden="true"/><span><strong>{labels[kind]}</strong><small>{count}</small></span>
+                <CategoryIcon kind={kind}/><span><strong>{labels[kind]}</strong><small>{count}</small></span>
               </button>
               <small className="cw-draft-status">{entry?<CheckCircle2 aria-hidden="true"/>:<CircleAlert aria-hidden="true"/>}{status}</small>
               {stored&&<button type="button" className="cw-link cw-draft-open" disabled={busy||batch.busy||!observed||!['current','stale'].includes(observed.state)} title={openLabel} aria-label={openLabel} onClick={()=>{if(observed)void openExisting(observed,saved!.sourceRevision)}}><FolderOpen aria-hidden="true"/><span>{t('Open','Ouvrir')}</span></button>}

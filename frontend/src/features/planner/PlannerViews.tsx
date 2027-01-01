@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { BarChart3, CalendarDays, Clock3, ChevronDown, List, Rows3 } from 'lucide-react'
 import { type Job, add, clock, key, phase, statusFilters, label } from './agendaModel'
 import { JobImage } from './AgendaPreview'
@@ -42,9 +42,13 @@ export function PlannerMonth({messages,zone,fr,today,start,week,scope,rows,go,se
   let hasMovable=false
   const monthly=scope==='month'
   const limit=monthly?2:6
-  return <><div className="ag-month" data-scope={scope}>
+  const monthFirst=new Date(start.getFullYear(),start.getMonth(),1,12)
+  const leading=(monthFirst.getDay()+6)%7
+  const daysInMonth=new Date(start.getFullYear(),start.getMonth()+1,0,12).getDate()
+  const cells=monthly?Math.ceil((leading+daysInMonth)/7)*7:7
+  return <><div className="ag-month" data-scope={scope} style={{'--calendar-weeks':cells/7} as CSSProperties}>
     {Array.from({length:7},(_,i)=><strong key={i}>{when(add(week,i),{weekday:'short'})}</strong>)}
-    {Array.from({length:monthly?42:7},(_,i)=>{
+    {Array.from({length:cells},(_,i)=>{
       const date=add(week,i)
       const jobs=rows(date)
       hasMovable ||= jobs.slice(0,limit).some(canMove)
@@ -68,7 +72,7 @@ export function PlannerMonth({messages,zone,fr,today,start,week,scope,rows,go,se
           <b>{date.getDate()}</b>
           {jobs.length>limit&&<small>+{jobs.length-limit}</small>}
         </button>
-        {jobs.slice(0,limit).map(job=><button className="ag-card" key={job.id} data-stage={phase(job)}
+        {jobs.slice(0,limit).map(job=><button className="ag-card" key={job.id} data-stage={phase(job)==='scheduled'&&job.status==='queued'&&!job.auto?'reminder':phase(job)}
           draggable={canMove(job)}
           onDragStart={event=>{
             if(!canMove(job)){event.preventDefault();return}
@@ -90,6 +94,7 @@ export function PlannerMonth({messages,zone,fr,today,start,week,scope,rows,go,se
   </div>
   <div className="ag-legend">
     {Object.entries(statusFilters).map(([id,message])=><span key={id} data-stage={id}>{t(message)}</span>)}
+    <span data-stage="reminder">{t('reminder')}</span>
     {hasMovable&&<small>{fr?'Déplacez une publication pour choisir sa date.':'Drag a post to change its date.'}</small>}
   </div></>
 }

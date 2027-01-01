@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { mkdir,readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { saveLocal } from '../helpers/save-local.mjs'
 
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
@@ -30,6 +31,40 @@ try {
     }
     await page.goto(root + '/#media')
     await page.locator('.ml-card').first().waitFor()
+    const projectIDs=async()=> (await (await page.request.get(root+'/api/projects')).json()).map(row=>row.id).sort()
+    const beforeIntake=await projectIDs()
+    await btn('Import assets').click()
+    const routes=page.getByRole('dialog',{name:'Import assets',exact:true})
+    for(const title of ['Images','Fonts','3D models','Start a video project'])await btn(title,routes).waitFor()
+    await routes.getByRole('group',{name:'Asset types'}).waitFor()
+    await routes.getByText('Images and fonts belong to the workspace',{exact:false}).waitFor()
+    await page.setViewportSize({width:360,height:806})
+    assert.ok(await routes.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    for(const row of await routes.locator('.ml-intake-route').all()){
+      assert.ok((await row.boundingBox()).height>=44)
+    }
+    await page.setViewportSize({width:1480,height:960})
+    await capture('media-import-routes')
+    await btn('Cancel',routes).click()
+    assert.deepEqual(await projectIDs(),beforeIntake,'Opening or closing shared import creates no project')
+    // The non-image choices enter existing native owners, never a fake image importer.
+    await btn('Import assets').click()
+    await btn('Fonts',routes).click()
+    const shelf=page.locator('.ml-shelf')
+    await shelf.getByRole('heading',{name:'Fonts',exact:true}).waitFor()
+    await btn('Browse fonts',shelf).click()
+    const fonts=page.getByRole('dialog',{name:'Font library',exact:true})
+    await fonts.getByText('Import a font',{exact:true}).click()
+    assert.ok(await btn('Choose font file',fonts).isDisabled(),'Native font import requires actual source permission')
+    await btn('Close fonts',fonts).click()
+    await btn('Import assets').click()
+    await btn('3D models',routes).click()
+    await shelf.getByRole('heading',{name:'3D models',exact:true}).waitFor()
+    await shelf.locator('input[accept=".glb,.gltf"]').setInputFiles('tests/fixtures/growth.glb')
+    await btn('Add model',dialog).waitFor()
+    await btn('Cancel',dialog).click()
+    assert.deepEqual(await projectIDs(),beforeIntake,'Cancelled native model review creates no project')
+    await btn('On device',page.locator('.ml-tabs')).click()
     const stored = async (remove = false) =>
       page.evaluate(async (remove) => {
         const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('studio-media-')).name
@@ -73,7 +108,10 @@ try {
     const file = '../assets/builtin/images/photographs/facade.jpg'
     const input = page.getByLabel('Upload images', { exact: true })
     const photos = '../assets/builtin/images/photographs'
-    await input.setInputFiles([file, file,photos+'/chair.jpg'])
+    await btn('Import assets').click()
+    const fileChooser=page.waitForEvent('filechooser')
+    await btn('Images',routes).click()
+    await (await fileChooser).setFiles([file, file,photos+'/chair.jpg'])
     await dialog.getByText('Duplicate in this batch', { exact: true }).waitFor()
     await page.getByRole('dialog',{name:'Import images',exact:true}).waitFor()
     await dialog.getByText('Video and audio: Video Maker → Import media.',{exact:false}).waitFor()
@@ -145,6 +183,24 @@ try {
     await page.getByText('Originals relinked · 2').waitFor()
     assert.deepEqual(await members(),originals.filter(a=>a[1]==='My uploads').map(a=>a[0]).sort())
     assert.deepEqual(await stored(), originals)
+    // Explicit project creation is the only video/audio route. Native video
+    // import still uses existing chooser/decoder and stores source with project.
+    await btn('Import assets').click()
+    await btn('Start a video project',routes).click()
+    await page.locator('.pm-root').waitFor()
+    const ribbon=page.locator('.sv-ribbon')
+    await btn('Import media',ribbon).click()
+    const videoImport=page.getByRole('dialog',{name:'Import media',exact:true})
+    await btn('Upload audio',videoImport).waitFor()
+    const clipChooser=page.waitForEvent('filechooser')
+    await btn('Import clip',videoImport).click()
+    await (await clipChooser).setFiles('../assets/builtin/videos/firstline/01.mp4')
+    await page.locator('.pm-clip').first().locator('.vm-filmstrip[data-ready]').waitFor()
+    const projectID=await page.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
+    await saveLocal(page)
+    const native=await (await page.request.get(root+'/api/projects/'+projectID)).json()
+    assert.equal(native.videoProject,true)
+    assert.ok(native.pages.some(p=>p.timing?.source?.asset),'Actual native clip source attached to project')
     assert.deepEqual(errors, [])
     await page.close()
   }

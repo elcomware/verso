@@ -211,6 +211,58 @@ try{
       const drawing=source.pages[1].layers.find(l=>l.motion?.handAssetId==='stylus')
       assert.equal(drawing.motion.drawDuration,1400)
       assert.equal(drawing.motion.strokeWidth,4)
+      // A second genuine project proves a complete educational process, not a
+      // one-icon fixture. The published local creative starter has three
+      // editable illustrated steps and authored timing, not screenshot art.
+      await p.goto(base+'/#create')
+      await p.locator('.cg-card').filter({hasText:'Draw a process'}).click()
+      const [created]=await Promise.all([
+        p.waitForResponse(res=>res.request().method()==='PUT'&&res.url().startsWith(base+'/api/projects/')),
+        click('Open a copy')
+      ])
+      assert.ok(created.ok())
+      const {id:processId}=await created.json()
+      const processProject=await(await p.request.get(base+'/api/projects/'+processId)).json()
+      assert.equal(processProject.format,'landscape')
+      const processPage=processProject.pages[0]
+      assert.equal(processPage.timing.effect,'Line reveal')
+      assert.ok(processPage.layers.filter(l=>l.kind==='element'&&l.name==='Icon').length===3)
+      assert.ok(processPage.layers.some(l=>l.window?.start>0))
+      await p.locator('.sv-modes [data-stage="video"]').click()
+      await choose('doodle')
+      const vector=processPage.layers.find(l=>l.kind==='element'&&l.elementId===110)
+      assert.ok(vector)
+      // The implicit label contains the actual option names for getByLabel;
+      // the native combobox accessible name is the stable control label.
+      const target=options.getByRole('combobox',{name:'Animation target',exact:true})
+      await target.selectOption(vector.id)
+      assert.equal(await target.inputValue(),vector.id)
+      await openVideoGroups(p,'Drawing hand')
+      await click('Draw by hand')
+      await openVideoGroups(p,'Timing')
+      const start=Number((vector.window.start*processPage.duration).toFixed(3))
+      await field('Start time').fill(String(start));await field('Start time').press('Enter')
+      await field('Animation duration').fill('1.4');await field('Animation duration').press('Enter')
+      await saveLocal(p,false)
+      const updated=await(await p.request.get(base+'/api/projects/'+processId)).json()
+      const authored=updated.pages[0].layers.find(l=>l.id===vector.id)
+      assert.equal(authored.motion.presenterEnabled,true)
+      assert.equal(authored.motion.interactionType,'draw_trace')
+      assert.equal(authored.motion.drawDuration,1400)
+      assert.equal(authored.motion.startTime,Math.round(start*1000))
+      // Observe native rendered process, preserve the actual vector layers
+      // and original timing of the other steps. This is a browser proof,
+      // not a claim that any reference music or native GPU output exists.
+      const processRuler=p.getByRole('slider',{name:'Timeline playhead'})
+      const art=p.locator('.pm-screen canvas[data-project]')
+      const snapshot=()=>art.evaluate(canvas=>canvas.toDataURL())
+      await processRuler.press('Home');await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      const initial=await snapshot()
+      for(let n=0;n<9;n++)await processRuler.press('PageUp')
+      await p.waitForFunction(previous=>document.querySelector('.pm-screen canvas[data-project]')?.toDataURL()!==previous,initial)
+      await openVideoGroups(p,'Timing','Stroke & fill')
+      await p.evaluate(()=>document.fonts.ready)
+      await p.screenshot({path:out+'/video-doodle-process-'+theme+'.png',animations:'disabled'})
       assert.deepEqual(errors,[])
     }catch(err){
       await shot('failed').catch(()=>{})

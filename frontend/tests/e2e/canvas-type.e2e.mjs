@@ -131,7 +131,21 @@ try{
     assert.ok(await more.evaluate(el=>document.activeElement===el),'Closing shortcuts returns focus to the opener')
     assert.deepEqual((await read()).pages,beforeTab,'Toolbar preferences and shortcuts do not edit the document')
     await more.blur()
+    // Keep the actual authored fixed-width title untouched on the original,
+    // but demonstrate the user-requested Auto width through the real editor.
+    const beforeTight=await hit.boundingBox()
+    const boxSetting=inspector.locator('[data-setting="Text box"] .pe-summary')
+    if(await boxSetting.getAttribute('aria-expanded')==='false')await boxSetting.click()
+    await title('Auto width').click()
+    const fitted=await save(pg=>layer(pg).w===undefined)
+    assert.equal(layer(fitted).size,text.size)
+    assert.deepEqual(fitted.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
+    assert.ok((await hit.boundingBox()).width<beforeTight.width*.65)
+    if(await boxSetting.getAttribute('aria-expanded')==='true')await boxSetting.click()
     await shot('editor')
+    await title('Undo').click()
+    const originalTightRestore=await save(pg=>layer(pg).w===text.w)
+    assert.deepEqual(originalTightRestore.layers,original.layers)
     const rotate=board.getByRole('button',{name:'Rotate layer',exact:true})
     assert.ok(await rotate.isVisible(),'Selected text has an on-board rotation control')
     const spin=async cancel=>{

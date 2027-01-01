@@ -20,7 +20,7 @@ function offload<T>(method: 'seal' | 'unpack', args: Args, work: Work): Promise<
     }
     worker.onmessage = ({ data }) => {
       stop()
-      if (data.error) reject(Error(data.error))
+      if (data.error) reject(data.invalidFile?new codec.InvalidVersoFile():Error(data.error))
       else resolve(data.value)
     }
     try {

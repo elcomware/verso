@@ -80,6 +80,14 @@ func InsertPreparedProject(ctx context.Context, tx *sql.Tx, p project.Project) e
 	return put(ctx, tx, p, 0)
 }
 
+// UpdatePreparedProject uses the same native CAS and serialization as Store.Put.
+func UpdatePreparedProject(ctx context.Context, tx *sql.Tx, p project.Project, expected int64) error {
+	if expected < 1 || p.Revision != expected+1 {
+		return project.ErrConflict
+	}
+	return put(ctx, tx, p, expected)
+}
+
 type writer interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }

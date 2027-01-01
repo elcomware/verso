@@ -3,6 +3,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
+import {categoryIcons} from '../helpers/category-icons.mjs'
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
 const out=process.env.STUDIO_RESULTS||'test-results/draft-set'
 await mkdir(out,{recursive:true})
@@ -34,6 +35,9 @@ try{
   await field('Topic or idea').fill('School admissions')
   await click('Choose formats')
   for(const name of ['Post','Carousel','Infographic','Diagram','Video','Article','Book'])await field(name).check()
+  const kinds=['post','carousel','infographic','diagram','video','article','book']
+  const formatColours=await categoryIcons(modal.locator('.cw-formats'),kinds)
+  assert.equal(new Set(Object.values(formatColours)).size,7,'Seven distinct content type colours')
   await click('Find a headline')
   await field('Headline').fill('A school admissions checklist for parents')
   await click('Create drafts')
@@ -50,6 +54,7 @@ try{
   assert.equal(await modal.locator('.cw-preview,.cw-adjust,.cw-strip').count(),0)
   assert.equal(await modal.locator('.cw-bottom').getByRole('button',{name:'Open in Design',exact:true}).count(),0)
   await section.getByText('Source revision 1',{exact:true}).waitFor()
+  assert.deepEqual(await categoryIcons(section.locator('.cw-draft-set-list'),kinds),formatColours,'Review and format-selection icons share exact colours')
   await section.locator('[data-slot="carousel"] button').first().click()
   await section.locator('.cw-draft-set-preview canvas[data-rendered]').waitFor()
   await click('Next draft page',section)

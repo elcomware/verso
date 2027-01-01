@@ -38,6 +38,13 @@ try {
     await page.goto(base + '/#videos')
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
+    // A genuine GLB editor in the same landscape aspect as the approved
+    // 3D reference. Software WebGL browser rendering is not a native GPU claim.
+    await page.locator('.pm-monitor .platform-trigger').click()
+    await page.getByLabel('Design platform').selectOption('Other')
+    await page.locator('.platform-settings [data-size="landscape"]').click()
+    await page.locator('.platform-settings footer button').last().click()
+    await page.locator('.pm-monitor .platform-size').filter({hasText:/1920 × 1080/}).waitFor()
     await page.locator('.vm-modes [data-mode="3d"]').click()
     const input = page.locator('input[accept=".glb,.gltf"]')
     const dialog = page.getByRole('dialog', { name: 'Import a 3D model' })
@@ -100,6 +107,7 @@ try {
     await saveLocal(page, false)
     const id=await page.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
     const doc=await (await page.request.get(base+'/api/projects/'+id)).json()
+    assert.equal(doc.format,'landscape')
     assert.equal(doc.pages[0].timing.model.clipSpeed,.75)
     await removeTestOriginals(page)
     await page.reload()

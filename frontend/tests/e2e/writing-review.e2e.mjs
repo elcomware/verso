@@ -53,6 +53,16 @@ try {
     const sources=insert.getByRole('group',{name:'Included on device',exact:true})
     await sources.getByRole('button',{name:'Light & shadow',exact:true}).waitFor()
     assert.equal(await sources.locator('.wr-included-photo').count(),6)
+    const shelf=await sources.locator('.wr-included-grid').evaluate(el=>{
+      const box=el.getBoundingClientRect()
+      return [...el.querySelectorAll('button')].map(btn=>{
+        const item=btn.getBoundingClientRect(), label=btn.querySelector('span').getBoundingClientRect()
+        return {visible:item.top>=box.top&&item.bottom<=box.bottom+1&&label.bottom<=box.bottom+1,name:btn.textContent}
+      })
+    })
+    assert.ok(shelf.every(item=>item.visible),'Six initial photos and their labels fit without a partly cut row: '+JSON.stringify(shelf))
+    const photoFooter=await insert.locator('footer').boundingBox()
+    assert.ok(photoFooter&&photoFooter.y+photoFooter.height<=960,'Photo insertion actions remain visible in standard desktop')
     await shot('wrMedia')
     await sources.getByRole('searchbox',{name:'Search included photos'}).fill('hospitality')
     assert.equal(await sources.locator('.wr-included-photo').count(),1)

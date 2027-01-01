@@ -177,6 +177,15 @@ try{
       assert.equal(await article.locator('.wr-preview-excerpt').innerText(),draft.excerpt)
       assert.equal(await framePhoto.getAttribute('src'),photo.photo)
       await framePhoto.evaluate(el=>el.decode())
+      const aligned=await framePhoto.evaluate(el=>{
+        const image=el.getBoundingClientRect()
+        const caption=el.closest('figure').querySelector('figcaption').getBoundingClientRect()
+        const scale=Math.min(image.width/el.naturalWidth,image.height/el.naturalHeight)
+        const paintedWidth=el.naturalWidth*scale
+        return {imageLeft:image.x+(image.width-paintedWidth)/2,imageRight:image.x+(image.width+paintedWidth)/2,captionLeft:caption.left,captionRight:caption.right}
+      })
+      assert.ok(Math.abs(aligned.captionLeft-aligned.imageLeft)<=1,view+' caption begins at the actual image edge: '+JSON.stringify(aligned))
+      assert.ok(Math.abs(aligned.captionRight-aligned.imageRight)<=1,view+' caption wraps to the actual image width: '+JSON.stringify(aligned))
       const reading=web.getByLabel('Estimated reading time',{exact:true})
       assert.match(await reading.innerText(),/^About [1-9][0-9]* min read$/)
       assert.equal(await article.getByText(/Destination:/).count(),0,'No destination or site identity was configured')
@@ -228,8 +237,12 @@ try{
     if(await captionFold.getAttribute('open')===null)await captionFold.locator('summary').click()
     assert.equal(await caption.inputValue(),draft.excerpt)
     const actual='Where do you sit when the sun is directly overhead?\n\nAt midday, a shaded seat offers a place to read and talk. In our latest field note, we follow the shade through a school day.\n\n#Architecture #Design'
+    const composerWidth=(await caption.boundingBox()).width
+    assert.ok(composerWidth>=370,'Caption composer should have useful writing width, got '+composerWidth)
+    assert.equal(await editor.locator('#wr-tree .wr-page-link').count(),0,'One authoritative network selector, not a duplicate list')
     await caption.fill(actual)
     const context=editor.getByRole('region',{name:'Caption source',exact:true})
+    assert.equal(await editor.locator('#wr-tree .wr-caption-source').count(),1)
     await context.getByText(draft.title,{exact:true}).waitFor()
     await context.getByText('Alt text added',{exact:true}).waitFor()
     const thumbnail=context.locator('img')

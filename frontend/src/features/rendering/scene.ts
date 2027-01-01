@@ -1,4 +1,4 @@
-import {routeConnectors,type Point} from '../datagraphics/route.ts'
+import {connectorLabelFont,connectorLabelWidth,routeConnectors,type Point} from '../datagraphics/route.ts'
 import {drawGraphic} from '../datagraphics/draw.ts'
 import { applyPhotoTone } from './photoTone'
 import {poseDelta,type TranslatedLayer} from '../animation/poses'
@@ -49,6 +49,7 @@ export type Scene = {
   motion: number
 }
 let ruler: Ctx
+let connectorRuler: Ctx
 export function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
   c.font =
     (part.italic ? 'italic ' : '') +
@@ -268,7 +269,13 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const delta=(item.l as TranslatedLayer)[poseDelta]
     if(delta){item.x+=delta.x*w;item.y+=delta.y*h}
   }
-  routeConnectors(items)
+  // Match the renderer's actual label advance. A short label need not reserve
+  // the maximum permitted label width over adjacent nodes.
+  routeConnectors(items,g=>{
+    const c=(connectorRuler??=document.createElement('canvas').getContext('2d')!)
+    c.font=connectorLabelFont(g)
+    return connectorLabelWidth(c,g)
+  })
   return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 

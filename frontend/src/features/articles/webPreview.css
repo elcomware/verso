@@ -162,9 +162,22 @@
   font-size: clamp(17px, 2cqw, 22px);
   margin-inline: auto;
 }
+.studio-articles.ss .wr-web article .ab-preview figure[data-layout='wide']:has(>img) {
+  display:table;
+  width:auto;
+  max-width:100%;
+  margin-inline:auto;
+}
 .studio-articles.ss .wr-web article .ab-preview figure[data-layout='wide'] img {
-  max-height: 52vh;
-  object-fit: contain;
+  width:auto;
+  max-width:100%;
+  max-height:52vh;
+  object-fit:contain;
+}
+.studio-articles.ss .wr-web article .ab-preview figure[data-layout='wide']:has(>img) > figcaption {
+  display:table-caption;
+  caption-side:bottom;
+  text-align:start;
 }
 .studio-articles.ss .ar-columns[data-kind='article'] .wr-sheet .ar-headline textarea {
   font-family: Georgia, serif;

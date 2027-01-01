@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useHints } from './OutlineBar'
 import { glyph } from '../../ui/glyph'
+import { CategoryIcon } from '../../ui/CategoryIcon'
 import { StageDock } from './StageDock'
 import './workflow.css'
 import './stageDock.css'
@@ -29,7 +30,7 @@ type WorkflowProps = {
 export function Workflow({stage,onChange,fr,video=true,visual,defaultIcons,end}:WorkflowProps) {
   return <StageDock fr={fr} defaultIcons={defaultIcons}>
     <nav aria-label={fr?'Étape de création':'Editing mode'} className="sv-modes">
-      {stages.map(([id,en,french,Icon])=>{
+      {stages.map(([id,en,french])=>{
         if (id==='video'&&!video) return null
         const label=fr?french:en
         const action=visual&&id==='design'
@@ -37,7 +38,7 @@ export function Workflow({stage,onChange,fr,video=true,visual,defaultIcons,end}:
           : visual&&id==='video' ? (fr?'Éditeur vidéo':'Video editor') : label
         return <button key={id} type="button" data-stage={id} data-access={id==='video'?'video':id==='design'?undefined:'stage.'+id} title={action} aria-label={action}
           aria-current={stage===id?'step':undefined} aria-pressed={stage===id}
-          onClick={()=>{if(stage!==id) onChange(id)}}><Icon aria-hidden/>{label}</button>
+          onClick={()=>{if(stage!==id) onChange(id)}}><CategoryIcon kind={id}/>{label}</button>
       })}
     </nav>
     {end}

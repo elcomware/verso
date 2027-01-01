@@ -54,6 +54,7 @@
   font-weight: 640;
   letter-spacing: -.02em;
 }
+.format-category-label {display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
 .format-theme {
   display: flex;
   margin-inline-start: auto;
@@ -319,19 +320,5 @@ html body .format-chooser .format-idea button[data-plan-locked]::after {
 }
 
 @media(max-width:510px){
-  .format-quick [data-format=quick] .format-quick-icon,
-  .format-quick [data-format=diagrams] .format-quick-icon,
-  .format-quick [data-format=custom] .format-quick-icon,
-  .format-quick [data-format=animation-3d] .format-quick-icon {color:#476384;background:#e8edf7;border-color:#e4e9f1}
-  .format-quick [data-format=videos] .format-quick-icon,
-  .format-quick [data-format=articles] .format-quick-icon,
-  .format-quick [data-format=whiteboard] .format-quick-icon {color:#805b26;background:#f8eddc;border-color:#f1e3cf}
-  :root[data-theme=dark] .format-quick [data-format=quick] .format-quick-icon,
-  :root[data-theme=dark] .format-quick [data-format=diagrams] .format-quick-icon,
-  :root[data-theme=dark] .format-quick [data-format=custom] .format-quick-icon,
-  :root[data-theme=dark] .format-quick [data-format=animation-3d] .format-quick-icon {color:#b1c6e9;background:#2c394d;border-color:#34445b}
-  :root[data-theme=dark] .format-quick [data-format=videos] .format-quick-icon,
-  :root[data-theme=dark] .format-quick [data-format=articles] .format-quick-icon,
-  :root[data-theme=dark] .format-quick [data-format=whiteboard] .format-quick-icon {color:#dfbd86;background:#443625;border-color:#54452e}
   .format-quick footer {display:flex;justify-content:space-between;flex-wrap:wrap}
 }

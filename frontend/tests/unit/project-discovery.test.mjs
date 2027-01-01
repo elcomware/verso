@@ -25,3 +25,17 @@ test('recorded dates sort consistently and missing/damaged dates remain last in 
     assert.equal(compareSavedDates('',invalid,oldest),0)
   }
 })
+
+test('empty search groups stay contiguous without losing rank order inside groups',async()=>{
+  const {groupContiguously}=await import('../../src/features/workspace/projectDiscovery.ts')
+  const options=[{group:'Favourites',title:'Book'},{group:'Tools',title:'New'},{group:'Image sources',title:'Find free images'},{group:'Tools',title:'Settings'}]
+  assert.deepEqual(groupContiguously(options).map(v=>v.title),['Book','New','Settings','Find free images'])
+})
+
+test('saved-text excerpts mark actual accented characters and preserve source text',async()=>{
+  const {matchedExcerpt}=await import('../../src/features/workspace/projectDiscovery.ts')
+  assert.deepEqual(matchedExcerpt('A quiet walk to the café after work.','cafe after'),{before:'A quiet walk to the ',match:'café after',after:' work.'})
+  assert.equal(matchedExcerpt('x'.repeat(200)+' café after work','cafe after').match,'café after')
+  assert.equal(matchedExcerpt('Other topic','cafe after'),undefined)
+  assert.equal(matchedExcerpt('Cafe\u0301 after','cafe after').match,'Cafe\u0301 after')
+})

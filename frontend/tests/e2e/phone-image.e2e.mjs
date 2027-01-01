@@ -136,7 +136,7 @@ try {
   const camera = page.getByLabel('Camera photo', { exact: true })
   assert.equal(await camera.getAttribute('capture'), 'environment')
   assert.equal(await camera.getAttribute('accept'), 'image/*')
-  for (const name of ['Take photo', 'Upload images', 'New collection']) {
+  for (const name of ['Take photo', 'Import assets', 'New collection']) {
     const bounds = await button(name).boundingBox()
     assert.ok(
       bounds && bounds.width >= 44 && bounds.height >= 44 && bounds.x >= 0 && bounds.x + bounds.width <= 320,

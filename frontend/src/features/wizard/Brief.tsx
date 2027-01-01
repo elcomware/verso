@@ -1,7 +1,6 @@
 import { Fragment, useId, useMemo, useState } from 'react'
 import {
-  ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChartNoAxesCombined, ChevronDown, Film,
-  GalleryHorizontalEnd, Image, Network, Newspaper, Plus, RotateCcw, X,
+  ArrowRight, Bookmark, BookmarkCheck, ChevronDown, Plus, RotateCcw, X,
 } from 'lucide-react'
 import { CategoryField, categoryLabel, usePointFilters } from '../spelling/PointFields'
 import { affectedLocks, libraryPoints, maxPoints, pointKey, replacePoints, selectPoint, suggestions, unavailablePoints,
@@ -18,8 +17,7 @@ export const names=(t:Text)=>({
   post:t('Post','Publication'),carousel:t('Carousel','Carrousel'),infographic:t('Infographic','Infographie'),
   diagram:t('Diagram','Diagramme'),video:t('Video','Vidéo'),article:'Article',book:t('Book','Livre')
 })
-const icons={post:Image,carousel:GalleryHorizontalEnd,infographic:ChartNoAxesCombined,diagram:Network,
-  video:Film,article:Newspaper,book:BookOpen}
+import { CategoryIcon } from '../../ui/CategoryIcon'
 const angleName=(t:Text)=>({
   question:'Question',problem:t('Problem','Problème'),benefit:t('Benefit','Avantage'),
   steps:t('Steps','Étapes'),contrast:t('Contrast','Contraste'),advice:t('Advice','Conseil')
@@ -223,9 +221,9 @@ export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
       sub={t('Select one or more. Each gets its own editable draft.','Sélectionnez un ou plusieurs formats. Chacun aura son propre brouillon.')}/>
     <div className="cw-formats">
       {formats.filter(k=>available.includes(k)).map(k=>{
-        const Icon=icons[k],checked=s.chosen.includes(k)
+        const checked=s.chosen.includes(k)
         return <label key={k} data-checked={checked}>
-          <Icon/><span><b>{names(t)[k]}</b><small>{summary[k]}</small></span>
+          <CategoryIcon kind={k}/><span><b>{names(t)[k]}</b><small>{summary[k]}</small></span>
           <input type="checkbox" aria-label={names(t)[k]} checked={checked} onChange={()=>{
             const chosen=checked?s.chosen.filter(f=>f!==k):[...s.chosen,k]
             change({chosen,active:chosen.includes(s.active)?s.active:chosen[0]??'post'})

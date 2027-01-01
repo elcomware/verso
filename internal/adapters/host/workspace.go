@@ -196,10 +196,6 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"))
 	owner := cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID)
 	httpapi.Mount(mux, application.ProjectService{Owner: owner, Repo: repo.Projects, Now: time.Now}, syncer)
-	if err := campaign.MountScoped(mux, repo.DB, owner, b.Enabled(features.Articles), b.Enabled(features.Video)); err != nil {
-		repo.DB.Close()
-		return nil, nil, err
-	}
 	// The planner retains its existing verified publishing checks. Local
 	// feature grants never change publication authority or the editor preview.
 	publishSource := source
@@ -267,6 +263,15 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	creationRules := source
 	if preview {
 		creationRules = func(context.Context) plans.Rules { return b.build.Apply(plans.Ultimate, nil) }
+	}
+	var applyRules plans.Source
+	// Remote approval state cannot be checked atomically in the local DB.
+	if b.Enabled(features.Agent) && cloud == nil {
+		applyRules = creationRules
+	}
+	if err := campaign.MountScopedWithApply(mux, repo.DB, owner, b.Enabled(features.Articles), b.Enabled(features.Video), applyRules); err != nil {
+		repo.DB.Close()
+		return nil, nil, err
 	}
 	if b.Enabled(features.Agent) {
 		if err := draftset.Mount(mux, repo.DB, creationRules, b.Enabled(features.Articles), b.Enabled(features.Video)); err != nil {

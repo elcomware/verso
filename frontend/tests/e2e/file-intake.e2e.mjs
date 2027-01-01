@@ -44,6 +44,14 @@ try {
         name = 'Choose file'
         await btn(name, dialog).waitFor()
         await dialog.locator('.small-cover img[data-rendered]').first().waitFor()
+        await page.waitForFunction(()=>{
+          const rows=[...document.querySelectorAll('.file-recent button')]
+          return rows.length>0&&rows.every(row=>{
+            const image=row.querySelector('img[data-rendered]')
+            return image?.complete&&image.naturalWidth>0
+          })
+        })
+        await page.locator('.file-recent img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
         await shot('file')
       }
       const wait = page.waitForEvent('filechooser')
@@ -77,7 +85,14 @@ try {
     await page.goto(root + '/#home')
     await choose({ ...input, buffer: Buffer.from('bad data') })
     await btn('Choose another file', dialog).waitFor()
+    await dialog.getByRole('alert').getByText('Invalid or damaged Verso file. No files were added.',{exact:true}).waitFor()
+    assert.deepEqual(await load(),initial,'Rejected archive does not add or alter any saved project')
     await shot('fileproblem')
+    // Archive validation runs in a worker for larger files. Its typed rejection
+    // must cross the worker boundary and preserve the same no-write guarantee.
+    await choose({...input,buffer:Buffer.alloc(512*1024)},'Choose another file')
+    await dialog.getByRole('alert').getByText('Invalid or damaged Verso file. No files were added.',{exact:true}).waitFor()
+    assert.deepEqual(await load(),initial,'Worker-rejected archive does not add or alter any saved project')
     await choose(input, 'Choose another file')
     await btn('Import a copy', dialog).waitFor()
     await dialog.locator('.file-note .small-cover img[data-rendered]').waitFor()
@@ -319,6 +334,17 @@ try {
     await shot('file-phone')
     await dialog.locator('.file-recent button').first().click()
     await page.locator('.pe-board canvas').first().waitFor()
+    await page.setViewportSize({width:1480,height:960})
+    await page.goto(root+'/#home')
+    await page.evaluate(()=>localStorage.setItem('social-studio.account-language','fr'))
+    await page.reload()
+    const savedBeforeFrench=await load()
+    await btn('Ouvrir un fichier').click()
+    const chooser=page.waitForEvent('filechooser')
+    await btn('Choisir un fichier',dialog).click()
+    await (await chooser).setFiles({...input,buffer:Buffer.from('bad data')})
+    await dialog.getByRole('alert').getByText('Fichier Verso invalide ou endommagé. Aucun fichier ajouté.',{exact:true}).waitFor()
+    assert.deepEqual(await load(),savedBeforeFrench,'French invalid archive rejected without writes')
     assert.deepEqual(errors, [])
     await page.close()
   }

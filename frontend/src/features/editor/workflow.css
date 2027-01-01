@@ -14,7 +14,7 @@
 .sv-stage {height:34px;justify-content:space-between;gap:8px;padding-inline:10px}
 .sv-stage .sv-modes {display:flex;align-self:stretch;align-items:stretch;gap:2px;min-width:0}
 .sv-stage.sv-stage .sv-modes button[data-stage] {position:relative;display:flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:0;
-  font:550 12.5px/1 Inter,sans-serif;color:var(--em);background:transparent;cursor:pointer;min-height:0;height:100%;padding:0 16px;margin:0;white-space:nowrap;box-shadow:none}
+  font:550 12.5px/1 Inter,sans-serif;color:var(--em);background:transparent;cursor:pointer;min-height:0;height:100%;padding:0 16px;margin:0;white-space:nowrap;box-shadow:none;transition:none}
 .sv-stage.sv-stage .sv-modes button[data-stage] svg {width:15px;height:15px;stroke-width:1.85}
 .sv-stage.sv-stage .sv-modes button[data-stage]:hover {background:var(--ef);color:var(--ei)}
 .sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent);font-weight:700;box-shadow:none}

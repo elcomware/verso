@@ -114,6 +114,7 @@ function PlannerDialog({
   // Preview choice is separate from delivery selection and consent.
   const [viewing, view] = useState(previewProfile ?? preferredNetwork?.toLowerCase() ?? '')
   const previewPicker = useRef<HTMLSelectElement>(null)
+  const previewSingle = useRef<HTMLSpanElement>(null)
   const customField = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<string[]>(()=>draft?[draft.channel]:[])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
@@ -587,14 +588,16 @@ function PlannerDialog({
               <PaneGrip side="left" fr={fr}/>
               <section className="ep-preview" data-preview-device={previewDevice} aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
                 <div className="ep-preview-tools">
-                  <label>
+                  {choices.length===1 && shown?<span ref={previewSingle} tabIndex={-1} className="ep-preview-single">
+                    {fr?'Aperçu : ':'Preview: '}{shown.name}
+                  </span>:<label>
                     <span>{fr ? 'Aperçu' : 'Preview'}</span>
                     <select data-access="action.planner.preview_destination" ref={previewPicker} aria-label={fr ? 'Destination de l’aperçu' : 'Preview destination'}
                       value={shown?.id ?? ''} disabled={busy || !choices.length}
                       onChange={(event) => view(event.target.value)}>
                       {choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
-                  </label>
+                  </label>}
                   <button data-access="action.planner.edit_caption" type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
                     {fr ? 'Modifier la légende' : 'Edit caption'}
                   </button>
@@ -850,8 +853,9 @@ function PlannerDialog({
             <footer className="ep-footer">
               <span>{counts || (fr ? 'Choisissez une destination' : 'Select at least one destination')}</span>
               <button data-access="tool.preview" className="ep-preview-jump" type="button" disabled={busy || !shown} onClick={() => {
-                previewPicker.current?.focus({ preventScroll: true })
-                previewPicker.current?.scrollIntoView({ block: 'center' })
+                const destination=previewPicker.current??previewSingle.current
+                destination?.focus({ preventScroll: true })
+                destination?.scrollIntoView({ block: 'center' })
               }}>{fr ? 'Aperçu' : 'Preview'}</button>
               <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
                 {busy ? (

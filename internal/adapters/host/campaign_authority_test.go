@@ -62,6 +62,9 @@ func TestControlledCampaignSelectedWorkspaceAuthority(t *testing.T) {
 	other.call("GET", "campaigns/project/post", "", 404)
 	other.call("GET", "campaigns/school", "", 404)
 	other.call("POST", "campaigns", body, 404)
+	apply := `{"requestId":"apply-one","linkId":"title","sourceRevision":2,"projectRevision":1}`
+	other.call("POST", path+"/campaigns/school/apply", apply, 403)
+	other.call("POST", path+"/campaigns/school/undo-application", apply, 403)
 	correction := `{"id":"school","revision":2,"facts":[{"id":"date","kind":"date","date":"2027-02-19"}]}`
 	change := func(role string) {
 		t.Helper()
@@ -77,6 +80,8 @@ func TestControlledCampaignSelectedWorkspaceAuthority(t *testing.T) {
 	owner.call("GET", "campaigns/document/missing", "", 403)
 	owner.call("GET", "campaigns/school", "", 403)
 	owner.call("POST", path+"/campaigns/school/correct", correction, 403)
+	owner.call("POST", path+"/campaigns/school/apply", apply, 403)
+	owner.call("POST", path+"/campaigns/school/undo-application", apply, 403)
 	owner.call("POST", "campaigns", body, 403)
 	change("editor")
 	owner.call("GET", path+"/campaigns/school", "", 200)

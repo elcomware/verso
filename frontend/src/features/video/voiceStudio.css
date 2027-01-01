@@ -232,3 +232,23 @@
   .vm-voice .vm-record-monitor label,.vm-voice .vm-record-countdown {min-height:28px}
   .vm-take {gap:7px;padding-block:8px}
 }
+
+/* Keep the straightforward narration editor close to the approved compact
+   workflow. A real generated result needs a second column, not a second
+   giant studio. Other generation modes and nested catalogue remain unchanged. */
+.pe-root.pm-root dialog.pe-popup:has(.vm-voice[data-source="generate"] .gen[data-narration=true]):not(:has(.gen-voices[data-compact=true],dialog[open]))::backdrop {
+  background:rgb(19 29 30 / 30%);
+  backdrop-filter:blur(3px);
+}
+:root[data-theme=dark] .pe-root.pm-root dialog.pe-popup:has(.vm-voice[data-source="generate"] .gen[data-narration=true]):not(:has(.gen-voices[data-compact=true],dialog[open]))::backdrop {
+  background:rgb(13 19 21 / 55%);
+}
+.pe-root.pm-root dialog.pe-popup:has(.vm-voice[data-source="generate"] .gen[data-narration=true][data-narration-draft=false]):not(:has(.gen-voices[data-compact=true]))>div {
+  width:min(860px,94vw);
+}
+@media(min-width:900px) and (pointer:fine) {
+  .pm-root .vm-voice[data-source="generate"] .gen[data-narration=true] .gen-panel {padding:14px;gap:11px}
+  .pm-root .vm-voice[data-source="generate"] .gen[data-narration=true] .gen-layout {gap:16px}
+  .pm-root .vm-voice[data-source="generate"] .gen[data-narration=true] .gen-controls {gap:6px}
+  .pm-root .vm-voice[data-source="generate"] .gen[data-narration=true] .gen-controls label {gap:5px}
+}

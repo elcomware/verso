@@ -66,7 +66,7 @@ func ResourceAction(method, target string) string {
 		if get && (len(p) == 2 && p[1] != "" || len(p) == 3 && (p[1] == "project" || p[1] == "document") && p[2] != "" || len(p) == 4 && (p[1] == "project" || p[1] == "document") && p[2] != "" && p[3] == "origin" || len(p) == 5 && (p[1] == "project" || p[1] == "document") && p[2] != "" && p[3] == "after" && p[4] != "") {
 			return "projects.read"
 		}
-		if post && (len(p) == 1 || len(p) == 3 && p[1] != "" && p[2] == "correct") {
+		if post && (len(p) == 1 || len(p) == 3 && p[1] != "" && (p[2] == "correct" || p[2] == "apply" || p[2] == "undo-application")) {
 			return "projects.write"
 		}
 	case "projects":

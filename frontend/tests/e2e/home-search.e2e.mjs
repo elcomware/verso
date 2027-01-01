@@ -37,6 +37,8 @@ try {
     await input.press('ArrowDown')
     assert.equal(await page.locator('.ft-option[data-current=true] .ft-run').getAttribute('aria-label'),'New content')
     await input.press('ArrowUp')
+    const headings=await page.locator('.ft-heading').allTextContents()
+    assert.equal(headings.length,new Set(headings).size,'One heading per discovery group')
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({path:out+'/search-'+theme+'.png',animations:'disabled'})
     await input.press('Escape')

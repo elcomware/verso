@@ -128,3 +128,40 @@ test('chart axis and label presentation persist with exact range validation, wit
     const old=chart[key];chart[key]=value;await assert.rejects(open());chart[key]=old
   }
 })
+
+
+test('labelled connector selection hugs the rendered route and label rather than overlapping endpoint nodes',()=>{
+  const layers=sample().pages[0].layers
+  const items=layers.map((l,i)=>({l,x:i*180,y:20,w:100,h:60}))
+  const [a,b,edge]=items
+  b.x=300
+  Object.assign(edge.l.visual,{label:'Review',arrow:'both'})
+  routeConnectors(items)
+  const global=()=>edge.route.map(p=>({x:edge.x+p.x,y:edge.y+p.y}))
+  assert.deepEqual(global()[0],{x:100,y:50})
+  assert.deepEqual(global().at(-1),{x:300,y:50})
+  assert.ok(edge.x>=88 && edge.x+edge.w<=312,'bounds include route, not huge endpoint padding')
+  assert.ok(edge.w<=224.1,'only actual stroke/arrow padding extends into node bounds')
+  b.x=100;b.y=220
+  Object.assign(edge.l.visual,{fromPort:'bottom',toPort:'top',labelSize:32})
+  routeConnectors(items)
+  assert.deepEqual(global()[0],{x:50,y:80})
+  assert.deepEqual(global().at(-1),{x:150,y:220})
+  assert.ok(edge.w>=168,'reserve label width on narrow vertical route')
+})
+
+
+test('short adjacent connector labels use their measured advance, while long labels reserve their full rendered box',()=>{
+  const layers=sample().pages[0].layers
+  const items=layers.map((l,i)=>({l,x:i*180,y:20,w:100,h:60}))
+  const [a,b,edge]=items
+  b.x=204
+  Object.assign(edge.l.visual,{label:'Review',arrow:'both'})
+  routeConnectors(items,()=>96)
+  assert.deepEqual(edge.route.map(p=>({x:edge.x+p.x,y:edge.y+p.y})).filter((p,i,ps)=>i===0||i===ps.length-1),[{x:100,y:50},{x:204,y:50}])
+  assert.equal(edge.x,88)
+  assert.equal(edge.w,128)
+  routeConnectors(items,()=>160)
+  assert.equal(edge.x,68)
+  assert.equal(edge.w,168)
+})

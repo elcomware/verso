@@ -1,4 +1,5 @@
 import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
+import {categoryIcons} from '../helpers/category-icons.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -39,6 +40,11 @@ try {
     }
     const choose = (id) => page.locator('[data-format="' + id + '"]').click()
     const shot = (id) => reviewShot(page, { path: out + '/' + id + '-' + colorScheme + '.png' })
+    await page.goto(url+'#home')
+    const nav=page.locator('.studio-menu')
+    await nav.locator('[data-category-icon=home]').waitFor()
+    const navColours=await categoryIcons(nav,['home','projects','planner','media','brand','packs','settings','help'])
+    await shot('category-navigation')
     await open()
     const themeGroup = page.getByRole('group', { name: 'App appearance' })
     for (const mode of ['Dark', 'Light', 'System']) {
@@ -50,6 +56,10 @@ try {
         mode === 'System' ? colorScheme : mode.toLowerCase(),
       )
     }
+    const formats=await categoryIcons(page.locator('.format-quick-grid'),['post','carousel','infographic','diagram','video','article','book','whiteboard','animation-2d','animation-3d'])
+    assert.equal(navColours.home,formats.post,'Home and poster share the emerald semantic family')
+    assert.equal(navColours.projects,formats.infographic,'Projects and information family share ochre')
+    assert.equal(navColours.media,formats.diagram,'Media and diagram family share mineral teal')
     const graph = await page.locator('[data-format=diagrams] svg').boundingBox()
     assert.ok(graph.width >= 16 && graph.height >= 16 && graph.width <= 32)
     assert.equal(await page.locator('.format-chooser .format-quick-grid').count(),1)

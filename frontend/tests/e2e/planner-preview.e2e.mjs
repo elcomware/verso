@@ -33,6 +33,8 @@ await measure(async page => {
   await shared.fill('Courtyard gathering #Lomé')
   await copy.getByText('#Lomé').waitFor()
   await click('LinkedIn')
+  assert.equal(await select.count(),0,'No redundant picker when preview has a single destination')
+  await planner.getByText('Preview: LinkedIn',{exact:true}).waitFor()
   assert.equal(await post.getAttribute('data-network'), 'linkedin')
   await shared.selectText()
   await click('Bold')

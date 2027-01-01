@@ -65,6 +65,15 @@ try {
     const more = page.getByRole('button', { name: 'Options for ' + source.name, exact: true })
     await more.click()
     await menu.waitFor()
+    await menu.getByRole('button',{name:'Move to trash',exact:true}).waitFor()
+    const menuFit=await menu.evaluate(el=>{
+      const r=el.getBoundingClientRect(),last=el.querySelector('.recent-danger').getBoundingClientRect()
+      const x=last.left+last.width/2,y=last.top+last.height/2
+      return {menuBottom:r.bottom,viewport:innerHeight,clientHeight:el.clientHeight,scrollHeight:el.scrollHeight,
+        itemBottom:last.bottom,itemTop:last.top,menuTop:r.top,hit:!!document.elementFromPoint(x,y)?.closest('.recent-danger')}
+    })
+    console.log(theme,'authorized recent actions fit',JSON.stringify(menuFit))
+    assert.ok(menuFit.scrollHeight<=menuFit.clientHeight+1&&menuFit.itemTop>=menuFit.menuTop&&menuFit.itemBottom<=menuFit.menuBottom+1&&menuFit.itemBottom<=menuFit.viewport&&menuFit.hit,'All authorized actions, including Trash, physically visible before scrolling')
     await shot('project')
     await page.keyboard.press('Escape')
     assert.ok(await more.evaluate((el) => el === document.activeElement))

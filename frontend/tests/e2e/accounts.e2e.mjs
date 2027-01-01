@@ -1040,6 +1040,20 @@ async function testDeviceSettings(accounts,studio){
       await owner.screenshot({path:out+'/'+id+'-'+theme+'.png',animations:'disabled'})
     }
     const state=async page=>(await page.request.get(new URL('/api/billing',page.url()).href)).json()
+    // Capture the actual signed-in profile before opening a session dialog.
+    // The real loopback account authority owns the three active sessions.
+    const signed=await state(owner)
+    assert.equal(signed.signedIn,true)
+    assert.ok(signed.accountId)
+    assert.equal(signed.sessions.length,3)
+    await profile.locator('.ws-config-row').getByText('Signed-in devices',{exact:true}).waitFor()
+    await profile.getByRole('heading',{name:'Security',exact:true}).waitFor()
+    await profile.getByRole('heading',{name:'Session',exact:true}).waitFor()
+    await profile.getByText('Web · 3 / 3 devices in use',{exact:true}).waitFor()
+    assert.ok(await button(profile,'Sign out').isEnabled())
+    assert.ok(await button(profile,'Manage devices').isEnabled())
+    assert.ok(await profile.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().bottom<=innerHeight))
+    await shot('settings-signed')
     await button(profile,'Manage devices').click()
     await menu.getByText(/Active sessions 3 \/ 3/).waitFor()
     assert.equal(await rows.count(),3)

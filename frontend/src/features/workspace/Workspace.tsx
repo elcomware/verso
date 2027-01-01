@@ -10,7 +10,7 @@ import {useOperation} from '../../ui/useOperation'
 import { ownerScope } from '../../adapters/ownerScope.ts'
 import {InstalledStarters} from '../media/InstalledStarters'
 import {incomingFile} from '../../adapters/files'
-import {projectExtension,packExtension,unpack} from '../../ports/nativeFiles'
+import {projectExtension,packExtension,unpack,InvalidVersoFile} from '../../ports/nativeFiles'
 import type {Intent,readProject} from '../projects/verso'
 import type {Article} from '../articles/articlePlan'
 import { PlanOverview } from '../accounts/PlanOverview'
@@ -31,6 +31,7 @@ import { WritingGallery } from '../articles/WritingGallery'
 import { FormatChooser } from '../creation/FormatChooser'
 import {creativeModeFor, modeAccess, videoWorkspace} from '../video/modePolicy'
 import { creationModes, ModeLinks, GalleryBar } from '../creation/CreationModes'
+import { CategoryIcon } from '../../ui/CategoryIcon'
 import { blankContent, blankFormats, type BlankFormat } from '../creation/blankContent'
 import type { Procedure } from '../catalog/guidedProjects'
 import { ChannelCenter } from '../planner/ChannelCenter'
@@ -324,7 +325,7 @@ export function Workspace(x: WorkProps) {
   function fileProblem(error:unknown){
     if((error as Error)?.name==='AbortError')return
     const invalid=rights.fr?'Vérifiez le type et le contenu du fichier.':'Check the file type and contents.'
-    reviewFile({kind:'error',message:error instanceof Error&&error.message?error.message:invalid})
+    reviewFile({kind:'error',message:error instanceof InvalidVersoFile?(rights.fr?'Fichier Verso invalide ou endommagé. Aucun fichier ajouté.':'Invalid or damaged Verso file. No files were added.'):error instanceof Error&&error.message?error.message:invalid})
   }
   function pickFile(copy:boolean){
     if(desktop&&!copy)return void incoming(true)
@@ -616,7 +617,7 @@ export function Workspace(x: WorkProps) {
       className={'snav ' + (v === activeView ? 'on' : '')}
       onClick={() => D(false,()=>visit(v))}
     >
-      <I size={18} />
+      {v==='create'||v==='trash'?<I size={18}/>:<CategoryIcon kind={v}/>}
       {navLabel(n)}
     </button>
   )
@@ -640,7 +641,7 @@ export function Workspace(x: WorkProps) {
           aria-description={canSwitch?teamName:undefined}
           disabled={!canSwitch} onClick={manage}
         >
-          <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
+          <b data-workspace-initial={!look.logo}>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
             <strong>{look.wordmark || teamName}</strong>
             <small>{look.wordmark ? teamName : canSwitch
@@ -654,7 +655,7 @@ export function Workspace(x: WorkProps) {
         <div className="slabel">{view==='home'?(rights.fr?'Bibliothèque':'Library'):navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
         {canPlan && <button data-access="publish.profiles" title={rights.fr ? 'Comptes associés' : 'Connected accounts'} className={'snav'+(view==='channels'?' on':'')} aria-current={view==='channels'?'page':undefined} onClick={() => D(false,()=>visit('channels'))}>
-          <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
+          <CategoryIcon kind="channels"/>{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
           <>
@@ -980,7 +981,7 @@ export function Workspace(x: WorkProps) {
                 else visit(id)
               }}
             >
-              <Icon aria-hidden="true" />
+              {id==='create'?<Icon aria-hidden="true"/>:<CategoryIcon kind={id}/>}
               {id==='projects'?(rights.fr?'Projets':'Projects'):id==='create'?(rights.fr?'Créer':'Create'):id==='packs'?'Packs':navLabel(label)}
             </button>
           ))}
@@ -1544,7 +1545,7 @@ function Projects({
                       <strong>{v.name}</strong>
                       <small className="shelf-date">
                         {asTemplate ? t('Preview template','Aperçu du modèle') :
-                          phone || ((root||tab==='Favourites')&&layout==='grid') ? <ProjectDate now={now} kind={v.contentType} stamp={v.updated} fr={fr} zone={prefs.zone}/> :
+                          phone || layout==='grid' ? <ProjectDate now={now} kind={v.contentType} stamp={v.updated} fr={fr} zone={prefs.zone}/> :
                           (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'') + (v.updated ? date(v.updated) : '')}
                       </small>
                       {layout==='list'&&<small className="shelf-type">{categoryNames[v.contentType][Number(fr)]}</small>}
@@ -1666,18 +1667,22 @@ function Projects({
         items={rows.filter(v=>moving.includes(v.id))} problem={problem}
         save={newFolder=>save([newFolder,...folders])} move={move} close={close}/>}
       {modal && (!targetProject||confirm) && (
-        <Dialog title={targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Rename folder','Renommer le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
+        <Dialog title={targetProject ? modal : edit ? confirm ? t('Remove folder','Supprimer le dossier') : t('Edit folder','Modifier le dossier') : t('New folder','Nouveau dossier')} close={close} width={490}>
           {problem && <p role="alert">{problem}</p>}
           {confirm && (edit || can('projects.delete')) ? (
             <div className="ws-modal">
               {edit&&<strong className="sx folder-location"><FolderClosed size={21} style={{color:edit.colour}}/>{edit.name}</strong>}
               <p>
                 {edit
-                  ? t('Remove this folder? All projects will be kept in My projects.', 'Supprimer ce dossier ? Vos projets resteront dans Mes projets.')
+                  ? t('Remove this folder? No projects will be deleted.', 'Supprimer ce dossier ? Aucun projet ne sera supprimé.')
                   : fr ? 'Placer cette création dans la corbeille ? Vous pourrez la restaurer. Les publications planifiées restent inchangées.'
                     : 'Move this project to Trash? You can restore it later. Scheduled posts are unchanged.'}
               </p>
-              {edit&&folders.some(f=>f.parent===edit.id)&&<p>{t('Subfolders and their projects are retained in the parent location.','Les sous-dossiers et leurs projets sont conservés dans le dossier parent.')}</p>}
+              {edit&&<>
+                <p>{t('Direct projects','Projets directs')}: {library.filter(v=>edit.items.includes(v.id)).length} · {t('Destination: My projects','Destination : Mes projets')}</p>
+                <p>{t('Direct subfolders','Sous-dossiers directs')}: {folders.filter(f=>f.parent===edit.id).length} · {t('Destination:','Destination :')} {folderLabel(folders,edit.parent??'')||t('My projects','Mes projets')}</p>
+                {folders.some(f=>f.parent===edit.id)&&<p>{t('Subfolders and their projects are retained in the parent location.','Les sous-dossiers et leurs projets sont conservés dans le dossier parent.')}</p>}
+              </>}
               <footer className="sx">
               <button className="sb" onClick={() => ask(false)}>{t('Cancel','Annuler')}</button>
               <button

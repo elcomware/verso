@@ -146,6 +146,10 @@ try{
     const removeNames=new Set([...specs.map(s=>s[0]),'Brief to draft','Draft to approval','Approved to publish',
       'Revision path','Request changes','Return to draft'])
     flow.layers=flow.layers.filter(l=>!l.name.startsWith('Label · ')&&!removeNames.has(l.name))
+    // Explicitly route the authored No branch out of the diamond's right
+    // side, not its top entry shared with First draft. This is genuine native
+    // port data on this isolated fixture, not baked reference artwork.
+    Object.assign(links[3].visual,{fromPort:'right',toPort:'bottom',avoidShapes:true})
     flow.layers.push(...links,...nodes)
     assert.ok(flow.layers.every(l=>validGraphic(l,flow.layers)))
     const readFlow=await open('A better workflow','diagram',flow)
@@ -202,6 +206,12 @@ try{
     assert.equal(await props.getByRole('combobox',{name:'To',exact:true}).inputValue(),nodes[2].id)
     const start=props.getByRole('combobox',{name:'Start side',exact:true})
     const end=props.getByRole('combobox',{name:'End side',exact:true})
+    // Exercise real changes to both ports, then restore the intended route.
+    await start.selectOption('bottom')
+    await end.selectOption('right')
+    await saveLocal(page)
+    const rerouted=(await readFlow()).pages[0].layers.find(l=>l.id===links[3].id).visual
+    assert.equal(rerouted.fromPort,'bottom');assert.equal(rerouted.toPort,'right')
     await start.selectOption('right')
     await end.selectOption('bottom')
     await props.getByLabel('Route around blocks when possible',{exact:true}).check()

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict'
+
+// Measure rendered SVG colour against its actual opaque surface in the
+// browser, including both detached dialogs and navigation. Labels are separate.
+export async function categoryIcons(scope,expected){
+  const glyphs=await scope.locator('svg[data-category-icon]').evaluateAll(nodes=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=1
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    function rgba(value){
+      ctx.clearRect(0,0,1,1);ctx.fillStyle='transparent';ctx.fillStyle=value;ctx.fillRect(0,0,1,1)
+      return [...ctx.getImageData(0,0,1,1).data]
+    }
+    function luminance(rgb){
+      return rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4})
+        .reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)
+    }
+    return nodes.filter(node=>!node.closest('button:disabled,[aria-disabled=true]')&&node.getBoundingClientRect().width>0).map(node=>{
+      const style=getComputedStyle(node),probe=document.createElement('i')
+      probe.style.color='var(--sv-category-color)'
+      // Keep the probe outside SVG; copy its actual resolved category role.
+      probe.style.setProperty('--sv-category-color',node.style.getPropertyValue('--sv-category-color'))
+      document.body.append(probe)
+      const role=getComputedStyle(probe).color
+      probe.remove()
+      let bg
+      for(let el=node.parentElement;el;el=el.parentElement){
+        const sample=rgba(getComputedStyle(el).backgroundColor)
+        if(sample[3]===255){bg=sample;break}
+      }
+      if(!bg){const p=document.createElement('i');p.style.backgroundColor='var(--sv-panel)';document.body.append(p);bg=rgba(getComputedStyle(p).backgroundColor);p.remove()}
+      const a=luminance(rgba(style.color)),b=luminance(bg)
+      return {kind:node.getAttribute('data-category-icon'),color:style.color,role,
+        ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),fill:style.fill,stroke:style.stroke,
+        object:node.hasAttribute('data-destination-art'),
+        facets:[...node.querySelectorAll('[data-facet]')].map(path=>({kind:path.getAttribute('data-facet'),opacity:Number(getComputedStyle(path).fillOpacity)}))}
+    })
+  })
+  const map={}
+  for(const glyph of glyphs){
+    assert.equal(glyph.color,glyph.role,'Semantic category colour: '+glyph.kind)
+    assert.equal(glyph.stroke,glyph.role,'Category outline uses same role: '+glyph.kind)
+    assert.ok(glyph.ratio>=3,'Icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))
+    assert.notEqual(glyph.fill,'none','Two-tone category fill: '+glyph.kind)
+    if(['home','projects','planner','media','brand','packs','channels','settings','help'].includes(glyph.kind)){
+      assert.ok(glyph.object&&glyph.facets.some(f=>f.kind==='strong'&&f.opacity>=.6)&&
+        glyph.facets.some(f=>f.kind==='face'&&f.opacity<=.25),'Destination uses deliberate primary and secondary object facets: '+glyph.kind)
+    }
+    map[glyph.kind]=glyph.color
+  }
+  for(const key of expected)assert.ok(map[key],'Category visible: '+key)
+  return map
+}

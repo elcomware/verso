@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, BookOpen, Box, ChartNoAxesCombined, ChevronRight, FileImage, Film, GalleryHorizontalEnd, Lightbulb, Maximize, MonitorSmartphone, MessageSquareText, Network, Newspaper, PencilLine, Shapes } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronRight, Lightbulb, Maximize, MonitorSmartphone, MessageSquareText } from 'lucide-react'
 import { useDisplayMode } from '../workspace/DisplayMode'
 import { Dialog } from '../../ui/UI'
 import { FormatPreview } from './FormatPreview'
@@ -11,6 +11,7 @@ import type { Starter } from '../creative/official'
 import { entries } from '../creative/starterSources'
 import { useFeaturedStarter, type FeaturedStarterContext } from '../workspace/featuredStarter'
 import './formatChooser.css'
+import { CategoryIcon, categoryColor, formatCategory } from '../../ui/CategoryIcon'
 
 const choices = [
   ['posters', 'Poster', 'Affiche', 'coastal-forms'],
@@ -36,7 +37,6 @@ const mockups = [
 export type MockupKind = typeof mockups[number][0]
 
 const quickOrder=['posters','quick','info','diagrams','videos','whiteboard','animation-2d','animation-3d','articles','books'] as const
-const quickIcons={posters:FileImage,quick:GalleryHorizontalEnd,info:ChartNoAxesCombined,diagrams:Network,videos:Film,whiteboard:PencilLine,'animation-2d':Shapes,'animation-3d':Box,articles:Newspaper,books:BookOpen}
 const quickFeatured=['showcase-coastal-forms','showcase-room-to-grow']
   .map(id=>entries.find(e=>e.m.id===id)).filter(e=>e!==undefined)
 
@@ -132,12 +132,12 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
             const route=direct?.[0]??'videos'
             if(!modes.some(([id])=>id===route))return null
             const label=direct??motionChoice!
-            const Icon=quickIcons[key]
+            const category=formatCategory(key)
             return <button type="button" key={key} data-format={key} data-access={routeKey(route)}
               onClick={()=>{if(!requireAccess(routeKey(route)))return
                 if(key==='videos')step('video')
                 else choose(route,motionChoice?.[0])}}>
-              <span className="format-quick-icon"><Icon size={20}/></span><strong>{t(label[1],label[2])}</strong>
+              <span className="format-quick-icon" data-category-badge={category} style={categoryColor(category)}><CategoryIcon kind={category} size={20}/></span><strong>{t(label[1],label[2])}</strong>
             </button>
           })}
           {caption&&<button type="button" data-format="caption" data-access="action.canvas.edit_caption" onClick={()=>requireAccess('action.canvas.edit_caption')&&caption()}>
@@ -175,7 +175,7 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
                   <FormatPreview kind={key} proof={proof} fr={fr}/>
                 </span>
                 <strong>
-                  {t(en, french)}
+                  <span className="format-category-label"><CategoryIcon kind={formatCategory(key)} size={16}/>{t(en, french)}</span>
                   {key === 'videos' && <ChevronRight size={16} />}
                 </strong>
               </button>

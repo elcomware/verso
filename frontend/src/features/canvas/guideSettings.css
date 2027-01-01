@@ -14,3 +14,12 @@
 .canvas-guides .canvas-layout i {
   top:0;height:100%;width:1px;background:#9e5deb;box-shadow:1px 0 #ffffffa6;
 }
+
+.ss-view-menu .canvas-ruler-settings {border-block:1px solid var(--el);padding:5px 6px;margin-block:3px;font:500 12px Inter}
+.ss-view-menu .canvas-ruler-settings[open] {display:grid;gap:6px;padding-bottom:8px}
+.ss-view-menu .canvas-ruler-settings>summary {cursor:pointer;min-height:28px;line-height:28px}
+.ss-view-menu .canvas-ruler-settings label {display:grid;gap:3px;min-width:0;color:var(--em)}
+.ss-view-menu .canvas-ruler-settings :is(select,input) {
+  min-width:0;width:100%;min-height:30px;padding:3px 5px;border:1px solid var(--el);border-radius:4px;background:var(--ep);color:var(--ei)
+}
+.ss-view-menu .canvas-ruler-settings small {color:var(--em);line-height:1.4}

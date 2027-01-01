@@ -1,4 +1,4 @@
-import {GuideControls,type Guides} from './GuideSettings'
+import {GuideControls,RulerControls,type Guides} from './GuideSettings'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, Columns3, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
 import './canvasBar.css'
@@ -7,11 +7,12 @@ type Props={
   fr:boolean; zoom:number; fit:number; pageWidth:number; width:number
   setZoom:(v:number)=>void
   guides:Guides; pageHeight:number; focus:boolean
-  toggleGrid:()=>void; toggleRulers:()=>void; toggleSafe:()=>void; toggleFocus:()=>void
+  toggleGrid:()=>void; toggleRulers:()=>void; toggleSafe:()=>void; toggleFocus:()=>void; resize:()=>void; rulerSettingsRequest:number
 }
 
 export function CanvasViewMenu(p:Props) {
   const [open,show]=useState(false)
+  const [revealRuler,reveal]=useState(false)
   const id=useId()
   const root=useRef<HTMLDivElement>(null)
   const button=useRef<HTMLButtonElement>(null)
@@ -21,7 +22,8 @@ export function CanvasViewMenu(p:Props) {
   const fit=t('Fit canvas','Ajuster au canevas')
   const focus=t('Focus canvas','Plein écran')
   const percent=Math.round(p.width/p.pageWidth*100)+'%'
-  const hide=()=>{show(false);button.current?.focus({preventScroll:true})}
+  const hide=()=>{show(false);reveal(false);button.current?.focus({preventScroll:true})}
+  useEffect(()=>{if(p.rulerSettingsRequest){show(true);reveal(true)}},[p.rulerSettingsRequest])
   useEffect(()=>{
     if(!open)return
     const outside=(event:Event)=>{
@@ -57,7 +59,7 @@ export function CanvasViewMenu(p:Props) {
   return <div className="ss-view" ref={root}>
     {open?<span className="ss-zoom" aria-hidden>{percent}<ChevronDown/></span>:selector}
     <button type="button" className="pe-btn ss-view-button" title={title} aria-label={title}
-      aria-controls={open?id:undefined} aria-expanded={open} ref={button} onClick={()=>show(!open)}>
+      aria-controls={open?id:undefined} aria-expanded={open} ref={button} onClick={()=>{reveal(false);show(!open)}}>
       <Eye/><span>{t('View','Vue')}</span><ChevronDown/>
     </button>
     {open&&<div className="ss-view-menu" id={id} role="group" aria-label={title}>
@@ -79,6 +81,7 @@ export function CanvasViewMenu(p:Props) {
         <button type="button" key={name} title={name} aria-pressed={on} onClick={toggle}>
           <Icon/>{name}{on&&<Check/>}
         </button>)}
+      <RulerControls guides={p.guides} fr={p.fr} reveal={revealRuler} resize={()=>{hide();p.resize()}}/>
       <GuideControls guides={p.guides} width={p.pageWidth} height={p.pageHeight} fr={p.fr}/>
       <button type="button" className="ss-focus-toggle" title={focus} aria-pressed={p.focus}
         onClick={()=>{hide();p.toggleFocus()}}>

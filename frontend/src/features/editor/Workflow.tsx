@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEventHandler } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEventHandler } from 'react'
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, PenLine, PanelsTopLeft,
   Film, Send, type LucideIcon,
@@ -7,6 +7,7 @@ import { useHints } from './OutlineBar'
 import { glyph } from '../../ui/glyph'
 import { CategoryIcon } from '../../ui/CategoryIcon'
 import { StageDock } from './StageDock'
+import {rulerScale,type RulerUnit} from './rulerScale'
 import './workflow.css'
 import './stageDock.css'
 
@@ -132,10 +133,9 @@ export function Ribbon({name,fr,children,end,className=''}:{
 
 // Rulers occupy the two fixed viewport edges. Only the graduated strips
 // travel with the board, so zero stays on the page origin while panning.
-export function BoardRulers({w,h,screenWidth}:{w:number;h:number;screenWidth:number}) {
+export function BoardRulers({w,h,screenWidth,unit,major,ppi,fr,onSettings}:{w:number;h:number;screenWidth:number;unit:RulerUnit;major:number;ppi:number;fr:boolean;onSettings:()=>void}) {
   const box=useRef<HTMLDivElement>(null)
-  const scale=screenWidth/w
-  const step=[5,10,20,25,50,100,200,250,500,1000,2000,4000].find(n=>n*scale>=46) ?? 4000
+  const [measured,measure]=useState({x:screenWidth,y:screenWidth*h/w})
   useLayoutEffect(()=>{
     const el=box.current!
     const host=el.parentElement!
@@ -155,6 +155,7 @@ export function BoardRulers({w,h,screenWidth}:{w:number;h:number;screenWidth:num
       css.height=viewport.clientHeight+'px'
       css.setProperty('--vx',(board.left-wall.left)+'px')
       css.setProperty('--vy',(board.top-wall.top)+'px')
+      measure(old=>old.x===board.width&&old.y===board.height?old:{x:board.width,y:board.height})
     }
     const schedule=()=>{ if(!handle)handle=requestAnimationFrame(update) }
     const observer=new ResizeObserver(update)
@@ -167,13 +168,22 @@ export function BoardRulers({w,h,screenWidth}:{w:number;h:number;screenWidth:num
       cancelAnimationFrame(handle)
     }
   },[w,h,screenWidth])
-  return <div ref={box} className="sv-rulers" aria-hidden="true">
-    {[w,h].map((total,j)=><div key={j} className={j?'sv-measure-y':'sv-measure-x'}>
-      <div className="sv-scale" style={{[j?'height':'width']:total*scale}}>
-        {Array.from({length:Math.ceil(total/step)},(_,i)=>
-          <span key={i} style={{[j?'height':'width']:step*scale}}>{i*step}</span>)}
+  const decimals=new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:4,useGrouping:false})
+  return <div ref={box} className="sv-rulers">
+    {[w,h].map((total,j)=>{
+      const size=j?measured.y:measured.x
+      const scale=rulerScale(total,size,unit,major,ppi)
+      const orientation=j?'height':'width'
+      const style={[orientation]:size,'--ruler-major':scale.majorPixels+'px',
+        '--ruler-minor':scale.minorPixels+'px','--ruler-minor-colour':scale.minorPixels>=3?'var(--sv-muted)':'transparent',
+        '--ruler-major-colour':scale.majorPixels>=1?'var(--sv-muted)':'transparent'} as CSSProperties
+      return <div key={j} className={j?'sv-measure-y':'sv-measure-x'} aria-hidden="true">
+        <div className="sv-scale" style={style} data-unit={unit} data-major={scale.major}>
+          {scale.labels.map(tick=><span key={tick.value} data-ruler-label={tick.value}
+            style={{[j?'top':'left']:tick.offset}}>{decimals.format(tick.value)}</span>)}
+        </div>
       </div>
-    </div>)}
-    <div className="sv-origin">px</div>
+    })}
+    <button type="button" className="sv-origin" title={fr?'Réglages des règles':'Ruler settings'} aria-label={fr?'Réglages des règles':'Ruler settings'} onClick={onSettings}>{unit==='percent'?'%':unit}</button>
   </div>
 }

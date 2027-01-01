@@ -60,8 +60,13 @@
 /* One tight right-hand command rhythm, preserving the central native
    drag area and the separate system window-control cluster. */
 @media(min-width:941px) {
-  :root .pe-root.pe-root.sv-workspace .pe-head {column-gap:4px}
-  :root .pe-root.pe-root.sv-workspace .pe-head:not(:has(.win-controls)) {padding-right:8px}
+  :root .pe-root.pe-root.sv-workspace .pe-head {column-gap:2px}
+  :root .pe-root.pe-root.sv-workspace .pe-head:not(:has(.win-controls)) {padding-right:4px}
+}
+@media(min-width:941px) and (pointer:fine) {
+  :root .pe-root.pe-root.sv-workspace .pe-head button:is(.sv-theme-button,.pe-notes-launch,.sv-output-action),
+  :root .studio-articles.ss.sv-workspace .ar-top button:is(.sv-theme-button,.sv-output-action) {width:30px;min-width:30px;max-width:30px}
+  :root .studio-articles.ss.sv-workspace .ar-top .wr-header-actions {column-gap:2px}
 }
 @media(max-width:940px) {.sv-output-divider {display:none}}
 @media(max-width:400px) {

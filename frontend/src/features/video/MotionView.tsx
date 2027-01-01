@@ -1773,7 +1773,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           {bin==='Project'?<>
             <ProjectOutline a={artwork} x={x} page={scenePage} change={changeArtwork}
               search={layerSearch} query={searchLayer} done={()=>{show('');open(tab==='Animate'?'Animate':'Object')}}
-              sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene} commitOrder={commitSceneOrder}
+              sections={sections} compactHeaders={wideBin&&!mediaControls} select={n=>{ seek(starts[n]); show('') }} move={reorderScene} commitOrder={commitSceneOrder}
               end={<button type="button" aria-label={newSceneLabel} title={newSceneLabel}
                 disabled={p.pages.length>=rights.videoScenes} data-access="video.new" onClick={newScene}><Plus/></button>}/>
           </>:<>

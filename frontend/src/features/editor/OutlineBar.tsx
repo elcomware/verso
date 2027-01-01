@@ -55,7 +55,7 @@ export function useHints() {
 }
 
 type Props = {
-  label:string; count:number|string; fr:boolean; layers?:boolean; dockHeader?:boolean
+  label:string; count:number|string; fr:boolean; layers?:boolean; dockHeader?:boolean; hideExpandedLabel?:boolean
   expanded:boolean; onExpand:(value:boolean)=>void
   hint:string; searchLabel:string; term:string; search:(value:string)=>void
   children?: ReactNode
@@ -63,7 +63,7 @@ type Props = {
 
 // Search occupies the title's space. Reordering, filtering and editing
 // stay available while the results are narrowed.
-export function OutlineBar({label,count,fr,layers,dockHeader,expanded,onExpand,hint,searchLabel,term,search,children}:Props){
+export function OutlineBar({label,count,fr,layers,dockHeader,hideExpandedLabel,expanded,onExpand,hint,searchLabel,term,search,children}:Props){
   const [finding,find]=useState(false)
   const button=useRef<HTMLButtonElement>(null)
   const field=useRef<HTMLInputElement>(null)
@@ -83,7 +83,7 @@ export function OutlineBar({label,count,fr,layers,dockHeader,expanded,onExpand,h
     <button className="ss-outline-title" type="button" aria-expanded={expanded}
       aria-label={label+' '+count} title={toggle} onClick={()=>onExpand(!expanded)}>
       {expanded?<ChevronDown/>:<ChevronRight/>}
-      {!active&&<>{label}<small>{count}</small></>}
+      {!active&&<>{!(hideExpandedLabel&&expanded)&&label}<small>{count}</small></>}
     </button>
     {active?<div className="ss-page-find">
       <input ref={field} type="search" aria-label={hint} autoComplete="off"

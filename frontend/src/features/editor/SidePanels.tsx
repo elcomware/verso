@@ -60,9 +60,9 @@ export function reorder(pages:Page[], active:number, from:number, to:number) {
   return { pages:next, index:next.indexOf(pages[active]) }
 }
 
-export function PageOutline({x, select, move, sections, end, canvasStructure=false, currentOnly=false,commitOrder}: {
+export function PageOutline({x, select, move, sections, end, canvasStructure=false, currentOnly=false,hideExpandedLabel=false,commitOrder}: {
   sections: ReturnType<typeof useOutlineSections>; end?:ReactNode
-  canvasStructure?:boolean; currentOnly?:boolean;commitOrder?:(pages:Page[],index:number)=>void
+  canvasStructure?:boolean; currentOnly?:boolean;hideExpandedLabel?:boolean;commitOrder?:(pages:Page[],index:number)=>void
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
@@ -175,7 +175,7 @@ export function PageOutline({x, select, move, sections, end, canvasStructure=fal
   },[i,p.pages.length,filter,term,expanded,fill])
   return <section className="ss-pages" aria-label={label} data-fill={fill} data-split={!sections.compact}
     data-structure-current={canvasStructure?currentOnly:undefined}>
-    {!currentOnly&&<OutlineBar dockHeader={!canvasStructure&&!x.inVideo} label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
+    {!currentOnly&&<OutlineBar dockHeader={!canvasStructure&&!x.inVideo} hideExpandedLabel={hideExpandedLabel} label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
       fr={fr} term={term} search={search} hint={hint}
       searchLabel={fr?hint:video?'Search scenes':'Search pages'}>
       <div className="ss-page-kind" data-filtered={!!filter}>

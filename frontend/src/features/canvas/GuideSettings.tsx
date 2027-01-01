@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Minus, Plus, X } from 'lucide-react'
+import { useEffect,useRef,useState } from 'react'
+import { Minus, Plus, X, Maximize } from 'lucide-react'
+import {rulerIntervals,validRulerUnit,validRulerPpi,type RulerUnit} from '../editor/rulerScale'
 import { useLayoutReset, useLayoutValue } from '../editor/workspaceLayout'
 import {layoutGuides, type LayoutPreferences} from './layoutGuides'
 import './guideSettings.css'
@@ -7,6 +8,7 @@ import './guideSettings.css'
 type Axis='vertical'|'horizontal'
 type Settings=LayoutPreferences & {
   rulers?:boolean; grid?:boolean; safe?:boolean; snap?:boolean
+  rulerUnit?:RulerUnit; rulerMajor?:number; rulerPpi?:number
   vertical?:number[]; horizontal?:number[]
 }
 const maximum=24
@@ -16,6 +18,9 @@ function restore(raw:string):Settings{
     const result:Settings={}
     for(const key of ['snap','safe','rulers','grid','layout'] as const)
       if(typeof data?.[key]==='boolean')result[key]=data[key]
+    if(validRulerUnit(data?.rulerUnit))result.rulerUnit=data.rulerUnit
+    if(validRulerPpi(data?.rulerPpi))result.rulerPpi=data.rulerPpi
+    if(data?.rulerMajor===0||rulerIntervals[result.rulerUnit??'px'].includes(data?.rulerMajor))result.rulerMajor=data.rulerMajor
     for(const key of ['columns','margin'] as const)
       if(Number.isFinite(data?.[key]))result[key]=data[key]
     for(const key of ['vertical','horizontal'] as const)
@@ -31,12 +36,51 @@ export function useGuideSettings(defaultRulers:boolean,width:number,height:numbe
   useLayoutReset(()=>save({}))
   return {
     layout:layoutGuides(saved,width,height),
+    rulerUnit:saved.rulerUnit??'px',rulerMajor:saved.rulerMajor??0,rulerPpi:saved.rulerPpi??96,
     rulers:saved.rulers??defaultRulers,grid:saved.grid??false,safe:saved.safe??false,snap:saved.snap??true,
     vertical:saved.vertical??[],horizontal:saved.horizontal??[],
     update:(value:Settings)=>save({...saved,...value})
   }
 }
 export type Guides=ReturnType<typeof useGuideSettings>
+
+export function RulerControls({guides:g,fr,resize,reveal}:{guides:Guides;fr:boolean;resize:()=>void;reveal:boolean}) {
+  const t=(en:string,french:string)=>fr?french:en
+  const name=(g.rulerUnit==='percent'?'%':g.rulerUnit)
+  const details=useRef<HTMLDetailsElement>(null)
+  useEffect(()=>{if(reveal&&details.current){details.current.open=true;details.current.querySelector('select')?.focus({preventScroll:true})}},[reveal])
+  const physical=!['px','percent'].includes(g.rulerUnit)
+  return <details className="canvas-ruler-settings" ref={details}>
+    <summary>{t('Ruler settings','Réglages des règles')}</summary>
+    <label>{t('Units','Unités')}
+      <select aria-label={t('Ruler units','Unités des règles')} value={g.rulerUnit}
+        onChange={e=>{const unit=e.target.value;if(validRulerUnit(unit))g.update({rulerUnit:unit,rulerMajor:0,rulers:true})}}>
+        <option value="px">{t('Pixels (px)','Pixels (px)')}</option>
+        <option value="percent">{t('Percentage (%)','Pourcentage (%)')}</option>
+        <option value="mm">{t('Millimetres (mm)','Millimètres (mm)')}</option>
+        <option value="cm">{t('Centimetres (cm)','Centimètres (cm)')}</option>
+        <option value="in">{t('Inches (in)','Pouces (in)')}</option>
+      </select>
+    </label>
+    <label>{t('Major division','Division principale')}
+      <select aria-label={t('Major division','Division principale')} value={g.rulerMajor}
+        onChange={e=>g.update({rulerMajor:Number(e.target.value),rulers:true})}>
+        <option value={0}>{t('Auto · follows zoom','Auto · selon le zoom')}</option>
+        {rulerIntervals[g.rulerUnit].map(value=><option key={value} value={value}>{value} {name}</option>)}
+      </select>
+    </label>
+    {physical&&<label>{t('Conversion resolution (ppi)','Résolution de conversion (ppp)')}
+      <input key={g.rulerPpi} type="number" min={24} max={1200} step={1} defaultValue={g.rulerPpi}
+        aria-label={t('Ruler pixels per inch','Pixels par pouce des règles')}
+        onBlur={e=>{const value=Number(e.currentTarget.value);if(validRulerPpi(value))g.update({rulerPpi:value,rulers:true});else e.currentTarget.value=String(g.rulerPpi)}}
+        onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/>
+    </label>}
+    <small>{physical?t('Print units use this declared conversion, not screen DPI; output pixels stay unchanged.','Les unités d’impression utilisent cette conversion, pas la résolution écran ; les pixels exportés restent inchangés.'):
+      g.rulerUnit==='percent'?t('Each axis uses its own full canvas dimension as 100%.','Chaque axe utilise sa dimension totale comme 100 %.'):
+      t('Measurements are authored canvas pixels, even while zooming.','Les mesures utilisent les pixels du canevas, même avec le zoom.')}</small>
+    <button type="button" onClick={resize}><Maximize/>{t('Change canvas size','Modifier la taille du canevas')}</button>
+  </details>
+}
 
 export function GuideLines({guides}:{guides:Guides}) {
   const {shown,x,y,divisions}=guides.layout

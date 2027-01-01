@@ -156,6 +156,11 @@ try{
       await p.locator('.platform-settings footer button').last().click()
       await p.locator('.pm-monitor .platform-size').filter({hasText:/1920 × 1080/}).waitFor()
       await choose('animate')
+      const scenePanel=p.getByRole('button',{name:'Scenes panel',exact:true})
+      await scenePanel.waitFor()
+      const sceneHeading=p.locator('.pm-bin .ss-pages .ss-outline-title')
+      assert.ok(!/Scenes|Scènes/.test(await sceneHeading.innerText()),'The visible scene tab must not repeat its label in the command row')
+      assert.match(await sceneHeading.getAttribute('aria-label'),/Scenes/)
       // With no audio or caption rows, preserve the scene strip rather
       // than reserving the height of several absent tracks.
       await p.waitForFunction(()=>{

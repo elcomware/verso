@@ -40,10 +40,17 @@
 .sv-origin {inset:0 auto auto 0;display:grid;place-items:center;width:var(--edge);height:var(--edge);border:solid var(--sv-line);border-width:0 1px 1px 0}
 .sv-measure-x .sv-scale {left:var(--vx);inset-block:0}
 .sv-measure-y .sv-scale {top:var(--vy);inset-inline:0;flex-direction:column}
-.sv-rulers span {flex:none;padding-left:3px;border-left:1px solid var(--sv-muted);
- background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--sv-muted) calc(20% - 1px) 20%) left bottom/100% 4px no-repeat}
-.sv-measure-y span {writing-mode:vertical-rl;padding:3px 1px 0 0;border:0;border-top:1px solid var(--sv-muted);
- background:repeating-linear-gradient(transparent 0 calc(20% - 1px),var(--sv-muted) calc(20% - 1px) 20%) right top/4px 100% no-repeat}
+.sv-rulers .sv-scale {display:block;box-sizing:border-box}
+.sv-measure-x .sv-scale {
+  background-image:linear-gradient(90deg,var(--ruler-major-colour) 1px,transparent 1px),linear-gradient(90deg,var(--ruler-minor-colour) 1px,transparent 1px);
+  background-size:var(--ruler-major) 100%,var(--ruler-minor) 4px;background-position:left bottom;background-repeat:repeat-x;
+}
+.sv-measure-y .sv-scale {
+  background-image:linear-gradient(var(--ruler-major-colour) 1px,transparent 1px),linear-gradient(var(--ruler-minor-colour) 1px,transparent 1px);
+  background-size:100% var(--ruler-major),4px var(--ruler-minor);background-position:right top;background-repeat:repeat-y;
+}
+.sv-rulers span {position:absolute;top:0;padding-left:3px;white-space:nowrap;line-height:12px}
+.sv-measure-y span {left:0;writing-mode:vertical-rl;padding:3px 1px 0 0}
 .pe-root.sv-workspace.sv-visual .pe-work :is(.pe-tools,.ss-context) {height:37px;min-height:0;border-top:0}
 .pe-root.sv-workspace.sv-visual .pe-work .ss-context button.pe-btn {height:29px}
 .pe-root.sv-workspace .pe-inspect,.pe-root.sv-workspace .pe-layers,.pe-root.sv-workspace .pm-bin,.pe-root.sv-workspace .pm-options {background:var(--ep)}
@@ -198,3 +205,9 @@
  .pe-root.sv-visual.pm-root>.sv-tools .sv-end {padding-left:0}
  .pe-root.sv-workspace.sv-visual.pm-root>.sv-tools .sv-end .ss-command-find {width:29px;padding:0;min-width:0}
 }
+.sv-rulers button.sv-origin {
+  position:absolute;pointer-events:auto;z-index:2;min-height:0;min-width:0;padding:0;
+  background:var(--sv-panel);color:var(--sv-muted);border-radius:0;
+  font:500 9px/12px Inter,sans-serif;cursor:pointer
+}
+.sv-rulers button.sv-origin:is(:hover,:focus-visible) {color:var(--sv-accent);background:var(--sv-soft);outline:1px solid var(--sv-accent);outline-offset:-1px}

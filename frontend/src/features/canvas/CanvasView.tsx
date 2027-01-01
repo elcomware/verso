@@ -1252,6 +1252,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   // An explicit saved ruler preference still wins over the responsive default.
   const guides=useGuideSettings(!phone&&rulersInitially,pw,ph)
   const {grid:gridLines,rulers}=guides
+  const [rulerSettingsRequest,requestRulerSettings]=useState(0)
   const showGrid=(grid:boolean)=>guides.update({grid})
   const showRulers=(rulers:boolean)=>guides.update({rulers})
   const a = useCanvas({
@@ -1822,7 +1823,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             <CanvasViewMenu fr={a.fr} zoom={zoom} setZoom={Z} fit={fit} width={width} pageWidth={pw}
               guides={guides} pageHeight={ph} focus={focus}
               toggleRulers={()=>showRulers(!rulers)} toggleGrid={()=>showGrid(!gridLines)}
-              toggleSafe={a.toggleGuides} toggleFocus={()=>F(!focus)}/>
+              toggleSafe={a.toggleGuides} toggleFocus={()=>F(!focus)} resize={()=>openTool('Resize')} rulerSettingsRequest={rulerSettingsRequest}/>
             {phone?<button type="button" className="canvas-add" onClick={()=>show(addLayer)}><Plus/>{t('Add','Ajouter')}</button>:
               docked&&!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
@@ -1884,7 +1885,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               </div>
             </div>
           </div>
-          {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} />}
+          {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} unit={guides.rulerUnit} major={guides.rulerMajor} ppi={guides.rulerPpi} fr={a.fr} onSettings={()=>requestRulerSettings(n=>n+1)}/>}
           {docked && selectionTools}
           {livePreview&&<InlineScenePreview fr={a.fr} page={livePreview.page} project={livePreview.project}
             selected={livePreview.layer} board={livePreview.board} close={()=>setPagePreview(undefined)}/>}

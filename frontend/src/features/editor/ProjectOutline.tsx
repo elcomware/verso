@@ -17,13 +17,13 @@ type Props={
   select:(index:number)=>void; move:(from:number,to:number)=>void;commitOrder?:(pages:Page[],index:number)=>void
   search:string; query:(value:string)=>void
   change:(patch:Partial<Page>)=>void; done:(member?:Layer)=>void
-  end?:ReactNode; children?:ReactNode
+  end?:ReactNode; children?:ReactNode; compactHeaders?:boolean
   canvasStructure?:{add:()=>void; onPages?:()=>void}
 }
 
 // Keep filtering, grouping, the divider and keyboard actions identical across
 // modes. Only scene seeking, manuscript focus and trailing actions differ.
-export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children,canvasStructure,commitOrder}:Props) {
+export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children,canvasStructure,commitOrder,compactHeaders}:Props) {
   const {fr}=a
   const scene=!!x.inVideo
   const [reveal,setReveal]=useState('')
@@ -40,7 +40,7 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
   </div>
   const hint=scene?(fr?'Rechercher un calque':'Search scene layers'):(fr?'Rechercher dans les calques':'Search layers')
   const layers=<>
-    <OutlineBar layers fr={fr} label={fr?'Calques':'Layers'}
+    <OutlineBar layers fr={fr} hideExpandedLabel={compactHeaders} label={fr?'Calques':'Layers'}
       count={blankEmpty?0:a.scene.items.filter(({l})=>l.kind!=='brand'||page.logo!=='none').length}
       searchLabel={hint} hint={hint} term={search} search={query} {...sections.layers}>
       <LayerCommands a={a}/>
@@ -81,7 +81,7 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
         ]} current={structureLayers?'layers':'pages'} select={key=>key==='layers'?showLayers():showPages()}/>
     </>}
     <PageOutline x={x} sections={sections} select={select} move={move} commitOrder={commitOrder}
-      end={canvasStructure?undefined:end} canvasStructure={!!canvasStructure} currentOnly={structureLayers}/>
+      end={canvasStructure?undefined:end} canvasStructure={!!canvasStructure} currentOnly={structureLayers} hideExpandedLabel={compactHeaders}/>
     {canvasStructure&&!structureLayers&&blankEmpty&&blankMessage}
     {scene?<section className="ss-structure" data-expanded={sections.layers.expanded}
       aria-label={fr?'Calques de la scène':'Scene layers'}>{layers}</section>:(!canvasStructure||structureLayers)?layers:null}

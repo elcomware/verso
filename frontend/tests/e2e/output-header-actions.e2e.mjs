@@ -92,7 +92,7 @@ try {
           const rs=buttons.map(b=>b.getBoundingClientRect()), right=h.getBoundingClientRect().right
           return {gaps:rs.slice(1).map((r,i)=>r.left-rs[i].right),edge:right-rs.at(-1).right}
         })
-        assert.ok(distances.gaps.every(g=>g<=10.5&&g>=0)&&distances.edge<=9,'Consistent compact header command spacing: '+JSON.stringify(distances))
+        assert.ok(distances.gaps.every(g=>g<=5.5&&g>=0)&&distances.edge<=5,'Consistent compact header command spacing: '+JSON.stringify(distances))
 
         assert.equal(await page.getByRole('button',{name:label('Preview','Aperçu'),exact:true}).count(),1,'No duplicate preview command')
         assert.equal(await page.getByRole('button',{name:label('Export','Exporter'),exact:true}).count(),1,'No duplicate export command')

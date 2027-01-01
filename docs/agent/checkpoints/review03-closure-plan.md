@@ -1,6 +1,6 @@
 # Review 03 closure plan
 
-**Goal:** check all 228 approved states in light and dark on a current production build. J01 remains on hold. The integrated ledger identifies scenarios, not visual approvals. [Running checkpoint](review03-visual-recheck.md) · [local comparison viewer](../../../.local/recheck/index.html) · [per-theme review queue](../../../.local/recheck/acceptance.tsv).
+**Goal:** check all 228 approved states in light and dark on a current production build. J01 remains on hold. The integrated ledger identifies scenarios, not visual approvals. [Running checkpoint](review03-visual-recheck.md) · local comparison viewer (`.local/recheck/index.html`, local evidence) · per-theme review queue (`.local/recheck/acceptance.tsv`, local evidence).
 
 ## Work in order
 

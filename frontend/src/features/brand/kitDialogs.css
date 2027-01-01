@@ -272,3 +272,43 @@
 .ss.folio .kit-editor .kit-contrast-sample {display:grid;place-items:center;border:1px solid var(--f-border);border-radius:5px;width:37px;height:37px;flex:none;font-weight:650}
 .ss.folio .kit-editor .kit-contrast-pairs b,.ss.folio .kit-editor .kit-contrast-pairs small {display:block;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:430px){.ss.folio .kit-editor .kit-contrast-pairs {grid-template-columns:1fr}}
+
+.kit-photo-replacement {
+  min-width:0;
+  border-block:1px solid var(--f-line);
+  padding-block:8px;
+}
+.kit-photo-replacement summary {cursor:pointer;font-weight:650}
+.kit-photo-replacement[open] {display:grid;gap:8px}
+.kit-brand-photo-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kit-brand-photo-choices button {
+  display:grid;min-width:0;text-align:start;gap:3px;overflow:hidden;
+  border:1px solid var(--f-border);border-radius:6px;padding:4px;
+}
+.kit-brand-photo-choices button[aria-pressed=true] {outline:2px solid var(--f-green);outline-offset:1px}
+.kit-brand-photo-choices img {width:100%;aspect-ratio:1.55;object-fit:cover;border-radius:4px}
+.kit-brand-photo-choices small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kit-photo-targets {display:grid;gap:5px;max-height:170px;overflow:auto;padding:2px}
+.kit-photo-targets label {min-height:36px;overflow-wrap:anywhere}
+@media(max-width:680px){.kit-photo-targets label {min-height:44px}}
+
+/* The apply dialog can grow with explicitly mapped photo placements, but
+   consent and the final action must never scroll out of its chrome. */
+:root[data-theme] .ss.folio dialog.verso-dialog[open]:has(>.kit-apply-editor) {
+  display:flex;flex-direction:column;overflow:hidden;padding:0;box-sizing:border-box;
+}
+.ss.folio dialog:has(>.kit-apply-editor)>.sdhead {flex:0 0 auto}
+.ss.folio .file-review.kit-apply-editor {
+  display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:0;gap:0;
+}
+.ss.folio .kit-apply-editor>.kit-edit-grid {
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  align-content:start;padding:22px 24px;
+}
+.ss.folio .kit-apply-editor>footer {flex:0 0 auto;margin:0;padding:14px 24px}
+.ss.folio .kit-apply-editor>[role=alert] {flex:0 0 auto;margin:0 24px 6px}
+@media(max-width:680px){
+  .ss.folio .kit-apply-editor>.kit-edit-grid {padding:14px 16px;gap:12px}
+  .ss.folio .kit-apply-editor>footer {padding:10px 16px}
+  .ss.folio .kit-apply-editor>[role=alert] {margin:0 16px 6px}
+}

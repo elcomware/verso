@@ -189,6 +189,106 @@ try {
       throw e
     })
     assert.deepEqual((await load()).pages, original.pages)
+    // Real, explicit photo-only replacement in a separate two-page fixture.
+    // Use the exact same bundled photo bytes that are visible in this native
+    // brand library, not an invented source label or private asset.
+    await page.goto(root+'/#brand')
+    await btn('Studio Fern').click()
+    const actualPhoto=async name=>page.locator('.kit-photos img[alt='+JSON.stringify(name)+']').evaluate(async img=>{
+      await img.decode()
+      if(img.src.startsWith('data:image/jpeg;base64,'))return img.src
+      const canvas=document.createElement('canvas')
+      canvas.width=img.naturalWidth;canvas.height=img.naturalHeight
+      canvas.getContext('2d').drawImage(img,0,0)
+      return canvas.toDataURL('image/jpeg',.93)
+    })
+    const priorPhoto=await actualPhoto('Light & shadow'), chosenPhoto=await actualPhoto('First light')
+    const uid=()=>globalThis.crypto.randomUUID().replace(/-/g,'')
+    const image=(layerId,other={})=>({id:layerId,kind:'image',name:layerId,photo:priorPhoto,libraryItem:'photo.studio-facade',x:.1,y:.1,w:.33,h:.3,photoFit:'fill',cropX:.3,cropY:.6,zoom:1.1,...other})
+    const fixture={...original,id:uid(),revision:0,name:'Photo scope proof '+theme,contentType:'carousel',imageSources:undefined,reviewComments:undefined,
+      pages:[{...original.pages[0],id:uid(),picture:'',background:undefined,ownTheme:undefined,containers:undefined,
+        layers:[image('editable'),image('locked',{locked:true,x:.6}),image('unverified',{photo:chosenPhoto,y:.6})]},
+        {...original.pages[0],id:uid(),picture:'',background:undefined,ownTheme:undefined,containers:undefined,
+        layers:[image('second-page')]}]}
+    const proofURL=root+'/api/projects/'+fixture.id
+    const made=await page.request.put(proofURL,{data:fixture})
+    assert.ok(made.ok(),await made.text())
+    const savedProof=await (await page.request.get(proofURL)).json()
+    await page.reload()
+    await btn('Studio Fern').click()
+    await btn('Apply to project').click()
+    await dialog.getByRole('combobox',{name:'Project',exact:true}).selectOption(fixture.id).catch(async e=>{await shot('brand-photo-project-failure');console.error((await dialog.innerText().catch(()=>'' )).slice(0,700));throw e})
+    await page.locator('.kit-preview canvas[data-rendered]').waitFor()
+    const disclosure=dialog.locator('.kit-photo-replacement > summary')
+    await disclosure.click()
+    const brandChoices=dialog.getByRole('group',{name:'Brand replacement photo'})
+    await btn('First light',brandChoices).click()
+    const placements=dialog.getByRole('group',{name:'Photo layers to replace'})
+    assert.deepEqual(await placements.getByRole('checkbox').count(),2,'No locked or mismatched-source layer offered')
+    if(await dialog.getByLabel('Logo',{exact:true}).isChecked())await dialog.getByLabel('Logo',{exact:true}).uncheck()
+    await dialog.getByLabel('Brand colours',{exact:true}).uncheck()
+    await dialog.getByLabel('Heading and body fonts',{exact:true}).uncheck()
+    assert.ok(await btn('Apply to copy',dialog).isDisabled(),'No replacement before explicit target selection')
+    await placements.getByLabel('Page 1 · editable',{exact:true}).check()
+    await placements.getByLabel('Page 2 · second-page',{exact:true}).check()
+    await dialog.getByLabel('Apply to all pages',{exact:true}).uncheck()
+    assert.equal(await placements.getByRole('checkbox',{checked:true}).count(),0,'Scope change clears the consent')
+    await dialog.getByLabel('Apply to all pages',{exact:true}).check()
+    await placements.getByLabel('Page 1 · editable',{exact:true}).check()
+    await placements.getByLabel('Page 2 · second-page',{exact:true}).check()
+    // A long selection must not push the final action beyond the dialog.
+    // Assert its actual viewport and modal bounds, not Playwright's automatic scroll.
+    const footerFits=async()=>dialog.evaluate(el=>{
+      const rect=el.getBoundingClientRect(), footer=el.querySelector('footer').getBoundingClientRect()
+      return {top:footer.top,bottom:footer.bottom,modalTop:rect.top,modalBottom:rect.bottom,viewport:innerHeight}
+    })
+    let bounds=await footerFits()
+    assert.ok(bounds.top>=bounds.modalTop&&bounds.bottom<=Math.min(bounds.modalBottom,bounds.viewport)+1,
+      'Expanded photo selection must keep the action footer visible: '+JSON.stringify(bounds))
+    await page.setViewportSize({width:390,height:844})
+    bounds=await footerFits()
+    assert.ok(bounds.top>=bounds.modalTop&&bounds.bottom<=Math.min(bounds.modalBottom,bounds.viewport)+1,
+      'Mobile photo selection must keep the action footer visible: '+JSON.stringify(bounds))
+    await page.setViewportSize({width:1480,height:960})
+    // Resize and scope edits repopulate the async thumbnail. A blank or
+    // stale preview is not visual evidence; wait for the selected page and
+    // genuine photograph pixels inside its known frame.
+    await page.waitForFunction(id=>{
+      const canvas=document.querySelector('.kit-preview canvas[data-rendered]')
+      if(!canvas||!canvas.dataset.rendered?.startsWith(id+':'))return false
+      const ctx=canvas.getContext('2d')
+      const patch=ctx.getImageData(Math.floor(canvas.width*.14),Math.floor(canvas.height*.14),
+        Math.floor(canvas.width*.20),Math.floor(canvas.height*.18)).data
+      const colours=new Set()
+      for(let i=0;i<patch.length;i+=16)if(patch[i+3])colours.add(patch[i]+','+patch[i+1]+','+patch[i+2])
+      return colours.size>100
+    },savedProof.pages[1].id)
+    await shot('brand-apply-photo-scope')
+    const copiedProof=page.waitForResponse(r=>r.request().method()==='PUT'&&new URL(r.url()).pathname.startsWith('/api/projects/')&&
+      new URL(r.url()).pathname!==('/api/projects/'+fixture.id)&&r.request().postData()?.includes('Photo scope proof'))
+    await btn('Apply to copy',dialog).click()
+    const proofResponse=await copiedProof
+    assert.ok(proofResponse.ok(),await proofResponse.text())
+    const createdPhotoCopy=await proofResponse.json()
+    const photoCopy=await (await page.request.get(root+'/api/projects/'+createdPhotoCopy.id)).json()
+    assert.deepEqual(await (await page.request.get(proofURL)).json(),savedProof,'Original source stayed unchanged')
+    for(const [n,id] of [[0,'editable'],[1,'second-page']]){
+      const old=savedProof.pages[n].layers.find(l=>l.name===id)
+      const replacement=photoCopy.pages[n].layers.find(l=>l.name===id)
+      assert.equal(replacement.photo,chosenPhoto)
+      assert.equal(replacement.libraryItem,'photo.studio-valley')
+      assert.equal(replacement.cropX,undefined)
+      assert.equal(replacement.cropY,undefined)
+      assert.equal(replacement.zoom,undefined)
+      assert.deepEqual([replacement.x,replacement.y,replacement.w,replacement.h,replacement.photoFit],[old.x,old.y,old.w,old.h,old.photoFit])
+      assert.deepEqual(photoCopy.pages[n].brand,savedProof.pages[n].brand,'Photo-only action must not restyle')
+    }
+    for(const name of ['locked','unverified']){
+      const old=savedProof.pages[0].layers.find(l=>l.name===name)
+      const untouched=photoCopy.pages[0].layers.find(l=>l.name===name)
+      assert.deepEqual({...untouched,id:old.id},old)
+    }
+    assert.deepEqual(photoCopy.imageSources??[],[])
     // Save a copy of the actual bundled Maison Ora sample rather than imitate
     // the private reference brand. Preserve editable wordmark and palette.
     await page.goto(root+'/#brand')

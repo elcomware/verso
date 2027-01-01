@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { usePolicy } from '../../app/Policy'
+import { localNamespace } from '../../adapters/platform'
+import { included, mediaRule, photoAccess } from '../media/mediaStore'
+import { jpegSource } from '../catalog/catalog'
+import { workingHash } from '../projects/dependencies'
+import { validLayerPhoto } from '../media/raster'
+import { candidateKeys, photoTargets, photoTargetKey, replaceBrandPhotos, type BundledPhotoProof, type BrandPhotoPlan } from './brandPhotoPlan'
 import { Plus, Upload } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
 import { ColourSpectrum } from '../../ui/ColourSpectrum'
@@ -284,6 +291,7 @@ export function Palette(props: Editor) {
 
 type Scope = { all: boolean; logo: boolean; colors: boolean; fonts: boolean; preserve: boolean }
 function stylePages(doc: Project, kit: Kit, scope: Scope, index: number) {
+  if(!scope.logo&&!scope.colors&&!scope.fonts)return doc.pages
   return doc.pages.map((page, n) => {
     if ((!scope.all && index !== n) || brandLocked(page) || (scope.preserve && page.ownTheme))
       return page
@@ -327,7 +335,8 @@ export function ApplyKit({
   close,
   rows,
   apply,
-}: Pick<Editor, 'kit' | 'fr' | 'close'> & { rows: Summary[]; apply: EditTarget }) {
+  workspace,
+}: Pick<Editor, 'kit' | 'fr' | 'close'> & { rows: Summary[]; apply: EditTarget; workspace:string }) {
   const t = translator(fr)
   const [doc, open] = useState<Project>()
   const [index, select] = useState(0)
@@ -341,9 +350,32 @@ export function ApplyKit({
     colors: true,
     preserve: true,
   })
-  const begin = useOperation(kit)
+  const policy=usePolicy()
+  const current=useRef(policy);current.current=policy
+  const canPhoto=policy.can('assets.read')&&policy.can('projects.read')&&policy.can('projects.write')&&policy.enabled('tool.media')&&workspace===localNamespace()
+  const eligible=included.filter(asset=>{
+    const key=mediaRule(asset)
+    return key&&photoAccess(key).every(k=>policy.enabled(k))
+  })
+  const kitPhotos=canPhoto?eligible.filter(a=>kit.photos?.includes(a.id)):[]
+  const [proof,setProof]=useState<Map<string,BundledPhotoProof>>()
+  const [loadingPhotos,loading]=useState(false)
+  const [photoError,photoFailed]=useState(false)
+  const [photoSource,choosePhoto]=useState('')
+  const [chosenTargets,chooseTargets]=useState<string[]>([])
+  const begin = useOperation(kit,workspace)
+  const beginPhoto=useOperation(doc,kit,workspace,canPhoto,policy.plan,JSON.stringify(policy.matrix),JSON.stringify(policy.licences))
+  const beginApply=useOperation(doc,kit,workspace,scope,index,photoSource,chosenTargets,canPhoto,policy.plan,JSON.stringify(policy.matrix),JSON.stringify(policy.licences))
   const options = rows.filter((r) => r.contentType !== 'video')
-  const pages = doc ? stylePages(doc, kit, scope, index) : []
+  const currentProof=new Map([...(proof??[])].filter(([key])=>eligible.some(a=>mediaRule(a)===key)))
+  const photoScope={all:scope.all,preserve:scope.preserve,index}
+  const targets=doc&&canPhoto?photoTargets(doc,photoScope,currentProof).filter(t=>t.source!==photoSource):[]
+  const selectedTargets=targets.filter(t=>chosenTargets.includes(photoTargetKey(t)))
+  const sourceIsKit=kitPhotos.some(a=>mediaRule(a)===photoSource)&&currentProof.has(photoSource)&&
+    !doc?.imageSources?.some(row=>row.working===currentProof.get(photoSource)?.working)
+  const plan:BrandPhotoPlan|undefined=sourceIsKit&&selectedTargets.length>0&&selectedTargets.length===chosenTargets.length?
+    {source:photoSource,targets:selectedTargets}:undefined
+  const pages = doc ? (plan?replaceBrandPhotos(doc,stylePages(doc,kit,scope,index),photoScope,currentProof,plan):stylePages(doc,kit,scope,index)) : []
   const changed = pages.filter((p, n) => p !== doc?.pages[n]).length
   const labels = {
     all: t('Apply to all pages', 'Appliquer à toutes les pages'),
@@ -356,8 +388,39 @@ export function ApplyKit({
     'Cannot update this project. Check its version, size and permissions.',
     'Vérifiez la version, la taille et les droits du projet.',
   )
+  function resetPhotos(){setProof(undefined);choosePhoto('');chooseTargets([]);photoFailed(false);loading(false)}
+  async function preparePhotos() {
+    if(!doc||!canPhoto||!kitPhotos.length||loadingPhotos||proof)return
+    const guard=beginPhoto()
+    loading(true);photoFailed(false)
+    try{
+      const keys=new Set([...candidateKeys(doc,{all:true,preserve:false,index:0}),...kitPhotos.map(a=>mediaRule(a)!)])
+      const values=new Map<string,BundledPhotoProof>()
+      for(const asset of eligible){
+        const key=mediaRule(asset)!
+        if(!keys.has(key))continue
+        const bundled=await jpegSource(asset.src)
+        guard()
+        if(!validLayerPhoto(bundled))throw Error()
+        const working=await workingHash(bundled)
+        guard()
+        values.set(key,{photo:bundled,working})
+      }
+      if(workspace!==localNamespace())throw Error()
+      setProof(values)
+    }catch(e){if((e as Error)?.name!=='AbortError')photoFailed(true)}
+    finally{loading(false)}
+  }
+  function checkPlan(){
+    if(!plan)return
+    const r=current.current
+    if(workspace!==localNamespace()||!r.can('assets.read')||!r.can('projects.read')||!r.can('projects.write')||
+      !r.enabled('tool.media')||!kit.photos?.some(id=>'photo.studio-'+id===plan.source)||
+      [plan.source,...plan.targets.map(t=>t.source)].some(key=>photoAccess(key).some(k=>!r.enabled(k))))throw Error()
+  }
   async function load(key: string) {
     const guard = begin()
+    resetPhotos()
     report('')
     open(undefined)
     select(0)
@@ -381,11 +444,14 @@ export function ApplyKit({
   }
   async function submit() {
     if (!doc || busy) return
-    const guard = begin()
+    if(chosenTargets.length&&!plan)return
+    const active=beginApply()
+    const guard=()=>{active();checkPlan()}
     wait(true)
     try {
+      guard()
       await apply(doc, index, guard, (base) => ({
-        pages: stylePages(base, kit, scope, index),
+        pages: plan?replaceBrandPhotos(base,stylePages(base,kit,scope,index),photoScope,currentProof,plan):stylePages(base, kit, scope, index),
         imageSources: base.imageSources,
       }), copy?'copy':'edit')
     } catch (e) {
@@ -406,7 +472,7 @@ export function ApplyKit({
       onEscape={cancel}
       width={740}
     >
-      <div className="file-review kit-editor">
+      <div className="file-review kit-editor kit-apply-editor">
         <div className="kit-edit-grid">
           <div className="kit-preview">
             {doc ? (
@@ -432,7 +498,7 @@ export function ApplyKit({
             {doc && doc.pages.length > 1 && (
               <label>
                 Page
-                <select value={index} disabled={busy} onChange={(e) => select(Number(e.target.value))}>
+                <select value={index} disabled={busy} onChange={(e) => {if(!scope.all)chooseTargets([]);select(Number(e.target.value))}}>
                   {doc.pages.map((p, i) => (
                     <option key={p.id} value={i}>
                       Page {i + 1}
@@ -447,11 +513,38 @@ export function ApplyKit({
                   type="checkbox"
                   disabled={busy || (key === 'logo' && !kit.brand.logo)}
                   checked={scope[key]}
-                  onChange={(e) => set({ ...scope, [key]: e.target.checked })}
+                  onChange={(e) => {if(key==='all'||key==='preserve')chooseTargets([]);set({ ...scope, [key]: e.target.checked })}}
                 />
                 {labels[key]}
               </label>
             ))}
+            {doc&&kitPhotos.length>0&&<details key={doc.id} className="kit-photo-replacement" onToggle={e=>{if(e.currentTarget.open)void preparePhotos()}}>
+              <summary>{t('Replace selected photos','Remplacer des photos sélectionnées')}{plan?' · '+plan.targets.length:''}</summary>
+              <small>{t('Optional. Only verified included photos in unlocked, ungrouped layers. Frame and styling stay; crop resets. Review image captions and alt text.','Facultatif. Uniquement les photos incluses vérifiées dans des calques libres et non groupés. Cadre et style conservés ; recadrage réinitialisé. Vérifiez légendes et textes alternatifs.')}</small>
+              {loadingPhotos&&<progress aria-label={t('Checking photo sources','Vérification des sources')}/>}
+              {photoError&&<p role="alert">{t('Could not verify photo sources. No replacement will be applied.','Impossible de vérifier les sources. Aucun remplacement ne sera effectué.')}</p>}
+              {proof&&<><div className="kit-brand-photo-choices" role="group" aria-label={t('Brand replacement photo','Photo de marque de remplacement')}>
+                {kitPhotos.filter(a=>{
+                  const item=currentProof.get(mediaRule(a)!)
+                  return item&&!doc.imageSources?.some(row=>row.working===item.working)
+                }).map(a=><button type="button" key={a.id} aria-label={a.name} aria-pressed={photoSource===mediaRule(a)} disabled={busy}
+                  onClick={()=>{choosePhoto(mediaRule(a)!);chooseTargets([])}}>
+                  <img src={a.src} alt=""/><small>{a.name}</small>
+                </button>)}
+              </div>
+              {photoSource&&<div className="kit-photo-targets" role="group" aria-label={t('Photo layers to replace','Calques photo à remplacer')}>
+                {targets.length===0&&<small>{t('No verified editable photo layers in this scope.','Aucun calque photo modifiable vérifié dans cette portée.')}</small>}
+                {targets.map(target=>{
+                  const key=photoTargetKey(target)
+                  return <label key={key}><input type="checkbox" disabled={busy} checked={chosenTargets.includes(key)} onChange={e=>{
+                    chooseTargets(e.target.checked?[...chosenTargets,key]:chosenTargets.filter(k=>k!==key))
+                    if(scope.all)select(target.index)
+                  }}/><span>{t('Page','Page')} {target.index+1} · {target.name}</span></label>
+                })}
+              </div>}
+              {chosenTargets.length>0&&<button type="button" className="sb" disabled={busy} onClick={()=>chooseTargets([])}>{t('Clear photo selection','Effacer la sélection photo')}</button>}
+              </>}
+            </details>}
             {doc && (
               <small>
                 {changed}{' '}
@@ -478,7 +571,8 @@ export function ApplyKit({
           label={copy?t('Apply to copy','Appliquer à la copie'):t('Apply kit', 'Appliquer le kit')}
           disabled={
             !changed ||
-            !(scope.logo || scope.fonts || scope.colors) ||
+            !(scope.logo || scope.fonts || scope.colors || plan) ||
+            (chosenTargets.length>0&&!plan) ||
             pages.some((p) => stack(p).length > 64)
           }
           submit={() => void submit()}

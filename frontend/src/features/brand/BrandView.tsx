@@ -944,7 +944,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       </nav>
       {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={fromBrand(neutral, fr)} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
       {editor==='palette'&&canSave&&<Palette {...{kit,fr,busy}} close={()=>manage()} error={kitError} save={next=>void saveEntry(next,entry)}/>}
-      {editor==='target'&&editTarget&&<ApplyKit {...{kit,fr,rows}} close={()=>manage()} apply={editTarget}/>}
+      {editor==='target'&&editTarget&&<ApplyKit {...{kit,fr,rows,workspace}} close={()=>manage()} apply={editTarget}/>}
       {header}
       <div className="bv-tabs">
         {panels.map((s) => (

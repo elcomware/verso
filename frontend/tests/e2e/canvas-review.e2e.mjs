@@ -50,6 +50,13 @@ try{
     }
     await board.locator('canvas').first().waitFor()
     const original=(await read()).pages[0]
+    const caption=board.locator('.canvas-board-caption')
+    await caption.waitFor()
+    assert.equal(await caption.locator('span').last().textContent(),'1080 × 1350 px')
+    assert.ok(await caption.evaluate(el=>{
+      const r=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect(),s=el.closest('.pe-stage').getBoundingClientRect()
+      return r.bottom<b.top && r.top>=s.top && r.left===b.left
+    }),'Page identity and dimensions must be visible above the artboard, never on it')
     const portrait=original.layers.find(l=>l.name==='Coastal portrait')
     const photo=pg=>pg.layers.find(l=>l.id===portrait.id)
     assert.equal(portrait.kind,'image')
@@ -139,6 +146,13 @@ try{
     await pageSettings.waitFor()
     await pageSettings.locator('[data-setting=Background] .pe-summary').click()
     assert.equal(await board.locator('.hit.picked').count(),0)
+    const sources=pageSettings.locator('.page-backdrop-more')
+    assert.ok(await pageSettings.locator('.page-backdrop-source').isVisible())
+    assert.equal(await sources.evaluate(el=>el.open),false)
+    await sources.locator('summary').click()
+    assert.ok(await button('Media library',sources).isVisible())
+    assert.ok(await button('Find a free background',sources).isVisible())
+    await sources.locator('summary').click()
     await shot('canvas')
     await button('Choose background').click()
     const colour=page.getByLabel('Page colour hex')

@@ -8,6 +8,7 @@ import { readMix, maxAudioSeconds } from './audioMix'
 import { excerptAudio } from './audioCuts'
 import './voiceStudio.css'
 import {useStudioBounds} from './useStudioBounds'
+import { microphoneChoices,microphoneConstraints } from './recordingSetup'
 import type { Cue } from '../animation/captions'
 
 type Props = {
@@ -15,26 +16,29 @@ type Props = {
   initial: string
   script: Cue[]
   startAt: number
+  playhead?: number
+  time: number
+  seekCue: (at:number)=>number|undefined
   replace: boolean
   close: () => void
-  insert: (file: File) => Promise<boolean>
+  insert: (file: File, start?:number) => Promise<boolean>
 }
 type Source = 'record' | 'generate' | 'import'
-export function VoiceStudio({ fr, initial, script, startAt, replace, close, insert }: Props) {
+export function VoiceStudio({ fr, initial, script, startAt, playhead, time, seekCue, replace, close, insert }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const [source, select] = useState<Source>(rights.enabled('ai') ? 'generate' : 'record')
-  const dock=useStudioBounds(source==='record')
+  const dock=useStudioBounds(source==='record',true)
   const [mode, change] = useState<Mode>('generate')
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
   const [scope] = useState(localNamespace)
-  async function save(file: File) {
+  async function save(file: File, start?:number) {
     if (busy || scope !== localNamespace()) return
     wait(true)
     fail(false)
     try {
-      if (await insert(file)) close()
+      if (await insert(file,start)) close()
       else fail(true)
     } catch {
       fail(true)
@@ -118,7 +122,7 @@ export function VoiceStudio({ fr, initial, script, startAt, replace, close, inse
             />
           </label>
         )}
-        {source === 'record' && <Recorder fr={fr} initial={initial} script={script} startAt={startAt} busy={busy} insert={save} />}
+        {source === 'record' && <Recorder fr={fr} initial={initial} script={script} startAt={startAt} playhead={playhead} time={time} seekCue={seekCue} replace={replace} busy={busy} insert={save} />}
       </div>
     </Popup>
   )
@@ -129,6 +133,10 @@ function Recorder({
   initial,
   script,
   startAt,
+  playhead,
+  time,
+  seekCue,
+  replace,
   busy,
   insert,
 }: {
@@ -136,11 +144,38 @@ function Recorder({
   initial: string
   script: Cue[]
   startAt: number
+  playhead?: number
+  time: number
+  seekCue: (at:number)=>number|undefined
+  replace: boolean
   busy: boolean
-  insert: (file: File) => Promise<void>
+  insert: (file: File, start?:number) => Promise<void>
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
   const [phase, set] = useState<'idle' | 'asking' | 'countdown' | 'recording' | 'preparing' | 'failed'>('idle')
+  const rights=usePolicy()
+  const [input,setInput]=useState('')
+  const [inputs,setInputs]=useState<ReturnType<typeof microphoneChoices>>([])
+  const [position,setPosition]=useState(startAt)
+  const takeStart=useRef(startAt)
+  useEffect(()=>{
+    const media=navigator.mediaDevices
+    if(!media?.enumerateDevices)return
+    let live=true
+    async function refresh(){
+      try {
+        const choices=microphoneChoices(await media.enumerateDevices())
+        if(live){
+          setInputs(choices)
+          // Show the truthful default again if the selected device disappears.
+          setInput(current=>choices.some(choice=>choice.id===current)?current:'')
+        }
+      } catch { /* The default can still be requested deliberately. */ }
+    }
+    void refresh()
+    media.addEventListener('devicechange',refresh)
+    return ()=>{live=false;media.removeEventListener('devicechange',refresh)}
+  },[])
   const [countdown, setCountdown] = useState(true)
   const [remaining, count] = useState(3)
   const [take, review] = useState<File>()
@@ -157,6 +192,7 @@ function Recorder({
     return () => URL.revokeObjectURL(src)
   }, [take])
   async function begin() {
+    takeStart.current=position
     set('asking')
     let active = true
     let stream: MediaStream | undefined
@@ -181,7 +217,7 @@ function Recorder({
     }
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw Error()
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia(microphoneConstraints(input))
       if (!active) {
         release()
         return
@@ -254,11 +290,18 @@ function Recorder({
   return (
     <div className="vm-take">
       <h3>{t('Record a voice-over', 'Enregistrer une voix off')}</h3>
-      {!take && (phase === 'idle' || phase === 'failed') && <section className="vm-record-script">
+      <section className="vm-record-script" data-live={!!take||phase!=='idle'&&phase!=='failed'} aria-label={t('Recording script','Scénario d’enregistrement')}>
         <h4>{t('Script','Scénario')}</h4>
-        {script.length ? <ol>{script.map((cue, i) => <li key={i}><small>{clock(cue.start / 1000)}</small><span>{cue.text}</span></li>)}</ol>
-          : <p>{initial.trim() || t('No script has been added to this scene.','Aucun scénario ajouté à cette scène.')}</p>}
-      </section>}
+        {script.length ? <ol>{script.map((cue, i) => {
+          const selected=time*1000>=cue.start&&time*1000<cue.end
+          return <li key={i}><button type="button" aria-pressed={selected}
+            disabled={busy||!!take||phase!=='idle'&&phase!=='failed'}
+            onClick={()=>{
+              const at=seekCue(cue.start/1000)
+              if(at!==undefined&&!replace&&rights.enabled('audio.start'))setPosition(at)
+            }}><small>{clock(cue.start / 1000)}</small><span>{cue.text}</span></button></li>
+        })}</ol>:<p>{initial.trim() || t('No script has been added to this scene.','Aucun scénario ajouté à cette scène.')}</p>}
+      </section>
       {phase === 'failed' && (
         <p role="alert">
           {t(
@@ -274,7 +317,7 @@ function Recorder({
             <button className="pe-btn" disabled={busy} onClick={() => review(undefined)}>
               {t('Discard take', 'Supprimer la prise')}
             </button>
-            <button className="pe-btn black" disabled={busy} onClick={() => insert(take)}>
+            <button className="pe-btn black" disabled={busy} onClick={() => insert(take,replace?undefined:takeStart.current)}>
               {t('Insert recording', 'Insérer la prise')}
             </button>
           </div>
@@ -301,8 +344,17 @@ function Recorder({
       ) : (
         <>
           <dl className="vm-record-setup">
-            <div><dt>{t('Input','Entrée')}</dt><dd>{t('System microphone','Microphone système')}</dd></div>
-            <div><dt>{t('Start at','Commencer à')}</dt><dd>{clock(startAt)}</dd></div>
+            <div><dt>{t('Input','Entrée')}</dt><dd><select aria-label={t('Input','Entrée')} value={input}
+              onChange={event=>setInput(event.target.value)}>
+              <option value="">{t('System microphone','Microphone système')}</option>
+              {inputs.map((device,i)=><option key={device.id} value={device.id}>{device.label||t('Microphone','Microphone')+' '+(i+1)}</option>)}
+            </select></dd></div>
+            <div><dt>{t('Start at','Commencer à')}</dt><dd>{!replace&&playhead!==undefined&&rights.enabled('audio.start')?
+              <select data-access="audio.start" aria-label={t('Start at','Commencer à')} value={position}
+                onChange={event=>{if(rights.requireAccess('audio.start'))setPosition(Number(event.target.value))}}>
+                <option value={0}>{t('Beginning','Début')} · {clock(0)}</option>
+                <option value={playhead}>{t('Playhead','Curseur')} · {clock(playhead)}</option>
+              </select>:clock(position)}</dd></div>
           </dl>
           <label className="vm-record-countdown"><input type="checkbox" checked={countdown} onChange={event=>setCountdown(event.target.checked)}/>{t('3-second countdown','Compte à rebours de 3 secondes')}</label>
           <p>

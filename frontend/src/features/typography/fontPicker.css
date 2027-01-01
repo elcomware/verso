@@ -89,3 +89,33 @@ body button.sf-restore:hover { background: #ffe5ca }
     margin: auto auto auto 12px;
   }
 }
+
+/* Recent fonts keep their authored face visible in a compact first chooser.
+   Search or Browse opens the same full library, never a second modal. */
+.ss .sf-library[data-quick] .sf-font-search {margin-bottom:6px}
+.ss .sf-library[data-quick] .sf-font-results {min-height:0}
+.ss .sf-library[data-quick] .sf-font-row {grid-template-columns:minmax(0,1fr) 18px;gap:8px;min-height:38px;padding:7px 9px}
+.ss .sf-library[data-quick] .sf-font-row .sf-name {font-size:17px;line-height:1.15;white-space:normal}
+.ss .sf-library[data-quick] .sf-font-row>svg {grid-area:1/2}
+.ss .sf-browse-library {width:100%;display:flex;align-items:center;gap:9px;padding:8px 0;min-height:36px;
+  text-align:left;font-size:13px;font-weight:600;color:var(--ink);background:transparent;border:0;cursor:pointer}
+.ss .sf-browse-library:hover {color:var(--sv-accent)}
+
+/* The desktop inspector's font chooser is a body portal, not a child of
+   .sv-visual. Resolve its dark chrome to that same graphite palette without
+   changing the full-screen mobile picker, light mode or authored previews. */
+@media (min-width:1101px) and (min-height:740px) {
+  :root[data-theme=dark] body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog.verso-dialog:has(.sf-library) {
+    --sv-panel:#232727; --sv-bg:#141717; --sv-ink:#e4e7e4; --sv-muted:#b5bdb9;
+    --sv-line:#393e3d; --sv-field:#303534; --sv-accent:#92dfbd;
+    --sv-soft:#28483e; --sv-hover:#303634; --sv-on-accent:#132f25; --sv-support:#292e2d;
+    --paper:var(--sv-panel); --ink:var(--sv-ink); --sub:var(--sv-muted);
+    --line:var(--sv-line); --soft:var(--sv-hover); --green:var(--sv-accent); --mint:var(--sv-soft);
+    --dm-panel:var(--sv-panel); --dm-ink:var(--sv-ink); --dm-muted:var(--sv-muted);
+    --dm-line:var(--sv-line); --dm-soft:var(--sv-hover); --dm-raised:var(--sv-support);
+    --dm-green:var(--sv-accent); --dm-green-soft:var(--sv-soft);
+  }
+  :root[data-theme=dark] body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog:has(.sf-library) .sf-font-row[aria-pressed=true] {
+    color:var(--sv-accent);background:var(--sv-soft);
+  }
+}

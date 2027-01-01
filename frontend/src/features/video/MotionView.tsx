@@ -10,6 +10,7 @@ import {PackActions} from './PackActions'
 import {ModelControls} from './models/ModelControls'
 import {Mixer} from './Mixer'
 import {VoiceStudio} from './VoiceStudio'
+import {validRecordingStart} from './recordingSetup'
 import { Filmstrip } from './Filmstrip'
 import {ClipTrim} from './ClipTrim'
 import {videoTime as timer} from './videoTime'
@@ -1087,10 +1088,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     if(!busy&&!activeTracks.length)return addTrack()
     open('Audio')
   }
-  async function chooseAudio(file:File,target:Slot) {
+  async function chooseAudio(file:File,target:Slot,requestedStart?:number) {
     if(busy||!audioAllowed(target,!!tracks[target]))return false
     play(false)
-    const start=tracks[target]?Math.min(tracks[target]!.start,Math.max(0,duration-.1)):startAt
+    if(!tracks[target]&&requestedStart!==undefined&&(!validRecordingStart(requestedStart,duration)||
+      requestedStart>0&&!rights.requireAccess('audio.start')))return false
+    const start=tracks[target]?Math.min(tracks[target]!.start,Math.max(0,duration-.1)):requestedStart??startAt
     const added=await choose(file,target,start)
     if(added)open('Audio','pm-audio-source')
     return added
@@ -2653,7 +2656,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         </Popup>
       ):dialog==='Voice studio'&&voice?<VoiceStudio fr={fr} key={slot} initial={title(pg)} replace={!!sound}
         script={rights.enabled('video.captions')?(track?.cues??[]):[]} startAt={tracks[slot]?Math.min(tracks[slot]!.start,Math.max(0,duration-.1)):startAt}
-        close={()=>show('')} insert={file=>chooseAudio(file,slot)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
+        playhead={time>0&&time<duration?time:undefined} time={time}
+        seekCue={at=>{
+          const target=timelineClock.nearest(at)
+          if(!validRecordingStart(target,duration)||!rights.requireAccess('video.timeline'))return
+          seek(target)
+          return target
+        }}
+        close={()=>show('')} insert={(file,start)=>chooseAudio(file,slot,start)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
         remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
           if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return
           cut({start,duration});show('')

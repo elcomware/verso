@@ -86,3 +86,12 @@
     width:48px;height:60px
   }
 }
+
+/* Space above the fitted artwork carries genuine page identity and output size.
+   It is UI chrome only and cannot intercept crop, drag or canvas gestures. */
+.pe-root .canvas-board-caption {position:absolute;inset-inline:0;bottom:calc(100% + 5px);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  pointer-events:none;color:var(--sv-muted);font:500 11px/15px Inter,sans-serif;
+  font-variant-numeric:tabular-nums}
+.pe-root .canvas-board-caption>span:first-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe-root .canvas-board-caption>span:last-child {white-space:nowrap}

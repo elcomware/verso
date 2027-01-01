@@ -6,6 +6,7 @@ import type { Page } from '../projects/model'
 import { formatInfo } from '../projects/model'
 import { CopyScope } from '../publishing/CopyScope'
 import type {Guides} from './GuideSettings'
+import {backgroundInfo} from './boardView'
 import {maxColumns} from './layoutGuides'
 import './pageInspector.css'
 
@@ -29,6 +30,7 @@ export function PageInspector({x,pg,change,hide,safe,toggleSafe,Section,view}:Pr
   const [w,h]=formatInfo(p.format)
   const fr=p.locale==='fr'
   const t=(en:string,french:string)=>fr?french:en
+  const background=backgroundInfo(pg)
   const open=!!view&&!pg.layers?.length&&!pg[p.locale].title&&!pg[p.locale].body
   const text=(field:'caption'|'alt',label:string)=><>
     <CopyScope page={master} format={p.format} lang={p.locale} field={field} change={change}/>
@@ -58,16 +60,24 @@ export function PageInspector({x,pg,change,hide,safe,toggleSafe,Section,view}:Pr
       <div className="page-spec"><span>{t('Aspect ratio','Proportions')}</span><b>{ratio(w,h)}</b></div>
     </Section>
     <Section title="Background" caption={t('Background','Arrière-plan')} initiallyOpen={open}>
-      <button data-access="action.canvas.colour_and_pattern" className="pe-btn outline" onClick={()=>x.openTool('Backgrounds')}>
-        <PanelsTopLeft/>{t('Choose background','Choisir un arrière-plan')}
+      <div className="page-backdrop-source" data-source={background.kind}>
+        {background.kind==='solid'
+          ? <><i style={{backgroundColor:background.colour}} aria-hidden="true"/><span>{background.colour.toUpperCase()==='#FFFFFF'?t('White','Blanc'):background.colour.toUpperCase()}</span></>
+          : <><PanelsTopLeft/><span>{background.kind==='photo'?t('Photo background','Arrière-plan photo'):t('Pattern background','Motif de fond')}</span></>}
+      </div>
+      <button data-access="action.canvas.colour_and_pattern" className="page-backdrop-choose" onClick={()=>x.openTool('Backgrounds')}>
+        {t('Choose background','Choisir un arrière-plan')} <span aria-hidden="true">›</span>
       </button>
-      <button data-access="tool.media" className="pe-btn outline"
-        onClick={()=>x.media(picture=>change({picture,background:undefined,shade:0}))}>
-        <Images/>{t('Media library','Médiathèque')}
-      </button>
-      <button className="pe-btn outline" onClick={()=>x.onlineImage(picture=>change({picture,background:undefined,shade:0}))}>
-        <Globe2/>{t('Find a free background','Trouver un arrière-plan gratuit')}
-      </button>
+      <details className="page-backdrop-more">
+        <summary>{t('More photo sources','Autres sources photo')}</summary>
+        <button data-access="tool.media" className="pe-btn outline"
+          onClick={()=>x.media(picture=>change({picture,background:undefined,shade:0}))}>
+          <Images/>{t('Media library','Médiathèque')}
+        </button>
+        <button data-access="assets.online" className="pe-btn outline" onClick={()=>x.onlineImage(picture=>change({picture,background:undefined,shade:0}))}>
+          <Globe2/>{t('Find a free background','Trouver un arrière-plan gratuit')}
+        </button>
+      </details>
       {(pg.picture||pg.background)&&<>
         <Num text={t('Shade','Ombre')} min={0} max={100} unit="%" value={pg.shade} change={shade=>change({shade})}/>
         <button onClick={()=>change({picture:'',background:undefined})}>{t('Remove photo','Supprimer la photo')}</button>

@@ -38,9 +38,19 @@ try {
       const m = navigator.mediaDevices
       const ask = m.getUserMedia.bind(m)
       window.micRequests = 0
+      window.micConstraints = []
+      // Deterministic exposed device metadata; Chromium still produces the
+      // real fake-microphone MediaStream and recording for the UI exercise.
+      m.enumerateDevices = async()=>[
+        {kind:'audioinput',deviceId:'',label:''},
+        {kind:'audioinput',deviceId:'usb-test',label:'USB test microphone'},
+        {kind:'audiooutput',deviceId:'speaker',label:'Speaker'}
+      ]
       m.getUserMedia = (o) => {
         window.micRequests++
-        return ask(o).then((stream) => {
+        window.micConstraints.push(o)
+        // The synthetic ID is test metadata, not a physical device identifier.
+        return ask({audio:true}).then((stream) => {
           window.testMic = stream
           return stream
         })
@@ -49,6 +59,7 @@ try {
     await page.goto(base + '/#videos')
     await button('Blank video', page.locator('.new-title')).click()
     await page.locator('.sv-modes [data-stage="video"]').click()
+    await page.getByRole('slider',{name:'Timeline playhead'}).press('PageUp')
     await button('Voiceover').click()
     await button('Voice studio').click()
     const voice = page.getByRole('dialog', { name: 'Voice studio' })
@@ -76,11 +87,19 @@ try {
     assert.equal(await page.evaluate(() => window.micRequests), 0)
     await voice.getByRole('heading', { name: 'Script' }).waitFor()
     await voice.getByLabel('3-second countdown').waitFor()
-    await voice.getByText('System microphone', { exact: true }).waitFor()
+    const input=voice.getByLabel('Input',{exact:true})
+    await input.locator('option[value="usb-test"]').waitFor({state:'attached'})
+    assert.equal(await input.inputValue(),'')
+    assert.equal(await input.locator('option').count(),2)
+    assert.equal(await page.evaluate(()=>window.micRequests),0)
+    const placement=voice.getByLabel('Start at',{exact:true})
+    await placement.selectOption({label:'Playhead · 00:01.00'})
+    await input.selectOption('usb-test')
     assert.equal(await voice.getByLabel('3-second countdown').isChecked(), true)
     await shot('video-record')
     await button('Start recording', voice).click()
     await button('Cancel countdown', voice).waitFor()
+    assert.deepEqual(await page.evaluate(()=>window.micConstraints[0]),{audio:{deviceId:{exact:'usb-test'}}})
     await button('Cancel countdown', voice).click()
     assert.equal(await page.evaluate(() => window.testMic.getTracks()[0].readyState), 'ended')
     await voice.getByLabel('3-second countdown').uncheck()
@@ -106,8 +125,12 @@ try {
     await button('Insert recording', voice).click()
     await voice.waitFor({ state: 'hidden' })
     await page.locator('.pm-track-name').waitFor()
+    const storedStart=await page.locator('.pm-sound[data-kind=voice] svg').evaluate(el=>parseFloat(el.style.left))
+    assert.ok(storedStart>0,'Recording is actually placed after the beginning: '+storedStart)
     await button('Voice studio').click()
     await button('Record', voice).click()
+    assert.equal(await voice.getByLabel('Start at',{exact:true}).count(),0,'Replacing an existing take preserves its original insertion start')
+    await voice.getByText('00:01.00',{exact:true}).waitFor()
     await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('Denied', 'NotAllowedError'))

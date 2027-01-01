@@ -7,6 +7,14 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 ## Dot continuation — 1 January 2027
 
 
+### Further editor refinement — 11:18 UTC
+
+- Production binary `f78425c16554086725fdffe15690e5511e21cd9d8b12e45f51f0ba021f1d8d3c` and frontend index `f95b72e4993b70a2717f372e08d4081bdeb0f4ff5dfb01ba6fe7a`. **655/655 frontend tests and all 11 targeted real browser suites passed**: voice-review, canvas-type, video-landscape-review, timeline-resize, subtitle-review, mixer-review, canvas-review, geometry, canvas-phone, canvas-sources, lettering.
+- Real first font chooser now shows only confirmed available recents; search expands the real library, explicit Browse and import remain accessible. Desktop dark popup shares neutral graphite palette; focused Escape and actual selection/reopen verified. Poster fitted artboard now labels the truthful page and exact output dimensions; page inspector shows real background swatch/type and a compact background chooser, preserving the actual other media sources and phone fit.
+- Recording controls enumerate actual browser inputs without opening the mic, request only selected input on deliberate Start, allow genuine position for a new track under entitlement, and preserve real existing-track replacement offset. The genuine left modal script rail selects a cue and seeks the actual scene, with the right recording action visible and normal Media restored on close. Active capture locking, countdown cancellation and saved recording test passed; both independent six-scene H.264 outputs and populated mobile checks passed.
+- Direct comparisons for 04.07, 04.11, 04.18 and 06.03 updated; still **91 accepted and 137 OPEN**. No claim of mock-reference fixture identity, native platform sign-off or completed UI review. Remaining first chooser/desktop ribbon/background shelf work is next. The actual build and captured exact results are from this revision; older 75-suite replay remains previous proof.
+
+
 ### Restored cloud continuation — 11:12 UTC
 
 - Recovered the complete approved 456-reference pack privately. Added a portable reference renderer that uses the local manifest, not synthetic replacements. Restored source on the current review branch without altering main.

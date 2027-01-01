@@ -41,3 +41,12 @@ test('Corrupt history and missing storage never disrupt valid font selection', (
   offline.open('b')
   assert.deepEqual(offline.list(),[])
 })
+
+test('Quick picker only shows recents until browsing or searching, and never strands an empty library',async()=>{
+  const {fontLibraryMode}=await import('../../src/features/typography/recentFonts.ts')
+  assert.equal(fontLibraryMode(3,'',false),'recent')
+  assert.equal(fontLibraryMode(0,'',false),'library')
+  assert.equal(fontLibraryMode(3,'  ',false),'recent')
+  assert.equal(fontLibraryMode(3,'Lomé',false),'library')
+  assert.equal(fontLibraryMode(3,'',true),'library')
+})

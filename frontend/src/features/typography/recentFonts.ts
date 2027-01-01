@@ -35,3 +35,9 @@ export function createRecentFonts(storage: () => Pick<Storage,'getItem'|'setItem
   }
 }
 export const recentFonts = createRecentFonts(() => localStorage)
+
+// First-run discovery stays in the full library; a user with actual available
+// history gets a smaller chooser until they search or explicitly browse.
+export function fontLibraryMode(availableRecent:number,query:string,browsing:boolean) {
+  return availableRecent>0 && !query.trim() && !browsing ? 'recent' : 'library'
+}

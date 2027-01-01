@@ -19,6 +19,7 @@ import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
 import { useOutlineSections, useHints } from '../editor/OutlineBar'
 import { lazy, Suspense } from 'react'
+import { boardFit,boardInfo } from './boardView'
 import { useNarrowTools } from '../editor/useNarrowTools'
 import { CanvasViewMenu } from './CanvasViewMenu'
 import { Grid3x3, Ruler, Clapperboard, Palette } from 'lucide-react'
@@ -1295,16 +1296,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   ), [frames, docked, liveScale, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
-      resize(
-        Math.max(
-          80,
-          Math.min(r.contentRect.width - 32, (r.contentRect.height - 22) * ratio),
-        ),
-      ),
+      resize(boardFit(r.contentRect,ratio,structured&&!focus)),
     )
     ob.observe(stage.current!)
     return () => ob.disconnect()
-  }, [ratio, docked])
+  }, [ratio, docked, structured, focus])
   const close = () => show('')
   const movePage = (from: number, to: number) => {
     if (from === to || to < 0 || to >= p.pages.length) return
@@ -1428,6 +1424,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const split = !!(docked && !focus && (panel || inspect))
   // Temporarily fit the artwork while a panel is open. Restore the chosen zoom on close.
   const width = fit * (split || x.sheetOpen ? 1 : zoom)
+  const boardCaption=structured&&!focus&&zoom<=1
+    ? boardInfo(i,pg[p.locale].title.trim()||scene.items.find(it=>it.l.kind==='text'&&!it.l.hidden&&it.raw.trim())?.raw||'',pw,ph)
+    : undefined
   const touch=phone&&!a.editing&&!a.cropping&&!drawing&&!x.sheetOpen&&!gallery&&!modal
   useCanvasTouch(stage,{enabled:touch,page:pg.id,zoom,setZoom:Z,split,inspect:id=>{
     if(id&&inspect&&item?.l.id===id&&item.l.kind==='text'&&!item.l.locked){
@@ -1749,6 +1748,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 const r=e.currentTarget.getBoundingClientRect()
                 insert({x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height})
               }}>
+              {boardCaption&&<div className="canvas-board-caption" aria-hidden="true">
+                <span>{boardCaption.name}</span><span>{boardCaption.size}</span>
+              </div>}
               {drawing&&<Freehand key={pg.id} pen={pen} w={pw} h={ph} fr={a.fr} exit={()=>draw(false)}
                 commit={layer=>{
                   if(!rights.requireAccess('shape.line')||!rights.can('projects.write'))return

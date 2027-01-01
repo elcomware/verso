@@ -1,11 +1,11 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Search, Upload } from 'lucide-react'
+import { Check, Search, Upload, LibraryBig } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { builtInFaces, type Face } from './faces'
 import { fontAvailable, fontLabel, importFont, localFaces, observeFonts } from './localFonts'
-import { recentFonts } from './recentFonts'
+import { fontLibraryMode, recentFonts } from './recentFonts'
 import './bundled.css'
 import './fontPicker.css'
 
@@ -71,35 +71,38 @@ function Library({ fr, value, choose, done, allowImport }: {
 }) {
   const t = (en: string, french: string) => fr ? french : en
   const [query, search] = useState('')
+  const [browsing, browseAll] = useState(false)
   const [sample, setSample] = useState('')
   const [busy, wait] = useState(false)
   const custom = useLocalFaces()
   const preview = t('Brand stories · 2026', 'Histoires de marque · 2026')
   const matches = (face: Face) => fold(fontLabel(face)).includes(fold(query))
-  const recent = useSyncExternalStore(recentFonts.subscribe, recentFonts.list)
-    .filter(face => fontAvailable(face) && matches(face))
+  const availableRecent = useSyncExternalStore(recentFonts.subscribe, recentFonts.list)
+    .filter(fontAvailable)
+  const recent = availableRecent.filter(matches)
+  const quick = fontLibraryMode(availableRecent.length,query,browsing)==='recent'
   const local = custom.map(f => f.id).filter(face => matches(face) && !recent.includes(face))
   const included = builtInFaces.filter(face => matches(face) && !recent.includes(face))
   const option = (face: Face) => <button type="button" key={face} className="sf-font-row"
     aria-pressed={value === face} aria-label={fontLabel(face)} disabled={busy}
     onClick={() => choose(face)}>
-    <span className="sf-name">{fontLabel(face)}</span>
-    <span style={{fontFamily: face}}>{sample || preview}</span>
+    <span className="sf-name" style={quick?{fontFamily:face}:undefined}>{fontLabel(face)}</span>
+    {!quick&&<span style={{fontFamily: face}}>{sample || preview}</span>}
     {value === face && <Check size={17} aria-hidden />}
   </button>
-  return <div className="sf-library">
+  return <div className="sf-library" data-quick={quick||undefined}>
     <div className="sf-font-search">
       <input type="search" autoFocus value={query}
         placeholder={t('Search fonts', 'Rechercher une police')} aria-label={t('Search fonts', 'Rechercher une police')}
         onKeyDown={e => { if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done()} }}
         onChange={e => search(e.target.value)} />
-      <input data-access="action.typography.preview_text" value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
-        onChange={e => setSample(e.target.value)} />
+      {!quick&&<input data-access="action.typography.preview_text" value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
+        onChange={e => setSample(e.target.value)} />}
     </div>
     <div className="sf-font-results">
       {!!recent.length && <><div data-font-group="recent">{t('Recently used', 'Utilisées récemment')} · {recent.length}</div>{recent.map(option)}</>}
-      {!!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
-      {!!included.length && <><div>{t('Included', 'Incluses')} · {included.length}</div>{included.map(option)}</>}
+      {!quick && !!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
+      {!quick && !!included.length && <><div>{t('Included', 'Incluses')} · {included.length}</div>{included.map(option)}</>}
       {!included.length && !local.length && !recent.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
     </div>
     {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}
@@ -107,6 +110,9 @@ function Library({ fr, value, choose, done, allowImport }: {
       <summary data-access="tool.fontImport"><Upload size={16} aria-hidden />{t('Import a font', 'Importer une police')}</summary>
       <FontUpload fr={fr} choose={choose} busy={busy} wait={wait} />
     </details>}
+    {quick&&<button type="button" className="sf-browse-library" onClick={()=>browseAll(true)}>
+      <LibraryBig size={16} aria-hidden/>{t('Browse font library','Parcourir la bibliothèque')}
+    </button>}
   </div>
 }
 

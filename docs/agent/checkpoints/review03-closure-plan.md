@@ -2,6 +2,10 @@
 
 **Goal:** check all 228 approved states in light and dark on a current production build. J01 remains on hold. The integrated ledger identifies scenarios, not visual approvals. [Running checkpoint](review03-visual-recheck.md) · local comparison viewer (`.local/recheck/index.html`, local evidence) · per-theme review queue (`.local/recheck/acceptance.tsv`, local evidence).
 
+## Current checkpoint
+
+As of 03:57 UTC, all 228 pairs have direct specific findings; 82 are accepted within browser scope and 146 remain OPEN. The complete 75-suite interaction replay and 456 exact-size PNGs passed after environment-only retries at source b2b89db. This does not satisfy the visual gate. Treat remaining ledger rows as the queue; keep J01 paused.
+
 ## Work in order
 
 - [x] Confirm GitHub main, build the server with production assets, verify served bytes, collect the baseline and map both references for every state.

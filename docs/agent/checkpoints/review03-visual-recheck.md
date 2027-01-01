@@ -6,6 +6,14 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 
 ## Dot continuation — 1 January 2027
 
+### Latest exact integrated checkpoint — 03:57 UTC
+
+- GitHub review branch `7fa4a3ba763b4600b16f6c2e972fe45a8ba94baf` matches local production-equivalent source `b2b89db`, tree `dad5f46fb70e7de94417030abe9549af5f6ffa2e`; main unchanged. Actual Go web binary SHA-256 `91aa92e7394c4839aa19b1389bbece7497af801b2ab7b6ac9cc760fbeb650572`, frontend index `caa8f97438208da7471954f836d16f3b13b5d6ddf976bb10eea474dd719a5ca0`.
+- **75/75 unique browser suites passed on this binary.** 71 first-pass, four helper startups initially failed from read-only Go cache (provider-search, organisations, voice-install, accounts); all four exact-binary retries with writable cache passed. Device-history was additionally replayed with real source preview decode assertion; both themes settled. Private evidence `.local/recheck/final-current-verified/results.tsv` records each initial and final status, original and retry logs retained. The integrity checker passed 456 distinct reference-sized captures; the portable [functional replay ledger](review03-functional-replay.tsv) records exact hashes. Not native or visual sign-off.
+- Frontend 640/640, Go domain/server/purego, Go vet, asset hold register and 321 local documentation links passed.
+- **82 accepted browser-scope pairs, 146 OPEN** after specific direct light/dark comparison; no unsupported claim of complete parity. Settings/account and publishing confirmations preserve real authorization and prerequisite differences. The exact capture batch/hash remains on every row.
+- Next focused corrections reproduced on the previous integrated build: crop actions have no visible Cancel label; mixer has no track inspect button; guided brief two real source rows clipped and dark surface blue; anchored filters obscure the calendar in dark; locked poster preview measured 708px high with 470px artwork. These corrections are being integrated separately; no claim they have passed yet.
+
 - Started from exact review commit `d8b5843`; GitHub main remained `fd5ddfb31e63eb553a1337a3520e8f50e2f74994`.
 - Recovered the approved private design pack and rendered all 456 reference images at the contract dimensions. Built and served the production frontend through the actual Go web server, with disposable browser profiles.
 - Replaced the old group-only notes with [228 specific direct comparisons](review03-recheck-status.tsv). All 456 current capture and reference dimensions were independently checked; the portable ledger stores actual PNG hashes, and the private evidence manifest is `.local/recheck/dot-evidence.tsv`. Captures span several checkpoint builds, not a single final integrated revision. The interaction result refers to the captured revision and is not final integrated acceptance.

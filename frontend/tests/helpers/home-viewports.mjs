@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 export async function homeViewports({browser,root,out,theme,errors}){
-  for(const [id,width,height,lang] of [['home-mobile',390,844,'en'],['home-laptop',1366,768,'en'],['home-fr',1480,960,'fr']]){
+  for(const [id,width,height,lang] of [['home-mobile',390,844,'en'],['home-mobile-fr',390,844,'fr'],['home-laptop',1366,768,'en'],['home-fr',1480,960,'fr']]){
     const mobile=width===390
     const page=await browser.newPage({viewport:{width,height},locale:lang==='fr'?'fr-FR':'en-GB',
       deviceScaleFactor:mobile?3:2,colorScheme:theme,serviceWorkers:'block',hasTouch:mobile})
@@ -27,6 +27,29 @@ export async function homeViewports({browser,root,out,theme,errors}){
     await page.locator('.ag-job').first().waitFor()
     await page.waitForFunction(()=>[...document.querySelectorAll('.home-record img')].every(img=>img.hasAttribute('data-rendered')))
     await shot(id)
+    if(mobile){
+      await page.locator('.ag-job').nth(3).waitFor()
+      for(const compactWidth of [320,360,390]){
+        await page.setViewportSize({width:compactWidth,height})
+        const metrics=await home.evaluate(el=>{
+          const box=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}}
+          return {width:el.clientWidth,scrollWidth:el.scrollWidth,
+            intro:box(el.querySelector('.home-intro')),recent:box(el.querySelector('.home-recent')),
+            heading:box(el.querySelector('.ag-head')),jobs:[...el.querySelectorAll('.ag-job')].map(box),
+            dock:box(document.querySelector('.ws-dock')),
+            controls:[...el.querySelectorAll('.home-actions button,.ag-head button,.ag-job button,.home-open-planner')].filter(n=>n.getClientRects().length).map(box)}
+        })
+        console.log(theme,lang,compactWidth,'phone home density',JSON.stringify(metrics))
+        assert.ok(metrics.scrollWidth<=metrics.width+1,'Phone home fits at all compact widths')
+        assert.ok(metrics.controls.every(r=>r.width>=24&&r.height>=32),'Home actions keep adequate hit areas')
+        if(compactWidth===390)assert.ok(metrics.jobs.slice(0,3).every(row=>row.bottom<=metrics.dock.top-8),'Three complete real schedule rows fit above the phone dock')
+      }
+      if(lang==='fr'){
+        assert.equal(await home.locator('.agenda').getAttribute('lang'),'fr')
+        await page.close()
+        continue
+      }
+    }
     if (id==='home-laptop') {
       await page.locator('.ag-job').nth(3).waitFor()
       const metrics = await home.evaluate(el=>{

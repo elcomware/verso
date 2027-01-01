@@ -1186,7 +1186,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, flowPatch(pg,d,p.format,p.locale)) } : g)) }, remember, group)
   const [frames] = useState(frameBuffer)
   const [rulersInitially]=useState(()=>p.contentType==='carousel'||p.contentType==='poster'||(!docked&&!p.mockup))
-  const guides=useGuideSettings(rulersInitially,pw,ph)
+  // On phones optional rulers cost a meaningful part of the artwork width.
+  // An explicit saved ruler preference still wins over the responsive default.
+  const guides=useGuideSettings(!phone&&rulersInitially,pw,ph)
   const {grid:gridLines,rulers}=guides
   const showGrid=(grid:boolean)=>guides.update({grid})
   const showRulers=(rulers:boolean)=>guides.update({rulers})

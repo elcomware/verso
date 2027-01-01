@@ -38,3 +38,11 @@
   }
   .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools.pe-rail .sv-fold {grid-area:2/10}
 }
+
+/* On a tall phone, keep more of the selected artwork above the scrollable
+   inspector/layer drawer. Short screens retain the larger editing panel. */
+@media (max-width:530px) and (min-height:760px) {
+  .pe-root.sv-visual:not(.pm-root)[data-layout='split']>.pe-work {
+    grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);
+  }
+}

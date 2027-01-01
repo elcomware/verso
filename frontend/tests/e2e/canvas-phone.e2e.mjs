@@ -71,6 +71,17 @@ try{
     await inspector.waitFor()
     const size=inspector.getByLabel('Layer type size',{exact:true})
     await size.waitFor()
+    const splitClearance=async panel=>{
+      await page.waitForFunction(()=>document.querySelector('.pe-root').dataset.layout==='split')
+      // Let the stage ResizeObserver finish fitting after the panel opens.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+      const panelBounds=await panel.boundingBox()
+      const fitted=await board.boundingBox()
+      assert.ok(panelBounds.y>=420,'Tall phone drawer should preserve the upper canvas; actual '+panelBounds.y)
+      assert.ok(fitted.width>=260,'Tall phone split must leave room for artwork; actual '+fitted.width)
+      assert.ok(fitted.y+fitted.height<=panelBounds.y,'Artwork should not run underneath drawer')
+    }
+    await splitClearance(inspector)
     await shot('type-mobile')
     await size.fill('173')
     await size.press('Enter')
@@ -88,12 +99,29 @@ try{
     assert.equal(await size.inputValue(),'173')
     await done(inspector)
     assert.equal(await board.locator('.hit.picked').getAttribute('data-layer'),text.id)
+    // A phone should reserve its narrow display for the real artwork by default.
+    // Rulers remain a user-controlled precision overlay, and can reclaim their
+    // normal clearance when explicitly enabled.
+    assert.equal(await page.locator('.sv-rulers').count(),0,'Phone starts without optional rulers')
+    const fitWidth=(await board.boundingBox()).width
+    assert.ok(fitWidth>=344,'Fitted portrait should use at least the approved 344px of 390px; actual '+fitWidth)
     await shot('canvas-mobile')
+    await button('Canvas view').tap()
+    const rulerToggle=page.locator('.ss-view-menu').getByTitle('Rulers',{exact:true})
+    assert.equal(await rulerToggle.getAttribute('aria-pressed'),'false')
+    await rulerToggle.tap()
+    await page.locator('.sv-rulers').waitFor()
+    await page.waitForFunction(w=>document.querySelector('.pe-board').getBoundingClientRect().width<w-15,fitWidth)
+    await rulerToggle.tap()
+    await page.locator('.sv-rulers').waitFor({state:'hidden'})
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(w=>Math.abs(document.querySelector('.pe-board').getBoundingClientRect().width-w)<1,fitWidth)
     await tool('Open inspector').tap()
     await size.waitFor()
     await done(inspector)
     await tool('Layers').tap()
     await title('Select Coastal').tap()
+    await splitClearance(layers)
     await shot('layers-mobile')
     await title('Lock Coastal').tap()
     await save(pg=>edited(pg).locked)
@@ -159,6 +187,23 @@ try{
     await hit.tap()
     assert.equal(await size.inputValue(),'173')
     await done(inspector)
+    // The tall-phone split is deliberately not applied to short displays,
+    // where a larger drawer is needed for its scrollable controls.
+    for(const [width,height] of [[320,640],[360,740]]){
+      await page.setViewportSize({width,height})
+      await phone.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:3,mobile:true})
+      await tool('Open inspector').tap()
+      await size.waitFor()
+      const rowRatio=await page.locator('.pe-work').evaluate(el=>{
+        const [stage,drawer]=getComputedStyle(el).gridTemplateRows.split(' ').map(parseFloat)
+        return stage/drawer
+      })
+      assert.ok(Math.abs(rowRatio-.8)<.03,'Short phone should keep room for editing; actual '+rowRatio)
+      await size.scrollIntoViewIfNeeded()
+      await size.tap()
+      assert.equal(await size.inputValue(),'173')
+      await done(inspector)
+    }
     assert.deepEqual(errors,[])
     await page.close()
     console.log(theme,'text, layers, add, gestures, blank canvas and image tools passed')

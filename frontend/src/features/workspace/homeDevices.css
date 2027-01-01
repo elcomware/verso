@@ -80,3 +80,23 @@
   }
 }
 .ss.s-shell.ws-compact .ss-header button { -webkit-tap-highlight-color:transparent }
+
+/* Compact Home only: preserve the two project covers, all schedule controls and
+   real post metadata. Use the same three-line delivery rhythm as phone Planner. */
+@media (max-width:480px) {
+  :root .ss.s-shell.folio.ws-compact .ss-body.ss-home {padding-block:12px 20px}
+  :root .ss.s-shell.folio.ws-compact .folio-home {
+    & .home-intro {margin-bottom:14px}
+    & .home-section {margin-bottom:8px}
+    & .home-recent {padding-bottom:12px;margin-bottom:8px}
+    & .home-record .recent-cover {aspect-ratio:1.72}
+    & .agenda[data-home=true][data-empty=false] .ag-head {gap:4px 8px}
+    & .agenda[data-home=true][data-empty=false] .ag-layout {margin-top:4px}
+    & .agenda[data-home=true][data-empty=false] .ag-section {margin:8px 0 6px}
+    & .agenda[data-home=true][data-empty=false] .ag-job {height:auto;min-height:68px;gap:0}
+    & .agenda[data-home=true][data-empty=false] .ag-job + .ag-job {margin-top:4px}
+    & .agenda[data-home=true][data-empty=false] .ag-job .ag-pick {padding:5px 3px 5px 8px;gap:2px 7px}
+    & .agenda[data-home=true][data-empty=false] .ag-job .ag-thumb {width:42px;height:51px}
+    & .agenda[data-home=true][data-empty=false] .ag-job .ag-badge {padding-block:2px}
+  }
+}

@@ -135,6 +135,35 @@ async function check(host, theme = 'light') {
   )
   const trigger = button(page, 'Account menu')
   const menu = page.locator('#ws-account-options')
+  async function menuGeometry({guest=false,fr=false}={}){
+    const g=await menu.evaluate(el=>{
+      const bounds=node=>node.getBoundingClientRect()
+      const rect=bounds(el)
+      const tools=el.querySelector('.ws-account-tools')
+      const toolButtons=tools?[...tools.querySelectorAll('button')].map(b=>({top:bounds(b).top,width:bounds(b).width,height:bounds(b).height})):null
+      return {height:rect.height,left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,
+        width:el.clientWidth,scrollWidth:el.scrollWidth,
+        buttons:[...el.querySelectorAll('button')].map(b=>({name:b.textContent.trim(),height:bounds(b).height})),toolButtons}
+    })
+    console.log(host,theme,guest?'guest':'signed',fr?'fr':'en','account menu',JSON.stringify(g))
+    assert.ok(g.left>=0&&g.right<=width&&g.top>=0&&g.bottom<=(await page.viewportSize()).height,'Menu stays inside viewport')
+    assert.ok(g.scrollWidth<=g.width+1,'Menu never scrolls sideways')
+    if(host==='phone'){
+      assert.ok(g.buttons.every(b=>b.height>=44),'Phone actions retain the full touch target')
+    }else{
+      assert.ok(g.height<=(host==='web'&&!guest?340:290),'Desktop account actions fit a concise menu')
+      assert.ok(g.buttons.every(b=>b.height>=36),'Desktop actions retain comfortable keyboard/pointer size')
+    }
+    const tools=menu.getByRole('group',{name:fr?'Offre et assistance':'Plan and support',exact:true})
+    await button(tools,fr?'Mon offre':'View plan').waitFor()
+    await button(tools,fr?'Aide et assistance':'Help & support').waitFor()
+    assert.equal(g.toolButtons.length,2)
+    if(host==='phone'){
+      assert.ok(g.toolButtons[1].top>g.toolButtons[0].top,'Phone utility entries stay full width')
+    }else{
+      assert.ok(Math.abs(g.toolButtons[1].top-g.toolButtons[0].top)<=1&&g.toolButtons.every(b=>b.width>=100),'Plan and support share a desktop row without hiding either action')
+    }
+  }
   await trigger.click()
   await menu.getByText(profile.email).waitFor()
   assert.ok(
@@ -143,6 +172,7 @@ async function check(host, theme = 'light') {
     ),
   )
   assert.ok(await page.locator('.ss-header').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await menuGeometry()
   await page.screenshot({ path: out + '/' + host + '-account.png' })
   const shot = async (id) => {
     if (!desktop) return
@@ -159,6 +189,7 @@ async function check(host, theme = 'light') {
   const language=menu.locator('select')
   await language.selectOption('fr')
   await button(menu,'Apparence').waitFor()
+  await menuGeometry({fr:true})
   await language.selectOption('en')
   await button(menu,'View plan').click()
   await overview.waitFor()
@@ -270,6 +301,7 @@ async function check(host, theme = 'light') {
   await page.locator('.wel-guest').click()
   await trigger.click()
   assert.equal(await menu.getByText(profile.email).count(), 0)
+  await menuGeometry({guest:true})
   await shot('guestaccount')
   assert.equal(await menu.getByText(/Signed-in devices/).count(),0)
   await button(menu,'Help & support').click()

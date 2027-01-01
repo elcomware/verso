@@ -114,3 +114,58 @@
   border-top: 1px solid var(--sv-line);
   border-radius: 0 0 8px 8px;
 }
+
+/* Keep essential identity, preferences and exit actions easy to scan. Plan
+   and support are equally useful secondary entries, not two extra tall rows
+   on desktop. They stay full-width on touch-sized layouts. */
+.ss-header #ws-account-options .ws-account-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 810px) {
+  .ss-header #ws-account-options {
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .ss-header #ws-account-options .ws-account-id {
+    padding: 8px 8px 9px;
+    margin-bottom: 3px;
+  }
+  .ss-header #ws-account-options button {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  .ss-header #ws-account-options .ws-menu-language {
+    padding-block: 3px;
+    min-height: 36px;
+  }
+  .ss-header #ws-account-options .ws-menu-language select {
+    padding-block: 4px;
+    min-height: 32px;
+  }
+  .ss-header #ws-account-options .ws-account-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding-top: 3px;
+    margin-top: 3px;
+    border-top: 1px solid var(--sv-line);
+  }
+  .ss-header #ws-account-options .ws-account-tools button {
+    min-width: 0;
+    gap: 6px;
+    padding: 6px 7px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ss-header #ws-account-options .ws-account-tools button:only-child {
+    grid-column: 1 / -1;
+  }
+  .ss-header #ws-account-options .ws-account-tools button svg {
+    flex: none;
+  }
+}
+.ws-compact .ss-header #ws-account-options .ws-menu-language {
+  min-height: 44px;
+}

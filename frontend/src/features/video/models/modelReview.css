@@ -62,3 +62,23 @@
     flex-wrap: wrap;
   }
 }
+
+/* The model review dialog is portalled outside the visual editor. Apply the
+   same graphite palette to its chrome only; the derived model preview and
+   its neutral proof gradient keep their original colours. */
+:root[data-theme=dark] .ss dialog.verso-dialog:has(> .vm-model-review) {
+  --sv-panel:#232727; --sv-bg:#141717; --sv-ink:#e4e7e4; --sv-muted:#b5bdb9;
+  --sv-line:#393e3d; --sv-field:#303534; --sv-accent:#92dfbd;
+  --sv-soft:#28483e; --sv-hover:#303634; --sv-on-accent:#132f25; --sv-support:#292e2d;
+  --paper:var(--sv-panel); --ink:var(--sv-ink); --sub:var(--sv-muted);
+  --line:var(--sv-line); --soft:var(--sv-hover);
+  --dm-panel:var(--sv-panel); --dm-ink:var(--sv-ink); --dm-muted:var(--sv-muted);
+  --dm-line:var(--sv-line); --dm-soft:var(--sv-hover); --dm-raised:var(--sv-support);
+  --dm-green:var(--sv-accent); --dm-green-soft:var(--sv-soft);
+}
+:root[data-theme=dark] .ss dialog.verso-dialog:has(> .vm-model-review) .vm-model-fields select {
+  background:var(--sv-field); color:var(--sv-ink); border-color:var(--sv-line);
+}
+:root[data-theme=dark] .ss dialog.verso-dialog:has(> .vm-model-review) .vm-model-review p {
+  background:var(--sv-support);
+}

@@ -208,6 +208,19 @@ export function AccountMenu({
               <Settings size={16} />
               {fr ? 'Paramètres du compte' : 'Account settings'}
             </button>
+            {manage && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false)
+                  manage()
+                }}
+              >
+                <UserRound size={16} />
+                {fr ? 'Ouvrir le compte' : 'Open account'}
+              </button>
+            )}
             {keep && !signed && (
               <button
                 type="button"
@@ -240,20 +253,6 @@ export function AccountMenu({
                 <option value="fr" lang="fr">Français</option>
               </select>
             </label>}
-            {plans && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setOpen(false)
-                  trigger.current?.focus()
-                  plans()
-                }}
-              >
-                <Layers2 size={16} />
-                {fr ? 'Mon offre' : 'View plan'}
-              </button>
-            )}
             {signed && status.deviceLimit && status.devicesUsed != null ? (
               <button
                 type="button"
@@ -269,30 +268,33 @@ export function AccountMenu({
                 {status.deviceLimit}
               </button>
             ) : null}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setOpen(false)
-                help()
-              }}
-            >
-              <CircleHelp size={16} />
-              {fr ? 'Aide et assistance' : 'Help & support'}
-            </button>
-            {manage && (
+            <div className="ws-account-tools" role="group" aria-label={fr ? 'Offre et assistance' : 'Plan and support'}>
+              {plans && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setOpen(false)
+                    trigger.current?.focus()
+                    plans()
+                  }}
+                >
+                  <Layers2 size={16} />
+                  {fr ? 'Mon offre' : 'View plan'}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => {
                   setOpen(false)
-                  manage()
+                  help()
                 }}
               >
-                <UserRound size={16} />
-                {fr ? 'Ouvrir le compte' : 'Open account'}
+                <CircleHelp size={16} />
+                {fr ? 'Aide et assistance' : 'Help & support'}
               </button>
-            )}
+            </div>
             <button
               type="button"
               disabled={busy}

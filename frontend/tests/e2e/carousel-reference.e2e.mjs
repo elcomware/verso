@@ -1,3 +1,4 @@
+import {checkPosterPortalTheme} from '../helpers/poster-portal-theme.mjs'
 // Test-only visual companion to carousel-production: the approved Review 03
 // portrait composition uses five separate official poster pages. Compose those
 // already editable in-app assets in a disposable project; do not alter the
@@ -81,6 +82,7 @@ try{
     await page.locator('.sv-modes [data-stage=publish]').click()
     await button('Export pages').click()
     await dialog.locator('.ce-project img[data-rendered]').waitFor()
+    await checkPosterPortalTheme(dialog,theme)
     await shot('carouselexport')
     const [file]=await Promise.all([page.waitForEvent('download'),button('Export PDF',dialog).click()])
     assert.equal(await file.failure(),null)

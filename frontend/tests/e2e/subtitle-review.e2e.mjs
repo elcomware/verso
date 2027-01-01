@@ -112,6 +112,10 @@ try {
     await field('Position').selectOption('top')
     await page.waitForFunction(before=>document.querySelector('.cc-monitor canvas')?.toDataURL()!==before,originalFrame)
     await button('Apply to all captions', dialog).click()
+    if(theme==='dark'){
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)')
+      assert.equal(await dialog.locator('footer').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)')
+    }
     await shot('video-captions')
     await button('Captions', dialog).click()
     await button('Preview caption 1', dialog).click()

@@ -1,3 +1,4 @@
+import {checkPosterPortalTheme} from '../helpers/poster-portal-theme.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -51,6 +52,7 @@ try{
     const modal=page.getByRole('dialog',{name:'Replace a missing font'})
     await modal.waitFor()
     assert.ok((await modal.getByLabel('Missing font').innerText()).includes('2 text layers'))
+    await checkPosterPortalTheme(modal,theme)
     await page.mouse.move(1,1)
     await page.evaluate(()=>document.fonts.ready)
     await page.screenshot({path:out+'/missingfont-'+theme+'.png',animations:'disabled'})

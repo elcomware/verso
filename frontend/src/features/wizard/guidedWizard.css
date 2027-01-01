@@ -305,6 +305,16 @@
   margin-top: 5px;
 }
 .guided-flow .gw-browse { align-self: flex-start; }
+.guided-flow .gw-review-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--f-line);
+  border-radius: 8px;
+  background: var(--f-fill);
+}
+.guided-flow .gw-review-note svg { flex: none; }
 @media (min-width: 721px) {
   .ss.folio .guided-flow[data-step='0'] > main {
     padding-top: 32px;
@@ -316,4 +326,8 @@
   .guided-flow[data-step='2'] .gw-section { padding: 6px 9px; gap: 8px; border-radius: 8px; }
   .guided-flow[data-step='2'] .gw-section > div:first-of-type { gap: 3px; }
   .guided-flow[data-step='2'] .gw-section textarea { height: 43px; min-height: 43px; }
+  .ss.folio .guided-flow[data-step='3'] > main { padding-top: 36px; gap: 10px; }
+  .guided-flow[data-step='3'] .gw-summary { padding: 10px; }
+  .guided-flow[data-step='3'] .gw-summary h3 { margin-block: 5px; }
+  .guided-flow[data-step='3'] > main > :is(p,ol):not(.gw-intro) { margin-block: 0; }
 }

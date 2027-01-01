@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-As of 04:03 UTC, all 228 pairs have direct specific findings; 85 are accepted within browser scope and 143 remain OPEN. The complete 75-suite interaction replay and 456 exact-size PNGs passed after environment-only retries at source b2b89db. This does not satisfy the visual gate. Treat remaining ledger rows as the queue; keep J01 paused.
+As of 04:10 UTC, all 228 pairs have direct specific findings; 88 are accepted within browser scope and 140 remain OPEN. The complete 75-suite interaction replay and 456 exact-size PNGs passed after environment-only retries at source b2b89db. This does not satisfy the visual gate. Treat remaining ledger rows as the queue; keep J01 paused.
 
 ## Work in order
 

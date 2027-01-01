@@ -1,3 +1,4 @@
+import {checkPosterPortalTheme} from '../helpers/poster-portal-theme.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -50,6 +51,7 @@ const read=async url=> (await page.request.get(url)).json()
       await recovery.waitFor()
       await recovery.locator('canvas[data-rendered]').first().waitFor()
       assert.equal(await recovery.getByRole('radio').count(),2)
+      await checkPosterPortalTheme(recovery,theme)
       await shot('autosave')
       await button('Cancel',recovery).click()
       await recovery.waitFor({state:'hidden'})

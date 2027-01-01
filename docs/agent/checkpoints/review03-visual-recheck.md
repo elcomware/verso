@@ -35,6 +35,12 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 - Crop visible bilingual Cancel/Apply with live hit-testing and persisted crop/undo; actual image context remains, row 04.13 OPEN. Mixer now presents the chosen Voiceover/Music inspector, true live controls and populated six-scene landscape capture, actual MP4 verified; missing reference processing/master/clip controls remain OPEN, do not fabricate them. Wizard remaining source/drag/summary differences OPEN.
 - Seven next regression assertions reproduced before correction (three detached Poster portals, Model Review dark surface, caption footer, oversized account menu, hidden true review explanation); next candidate not yet verified at this checkpoint.
 
+## Follow-up detached portal and account correction — 04:10 UTC
+
+- New production binary `981dc989010999d33aec1b2087713cd5cfcdb6a66ece25db97ebbb07ed74c1a7`, index `c5d28118d5f9a2aaa0c324ed41e977ce3573b89542fb910db2ab2f371b583799`. **14/14 targeted and adjacent browser suites passed**, including all seven reproduced regressions; 640 frontend tests. Real six-scene film exports both themes, mobile, 92 viewport cases, local recovery, actual five-page PDF, missing-font copy/import, GLB model preview and subtitle edit/export, account locale/phone checks.
+- Detached Poster portals now neutral graphite and approved scrim; Model Review and caption footer graphite with real artwork unchanged. Compact account menu real signed/native/guest 263px, web signed 299px, French 306px, touch actions 44px. Actual account/guest state and carousel context remain OPEN; missing-font, model import and wizard review now directly accepted. **88 visual pairs accepted, 140 OPEN.** Not a new whole-app replay or native sign-off.
+- Further red findings: actual recovery lacks project dimensions/header and available versions grouping; actual docked-caption backdrop blurs the genuine timeline. Both reproduced on this release; further correction is in progress, not yet verified.
+
 ## Evidence
 
 Local only, under .local/recheck (`.local/recheck/`, local evidence). Do not ship reference art, test profiles or screenshots.

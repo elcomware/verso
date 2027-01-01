@@ -104,6 +104,11 @@ try {
     assert.equal(await field('Heading 2').inputValue(), 'Before the sun rises')
     await button('Review project', wizard).click()
     await wizard.getByText('An updated audience', { exact: true }).waitFor()
+    await wizard.locator('main').evaluate(el=>{el.scrollTop=0})
+    const reviewNotice=await wizard.getByText('Your photograph and outline remain editable in the project.',{exact:true}).boundingBox()
+    const reviewFooter=await wizard.locator('footer').boundingBox()
+    assert.ok(reviewNotice && reviewFooter && reviewNotice.y+reviewNotice.height<=reviewFooter.y+2,
+      'The true source and outline explanation must be visible before Create project')
     await shot('wrReview')
     await page.setViewportSize({ width: 360, height: 740 })
     assert.ok(await wizard.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))

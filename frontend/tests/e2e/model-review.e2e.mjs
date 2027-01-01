@@ -50,6 +50,13 @@ try {
     await dialog.locator('img').waitFor()
     await dialog.getByLabel('View', { exact: true }).selectOption('45')
     await dialog.locator('img').waitFor()
+    if(theme==='dark'){
+      assert.equal(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)')
+      assert.equal(await dialog.getByLabel('View',{exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(48, 53, 52)')
+    }
+    const proof=dialog.locator('.vm-model-proof')
+    assert.match(await proof.evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(136, 137, 134\).*rgb\(237, 237, 235\)/)
+    assert.ok(await proof.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0&&getComputedStyle(img).filter==='none'}))
     await shot('video-model')
     await button('Cancel', dialog).click()
     await object.waitFor()

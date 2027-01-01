@@ -59,3 +59,9 @@
 .ss dialog.verso-dialog:has(.cc-form) {
   --paper:var(--sv-panel);--ink:var(--sv-ink);--sub:var(--sv-muted);--line:var(--sv-line);
 }
+
+/* The portal copies the active visual editor tokens. Keep the footer on
+   that same graphite surface, not the legacy document-level blue palette. */
+:root[data-theme=dark] .ss dialog.verso-dialog:has(.cc-form) .cc-form footer {
+  background:var(--sv-panel);
+}

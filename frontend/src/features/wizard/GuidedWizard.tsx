@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, Network, Newspaper, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, Info, Network, Newspaper, Plus, X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -583,7 +583,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
                   <input type="checkbox" checked={cover} onChange={(e) => include(e.target.checked)} />
                   {t('Use this photograph', 'Utiliser cette photo')}
                 </label>
-                <small>{t('Your photograph and outline remain editable in the project.', 'Votre photo et votre plan restent modifiables dans le projet.')}</small>
+                <small className="gw-review-note"><Info size={16} aria-hidden="true" />{t('Your photograph and outline remain editable in the project.', 'Votre photo et votre plan restent modifiables dans le projet.')}</small>
               </>
             )}
           </>

@@ -207,16 +207,23 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         <button className="sb" onClick={()=>shelf.toggle(name,'bookmark')} aria-pressed={saved}>
           <Bookmark size={16} fill={saved?'currentColor':'none'}/>{saved?t('Saved','Enregistré'):t('Save pack','Enregistrer')}</button>
       </div>
-          <PreviewActions access={[keyOf(choice),rule,'tool.graphics']}>
+          {!allowed&&features.plans&&<AnnualButton offerKey={rule}/>}
+          {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
+        </aside>}
+      </div>
+      {choice&&<footer className="pk-preview-footer">
+        <p>{t('The selected item opens as an editable copy. The pack remains unchanged.',
+          'L’élément choisi s’ouvre en copie modifiable. Le pack reste inchangé.')}</p>
+        <div className="pk-preview-controls">
+          <button type="button" className="sb" onClick={close}>{t('Cancel','Annuler')}</button>
+          <PreviewActions access={[keyOf(choice),rule,'tool.graphics']} className="pk-copy-action">
             <button type="button" className="sb dark" disabled={busy||!rights.can('projects.write')}
               onClick={()=>void usePart(choice)}>
               {t('Open a copy','Ouvrir une copie')}<ArrowUpRight size={16}/>
             </button>
           </PreviewActions>
-          {!allowed&&features.plans&&<AnnualButton offerKey={rule}/>}
-          {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
-        </aside>}
-      </div>
+        </div>
+      </footer>}
     </section>
   </Dialog>
 }

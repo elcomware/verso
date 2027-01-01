@@ -1,3 +1,4 @@
+import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { button, header, plan, planEmail, route, signIn, snapshot } from '../fixtures/account-client.mjs'
 import { build, children, home, launch, stopServers } from '../fixtures/account-lab.mjs'
 import { reviewDesktop } from '../helpers/review-viewport.mjs'
@@ -785,7 +786,16 @@ async function testPolicy(page, host, accounts, ownerID) {
   page.off('request', record)
   assert.deepEqual(blockedRequests, [], 'A restricted picker tried to contact a media source')
 
-  await button(page, 'Backgrounds').click()
+  const openPatternAdjustments=async()=>{
+    await button(page,'Backgrounds').click()
+    const all=button(page,'All patterns and adjustments')
+    if(await all.isVisible()){
+      await all.click()
+      await button(page,'Back to texture overview').waitFor()
+    }
+    await page.locator('.bg-switch').waitFor()
+  }
+  await openPatternAdjustments()
   await button(page, 'Soft').click()
   await button(page, 'Fold').click()
   const local = page.locator('.bg-local input')
@@ -804,7 +814,7 @@ async function testPolicy(page, host, accounts, ownerID) {
   await page.locator('.stock-picker').waitFor()
   assert.equal(await notice.count(), 0)
   await route(page, 'canvas')
-  await button(page, 'Backgrounds').click()
+  await openPatternAdjustments()
   await local.waitFor()
   assert.ok(await local.isEnabled())
   console.log(
@@ -1261,6 +1271,7 @@ async function testAdminSettings(accounts,studio){
     await shot('plansadmin')
     await button(settings,'Review changes').click()
     await confirm.getByText(/Mini · Articles/).waitFor()
+    await assertManagedDialog(owner.getByRole('dialog',{name:'Save access changes?',exact:true}),theme)
     await shot('adminconfirm')
     assert.ok(await button(confirm,'Save changes').isDisabled())
     assert.equal((await state()).version,before.version)

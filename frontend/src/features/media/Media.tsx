@@ -1212,7 +1212,7 @@ function Browser({
           close={() => {if(!busy)launch(modal==='destination'?'zoom':null)}}
           onEscape={()=>{if(!busy)launch(modal==='destination'?'zoom':null)}}
           closeLabel={t('Close','Fermer')}
-          width={modal === 'zoom' ? 1000 : modal === 'packs' ? 640 : 485}
+          width={modal === 'zoom' ? 1000 : modal === 'details' ? 520 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
             {modal==='destination'&&choice&&<MediaDestination rows={x?.mediaProjects??[]} fr={fr} busy={busy} cancel={()=>launch('zoom')} insert={target=>void use(choice,true,undefined,undefined,ruleFor(choice),target)}/>}
@@ -1226,9 +1226,20 @@ function Browser({
               >
                 <div className="media-rights-source"><img alt="" src={choice.src}/><strong>{displayName(choice)}<small>{choice.format||choice.kind}</small></strong></div>
                 {choice.provider&&<p>{choice.provider.source} · {choice.provider.author} · {choice.provider.licenseUrl}</p>}
+                <div className="media-rights-fields">
+                <label>
+                  {fr ? 'Source ou auteur' : 'Source or creator'}
+                  <input data-access="action.media.source_or_creator"
+                    maxLength={200}
+                    readOnly={!canWrite||choice.source !== 'My uploads'}
+                    value={draft.origin || ''}
+                    onChange={(e) => edit({ ...draft, origin: e.target.value })}
+                  />
+                </label>
                 <label>{t('Credit','Crédit')}
                   <input value={draft.credit??''} maxLength={200} readOnly={!canWrite||choice.source!=='My uploads'} onChange={e=>edit({...draft,credit:e.target.value})}/>
                 </label>
+                </div>
                 {choice.source==='My uploads'&&canWrite&&<label className="sx"><input type="checkbox" checked={publishCredit} onChange={e=>includeCredit(e.target.checked)}/>{t('Include credit in projects','Inclure le crédit dans les projets')}</label>}
                 <label>
                   {fr ? 'Mots-clés' : 'Tags'}
@@ -1239,15 +1250,7 @@ function Browser({
                     placeholder={fr ? 'Équipe, campagne, 2026' : 'Team, campaign, 2026'}
                   />
                 </label>
-                <label>
-                  {fr ? 'Source ou auteur' : 'Source or creator'}
-                  <input data-access="action.media.source_or_creator"
-                    maxLength={200}
-                    readOnly={!canWrite||choice.source !== 'My uploads'}
-                    value={draft.origin || ''}
-                    onChange={(e) => edit({ ...draft, origin: e.target.value })}
-                  />
-                </label>
+
                 <label>
                   {fr ? 'Droits d’utilisation' : 'Usage rights'}
                   <input data-access="action.media.usage_rights"
@@ -1273,10 +1276,12 @@ function Browser({
                         : 'Designs use a JPEG copy on a white background.')}
                   </small>
                 )}
-                {localSource(choice)&&canWrite&&<button className="sb dark" type="submit" disabled={busy}>
-                  {fr ? 'Enregistrer les détails' : 'Save details'}
-                </button>}
-                <button type="button" className="sb" onClick={()=>launch('zoom')}>{t('Back to asset','Retour au média')}</button>
+                <footer>
+                  <button type="button" className="sb" onClick={()=>launch('zoom')}>{t('Back to asset','Retour au média')}</button>
+                  {localSource(choice)&&canWrite&&<button className="sb dark" type="submit" disabled={busy}>
+                    {fr ? 'Enregistrer les détails' : 'Save details'}
+                  </button>}
+                </footer>
               </form>
             )}
             {modal === 'new' && (

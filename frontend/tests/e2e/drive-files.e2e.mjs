@@ -1,3 +1,4 @@
+import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 // Exercise the production workspace and real local project store. The owner
 // session, consent status and remote Drive files are isolated fixtures.
 import assert from 'node:assert/strict'
@@ -23,6 +24,7 @@ const paired = async id => {
       await document.fonts.ready
       await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
     })
+    if(id==='settings-conflict'||id==='switchdrive')await assertManagedDialog(page.locator('dialog.verso-dialog[open]').last(),colorScheme)
     await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
     console.log(colorScheme,id)
   }

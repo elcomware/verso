@@ -1,3 +1,4 @@
+import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { chromium } from 'playwright'
 import { mkdir, readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -134,6 +135,10 @@ try {
     await dialog.getByLabel('Usage rights').fill('Internal only')
     await dialog.getByLabel('Tags').fill('studio-test')
     await dialog.getByLabel('Include credit in projects').check()
+    await assertManagedDialog(dialog,theme)
+    const back=await btn('Back to asset',dialog).boundingBox()
+    const save=await btn('Save details',dialog).boundingBox()
+    assert.ok(Math.abs(back.y-save.y)<3&&save.x>=back.x+back.width,'Rights actions share the footer')
     await shot('mediausage')
     await btn('Save details', dialog).click()
     await page.getByText('Details saved.').waitFor()

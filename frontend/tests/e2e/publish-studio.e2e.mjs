@@ -88,6 +88,21 @@ try{
     for(const selector of ['.ep-head','.ep-sources','.ep-preview','.ep-options','.ep-footer']){
       assert.ok(await composer.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector)
     }
+    // The detached publishing editor must use the same neutral chrome as
+    // the visual editors, not the older blue root theme. Its social network
+    // preview deliberately keeps its own independent palette.
+    const palette=await composer.evaluate(el=>{
+      const ctx=document.createElement('canvas').getContext('2d')
+      const rgb=node=>{
+        ctx.fillStyle=getComputedStyle(node).backgroundColor
+        ctx.fillRect(0,0,1,1)
+        return [...ctx.getImageData(0,0,1,1).data].slice(0,3)
+      }
+      return {panel:rgb(el),board:rgb(el.querySelector('.ep-preview')),social:getComputedStyle(el.querySelector('.svp-post')).backgroundColor}
+    })
+    assert.deepEqual(palette.panel,colorScheme==='dark'?[35,39,39]:[255,255,255])
+    assert.ok(Math.max(...palette.board)-Math.min(...palette.board)<=10,'Neutral studio board: '+JSON.stringify(palette.board))
+    assert.equal(palette.social,colorScheme==='dark'?'rgb(32, 43, 51)':'rgb(255, 255, 255)','Preserve social platform preview surface')
     await page.screenshot({path:out+'/pubStudio-'+colorScheme+'.png',animations:'disabled'})
     console.log(colorScheme,'pubStudio')
   }

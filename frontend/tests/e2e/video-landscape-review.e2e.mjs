@@ -20,15 +20,36 @@ const photo=sourceLayer.photo
 // raster screenshot of the target application.
 const localPhoto=async name=>'data:image/jpeg;base64,'+
   (await readFile('../assets/builtin/images/photographs/'+name+'.jpg')).toString('base64')
-const scenePhotos=[photo,await localPhoto('facade'),await localPhoto('clay'),photo,await localPhoto('chair'),await localPhoto('haven')]
+const scenePhotos=[await localPhoto('facade'),photo,await localPhoto('clay'),photo,await localPhoto('chair'),await localPhoto('haven')]
+const durations=[4,6,5,7,5,3]
 const still=out+'/workshop.jpg', clip=out+'/workshop.webm'
-await writeFile(still,Buffer.from(photo.split(',')[1],'base64'))
-execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',still,'-t','5','-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime',clip])
+await writeFile(still,Buffer.from(scenePhotos[0].split(',')[1],'base64'))
+execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',still,'-t',String(durations[0]),'-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime',clip])
 // Two locally generated and intentionally distinct test signals: real synthesized
 // speech and non-musical amplitude-modulated noise. No commercial soundtrack.
 const voice=out+'/Workshop voice.wav',bed=out+'/Test bed.wav'
-execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','flite=text=Every good story begins with the first mark.:voice=slt','-af','apad','-t','5','-ar','48000',voice])
-execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','anoisesrc=amplitude=0.06:duration=5:seed=348:sample_rate=48000','-af','volume=0.25+0.75*abs(sin(2*PI*0.7*t)):eval=frame',bed])
+const script=[
+  [4000,'Every piece begins with a choice.'],
+  [6300,'Where should the first cut fall?'],
+  [10000,'A line on paper becomes a mark on wood.'],
+  [15125,'Then the grain takes over.'],
+  [19125,'Each turn of the blade leaves a trace.'],
+  [24000,'That is how a piece finds its shape.'],
+]
+const takes=script.map(([start,text],i)=>{
+  const file=out+'/cue-'+i+'.wav'
+  execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','flite=text='+text+':voice=slt','-ar','48000',file])
+  const seconds=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',file],{encoding:'utf8'}).trim())
+  const end=start+Math.ceil(seconds*1000)
+  assert.ok(end<=(script[i+1]?.[0]??30000),'Complete, nonoverlapping spoken cue: '+text)
+  return {file,start,end,text}
+})
+// Delay the actual complete speech cues on a single portable voice recording.
+// The gaps are genuine silence, not fabricated timeline blocks.
+const mix=takes.map((take,i)=>'['+i+':a]adelay='+take.start+':all=1[a'+i+']').join(';')+';'+takes.map((_,i)=>'[a'+i+']').join('')+'amix=inputs='+takes.length+':normalize=0,apad'
+execFileSync('ffmpeg',['-v','error','-y',...takes.flatMap(take=>['-i',take.file]),'-filter_complex',mix,'-t','30','-ar','48000',voice])
+execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','anoisesrc=amplitude=0.06:duration=30:seed=348:sample_rate=48000','-af','volume=0.25+0.75*abs(sin(2*PI*0.7*t)):eval=frame',bed])
+const cues=takes.map(({start,end,text})=>({start,end,text}))
 const names=['The workshop','Opening title','The first mark','Carving','Finishing touches','Credits']
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER??undefined,args:['--enable-unsafe-swiftshader']})
 try {
@@ -43,16 +64,11 @@ try {
     // Use the app's document API, then import local video/audio through its actual UI.
     const pages=names.map((title,i)=>{
       const p=blankPage()
-      p.light=false;p.duration=5
+      p.light=false;p.duration=durations[i]
       if(i>0){p.en.title=title;p.fr.title=title}
       return p
     })
-    const project={...createProject(),name:'In Good Hands',pages,format:'landscape',videoProject:true,contentType:'video',captions:{burn:true,style:defaultCaptionStyle,cues:[
-      {start:1000,end:4000,text:'Every good story begins with the first mark.'},
-      {start:5000,end:8000,text:'Take time to see the grain.'},
-      {start:10000,end:14000,text:'Shape follows care.'},
-      {start:16000,end:19000,text:'The small details matter.'},
-    ]}}
+    const project={...createProject(),name:'In Good Hands',pages,format:'landscape',videoProject:true,contentType:'video',captions:{burn:true,style:defaultCaptionStyle,cues}}
     const saved=await page.request.put(base+'/api/projects/'+project.id,{data:project})
     assert.ok(saved.ok(),await saved.text())
     await page.goto(base+'/#motion')
@@ -73,13 +89,23 @@ try {
     const current=await (await page.request.get(base+'/api/projects/'+project.id)).json()
     const textLayers=starter.pages[0].layers.filter(layer=>layer.kind==='text')
     assert.equal(textLayers.length,3)
-    current.pages[0].layers=textLayers.map((layer,index)=>({
-      ...layer,x:.08,y:[.23,.34,.53][index],w:.8,align:'left',
-      size:index===0?32:205,tracking:index===0?4:-7
-    }))
+    // Actual title composition belongs in the second (4–10s) scene.
+    // Keep the editable source text/typography and the actual woodworking
+    // image, not the reference screenshot. The first imported clip is real
+    // video created from the bundled exterior still; no original film is claimed.
+    current.pages[0].layers=[{...textLayers[0],id:id(),name:names[0],en:names[0],fr:names[0],
+      x:.08,y:.72,w:.84,size:42,align:'left',ink:'#FFFFFF'}]
     for(let n=1;n<current.pages.length;n++){
-      current.pages[n].layers=[
-        {...sourceLayer,id:id(),photo:scenePhotos[n],name:names[n]+' photograph'},
+      const picture={...sourceLayer,id:id(),photo:scenePhotos[n],name:names[n]+' photograph'}
+      if(n===1){
+        const adapted=textLayers.map((layer,index)=>({
+          ...layer,x:.08,y:[.23,.34,.53][index],w:.8,align:'left',
+          size:index===0?32:205,tracking:index===0?4:-7
+        }))
+        // Select the actual headline first when these coincident title layers
+        // are represented as a single editable timeline interval.
+        current.pages[n].layers=[picture,adapted[1],adapted[0],adapted[2]]
+      }else current.pages[n].layers=[picture,
         {...textLayers[1],id:id(),name:names[n],en:names[n],fr:names[n],
           x:.08,y:.70,w:.84,size:112,align:'left',ink:'#FFFFFF'}
       ]
@@ -90,7 +116,8 @@ try {
     await clips.first().locator('.vm-filmstrip[data-ready]').waitFor()
     assert.equal(await clips.count(),6)
     const authored=await (await page.request.get(base+'/api/projects/'+project.id)).json()
-    assert.deepEqual(authored.pages[0].layers.map(layer=>layer.en),['A STUDIO FILM','In Good','Hands'])
+    assert.deepEqual(authored.pages.map(page=>page.duration),durations)
+    assert.deepEqual(authored.pages[1].layers.filter(layer=>layer.kind==='text').map(layer=>layer.en),['In Good','A STUDIO FILM','Hands'])
     assert.ok(authored.pages[0].timing.source,'Original imported footage remains linked after the real title adaptation')
     assert.equal(authored.pages.slice(1).filter((item,n)=>item.layers.some(l=>l.kind==='image'&&l.photo===scenePhotos[n+1])).length,5)
     // Desktop Scenes-first navigation exposes every real scene while retaining
@@ -138,15 +165,15 @@ try {
     },previous)
     const titles=page.getByLabel('Titles and text track',{exact:true})
     assert.equal(await titles.getByRole('button').count(),6)
-    const openingTitle=titles.getByRole('button',{name:'Edit text Opening title',exact:true})
+    const openingTitle=titles.getByRole('button',{name:'Edit text In Good · A STUDIO FILM · Hands',exact:true})
     await openingTitle.click()
     assert.equal(await openingTitle.getAttribute('aria-pressed'),'true')
     assert.equal(await clips.nth(1).getAttribute('aria-pressed'),'true')
     await page.getByRole('textbox',{name:'Scene text',exact:true}).waitFor()
-    assert.equal(await page.getByRole('textbox',{name:'Scene text',exact:true}).inputValue(),'Opening title')
+    assert.equal(await page.getByRole('textbox',{name:'Scene text',exact:true}).inputValue(),'In Good')
     assert.equal(await page.getByLabel('Text layer',{exact:true}).inputValue(),authored.pages[1].layers[1].id)
-    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.left))-100/6)<.001)
-    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.width))-100/6)<.001)
+    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.left))-100*4/30)<.001)
+    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.width))-100*6/30)<.001)
     await clips.first().click()
     await btn('Audio settings').click()
     for(const label of ['Voiceover','Music']){
@@ -156,9 +183,15 @@ try {
     }
     await page.locator('.vm-modes [data-mode="edit"]').click()
     const lane=page.getByLabel('Caption track',{exact:true})
-    assert.equal(await lane.getByRole('button').count(),4)
-    await lane.getByRole('button').first().click()
-    assert.equal(await lane.getByRole('button').first().getAttribute('aria-pressed'),'true')
+    assert.equal(await lane.getByRole('button').count(),cues.length)
+    for(const kind of ['voice','soundtrack']){
+      const wave=page.locator('.pm-sound[data-kind='+kind+'] svg')
+      await wave.waitFor()
+      assert.ok(await wave.evaluate(el=>parseFloat(el.style.width)>=99.9),'Actual full-duration '+kind+' recording')
+    }
+    await lane.getByRole('button').nth(1).click()
+    assert.equal(await lane.getByRole('button').nth(1).getAttribute('aria-pressed'),'true')
+    assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
     await shot('video')
     // Capture the actual recording setup against an editable, captioned film.
     // The separate blank-project recording test still covers permission,
@@ -174,7 +207,7 @@ try {
     const second=script.getByRole('button').nth(1)
     await second.click()
     assert.equal(await second.getAttribute('aria-pressed'),'true')
-    assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:05/)
+    assert.match(await page.locator('.pm-ruler').getAttribute('aria-valuetext'),/^00:06\.30/)
     const [scriptBox,actionBox,dialogBox]=await Promise.all([script.boundingBox(),btn('Start recording',recording).boundingBox(),recording.boundingBox()])
     assert.ok(scriptBox.x<120&&actionBox.x>1000&&actionBox.y+actionBox.height<=dialogBox.y+dialogBox.height+1)
     await shot('video-record')

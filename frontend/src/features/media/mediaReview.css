@@ -312,3 +312,34 @@
   .ss.folio .ml-recordings {grid-template-columns:100%}
   .ss.folio .ml-recordings nav {max-height:22dvh}
 }
+
+
+/* Rights require the complete editable source/credit fields. Pair those
+   sibling fields on wide dialogs without changing their saved semantics. */
+.ss .ml-dialog .ml-details .media-rights-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+.ss .ml-dialog .ml-details footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sv-line);
+}
+.ss .ml-dialog .ml-details footer .sb {
+  min-height: 40px;
+  white-space: normal;
+}
+.ss .ml-dialog .ml-details input[readonly] {
+  background: var(--f-fill,var(--sv-field));
+  color: var(--sv-ink);
+}
+@media(max-width:540px) {
+  .ss .ml-dialog .ml-details .media-rights-fields {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

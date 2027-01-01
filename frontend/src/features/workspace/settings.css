@@ -102,3 +102,21 @@
   .ss .ws-config .ws-account .ws-profile .ws-identity>span {min-width:calc(100% - 60px)}
   .ss .ws-config .ws-account .sb {flex:auto;width:100%;min-height:42px;white-space:normal}
 }
+
+
+/* These high-consequence workspace dialogs sit on the raised Folio paper
+   rather than the underlying workspace background. Keep the shared existing
+   modal blur, confirmation and native host semantics intact. */
+:root[data-theme] .ss.folio:not([data-custom-look]) dialog.verso-dialog[open]:has(> :is(.ds-conflict,.ds-question,.ds-dialog,.pa-simple), > .ml-dialog > .ml-details) {
+  background: var(--f-paper);
+  border-color: var(--f-border);
+}
+.ss.folio dialog.verso-dialog > :is(.ds-conflict,.ds-question) {
+  padding: 0;
+}
+.ss.folio dialog.verso-dialog > .ds-dialog {
+  margin-top: 0;
+}
+.ss.folio dialog.verso-dialog > .pa-simple {
+  padding-top: 0;
+}

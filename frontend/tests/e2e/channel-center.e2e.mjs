@@ -56,6 +56,13 @@ try{
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
       assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      if(id==='pubConnect'||id==='pubAuth'){
+        const portal=await page.locator('dialog[open]:has(.cc-connect)').evaluate(el=>({
+          panel:getComputedStyle(el).backgroundColor,blur:getComputedStyle(el,'::backdrop').backdropFilter,
+        }))
+        assert.equal(portal.panel,colorScheme==='dark'?'rgb(25, 29, 29)':'rgb(250, 250, 247)')
+        assert.equal(portal.blur,'blur(3px)','Keep real provider selection and authorisation dialogs on the neutral blurred overlay')
+      }
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)
     }

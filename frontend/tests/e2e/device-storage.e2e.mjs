@@ -1,3 +1,4 @@
+import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 // Disposable guest profiles. Only the OS directory chooser is substituted,
 // using Chromium's real, temporary private file system for all I/O.
 import assert from 'node:assert/strict'
@@ -98,6 +99,7 @@ try {
       await button('Choose folder',dialog).click()
       await dialog.getByText('Studio',{exact:true}).waitFor()
       await dialog.getByRole('checkbox').check()
+      await assertManagedDialog(dialog,theme)
       await shot('settings-location')
       await button('Cancel',dialog).click()
       await button('Move folder',pane).click()

@@ -867,7 +867,7 @@
 .ss .pk-item-detail .creative-actions {margin:4px 0}
 .ss .pk-artwork {display:grid;background:var(--sv-panel);border-radius:10px;overflow:hidden}
 .ss .pk-artwork :is(canvas,img) {display:block;width:100%;height:clamp(132px,35dvh,350px);object-fit:contain}
-.ss .pk-artwork img { object-fit:cover }
+.ss .pk-artwork img { object-fit:contain }
 @media(max-width:720px){
   .ss .pk-pieces {padding-inline:2px;max-height:76dvh}
   .ss .pk-browser {grid-template-columns:100%;gap:10px}
@@ -875,4 +875,28 @@
   .ss .pk-item-detail {gap:6px}
   .ss .pk-item-detail h3 {font-size:26px}
   .ss .pk-artwork :is(canvas,img) {height:clamp(95px,23dvh,200px)}
+}
+
+/* The preview opens a real selected item, never installs the bundled pack.
+   Keep the guarded action and its live plan label with the dismiss control. */
+.ss .pk-pieces .pk-preview-footer {
+  position:sticky;bottom:0;z-index:2;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:12px;padding:13px 0 0;border-top:1px solid var(--sv-line);
+  background:var(--sv-panel);
+}
+.ss .pk-pieces .pk-preview-footer p {
+  margin:0;flex:1 1 200px;min-width:0;font-size:12px;line-height:1.4;
+}
+.ss .pk-preview-controls {
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap;
+}
+.ss .pk-preview-controls > .sb {min-height:38px}
+.ss .pk-preview-footer .sv-preview-actions.sv-preview-actions {
+  width:auto;flex-direction:row-reverse;gap:9px;max-width:100%;
+}
+.ss .pk-preview-footer .sv-preview-plan {max-width:none;margin-inline-start:0;text-align:start}
+@media(max-width:720px) {
+  .ss .pk-pieces .pk-preview-footer {gap:8px;padding-top:9px;margin-top:9px}
+  .ss .pk-preview-controls {width:100%}
 }

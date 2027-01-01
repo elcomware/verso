@@ -61,11 +61,19 @@ try {
     await card('Violet Grid')
     await page.locator('.pk-artwork canvas').waitFor()
     assert.equal(await tiles.count(), 13)
-    await dimensions('dialog[open],.pk-pieces,.pk-browser,.pk-item-detail,.creative-actions')
+    const footer=page.locator('.pk-preview-footer')
+    await footer.getByRole('button',{name:'Open a copy',exact:true}).waitFor()
+    await footer.getByText('The selected item opens as an editable copy. The pack remains unchanged.',{exact:true}).waitFor()
+    await dimensions('dialog[open],.pk-pieces,.pk-browser,.pk-item-detail,.creative-actions,.pk-preview-footer,.pk-preview-controls')
+    assert.ok(await footer.evaluate(el=>{
+      const f=el.getBoundingClientRect(),root=el.closest('.pk-pieces').getBoundingClientRect()
+      return f.bottom<=root.bottom+1&&f.top>=root.top-1
+    }),'Copy and cancel actions remain within the scrollable pack preview')
     await page.screenshot({ path: out + '/' + width + '-details.png' })
     await tiles.nth(3).tap()
     assert.equal(await tiles.nth(3).getAttribute('aria-pressed'), 'true')
-    await click('Close')
+    await footer.getByRole('button',{name:'Cancel',exact:true}).tap()
+    await footer.waitFor({state:'hidden'})
   }
   console.log('Pack store cards, previews and controls fit at six screen sizes.')
   const packs = page.locator('.g-pack')

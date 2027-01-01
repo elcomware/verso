@@ -1,3 +1,4 @@
+import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { chromium } from 'playwright'
 import { mkdir,readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -74,6 +75,7 @@ try{
     assert.equal(await pane.getByLabel('Retention').inputValue(),'7')
     const restore=title=>button('Restore',row(title)).click()
     await restore(name)
+    await assertManagedDialog(dialog,theme)
     await shot('settings-recovery')
     await button('Cancel',dialog).click()
     assert.deepEqual(await get(doc.id),latest)

@@ -213,7 +213,8 @@
   color: var(--f-green);
 }
 /* A lock beside a text command must take its own space, including in French. */
-html body .format-chooser footer button[data-plan-locked]::after {
+html body .format-chooser footer button[data-plan-locked]::after,
+html body .format-chooser .format-idea button[data-plan-locked]::after {
   position:static;
   flex:0 0 14px;
 }

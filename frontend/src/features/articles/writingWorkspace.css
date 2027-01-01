@@ -15,9 +15,22 @@ dialog.studio-articles.ss.sv-workspace {
 dialog.studio-articles.ss.sv-workspace[data-stage=write] {
   --wr-sheet:var(--sv-field);--wr-rule:var(--sv-line);--wr-subtle:var(--sv-hover);--wr-muted:var(--sv-muted)
 }
+/* Match the neutral graphite workbench used by Design and Video, without
+   changing authored document colours, generic shell themes or the light
+   writing palette. Semantic mint stays reserved for selection and actions. */
+:root[data-theme=dark] dialog.studio-articles.ss.sv-workspace {
+  --sv-panel:#232727;--sv-bg:#141717;--sv-ink:#e4e7e4;--sv-muted:#b5bdb9;
+  --sv-line:#393e3d;--sv-field:#303534;--sv-accent:#92dfbd;
+  --sv-soft:#28483e;--sv-hover:#303634;--sv-on-accent:#132f25;
+  --studio-tools:#1f2323;--sv-support:#292e2d;
+  /* Nested generic dialogs use these semantic aliases as well. */
+  --dm-panel:var(--sv-panel);--dm-ink:var(--sv-ink);--dm-muted:var(--sv-muted);
+  --dm-line:var(--sv-line);--dm-soft:var(--sv-hover);--dm-raised:var(--sv-support);
+  --dm-green:var(--sv-accent);--dm-green-soft:var(--sv-soft)
+}
 :root[data-theme=dark] dialog.studio-articles.ss.sv-workspace[data-stage=write] {
-  --wr-sheet:#273738;--wr-ink:#e2ebe8;--wr-rule:#455658;
-  --wr-muted:#b4c4bf;--wr-subtle:#324547
+  --wr-sheet:var(--sv-panel);--wr-ink:var(--sv-ink);--wr-rule:var(--sv-line);
+  --wr-muted:var(--sv-muted);--wr-subtle:var(--sv-hover)
 }
 .studio-articles.ss.sv-workspace .ar-top {
   padding:4px 10px;color:var(--wr-text);background:var(--wr-ctrl);border-color:var(--wr-edge);

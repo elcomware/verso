@@ -14,10 +14,10 @@ export async function openDocumentGroups(page, ...titles) {
 
 // The old writing gallery is hidden. Exercise the same built-in book through
 // My projects → Import document, including the normal import validation.
-export async function importBookFixture(page, name) {
+export async function importBookFixture(page, name, prepare = book => book) {
   const index = writingStarters.book.findIndex(starter => starter.name[0] === name)
   if (index < 0) throw new Error('Unknown book fixture ' + name)
-  const book = writingDraft('book', 'UTC', 'en', index + 1)
+  const book = prepare(writingDraft('book', 'UTC', 'en', index + 1))
   await importDocument(page, 'book')
   // The real document window starts a locked catalogue refresh. A hidden file
   // input can receive setInputFiles even while its enclosing surface is inert;

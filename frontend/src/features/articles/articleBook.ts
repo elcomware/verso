@@ -1,4 +1,4 @@
-import { bookCoverHTML } from './bookCover.ts'
+import { bookCoverHTML, bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
 import { designedPages, bookStyles, type SheetRange } from './bookPages.ts'
 import { articleIssue, articleSpans, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
@@ -45,10 +45,11 @@ const bookStyle = `
   }
 `
 
-function readingBody(a: Article, french: boolean) {
-  if (a.kind==='book' && (a.layout||a.blocks.some(b=>b.print))) return designedPages(a,french)
+function readingBody(a: Article, french: boolean, embedRecordings=true) {
+  const mode = embedRecordings?'book':'book-static'
+  if (a.kind==='book' && (a.layout||a.blocks.some(b=>b.print))) return designedPages(a,french,undefined,embedRecordings)
   const chapters = a.blocks.flatMap((b, i) => b.kind === 'h2' ? [i] : [])
-  if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, 'book')
+  if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, mode)
   // Use structural anchors, never a title or an imported ID as markup. A
   // linked heading contributes plain text to the table of contents.
   const links = chapters.map((i, n) => {
@@ -57,15 +58,15 @@ function readingBody(a: Article, french: boolean) {
     return `<li><a href="#chapter-${n + 1}">${escapeText(label.trim())}</a></li>`
   })
   const sections = chapters.map((i, n) =>
-    `<section id="chapter-${n + 1}">\n${htmlBody(a.blocks.slice(i, chapters[n + 1]), 'book')}\n</section>`)
+    `<section id="chapter-${n + 1}">\n${htmlBody(a.blocks.slice(i, chapters[n + 1]), mode)}\n</section>`)
   return [
     `<nav aria-labelledby="contents"><h2 id="contents">${french ? 'Sommaire' : 'Contents'}</h2><ol>${links.join('')}</ol></nav>`,
-    htmlBody(a.blocks.slice(0, chapters[0]), 'book'),
+    htmlBody(a.blocks.slice(0, chapters[0]), mode),
     ...sections,
   ].join('\n')
 }
 
-export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='') {
+export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' = 'book', range?:SheetRange, byline='', publication?:{cover:boolean;embedRecordings:boolean}) {
   const sources = output === 'package' ? "'self'" : 'data:'
   const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
@@ -73,6 +74,7 @@ export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' 
   const title = escapeText(a.title.trim() || (french ? 'Sans titre' : 'Untitled'))
   const excerpt = a.excerpt.trim()
   const signature = a.kind==='book' ? a.layout?.author : byline.trim()
+  const cover = output==='book' && publication?.cover && a.kind==='book' && a.layout?.cover ? '<figure class="digital-cover" style="margin:0 auto 2rem;max-width:28rem"><img alt="'+(french?'Première de couverture':'Front cover')+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))+'"></figure>' : ''
   const design = a.kind==='book' && (a.layout||a.blocks.some(b=>b.print)) ? (a.layout||defaultLayout) : undefined
   return `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
@@ -87,8 +89,9 @@ export function articleBook(a: Article, fr: boolean, output: 'book' | 'package' 
 </head>
 <body>
 <article>
+${cover}
 ${range&&range.first>1?'':`<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${signature?'<span class="byline">'+escapeText(signature)+'</span>':''}</header>`}
-${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range) : readingBody(a, french)}
+${output === 'package' ? htmlBody(a.blocks, 'package') : range ? designedPages(a,french,range,publication?.embedRecordings) : readingBody(a, french,publication?.embedRecordings)}
 </article>
 </body>
 </html>`

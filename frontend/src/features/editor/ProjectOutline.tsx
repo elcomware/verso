@@ -13,7 +13,7 @@ import {implicitBlankOutline} from './blankOutline'
 type Props={
   x:EditorProps; page:Page; a:ReturnType<typeof useCanvas>
   sections:ReturnType<typeof useOutlineSections>
-  select:(index:number)=>void; move:(from:number,to:number)=>void
+  select:(index:number)=>void; move:(from:number,to:number)=>void;commitOrder?:(pages:Page[],index:number)=>void
   search:string; query:(value:string)=>void
   change:(patch:Partial<Page>)=>void; done:(member?:Layer)=>void
   end?:ReactNode; children?:ReactNode
@@ -22,7 +22,7 @@ type Props={
 
 // Keep filtering, grouping, the divider and keyboard actions identical across
 // modes. Only scene seeking, manuscript focus and trailing actions differ.
-export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children,canvasStructure}:Props) {
+export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children,canvasStructure,commitOrder}:Props) {
   const {fr}=a
   const scene=!!x.inVideo
   const [reveal,setReveal]=useState('')
@@ -80,7 +80,7 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
           aria-pressed={structureLayers} onClick={showLayers}>{fr?'Calques':'Layers'}</button>
       </div>
     </>}
-    <PageOutline x={x} sections={sections} select={select} move={move}
+    <PageOutline x={x} sections={sections} select={select} move={move} commitOrder={commitOrder}
       end={canvasStructure?undefined:end} canvasStructure={!!canvasStructure} currentOnly={structureLayers}/>
     {canvasStructure&&!structureLayers&&blankEmpty&&blankMessage}
     {scene?<section className="ss-structure" data-expanded={sections.layers.expanded}

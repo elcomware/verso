@@ -4,13 +4,15 @@ import { useLayoutKey,useLayoutReset } from './workspaceLayout'
 import { PanelDock, usePosition } from './PanelDock'
 import { OutlineBar, type useOutlineSections } from './OutlineBar'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Film, Funnel, Image, Shapes } from 'lucide-react'
+import { ArrowDown, ArrowUp, Film, FolderTree, ChevronDown, ChevronRight, Funnel, Image, Shapes } from 'lucide-react'
 import type { EditorProps } from '../../app/types'
 import type { useCanvas } from '../canvas/Canvas'
 import { content, stack } from '../layers/layers'
 import { pageForSize } from '../projects/copyVariants'
 import { inFolder } from '../layers/folderTree'
 import type { Page } from '../projects/model'
+import {groupPath,groupsOf} from '../projects/pageGroups'
+import {PageGroupEditor} from './PageGroupEditor'
 import { Preview } from '../rendering/Preview'
 import './sidePanels.css'
 import './resizeHandles.css'
@@ -58,9 +60,9 @@ export function reorder(pages:Page[], active:number, from:number, to:number) {
   return { pages:next, index:next.indexOf(pages[active]) }
 }
 
-export function PageOutline({x, select, move, sections, end, canvasStructure=false, currentOnly=false}: {
+export function PageOutline({x, select, move, sections, end, canvasStructure=false, currentOnly=false,commitOrder}: {
   sections: ReturnType<typeof useOutlineSections>; end?:ReactNode
-  canvasStructure?:boolean; currentOnly?:boolean
+  canvasStructure?:boolean; currentOnly?:boolean;commitOrder?:(pages:Page[],index:number)=>void
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
@@ -68,7 +70,19 @@ export function PageOutline({x, select, move, sections, end, canvasStructure=fal
   const fr=p.locale==='fr'
   const [term, search] = useState('')
   const [filter, setFilter] = useState('')
-  const {requireAccess}=usePolicy()
+  const {requireAccess,can,enabled}=usePolicy()
+  const keyForGroups=video?'video.reorder':'page.order'
+  const [groupEditor,manageGroup]=useState(false)
+  const [folded,foldGroup]=useState<string[]>([])
+  const registry=useMemo(()=>groupsOf(p.pages),[p.pages])
+  useEffect(()=>{manageGroup(false);foldGroup([])},[p.id])
+  const commitGroups=(pages:Page[])=>{
+    if(!can('projects.write')||!requireAccess(keyForGroups))return
+    const index=pages.findIndex(g=>g.id===p.pages[i]?.id)
+    if(index<0)return
+    if(commitOrder)commitOrder(pages,index)
+    else {x.edit({pages});x.select(index)}
+  }
   const {expanded,onExpand}=sections.pages
   const fill=!sections.layers.expanded
   const rows = useRef<HTMLDivElement>(null)
@@ -102,13 +116,56 @@ export function PageOutline({x, select, move, sections, end, canvasStructure=fal
         if (!title || (!currentOnly&&needle)) {
           const words=layers.filter(l=>l.kind==='text').map(l=>content(page,l,p.locale).trim()).filter(Boolean)
           title=title || words[0] || (page.timing?.stage ? stageLabel(page.timing.stage,fr) : unit+' '+(n+1))
-          if (!currentOnly&&needle && !plain([unit,n+1,title,...words].join(' ')).includes(needle)) return
+          if (!currentOnly&&needle && !plain([unit,n+1,title,...words,...groupPath(page).map(g=>g.name)].join(' ')).includes(needle)) return
         }
       }
       found.push({page,n,title})
     })
     return found
   }, [p.pages,p.format,p.locale,unit,needle,filter,expanded,currentOnly,i])
+  const visible:ReactNode[]=[]
+  const seen=new Set<string>()
+  let previous:string[]=[]
+  const finding=!!needle||!!filter
+  const activePath=groupPath(p.pages[i]??p.pages[0])
+  for(const entry of list){
+    const path=currentOnly?[]:groupPath(entry.page)
+    const ids=path.map(g=>g.id)
+    let common=0
+    while(common<ids.length&&ids[common]===previous[common])common++
+    for(let depth=common;depth<path.length;depth++){
+      const group=path[depth]
+      if(!finding&&path.slice(0,depth).some(g=>folded.includes(g.id)))break
+      const continued=seen.has(group.id),closed=!finding&&folded.includes(group.id)
+      visible.push(<button type="button" key={'group-'+group.id+'-'+entry.page.id}
+        className="ss-page-group-heading" data-active-child={activePath.some(g=>g.id===group.id)||undefined}
+        style={{paddingInlineStart:6+depth*10}}
+        aria-label={(closed?(fr?'Développer ':'Expand '):(fr?'Réduire ':'Collapse '))+group.name+(continued?(fr?' · suite':' · continued'):'')}
+        aria-expanded={!closed} onClick={()=>foldGroup(old=>old.includes(group.id)?old.filter(id=>id!==group.id):[...old,group.id])}>
+        {closed?<ChevronRight/>:<ChevronDown/>}<FolderTree/><span>{group.name}{continued&&<small> · {fr?'suite':'continued'}</small>}</span>
+        <small>{registry.get(group.id)?.indices.length??0}</small></button>)
+      seen.add(group.id)
+    }
+    previous=ids
+    if(!finding&&path.some(g=>folded.includes(g.id)))continue
+    const {page,n,title}=entry
+    visible.push(<button key={page.id} title={title} aria-pressed={n===i} type="button"
+      style={path.length?{paddingInlineStart:6+path.length*10}:undefined}
+      data-outline-page={page.id}
+      aria-label={unit+' '+(n+1)+' · '+title.slice(0,80)} onClick={()=>select(n)}
+      onKeyDown={e=>{
+        if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return
+        e.preventDefault()
+        if(requireAccess(keyForGroups))move(n,n+(e.key==='ArrowUp'?-1:1))
+      }}>
+      {cards&&<Preview p={page} format={p.format} lang={p.locale} scale={.1} lazy still/>}
+      {canvasStructure&&cards?<span className="ss-structure-page-copy">
+        <small>{fr?'Page '+(n+1)+' sur '+p.pages.length:'Page '+(n+1)+' of '+p.pages.length}</small><span>{title}</span>
+      </span>:<small>{String(n+1).padStart(2,'0')}</small>}
+      {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08} video={p} lazy defer/></div>}
+      {!(canvasStructure&&cards)&&<span>{title}</span>}{video&&<small>{page.duration}s</small>}
+    </button>)
+  }
   useLayoutEffect(()=>{
     const root=rows.current, active=root?.querySelector<HTMLElement>('[aria-pressed=true]')
     if(root && active) {
@@ -135,28 +192,20 @@ export function PageOutline({x, select, move, sections, end, canvasStructure=fal
         return <button key={d} type="button" disabled={i+d<0||i+d>=p.pages.length}
           data-access="page.order" title={name} aria-label={name} onClick={()=>move(i,i+d)}>{d<0?<ArrowUp/>:<ArrowDown/>}</button>
       })}
+      {can('projects.write')&&enabled(keyForGroups)&&<button type="button" data-access={keyForGroups}
+        aria-label={video?(fr?'Groupes de scènes':'Scene groups'):(fr?'Groupes de pages':'Page groups')}
+        title={video?(fr?'Groupes de scènes':'Scene groups'):(fr?'Groupes de pages':'Page groups')}
+        onClick={()=>{onExpand(true);manageGroup(true)}}><FolderTree/></button>}
       {end}
     </OutlineBar>}
     {expanded && <>
       <div ref={rows} data-cards={cards} className={'ss-page-list'+(video?' pm-assets':'')}>
-        {list.map(({page,n,title})=><button key={page.id} title={title} aria-pressed={n===i} type="button"
-          aria-label={unit+' '+(n+1)+' · '+title.slice(0,80)} onClick={()=>select(n)}
-          onKeyDown={e=>{
-            if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return
-            e.preventDefault()
-            if(requireAccess('page.order'))move(n,n+(e.key==='ArrowUp'?-1:1))
-          }}>
-          {cards&&<Preview p={page} format={p.format} lang={p.locale} scale={.1} lazy still/>}
-          {canvasStructure&&cards?<span className="ss-structure-page-copy">
-            <small>{fr?'Page '+(n+1)+' sur '+p.pages.length:'Page '+(n+1)+' of '+p.pages.length}</small><span>{title}</span>
-          </span>:<small>{String(n+1).padStart(2,'0')}</small>}
-          {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08} video={p} lazy defer/></div>}
-          {!(canvasStructure&&cards)&&<span>{title}</span>}{video&&<small>{page.duration}s</small>}
-        </button>)}
+        {visible}
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>
           {fr?'Aucun résultat · Effacer':'No matches · Clear search'}</button>}
       </div>
     </>}
+    {groupEditor&&!currentOnly&&<PageGroupEditor pages={p.pages} active={p.pages[i]??p.pages[0]} scene={!!video} fr={fr} close={()=>manageGroup(false)} commit={commitGroups}/>}
     {!sections.compact&&(!canvasStructure||currentOnly)&&<OutlineSplitter sections={sections} fr={fr} kind={video?'scene':'page'}/>}
   </section>
 }

@@ -145,6 +145,7 @@ import '../editor/editors.css'
 import { GroupInspector, GroupBar } from '../layers/LayerPanel'
 import { EmptyInspector } from '../layers/ContainerProperties'
 import { ProjectOutline } from '../editor/ProjectOutline'
+import {groupPath,withGroupPath} from '../projects/pageGroups'
 import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
 import { InspectorTools, TypeFill, useSection } from '../editor/InspectorTools'
 import { initials as initialRange, rangeKey } from './rangeKeys'
@@ -1348,7 +1349,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           : 'Free designs support five pages.',
       )
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, copy ? clonePage(master) : blankPage(pg.brand))
+    pages.splice(i + 1, 0, copy ? clonePage(master) : withGroupPath(blankPage(pg.brand),groupPath(master)))
     edit({ pages })
     select(i + 1)
   }

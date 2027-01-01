@@ -193,16 +193,20 @@ export function useProjects() {
     editGroup.current = undefined
     if (history.length) {
       F([p, ...future])
-      update(history.at(-1)!)
+      const restored=history.at(-1)!
+      update(restored)
       H(history.slice(0, -1))
+      return restored
     }
   }
   const redo = () => {
     editGroup.current = undefined
     if (future.length) {
       H([...history, p])
-      update(future[0])
+      const restored=future[0]
+      update(restored)
       F(future.slice(1))
+      return restored
     }
   }
   return {

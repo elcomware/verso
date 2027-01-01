@@ -312,3 +312,19 @@ next-matter-groups-1655	article-bilingual	0	Exact 1655 candidate; named Front/Ba
 next-matter-groups-1655	document-structure-reopen	0	Actual named front/back groups with continuation pages; collapse, save, reopen, delete, legacy folios.
 next-matter-groups-1655	frontend-unit	0	708 frontend checks.
 next-matter-groups-1655	go-domain	0	All seven Go domain packages passed.
+next-page-groups-1704	page-groups	1	Actual select accessible names included option text; explicit labels fixed.
+next-page-groups-1704	book-review	1	Actual Format select accessible name included option text; explicit label fixed.
+next-page-groups-1704	folders	0	Exact candidate real nested layer folders and gestures preserved.
+next-page-groups-1704	canvas-review	0	Both themes, actual canvas states.
+next-page-groups-1704	go-domain	0	All domain packages passed including new identity validation.
+next-page-groups-1707	frontend-unit	0	712 frontend checks.
+next-page-groups-1707	page-groups	0	Four actual light/dark Design and Video save/reopen/grouping cases; visual group density corrected in next candidate.
+next-page-groups-1707	book-review	0	Both themes EPUB/HTML ZIP; offline cover, navigation and local WAV metadata plus optional removal.
+next-page-groups-1707	page-layouts	0	Real page/scene templates and responsive replacement.
+next-page-groups-1707	document-structure	0	Actual named matter groups and continuation pages retained.
+next-page-groups-1707	timeline-review	0	Actual both theme Video timeline and mobile regression suite.
+next-page-groups-1707	canvas-review	0	Both theme canvas regression passed.
+next-group-density-1710	page-groups	0	Four actual themes/workspace cases: nested indentation, compact headings, persistence, order/undo and nonzero relative timeline playhead preserved. Binary 3e0e0ab7d60bfaee6f65101751fa65f2355f62317473d00285a1e1c2589a6919.
+next-group-density-1710	book-review	0	Repeat both theme EPUB/HTML offline archive including WAV and option checks.
+next-group-density-1710	canvas-phone	0	Both themes: actual mobile typography/canvas/layers, gestures and image tools.
+next-group-density-1710	frontend-unit	0	712 frontend checks.

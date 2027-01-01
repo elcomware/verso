@@ -91,7 +91,7 @@ export function bookStyles(layout:BookLayout) {
 // Only generated fragment IDs and validated enums/colours can enter attributes.
 // All rich text, media, equations and tables use the standard offline renderer.
 export type SheetRange={first:number;last:number}
-export function designedPages(a:Article,fr:boolean,range?:SheetRange) {
+export function designedPages(a:Article,fr:boolean,range?:SheetRange, embedRecordings=true) {
   const layout=a.layout||defaultLayout
   if(!validBookLayout(layout)||a.blocks.some(b=>b.print!==undefined&&!validPrint(b.print)))throw Error('Invalid book')
   const lines=bookStructure(a.blocks,fr,layout)
@@ -137,7 +137,7 @@ export function designedPages(a:Article,fr:boolean,range?:SheetRange) {
     }
     const columns=p?.columns||layout.columns
     const rule=p?.rule||'solid'
-    let content=b.kind==='divider'?'<div role="separator" class="rule '+rule+'">'+(rule==='ornament'?'◆':'')+'</div>':htmlBody([b],'book')
+    let content=b.kind==='divider'?'<div role="separator" class="rule '+rule+'">'+(rule==='ornament'?'◆':'')+'</div>':htmlBody([b],embedRecordings?'book':'book-static')
     if(b.kind==='table')content=content
       .replace(/<td>(#[a-fA-F0-9]{6})<\/td>/g,'<td><span class="swatch" style="background:$1"></span>$1</td>')
       .replace(/<td>([●■◆✓])<\/td>/g,'<td><span class="sign">$1</span></td>')

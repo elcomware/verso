@@ -59,7 +59,7 @@ import { CaptionEditor } from '../publishing/CaptionEditor'
 import { FormatPicker } from '../publishing/PlatformPicker'
 
 import { useLocalFaces } from '../typography/FontPicker'
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect,useMemo, useRef, useState, lazy, Suspense } from 'react'
 import {
   ArrowLeft,
   AudioLines,
@@ -107,6 +107,7 @@ import type { EditorProps } from '../../app/types'
 import { useCanvas } from '../canvas/Canvas'
 import { targetOf } from '../publishing/placement'
 import { ProjectOutline } from '../editor/ProjectOutline'
+import {groupPath,withGroupPath} from '../projects/pageGroups'
 import { Grip, plain, reorder, useEditorTarget } from '../editor/SidePanels'
 import { Inspector, EditorHead, Popup, Rail, Tool, limit, type RailAction } from '../canvas/CanvasView'
 import { clonePage, blankPage, id, formatInfo, type Page } from '../projects/model'
@@ -408,6 +409,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const [time, T] = useState(starts[i])
   const startAt=atCursor&&time<duration?time:0
   const offset = limit(time - starts[i], 0, pg.duration)
+  const pageOrder=p.pages.map(g=>g.id).join('/')
+  const previousOrder=useRef({project:p.id,order:pageOrder,scene:pg.id,offset,start:starts[i]})
+  useLayoutEffect(()=>{
+    const before=previousOrder.current
+    if(before.project===p.id&&before.order!==pageOrder&&before.scene===pg.id&&before.start!==starts[i]){
+      const next=limit(before.offset,0,pg.duration)
+      play(false)
+      T(starts[i]+next)
+      previousOrder.current={project:p.id,order:pageOrder,scene:pg.id,offset:next,start:starts[i]}
+    }else previousOrder.current={project:p.id,order:pageOrder,scene:pg.id,offset,start:starts[i]}
+  },[p.id,pageOrder,pg.id,pg.duration,starts[i],offset])
   // Show the finished drawing on insertion. Play replays from its start until
   // the user deliberately moves the playhead.
   const drawingPreview=useRef<{scene:string;at:number}|undefined>(undefined)
@@ -431,14 +443,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   const step = (by: number) => {
     if(rights.requireAccess('video.step'))seek(timelineClock.timeAt(timelineClock.indexAt(time) + by))
   }
-  function reorderScene(from:number,to:number) {
-    if(!rights.requireAccess('video.reorder'))return
-    if (to<0 || to>=p.pages.length || from===to) return
+  function commitSceneOrder(pages:Page[],index:number){
+    if(!rights.can('projects.write')||!rights.requireAccess('video.reorder'))return
     play(false)
-    const {pages,index}=reorder(p.pages,i,from,to)
     edit({pages})
     select(index)
     T(pages.slice(0,index).reduce((t,page)=>t+page.duration,0)+offset)
+  }
+  function reorderScene(from:number,to:number) {
+    if (to<0 || to>=p.pages.length || from===to) return
+    const {pages,index}=reorder(p.pages,i,from,to)
+    commitSceneOrder(pages,index)
   }
   function move(by:number) { reorderScene(i,i+by) }
   const latest = useRef(p)
@@ -626,7 +641,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     if (p.pages.length >= rights.videoScenes) return sceneLimit()
     if(duration+g.duration>maxVideoSeconds+.0001)return notify(fr?'Durée maximale de 20 minutes.':'A film can be up to 20 minutes long.')
     const pages = p.pages.slice()
-    pages.splice(at, 0, { ...g, timing: option })
+    pages.splice(at, 0, withGroupPath({ ...g, timing: option },groupPath(p.pages[Math.max(0,at-1)])))
     edit({ pages })
     play(false)
     select(at)
@@ -1679,7 +1694,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           {bin==='Project'?<>
             <ProjectOutline a={artwork} x={x} page={scenePage} change={changeArtwork}
               search={layerSearch} query={searchLayer} done={()=>{show('');open(tab==='Animate'?'Animate':'Object')}}
-              sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene}
+              sections={sections} select={n=>{ seek(starts[n]); show('') }} move={reorderScene} commitOrder={commitSceneOrder}
               end={<button type="button" aria-label={newSceneLabel} title={newSceneLabel}
                 disabled={p.pages.length>=rights.videoScenes} data-access="video.new" onClick={newScene}><Plus/></button>}/>
           </>:<>

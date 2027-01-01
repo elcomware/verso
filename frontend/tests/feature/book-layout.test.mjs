@@ -79,3 +79,26 @@ test('The editable index follows real page starts, escapes custom labels and exc
   a.layout.contents={...contents,leader:'unknown'}
   assert.throws(()=>articleBook(a,false))
 })
+
+test('Offline digital book is a standalone publication with explicit cover, linked contents and local recording options',async()=>{
+  const {offlineDigitalBook}=await import('../../src/features/articles/offlineDigitalBook.ts')
+  const {unzipSync,strFromU8}=await import('fflate')
+  const a=bookStarters[0].make(newArticle('UTC','en','book'),false)
+  const src='data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
+  a.blocks.push({...makeBlock('audio'),src,alt:'Reading cue',caption:'Authored caption <&>'})
+  const snapshot=JSON.stringify(a)
+  const full=unzipSync(new Uint8Array(await offlineDigitalBook(a,false,{cover:true,contents:true,embedRecordings:true}).arrayBuffer()))
+  assert.deepEqual(Object.keys(full).sort(),['README.txt','index.html'])
+  const html=strFromU8(full['index.html'])
+  assert.match(html,/class="digital-cover"/)
+  assert.match(html,/img-src data:; media-src data:/)
+  assert.match(html,/id="contents"/)
+  assert.match(html,/<audio controls/)
+  assert.ok(html.includes(src))
+  assert.match(html,/Authored caption &lt;&amp;&gt;/)
+  const stripped=strFromU8(unzipSync(new Uint8Array(await offlineDigitalBook(a,false,{cover:false,contents:false,embedRecordings:false}).arrayBuffer()))['index.html'])
+  assert.doesNotMatch(stripped,/class="digital-cover"|id="contents"|<audio controls|data:audio\/wav/)
+  assert.match(stripped,/Reading cue/)
+  assert.match(stripped,/Authored caption &lt;&amp;&gt;/)
+  assert.equal(JSON.stringify(a),snapshot)
+})

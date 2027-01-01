@@ -29,6 +29,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	OutlineGroups   []OutlineGroup  `json:"outlineGroups,omitempty"`
 	Frame           *Frame          `json:"frame,omitempty"`
 	ChannelCaptions ChannelCaptions `json:"channelCaptions,omitempty"`
 
@@ -103,7 +104,7 @@ func (p Project) PrivateOwner() bool { return p.OwnerRestricted || ownerTitle.Ma
 func (p Project) IsVideo() bool      { return p.VideoProject || p.ContentType == "video" }
 
 func (p Project) Validate() error {
-	if !validImages(p.ImageSources) || len(p.Pages) == 0 {
+	if !validImages(p.ImageSources) || len(p.Pages) == 0 || !validPageGroups(p.Pages, p.Schema) {
 		return ErrInvalid
 	}
 	if p.MasterGain != nil && (p.Category() != "video" || !(*p.MasterGain >= 0 && *p.MasterGain <= 1)) {

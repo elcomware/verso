@@ -20,7 +20,7 @@
 .pe-root .pe-work .pe-inspect.design-page label.page-check input[type=checkbox] {
   width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--sv-accent);
 }
-.pe-root.sv-workspace .pe-work .ss-page-list[data-cards=true]:not(.pm-assets)>button {
+.pe-root.sv-workspace .pe-work .ss-page-list[data-cards=true]:not(.pm-assets)>button:not(.ss-page-group-heading) {
   min-height:68px;height:auto;gap:10px;padding:6px;border-radius:7px;
 }
 .pe-root.sv-workspace .pe-work .ss-page-list[data-cards=true] button img {

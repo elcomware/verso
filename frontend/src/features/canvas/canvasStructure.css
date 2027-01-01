@@ -40,7 +40,7 @@
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] {
   min-height:10px;padding:0;
 }
-.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button {
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button:not(.ss-page-group-heading) {
   min-height:100px;gap:13px;padding:14px 17px;border-radius:0;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button>img {
@@ -62,7 +62,7 @@
 
 /* A full Pages view has room for portrait artwork. Keep search, filter and
    ordering on its own toolbar, and use the Layers tab to return. */
-.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button {
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button:not(.ss-page-group-heading) {
   min-height:100px;gap:13px;padding:8px 10px;border-radius:6px;
 }
 .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button>img {
@@ -71,7 +71,7 @@
 @media(max-height:740px) {
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head {height:34px}
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs {height:32px}
-  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button {
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button:not(.ss-page-group-heading) {
     min-height:68px;padding:6px 12px
   }
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button>img {
@@ -79,7 +79,7 @@
   }
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure]>.ss-layers-bar {height:38px;min-height:38px}
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-layer-outline {--row-height:32px}
-  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button {
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button:not(.ss-page-group-heading) {
     min-height:76px;padding:6px 9px
   }
   .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button>img {

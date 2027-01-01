@@ -249,7 +249,7 @@ function formatted(b: Block, format: Format, start: number, end: number) {
 }
 export const photoName = (b:Block) => b.kind === 'audio' ? 'audio-'+b.id+'.wav' :
   b.kind === 'video' ? 'video-'+b.id+'.mp4' : (b.featured ? 'featured-' : 'image-') + b.id + '.jpg'
-type Output = 'site' | 'package' | 'book'
+type Output = 'site' | 'package' | 'book' | 'book-static'
 function render(b: Block, format: Format, output:Output): string {
   if (!validLayout(b)) return ''
   const raw = b.text.trim(), url=b.url?.trim() || ''
@@ -272,10 +272,15 @@ function render(b: Block, format: Format, output:Output): string {
   if (b.kind === 'equation') return html ? displayMath(raw) : md ? '$$\n'+markdown(raw).replaceAll('\\\\','\\')+'\n$$' : raw
   if (mediaKinds.includes(b.kind)) {
     const photo = b.kind === 'image'
-    const src = b.src && output!=='site' ? (output==='book' ? b.src : photoName(b)) : articleURL(url) ? url : ''
+    const offline = output==='book' || output==='book-static'
+    const src = b.src && output!=='site' ? (offline ? b.src : photoName(b)) : articleURL(url) ? url : ''
     const alt=b.alt?.trim() || '', caption=b.caption?.trim() || ''
     if (!src && !b.src) return ''
-    if (!src || (output==='book' && !b.src)) {
+    if (output==='book-static' && !photo) {
+      const label = [alt, b.src ? '' : url, caption].filter(Boolean).join(' · ')
+      return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
+    }
+    if (!src || (offline && !b.src)) {
       const label = [alt, src || photoName(b), caption].filter(Boolean).join(' · ')
       return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
     }

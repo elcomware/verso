@@ -34,6 +34,8 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const [name, setName] = useState(a.title.replace(/[\\/:*?"<>|]/g, '-').slice(0, 80))
   const [cover, setCover] = useState(!!layout.cover),
     [toc, setToc] = useState(layout.toc)
+  const [format, setFormat] = useState<'epub'|'html'>('epub')
+  const [recordings, setRecordings] = useState(true)
   const [bleed, setBleed] = useState(false)
   const [marks, setMarks] = useState(false)
   const sheet = sheetSize(paper, bleed, marks)
@@ -90,12 +92,13 @@ export function BookOutput({ a, fr, mode, close }: Props) {
           ? t('A system font was substituted. Check the print preview.', 'Une police système a été utilisée. Vérifiez l’aperçu.')
           : t('Choose Save as PDF in the print window.', 'Choisissez Enregistrer en PDF dans la fenêtre d’impression.'))
       } else {
-        const { digitalBook } = await import('./digitalBook')
-        const result = await saveBlob(
-          await digitalBook(a, fr, cover, toc),
-          name.trim().replace(/\.epub$/i, '') + '.epub',
-        )
-        if (result === 'saved') setStatus(t('EPUB exported', 'EPUB exporté'))
+        const blob = format==='html'
+          ? (await import('./offlineDigitalBook')).offlineDigitalBook(a,fr,{cover,contents:toc,embedRecordings:recordings})
+          : await (await import('./digitalBook')).digitalBook(a,fr,cover,toc)
+        const result = await saveBlob(blob,name.trim().replace(/\.(epub|zip)$/i,'')+(format==='html'?'.zip':'.epub'))
+        if (result === 'saved') setStatus(format==='html'
+          ? t('Extract the ZIP and open index.html to read offline.','Extrayez le ZIP et ouvrez index.html pour lire hors ligne.')
+          : t('EPUB exported', 'EPUB exporté'))
       }
     } catch {
       setStatus(
@@ -209,7 +212,13 @@ export function BookOutput({ a, fr, mode, close }: Props) {
               </>
             ) : (
               <>
-                <b>EPUB 3 · {t('Reflowable text', 'Texte adaptable')}</b>
+                <label>
+                  {t('Format','Format')}
+                  <select aria-label={t('Format','Format')} value={format} onChange={e=>setFormat(e.target.value as typeof format)}>
+                    <option value="epub">EPUB 3 · {t('Reflowable text','Texte adaptable')}</option>
+                    <option value="html">{t('Offline HTML book (.zip)','Livre HTML hors ligne (.zip)')}</option>
+                  </select>
+                </label>
                 <label>
                   {t('File name', 'Nom du fichier')}
                   <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
@@ -223,19 +232,24 @@ export function BookOutput({ a, fr, mode, close }: Props) {
                   />
                   {t('Include cover', 'Inclure la couverture')}
                 </label>
+                {format==='html'&&<label>
+                  <input type="checkbox" checked={recordings} onChange={e=>setRecordings(e.target.checked)}/>
+                  {t('Embed local audio and video','Intégrer les fichiers audio et vidéo locaux')}
+                </label>}
               </>
             )}
             {(!print || (+first === 1 && +last === count)) && (
               <label>
                 <input type="checkbox" checked={toc} onChange={(e) => setToc(e.target.checked)} />
-                {t('Include table of contents', 'Inclure le sommaire')}
+                {!print&&format==='html'?t('Link table of contents','Lier le sommaire'):t('Include table of contents', 'Inclure le sommaire')}
               </label>
             )}
             <small>
-              {t(
-                'Audio, video and external media appear as text or links.',
-                'Les contenus audio, vidéo et externes apparaissent sous forme de texte ou de liens.',
-              )}
+              {!print&&format==='html'
+                ? t('Unzip and open index.html in a browser. Existing captions are retained; external media appears as descriptive text.',
+                  'Extrayez le ZIP et ouvrez index.html dans un navigateur. Les légendes sont conservées ; les médias externes restent sous forme de texte.')
+                : t('Audio, video and external media appear as text or links.',
+                  'Les contenus audio, vidéo et externes apparaissent sous forme de texte ou de liens.')}
             </small>
           </div>
       </div>

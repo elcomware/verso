@@ -223,3 +223,26 @@
 @container (max-width:212px) {
   .pe-root .pe-work .ss-outline-bar .ss-outline-title small {display:none}
 }
+
+/* Folder headings are deliberate compact structure rows; actual page/scene
+   cards remain direct siblings in the authoritative sequence. */
+.pe-root.sv-workspace .pe-work .ss-pages .ss-page-list>button.ss-page-group-heading {
+  display:flex;align-items:center;min-height:30px;height:auto;padding-block:5px;gap:5px;color:var(--ei);background:var(--sv-field);font-weight:650;text-align:start;flex-direction:row;
+}
+.pe-root.sv-workspace .pe-work .ss-page-list>button.ss-page-group-heading>svg{width:14px;height:14px;flex:none}
+.pe-root.sv-workspace .pe-work .ss-page-list>button.ss-page-group-heading>span {white-space:normal;overflow-wrap:anywhere}
+.pe-root.sv-workspace .pe-work .ss-page-list>button.ss-page-group-heading small {font-size:11px;color:var(--em);background:none;position:static;padding:0}
+.pe-root.sv-workspace .pe-work .ss-page-list>button.ss-page-group-heading[data-active-child] {color:var(--sv-accent)}
+.ss .page-group-editor {display:grid;gap:14px;min-width:0;color:inherit;padding:12px 16px}
+.ss .page-group-editor p {margin:0;line-height:1.45;font-size:13px}
+.ss .page-group-editor section {display:grid;gap:8px;border-block-start:1px solid var(--sv-line);padding-block-start:10px;min-width:0}
+.ss .page-group-editor h3 {display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+.ss .page-group-editor label {display:grid;gap:5px;font-size:13px;min-width:0}
+.ss .page-group-editor :is(input,select) {width:100%;min-width:0;min-height:36px;padding:7px 9px;background:var(--sv-field);color:var(--sv-ink);border:1px solid var(--sv-line);border-radius:5px;font:inherit}
+.ss .page-group-editor button {min-height:36px}
+.ss .page-group-editor .page-group-order{display:flex;flex-wrap:wrap;gap:7px}
+.ss .page-group-editor footer {display:flex;justify-content:flex-end}
+@media(max-width:1100px){
+ .pe-root.sv-workspace .pe-work .ss-pages .ss-page-list>button.ss-page-group-heading,
+ .ss .page-group-editor :is(input,select,button){min-height:44px}
+}

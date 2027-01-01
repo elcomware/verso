@@ -220,7 +220,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo, redo, replace, openWithEdit } = useProjects()
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, renamed, status, ready, canUndo, canRedo, undo:undoProject, redo:redoProject, replace, openWithEdit } = useProjects()
   useEffect(() => {
     if (!ready) return
     beforeLeaving.current = save
@@ -314,6 +314,13 @@ function EditorStudio({ access, can, beforeLeaving }: {
     lang = p.locale,
     copy = copyForSize(pg, p.format, lang),
     fmt = formatInfo(p.format)
+  const followHistory=(restored:typeof p|undefined)=>{
+    if(!restored||restored.id!==p.id||!p.pages.concat(restored.pages).some(page=>page.outlineGroups?.length))return
+    const index=restored.pages.findIndex(page=>page.id===pg.id)
+    if(index>=0)select(index)
+  }
+  const undo=()=>followHistory(undoProject())
+  const redo=()=>followHistory(redoProject())
   const patternView = usePatternView(drawer && tool === 'Backgrounds', pg, p.format)
   const opened = useRef('')
   useEffect(() => {

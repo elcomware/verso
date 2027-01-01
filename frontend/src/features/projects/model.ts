@@ -1,4 +1,5 @@
 import { projectCategory } from './category.ts'
+import { validPageGroups,type OutlineGroup } from './pageGroups.ts'
 import { validImageSources,type ImageSource } from '../../ports/imageSource.ts'
 import { isVideoProject, maxVideoScenes, maxVideoSeconds } from '../plans/plans.ts'
 import { validCharacters, type Character } from '../video/characters/parts.ts'
@@ -24,6 +25,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  outlineGroups?: OutlineGroup[]
   frame?: Frame
   channelCaptions?: ChannelCaptions
   copyOverrides?: CopyOverrides
@@ -278,6 +280,7 @@ export function importProject(text: string): Project {
     p.pages.length > (isVideoProject(p)?maxVideoScenes:20)
   )
     throw Error('Choose a valid Verso project.')
+  if(!validPageGroups(p.pages,p.schema))throw Error('Invalid page groups.')
   const ids = new Set<string>()
   let durationTenths=0
   for (const pg of p.pages) {

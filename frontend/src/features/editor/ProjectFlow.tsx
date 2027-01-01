@@ -25,6 +25,7 @@ import '../publishing/publication.css'
 import { useCanvas } from '../canvas/Canvas'
 import { flowPatch } from '../layers/containerFlow'
 import { ProjectOutline } from './ProjectOutline'
+import {groupPath,withGroupPath} from '../projects/pageGroups'
 import { useOutlineSections } from './OutlineBar'
 import { useNarrowTools, useWorkspaceToolsRail } from './useNarrowTools'
 import { InlineInsert } from '../articles/InlineInsert'
@@ -182,7 +183,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     if(!policy.requireAccess(copy?'page.copy':'page.add'))return
     if(p.pages.length>=policy.pages)return x.notify(t('Page limit reached','Limite de pages atteinte'))
     const pages=p.pages.slice()
-    pages.splice(i+1,0,copy?clonePage(p.pages[i]):blankPage(page.brand))
+    pages.splice(i+1,0,copy?clonePage(p.pages[i]):withGroupPath(blankPage(page.brand),groupPath(p.pages[i])))
     x.edit({pages})
     jump(i+1)
   }

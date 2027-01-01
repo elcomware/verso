@@ -1,8 +1,7 @@
 import {useEffect,useState} from 'react'
-import {MonitorSmartphone, ShieldCheck} from 'lucide-react'
+import {ShieldCheck} from 'lucide-react'
 import {native,desktop} from '../../adapters/platform'
 import {Dialog} from '../../ui/UI'
-import {DeviceRow} from './DeviceRow'
 import {checkRelease} from './updateManifest'
 
 declare const __VERSO_BUILD__: string
@@ -36,9 +35,11 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
   const busy=attempt!==0&&!result
   return <Dialog title={t('About Verso','À propos de Verso')} width={470} close={close} closeLabel={t('Close','Fermer')}>
     <div className="ds-dialog ds-updates">
-      <DeviceRow icon={MonitorSmartphone} title="Verso" note={t('Installed build','Version installée')+' · '+buildId}>
+      <div className="ds-row ds-update-brand">
+        <i><img src="/verso.svg" width={38} height={38} alt=""/></i>
+        <span><strong>Verso</strong><small>{t('Installed build','Version installée')+' · '+buildId}</small></span>
         <small className="ds-host-badge">{desktop?t('Desktop','Ordinateur'):native?'Mobile':'Web'}</small>
-      </DeviceRow>
+      </div>
       <div className="ds-update-facts">
         <span>{t('Release channel checked','Canal recherché')}</span><strong>Stable</strong>
         <span>{t('Release source','Source des mises à jour')}</span><strong>{busy?t('Checking…','Vérification…'):!result?t('Not checked','Non vérifiée'):result.state==='unconfigured'?t('Not configured','Non configurée'):result.state==='error'?t('Verification failed','Vérification impossible'):t('Verified','Vérifiée')}</strong>

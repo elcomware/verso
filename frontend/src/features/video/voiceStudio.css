@@ -106,13 +106,16 @@
 .pm-root .vm-voice:has(.gen-voices[data-compact=true]) .vm-generation-position {display:none}
 @media(max-width:600px) {.pm-root .vm-generation-position select {min-height:44px}}
 .pm-root .vm-voice[data-source='generate'] {
-  .vm-sources {justify-content:flex-start}
+  .vm-sources {justify-content:flex-start;padding-bottom:8px;margin-bottom:8px}
   .vm-sources .pe-btn {border-radius:6px}
   .vm-sources .pe-btn[aria-pressed=true] {background:var(--sv-accent);color:var(--sv-on-accent)}
   .gen-head {margin-bottom:10px}
   .gen-head .gen-types:empty {display:none}
   .gen-head .gen-tools {margin-inline-start:auto}
-  .gen-controls {gap:10px}
+  .gen-controls {gap:8px}
+  .gen[data-narration=true] .gen-tools {width:auto}
+  .gen[data-narration=true] .gen-tools button {flex:0 1 auto;min-height:34px;padding:5px 9px}
+  @media(max-width:600px) {.gen[data-narration=true] .gen-tools button {min-height:44px}}
   .gen-controls .gen-line {padding-top:10px}
   .gen-controls .vm-script {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px}
   .gen-controls .vm-script button {

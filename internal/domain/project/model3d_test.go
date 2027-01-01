@@ -14,6 +14,25 @@ func TestModelOverlay(t *testing.T) {
 	if json.Unmarshal(data, &copy) != nil || !validTiming(&copy, 3) || *copy.Model != m {
 		t.Fatal(string(data))
 	}
+	if strings.Contains(string(data), `"clipSpeed"`) {
+		t.Fatal("legacy field introduced")
+	}
+	speed := 1.5
+	m.ClipSpeed = &speed
+	withSpeed, _ := json.Marshal(cut)
+	if json.Unmarshal(withSpeed, &copy) != nil || !validTiming(&copy, 3) || copy.Model.ClipSpeed == nil || *copy.Model.ClipSpeed != speed {
+		t.Fatal(string(withSpeed))
+	}
+	for _, invalid := range []string{"null", "0", "2.5", `"1"`} {
+		bad := strings.Replace(string(withSpeed), `"clipSpeed":1.5`, `"clipSpeed":`+invalid, 1)
+		if json.Unmarshal([]byte(bad), &copy) == nil && validTiming(&copy, 3) {
+			t.Fatal(bad)
+		}
+	}
+	if json.Unmarshal(data, &copy) != nil || copy.Model.ClipSpeed != nil {
+		t.Fatal("legacy speed retained")
+	}
+	m.ClipSpeed = nil
 	m.Pitch = 91
 	if validTiming(&cut, 3) {
 		t.Fatal("invalid camera")

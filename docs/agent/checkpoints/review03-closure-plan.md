@@ -1,5 +1,7 @@
 # Review 03 closure plan
 
+**18:30 UTC, 1 January 2027:** All 228 paired states now have scoped direct visual acceptance (zero OPEN). The final exact targeted replay passed 15 suites and 732 frontend checks. The 20-suite preceding batch also passed. This closes the remaining paired-screen queue, not the separate whole-current-build regression or native-platform sign-off. Retain the historical work order below as the record of the required final full-build gate; see the visual ledger, exact follow-up manifests and premium-reference backlog.
+
 **Goal:** check all 228 approved states in light and dark on a current production build. J01 remains on hold. The integrated ledger identifies scenarios, not visual approvals. [Running checkpoint](review03-visual-recheck.md) · local comparison viewer (`.local/recheck/index.html`, local evidence) · per-theme review queue (`.local/recheck/acceptance.tsv`, local evidence).
 
 ## Current checkpoint

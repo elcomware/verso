@@ -617,9 +617,28 @@ try {
     // functional fixture. Half-resolution limits cloud CPU without inventing a result.
     await page.getByTitle('Export',{exact:true}).first().click()
     const output=page.locator('dialog.export-design')
-    await output.getByLabel('Resolution',{exact:true}).selectOption('0.5')
+    const resolution=output.getByLabel('Resolution',{exact:true})
+    await resolution.selectOption('1')
     await output.getByLabel('Frame rate',{exact:true}).selectOption('24')
     await output.getByLabel('File name',{exact:true}).fill('In Good Hands-'+theme)
+    assert.equal(await resolution.locator('option:checked').textContent(),'1080p · Full HD')
+    // The real capability check must settle at the selected exact output.
+    // A one-frame encoder preflight isn't a claim that a six-scene Full HD
+    // render has finished, and unsupported devices show the actual error.
+    await page.waitForFunction(()=>document.querySelector('.video-check [data-output-resolution="1920x1080"]')||document.querySelector('.video-check [role=alert]'))
+    if(await output.locator('[data-output-resolution="1920x1080"]').isVisible()){
+      await output.getByText(/H.264 · 24 fps/).waitFor()
+      assert.ok(await btn('Save MP4',output).isEnabled())
+      await shot('video-export-fullhd')
+    }else{
+      const error=await output.locator('.video-check [role=alert]').innerText()
+      assert.match(error,/H.264 unavailable|This device cannot encode this video/)
+      assert.ok(await btn('Save MP4',output).isDisabled())
+      console.log(theme,'Full HD preflight unavailable',error)
+      await shot('video-export-fullhd-unavailable')
+    }
+    await resolution.selectOption('0.5')
+    await output.locator('[data-output-resolution="960x540"]').waitFor()
     await output.getByText(/H.264 · 24 fps/).waitFor()
     assert.equal(await output.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(3px)','Export obscures unrelated editing controls with the approved neutral scrim')
     await shot('video-export')

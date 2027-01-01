@@ -2,12 +2,31 @@ import { articleFormat, isArticleFormat, reminderUID } from '../projects/fileFor
 import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
 import { id } from '../projects/model.ts'
+import { channelFor, type PostCaptions } from '../publishing/copy.ts'
 import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
 export type ArticleKind = 'article' | 'book'
 export type ArticleLocale = 'en' | 'fr'
 export type EditorialComment = {id:string;blockId:string;revision:number;created:number;anchor:string;text:string;state:'open'|'resolved'}
-export type EditorialDetails = {author?:string;category?:string;date?:string;tags?:string[];notes?:string;comments?:EditorialComment[]}
+export type EditorialDetails = {author?:string;category?:string;date?:string;tags?:string[];notes?:string;comments?:EditorialComment[];socialCaptions?:PostCaptions}
+// Missing network uses the article excerpt. An explicit empty string is a
+// genuine private override, not a signal to fall back to public CMS copy.
+export function validArticleCaptions(value:unknown):value is PostCaptions {
+  if(!value||typeof value!=='object'||Array.isArray(value))return false
+  const entries=Object.entries(value)
+  return entries.length>0&&entries.length<=12&&entries.every(([network,text])=>
+    channelFor(network)?.id===network&&typeof text==='string'&&[...text].length<=4000&&
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text))
+}
+export function writeArticleCaption(details:EditorialDetails|undefined,network:keyof PostCaptions,text?:string):EditorialDetails|undefined {
+  const next={...details}
+  const captions={...details?.socialCaptions}
+  if(text===undefined)delete captions[network]
+  else captions[network]=text
+  if(Object.keys(captions).length)next.socialCaptions=captions
+  else delete next.socialCaptions
+  return Object.keys(next).length?next:undefined
+}
 const commentId=(value:unknown)=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(value)
 export function validEditorialComments(value:unknown):value is EditorialComment[] {
   if(!Array.isArray(value)||value.length>100)return false
@@ -25,10 +44,11 @@ export function validEditorialComments(value:unknown):value is EditorialComment[
 export function validEditorial(value:unknown):value is EditorialDetails {
   if(!value||typeof value!=='object'||Array.isArray(value))return false
   const d=value as EditorialDetails
-  if(Object.keys(d).some(k=>!['author','category','date','tags','notes','comments'].includes(k)))return false
+  if(Object.keys(d).some(k=>!['author','category','date','tags','notes','comments','socialCaptions'].includes(k)))return false
   const field=(v:unknown,max:number,multi=false)=>v===undefined||typeof v==='string'&&[...v].length<=max&&
     !(multi?/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/:/[\p{Cc}]/u).test(v)
   if(d.comments!==undefined&&!validEditorialComments(d.comments))return false
+  if(d.socialCaptions!==undefined&&!validArticleCaptions(d.socialCaptions))return false
   if(!field(d.author,160)||!field(d.category,100)||!field(d.notes,16000,true)||!field(d.date,10))return false
   if(d.date){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||d.date.startsWith('0000'))return false

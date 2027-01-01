@@ -24,6 +24,13 @@ const paired = async id => {
       await document.fonts.ready
       await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
     })
+    if(id==='settings-drive'){
+      const activity=page.locator('.ds-recent-list > div').first()
+      await activity.waitFor()
+      const rect=await activity.boundingBox()
+      assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=960,JSON.stringify({colorScheme,rect,viewport:page.viewportSize()}))
+      console.log(colorScheme,'first recent activity visible',Math.round(rect.y),Math.round(rect.y+rect.height))
+    }
     if(id==='settings-conflict'||id==='switchdrive')await assertManagedDialog(page.locator('dialog.verso-dialog[open]').last(),colorScheme)
     await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
     console.log(colorScheme,id)

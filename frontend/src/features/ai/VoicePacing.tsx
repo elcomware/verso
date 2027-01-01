@@ -24,6 +24,7 @@ const presets:{name:[string,string];pace:Omit<Pacing,'say'>}[]=[
 ]
 type Props={
   fr:boolean
+  compact?:boolean
   busy:boolean
   pace:Pacing
   change:(pace:Pacing)=>void
@@ -31,7 +32,7 @@ type Props={
   edit:(text:string)=>void
   area:RefObject<HTMLTextAreaElement|null>
 }
-export function VoicePacing({fr,busy,pace,change,text,edit,area}:Props){
+export function VoicePacing({fr,compact=false,busy,pace,change,text,edit,area}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [word,name]=useState('')
   const [as,sound]=useState('')
@@ -57,7 +58,7 @@ export function VoicePacing({fr,busy,pace,change,text,edit,area}:Props){
     {key:'sentence',label:t('After sentences','Après une phrase')},
     {key:'line',label:t('At new lines','À la ligne')},
   ]
-  return <div className="gen-pacing" role="group" aria-label={t('Pauses and pace','Pauses et rythme')}>
+  const controls=<div className="gen-pacing" role="group" aria-label={t('Pauses and pace','Pauses et rythme')}>
     <div className="gen-row"><span>{t('Add a pause here','Insérer une pause')}</span>
       {['0.5s','1s','2s'].map(length=><button key={length} type="button" disabled={busy} aria-label={t('Insert pause of ','Insérer une pause de ')+length} onClick={()=>insert('[pause '+length+']')}><Timer/>{fr?length.replace('.',','):length}</button>)}
     </div>
@@ -94,4 +95,9 @@ export function VoicePacing({fr,busy,pace,change,text,edit,area}:Props){
       <button type="button" className="gen-add" disabled={busy||!word.trim()||!as.trim()} onClick={add}><Plus/>{t('Add word','Ajouter')}</button>
     </details>
   </div>
+  if(!compact)return controls
+  return <details className="gen-pacing-advanced">
+    <summary><span>{t('Pace, pauses & pronunciation','Rythme, pauses et prononciation')}</span><small>{Math.round(pace.speed*100)}%</small></summary>
+    {controls}
+  </details>
 }

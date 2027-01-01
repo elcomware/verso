@@ -79,7 +79,7 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
     {scope&&<DriveSync key={scope} fr={fr} save={save}/>}
     {recent.length>0&&<>
       <h3>{t('Recent activity','Activité récente')}</h3>
-      <section className="ds-pref">
+      <section className="ds-pref ds-recent-list" aria-label={t('Recent activity','Activité récente')}>
         {recent.map(row=><div key={row.id}>
           {row.direction==='sent'?<ArrowUpRight size={17} aria-hidden/>:<ArrowDownLeft size={17} aria-hidden/>}
           <span><b>{row.project.name}</b>

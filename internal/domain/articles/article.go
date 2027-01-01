@@ -89,15 +89,41 @@ type EditorialComment struct {
 }
 
 type EditorialDetails struct {
-	Author   string             `json:"author,omitempty"`
-	Category string             `json:"category,omitempty"`
-	Date     string             `json:"date,omitempty"`
-	Tags     []string           `json:"tags,omitempty"`
-	Notes    string             `json:"notes,omitempty"`
-	Comments []EditorialComment `json:"comments,omitempty"`
+	Author         string             `json:"author,omitempty"`
+	Category       string             `json:"category,omitempty"`
+	Date           string             `json:"date,omitempty"`
+	Tags           []string           `json:"tags,omitempty"`
+	Notes          string             `json:"notes,omitempty"`
+	Comments       []EditorialComment `json:"comments,omitempty"`
+	SocialCaptions map[string]string  `json:"socialCaptions,omitempty"`
+}
+
+// Private network caption drafts are plain text only. Empty text is a
+// deliberate override; absent keys fall back to the source excerpt.
+func validSocialCaptions(captions map[string]string) bool {
+	if captions == nil {
+		return true
+	}
+	if len(captions) == 0 || len(captions) > 12 {
+		return false
+	}
+	for network, caption := range captions {
+		switch network {
+		case "instagram", "facebook", "linkedin", "tiktok", "youtube", "x", "pinterest", "threads", "whatsapp", "bluesky", "mastodon", "snapchat":
+		default:
+			return false
+		}
+		if !short(caption, 4000, true) {
+			return false
+		}
+	}
+	return true
 }
 
 func (d EditorialDetails) valid() bool {
+	if !validSocialCaptions(d.SocialCaptions) {
+		return false
+	}
 	if !short(d.Author, 160, false) || !short(d.Category, 100, false) || !short(d.Notes, 16000, true) || len(d.Tags) > 12 || len(d.Comments) > 100 {
 		return false
 	}

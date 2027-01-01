@@ -7,7 +7,7 @@ import type { WizardDocument } from '../wizard/outputs.ts'
 // Create the actual document inside the optional articles module. A wizard
 // draft never inherits an existing revision, CMS target, schedule or approval.
 export function wizardDocument(seed: WizardDocument, zone: string) {
-  const { kind, lang, title, sections, photo } = seed
+  const { kind, lang, title, sections, photo, audio } = seed
   const article = newArticle(zone, lang, kind)
   const book = kind === 'book'
   article.title = title
@@ -30,6 +30,7 @@ export function wizardDocument(seed: WizardDocument, zone: string) {
       src: photo.url, caption: photo.credit, alt: photo.alt,
     })
   }
+  if (audio) article.blocks.push({ ...makeBlock('audio'), src: audio.src, alt: audio.name })
   for (const [i, section] of sections.entries()) {
     if (book && i > 0) article.blocks.push(makeBlock('pagebreak'))
     // The wizard supplies plain text. Do not turn a literal link or asterisk

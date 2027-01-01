@@ -1,6 +1,6 @@
 import {useState,type ReactNode} from 'react'
 import { ArrowLeft, X, ImagePlus } from 'lucide-react'
-import {PhotoFilters} from './PhotoAdjustments'
+import {activePhotoTone} from '../layers/photoTone'
 import {contrast,type Brand} from '../brand/brand'
 import {fontLabel,renderFace,fontAvailable} from '../typography/localFonts'
 import {useLocalFaces} from '../typography/FontPicker'
@@ -8,9 +8,9 @@ import type { useCanvas } from './Canvas'
 import { usePolicy } from '../../app/Policy'
 import './brandBrowser.css'
 
-export function BrandBrowser({a,brand,applied,swatches,close,children}:{
+export function BrandBrowser({a,brand,applied,swatches,close,editPhoto,children}:{
   a:ReturnType<typeof useCanvas>;brand:Brand;applied:boolean;swatches:string[]
-  close:()=>void;children:ReactNode
+  close:()=>void;editPhoto:()=>void;children:ReactNode
 }){
   const {can}=usePolicy()
   const {fr,item}=a
@@ -21,6 +21,8 @@ export function BrandBrowser({a,brand,applied,swatches,close,children}:{
   const layer=item?.l
   const compatible=can('projects.write')&&layer&&!layer.locked&&!layer.hidden&&!a.group&&
     layer.kind!=='image'&&layer.kind!=='brand'
+  const selectedPhoto=layer?.kind==='image'&&!layer.hidden&&!a.group?layer:undefined
+  const treatment=selectedPhoto?activePhotoTone(selectedPhoto.tone):undefined
   const title=fr?'Réglages de marque':'Brand settings'
   const back=fr?'Retour aux calques':'Back to layers'
   const apply=(ink:string)=>{
@@ -74,9 +76,14 @@ export function BrandBrowser({a,brand,applied,swatches,close,children}:{
       </details>
       <details className="brand-extra-section">
         <summary>{t('Photo treatments','Traitements photo')}</summary>
-        {can('projects.write')&&layer?.kind==='image'&&!layer.locked&&!layer.hidden&&!a.group?
-          <PhotoFilters a={a}/>:<small>{t('Select an unlocked photo to use the existing colour treatments.','Sélectionnez une photo déverrouillée pour utiliser les traitements existants.')}</small>}
-        <small>{t('These presets are editable photo adjustments, not saved brand-specific recipes.','Ces préréglages sont des réglages photo modifiables, pas des recettes de marque enregistrées.')}</small>
+        {selectedPhoto?<div className="brand-photo-summary">
+          <div>{selectedPhoto.photo&&<img src={selectedPhoto.photo} alt="" />}
+            <strong>{selectedPhoto.name||t('Selected photo','Photo sélectionnée')}</strong></div>
+          <small role="status">{t('Current treatment','Traitement actuel')} · {treatment?treatment.name[Number(fr)]:t('Custom','Personnalisé')}</small>
+          <button type="button" className="pe-btn outline" disabled={!can('projects.write')||selectedPhoto.locked}
+            onClick={editPhoto}>{t('Edit photo treatments','Modifier les traitements photo')}<span aria-hidden="true">›</span></button>
+          <small>{t('Opens the photo inspector. These are editable photo adjustments, not saved brand-specific recipes.','Ouvre l’inspecteur photo. Ces réglages modifiables ne sont pas des recettes de marque enregistrées.')}</small>
+        </div>:<small>{t('Select an unlocked photo to use the existing colour treatments.','Sélectionnez une photo déverrouillée pour utiliser les traitements existants.')}</small>}
       </details>
       <details className="brand-theme-editor" open={themeOpen} onToggle={e=>showTheme(e.currentTarget.open)}>
         <summary>{t('Design theme & defaults','Thème et réglages par défaut')}</summary>

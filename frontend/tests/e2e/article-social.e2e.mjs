@@ -1,5 +1,5 @@
 import {projectInput} from '../helpers/native.mjs'
-// Independent, in-memory captions on the article and book Publish surface.
+// Private saved article captions and independent session-only book previews.
 // All source records are disposable. Never visit a destination or send a post.
 import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
 import assert from 'node:assert/strict'
@@ -76,8 +76,22 @@ try {
   await post.fill('A second version.')
   await capture('article-instagram-phone')
   await openDocumentGroups(page, 'Copy & reset')
+  await button('Save with article').click()
+  await dialog.getByText(/Draft saved/).waitFor()
+  const beforeResetRows=await (await page.request.get(url+'/api/articles')).json()
+  assert.equal(beforeResetRows.length,1)
+  const articleId=beforeResetRows[0].id
+  const getArticle=async ()=>(await page.request.get(url+'/api/articles/'+articleId)).json()
+  const privateDraft=await getArticle()
+  assert.deepEqual(privateDraft.editorial.socialCaptions,{linkedin:caption,instagram:'A second version.'})
+  assert.equal(privateDraft.excerpt,excerpt)
+  assert.equal(beforeResetRows[0].editorial,undefined,'Private captions must not appear in the article summary')
+  assert.equal(privateDraft.revision,2)
   await button('Use excerpt').click()
   assert.equal(await post.inputValue(),excerpt)
+  await button('Save with article').click()
+  await dialog.getByText(/Draft saved/).waitFor()
+  assert.deepEqual((await getArticle()).editorial.socialCaptions,{linkedin:caption})
   await network.selectOption('linkedin')
   await button('Write').click()
   assert.equal(await field('Excerpt').inputValue(),excerpt)
@@ -95,11 +109,14 @@ try {
   await button('Show projects',filters).click()
   await page.locator('.ws-project [data-kind="article"] .ws-open').filter({hasText:title}).click()
   await social()
-  assert.equal(await post.inputValue(),excerpt)
+  assert.equal(await post.inputValue(),caption,'Saved LinkedIn caption survives closing and reopening the article')
+  await network.selectOption('instagram')
+  assert.equal(await post.inputValue(),excerpt,'Reset survives reload and uses the original excerpt')
   const rows=await (await page.request.get(url+'/api/articles')).json()
   assert.equal(rows.length,1)
   assert.equal(rows[0].excerpt,excerpt)
-  assert.equal(rows[0].revision,1)
+  assert.equal(rows[0].revision,3)
+  assert.equal(rows[0].editorial,undefined)
   await button('Close articles').click()
   await page.setViewportSize({width:1280,height:850})
   await page.emulateMedia({colorScheme:'dark'})
@@ -134,9 +151,18 @@ try {
   await dialog.locator('.sv-social[data-network=threads][lang=fr]').waitFor()
   await fit()
   await capture('article-threads-fr')
+  await openDocumentGroups(page,'Copier et réinitialiser')
+  await button('Enregistrer avec l’article').click()
+  await dialog.getByText(/Brouillon enregistré/).waitFor()
+  const frenchRows=await (await page.request.get(url+'/api/articles')).json()
+  const frenchRow=frenchRows.find(row=>row.title==='L’atelier du samedi')
+  assert.ok(frenchRow)
+  const frenchDraft=await (await page.request.get(url+'/api/articles/'+frenchRow.id)).json()
+  assert.deepEqual(frenchDraft.editorial.socialCaptions,{threads:'Rejoignez-nous samedi !'})
+  assert.equal(frenchDraft.excerpt,'Bienvenue à Lomé.')
   assert.deepEqual(await (await page.request.get(url+'/api/deliveries')).json(),[])
   assert.deepEqual(issues,[])
-  console.log('Article and book previews, '+channels.length+' network layouts, copied text, per-network session reset, unchanged CMS and empty queue passed.')
+  console.log('Article and book previews, '+channels.length+' network layouts, copied text, persisted independent article captions, reset/reload, unchanged CMS and empty queue passed.')
 } catch(e) {
   await capture('failure')
   throw e

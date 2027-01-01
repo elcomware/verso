@@ -66,6 +66,8 @@ async function check(theme){
   await button('Check updates',pane).click()
   await dialog.locator('.ds-updates').waitFor()
   await dialog.getByText('Not checked',{exact:true}).waitFor()
+  await dialog.locator('.ds-update-brand img[src="/verso.svg"]').waitFor()
+  assert.equal(await dialog.locator('.ds-update-brand img').evaluate(image=>image.complete&&image.naturalWidth>0),true)
   await dialog.getByText('This is the web build.',{exact:false}).waitFor()
   await shot('checkupdate')
   await button('Check for updates',dialog).click()

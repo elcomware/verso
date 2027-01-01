@@ -184,6 +184,22 @@ try{
       await choose('doodle')
       assert.equal(await clips.nth(1).getAttribute('aria-pressed'),'true')
       await shot('video-doodle')
+      // Open the actual authored draw settings; the approved reference shows
+      // these controls rather than the collapsed overview. Do not invent
+      // titles, artwork or extra tracks to fill out a reference raster.
+      await openVideoGroups(p,'Timing','Stroke & fill')
+      assert.equal(await field('Animation duration').inputValue(),'1.4')
+      await field('Weight').selectOption('custom')
+      await field('Stroke width').fill('4')
+      await field('Stroke width').press('Enter')
+      await field('Stroke width').waitFor({state:'visible'})
+      await shot('video-doodle-settings')
+      await saveLocal(p,false)
+      const id=await p.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
+      const source=await (await p.request.get(base+'/api/projects/'+id)).json()
+      const drawing=source.pages[1].layers.find(l=>l.motion?.handAssetId==='stylus')
+      assert.equal(drawing.motion.drawDuration,1400)
+      assert.equal(drawing.motion.strokeWidth,4)
       assert.deepEqual(errors,[])
     }catch(err){
       await shot('failed').catch(()=>{})

@@ -414,3 +414,20 @@ final-independent-1815	settings-health	0	Exact integrated browser replay passed;
 final-independent-1815	voice-install	0	Exact integrated browser replay passed; retry labels identify corrected test-only selectors or mounted refresh.
 final-independent-1815	frontend-unit	0	727 frontend unit/feature checks.
 final-independent-1815	go-domains	0	Project, article, kit and editorial adapter/database tests passed.
+final-ten-1825	animation-review	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	article-outline-reference	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	article-social	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	brief-review	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	canvas-sources	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	device-storage	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	drive-files	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	mixer-review	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	model-review	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	output-header-actions	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	settings-health	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	video-landscape-review	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	video-output	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	voice-install-retry	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	window	0	Exact final-ten integrated browser replay passed.
+final-ten-1825	frontend-unit	0	732 frontend unit/feature checks.
+final-ten-1825	go-domains	0	Project, article, kit and editorial domain/adapter checks passed.

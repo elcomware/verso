@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, GripVertical, Info, Network, Newspaper, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, AudioLines, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, GripVertical, Info, Network, Newspaper, Plus, X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -12,8 +12,9 @@ import { routeKey } from '../plans/catalogue'
 import { entries } from '../creative/starterSources'
 import type { WorkProps } from '../workspace/Workspace'
 import { names } from './Brief'
-import { documentDraft, visual, type WizardPhoto } from './outputs'
+import { documentDraft, visual, type WizardAudio, type WizardPhoto } from './outputs'
 import type { Handoff } from './Review'
+import { validRecording } from '../articles/recording'
 import './guidedWizard.css'
 
 const formats = {
@@ -61,6 +62,8 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
   const [picture, photo] = useState<WizardPhoto & { name: string; bytes: number }>()
   const [consent, agree] = useState(false)
   const [source, attach] = useState<{ name: string; text: string; bytes: number }>()
+  const [audio, attachAudio] = useState<WizardAudio & { bytes: number; duration: number }>()
+  const [audioConsent, agreeAudio] = useState(false)
   const [kind, choose] = useState<Format>('article')
   const [copies, keep] = useState<Partial<Record<Format, Copy>>>({})
   const [browse, show] = useState(false)
@@ -118,6 +121,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
   }
   const eligible = modes.filter(([route]) => {
     if (!Object.hasOwn(formats, route)) return false
+    if (audio && route !== 'articles' && route !== 'books') return false
     if (route === 'articles' || route === 'books')
       return can('projects.read') && (can('articles.write') || can('jobs.write'))
     return can('projects.write') && (!['quick', 'videos'].includes(route) || pages >= 3)
@@ -178,9 +182,10 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     if (!files.length) return
     wait(true)
     warn('')
+    let unavailableAudio=false
     try {
-      if (files.length > 2) throw Error()
-      let note, image
+      if (files.length > 3) throw Error()
+      let note, image, recording
       for (const file of files) {
         if (/\.(txt|md)$/i.test(file.name)) {
           if (note || file.size > 16384) throw Error()
@@ -188,6 +193,24 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
           if (!text.trim() || text.length > 4000 || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))
             throw Error()
           note = { name: file.name, text, bytes: file.size }
+        } else if (/\.wav$/i.test(file.name)) {
+          if (recording || !file.size || file.size > 2300000) throw Error()
+          if (!can('projects.read') || !(can('articles.write') || can('jobs.write')) || !modes.some(([route])=>route==='articles'||route==='books')) {
+            unavailableAudio=true
+            throw Error()
+          }
+          const src = await new Promise<string>((resolve,reject)=>{
+            const reader=new FileReader()
+            reader.onload=()=>resolve(String(reader.result))
+            reader.onerror=reader.onabort=reject
+            reader.readAsDataURL(file.slice(0,file.size,'audio/wav'))
+          })
+          if (!validRecording('audio',src)) throw Error()
+          const { decodeTrack } = await import('../video/motionAudio')
+          const buffer=await decodeTrack(file)
+          const name=Array.from(file.name.split(/[\\/]/).at(-1)!.replace(/[\p{Cc}]/gu,'').trim()).slice(0,180).join('')
+          if (!name || !Number.isFinite(buffer.duration) || buffer.duration <= 0) throw Error()
+          recording={name,src,bytes:file.size,duration:buffer.duration}
         } else {
           if (image) throw Error()
           image = { name: file.name, url: await localPhoto(file), alt: '', bytes: file.size }
@@ -197,6 +220,10 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
       if (note) {
         attach(note)
       }
+      if (recording) {
+        attachAudio(recording)
+        agreeAudio(false)
+      }
       if (image) {
         photo(image)
         agree(false)
@@ -204,9 +231,9 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
       }
     } catch {
       warn(
-        t(
-          'Choose one JPEG, PNG or WebP and one UTF-8 text or Markdown file up to 4,000 characters.',
-          'Choisissez une image JPEG, PNG ou WebP et un fichier texte UTF-8 ou Markdown de 4 000 caractères maximum.',
+        unavailableAudio?t('A local WAV recording requires an available article or book editor.', 'Un enregistrement WAV local nécessite un éditeur d’article ou de livre disponible.'):t(
+          'Choose one JPEG, PNG or WebP, one UTF-8 text/Markdown file (4,000 characters) and one short WAV (up to 2.3 MB).',
+          'Choisissez une image JPEG, PNG ou WebP, un fichier texte UTF-8/Markdown (4 000 caractères) et un court WAV (2,3 Mo maximum).',
         ),
       )
     } finally {
@@ -235,6 +262,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     if (busy || submitting.current || scope !== localNamespace()) return
     warn('')
     try {
+      if (audio && !audioConsent) throw Error(t('Confirm you can use this recording.', 'Confirmez votre droit d’utiliser cet enregistrement.'))
       if (step === 0) {
         if (!available.includes(kind) && suggested[0]) select(suggested[0])
         if (!available.length)
@@ -263,7 +291,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
       if (kind === 'book' || kind === 'article') {
         const doc = blank
           ? { pack: { ...newArticle(zone, lang, kind), title: input.title } }
-          : documentDraft(input, kind, brief, campaign.platform, image)
+          : documentDraft(input, kind, brief, campaign.platform, image, audio ? {src:audio.src,name:audio.name} : undefined)
         edit({ kind, doc })
       } else {
         const project = visual(
@@ -289,7 +317,8 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     (step === 0 &&
       (!title.trim() ||
         (!notes.trim() && !source) ||
-        (!!picture && (!picture.alt.trim() || !consent)))) ||
+        (!!picture && (!picture.alt.trim() || !consent)) ||
+        (!!audio && !audioConsent))) ||
     (step === 2 && !blank && sections.some((s) => !s.title.trim() || !s.body.trim()))
   return (
     <dialog
@@ -368,13 +397,13 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
               hidden
               multiple
               type="file"
-              accept=".png,.jpg,.jpeg,.webp,.txt,.md"
+              accept=".png,.jpg,.jpeg,.webp,.txt,.md,.wav,audio/wav"
               onChange={(e) => {
                 void read(Array.from(e.target.files || []))
                 e.target.value = ''
               }}
             />
-            {!picture && !source && <small>JPEG, PNG, WebP · TXT, Markdown</small>}
+            {!picture && !source && !audio && <small>JPEG, PNG, WebP · TXT, Markdown · WAV ≤ 2.3 MB</small>}
             {picture && (
               <>
                 <div className="gw-line gw-source">
@@ -421,6 +450,21 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
                 </button>
               </div>
             )}
+            {audio && <>
+              <div className="gw-line gw-source gw-audio-source">
+                <AudioLines size={24} aria-hidden="true"/>
+                <div className="gw-source-info">
+                  <strong>{audio.name}</strong>
+                  <small>{t('Audio','Audio')} · {new Intl.NumberFormat(fr?'fr':'en',{maximumFractionDigits:1}).format(audio.duration)} {t('s','s')} · {sizeText(audio.bytes)}</small>
+                </div>
+                <button aria-label={t('Remove audio','Retirer l’audio')} onClick={()=>{attachAudio(undefined);agreeAudio(false)}}><X size={16}/></button>
+              </div>
+              <div className="gw-audio-controls">
+                <label className="gw-check"><input type="checkbox" checked={audioConsent} onChange={e=>agreeAudio(e.target.checked)}/>{t('I can use this audio','Je peux utiliser cet audio')}</label>
+                <details><summary>{t('Listen locally','Écouter localement')}</summary><audio controls preload="none" aria-label={audio.name} src={audio.src}/></details>
+              </div>
+              <small className="gw-audio-notice">{t('Audio is saved as an editable block in an article or book. Write a brief or attach notes for the outline; audio is not transcribed.','L’audio est enregistré comme bloc modifiable dans un article ou un livre. Rédigez un sujet ou ajoutez des notes pour le plan ; l’audio n’est pas transcrit.')}</small>
+            </>}
           </fieldset>
         )}
         {step === 1 && (
@@ -565,7 +609,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
                 <Plus size={15} />
                 {t('Add section', 'Ajouter une section')}
               </button>
-              {writing && (
+              {writing && !audio && (
                 <button
                   onClick={() => {
                     startBlank(true)
@@ -600,10 +644,11 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
             </div>
             <div className="gw-line">
               {t('Source material', 'Documents sources')}
-              <strong>{[picture && t('1 photograph', '1 photographie'), source && t('1 notes file', '1 fichier de notes')].filter(Boolean).join(' · ') || '—'}</strong>
+              <strong>{[picture && t('1 photograph', '1 photographie'), source && t('1 notes file', '1 fichier de notes'), audio && t('1 audio recording', '1 enregistrement audio')].filter(Boolean).join(' · ') || '—'}</strong>
             </div>
             <p>{notes}</p>
             {source && <small>{source.name}</small>}
+            {audio && <small className="gw-review-note"><AudioLines size={16} aria-hidden="true"/>{audio.name} · {t('Playable audio block. Review or remove it before publishing.','Bloc audio lisible. Vérifiez-le ou retirez-le avant publication.')}</small>}
             {!blank && (
               <ol>
                 {sections.map((s, i) => (

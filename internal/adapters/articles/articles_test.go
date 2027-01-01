@@ -449,19 +449,19 @@ func TestPrivateEditorialMetadataPersistsWithoutListOrPublicationLeak(t *testing
 	now := start
 	s := setup(t, filepath.Join(t.TempDir(), "editorial.db"), &now, nil)
 	a := sample("editorial")
-	a.Editorial = &articles.EditorialDetails{Author: "Amara Koffi", Category: "Architecture", Date: "2026-05-17", Tags: []string{"Courtyard", "Schools"}, Notes: "Private editorial note", Comments: []articles.EditorialComment{{ID: "review-1", BlockID: a.Blocks[0].ID, Revision: 0, Created: 1770000000000, Anchor: "First passage", Text: "Private anchored comment", State: "open"}}}
+	a.Editorial = &articles.EditorialDetails{Author: "Amara Koffi", Category: "Architecture", Date: "2026-05-17", Tags: []string{"Courtyard", "Schools"}, Notes: "Private editorial note", Comments: []articles.EditorialComment{{ID: "review-1", BlockID: a.Blocks[0].ID, Revision: 0, Created: 1770000000000, Anchor: "First passage", Text: "Private anchored comment", State: "open"}}, SocialCaptions: map[string]string{"linkedin": "Private network caption", "instagram": "", "threads": "Légende privée"}}
 	saved := s.read("PUT", "/editorial", a)
 	got := s.read("GET", "/editorial", nil)
 	if !reflect.DeepEqual(got.Editorial, a.Editorial) || saved.Revision != got.Revision {
 		t.Fatal("editorial metadata not persisted", got.Editorial)
 	}
 	raw := s.call("GET", "", nil, 200)
-	if bytes.Contains(raw, []byte("Private anchored comment")) || bytes.Contains(raw, []byte("Private editorial note")) || bytes.Contains(raw, []byte("editorial\":{")) {
+	if bytes.Contains(raw, []byte("Private anchored comment")) || bytes.Contains(raw, []byte("Private editorial note")) || bytes.Contains(raw, []byte("editorial\":{")) || bytes.Contains(raw, []byte("Private network caption")) || bytes.Contains(raw, []byte("socialCaptions")) {
 		t.Fatal("private metadata in summary list")
 	}
 	approved := s.decide(s.decide(saved, "submit", ""), "approve", "Reviewer")
 	preview := s.call("GET", "/editorial/wordpress?revision=3", nil, 200)
-	if approved.Editorial == nil || bytes.Contains(preview, []byte("Private anchored comment")) || bytes.Contains(preview, []byte("Private editorial note")) || bytes.Contains(preview, []byte("Amara Koffi")) {
+	if approved.Editorial == nil || bytes.Contains(preview, []byte("Private anchored comment")) || bytes.Contains(preview, []byte("Private editorial note")) || bytes.Contains(preview, []byte("Amara Koffi")) || bytes.Contains(preview, []byte("Private network caption")) || bytes.Contains(preview, []byte("Légende privée")) || bytes.Contains(preview, []byte("socialCaptions")) {
 		t.Fatal("metadata missing or automatically published")
 	}
 	bad := sample("bad-editorial")
@@ -469,4 +469,45 @@ func TestPrivateEditorialMetadataPersistsWithoutListOrPublicationLeak(t *testing
 	s.call("PUT", "/bad-editorial", bad, 400)
 	bad.Editorial = &articles.EditorialDetails{Comments: []articles.EditorialComment{{ID: "invalid", BlockID: "block", Revision: 0, Created: 1, Text: " ", State: "open"}}}
 	s.call("PUT", "/bad-editorial", bad, 400)
+}
+
+func TestPrivateNetworkCaptionDraftValidationAndReset(t *testing.T) {
+	now := start
+	s := setup(t, filepath.Join(t.TempDir(), "caption.db"), &now, nil)
+	a := sample("caption")
+	a.Editorial = &articles.EditorialDetails{Notes: "Keep other editorial details", SocialCaptions: map[string]string{
+		"linkedin": strings.Repeat("é", 4000), "instagram": "", "mastodon": "Line one\nLine two",
+	}}
+	saved := s.read("PUT", "/caption", a)
+	got := s.read("GET", "/caption", nil)
+	if !reflect.DeepEqual(a.Editorial, got.Editorial) || got.Excerpt != a.Excerpt || got.Revision != saved.Revision {
+		t.Fatal("private caption draft failed to persist independently", got.Editorial)
+	}
+	delete(got.Editorial.SocialCaptions, "instagram")
+	delete(got.Editorial.SocialCaptions, "linkedin")
+	got = s.read("PUT", "/caption", got)
+	if len(got.Editorial.SocialCaptions) != 1 || got.Editorial.Notes != a.Editorial.Notes || got.Excerpt != a.Excerpt {
+		t.Fatal("reset changed unrelated data", got.Editorial)
+	}
+	got.Editorial.SocialCaptions = nil
+	got = s.read("PUT", "/caption", got)
+	if got.Editorial.SocialCaptions != nil || got.Editorial.Notes != a.Editorial.Notes {
+		t.Fatal("last caption reset must omit only the private map", got.Editorial)
+	}
+	for _, captions := range []map[string]string{
+		{}, {"linkedin": strings.Repeat("é", 4001)}, {"LinkedIn": "Case mismatch"},
+		{"unsupported": "Unknown network"}, {"linkedin": "invalid\x01control"},
+	} {
+		bad := sample("bad-caption")
+		bad.Editorial = &articles.EditorialDetails{SocialCaptions: captions}
+		// The empty map is omitted by the typed transport (omitempty); use
+		// invalid nonempty maps to exercise the real HTTP admission boundary.
+		if len(captions) == 0 {
+			if bad.ValidateDraft() == nil {
+				t.Fatal("empty explicit map must be omitted")
+			}
+			continue
+		}
+		s.call("PUT", "/bad-caption", bad, 400)
+	}
 }

@@ -278,6 +278,7 @@ try{
     const still=await (await page.request.get(root+'/api/articles/'+stored.id)).json()
     assert.equal(still.excerpt,draft.excerpt)
     assert.equal(still.revision,stored.revision)
+    assert.deepEqual(still.editorial?.socialCaptions,stored.editorial?.socialCaptions,'Unsaved caption remains private until explicit article save')
     assert.equal(still.status,'draft')
     assert.deepEqual(issues,[])
     console.log(theme,'article headings, search, editable navigation, add section, undo, block navigator and mobile passed')

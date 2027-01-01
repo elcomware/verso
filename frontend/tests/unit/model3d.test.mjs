@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { defaults, splitTiming, validTiming } from '../../src/features/animation/timing.ts'
 import { getSceneAccess } from '../../src/features/animation/motionAccess.ts'
 import { initialMode } from '../../src/features/video/modePolicy.ts'
+import {modelAnimationTime} from '../../src/features/video/models/model.ts'
 const model = {
   asset: 'a'.repeat(64),
   version: 1,
@@ -33,8 +34,32 @@ test('model is a gated timed overlay; cuts continue orbit and performance', () =
     { offset: -1 },
     { size: 0 },
     { url: 'https://example.com' },
+    { clipSpeed: 0 },{clipSpeed:2.25},{clipSpeed:null},{clipSpeed:'2'},
   ])
     assert.equal(validTiming({ ...t, model: { ...model, ...bad } }, 6), false)
+})
+test('Imported clip speed evaluates the same real skin pose at corresponding time and across a cut',async()=>{
+  assert.equal(modelAnimationTime(model,.5),.5)
+  const faster={...model,clipSpeed:1.5,offset:.2}
+  const timing={...defaults,model:faster}
+  assert.ok(validTiming(timing,6))
+  const right=splitTiming(timing,2,6)[1].timing.model
+  assert.equal(modelAnimationTime(right,.3),modelAnimationTime(faster,2.3))
+  assert.equal(right.clipSpeed,1.5)
+  assert.equal(right.offset,2.2)
+  const {loadModel}=await import('../../src/features/video/models/render.ts')
+  const data=new Uint8Array(readFileSync(new URL('../fixtures/greeter.glb',import.meta.url))).buffer
+  const loaded=await loadModel(data)
+  const bones=()=>{const values=[];loaded.world.traverse(node=>{if(node.isBone)values.push(...node.quaternion.toArray(),...node.position.toArray())});return values}
+  try{
+    loaded.pose(model,.3);const original=bones();const camera=loaded.camera.position.toArray()
+    loaded.pose({...model,clipSpeed:2},.3);const accelerated=bones()
+    assert.notDeepEqual(accelerated,original,'Real skin pose advances at a different speed')
+    assert.deepEqual(loaded.camera.position.toArray(),camera,'Camera orbit is not accelerated')
+    loaded.pose(model,.6);assert.deepEqual(bones(),accelerated)
+    loaded.pose(faster,2.3);const leftPose=bones();const leftCamera=loaded.camera.position.toArray()
+    loaded.pose(right,.3);assert.deepEqual(bones(),leftPose);assert.deepEqual(loaded.camera.position.toArray(),leftCamera)
+  }finally{loaded.dispose()}
 })
 import { cutLayers, layersAt } from '../../src/features/animation/timing.ts'
 import { validObjectMotion } from '../../src/features/animation/objectMotion.ts'

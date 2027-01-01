@@ -2,7 +2,7 @@ import { flatProof } from './proof.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { inspect } from './source.ts'
-import type { Model3D } from './model'
+import {modelAnimationTime,type Model3D} from './model.ts'
 
 export async function loadModel(data: ArrayBuffer) {
   const info = inspect(data)
@@ -39,7 +39,7 @@ export async function loadModel(data: ArrayBuffer) {
       }
       active = m.clip
     }
-    mixer.setTime(time + m.offset)
+    mixer.setTime(modelAnimationTime(m,time))
     world.updateMatrixWorld(true)
     const r = bounds.radius
     camera.near = r * 0.01

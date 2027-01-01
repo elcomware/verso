@@ -585,7 +585,10 @@ function Section({
   useLayoutEffect(()=>{
     if(!visible||jump?.section!==title)return
     toggle(true)
-    const raf=requestAnimationFrame(()=>el.current?.scrollIntoView({block:'start'}))
+    const raf=requestAnimationFrame(()=>{
+      el.current?.scrollIntoView({block:'start'})
+      if(jump.focus)el.current?.querySelector<HTMLButtonElement>('.pe-summary')?.focus({preventScroll:true})
+    })
     return ()=>cancelAnimationFrame(raf)
   },[jump,visible,title])
   const Icon=sectionIcons[title]??Settings2
@@ -1392,11 +1395,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }
   const [jump,jumpTo]=useState<PropertyJump>()
   useEffect(()=>jumpTo(undefined),[pg.id,a.selection,a.activeFolder])
-  const goTo=(tab:Tab,section:string,query?:string,layer=a.activeFolder??a.selection)=>{
+  const goTo=(tab:Tab,section:string,query?:string,layer=a.activeFolder??a.selection,focus=false)=>{
     a.showPaint(undefined)
     if(!item&&layer)a.selectMember(layer)
     details()
-    jumpTo({layer,tab,section,query})
+    jumpTo({layer,tab,section,query,focus})
   }
   const details = () => {
     draw(false)
@@ -1659,7 +1662,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   },[browsingBackground,x.brandBrowser])
   const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
   const embedded=x.brandBrowser
-    ? <BrandBrowser a={a} brand={brand} applied={!!pg.brand} swatches={swatches} close={()=>x.closeBrowser?.()}>{x.browser}</BrandBrowser>
+    ? <BrandBrowser a={a} brand={brand} applied={!!pg.brand} swatches={swatches} close={()=>x.closeBrowser?.()} editPhoto={()=>{
+      x.closeBrowser?.()
+      goTo('Photo','Colour filters',undefined,a.selection,true)
+    }}>{x.browser}</BrandBrowser>
     : x.browser
   const browser = embedded || (drawing?brushes:gallery&&<PlacementContext.Provider value={action=>{pendingDrop.current=action}}><ToolGallery key={gallery} name={gallery} project={p} page={pg} group={a.group} saved={saved}
         basic={gallery==='Shapes'?a.shapes:gallery==='Media'&&!replacing?a.upload:null}

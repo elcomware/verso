@@ -66,3 +66,16 @@
   .ss .drive-sync .ds-conflict .ds-compare {gap:7px}
   .ss .drive-sync .ds-conflict .ds-compare > div {padding:7px}
 }
+
+/* Desktop Drive register: keep real activity above the fold without reducing
+   font size, collapsing controls or changing the shared mobile layout. */
+@container settings (min-width:900px) {
+  .ss .ws-config .ga-services[data-drive=true] {gap:8px;margin-top:12px}
+  .ss .ws-config .ga-services[data-drive=true] > h3 {margin:5px 0 0}
+  .ss .ws-config .ga-services[data-drive=true] .ga-service {gap:7px;padding-block:12px}
+  .ss .ws-config .ga-services[data-drive=true] .ds-sync-preferences > div {padding-block:8px;gap:10px}
+  .ss .ws-config .ga-services[data-drive=true] .ds-pref span {gap:3px}
+  .ss .ws-config .ga-services[data-drive=true] .ds-watch-list > div,
+  .ss .ws-config .ga-services[data-drive=true] .ds-recent-list > div {padding-block:8px;gap:10px}
+  .ss .ws-config .ga-services[data-drive=true] .drive-sync {padding-block:9px;gap:8px}
+}

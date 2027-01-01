@@ -42,3 +42,10 @@
 .sv-workspace .brand-asset-actions img {max-width:100%;width:100%;max-height:70px;object-fit:contain;background:var(--sv-field);padding:8px;border:1px solid var(--el);border-radius:4px}
 .sv-workspace .brand-extra-section button {white-space:normal;max-width:100%}
 @media(max-width:740px){.sv-workspace .brand-extra-section>summary,.sv-workspace .brand-extra-section button{min-height:44px}}
+
+.sv-workspace .brand-photo-summary {display:grid;gap:6px;min-width:0;padding-bottom:5px}
+.sv-workspace .brand-photo-summary>div {display:flex;align-items:center;gap:8px;min-width:0}
+.sv-workspace .brand-photo-summary img {width:40px;height:40px;object-fit:cover;border-radius:4px;flex:none}
+.sv-workspace .brand-photo-summary strong {font-size:12px;overflow-wrap:anywhere;min-width:0}
+.sv-workspace .brand-photo-summary>small {font-size:11px;color:var(--em);line-height:1.4}
+.sv-workspace .brand-photo-summary>button {display:flex;justify-content:space-between;align-items:center;gap:5px}

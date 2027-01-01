@@ -24,6 +24,13 @@ try{
   const errors=[],renders=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(12500)
+  const submitFits=()=>page.evaluate(()=>{
+    const dialog=document.querySelector('dialog:has(.vm-voice)'),box=dialog.getBoundingClientRect()
+    return [...dialog.querySelectorAll('.gen-submit input[type=checkbox],.gen-submit button.gen-main')].map(el=>{
+      const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+      return r.width>0&&r.height>0&&r.top>=Math.max(0,box.top)-1&&r.bottom<=Math.min(innerHeight,box.bottom)+1&&el.contains(hit)
+    })
+  })
   const capture=async id=>{
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme})
@@ -40,6 +47,7 @@ try{
         assert.equal(tones.panel,'rgb(35, 39, 39)','Voice dialog shares neutral visual editor palette')
         assert.equal(tones.generated,'#232727','Voice library and generated results share the same palette')
       }
+      if(id==='video-voice-setup')assert.deepEqual(await submitFits(),[true,true],'Consent and Generate must be visible and hit-testable without scrolling')
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)
     }
@@ -134,7 +142,18 @@ try{
   await installed.getByText(/Installed for offline use/).waitFor()
   assert.equal(await installed.getByRole('link',{name:'Model source'}).getAttribute('href'),pack.source)
   assert.equal(await installed.getByRole('link',{name:pack.licence}).getAttribute('href'),pack.licenceUrl)
+  const advanced=voice.locator('.gen-pacing-advanced')
+  assert.equal(await advanced.evaluate(el=>el.open),false)
   await capture('video-voice-setup')
+  for(const viewport of [{width:390,height:844},{width:320,height:640}]){
+    await page.setViewportSize(viewport)
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert.deepEqual(await submitFits(),[true,true],'Consent and Generate stay reachable at '+viewport.width)
+  }
+  await page.setViewportSize({width:1480,height:960})
+  await advanced.locator(':scope > summary').click()
+  await voice.getByRole('button',{name:'Insert pause of 0.5s',exact:true}).waitFor()
+  await advanced.locator(':scope > summary').click()
   await script.fill('Keep this wording.')
   await tap('Use scene text',voice)
   assert.equal(await script.inputValue(),sceneTitle)

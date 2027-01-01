@@ -2,7 +2,7 @@ import {canFinish,supports} from '../layers/properties.ts'
 import type {Layer} from '../layers/layers'
 
 export type Tab='Content'|'Type'|'Photo'|'Layout'|'Appearance'|'Motion'
-export type PropertyJump={layer:string;tab:Tab;section?:string;query?:string}
+export type PropertyJump={layer:string;tab:Tab;section?:string;query?:string;focus?:boolean}
 
 export const fields={
   Content:['name','elementId','photo'],

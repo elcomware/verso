@@ -233,6 +233,11 @@ export function ModelControls({
                   </select>
                 </label>
               )}
+              {!!info.clips.length&&model.clip>=0&&<label>
+                {t('Animation speed','Vitesse de l’animation')} · {(model.clipSpeed??1).toFixed(2)}×
+                <input type="range" min={.25} max={2} step={.25} aria-label={t('Animation speed','Vitesse de l’animation')}
+                  value={model.clipSpeed??1} onChange={e=>change({...model,clipSpeed:+e.target.value})}/>
+              </label>}
             </>
           )}
           <div className="stage3d-pair">

@@ -103,6 +103,29 @@ test('article and book drafts survive a file round trip and keep social copy sep
   }
 })
 
+test('local WAV source is an editable article/book block, stays in the saved native file and is removable', () => {
+  // One second of synthetic PCM silence; no protected audio or live network.
+  const wav = Buffer.alloc(44+16000)
+  wav.write('RIFF'); wav.writeUInt32LE(wav.length-8,4); wav.write('WAVEfmt ',8)
+  wav.writeUInt32LE(16,16); wav.writeUInt16LE(1,20); wav.writeUInt16LE(1,22)
+  wav.writeUInt32LE(8000,24); wav.writeUInt32LE(16000,28); wav.writeUInt16LE(2,32); wav.writeUInt16LE(16,34)
+  wav.write('data',36); wav.writeUInt32LE(16000,40)
+  const audio={name:'courtyard-interview.wav',src:'data:audio/wav;base64,'+wav.toString('base64')}
+  for(const kind of ['article','book']) {
+    const copy=fixture(2)
+    const seed=documentDraft(copy,kind,brief,'LinkedIn',photo,audio).wizard
+    const restored=readArticleFile(articleFile(wizardDocument(seed,'UTC')))
+    const block=restored.blocks.find(b=>b.kind==='audio')
+    assert.equal(block.src,audio.src)
+    assert.equal(block.alt,audio.name)
+    assert.equal(block.transcript,undefined,'No invented transcription')
+    assert.equal(restored.blocks.filter(b=>b.rich).map(b=>b.text).join(' '),copy.sections.flatMap(x=>[x.title,x.body]).join(' '))
+    const removed=readArticleFile(articleFile({...restored,blocks:restored.blocks.filter(b=>b.id!==block.id)}))
+    assert.ok(!removed.blocks.some(b=>b.kind==='audio'))
+    assert.throws(()=>documentDraft(copy,kind,brief,'LinkedIn',undefined,{...audio,src:'https://third-party.example/audio.wav'}),/WAV/)
+  }
+})
+
 test('unsupported media and text that will not fit return actionable errors instead of truncation', () => {
   const copy = fixture(1)
   const post = p => visual(copy, 'post', brief, 'LinkedIn', undefined, p)

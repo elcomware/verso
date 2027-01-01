@@ -1,6 +1,14 @@
 # Review 03 — continuation handoff
 
 
+## 18:30 UTC checkpoint — 228/228 scoped browser visual pairs, zero OPEN
+
+All 228 approved states (456 theme references) now have direct state-specific browser-scope acceptance in the [visual ledger](checkpoints/review03-recheck-status.tsv). Each accepted row identifies its exact actual capture, build and intended differences. This is **not** a claim of pixel equality or all-native/Android sign-off. The owner's revised shell, real fixture contents, safety guards and honest unsupported states supersede obsolete mockup particulars. The remaining premium capabilities and revised-reference work are explicit in the [premium reference backlog](checkpoints/review03-premium-reference-backlog.md).
+
+The final-ten build completed 732 frontend unit/feature checks and Go project/article/kit/adapter tests. All fifteen final targeted/adjacent real browser suites passed, including a corrected test-only voice selector retry. The preceding large integrated build completed 727 frontend checks and twenty targeted browser suites, with corrected test-only selector/fixture retries. Exact per-build hashes/captures and suite results are in the follow-up manifests. Two actual 30-second six-scene H.264 videos were independently verified at 960×540, 24fps and 720 frames; 1920×1080 was verified as an actual supported preflight, not claimed as a rendered file. Both themes' print PDFs had actual A5 pages and measured bleed sheets. No real provider account, customer data, public publishing or production deployment was modified.
+
+**Separate remaining release gate:** initial 75-suite full replay was on the earlier production-equivalent build. The final integrated source needs the separate full current-build regression/replay and real native OS review before a full release sign-off. Main remains separate and unmerged. Do not falsely claim full final native or pixel parity; preserve the user-approved scope and check the owner's next review instruction before advancing J01.
+
 ## Current Dot continuation · 1 January 2027
 
 **Active visual recheck, not accepted.** The owner asked to continue overnight using the actual Go web application. The remote review branch remains separate from main. J01 and the 12,965-story programme remain paused until the visual gate is closed.

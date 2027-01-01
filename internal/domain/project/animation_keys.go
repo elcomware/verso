@@ -25,7 +25,22 @@ func decodeAnimationKey(data []byte, dst any, fields ...string) error {
 }
 func (m *Model3D) UnmarshalJSON(data []byte) error {
 	type model Model3D
-	return decodeAnimationKey(data, (*model)(m), "version", "asset", "x", "y", "size", "pitch", "yaw", "orbit", "light", "clip", "offset")
+	fields := []string{"version", "asset", "x", "y", "size", "pitch", "yaw", "orbit", "light", "clip", "offset"}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["clipSpeed"]; ok {
+		fields = append(fields, "clipSpeed")
+	}
+	// Decode into a new value so loading a legacy model cannot retain a prior
+	// optional speed. Unknown, null and missing required fields stay invalid.
+	var next model
+	if err := decodeAnimationKey(data, &next, fields...); err != nil {
+		return err
+	}
+	*m = Model3D(next)
+	return nil
 }
 func (p *PoseKey) UnmarshalJSON(data []byte) error {
 	type pose PoseKey

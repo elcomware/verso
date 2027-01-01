@@ -69,6 +69,7 @@
   border:1px solid var(--gen-border);padding:20px;
 }
 .gen .gen-title strong,.gen .gen-title h3,.gen .gen-panel h3{font:700 19px/1.2 DM,sans-serif;color:var(--gen-ink);margin:0}
+.gen .gen-submit{display:contents}
 .gen .gen-line{border-top:1px solid var(--gen-border);padding-top:15px}
 .gen .gen-line>*{min-width:0}
 .gen .gen-line>small{flex:1 1 128px}
@@ -243,6 +244,17 @@
 .gen .gen-pacing summary{cursor:pointer;font:700 14px/1.6 DM,sans-serif;color:var(--gen-active)}
 .gen .gen-waits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
 .gen .gen-pacing details>*+*{margin-top:10px}
+/* Narration defaults to a compact recipe; opening advanced settings keeps
+   all actual pause, speed, pronunciation and local persistence controls. */
+.gen .gen-pacing-advanced {border:1px solid var(--gen-border);border-radius:6px;padding:7px 9px;min-width:0}
+.gen .gen-pacing-advanced>summary {cursor:pointer;color:var(--gen-ink);font-weight:600;min-height:25px;line-height:25px}
+.gen .gen-pacing-advanced>summary small {display:inline;float:inline-end;font-weight:400}
+.gen .gen-pacing-advanced[open]>.gen-pacing {margin-top:8px}
+.pm-root .vm-voice .gen[data-narration=true] .gen-submit {display:grid;gap:7px;position:sticky;bottom:0;z-index:2;background:var(--gen-bg);padding:8px 0 3px;border-top:1px solid var(--gen-border)}
+.pm-root .vm-voice .gen[data-narration=true] .gen-submit .gen-line {border:0;padding-top:0}
+.pm-root .vm-voice .gen[data-narration=true] .gen-submit .gen-check {font-size:13px;line-height:1.4}
+.pm-root .vm-voice .gen[data-narration=true] .gen-submit .gen-main {min-height:36px}
+@media(max-width:600px){.pm-root .vm-voice .gen[data-narration=true] .gen-submit .gen-main{min-height:44px}}
 
 /* Browse a real, potentially multilingual offline catalogue without the
    oversized generation-results spacing. Keep all licence/source controls. */

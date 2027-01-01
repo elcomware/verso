@@ -6,6 +6,7 @@ import { formatInfo, type Project } from '../projects/model'
 import { fileStem } from '../export/export'
 import type { RenderOptions } from './encode'
 import { retrieve } from './motion'
+import {outputResolution} from './outputResolution'
 
 export function useVideoOutput(project: Project) {
   const [name, rename] = useState<string>()
@@ -126,8 +127,8 @@ export function VideoOutput({
           {[1, 2 / 3, 0.5, 1 / 3, 0.25]
             .filter((n) => n === 1 || [w, h].every((side) => side * n >= 128 && (side * n) % 2 === 0))
             .map((n) => (
-              <option key={n} value={n}>
-                {w * n} × {h * n} px
+              <option key={n} value={n} title={`${w*n} × ${h*n} px`}>
+                {outputResolution(w*n,h*n)}
               </option>
             ))}
         </select>

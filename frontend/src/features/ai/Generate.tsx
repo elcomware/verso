@@ -204,7 +204,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):(scope==='motion'||scope==='narration')?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
   const scriptEditor=<>
             <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
-              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
+              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={narration?4:5} maxLength={1500}/>
             </label>
             {narration&&<div className="vm-script">
               <small>{prompt.voice.length} / 1500</small>
@@ -256,7 +256,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
     </div>
   )
-  return <div className="gen" ref={view} data-narration-draft={narrationDraft}>
+  return <div className="gen" ref={view} data-narration={narration} data-narration-draft={narrationDraft}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
     {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} compact={scope==='narration'} close={leaveLibrary}
       changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)leaveLibrary();choose(voice);parent('');report('');say('')}}/>:<>
@@ -316,17 +316,19 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
-            <label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
+            {kind==='voice'&&<VoicePacing fr={fr} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+          </>}
+          <div className="gen-submit">
+            {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
               {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
                 t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
-            </label>
-          </>}
+            </label>}
           <div className="gen-line"><small>{remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
               <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
+          </div>
         </>:<>
           <div className="gen-help">{kind==='voice'?t('Download a natural English or French voice, or connect ElevenLabs. No terminal needed.','Téléchargez une voix naturelle en français ou en anglais, ou connectez ElevenLabs. Aucun terminal requis.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
           {narration&&<>{scriptEditor}

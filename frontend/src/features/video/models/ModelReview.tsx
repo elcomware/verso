@@ -113,6 +113,13 @@ export function ModelReview({
               ))}
             </select>
           </label>
+          {!!info.clips.length&&placement.clip>=0&&<label>
+            {t('Animation speed','Vitesse de l’animation')}
+            <select aria-label={t('Animation speed','Vitesse de l’animation')} disabled={busy} value={placement.clipSpeed??1}
+              onChange={e=>set({...placement,clipSpeed:+e.target.value})}>
+              {[.25,.5,.75,1,1.25,1.5,1.75,2].map(value=><option key={value} value={value}>{value.toFixed(2)}×</option>)}
+            </select>
+          </label>}
           <label>
             {t('View', 'Vue')}
             <select

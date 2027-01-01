@@ -66,6 +66,7 @@ import {
   displayTime,
   articleSite,
   isDue,
+  writeArticleCaption,
   type Article,
   type ArticleRow,
   type Act,
@@ -127,13 +128,13 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [current, setCurrent] = useState<Article>()
   const [changed, dirty] = useState(false)
   const [stage, mode] = useState<Stage>('write')
-  // Independent text per network. Keep these drafts out of saved, shared
-  // and approved CMS content and drop them when the document changes.
+  // Articles retain plain caption drafts in private editorial metadata.
+  // Legacy books retain their independent session-only share previews.
   const previewActions=useRef<PreviewActions>(null)
   const [storyboard,setStoryboard]=useState({index:0,layer:''})
   const [postLayer,focusPost]=useState('caption')
   const [network,setNetwork] = useState<keyof PostCaptions>('linkedin')
-  const [captions,setCaptions] = useState<PostCaptions>({})
+  const [bookCaptions,setBookCaptions] = useState<PostCaptions>({})
   const social = stage==='social'
   const [panel, setPanel] = useState<'properties' | 'outline' | ''>('')
   const panelButtons = useRef<HTMLDivElement>(null)
@@ -165,6 +166,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [conflict, stale] = useState(false)
   const lock = useRef(false)
   const a = current
+  const captions=book?bookCaptions:a?.editorial?.socialCaptions??{}
   const mutable = a?.status === 'draft' && write
   const writing = mutable && (stage==='write'||stage==='design'||stage==='cover')
   const publishing = stage==='publish'||stage==='preview'||social
@@ -214,7 +216,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   function select(next?: Article) {
     setResume(undefined)
     if(next?.id!==current?.id || !next || next.status!=='draft'){
-      setCaptions({})
+      setBookCaptions({})
       setNetwork('linkedin')
     }
     setPanel('')
@@ -332,12 +334,14 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     } else if (first && initial?.wizard) {
       const seed = initial.wizard
       if (!write || queueOnly || seed.kind !== kind) throw Error(fail)
-      select(wizardDocument(seed, localZone(zone)))
+      const doc=wizardDocument(seed, localZone(zone))
+      // A wizard caption belongs to private editorial metadata, never the
+      // CMS excerpt. The book path keeps its legacy temporary preview.
+      if(!book)doc.editorial=writeArticleCaption(doc.editorial,seed.network,seed.caption)
+      select(doc)
       dirty(true)
-      // As with manual drafts, this is a local social preview only. Never
-      // save the network introduction as the article's CMS excerpt.
       setNetwork(seed.network)
-      setCaptions({ [seed.network]: seed.caption })
+      if(book)setBookCaptions({[seed.network]:seed.caption})
     } else if(first&&initial?.row) {
       const row=available.find(r=>r.id===initial.row)
       if(!row)throw Error(fail)
@@ -1089,8 +1093,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </section></DocumentPanel>}
                 {book&&writing&&<DocumentPanel name=".bk-design" current={activeTab}><BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/></DocumentPanel>}
                 {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption article={a} key={network} network={network} fr={fr}
-                  text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
-                  change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
+                  text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable&&!busy}
+                  saveDraft={!book&&mutable?()=>save():undefined} saveDisabled={busy||(!changed&&!!a.revision)}
+                  change={text=>book?setBookCaptions(old=>({...old,[network]:text})):
+                    edit({editorial:writeArticleCaption(a.editorial,network,text)})}/>:
                 book&&a.layout?.cover?<section className="bk-cover-card">
                   <InspectorFold icon={BookOpen} title={t('Book cover','Couverture')}>
                     <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(

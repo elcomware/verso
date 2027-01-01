@@ -7,14 +7,17 @@ import { safeArea } from '../publishing/placement.ts'
 import { compose } from '../rendering/scene.ts'
 import type { Layer } from '../layers/layers.ts'
 import type { Pick } from '../articles/Articles.tsx'
+import { validRecording } from '../articles/recording.ts'
 import type { Brief, Copy, Kind, Language } from '../../verso-agent/index.ts'
 
 export type WizardPhoto = { url: string; credit?: string; alt: string }
+export type WizardAudio = { src: string; name: string }
 export type WizardDocument = Copy & {
   kind: 'article' | 'book'
   lang: Language
   network: keyof PostCaptions
   photo?: WizardPhoto
+  audio?: WizardAudio
 }
 
 const control = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u
@@ -54,13 +57,16 @@ function prepare(copy: Copy, kind: Kind, lang: Language, photo?: WizardPhoto) {
 // Do not load the optional articles implementation in editions without it.
 // The document editor constructs a fresh draft in the active workspace.
 export function documentDraft(copy: Copy, kind: 'book' | 'article', brief: Brief,
-  platform: Platform, photo?: WizardPhoto): Pick {
+  platform: Platform, photo?: WizardPhoto, audio?: WizardAudio): Pick {
   const caption = prepare(copy, kind, brief.lang, photo)
+  if (audio && (!audio.name.trim() || !shortLine(audio.name, 180) || !validRecording('audio', audio.src)))
+    throw Error(brief.lang === 'fr' ? 'Choisissez un court enregistrement WAV local valide.' : 'Choose a valid, short local WAV recording.')
   const network = channelFor(platform)?.id ?? 'linkedin'
   return { wizard: {
     kind, lang: brief.lang, network, title: copy.title, caption,
     sections: copy.sections.map(({ title, body }) => ({ title, body })),
     ...(photo && { photo: { ...photo } }),
+    ...(audio && { audio: { src: audio.src, name: audio.name } }),
   } }
 }
 

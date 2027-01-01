@@ -342,3 +342,16 @@
   .guided-flow .gw-drag-handle{cursor:default}
   .guided-flow .gw-drag-handle svg{display:none}
 }
+
+
+.guided-flow .gw-audio-controls {
+  display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;min-width:0;
+}
+.guided-flow .gw-audio-controls details {min-width:0;max-width:100%;color:var(--f-muted);font-size:13px}
+.guided-flow .gw-audio-controls summary {cursor:pointer;color:var(--f-primary);font-weight:600}
+.guided-flow .gw-audio-controls audio {display:block;width:min(260px,100%);height:36px;margin-top:6px}
+.guided-flow .gw-audio-notice {color:var(--f-muted);font-size:12px;line-height:1.35}
+@media(min-width:721px) {
+  .guided-flow[data-step='0']:has(.gw-audio-source) fieldset {gap:6px}
+  .guided-flow[data-step='0']:has(.gw-audio-source) textarea {min-height:78px;height:78px}
+}

@@ -69,13 +69,38 @@ try {
     assert.equal(await dialog.count(), 0)
     await object.waitFor()
     await input.setInputFiles('tests/fixtures/greeter.glb')
+    const candidateSpeed=dialog.getByLabel('Animation speed',{exact:true})
+    await candidateSpeed.selectOption('1.5')
+    await dialog.locator('img').waitFor()
     await button('Replace model', dialog).click()
     await character.waitFor()
+    const speed=page.locator('.model-controls').getByLabel('Animation speed',{exact:true})
+    assert.equal(await speed.inputValue(),'1.5')
     await button('Undo').click()
     await object.waitFor()
     await button('Redo').click()
     await character.waitFor()
+    assert.equal(await speed.inputValue(),'1.5')
+    await speed.fill('0.75')
+    assert.equal(await speed.inputValue(),'0.75')
+    const clock=page.getByRole('slider',{name:'Timeline playhead'})
+    await clock.press('PageUp')
+    await page.locator('.pm-screen canvas[data-project]').waitFor()
+    await page.waitForFunction(()=>{
+      const source=document.querySelector('.pm-screen canvas[data-project]')
+      if(!source||source.width<2)return false
+      const probe=document.createElement('canvas');probe.width=64;probe.height=64
+      const ctx=probe.getContext('2d');ctx.drawImage(source,0,0,64,64)
+      const pixels=ctx.getImageData(0,0,64,64).data
+      let colour=0
+      for(let n=0;n<pixels.length;n+=4)if(pixels[n+1]>pixels[n]+20&&pixels[n+2]>pixels[n]+15)colour++
+      return colour>=4
+    },null,{timeout:18000})
+    await shot('video-3d-model-editor')
     await saveLocal(page, false)
+    const id=await page.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
+    const doc=await (await page.request.get(base+'/api/projects/'+id)).json()
+    assert.equal(doc.pages[0].timing.model.clipSpeed,.75)
     await removeTestOriginals(page)
     await page.reload()
     await page.locator('.pm-root').waitFor()
@@ -95,6 +120,7 @@ try {
     await page.locator('dialog.export-design').getByTitle('Close export').click()
     await page.locator('.vm-modes [data-mode="3d"]').click()
     await character.waitFor()
+    assert.equal(await speed.inputValue(),'0.75')
     assert.deepEqual(errors, [])
     await page.close()
   }

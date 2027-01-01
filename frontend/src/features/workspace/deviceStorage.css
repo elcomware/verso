@@ -89,7 +89,7 @@
 .ss .ds-unavailable { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
 .ss .ds-dialog .ds-row > span small { white-space:normal; overflow-wrap:anywhere }
 
-.ss .ds-offline {margin-inline:0}
+.ss .ws-config .ds-offline {margin-inline:0}
 .ss .ds-offline .ds-section-note {margin:-2px 0 8px}
 .ss .ds-updates .ds-host-badge {background:var(--sv-soft);color:var(--sv-accent);border-radius:6px;padding:4px 9px;font-weight:650}
 .ss .ds-update-facts {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 12px;padding:12px 2px;border-block:1px solid var(--sv-line)}
@@ -97,3 +97,6 @@
 .ss .ds-update-facts strong {font-size:13px;font-weight:650;text-align:end}
 .ss .ds-update-note {display:flex;align-items:start;gap:9px;color:var(--sv-muted);padding:2px}
 .ss .ds-update-note svg {color:var(--sv-accent);flex:none}
+
+.ss .ds-updates .ds-update-brand > i {background:none;overflow:hidden}
+.ss .ds-updates .ds-update-brand img {display:block;width:38px;height:38px;object-fit:contain}

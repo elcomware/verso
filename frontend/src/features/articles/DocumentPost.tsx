@@ -3,7 +3,7 @@ import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import { CaptionField } from '../publishing/CaptionField'
 import type { Piece } from '../planner/socialSchedule'
 import { useRef, useState } from 'react'
-import { Copy, PenLine, RotateCcw, Share2 } from 'lucide-react'
+import { Copy, PenLine, RotateCcw, Save, Share2 } from 'lucide-react'
 import { SocialPost, type PostPreviewDevice } from '../publishing/SocialPost'
 import { PostPreviewDevices } from '../publishing/PostPreviewDevices'
 import { channels, writingCount, type PostCaptions } from '../publishing/copy'
@@ -82,9 +82,11 @@ type Caption = Pick<Preview,'article'|'network'|'fr'|'text'> & {
   custom:boolean
   editable:boolean
   change:(next?:string)=>void
+  saveDraft?:()=>void
+  saveDisabled?:boolean
 }
 
-export function DocumentCaption({article,network,fr,text,custom,editable,change}:Caption) {
+export function DocumentCaption({article,network,fr,text,custom,editable,change,saveDraft,saveDisabled}:Caption) {
   const t = (en:string, french:string) => fr ? french : en
   const field=useRef<HTMLTextAreaElement>(null)
   const [message,say]=useState('')
@@ -108,12 +110,19 @@ export function DocumentCaption({article,network,fr,text,custom,editable,change}
         placeholder={t('Write a caption…','Rédigez une légende…')} styles={formats[network]}
         change={draft=>{say('');if(draft.text!==text)change(draft.text);setFormats(last=>({...last,[network]:draft.styles}))}}/>
       <small data-over={over}>{count} {t('characters','caractères')} · {t('Suggested','Conseil')} {target}</small>
-      {editable&&<p>{t('Each network starts with your excerpt. Copy your changes before closing or submitting for review. They are not saved with the document.',
-        'Chaque réseau reprend votre extrait. Copiez vos modifications avant de fermer le document ou de le soumettre. Elles ne sont pas enregistrées.')}</p>}
+      {editable&&<p>{article.kind==='book'?t('Each network starts with your excerpt. Copy your changes before closing or submitting for review. They are not saved with the document.',
+        'Chaque réseau reprend votre extrait. Copiez vos modifications avant de fermer le document ou de le soumettre. Elles ne sont pas enregistrées.'):
+        t('Each network starts with your article excerpt. Save the private caption text with the draft; it does not change the excerpt or send anything to the CMS or social network. Formatting is for manual copying only.',
+        'Chaque réseau reprend l’extrait de l’article. Enregistrez le texte privé avec le brouillon ; il ne modifie pas l’extrait et ne transmet rien au CMS ou au réseau. La mise en forme est réservée à la copie manuelle.')}</p>}
+      {article.kind!=='book'&&<small className="wr-caption-draft-label">{custom?
+        t('Private network caption','Légende privée du réseau'):t('Using article excerpt','Extrait de l’article utilisé')}</small>}
     </InspectorFold>
     <CaptionSource article={article} fr={fr}/>
     <InspectorFold title={editable?t('Copy & reset','Copier et réinitialiser'):t('Copy text','Copier le texte')} icon={Copy}>
       <div className="wr-social-actions">
+        {saveDraft&&<button type="button" className="wr-caption-save" disabled={saveDisabled} onClick={saveDraft}>
+          <Save size={15}/>{t('Save with article','Enregistrer avec l’article')}
+        </button>}
         <button type="button" className="ar-primary" disabled={!text.trim()} onClick={copy}>
           <Copy size={15}/>{t('Copy text','Copier le texte')}
         </button>

@@ -2,6 +2,21 @@ import { maxVideoSeconds } from '../plans/plans.ts'
 
 // Cues are absolute milliseconds on the film clock. End points are exclusive.
 export type Cue = { start: number; end: number; text: string }
+// Reopen the cue under the real film playhead. In a gap select the nearest
+// editable cue (ties prefer the earlier cue); only an active cue inherits
+// the exact preview time. No project or playback state is changed.
+export function captionTarget(cues: readonly Cue[], time: number): {index:number;at?:number} {
+  const ms=Math.round(time*1000)
+  if(!cues.length||!Number.isFinite(ms))return {index:0}
+  const active=cues.findIndex(c=>c.start<=ms&&ms<c.end)
+  if(active!==-1)return {index:active,at:time}
+  let index=0,distance=Infinity
+  for(const [i,cue] of cues.entries()){
+    const gap=Math.min(Math.abs(ms-cue.start),Math.abs(ms-cue.end))
+    if(gap<distance){distance=gap;index=i}
+  }
+  return {index}
+}
 export type CaptionStyle = {
   font: 'Inter' | 'DM Sans' | 'Mono'
   weight: 400 | 500 | 600 | 700

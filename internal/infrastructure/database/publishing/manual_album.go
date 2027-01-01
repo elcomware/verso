@@ -31,16 +31,31 @@ func (s Repository) StageManualAlbum(ctx context.Context, projectID string, revi
 	if err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
-	manifest := album.Manifest()
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
 	defer tx.Rollback()
-	if err = verifyManualAlbumSource(ctx, tx, manifest.Source); err != nil {
+	manifest, err := stageFrozenManualAlbum(ctx, tx, album)
+	if err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
-	if err = migrations.SQLiteManualAlbumArtifacts(ctx, tx); err != nil {
+	if err = tx.Commit(); err != nil {
+		return core.ManualAlbumManifest{}, err
+	}
+	return manifest, nil
+}
+
+// stageFrozenManualAlbum never commits the caller's transaction. A future
+// internal queue admission must use this same transaction to bind the sealed
+// artifact to the approved delivery, source revision and capacity reservation.
+// No such admission or external route exists yet.
+func stageFrozenManualAlbum(ctx context.Context, tx *sql.Tx, album core.ManualAlbum) (core.ManualAlbumManifest, error) {
+	manifest := album.Manifest()
+	if err := verifyManualAlbumSource(ctx, tx, manifest.Source); err != nil {
+		return core.ManualAlbumManifest{}, err
+	}
+	if err := migrations.SQLiteManualAlbumArtifacts(ctx, tx); err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
 	raw, err := json.Marshal(manifest)
@@ -48,7 +63,7 @@ func (s Repository) StageManualAlbum(ctx context.Context, projectID string, revi
 		return core.ManualAlbumManifest{}, err
 	}
 	err = changed(tx.ExecContext(ctx, `INSERT INTO manual_album_artifacts(proof,project_id,revision,manifest)
- VALUES(?,?,?,?) ON CONFLICT DO NOTHING`, manifest.Proof, projectID, revision, raw))
+ VALUES(?,?,?,?) ON CONFLICT DO NOTHING`, manifest.Proof, manifest.Source.ProjectID, manifest.Source.Revision, raw))
 	if err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
@@ -63,9 +78,6 @@ func (s Repository) StageManualAlbum(ctx context.Context, projectID string, revi
 		}
 	}
 	if err = changed(tx.ExecContext(ctx, `UPDATE manual_album_artifacts SET sealed=1 WHERE proof=? AND sealed=0`, manifest.Proof)); err != nil {
-		return core.ManualAlbumManifest{}, err
-	}
-	if err = tx.Commit(); err != nil {
 		return core.ManualAlbumManifest{}, err
 	}
 	return manifest, nil

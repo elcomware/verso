@@ -261,19 +261,55 @@ try {
     await page.locator('.pm-bin .pm-source-heading').waitFor()
     await btn('Edit caption track').click()
     const captions=page.getByRole('dialog',{name:'Timed captions'})
-    await captions.locator('canvas[data-cue="1"]').waitFor()
+    await captions.locator('canvas[data-cue="2"]').waitFor()
+    assert.equal(await captions.locator('.cc-navigator button').nth(1).getAttribute('aria-pressed'),'true')
+    assert.equal(await captions.getByRole('slider',{name:'Caption playhead'}).inputValue(),'6.3')
     await btn('Caption style',captions).click()
+    const cueFit=await captions.locator('.cc-navigator').evaluate(el=>{
+      const view=el.getBoundingClientRect()
+      const rows=[...el.querySelectorAll('button')].map(button=>{
+        const r=button.getBoundingClientRect()
+        return {height:r.height,top:r.top-view.top,bottom:r.bottom-view.top,fit:r.height>=28&&r.top>=view.top-1&&r.bottom<=view.top+el.clientHeight+1}
+      })
+      return {height:el.clientHeight,scrollHeight:el.scrollHeight,rows}
+    })
     await shot('video-captions')
+    assert.deepEqual(cueFit.rows.map(row=>row.fit),Array(6).fill(true),'All six real caption rows fit above import/export controls: '+JSON.stringify(cueFit))
+    const styleLayout=await captions.locator('.cc-style').evaluate(panel=>{
+      const bounds=panel.getBoundingClientRect()
+      const items=[...panel.querySelectorAll(':scope>strong,:scope>label,:scope>button')].map(element=>{
+        const box=element.getBoundingClientRect(), style=getComputedStyle(element)
+        return {name:element.textContent.trim().slice(0,30),h:box.height,y:box.y-bounds.y,bottom:box.bottom-bounds.y,line:parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.2}
+      })
+      return {height:panel.clientHeight,scrollHeight:panel.scrollHeight,items}
+    })
+    assert.ok(styleLayout.items.every(item=>item.h>=item.line-1&&item.y>=-1&&item.bottom<=styleLayout.height+1),'Style headings and controls must be readable: '+JSON.stringify(styleLayout))
     await btn('Cancel',captions).click()
     await page.locator('.pe-preview-play').click()
     const scrub=page.getByRole('slider',{name:'Playback position'})
     await scrub.fill('2.5')
+    assert.equal(await scrub.inputValue(),'2.5')
+    await scrub.fill('6.3')
+    assert.equal(await scrub.inputValue(),'6.3')
     await page.waitForFunction(()=>document.querySelector('.pm-screen canvas')?.width>0)
     const previewCC=page.getByRole('button',{name:'Show captions in preview',exact:true})
     assert.equal(await previewCC.getAttribute('aria-pressed'),'true')
     await previewCC.click()
     assert.equal(await previewCC.getAttribute('aria-pressed'),'false')
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    // Ensure the real second authored scene, not the prior video decoder frame,
+    // is painted for the comparable cinema evidence. Warm wood has very
+    // different colour proportions than the first scene's bright blue sky.
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector('.pm-screen canvas')
+      if(!canvas||!canvas.width)return false
+      const probe=document.createElement('canvas');probe.width=24;probe.height=14
+      const context=probe.getContext('2d');context.drawImage(canvas,0,0,24,14)
+      const data=context.getImageData(0,0,24,14).data
+      let warm=0
+      for(let i=0;i<data.length;i+=4)if(data[i]>data[i+2]+20)warm++
+      return warm>144
+    })
     await shot('video-preview')
     await previewCC.click()
     assert.equal(await previewCC.getAttribute('aria-pressed'),'true')
@@ -356,6 +392,13 @@ try {
     const restored=await page.locator('.pm-screen canvas').first().boundingBox()
     assert.ok(restored.height>=180&&restored.y<220,'Dismissed receipt restores the tall-phone editing area')
     await shot('timeline-mobile-populated')
+    await tracks.locator('.pm-caption-lane button').nth(1).click()
+    await btn('Edit caption track').click()
+    await captions.locator('canvas[data-cue="2"]').waitFor()
+    assert.equal(await captions.locator('.cc-row[data-current=true] textarea').getAttribute('aria-label'),'Caption 2')
+    assert.equal(await captions.getByRole('slider',{name:'Caption playhead'}).inputValue(),'6.3')
+    await btn('Cancel',captions).click()
+    await captions.waitFor({state:'hidden'})
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:740})
       await checkTrackLabels(104)

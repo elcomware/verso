@@ -107,6 +107,14 @@ func TestManualAlbumArtifactReopenAndExactSource(t *testing.T) {
 	if _, err = db.Exec(`INSERT INTO manual_album_artifact_frames SELECT proof,3,'fourth',kind,alt,image FROM manual_album_artifact_frames WHERE proof=? AND slot=0`, manifest.Proof); err == nil {
 		t.Fatal("appended after seal")
 	}
+	staged, err := repo.ReadManualAlbumArtifact(ctx, manifest.Proof)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var originalArchive bytes.Buffer
+	if err = core.WriteManualAlbumArtifactArchive(&originalArchive, staged, "Exact caption"); err != nil {
+		t.Fatal(err)
+	}
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +137,10 @@ func TestManualAlbumArtifactReopenAndExactSource(t *testing.T) {
 		if !ok || input.Image != "data:image/png;base64,"+base64.StdEncoding.EncodeToString(data) {
 			t.Fatalf("frame %d mismatch", i)
 		}
+	}
+	var reopenedArchive bytes.Buffer
+	if err = core.WriteManualAlbumArtifactArchive(&reopenedArchive, frozen, "Exact caption"); err != nil || !bytes.Equal(originalArchive.Bytes(), reopenedArchive.Bytes()) {
+		t.Fatalf("archive bytes changed on reopen: %v", err)
 	}
 	if _, err = reopened.Exec(`UPDATE projects SET revision=8 WHERE id='album'`); err != nil {
 		t.Fatal(err)

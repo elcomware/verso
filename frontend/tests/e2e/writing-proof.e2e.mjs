@@ -1,7 +1,10 @@
-import { documentProjects } from '../helpers/writing-gallery.mjs'
+import { documentProjects, importDocument } from '../helpers/writing-gallery.mjs'
+import { newArticle, articleFile } from '../../src/features/articles/articlePlan.ts'
+import { makeBlock } from '../../src/features/articles/articleText.ts'
+import { projectInput } from '../helpers/native.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 const url = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
@@ -62,7 +65,7 @@ try {
     assert.equal(await first.innerText(),text)
     await previous.click()
     assert.ok(await previous.isDisabled())
-    await page.screenshot({ path: out + '/wrProof-' + theme + '.png', animations: 'disabled' })
+    await page.screenshot({ path: out + '/wrProof-short-' + theme + '.png', animations: 'disabled' })
     await button('Ignore', panel.locator('[data-issue=spelling]').first()).click()
     assert.equal(await first.innerText(), text)
     await button('Accept', panel.locator('[data-issue=grammar]').first()).click()
@@ -85,6 +88,83 @@ try {
     assert.equal(await field('Article language').inputValue(), fr ? 'fr' : 'en')
     assert.deepEqual(errors, [])
     console.log(theme, 'proof and persistence')
+    await page.close()
+  }
+  // Use a real editable architectural feature article, not an HTML mockup or
+  // a synthetic correction panel. The existing in-app starter carries its
+  // own approved artwork/license. Preserve short English/French tests above.
+  const folder=new URL('../../../assets/builtin/starters/posters/showcase-the-art-of-making-shade/',import.meta.url)
+  const pack=JSON.parse(await readFile(new URL('manifest.json',folder),'utf8'))
+  assert.match(pack.license,/editable in-app copy/)
+  const sample=JSON.parse(await readFile(new URL('project.json',folder),'utf8'))
+  const photograph=sample.pages[0].layers.find(l=>l.kind==='image'&&l.photo)
+  assert.ok(photograph?.photo)
+  for(const theme of ['light','dark']){
+    const page=await browser.newPage({colorScheme:theme,viewport:{width:1480,height:960},deviceScaleFactor:2,serviceWorkers:'block'})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    await page.route('**/*',r=>new URL(r.request().url()).origin===url?r.continue():r.abort())
+    const draft=newArticle('UTC','en','article')
+    draft.title='The art of making shade'
+    draft.excerpt='What can a school courtyard teach us about living with the heat?'
+    const prose=text=>({...makeBlock('paragraph'),text,font:'serif',size:20,leading:140})
+    const heading=(kind,text)=>({...makeBlock(kind),text,font:'serif'})
+    draft.blocks=[
+      prose('Each family need a shaded place to rest. Two girls turn the low branch into a bookshelf. A teacher rests a bicycle against the trunk and joins the circle.'),
+      prose('From the street, the school looks like a single wall. Walk through the gate and the building opens up. The lenght of a short strip of paving is enough for two children to walk side by side.'),
+      heading('h2','The courtyard'),
+      prose('At the far end, the roof reaches the last classroom. Under it, a long bench catches the afternoon breeze. No one had to put up a sign in order to tell the children where to sit.'),
+      {...makeBlock('image'),src:photograph.photo,alt:'The western arcade at midday',caption:'A sunlit school courtyard.',placement:'wide'},
+      heading('h2','A place to gather'),prose('A garden invites the school community to gather outside.'),
+      heading('h2','Following the sun'),prose('The pattern of light changes with the hour.'),
+      heading('h3','East wall'),prose('The morning light reaches the eastern wall.'),
+      heading('h3','West wall'),prose('The western side becomes a useful afternoon refuge.'),
+      heading('h2','Beyond the gate'),prose('A welcoming entrance connects the school to its neighbourhood.'),
+      heading('h2','Field notes'),prose('Observe the space across a whole day before choosing where to plant.')
+    ]
+    await page.goto(url+'/#projects')
+    await importDocument(page,'article')
+    const editor=page.locator('dialog.studio-articles')
+    await editor.getByLabel('Article file',{exact:true}).setInputFiles(projectInput(JSON.parse(articleFile(draft))))
+    await editor.getByLabel('Headline',{exact:true}).waitFor()
+    const blocks=editor.locator('.ab-block')
+    const field=index=>blocks.nth(index).locator('.ab-field')
+    const [saved]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/articles/')),
+      editor.getByRole('button',{name:'Save draft',exact:true}).click()
+    ])
+    assert.ok(saved.ok())
+    const stored=await saved.json()
+    assert.equal(stored.blocks[4].src,photograph.photo)
+    assert.equal(stored.blocks.length,draft.blocks.length)
+    await editor.getByText('Draft saved on this installation.').waitFor()
+    const notice=editor.locator('.ar-message button[aria-label="Dismiss"]')
+    if(await notice.count())await notice.click()
+    await field(0).focus()
+    await editor.getByRole('button',{name:'Review writing',exact:true}).click()
+    const panel=editor.locator('.wr-proof')
+    const grammar=panel.locator('[data-issue=grammar]').filter({has:page.locator('del',{hasText:'need'})})
+    const spelling=panel.locator('[data-issue=spelling]').filter({has:page.locator('del',{hasText:'lenght'})})
+    const style=panel.locator('[data-issue=style]').filter({has:page.locator('del',{hasText:'in order to'})})
+    await grammar.waitFor()
+    await spelling.waitFor()
+    await style.waitFor()
+    assert.equal(await grammar.locator('ins').innerText(),'needs')
+    assert.equal(await style.locator('ins').innerText(),'to')
+    assert.equal(await editor.getByRole('navigation',{name:'Article headings',exact:true}).locator('[data-heading]').count(),7)
+    await editor.locator('.ar-story').evaluate(el=>{el.scrollTop=0})
+    await page.evaluate(()=>document.fonts.ready)
+    await editor.locator('.ab-block[data-kind=image] figure img').first().evaluate(el=>el.decode())
+    await page.mouse.move(1,1)
+    await page.screenshot({path:out+'/wrProof-'+theme+'.png',animations:'disabled',caret:'hide'})
+    // Accept an actual optional style suggestion; change only its range.
+    const original=draft.blocks[3].text
+    await style.getByRole('button',{name:'Accept',exact:true}).click()
+    assert.equal(await field(3).innerText(),original.replace('in order to','to'))
+    await editor.getByRole('button',{name:'Undo body edit',exact:true}).click()
+    assert.equal(await field(3).innerText(),original)
+    assert.deepEqual(errors,[])
+    console.log(theme,'real multi-heading article, grammar, spelling, optional clarity and undo')
     await page.close()
   }
 } finally {

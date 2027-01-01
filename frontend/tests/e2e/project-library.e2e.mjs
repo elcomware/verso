@@ -7,6 +7,7 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { writingDraft } from '../../src/features/articles/writingStarters.ts'
 import { loadComposition } from '../helpers/composition.mjs'
+import { seedDesign } from '../helpers/bundled-design.mjs'
 
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/project-library'
@@ -213,7 +214,7 @@ try {
     await field.fill('Events')
     await btn('Create folder',dialog).click()
     await library.locator('.ws-thumbnail canvas[data-rendered]').nth(5).waitFor()
-    await shot('projects')
+    await shot('projects-empty-folders')
     await btn('Options for '+first).click()
     await btn('Move to folder',dialog).waitFor()
     await shot('project-library-menu')
@@ -367,6 +368,68 @@ try {
     assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
     await shot('move-mobile')
     await btn('Cancel',dialog).click()
+    await shelf.close()
+  }
+  // Separate comparable populated shelf after the exact original 14-project
+  // workflows in both themes. Use existing bundled editorial designs in their
+  // actual landscape/wide/square formats; never stretch covers or invent art.
+  const seeded=[]
+  for(const [recipe,format] of [['clay','landscape'],['sound','square'],['villa','wide'],['coast','landscape']]){
+    const doc=await seedDesign(page,url,recipe,format)
+    const saved=await (await page.request.get(url+'/api/projects/'+doc.id)).json()
+    assert.equal(saved.format,format)
+    assert.ok(saved.pages[0].layers.length>1)
+    seeded.push(saved)
+  }
+  const groups=[
+    ['Campaigns',[seeded[3].name,recent[0].name],'Green'],
+    ['Brand studio',[seeded[1].name,recent[1].name],'Ochre'],
+    ['Editorial',[seeded[0].name,recent[2].name],'Blue'],
+    ['Client work',[seeded[2].name,recent[3].name],'Red'],
+  ]
+  for(const theme of ['light','dark']){
+    const shelf=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,locale:'en-GB',colorScheme:theme,serviceWorkers:'block'})
+    shelf.setDefaultTimeout(12500)
+    shelf.on('pageerror',e=>errors.push(e.message))
+    await shelf.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())
+    await shelf.goto(url+'/#projects')
+    const library=shelf.locator('.ws-project')
+    const dialog=shelf.getByRole('dialog')
+    const btn=(name,scope=library)=>scope.getByRole('button',{name,exact:true})
+    const cards=()=>library.locator('.ws-open strong').allTextContents()
+    await library.getByText('1–8 of 18 projects',{exact:true}).waitFor()
+    // Folder order is newest-first. Create all four in the approved order.
+    for(const [folder,,colour] of groups.slice().reverse()){
+      await btn('New folder').click()
+      await dialog.getByLabel('Folder name').fill(folder)
+      await btn(colour,dialog).click()
+      assert.equal(await btn(colour,dialog).getAttribute('aria-pressed'),'true')
+      await btn('Create folder',dialog).click()
+    }
+    for(const [folder,members] of groups){
+      for(const name of members)await library.getByRole('checkbox',{name:'Select '+name,exact:true}).check()
+      assert.equal(await library.getByRole('checkbox',{checked:true}).count(),2)
+      await btn('Move').click()
+      await dialog.getByRole('radio',{name:folder,exact:true}).check()
+      await btn('Move to '+folder,dialog).click()
+      const tile=library.locator('.ws-folders button.sx').filter({hasText:folder})
+      await tile.getByText('2 projects',{exact:true}).waitFor()
+      await tile.click()
+      assert.deepEqual((await cards()).sort(),members.slice().sort())
+      await btn('Back to folders').click()
+    }
+    await shelf.reload()
+    await library.getByText('1–8 of 18 projects',{exact:true}).waitFor()
+    assert.deepEqual(await library.locator('.ws-folders strong').allTextContents(),groups.map(g=>g[0]))
+    assert.deepEqual(await library.locator('.ws-folders small').allTextContents(),groups.map(()=> '2 projects'))
+    assert.equal(new Set(await library.locator('.ws-folders i svg').evaluateAll(icons=>icons.map(icon=>getComputedStyle(icon).color))).size,4)
+    assert.equal(await library.getByRole('checkbox',{checked:true}).count(),0)
+    await library.locator('.ws-thumbnail canvas[data-rendered]').nth(5).waitFor()
+    await shelf.mouse.move(1,1)
+    await shelf.locator('.toast').waitFor({state:'hidden'})
+    await shelf.evaluate(()=>document.fonts.ready)
+    await reviewShot(shelf,{path:out+'/projects-'+theme+'.png',animations:'disabled'})
+    console.log(theme,'projects (four real populated folders)')
     await shelf.close()
   }
   assert.deepEqual(errors,[])

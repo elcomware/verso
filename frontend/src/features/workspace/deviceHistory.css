@@ -61,6 +61,11 @@
     gap: 12px;
     min-height: 0;
   }
+  & .history-list-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+  & .history-list-heading h2 {margin:0}
+  & .history-sort {display:grid;place-items:center;flex:0 0 36px;min-height:36px;border-radius:6px;color:var(--f-muted)}
+  & .history-sort:hover:not(:disabled) {background:var(--f-hover);color:var(--f-ink)}
+  & .history-sort:focus-visible {outline:2px solid var(--f-green);outline-offset:2px}
   & .history-rows {
     overflow: auto;
     flex: 1;
@@ -114,6 +119,7 @@
     height: auto;
     gap: 15px;
   }
+  .ss.s-shell.folio .device-history .history-sort {flex-basis:44px;min-height:44px}
   .ss.s-shell.folio .device-history figure {
     height: 52vh;
   }

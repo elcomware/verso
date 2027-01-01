@@ -4,14 +4,14 @@ import type { Cue, CaptionStyle } from '../animation/captions'
 import { formatInfo, type Project } from '../projects/model'
 import { defaults, renderer, retrieve } from '../video/motion'
 
-type Props = { project: Project; cues: Cue[]; style?: CaptionStyle; target: { index: number }; invalid: boolean }
+type Props = { project: Project; cues: Cue[]; style?: CaptionStyle; target: { index: number; at?: number }; invalid: boolean }
 // Independent, silent playback: never seek the editor, store a draft in the
 // project, or reuse a decoder while the composition monitor is drawing.
 export function CaptionMonitor({ project, cues, style, target, invalid }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const clock = useMemo(() => frameClock(project.pages), [project.pages])
   const fr = project.locale === 'fr'
-  const [at, seek] = useState(0)
+  const [at, seek] = useState(target.at??0)
   const [playing, play] = useState(false)
   const [failed, fail] = useState(false)
   const [w, h] = formatInfo(project.format)
@@ -35,7 +35,7 @@ export function CaptionMonitor({ project, cues, style, target, invalid }: Props)
       start >= 0 &&
       end <= clock.duration * 1000
     )
-      seek((start + end) / 2000)
+      seek(target.at!==undefined&&Math.round(target.at*1000)>=start&&Math.round(target.at*1000)<end?target.at:(start + end) / 2000)
   }, [target, start, end, clock])
   useEffect(() => {
     if (!playing) return

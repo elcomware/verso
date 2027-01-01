@@ -126,3 +126,42 @@ func FreezeManualAlbum(source ManualAlbumSource, inputs []ManualAlbumInput) (Man
 func ValidManualAlbumProof(proof string) bool {
 	return validProof.MatchString(proof)
 }
+
+// validatedManualAlbumManifest rechecks the frozen bytes and canonical proof
+// without granting any delivery or archive authority.
+func validatedManualAlbumManifest(a ManualAlbum) (ManualAlbumManifest, error) {
+	manifest := a.Manifest()
+	if manifest.Version != manualAlbumVersion || !ValidManualAlbumProof(manifest.Proof) || len(a.frames) < 2 || len(a.frames) > ManualAlbumMaxFrames || len(manifest.Frames) != len(a.frames) || len(manifest.Source.PageIDs) != len(a.frames) {
+		return ManualAlbumManifest{}, ErrMedia
+	}
+	unsigned := manifest
+	unsigned.Proof = ""
+	raw, err := json.Marshal(unsigned)
+	if err != nil {
+		return ManualAlbumManifest{}, err
+	}
+	if digest := sha256.Sum256(raw); hex.EncodeToString(digest[:]) != manifest.Proof {
+		return ManualAlbumManifest{}, ErrMedia
+	}
+	total := 0
+	// Validate every frame against its canonical manifest before emitting even a
+	// local ZIP header. A missing/altered frame cannot make a partial "success."
+	for i, frame := range manifest.Frames {
+		data := a.frames[i]
+		total += len(data)
+		if frame.PageID != manifest.Source.PageIDs[i] || len(data) == 0 || len(data) > MaxImage || total > ManualAlbumMaxBytes || len(data) != frame.Bytes {
+			return ManualAlbumManifest{}, ErrMedia
+		}
+		digest := sha256.Sum256(data)
+		if hex.EncodeToString(digest[:]) != frame.SHA256 {
+			return ManualAlbumManifest{}, ErrMedia
+		}
+		if frame.Kind != "image/png" && frame.Kind != "image/jpeg" {
+			return ManualAlbumManifest{}, ErrMedia
+		}
+	}
+	if total != manifest.TotalBytes {
+		return ManualAlbumManifest{}, ErrMedia
+	}
+	return manifest, nil
+}

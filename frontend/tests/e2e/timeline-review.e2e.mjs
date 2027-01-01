@@ -68,7 +68,10 @@ try{
       }
       await shot('video')
       assert.equal((await page.locator('.pe-head').boundingBox()).height,62)
-      assert.equal((await page.locator('.pe-work').boundingBox()).x,0)
+      // Owner-approved full left workspace rail occupies its own column.
+      const rail=await page.locator('.pm-root > .sv-stage[data-dock=left]').boundingBox()
+      const workspace=await page.locator('.pe-work').boundingBox()
+      assert.ok(rail.height>rail.width&&Math.abs(workspace.x-(rail.x+rail.width))<=2,'Docked rail must not overlap the editing workspace')
       assert.ok((await page.locator('.pm-timeline').boundingBox()).height>=300)
       const monitor=await page.locator('.pm-screen canvas').boundingBox()
       const modes=await page.locator('.vm-band').boundingBox()

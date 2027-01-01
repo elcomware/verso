@@ -15,10 +15,10 @@
     font:500 13px/1.35 Inter,sans-serif; gap:0;
   }
   .cc-form>* {min-height:0;grid-column:3;margin:0;padding:10px 14px}
-  .cc-form .cc-navigator {display:flex;flex-direction:column;grid-column:1;grid-row:1/5;overflow:auto;gap:6px}
-  .cc-navigator strong {padding:6px 8px}
-  .cc-navigator button {display:block;width:100%;height:auto;flex:none;white-space:normal;background:transparent;text-align:left;font:inherit;padding:10px;border-radius:6px;border:none;color:inherit;overflow-wrap:anywhere}
-  .cc-navigator small {display:block;white-space:nowrap;opacity:.74;margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .cc-form .cc-navigator {display:flex;flex-direction:column;grid-column:1;grid-row:1/5;overflow:auto;gap:3px;padding:6px 10px}
+  .cc-navigator strong {padding:4px 6px}
+  .cc-navigator button {display:block;width:100%;height:auto;flex:none;white-space:normal;background:transparent;text-align:left;font:500 12px/1.3 Inter,sans-serif;padding:4px 7px;border-radius:5px;border:none;color:inherit;overflow-wrap:anywhere}
+  .cc-navigator small {display:block;white-space:nowrap;opacity:.74;margin-bottom:2px;font-variant-numeric:tabular-nums}
   .cc-navigator button:is(:hover,[aria-pressed=true]) {background:color-mix(in srgb,#289e84 15%,transparent)}
   .cc-navigator button[aria-pressed=true] {box-shadow:inset 3px 0 #219d83}
   .cc-form .cc-monitor {grid-column:2;grid-row:1/6;background:var(--sv-bg,#e2e8e6);display:grid;grid-template-rows:minmax(0,1fr) auto;padding:18px 22px 10px;align-content:stretch}
@@ -50,10 +50,11 @@
 .ss dialog.verso-dialog[data-docked]:has(.cc-form[data-inspector=style]) {
   &::backdrop {background:rgb(19 29 30 / 5%)}
   .cc-form .cc-navigator {grid-row:1/4}
-  .cc-form .cc-opt {grid-column:1;grid-row:4;border-top:1px solid var(--line);padding-block:7px}
-  .cc-form .cc-style {grid-row:2/5;gap:3px;padding-block:4px}
-  .cc-style strong {padding:3px 0}
+  .cc-form .cc-opt {grid-column:1;grid-row:4;border-top:1px solid var(--line);padding-block:5px;gap:5px}
+  .cc-form .cc-style {grid-row:2/5;gap:2px;padding-block:2px}
+  .cc-style strong {padding:2px 0;flex:none}
   .cc-style :is(select,input) {min-height:25px;padding-block:2px}
+  .cc-style input[type=color] {height:25px;padding:2px}
   .cc-style .sb {min-height:28px;padding-block:3px}
 }
 .ss dialog.verso-dialog:has(.cc-form) {

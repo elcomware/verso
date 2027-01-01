@@ -60,6 +60,19 @@ export function reviewSentence(text:string, plan:Context, protectedWords:readonl
             'For LinkedIn readers using a mouse or keyboard, name the page instead of the gesture.','style')
       }
     }
+    // In article prose a purpose phrase can usually be shorter without
+    // changing its intent. This is a dismissible clarity suggestion, not a
+    // grammatical error or automatic edit. The masked text keeps quotations,
+    // approved vocabulary and URLs outside its authority.
+    if(!fr&&plan.format==='article'&&plan.scope==='paragraph'&&plan.form==='prose'){
+      for(const phrase of body.matchAll(/(?<![\p{L}\p{M}\p{N}_])in[ \t]+order[ \t]+to(?=[ \t]+[\p{L}])/giu)){
+        const value=phrase[0], from=start+phrase.index
+        if(value.split(/\s+/).some(word=>keep.has(normalize(word))))continue
+        offer({value,key:normalize(value),from,to:from+value.length},
+          /^[A-Z]/.test(value)?'To':'to','concise-purpose',
+          'Consider the shorter purpose phrase if it preserves your intended emphasis.','style')
+      }
+    }
     const words:Token[]=[]
     const question=safe[start+body.length]==='?'
     const opener=(fr?openerFR:openerEN).exec(body)?.[0]??''

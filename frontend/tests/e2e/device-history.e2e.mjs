@@ -63,9 +63,27 @@ try {
     const recording = await voice(first.id, noiseTrack(1).toString('base64'))
     const current = 'Editorial ' + theme
     const put = async (doc) => assert.ok((await page.request.put(endpoint, { data: doc })).ok())
-    await put({ ...first, name: current })
-    const head = await load()
-    assert.deepEqual(await load(endpoint + '/history/1'), first)
+    // Store four genuine editable changes through the normal revision-aware API.
+    // The server records their real timestamps; no synthetic actors/notes.
+    const snapshots = [first]
+    for (const edit of [
+      doc => { doc.pages[0].layers.find(l=>l.id==='title').x += .012 },
+      doc => { doc.pages[0].layers.find(l=>l.id==='title').size -= 8 },
+      doc => { doc.pages[0].layers.find(l=>l.id==='wash').opacity = .40 },
+      doc => { doc.name = current },
+    ]) {
+      const next=structuredClone(snapshots.at(-1))
+      edit(next)
+      await put(next)
+      const saved=await load()
+      assert.equal(saved.revision,next.revision+1)
+      snapshots.push(saved)
+    }
+    const head = snapshots.at(-1)
+    assert.deepEqual((await load(endpoint+'/history')).map(row=>row.revision),[4,3,2,1])
+    for (const saved of snapshots.slice(0,-1)) {
+      assert.deepEqual(await load(endpoint+'/history/'+saved.revision),saved)
+    }
     await page.reload()
     const dialog = page.getByRole('dialog')
     const btn = (name, scope = page) => scope.getByRole('button', { name, exact: true })
@@ -146,6 +164,7 @@ try {
     await history.locator('figure canvas[data-rendered]').waitFor()
     await history.locator('figure').getByText(first.name, { exact: true }).waitFor()
     await history.locator('.history-thumb img[data-rendered]').nth(1).waitFor()
+    assert.equal(await history.locator('.history-page-controls').count(),first.pages.length>1?1:0)
     const art=history.locator('.history-artboard')
     const magnification=history.getByLabel('Preview magnification',{exact:true})
     await page.waitForFunction(()=>document.querySelector('.history-zoom output')?.textContent?.endsWith('%'))
@@ -156,10 +175,31 @@ try {
     await btn('Fit artwork',history).click()
     assert.ok(Math.abs((await art.boundingBox()).width-fitted.width)<1)
     assert.deepEqual(await load(),head,'Preview magnification is not a source mutation')
+    // Navigate genuine five-version history and sort without mutating it.
+    const versionRows=history.locator('.history-rows > button')
+    const labels=()=>versionRows.evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label')))
+    assert.deepEqual(await labels(), ['Version 5','Version 4','Version 3','Version 2','Version 1'])
+    await btn('Version 3', history).click()
+    await history.locator('figure canvas[data-rendered]').waitFor()
+    assert.equal(await btn('Version 3',history).getAttribute('aria-pressed'),'true')
+    await history.locator('.history-thumb img[data-rendered]').nth(4).waitFor()
+    await btn('Show oldest first',history).click()
+    assert.deepEqual(await labels(), ['Version 1','Version 2','Version 3','Version 4','Version 5'])
+    assert.equal(await btn('Version 3',history).getAttribute('aria-pressed'),'true')
+    await btn('Show newest first',history).click()
+    assert.deepEqual(await labels(), ['Version 5','Version 4','Version 3','Version 2','Version 1'])
     await shot('projectHistory')
     await page.setViewportSize({width:320,height:640})
     assert.ok(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await btn('Show oldest first',history).scrollIntoViewIfNeeded()
+    const phoneSort=await btn('Show oldest first',history).boundingBox()
+    assert.ok(phoneSort.width>=44&&phoneSort.height>=44)
+    await btn('Show oldest first',history).click()
+    assert.deepEqual(await labels(), ['Version 1','Version 2','Version 3','Version 4','Version 5'])
+    await btn('Show newest first',history).click()
     await page.setViewportSize({width:1480,height:960})
+    await btn('Version 1',history).click()
+    await history.locator('figure canvas[data-rendered]').waitFor()
     await btn('Restore this version').click()
     await shot('projectRevert')
     await btn('Cancel', dialog).click()
@@ -186,7 +226,7 @@ try {
     await page.reload()
     await details(first.name)
     await btn('Version history', dialog).click()
-    await btn('Version 2', history).click()
+    await btn('Version ' + head.revision, history).click()
     await history.locator('figure').getByText(current, { exact: true }).waitFor()
     await btn('Restore this version').click()
     const newer = { ...restored, name: 'Other window ' + theme }

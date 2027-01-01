@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { captionFile, parseCaptions, validTrack } from '../../src/features/animation/captions.ts'
+import { captionFile, captionTarget, parseCaptions, validTrack } from '../../src/features/animation/captions.ts'
 import { createProject, importProject } from '../../src/features/projects/model.ts'
 const cues = [
   { start: 300, end: 1488, text: 'News & culture' },
@@ -43,4 +43,15 @@ test('optional track-wide style survives portable data and rejects invalid contr
     assert.ok(!validTrack(captions))
     assert.throws(()=>importProject(JSON.stringify({...draft,captions})))
   }
+})
+
+test('caption editor opens on exact active cue, resolves gaps without false active timestamps',()=> {
+  const track=[{start:4000,end:6100,text:'First'},{start:6300,end:8200,text:'Second'},{start:10000,end:12600,text:'Third'}]
+  assert.deepEqual(captionTarget(track,6.30),{index:1,at:6.30})
+  assert.deepEqual(captionTarget(track,6.10),{index:0})
+  assert.deepEqual(captionTarget(track,6.25),{index:1})
+  assert.deepEqual(captionTarget(track,0),{index:0})
+  assert.deepEqual(captionTarget(track,30),{index:2})
+  assert.deepEqual(captionTarget([],6.30),{index:0})
+  assert.deepEqual(captionTarget(track,NaN),{index:0})
 })

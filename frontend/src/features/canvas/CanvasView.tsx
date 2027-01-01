@@ -1654,7 +1654,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             {!docked && browser ? browser : <>
                 <ProjectOutline a={a} x={x} page={pg} select={inspectPage} move={movePage} sections={sections}
                   change={change} search={search} query={query} done={()=>{if(docked&&!phone)setPanel('')}}
-                  canvasStructure={structured?{add:()=>append()}:undefined}
+                  canvasStructure={structured?{add:()=>append(),
+                    // A full carousel page list replaces the duplicate thumbnail strip.
+                    // Keep its explicit Expand control and all page actions available.
+                    onPages:p.contentType==='carousel'?()=>collapse(true):undefined}:undefined}
                   end={<button type="button" title={closeTitle} aria-label={phone?done:closeTitle} className={phone?'canvas-done':undefined}
                     onClick={()=>setPanel('')}>{phone?done:docked?<X/>:<ChevronsRight/>}</button>}>
                   {pg.picture && (

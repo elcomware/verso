@@ -1841,7 +1841,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     <option value="en">English</option>
                     <option value="fr">Français</option>
                   </select>
-                  <button data-access="video.captions" aria-label={fr ? 'Sous-titres synchronisés' : 'Timed captions'}  className="cc-entry" onClick={() => show('Timed captions')}>
+                  <button data-access="video.captions" aria-label={fr ? 'Sous-titres synchronisés' : 'Timed captions'}  className="cc-entry" onClick={() => {play(false);show('Timed captions')}}>
                     <strong>CC</strong> {fr ? 'Sous-titres synchronisés' : 'Timed captions'} <span>{track?.cues.length || ''}</span>
                   </button>
                 </div>
@@ -2668,7 +2668,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         }}/>:dialog==='Compose scene'?<SceneComposer fr={fr} initial={mode} current={i} fps={fps}
         names={p.pages.map((g,n)=>title(g)||describe(g,n,fr))} remaining={maxVideoSeconds-duration}
         close={()=>show('')} insert={composeScene}/>:dialog === 'Timed captions' && rights.enabled('video.captions') ? (
-        <CaptionEditor project={p} total={duration} width={w} height={h} track={track} language={p.locale}
+        <CaptionEditor project={p} total={duration} width={w} height={h} track={track} initialTime={time} language={p.locale}
           close={() => show('')} save={captions => { if(!rights.requireAccess('video.captions'))return; edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
       ) : (
         dialog &&
@@ -2697,7 +2697,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   <Clapperboard /> {fr ? 'Exemples vidéo' : 'Sample clips'}
                 </button>
                 <button data-access="video.colour" onClick={()=>{show('');open('Colour','pm-adjust-colour')}}>{fr?'Ajuster la couleur':'Adjust colour'}</button>
-                <button data-access="video.captions" onClick={()=>show('Timed captions')}>
+                <button data-access="video.captions" onClick={()=>{play(false);show('Timed captions')}}>
                   {fr?'Modifier les sous-titres':'Edit captions'}
                 </button>
                 {narrow!=='landscape' && <button onClick={()=>show('Help & shortcuts')}>

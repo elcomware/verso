@@ -22,11 +22,13 @@ func TestManualAlbumHTTPAdmissionRemainsClosed(t *testing.T) {
 		api(t, mux, "POST", "/api/deliveries", body, 400)
 	}
 	for _, method := range []string{"POST", "GET"} {
-		req := httptest.NewRequest(method, "/api/manual-albums", nil)
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, req)
-		if rec.Code != 404 {
-			t.Fatalf("unexpected public album endpoint: %d", rec.Code)
+		for _, path := range []string{"/api/manual-albums", "/api/manual-albums/proof/archive", "/api/deliveries/candidate/album", "/api/deliveries/candidate/archive"} {
+			req := httptest.NewRequest(method, path, nil)
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			if rec.Code != 404 {
+				t.Fatalf("unexpected public album endpoint %s: %d", path, rec.Code)
+			}
 		}
 	}
 	if jobs, err := repo.List(t.Context()); err != nil || len(jobs) != 0 {

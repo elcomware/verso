@@ -16,7 +16,7 @@ type Props={
   search:string; query:(value:string)=>void
   change:(patch:Partial<Page>)=>void; done:(member?:Layer)=>void
   end?:ReactNode; children?:ReactNode
-  canvasStructure?:{add:()=>void}
+  canvasStructure?:{add:()=>void; onPages?:()=>void}
 }
 
 // Keep filtering, grouping, the divider and keyboard actions identical across
@@ -38,6 +38,7 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
   </>
   const structureLayers=!!canvasStructure&&sections.layers.expanded
   const showPages=()=>{
+    if(structureLayers)canvasStructure?.onPages?.()
     sections.pages.onExpand(true)
     sections.layers.onExpand(false)
   }

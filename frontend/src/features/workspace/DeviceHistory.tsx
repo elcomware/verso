@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Copy, Plus, Minus, Maximize2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Copy, Plus, Minus, Maximize2, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { useOperation } from '../../ui/useOperation'
 import { Dialog } from '../../ui/UI'
@@ -29,6 +29,7 @@ export function DeviceHistory({
   const rights = usePolicy()
   const t = (en: string, fr: string) => (rights.fr ? fr : en)
   const [versions, list] = useState<Version[]>([])
+  const [oldestFirst, setOldestFirst] = useState(false)
   const [selected, select] = useState(item.revision)
   const [preview, show] = useState<Project>()
   const [page, jump] = useState(0)
@@ -191,7 +192,7 @@ export function DeviceHistory({
                   <button type="button" aria-label={t('Zoom in','Zoom avant')} disabled={zoom>=2} onClick={()=>adjustZoom(.1)}><Plus size={16}/></button>
                   <button type="button" aria-label={t('Fit artwork','Ajuster l’œuvre')} title={t('Fit artwork','Ajuster l’œuvre')} onClick={()=>setZoom(1)}><Maximize2 size={16}/></button>
                 </div>
-                <div className="history-page-controls">
+                {preview.pages.length>1&&<div className="history-page-controls">
                 <button
                   aria-label={t('Previous page', 'Page précédente')}
                   disabled={!page}
@@ -207,16 +208,24 @@ export function DeviceHistory({
                 >
                   <ChevronRight />
                 </button>
-                </div>
+                </div>}
               </figcaption>
             </>
           )}
         </figure>
         <aside>
-          <h2>{t('Saved versions', 'Versions enregistrées')}</h2>
+          <div className="history-list-heading">
+            <h2>{t('Saved versions', 'Versions enregistrées')}</h2>
+            <button type="button" className="history-sort"
+              aria-label={oldestFirst?t('Show newest first','Afficher les plus récentes en premier'):t('Show oldest first','Afficher les plus anciennes en premier')}
+              title={oldestFirst?t('Show newest first','Afficher les plus récentes en premier'):t('Show oldest first','Afficher les plus anciennes en premier')}
+              disabled={versions.length<2} onClick={()=>setOldestFirst(value=>!value)}>
+              {oldestFirst?<ArrowUpNarrowWide size={18}/>:<ArrowDownWideNarrow size={18}/>}
+            </button>
+          </div>
           {error && <p role="alert">{error}</p>}
           <div className="history-rows">
-            {versions.map((v) => (
+            {(oldestFirst?[...versions].reverse():versions).map((v) => (
               <button
                 key={v.revision}
                 aria-label={version(v.revision)}

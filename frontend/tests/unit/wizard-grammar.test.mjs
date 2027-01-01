@@ -139,3 +139,21 @@ test('a carousel direction changes only for the corresponding caption and destin
     assert.deepEqual(agent.reviewSentence('“'+text+'”',plan),[])
   }
 })
+test('article clarity proposes a shorter purpose phrase without changing protected or non-prose text',()=>{
+  const context=agent.context(agent.start('en').brief,'article','paragraph')
+  const text='The guide marks the path in order to help visitors.'
+  const findings=agent.reviewSentence(text,context)
+  const suggestion=findings.find(item=>item.rule==='en.concise-purpose')
+  assert.ok(suggestion,'A real optional clarity suggestion is available')
+  assert.equal(suggestion.category,'style')
+  assert.equal(text.slice(suggestion.from,suggestion.to),'in order to')
+  assert.equal(suggestion.suggestion,'to')
+  assert.equal(review('en',text),'The guide marks the path to help visitors.')
+  assert.equal(review('en','In order to help visitors, the guide marks the path.'),'To help visitors, the guide marks the path.')
+  for(const protectedText of ['“In order to help visitors.”','The phrase in order to.','The guide is in order.']){
+    assert.equal(review('en',protectedText),protectedText)
+  }
+  assert.equal(review('en',text,{},'article','paragraph',['in order to']),text)
+  assert.equal(review('en',text,{},'video'),text)
+  assert.equal(review('fr','Les visiteurs sont ici.'),'Les visiteurs sont ici.')
+})

@@ -4,7 +4,7 @@ import { StepControl } from '../../ui/StepControl'
 import { useLayoutEffect, useMemo, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Captions as Subtitles, Plus, Trash2, Upload } from 'lucide-react'
-import { type Captions, type Cue, type CaptionStyle, defaultCaptionStyle, captionFile, captionProblem, parseCaptions } from '../animation/captions'
+import { type Captions, type Cue, type CaptionStyle, defaultCaptionStyle, captionTarget, captionFile, captionProblem, parseCaptions } from '../animation/captions'
 import { Dialog } from '../../ui/UI'
 import { saveBlob } from '../../adapters/platform'
 import './captions.css'
@@ -17,11 +17,12 @@ type Props = {
   width: number
   height: number
   track?: Captions
+  initialTime: number
   language: 'en' | 'fr'
   close: () => void
   save: (track?: Captions) => void
 }
-export function CaptionEditor({ project, total, width, height, track, language, close, save }: Props) {
+export function CaptionEditor({ project, total, width, height, track, initialTime, language, close, save }: Props) {
   const dock=useStudioBounds()
   // The portal is outside the visual workbench. Inherit its exact palette
   // instead of falling back to the unrelated document/editor theme.
@@ -40,7 +41,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
     return()=>{observer.disconnect();for(const name of properties)modal.style.removeProperty(name)}
   },[dock])
   const t=(en:string,fr:string)=>language==='fr'?fr:en
-  const [target,select]=useState({index:0})
+  const [target,select]=useState(()=>captionTarget(track?.cues??[],initialTime))
   const [cues, set] = useState<Cue[]>(track?.cues ?? [])
   const [tab, switchTab] = useState<'cue'|'style'>('cue')
   const [style, setStyle] = useState(track?.style)
@@ -56,6 +57,23 @@ export function CaptionEditor({ project, total, width, height, track, language, 
   const [pending, replace] = useState<Cue[]>()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const navigator=useRef<HTMLElement>(null)
+  // Reveal a selected cue in its own rail without scrolling the entire modal
+  // or stealing keyboard focus from an active text field.
+  useLayoutEffect(()=>{
+    const rail=navigator.current, chosen=rail?.querySelector<HTMLElement>('button[aria-pressed=true]')
+    if(!rail||!chosen||!rail.clientHeight)return
+    const a=rail.getBoundingClientRect(), b=chosen.getBoundingClientRect()
+    if(b.top<a.top)rail.scrollTop+=b.top-a.top
+    else if(b.bottom>a.bottom)rail.scrollTop+=b.bottom-a.bottom
+  },[target.index,tab])
+  useLayoutEffect(()=>{
+    const rows=list.current, chosen=rows?.querySelector<HTMLElement>('section[data-current=true]')
+    if(!rows||!chosen||!rows.clientHeight)return
+    const a=rows.getBoundingClientRect(), b=chosen.getBoundingClientRect()
+    if(b.top<a.top)rows.scrollTop+=b.top-a.top
+    else if(b.bottom>a.bottom)rows.scrollTop+=b.bottom-a.bottom
+  },[target.index,tab])
   const end = cues.at(-1)?.end ?? 0
   const last = Math.round(total * 1000)
   const error = useMemo(() => captionProblem(cues, total, width, height, style), [cues, total, width, height, style])
@@ -102,7 +120,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
   return createPortal(
     <Dialog title={t('Timed captions','Sous-titres synchronisés')} closeLabel={t('Close','Fermer')} close={close} width={1150}>
       <div className="cc-form" data-inspector={tab} ref={dock}>
-        <nav className="cc-navigator" aria-label={t('Caption track','Piste de sous-titres')}>
+        <nav ref={navigator} className="cc-navigator" aria-label={t('Caption track','Piste de sous-titres')}>
           <strong>{t('Captions','Sous-titres')} · {cues.length}</strong>
           {cues.map((cue,index)=><button type="button" key={index} aria-pressed={index===target.index} onClick={()=>showCue(index)}>
             <small>{index+1} · {(cue.start/1000).toFixed(2)} – {(cue.end/1000).toFixed(2)} s</small>
@@ -158,7 +176,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             </button>
           </div>
         ) : tab==='style' ? (
-          <div className="cc-list cc-style">
+          <div key="style" className="cc-list cc-style">
             <strong>{t('Appearance','Apparence')}</strong>
             <label>{t('Typeface','Police')}
               <select aria-label={t("Typeface","Police")} value={draftStyle.font} onChange={e=>changeStyle({font:e.target.value as CaptionStyle['font']})}>
@@ -189,7 +207,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             {styleChanged&&<small>{t('Previewing unapplied style changes.','Aperçu des modifications de style non appliquées.')}</small>}
           </div>
         ) : (
-          <div className="cc-list" ref={list}>
+          <div key="cue" className="cc-list" ref={list}>
             {!cues.length && (
               <div className="cc-empty">
                 <Subtitles />

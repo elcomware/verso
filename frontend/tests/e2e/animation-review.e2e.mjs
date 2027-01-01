@@ -30,6 +30,32 @@ try{
     }
     const shot=async name=>{
       await p.evaluate(()=>document.fonts.ready)
+      if(name.startsWith('video-')){
+        // The visual contract uses a populated landscape scene. Do not take
+        // a passing control assertion as proof that the renderer has painted.
+        await p.waitForFunction(kind=>{
+          const canvas=document.querySelector('.pm-screen canvas')
+          if(!canvas||canvas.width<2||canvas.height<2)return false
+          const probe=document.createElement('canvas');probe.width=32;probe.height=18
+          const ctx=probe.getContext('2d')
+          if(!ctx)return false
+          ctx.drawImage(canvas,0,0,32,18)
+          const data=ctx.getImageData(0,0,32,18).data,palette=new Set()
+          for(let i=0;i<data.length;i+=4)if(data[i+3]>200)palette.add([data[i]>>4,data[i+1]>>4,data[i+2]>>4].join(':'))
+          if(kind==='video-doodle'){
+            // A stylus at the edge can contribute dozens of colours while
+            // the actual artwork is still blank. Prove the moon is painted.
+            let gold=0
+            for(let y=4;y<14;y++)for(let x=9;x<23;x++){
+              const i=(y*32+x)*4
+              if(data[i]>170&&data[i+1]>85&&data[i+1]<225&&data[i+2]<130)gold++
+            }
+            return gold>=4
+          }
+          return palette.size>8
+        },name)
+        await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      }
       await p.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)
     }
@@ -42,6 +68,13 @@ try{
     try{
       await p.goto(base+'/#videos')
       await click('Blank video',p.locator('.new-title'))
+      // Keep the real blank creation path, then use the real format control
+      // instead of presenting portrait test data as the landscape reference.
+      await p.locator('.pm-monitor .platform-trigger').click()
+      await p.getByLabel('Design platform').selectOption('Other')
+      await p.locator('.platform-settings [data-size="landscape"]').click()
+      await p.locator('.platform-settings footer button').last().click()
+      await p.locator('.pm-monitor .platform-size').filter({hasText:/1920 × 1080/}).waitFor()
       await choose('animate')
       await click('2D character',p.locator('.pm-start-scene'))
       await stage.waitFor()
@@ -76,8 +109,13 @@ try{
       await click('Choose hand')
       await click('Stylus')
       await click('Choose hand')
+      const playhead=p.getByRole('slider',{name:'Timeline playhead'})
+      await playhead.press('Home')
+      // Seek through the real timeline beyond the 1.4s drawing duration.
+      // Capture a completed drawing, not a transient start/hand-only frame.
+      for(let n=0;n<8;n++)await playhead.press('PageUp')
       await shot('video-doodle')
-await choose('edit')
+      await choose('edit')
       await click('New scene')
       await choose('3d')
       await click('Two characters',options)

@@ -222,3 +222,15 @@
 @media(max-width: 500px) {
   .wr-frame { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* In an article's writing flow an unselected photograph is authored content,
+   not a form. Inspect/edit it on selection, but otherwise let its real aspect
+   ratio fill the available manuscript width, without artificial gutters. */
+.studio-articles.ss[data-stage='write'] .ar-columns[data-kind='article']
+  .ab-block[data-active='false'][data-kind='image']:not(:focus-within) .ab-media:has(figure img) {
+  padding:0;border:0;border-radius:0;background:transparent
+}
+.studio-articles.ss[data-stage='write'] .ar-columns[data-kind='article']
+  .ab-block[data-active='false'][data-kind='image']:not(:focus-within) .ab-media figure img {
+  max-height:none;height:auto;object-fit:contain
+}

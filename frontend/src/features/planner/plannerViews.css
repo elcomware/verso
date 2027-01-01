@@ -12,12 +12,20 @@
   & .ag-tools {gap:10px;margin-bottom:14px}
   & .ag-tools .ag-filter {max-width:210px;min-width:120px}
   & .ag-tools .ag-status {max-width:160px}
+  & .ag-calendar-scope {display:flex;flex:none;gap:2px;align-items:center;padding:3px;border:1px solid var(--edge);border-radius:8px;background:var(--sv-soft)}
+  & .ag-calendar-scope button {min-height:30px;padding:4px 11px;border:1px solid transparent;border-radius:5px;font:550 13px var(--f-font);color:var(--muted)}
+  & .ag-calendar-scope button[aria-pressed=true] {background:var(--board);color:var(--f-ink);border-color:var(--edge)}
+  & .ag-calendar-scope button:hover {color:var(--f-green)}
+  & .ag-calendar-scope button:focus-visible {outline:2px solid var(--f-green);outline-offset:1px}
   & .ag-layout {margin-top:6px}
   & .ag-total {font-size:17px}
   & .ag-cell button:not([disabled]):focus-visible {outline:2px solid var(--f-green);outline-offset:-2px}
   & .ag-month {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--edge)}
   & .ag-month>strong {padding:8px 12px;font:550 12px var(--f-font);color:var(--muted);background:var(--sv-bg)}
   & .ag-cell {display:flex;flex-direction:column;gap:3px;padding:5px 7px;min-height:clamp(110px,calc((100dvh - 294px)/6),155px);background:var(--board)}
+  & .ag-month[data-scope=week] .ag-cell {min-height:clamp(160px,calc(100dvh - 445px),380px)}
+  & .ag-month[data-scope=week] .ag-cell .ag-day {flex:0 0 24px}
+  & .ag-month[data-scope=week] .ag-day b {width:24px;line-height:24px}
   & .ag-cell[data-outside=true] {background:var(--sv-bg);color:var(--muted)}
   & .ag-cell:has([aria-pressed=true]) {background:color-mix(in srgb,var(--f-green) 6%,var(--board))}
   & .ag-cell .ag-day {display:flex;flex:1 0 22px;align-items:flex-start;justify-content:space-between;text-align:left;min-width:0;border-radius:5px}

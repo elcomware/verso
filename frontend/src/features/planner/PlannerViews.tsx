@@ -7,6 +7,7 @@ import { Network } from '../../ui/UI'
 import { zones } from './ScheduleTools'
 
 export type Mode='calendar'|'agenda'|'all'|'insights'
+export type CalendarScope='month'|'week'
 type Messages=ReturnType<typeof agendaMessages>
 export function PlannerViews({fr,view,set}:{fr:boolean;view:Mode;set:(next:Mode)=>void}) {
   const options=[
@@ -22,23 +23,32 @@ export function PlannerViews({fr,view,set}:{fr:boolean;view:Mode;set:(next:Mode)
   </nav>
 }
 
+export function CalendarScopePicker({fr,scope,change}:{fr:boolean;scope:CalendarScope;change:(scope:CalendarScope)=>void}) {
+  return <div className="ag-calendar-scope" role="group" aria-label={fr?'Période du calendrier':'Calendar scope'}>
+    {(['month','week'] as const).map(id=><button type="button" key={id} aria-pressed={scope===id}
+      onClick={()=>change(id)}>{id==='month'?(fr?'Mois':'Month'):(fr?'Semaine':'Week')}</button>)}
+  </div>
+}
+
 type MonthProps={
-  messages:Messages; zone:string; fr:boolean; today:Date; start:Date; week:Date
+  messages:Messages; zone:string; fr:boolean; today:Date; start:Date; week:Date; scope:CalendarScope
   canMove:(job:Job)=>boolean; drop:(job:Job,date:Date)=>void
   rows:(date:Date)=>Job[]; go:(date:Date)=>void; select:(job:Job)=>void
 }
 
-export function PlannerMonth({messages,zone,fr,today,start,week,rows,go,select,canMove,drop}:MonthProps){
+export function PlannerMonth({messages,zone,fr,today,start,week,scope,rows,go,select,canMove,drop}:MonthProps){
   const {when,longDay,posts,t}=messages
   const dragging=useRef<Job|null>(null)
   let hasMovable=false
-  return <><div className="ag-month">
+  const monthly=scope==='month'
+  const limit=monthly?2:6
+  return <><div className="ag-month" data-scope={scope}>
     {Array.from({length:7},(_,i)=><strong key={i}>{when(add(week,i),{weekday:'short'})}</strong>)}
-    {Array.from({length:42},(_,i)=>{
+    {Array.from({length:monthly?42:7},(_,i)=>{
       const date=add(week,i)
       const jobs=rows(date)
-      hasMovable ||= jobs.slice(0,2).some(canMove)
-      return <div className="ag-cell" key={key(date)} data-date={key(date)} data-outside={date.getMonth()!==start.getMonth()}
+      hasMovable ||= jobs.slice(0,limit).some(canMove)
+      return <div className="ag-cell" key={key(date)} data-date={key(date)} data-outside={monthly&&date.getMonth()!==start.getMonth()}
         onDragOver={event=>{
           if(dragging.current){
             event.preventDefault()
@@ -56,9 +66,9 @@ export function PlannerMonth({messages,zone,fr,today,start,week,rows,go,select,c
           aria-pressed={key(date)===key(start)} onClick={()=>go(date)}
           aria-label={longDay(date)+', '+posts(jobs.length)}>
           <b>{date.getDate()}</b>
-          {jobs.length>2&&<small>+{jobs.length-2}</small>}
+          {jobs.length>limit&&<small>+{jobs.length-limit}</small>}
         </button>
-        {jobs.slice(0,2).map(job=><button className="ag-card" key={job.id} data-stage={phase(job)}
+        {jobs.slice(0,limit).map(job=><button className="ag-card" key={job.id} data-stage={phase(job)}
           draggable={canMove(job)}
           onDragStart={event=>{
             if(!canMove(job)){event.preventDefault();return}

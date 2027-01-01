@@ -20,6 +20,7 @@ type Props = {
   blocks:Block[]; structure:Structure; sheets:Sheet[]; active:number
   fr:boolean; book?:boolean; readOnly?:boolean; pagesLabel?:string; limit:number; contents?:()=>void
   jump:(index:number,page?:boolean)=>void; move:(to:number)=>void; update:(edit:Update)=>void
+  article?:{opening:()=>void; addSection:()=>void; intro:boolean}
 }
 function branches() {
   const roots:Branch[]=[],path:Branch[]=[],keys:string[]=[],parents:Record<number,string[]>={}
@@ -110,13 +111,19 @@ function reveal(container:HTMLElement|null) {
   else if(row.top<view.top)container.scrollTop-=view.top-row.top
 }
 
-export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update,readOnly=false,pagesLabel='Pages'}:Props) {
+export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update,readOnly=false,pagesLabel='Pages',article}:Props) {
   const t=(en:string,f:string)=>fr?f:en
+  // Start an existing, structured article with its authoring outline. A new
+  // blank article keeps the familiar Pages/blocks workflow; typing a first
+  // heading never changes the user's selected navigation mode.
+  const [headingView,setHeadingView]=useState(()=>!!article&&blocks.some(b=>(b.kind==='h2'||b.kind==='h3')&&b.text.trim()))
+  const [headingSearch,searchHeadings]=useState('')
+  const articleMode=!!article&&headingView
   const [search,find]=useState('')
   const [pageSearch,searchPages]=useState('')
   const [findingPages,showPageSearch]=useState(false)
   const searchButton=useRef<HTMLButtonElement>(null)
-  const pages=useRef<HTMLDivElement>(null),tree=useRef<HTMLElement>(null)
+  const pages=useRef<HTMLDivElement>(null),tree=useRef<HTMLElement>(null),headingList=useRef<HTMLElement>(null)
   const [folded,fold]=useState(new Set<string>())
   const sections=useOutlineSections(false,'layers')
   const {pages:{expanded:pagesOpen,onExpand:showPages},layers:{expanded:layersOpen,onExpand:showLayers}}=sections
@@ -187,7 +194,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       return next
     })
   },[selected,path])
-  useLayoutEffect(()=>{reveal(tree.current);reveal(pages.current)},[active,selected,term,needle,folded,current,pagesOpen,layersOpen])
+  useLayoutEffect(()=>{reveal(tree.current);reveal(pages.current);reveal(headingList.current)},[active,selected,term,needle,folded,current,pagesOpen,layersOpen,articleMode,article?.intro,headingSearch])
   useLayoutEffect(()=>{
     const observer=new ResizeObserver(entries=>{
       for(const entry of entries)reveal(entry.target as HTMLElement)
@@ -204,7 +211,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     if(pages.current)observer.observe(pages.current)
     if(tree.current)observer.observe(tree.current)
     return ()=>observer.disconnect()
-  },[pagesOpen,layersOpen,book])
+  },[pagesOpen,layersOpen,book,articleMode])
   const gotoPage=(n:number)=>{
     const first=sheets[n]?.[0]
     if(first)jump(first.index,true)
@@ -237,7 +244,54 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       {anyOpen?<ChevronsDownUp size={15}/>:<ChevronsUpDown size={15}/>}
     </button>
   }
-  return <div className="wr-index" data-open={pagesOpen} data-layers={layersOpen}>
+  const mode=article&&<div className="wr-article-mode" role="group" aria-label={t('Article navigation','Navigation de l’article')}>
+    <button type="button" aria-pressed={articleMode} onClick={()=>setHeadingView(true)}>{t('Outline','Plan')}</button>
+    <button type="button" aria-pressed={!articleMode} onClick={()=>setHeadingView(false)}>{t('Pages & blocks','Pages et blocs')}</button>
+  </div>
+  if(articleMode&&article){
+    const term=plain(headingSearch.trim())
+    const headings=blocks.flatMap((block,index)=>block.kind==='h2'||block.kind==='h3'?[{
+      index,block,level:block.kind==='h2'?2:3,
+      title:block.text.trim()||t('Untitled section','Section sans titre'),
+    }]:[])
+    const current=article.intro?undefined:headings.filter(h=>h.index<=active).at(-1)
+    const matches=headings.filter(h=>!term||plain(h.title).includes(term))
+    const opening=t('Opening','Ouverture')
+    return <div className="wr-index" data-article-nav data-view="headings">
+      {mode}
+      <div className="wr-article-outline">
+        <label className="wr-heading-search">
+          <Search size={15}/>
+          <input type="search" aria-label={t('Search article headings','Rechercher les titres de l’article')}
+            value={headingSearch} placeholder={t('Find a heading','Rechercher un titre')}
+            onChange={e=>searchHeadings(e.target.value)} onKeyDown={e=>{
+              if(e.key==='Escape'){e.preventDefault();e.stopPropagation();searchHeadings('')}
+              if(e.key==='Enter'&&matches.length){e.preventDefault();jump(matches[0].index)}
+            }}/>
+          {term&&<button type="button" {...accessible(t('Clear heading search','Effacer la recherche des titres'))}
+            onClick={()=>searchHeadings('')}><X size={14}/></button>}
+        </label>
+        <nav ref={headingList} className="wr-heading-list" aria-label={t('Article headings','Titres de l’article')}>
+          {!term&&<button type="button" aria-label={opening} aria-pressed={!current} onClick={article.opening}>
+            <small>H1</small><span>{opening}</span>
+          </button>}
+          {matches.map(({block,index,level,title})=><button type="button" key={block.id}
+            data-level={level} data-heading={title} aria-label={'H'+level+' '+title} title={title}
+            aria-pressed={current?.block.id===block.id} onClick={()=>jump(index)}>
+            <small>H{level}</small><span>{title}</span>
+          </button>)}
+          {!matches.length&&<p role="status">{term?t('No matching headings.','Aucun titre trouvé.'):
+            t('Add a section heading to navigate your article.','Ajoutez un titre de section pour parcourir votre article.')}</p>}
+        </nav>
+        {!readOnly&&<footer>
+          <button type="button" data-access="block.h2" disabled={blocks.length>=limit}
+            onClick={article.addSection}><Plus size={15}/>{t('Add section','Ajouter une section')}</button>
+        </footer>}
+      </div>
+    </div>
+  }
+  return <div className="wr-index" data-article-nav={article?true:undefined} data-open={pagesOpen} data-layers={layersOpen}>
+    {mode}
     <section className="wr-pages">
       <header data-searching={searching}>
         <button type="button" aria-expanded={pagesOpen} className="wr-pages-title"

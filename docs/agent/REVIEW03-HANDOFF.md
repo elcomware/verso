@@ -1,6 +1,21 @@
-# Review 03 — continuation handoff · 31 December 2026
+# Review 03 — continuation handoff
 
-**Start here. Status: paused at the owner's request, not accepted.** The owner requested this handoff and publication of the working branch for another agent. No review workers or verification servers were intentionally left running. Do not infer that the historical integration or a green suite closes this review. There is no request to merge, deploy, publish to customers or change accounts.
+
+## Current Dot continuation · 1 January 2027
+
+**Active visual recheck, not accepted.** The owner asked to continue overnight using the actual Go web application. The remote review branch remains separate from main. J01 and the 12,965-story programme remain paused until the visual gate is closed.
+
+- Use the current [visual ledger](checkpoints/review03-recheck-status.tsv) and [running checkpoint](checkpoints/review03-visual-recheck.md) as the authoritative status. The 31 December summary below is historical, not the current counts.
+- The complete approved 456-reference pack was recovered privately. Direct, state-specific light/dark findings exist for every one of the 228 states. The integrated 65 mapped + six targeted browser replay succeeded and verified 456 captures at reference sizes; the [exact functional replay manifest](checkpoints/review03-functional-replay.tsv) identifies that consolidated source and binary. Browser verification is not native desktop/Android or visual acceptance.
+- Additional verified increments: authored article heading outline and natural inactive image layout, calendar Month/Week navigation, and deterministic landscape animation evidence with complete rendered doodles. The updated ledger distinguishes source/capture batches.
+- Native platform-only, provider, and actual personal data/rights must remain truthful. No merge to main, deployment, customer publishing or J01 advancement.
+- No private images, archives, credentials, or binaries are in Git. Use the owner-approved private artwork for exact visual comparisons.
+
+---
+
+## Historical 31 December handoff (retained for provenance)
+
+**Status at historical handoff: paused at the owner's request, not accepted.** The owner requested this handoff and publication of the working branch for another agent. No review workers or verification servers were intentionally left running. Do not infer that the historical integration or a green suite closes this review. There is no request to merge, deploy, publish to customers or change accounts.
 
 - **Repository:** elcomware/verso. Continue `review03/visual-recheck`, not an empty branch from main. Last application commit: `174fe55449fe1ad98ddede21e23196154c3f53cf`. This handoff is a documentation-only follow-up.
 - **Base:** GitHub main `fd5ddfb31e63eb553a1337a3520e8f50e2f74994` (PR #16), confirmed again at handoff. Six application/test increments are on the review branch. Check remote heads again when taking over.

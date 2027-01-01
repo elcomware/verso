@@ -1,0 +1,183 @@
+// Render a real authored article using existing rights-cleared in-app artwork.
+// The outline must derive its hierarchy from editable body headings and never
+// manufacture article metadata or a disconnected table of contents.
+import assert from 'node:assert/strict'
+import { mkdir,readFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { newArticle,articleFile } from '../../src/features/articles/articlePlan.ts'
+import { makeBlock } from '../../src/features/articles/articleText.ts'
+import { importDocument } from '../helpers/writing-gallery.mjs'
+import { projectInput } from '../helpers/native.mjs'
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+const source=new URL('../../../assets/builtin/starters/posters/showcase-open-air/',import.meta.url)
+const manifest=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'))
+assert.match(manifest.license,/editable in-app copy/)
+const project=JSON.parse(await readFile(new URL('project.json',source),'utf8'))
+const photo=project.pages[0].layers.find(l=>l.name==='Open Air'&&l.kind==='image')
+assert.ok(photo?.photo)
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  for(const theme of ['light','dark']){
+    const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,
+      colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
+    const issues=[]
+    page.on('pageerror',e=>issues.push(e.message))
+    page.setDefaultTimeout(12000)
+    await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+    const draft=newArticle('UTC','en','article')
+    draft.title='The art of making shade'
+    draft.excerpt='What can a school courtyard teach us about living with the heat?'
+    const prose=words=>({...makeBlock('paragraph'),text:words,font:'serif',size:20,leading:140})
+    const headline=(kind,text)=>({...makeBlock(kind),text,font:'serif'})
+    draft.blocks=[
+      {...makeBlock('image'),src:photo.photo,alt:'Sunlight on a courtyard wall and planted archway',
+        caption:'A shaded courtyard entrance.',featured:true,placement:'wide'},
+      prose('At midday, a shaded seat offers a place to read and talk. In a school courtyard, the simplest gestures of design can make a welcome difference.'),
+      prose('From the street the entrance is quiet. Beyond it, plants, walls and the open sky shape a comfortable place for people to pause.'),
+      headline('h2','The courtyard'),prose('A garden invites the school community to gather outside.'),
+      headline('h2','A place to gather'),prose('Children and teachers find different places to sit throughout the day.'),
+      headline('h2','Following the sun'),prose('The pattern of light changes with the hour.'),
+      headline('h3','East wall'),prose('The morning light reaches the eastern wall.'),
+      headline('h3','West wall'),prose('The western side becomes a useful afternoon refuge.'),
+      headline('h2','Beyond the gate'),prose('A welcoming entrance connects the school to its neighbourhood.'),
+      headline('h2','Field notes'),prose('Observe the space across a whole day before choosing where to plant.')
+    ]
+    await page.goto(root+'/#projects')
+    await importDocument(page,'article')
+    const editor=page.locator('dialog.studio-articles')
+    const button=(name,scope=editor)=>scope.getByRole('button',{name,exact:true}).first()
+    const outline=editor.getByRole('navigation',{name:'Article headings',exact:true})
+    const row=name=>outline.getByRole('button',{name,exact:true})
+    const blocks=editor.locator('.ab-block')
+    const field=index=>blocks.nth(index).locator('.ab-field')
+    await editor.getByLabel('Article file',{exact:true}).setInputFiles(projectInput(JSON.parse(articleFile(draft))))
+    await editor.getByLabel('Headline',{exact:true}).waitFor()
+    // A populated authored article starts with its true heading outline.
+    await outline.waitFor()
+    assert.equal(await button('Outline',editor.locator('.wr-article-mode')).getAttribute('aria-pressed'),'true')
+    assert.deepEqual(await outline.locator('button[data-heading]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.level,n.dataset.heading])),
+      draft.blocks.filter(b=>b.kind==='h2'||b.kind==='h3').map(b=>[b.kind==='h2'?'2':'3',b.text]))
+    await row('H3 West wall').click()
+    assert.equal(await blocks.nth(11).getAttribute('data-active'),'true')
+    assert.equal(await field(11).evaluate(el=>el===document.activeElement),true)
+    await field(11).fill('West wall revised')
+    await row('H3 West wall revised').waitFor()
+    await row('H2 Following the sun').click()
+    assert.equal(await field(7).evaluate(el=>el===document.activeElement),true)
+    const search=editor.getByRole('searchbox',{name:'Search article headings',exact:true})
+    await search.fill('west')
+    assert.equal(await outline.locator('button[data-heading]').count(),1)
+    await row('H3 West wall revised').click()
+    await button('Clear heading search').click()
+    await row('H2 Field notes').waitFor()
+    const before=await blocks.count()
+    await button('Add section',editor.locator('.wr-article-outline')).click()
+    assert.equal(await blocks.count(),before+1)
+    assert.equal(await blocks.last().getAttribute('data-kind'),'h2')
+    await field(before).fill('New observations')
+    await row('H2 New observations').waitFor()
+    await button('Undo body edit').click()
+    await button('Undo body edit').click()
+    assert.equal(await blocks.count(),before)
+    await button('Pages & blocks',editor.locator('.wr-article-mode')).click()
+    await editor.getByRole('searchbox',{name:'Search blocks',exact:true}).fill('field notes')
+    await editor.getByRole('navigation',{name:'Document outline',exact:true}).getByRole('button',{name:'Field notes',exact:true}).click()
+    assert.equal(await blocks.nth(15).getAttribute('data-active'),'true')
+    await editor.getByRole('searchbox',{name:'Search blocks',exact:true}).fill('')
+    await button('Outline',editor.locator('.wr-article-mode')).click()
+    await row('Opening').click()
+    assert.equal(await editor.getByLabel('Headline',{exact:true}).evaluate(el=>el===document.activeElement),true)
+    // Capture the authored document, not an image-edit inspector. The cover is
+    // a real featured image in this article, and the existing Sharing tab
+    // exposes meaningful preview data without invented author/category fields.
+    await field(1).focus()
+    const [saved]=await Promise.all([
+      page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/articles/')),
+      button('Save draft').click()
+    ])
+    assert.ok(saved.ok())
+    const stored=await saved.json()
+    assert.equal(stored.blocks[11].text,'West wall revised')
+    assert.equal(stored.blocks.length,draft.blocks.length)
+    assert.equal(stored.blocks[0].src,photo.photo)
+    await editor.getByText('Draft saved on this installation.').waitFor()
+    assert.equal(await blocks.count(),draft.blocks.length)
+    await editor.getByRole('tab',{name:'Sharing',exact:true}).click()
+    const sharing=editor.locator('.ar-feature .sv-fold')
+    if(await sharing.getAttribute('open')===null)await sharing.locator('summary').click()
+    await editor.locator('.ar-story').evaluate(el=>{el.scrollTop=0})
+    const message=page.locator('.ar-message button[aria-label="Dismiss"]')
+    if(await message.count())await message.click()
+    await page.evaluate(()=>document.fonts.ready)
+    const image=editor.locator('.ab-block[data-kind=image] figure img').first()
+    await image.evaluate(async el=>el.decode())
+    const geometry=await image.evaluate(el=>{
+      const box=el.getBoundingClientRect(), style=getComputedStyle(el.closest('.ab-media'))
+      return {display:box.width/box.height,natural:el.naturalWidth/el.naturalHeight,
+        padding:parseFloat(style.paddingTop),border:parseFloat(style.borderTopWidth)}
+    })
+    assert.ok(Math.abs(geometry.display-geometry.natural)<.03,'Inactive article image keeps its natural aspect ratio')
+    assert.equal(geometry.padding,0,'Inactive article image does not retain editor input-card padding')
+    assert.equal(geometry.border,0,'Inactive article image does not retain editor input-card border')
+    await page.mouse.move(1,1)
+    await page.screenshot({path:out+'/article-'+theme+'.png',animations:'disabled',caret:'hide'})
+    await image.click()
+    await button('Replace photo').waitFor()
+    assert.equal(await blocks.first().getAttribute('data-active'),'true')
+    assert.ok(await editor.locator('.ab-block[data-kind=image] .ab-media .ab-meta').first().isVisible())
+    await page.setViewportSize({width:390,height:844})
+    // Phones retain the existing Pages drawer entry and all outline actions.
+    await editor.locator('.wr-mobile [data-control=outline]').click()
+    await outline.waitFor()
+    assert.ok(await row('H3 West wall revised').isVisible())
+    await row('H3 West wall revised').click()
+    assert.equal(await blocks.nth(11).getAttribute('data-active'),'true')
+    assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.deepEqual(issues,[])
+    console.log(theme,'article headings, search, editable navigation, add section, undo, block navigator and mobile passed')
+    await page.close()
+  }
+  // Verify the actual French labels, accent-insensitive search and phone
+  // outline drawer, including blank-article navigation defaults.
+  const fr=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,
+    colorScheme:'dark',locale:'fr-FR',serviceWorkers:'block'})
+  fr.setDefaultTimeout(12000)
+  const issues=[]
+  fr.on('pageerror',e=>issues.push(e.message))
+  await fr.addInitScript(()=>localStorage.setItem('social-studio.account-language','fr'))
+  await fr.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+  await fr.goto(root+'/#articles')
+  await fr.getByRole('button',{name:'Nouvel article',exact:true}).first().click()
+  const editor=fr.locator('dialog.studio-articles')
+  await editor.getByLabel('Titre',{exact:true}).waitFor()
+  const openOutline=()=>editor.locator('.wr-mobile [data-control=outline]').click()
+  await openOutline()
+  const mode=editor.locator('.wr-article-mode')
+  assert.equal(await mode.getByRole('button',{name:'Pages et blocs',exact:true}).getAttribute('aria-pressed'),'true')
+  await editor.getByRole('button',{name:'Fermer les articles',exact:true}).click()
+  const draft=newArticle('UTC','fr','article')
+  draft.title='Un jour au jardin'
+  draft.blocks=[{...makeBlock('paragraph'),text:'Le soleil monte sur la cour.'},
+    {...makeBlock('h2'),text:'Été au jardin'},{...makeBlock('paragraph'),text:'Les élèves parlent.'},
+    {...makeBlock('h3'),text:'À l’ombre'}]
+  await fr.setViewportSize({width:1480,height:960})
+  await importDocument(fr,'article')
+  await editor.locator('.ar-scroll[aria-busy=false] .ar-import').waitFor()
+  await editor.getByLabel('Fichier de l’article',{exact:true}).setInputFiles(projectInput(JSON.parse(articleFile(draft))))
+  await editor.getByLabel('Titre',{exact:true}).waitFor()
+  await fr.setViewportSize({width:390,height:844})
+  await openOutline()
+  const outline=editor.getByRole('navigation',{name:'Titres de l’article',exact:true})
+  await outline.waitFor()
+  assert.equal(await mode.getByRole('button',{name:'Plan',exact:true}).getAttribute('aria-pressed'),'true')
+  await editor.getByRole('searchbox',{name:'Rechercher les titres de l’article',exact:true}).fill('ete')
+  assert.equal(await outline.locator('button[data-heading]').count(),1)
+  await outline.getByRole('button',{name:'H2 Été au jardin',exact:true}).click()
+  assert.equal(await editor.locator('.ab-block').nth(1).getAttribute('data-active'),'true')
+  assert.ok(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  assert.deepEqual(issues,[])
+  await fr.close()
+  console.log('French mobile: blank article remains in Pages et blocs; authored heading view, accent search and navigation passed')
+}finally{await browser.close()}

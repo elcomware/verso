@@ -1,5 +1,5 @@
 import { useNarrowTools } from '../editor/useNarrowTools'
-import { DisplayZone, PlannerMonth, PlannerViews, type Mode } from './PlannerViews'
+import { CalendarScopePicker, DisplayZone, PlannerMonth, PlannerViews, type CalendarScope, type Mode } from './PlannerViews'
 import { DeliveryInsights } from './DeliveryInsights'
 import { ChannelFilters, DateNavigation, ReleasePages } from './AgendaControls'
 import { type Job, socialNames, articleJobs, phase, label, endpoint, key, add, first, localZone, zoned, dateOf, clock } from './agendaModel'
@@ -94,7 +94,9 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const phone=useNarrowTools()==='phone'
   const [view,setView]=useState<Mode>(home?'all':phone?'agenda':'calendar')
   const insights=view==='insights'
-  const fullMonth=!home&&!phone&&view==='calendar'
+  const [calendarScope,setCalendarScope]=useState<CalendarScope>('month')
+  const fullCalendar=!home&&!phone&&view==='calendar'
+  const weeklyCalendar=fullCalendar&&calendarScope==='week'
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(12)
   const [order, setOrder] = useState('priority')
@@ -203,7 +205,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
-  const week = first(calendar ? month : start)
+  const monthNavigation=calendar&&!weeklyCalendar
+  const week = first(monthNavigation ? month : start)
   const next = add(start, 1)
   // Keep the full schedule searchable without mounting its full set of images.
   // Index once per queue or zone change, including while dialogs are edited.
@@ -301,7 +304,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     setDialog('')
   }
   const move = (n: number) =>
-    go(calendar ? new Date(start.getFullYear(), start.getMonth() + n, 1, 12) : add(start, n * 7))
+    go(monthNavigation ? new Date(start.getFullYear(), start.getMonth() + n, 1, 12) : add(start, n * 7))
   const dayLabel = (d: Date) =>
     key(d) === key(today)
       ? t('today')
@@ -627,13 +630,14 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         <div className={priorityQueue?"ag-main ag-priority":"ag-main"}>
           {(!compact || !allDates) && <div className="ag-tools">
             {allDates ? <strong className="ag-total">{queue && messages.posts(items.length)}</strong> : <>
-              <DateNavigation t={t} start={start} when={when} go={go} today={today} calendar={calendar} move={move} />
+              <DateNavigation t={t} start={start} when={when} go={go} today={today} calendar={monthNavigation} rangeStart={weeklyCalendar?week:undefined} move={move} />
             </>}
             <span className="spacer" />
             {home&&!compact&&views}
             {!home&&choices}
+            {fullCalendar&&<CalendarScopePicker fr={fr} scope={calendarScope} change={next=>{setCalendarScope(next);setPage(0)}}/>}
           </div>}
-          {showSearch && !fullMonth && !empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
+          {showSearch && !fullCalendar && !empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
             <label className="ag-find"><Search size={15}/>
               <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'}
                 placeholder={fr?'Projet ou légende':'Project or caption'} value={search}
@@ -648,10 +652,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               </select>
             </label>
           </div>}
-          {fullMonth&&<PlannerMonth {...{messages,zone,fr,today,start,week,rows,go,canMove}}
+          {fullCalendar&&<PlannerMonth {...{messages,zone,fr,today,start,week,rows,go,canMove}} scope={calendarScope}
             drop={(row,date)=>select(row,'time',key(date)+'T'+clock(row,zone))}
             select={row=>select(row,row.status==='held'?'actions':'preview')}/>}
-          {!allDates && !fullMonth && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
+          {!allDates && !fullCalendar && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
             {calendar &&
               Array.from({ length: 7 }, (_, i) => (
                 <span className="ag-weekday" aria-hidden key={i}>
@@ -739,7 +743,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}
           </button>}
         </aside>}
-        {active && !closed && !fullMonth && active.status !== 'held' && (
+        {active && !closed && !fullCalendar && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
               <strong>{t('postPreview')}</strong>

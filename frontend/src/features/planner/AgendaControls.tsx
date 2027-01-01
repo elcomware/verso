@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ListFilter } from 'lucide-react'
-import { key, statusFilters } from './agendaModel'
+import { add, key, statusFilters } from './agendaModel'
 import type { AgendaText } from './agendaMessages'
 
 type DateProps = {
@@ -7,15 +7,21 @@ type DateProps = {
   start: Date
   today: Date
   calendar: boolean
+  rangeStart?: Date
   when: (date: Date, options: Intl.DateTimeFormatOptions) => string
   go: (date: Date) => void
   move: (steps: number) => void
 }
 
-export function DateNavigation({ t, start, when, go, today, calendar, move }: DateProps) {
+export function DateNavigation({ t, start, when, go, today, calendar, rangeStart, move }: DateProps) {
+  const end = rangeStart && add(rangeStart,6)
+  const title = rangeStart && end
+    ? when(rangeStart,{day:'numeric',month:'short',...(rangeStart.getFullYear()!==end.getFullYear()?{year:'numeric' as const}:{})})+
+      ' – '+when(end,{day:'numeric',month:'short',year:'numeric'})
+    : when(start,{month:'long',year:'numeric'})
   return <>
     <label className="ag-date">
-      <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
+      <strong>{title}</strong>
       <ChevronDown size={16} />
       <input
         aria-label={t('goToDate')}

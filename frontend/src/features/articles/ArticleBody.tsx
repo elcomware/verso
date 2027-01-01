@@ -390,7 +390,11 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
       }} insert={placeMedia}/>}
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
-      update={update} contents={contents}/>,outline)}
+      update={update} contents={contents}
+      article={!book&&!design&&header?{
+        opening:()=>root.current?.querySelector<HTMLTextAreaElement>('.ar-headline textarea')?.focus(),
+        addSection:()=>add(blocks.length,'h2'),intro:!!intro,
+      }:undefined}/>,outline)}
     {anchor&&<InlineInsert anchor={anchor} choose={insert} fr={fr} close={restore=>{
       menu(null)
       if(restore)focus(active,range)

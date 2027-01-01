@@ -82,6 +82,17 @@ async function check(id,mode) {
           !modes.every((box,i)=>!i||(Math.abs(box.x-modes[0].x)<2&&box.top>modes[i-1].top)))
         bad.push('Expected a full-height vertical stage rail in every desktop workspace')
     }
+    if(mode==='right'){
+      const owner=el.closest('.ar-window,.sv-workspace')
+      const bounds=owner.getBoundingClientRect()
+      const heading=owner.querySelector('.ar-top,.pe-head').getBoundingClientRect()
+      const work=owner.querySelector('.pe-work').getBoundingClientRect()
+      const modes=[...el.querySelectorAll('.sv-modes button[data-stage]')].map(b=>b.getBoundingClientRect())
+      if(Math.abs(r.right-bounds.right)>1||r.left<ribbon.right-1||r.left<work.right-1||
+          Math.abs(r.top-heading.bottom)>1||Math.abs(heading.right-bounds.right)>1||
+          r.height<bounds.bottom-heading.bottom-2||!modes.every((box,i)=>!i||(Math.abs(box.x-modes[0].x)<2&&box.top>modes[i-1].top)))
+        bad.push('Right stage dock must reserve a full-height column, not cover properties/titlebar')
+    }
     if(mode==='split'&&Math.abs(r.right-ribbon.left)>1)bad.push('split alignment')
     if(mode==='row'&&(r.bottom>ribbon.top+1||r.width<ribbon.width-1))bad.push('row alignment')
     for(const b of el.querySelectorAll('button')){
@@ -160,7 +171,9 @@ try {
     await check(id,'float')
     await near(474,181)
   }
-  await move(1400,760)
+  // Right edge is now a genuine snap target. The interior floating position
+  // remains independently restorable through device/profile changes.
+  await move(745,350)
   await size(1024,650)
   await check('design','float')
   await size(390,844)
@@ -217,8 +230,38 @@ try {
   await handle.click()
   await page.locator('[data-layout-command=left]').click()
   await check('publish','left')
+  const projectBefore=await (await page.request.get(url+'/api/projects/'+project.id)).json()
+  await handle.press('End')
+  await check('publish','right')
+  assert.equal(await dock.getAttribute('data-axis'),'column')
+  await page.reload()
+  await check('publish','right')
+  for(const id of ['design','write','video','publish']){
+    await stage(id).click()
+    await check(id,'right')
+  }
+  await size(390,844)
+  await check('publish','row')
+  await size(1440,900)
+  await check('publish','right')
+  await handle.press('Home')
+  await check('publish','left')
+  await handle.click()
+  await page.locator('[data-layout-command=right]').click()
+  await check('publish','right')
+  await handle.press('Home')
+  await move(1400,160)
+  await check('publish','right')
+  await capture('right-dock')
+  assert.deepEqual((await (await page.request.get(url+'/api/projects/'+project.id)).json()).pages,projectBefore.pages,
+    'Workspace placement never edits authored project pages')
+  await handle.press('Home')
   await page.goto(url+'/#books')
   await page.getByRole('button',{name:'New book',exact:true}).click()
+  await check('write','left')
+  await handle.press('End')
+  await check('write','right')
+  await handle.press('Home')
   await check('write','left')
   await stage('write').hover()
   await page.locator('dialog[open]').getByRole('tooltip').filter({hasText:'Write'}).waitFor()

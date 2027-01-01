@@ -5,10 +5,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { channelFor } from './copy'
+import type { PreviewDevice } from './previewDevices'
 import './socialPost.css'
 
 // Local card presentation profiles, not the design/export resolution.
-export type PostPreviewDevice = 'desktop'|'laptop'|'tablet'|'mobile'
+export type PostPreviewDevice = PreviewDevice
 
 type SocialProps = {
   network: string

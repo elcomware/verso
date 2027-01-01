@@ -1,7 +1,9 @@
 import { useModalFocus } from '../../ui/useModalFocus'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Download, Monitor, Smartphone, Tablet } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import { Mark } from '../../ui/UI'
+import { PostPreviewDevices } from '../publishing/PostPreviewDevices'
+import { webPreviewWidths, type PreviewDevice } from '../publishing/previewDevices'
 import { Reader } from './ArticleElements'
 import { WebExport } from './WebExport'
 import { articleSite, type Article } from './articlePlan'
@@ -25,7 +27,8 @@ export function WebPreview({
   const readTime=readingMinutes(article)
   const destination=articleSite(article.site)?new URL(article.site).hostname:''
   const ref = useModalFocus()
-  const [width, setWidth] = useState(1200)
+  const [device, setDevice] = useState<PreviewDevice>('desktop')
+  const width=webPreviewWidths[device]
   const [exporting, transfer] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
@@ -51,11 +54,6 @@ export function WebPreview({
     observer.observe(articleFrame)
     return () => observer.disconnect()
   }, [width])
-  const sizes = [
-    [1200, Monitor, t('Desktop', 'Ordinateur')],
-    [768, Tablet, t('Tablet', 'Tablette')],
-    [390, Smartphone, t('Mobile', 'Mobile')],
-  ] as const
   return (
     <dialog
       className="wr-web"
@@ -74,19 +72,7 @@ export function WebPreview({
           <ArrowLeft size={16} />
           {t('Back to editor', 'Retour à l’éditeur')}
         </button>
-        <div role="group" aria-label={t('Preview width', 'Largeur de l’aperçu')}>
-          {sizes.map(([size, Icon, label]) => (
-            <button
-              key={size}
-              aria-label={label}
-              aria-pressed={width === size}
-              onClick={() => setWidth(size)}
-            >
-              <Icon size={16} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+        <PostPreviewDevices fr={fr} device={device} change={setDevice} web/>
         {dimensions.width > 0 && dimensions.height > 0 && (
           <output className="wr-preview-dimensions" aria-label={t('Preview dimensions', 'Dimensions de l’aperçu')}>
             {dimensions.width} × {dimensions.height} px
@@ -99,7 +85,7 @@ export function WebPreview({
         </button>
       </header>
       <div className="wr-web-scroll" key={width} ref={scroll}>
-        <article ref={frame} lang={article.locale} data-phone={width === 390} style={{ width }}>
+        <article ref={frame} lang={article.locale} data-phone={device === 'mobile'} data-preview-device={device} style={{ width }}>
           <h1>{article.title || t('Untitled article', 'Article sans titre')}</h1>
           {article.excerpt && <p className="wr-preview-excerpt">{article.excerpt}</p>}
           {(readTime>0||destination)&&<div className="wr-preview-meta">

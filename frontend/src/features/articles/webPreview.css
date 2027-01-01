@@ -286,3 +286,11 @@ dialog.studio-articles.ss.sv-workspace .wr-web {
 .studio-articles.ss .wr-web article .wr-preview-excerpt:has(+.wr-preview-meta) {
   margin-bottom:14px
 }
+
+/* The same four device icons have equal, visible targets in the article
+   reader. Compact widths hide only the duplicate text labels. */
+.studio-articles.ss .wr-web .svp-devices button svg {width:16px;height:16px;flex:none}
+.studio-articles.ss .wr-web .svp-devices button:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+@media(max-width:800px){
+ .studio-articles.ss .wr-web .svp-devices button {width:44px;height:44px;justify-content:center}
+}

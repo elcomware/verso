@@ -16,14 +16,11 @@ import {
 } from 'lucide-react'
 import { stageIcons } from './posterChrome'
 import { useLayoutKey, useLayoutValue } from './workspaceLayout'
+import { restorePlacement, type Placement } from './stagePlacement'
 import { useHints } from './OutlineBar'
 
 type Point = { x: number; y: number }
 type Drag = { id: number; start: Point; origin: Point; target?: Point }
-type Placement = 'free' | 'top' | 'bottom'
-function restorePlacement(raw: string): Placement {
-  return raw === '"top"' ? 'top' : raw === '"bottom"' ? 'bottom' : 'free'
-}
 const snap = 20
 
 function restore(preference: string): Point | null {
@@ -140,6 +137,7 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
     delete el.dataset.snap
     if (target && commit) {
       if (target.x <= snap) save(null)
+      else if (target.x >= bounds.current.right - snap) save(null, 'right')
       else if (target.y <= bounds.current.top + snap) save(null, 'top')
       else if (target.y >= bounds.current.bottom - snap) save(null, 'bottom')
       else save(draw(target))
@@ -157,16 +155,18 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
       // The rail is now only as tall as its tools. A one-event drag can
       // finish before ResizeObserver delivers the new dimensions.
       bounds.current.bottom = window.innerHeight - el.offsetHeight - 6
+      bounds.current.right = window.innerWidth - el.offsetWidth - 6
       suppress.current = true
     }
     d.target = { x: d.origin.x + dx, y: d.origin.y + dy }
-    el.dataset.snap = String(d.target.x <= snap)
+    el.dataset.snap = String(d.target.x <= snap || d.target.x >= bounds.current.right - snap ||
+      d.target.y <= bounds.current.top + snap || d.target.y >= bounds.current.bottom - snap)
     draw(d.target)
   }
   function keys(e: KeyboardEvent<HTMLButtonElement>) {
     const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
     const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-    if (!dx && !dy && e.key !== 'Home' && e.key !== 'Escape') return
+    if (!dx && !dy && e.key !== 'Home' && e.key !== 'End' && e.key !== 'Escape') return
     e.preventDefault()
     e.stopPropagation()
     if (drag.current) {
@@ -174,19 +174,19 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
       return
     }
     if (!dx && !dy) {
-      save(null)
+      save(null, e.key === 'End' ? 'right' : 'free')
       return
     }
     const rect = palette.current!.getBoundingClientRect()
     const step = e.shiftKey ? 64 : 16
-    const target = { x: (position ? rect.x : 80) + dx * step, y: rect.y + dy * step }
+    const target = { x: (position || edge === 'right' ? rect.x : 80) + dx * step, y: rect.y + dy * step }
     save(position ? draw(target) : target)
   }
 
   const action = t('Toolbar layout', 'Disposition des outils')
   const tip = fr
-    ? 'Glisser ou déplacer avec les flèches. Origine pour ancrer.'
-    : 'Drag or use arrow keys to move. Press Home to dock on the left.'
+    ? 'Glisser ou déplacer avec les flèches. Origine pour ancrer à gauche, Fin à droite.'
+    : 'Drag or use arrow keys to move. Home docks left, End docks right.'
   const axis = horizontal
     ? fr
       ? 'Passer à la verticale'
@@ -209,7 +209,7 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
     if (command === 'row' || command === 'column') {
       if (horizontal !== (command === 'row')) turn()
       save(position ?? { x: Math.max(24, r.x), y: Math.max(bounds.current.top + 12, r.y) })
-    } else if (command === 'top' || command === 'bottom') save(null, command)
+    } else if (command === 'top' || command === 'bottom' || command === 'right') save(null, command)
     else if (command === 'left') save(null)
     else if (command === 'reset') {
       save(null)
@@ -220,6 +220,7 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
   }
   const commands = [
     ['left', 'Dock left', 'Ancrer à gauche'],
+    ['right', 'Dock right', 'Ancrer à droite'],
     ['top', 'Dock top', 'Ancrer en haut'],
     ['bottom', 'Dock bottom', 'Ancrer en bas'],
     ['row', 'Float horizontally', 'Flotter horizontalement'],
@@ -238,10 +239,10 @@ export function StageDock({ children, fr, defaultIcons=false }: { children: Reac
         data-reduced={reduced}
         data-edge={maximised ? 'top' : edge}
         data-icons={icons && !maximised}
-        data-axis={maximised || horizontal || edge !== 'free' ? 'row' : 'column'}
+        data-axis={maximised || edge === 'top' || edge === 'bottom' || (position && horizontal) ? 'row' : 'column'}
         ref={palette}
         className="sv-stage"
-        data-dock={maximised || position || edge !== 'free' ? 'float' : 'left'}
+        data-dock={maximised || position || edge === 'top' || edge === 'bottom' ? 'float' : edge === 'right' ? 'right' : 'left'}
       >
         <button
           type="button"

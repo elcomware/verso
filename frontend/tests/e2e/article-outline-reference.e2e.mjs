@@ -156,10 +156,14 @@ try{
     const web=editor.locator('dialog.wr-web')
     const article=web.locator('article')
     const framePhoto=web.getByRole('img',{name:draft.blocks[0].alt,exact:true})
-    for(const [view,width] of [['Desktop',1200],['Tablet',768],['Mobile',390]]){
+    const widthGroup=web.getByRole('group',{name:'Preview width',exact:true})
+    assert.deepEqual(await widthGroup.locator('button').evaluateAll(buttons=>buttons.map(b=>b.dataset.device)),['desktop','laptop','tablet','mobile'])
+    for(const [view,width] of [['Desktop',1200],['Laptop',1024],['Tablet',768],['Mobile',390]]){
       await button(view,web).click()
       await web.getByLabel('Preview dimensions',{exact:true}).filter({hasText:new RegExp('^'+width+' × [0-9]+ px$')}).waitFor()
       assert.equal(await article.evaluate(el=>el.offsetWidth),width)
+      assert.equal(await article.getAttribute('data-preview-device'),view.toLowerCase())
+      assert.equal(await widthGroup.locator('[aria-pressed=true]').count(),1)
       assert.equal(await article.locator('h1').innerText(),draft.title)
       assert.equal(await article.locator('.wr-preview-excerpt').innerText(),draft.excerpt)
       assert.equal(await framePhoto.getAttribute('src'),photo.photo)
@@ -173,8 +177,15 @@ try{
         assert.notEqual(ring[0],ring[1])
         assert.equal(ring[2],'5px')
       }
-      if(view!=='Tablet')await page.screenshot({path:out+'/'+(view==='Mobile'?'wrPhone-courtyard':'wrBlog-courtyard')+'-'+theme+'.png',animations:'disabled',caret:'hide'})
+      if(view==='Desktop'||view==='Mobile')await page.screenshot({path:out+'/'+(view==='Mobile'?'wrPhone-courtyard':'wrBlog-courtyard')+'-'+theme+'.png',animations:'disabled',caret:'hide'})
     }
+    await page.setViewportSize({width:320,height:640})
+    const deviceHits=await widthGroup.locator('button').evaluateAll(buttons=>buttons.map(b=>{
+      const r=b.getBoundingClientRect()
+      return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }))
+    assert.deepEqual(deviceHits,[true,true,true,true])
+    await page.setViewportSize({width:1480,height:960})
     assert.doesNotMatch(await web.innerText(),/Private field note/)
     await web.getByRole('button',{name:'Export HTML',exact:true}).click()
     const transfer=page.locator('.wr-transfer-dialog')

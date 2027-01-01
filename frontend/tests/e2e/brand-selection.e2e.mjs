@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 // Use an empty application profile. No external assets, accounts or publishing.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -44,7 +45,7 @@ try {
   await page.getByLabel('Hex colour').fill('#125364')
   await tap('Update colour')
   await tap('Edit Display title')
-  await page.getByLabel('Typeface').selectOption('Montserrat')
+  await chooseFont(page.getByLabel('Typeface'),'Montserrat')
   await tap('Update style')
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -136,7 +137,7 @@ try {
   await tap('Ajouter un style')
   const style = page.getByRole('dialog', { name: 'Style typographique' })
   await style.getByLabel('Nom du style', {exact: true}).fill('Affiche')
-  await style.getByLabel('Police', {exact: true}).selectOption('Montserrat')
+  await chooseFont(style.getByLabel('Police', {exact: true}),'Montserrat')
   await checkWidth(style, 'Style typographique 320')
   await style.getByRole('button', { name: 'Fermer', exact: true }).tap()
   await style.waitFor({ state: 'hidden' })

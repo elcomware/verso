@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import {brandCatalog} from '../helpers/native.mjs'
 import {backgroundCatalog} from '../helpers/native.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -59,8 +60,8 @@ try {
   await page.getByLabel('Brand name', { exact: true }).fill('Atelier')
   await page.getByLabel('ink hex').fill('#342140')
   await page.getByLabel('accent hex').fill('#ff9766')
-  await page.getByLabel('Body font').selectOption('Montserrat')
-  await page.getByLabel('Heading font').selectOption('LiberationSerif')
+  await chooseFont(page.getByLabel('Body font'),'Montserrat')
+  await chooseFont(page.getByLabel('Heading font'),'LiberationSerif')
   await page.getByLabel('Upload brand logo').setInputFiles(image)
   await $('.brand-proof img').waitFor()
   await click('Light preview')

@@ -24,6 +24,15 @@ families = {
     "PlayfairDisplay": "playfair-display.woff2",
     "Fraunces": "fraunces.woff2",
     "Caveat": "caveat.woff2",
+    "CinzelDecorative": "CinzelDecorative_400Regular",
+    "GreatVibes": "GreatVibes_400Regular",
+    "Parisienne": "Parisienne_400Regular",
+    "Prata": "Prata_400Regular",
+    "Marcellus": "Marcellus_400Regular",
+    "DMSerifDisplay": "DMSerifDisplay_400Regular",
+    "BebasNeue": "BebasNeue_400Regular",
+    "Unbounded": "Unbounded_Variable",
+    "BricolageGrotesque": "BricolageGrotesque_Variable",
 }
 
 

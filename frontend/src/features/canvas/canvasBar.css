@@ -8,7 +8,7 @@
 .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools {
   gap:3px;padding-inline:3px;background:transparent;box-sizing:border-box
 }
-.pe-root.sv-workspace .ss-canvas-bar .pe-text-tools>:is(select,.pe-num) {background:var(--ep)}
+.pe-root.sv-workspace .ss-canvas-bar .pe-text-tools>:is(select,.sf-font-trigger,.pe-num) {background:var(--ep)}
 .pe-root.sv-workspace .ss-canvas-bar .ss-context small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pe-root.sv-workspace .ss-canvas-bar .platform-trigger {flex:none;max-width:240px}
 .pe-root .ss-canvas-bar .platform-trigger em {border:0;padding-left:2px}
@@ -64,7 +64,7 @@
   }
   @container selection (max-width:620px) {
     .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools {padding:0;gap:2px}
-    .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools>select {max-width:122px}
+    .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools>:is(select,.sf-font-trigger) {max-width:122px}
     .pe-root .ss-canvas-bar .pe-text-tools .pe-sep {display:none}
     .pe-root .ss-canvas-bar .ss-context .ss-container-bar button.pe-btn:not(.ss-colour-shortcut)>span,
     .pe-root .ss-canvas-bar .ss-context .ss-colour-shortcut b {display:none}
@@ -73,7 +73,7 @@
     }
   }
   @container selection (max-width:506px) {
-    .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools>select {max-width:115px;min-width:62px}
+    .pe-root.sv-workspace .ss-canvas-bar .ss-context .pe-text-tools>:is(select,.sf-font-trigger) {max-width:115px;min-width:62px}
     .pe-root .ss-canvas-bar .ss-context .pe-text-tools button.pe-btn {width:26px}
     .pe-root.sv-workspace.sv-visual .ss-canvas-bar .ss-context .pe-text-tools.pe-image-tools button.pe-btn {width:auto;padding:0 4px}
     .pe-root .ss-canvas-bar .ss-context .ss-container-bar>b,.pe-root .ss-canvas-bar .ss-context .ss-container-bar>svg {display:none}
@@ -114,7 +114,7 @@
    --type-ink:var(--sv-category-article);
    gap:4px;align-items:center;padding-inline:2px;
  }
- .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>select {
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>:is(select,.sf-font-trigger) {
    flex:0 1 148px;min-width:70px;max-width:148px;
    height:29px;border:1px solid var(--sv-line);border-radius:5px;
    padding:3px 5px;font:550 12px/1.2 Inter,sans-serif;color:var(--sv-ink);background:var(--type-control);
@@ -162,12 +162,12 @@
    background:color-mix(in srgb,var(--sv-accent) 20%,var(--sv-panel));color:var(--sv-accent)
  }
  .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-sep {margin-inline:0;height:19px}
- .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar :is(select,.pe-color,.pe-format):focus-within {
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar :is(select,.sf-font-trigger,.pe-color,.pe-format):focus-within {
    outline:2px solid var(--sv-accent);outline-offset:-1px
  }
  @container selection (max-width:620px) {
    .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar {gap:3px;padding:0}
-   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>select {max-width:124px}
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>:is(select,.sf-font-trigger) {max-width:124px}
  }
  @container selection (max-width:420px) {
    .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar {gap:1px}

@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 // Shared selection styles on the real canvas, motion inspector and exported art.
@@ -146,7 +147,7 @@ try {
   await press('ArrowLeft')
   await press('Shift+ArrowLeft')
   const motion = area('.pm-text .letter-tools')
-  await label('Scene font').selectOption('Fraunces')
+  await chooseFont(label('Scene font'),'Fraunces')
   await button('Subscript', motion).click()
   await shot('film')
   const layer = await savedTitle()

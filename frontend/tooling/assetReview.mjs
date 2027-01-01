@@ -16,6 +16,15 @@ const fonts = {
   BarlowCondensed: 'barlow-condensed', BodoniModa: 'bodoni-moda', CormorantGaramond: 'cormorant-garamond',
   DMMono: 'dm-mono', DMSans: 'dm-sans', GoogleSans: 'google-sans', Inter: 'inter',
   'LiberationSerif-Regular': 'liberation', Montserrat: 'montserrat',
+  CinzelDecorative: 'cinzeldecorative',
+  GreatVibes: 'greatvibes',
+  Parisienne: 'parisienne',
+  Prata: 'prata',
+  Marcellus: 'marcellus',
+  DMSerifDisplay: 'dmserifdisplay',
+  BebasNeue: 'bebasneue',
+  Unbounded: 'unbounded',
+  BricolageGrotesque: 'bricolagegrotesque',
 }
 const args = process.argv.slice(2)
 assert.ok(args.length === 1 && ['--write', '--check'].includes(args[0]), 'Specify --write or --check')

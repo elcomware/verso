@@ -88,7 +88,7 @@ try{
     // The first typography view must expose the typeface, size and emphasis at
     // once, without relying on locator auto-scroll or covered controls.
     const quick=inspector.locator('[data-setting=Typography]')
-    const inputs=quick.locator('select[aria-label="Typeface"],button[aria-label="Browse fonts"],input[aria-label="Layer type size"],button[aria-label="Decrease layer type size"],button[aria-label="Increase layer type size"],[aria-label="Emphasis"] button')
+    const inputs=quick.locator('button.sf-font-trigger[aria-label="Typeface"],button[aria-label="Browse fonts"],input[aria-label="Layer type size"],button[aria-label="Decrease layer type size"],button[aria-label="Increase layer type size"],[aria-label="Emphasis"] button')
     assert.equal(await inputs.count(),8)
     const clipped=await inputs.evaluateAll(elements=>elements.flatMap(el=>{
       const r=el.getBoundingClientRect()

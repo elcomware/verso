@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import { envelope, readVisual } from '../helpers/native.mjs'
 import { projectMime } from '../../src/ports/nativeFiles.ts'
@@ -152,7 +153,7 @@ try {
   for (let i = 0; i < 4; i++) await press('Shift+ArrowLeft')
   const range = async () => assert.equal(await page.evaluate(() => getSelection().toString()), 'Lomé')
   await range()
-  await page.getByLabel('Font family').selectOption('Montserrat')
+  await chooseFont(page.getByLabel('Font family'),'Montserrat')
   await range()
   const change = async (target, value) => {
     await target.fill(String(value))

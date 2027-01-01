@@ -1,10 +1,10 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Search, Upload, LibraryBig } from 'lucide-react'
+import { Check, ChevronDown, Search, Upload, LibraryBig } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
-import { builtInFaces, type Face } from './faces'
-import { fontAvailable, fontLabel, importFont, localFaces, observeFonts } from './localFonts'
+import { builtInFaces, type Face, type BuiltIn } from './faces'
+import {fontAvailable, fontLabel, importFont, localFaces, observeFonts,renderFace} from './localFonts'
 import { fontLibraryMode, recentFonts } from './recentFonts'
 import './bundled.css'
 import './fontPicker.css'
@@ -18,7 +18,6 @@ type Props = {
   onMatch?: () => void
 }
 
-const browse = 'browse-fonts'
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}|\s/gu, '').toLowerCase()
 
 export function useLocalFaces() {
@@ -29,49 +28,42 @@ export function FontPicker({ label, value, onChange, compact, onMatch, fr }: Pro
   const policy = usePolicy()
   const french = fr ?? policy.fr
   const t = (en: string, frenchText: string) => french ? frenchText : en
-  const [open, show] = useState(false)
-  const custom = useLocalFaces()
+  const [open, show] = useState<'quick'|'library'|false>(false)
+  useLocalFaces()
   const title = t('Browse fonts', 'Parcourir les polices')
   const choose = (face: Face) => { onChange(face); recentFonts.remember(face) }
-  const select = <select aria-label={label} value={value ?? ''} onChange={e => {
-    const next = e.target.value
-    if (next === browse) show(true)
-    else if (next) choose(next as Face)
-    else onMatch?.()
-  }}>
-    {onMatch && <option value="">{t('Match body', 'Comme le corps')}</option>}
-    {value && !fontAvailable(value) && <option disabled value={value}>{fontLabel(value, french)}</option>}
-    {compact && <option value={browse}>{t('Search or import…', 'Rechercher ou importer…')}</option>}
-    {custom.length > 0 && <optgroup label={t('This workspace', 'Cet espace')}>
-      {custom.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-    </optgroup>}
-    <optgroup label={t('Included', 'Incluses')}>
-      {builtInFaces.map(face => <option key={face} value={face}>{fontLabel(face)}</option>)}
-    </optgroup>
-  </select>
+  const selected=value?fontLabel(value,french):t('Match body','Comme le corps')
+  const trigger=<button type="button" className={'sf-font-trigger'+(compact?' sf-font-compact':'')}
+    aria-label={label} aria-description={selected} aria-haspopup="dialog" aria-expanded={!!open}
+    title={selected} data-font-face={value??''} onClick={()=>show('quick')}>
+    <span style={{fontFamily:value?renderFace(value):'Inter'}}>{selected}</span><ChevronDown size={14} aria-hidden/>
+  </button>
   return <>
-    {compact ? select : <span className="sf-font-choice">
-      {select}
-      <button type="button" aria-label={title} title={title} aria-haspopup="dialog"
-        onClick={() => show(true)}><Search size={16} aria-hidden /></button>
+    {compact ? trigger : <span className="sf-font-choice">
+      {trigger}
+      <button className="sf-font-search-trigger" type="button" aria-label={title} title={title} aria-haspopup="dialog"
+        onClick={() => show('library')}><Search size={16} aria-hidden /></button>
     </span>}
     {open && createPortal(<div onKeyDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}
       onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
       <Dialog width={530} title={t('Font library', 'Bibliothèque de polices')}
         closeLabel={t('Close fonts', 'Fermer les polices')} close={() => show(false)}>
         <Library fr={french} value={value} choose={face => { choose(face); show(false) }} done={() => show(false)}
-          allowImport={policy.can('assets.write')} />
+          allowImport={policy.can('assets.write')} startAll={open==='library'}
+          onMatch={onMatch?()=>{onMatch();show(false)}:undefined} />
       </Dialog>
     </div>, document.body)}
   </>
 }
 
-function Library({ fr, value, choose, done, allowImport }: {
-  fr: boolean; value?: Face; choose: (face: Face) => void; done: () => void; allowImport: boolean
+const curatedFaces=new Set<BuiltIn>(['CinzelDecorative','GreatVibes','Parisienne','Prata','Marcellus','DMSerifDisplay','BebasNeue','Unbounded','BricolageGrotesque'])
+const displayFaces=new Set<BuiltIn>(['Narrow','PlayfairDisplay','CormorantGaramond','Display','Fraunces','Caveat'])
+function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
+  fr: boolean; value?: Face; choose: (face: Face) => void; done: () => void; allowImport: boolean; startAll:boolean; onMatch?:()=>void
 }) {
   const t = (en: string, french: string) => fr ? french : en
   const [query, search] = useState('')
-  const [browsing, browseAll] = useState(false)
+  const [browsing, browseAll] = useState(startAll)
   const [sample, setSample] = useState('')
   const [busy, wait] = useState(false)
   const custom = useLocalFaces()
@@ -84,9 +76,9 @@ function Library({ fr, value, choose, done, allowImport }: {
   const local = custom.map(f => f.id).filter(face => matches(face) && !recent.includes(face))
   const included = builtInFaces.filter(face => matches(face) && !recent.includes(face))
   const option = (face: Face) => <button type="button" key={face} className="sf-font-row"
-    aria-pressed={value === face} aria-label={fontLabel(face)} disabled={busy}
+    aria-pressed={value === face} aria-label={fontLabel(face)} data-font-option={face} disabled={busy}
     onClick={() => choose(face)}>
-    <span className="sf-name" style={quick?{fontFamily:face}:undefined}>{fontLabel(face)}</span>
+    <span className="sf-name" style={{fontFamily:face}}>{fontLabel(face)}</span>
     {!quick&&<span style={{fontFamily: face}}>{sample || preview}</span>}
     {value === face && <Check size={17} aria-hidden />}
   </button>
@@ -100,9 +92,12 @@ function Library({ fr, value, choose, done, allowImport }: {
         onChange={e => setSample(e.target.value)} />}
     </div>
     <div className="sf-font-results">
+      {onMatch&&<button type="button" data-font-option="" className="sf-font-row" aria-pressed={!value} onClick={onMatch}><span className="sf-name">{t('Match body','Comme le corps')}</span></button>}
       {!!recent.length && <><div data-font-group="recent">{t('Recently used', 'Utilisées récemment')} · {recent.length}</div>{recent.map(option)}</>}
       {!quick && !!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
-      {!quick && !!included.length && <><div>{t('Included', 'Incluses')} · {included.length}</div>{included.map(option)}</>}
+      {!quick && !!included.filter(face=>curatedFaces.has(face)).length && <><div data-font-group="curated">{t('Curated display collection', 'Collection de titres sélectionnés')}</div>{included.filter(face=>curatedFaces.has(face)).map(option)}</>}
+      {!quick && !!included.filter(face=>displayFaces.has(face)).length && <><div>{t('Display & lettering', 'Titres et lettrage')}</div>{included.filter(face=>displayFaces.has(face)).map(option)}</>}
+      {!quick && !!included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).length && <><div>{t('Text & everyday', 'Texte et usage courant')}</div>{included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).map(option)}</>}
       {!included.length && !local.length && !recent.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
     </div>
     {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}

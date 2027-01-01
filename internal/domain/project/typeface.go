@@ -11,7 +11,9 @@ var localTypeface = regexp.MustCompile(`^StudioFont_[a-f0-9]{32}$`)
 func ValidTypeface(face string) bool {
 	switch face {
 	case "Inter", "DM", "Montserrat", "Manrope", "SpaceGrotesk", "Narrow",
-		"PlayfairDisplay", "CormorantGaramond", "LiberationSerif", "Display", "Fraunces", "Caveat", "Mono":
+		"PlayfairDisplay", "CormorantGaramond", "LiberationSerif", "Display", "Fraunces", "Caveat", "Mono",
+		"CinzelDecorative", "GreatVibes", "Parisienne", "Prata", "Marcellus", "DMSerifDisplay",
+		"BebasNeue", "Unbounded", "BricolageGrotesque":
 		return true
 	}
 	return localTypeface.MatchString(face)

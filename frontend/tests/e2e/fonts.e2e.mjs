@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 // Only the local, licensed fixture is imported. No calls to a font provider.
 import { chromium } from 'playwright'
@@ -22,7 +23,7 @@ const family = field('Font family')
 const title = page.locator('[data-layer="title"]')
 const shot = name => page.screenshot({path:out+'/'+name+'.png'})
 const print = () => board.evaluate(canvas=>canvas.toDataURL())
-const familyNames = () => family.locator('option').allTextContents()
+const familyNames = () => fontChoices(family)
 async function space(action, data) {
   const billing = await get('billing')
   const headers = { 'X-Studio-Workspace': billing.headers()['x-studio-workspace'] }
@@ -42,9 +43,40 @@ try {
   await title.dblclick()
   await page.locator('.direct-copy').fill('Atelier de Lomé')
   await page.keyboard.press('Control+Enter')
-  for (const face of ['Manrope','SpaceGrotesk','PlayfairDisplay','Fraunces','Caveat','Mono']) {
+  for (const face of ['Manrope','SpaceGrotesk','PlayfairDisplay','Fraunces','Caveat','Mono','CinzelDecorative','GreatVibes','Parisienne','Prata','Marcellus','DMSerifDisplay','BebasNeue','Unbounded','BricolageGrotesque']) {
     assert.ok(await page.evaluate(async face => (await document.fonts.load('400 30px ' + face, 'Lomé')).length > 0, face))
   }
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Typography')
+  await click('Browse fonts')
+  await library.waitFor()
+  const curated=['CinzelDecorative','GreatVibes','Parisienne','Prata','Marcellus','DMSerifDisplay','BebasNeue','Unbounded','BricolageGrotesque']
+  await library.locator('[data-font-group="curated"]').waitFor()
+  for(const face of curated){
+    const row=library.locator('[data-font-option='+JSON.stringify(face)+']')
+    assert.equal(await row.count(),1)
+    assert.ok(await row.evaluate((el,f)=>[...el.querySelectorAll('span')].every(node=>getComputedStyle(node).fontFamily===f),face))
+  }
+  await field('Preview text').fill('Élégance · Lomé')
+  await page.evaluate(()=>document.fonts.ready)
+  await shot('curated-fonts-light')
+  await page.emulateMedia({colorScheme:'dark'})
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
+  await shot('curated-fonts-dark')
+  await page.emulateMedia({colorScheme:'light'})
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light')
+  const initialPixels=await print()
+  await field('Search fonts').fill('Great Vibes')
+  await click('Great Vibes')
+  assert.equal(await fontValue(family),'GreatVibes')
+  assert.equal(await family.locator('span').evaluate(el=>getComputedStyle(el).fontFamily),'GreatVibes')
+  await saveLocal(page,false)
+  const newID=(await (await get('projects')).json())[0].id
+  assert.equal((await (await get('projects/'+newID)).json()).pages[0].layers.find(l=>l.id==='title').face,'GreatVibes')
+  assert.notEqual(await print(),initialPixels,'The actual canvas uses the new decorative face')
+  await page.reload()
+  await title.click()
+  assert.equal(await fontValue(family),'GreatVibes')
   await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
   await designFolds(page,'Typography')
   await click('Browse fonts')
@@ -53,10 +85,10 @@ try {
   assert.equal(await library.locator('.sf-font-row').count(),1)
   await field('Preview text').fill('Étude de marque')
   await click('Playfair Display')
-  assert.equal(await family.inputValue(), 'PlayfairDisplay')
+  assert.equal(await fontValue(family), 'PlayfairDisplay')
   await saveLocal(page, false)
   const before = await print()
-  await family.selectOption('browse-fonts')
+  await family.click()
   await library.getByText('Import a font', {exact:true}).click()
   const input = field('Font file')
   assert.ok(await input.isDisabled())
@@ -65,7 +97,7 @@ try {
   await library.getByRole('alert').waitFor()
   await input.setInputFiles({ name: 'Atelier.otf', mimeType: 'font/otf', buffer: await readFile('../assets/builtin/fonts/DMMono_400Regular.ttf') })
   await library.waitFor({state:'hidden'})
-  const face = await family.inputValue()
+  const face = await fontValue(family)
   assert.match(face,/^StudioFont_[a-f0-9]{32}$/)
   assert.ok((await familyNames()).includes('Atelier'))
   await saveLocal(page, false)
@@ -76,13 +108,13 @@ try {
   assert.notEqual(await print(), before)
   await page.getByTitle('Brand', {exact:true}).click()
   await field('Brand name').fill('Atelier')
-  await field('Heading font').selectOption(face)
+  await chooseFont(field('Heading font'),face)
   await click('Save as default')
   await page.getByText(/Your default is saved/).waitFor()
   assert.equal((await (await get('kits')).json()).brand.heading,face)
   await page.reload()
   await title.click()
-  assert.equal(await family.inputValue(),face)
+  assert.equal(await fontValue(family),face)
   assert.equal(await page.evaluate(face=>[...document.fonts].some(f=>f.family===face&&f.status==='loaded'),face),true)
   await click('Export')
   await page.locator('.types button').first().click()
@@ -122,7 +154,7 @@ try {
   assert.ok(copy.equals(image), 'restored and original PNG bytes differ')
   await second.reload()
   await second.locator('[data-layer="title"]').click()
-  assert.equal(await second.getByLabel('Font family', { exact: true }).inputValue(), face)
+  assert.equal(await fontValue(second.getByLabel('Font family', { exact: true })), face)
   assert.equal(await missing.count(), 0)
   assert.deepEqual((await (await get('projects/' + id)).json()).pages, doc.pages)
   // Import the same variable font as a bundled fixture. The default FontFace
@@ -134,7 +166,7 @@ try {
   await second.getByLabel('I have permission to use this font.').check()
   await second.getByLabel('Font file').setInputFiles('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')
   await second.getByRole('dialog', { name: 'Font library' }).waitFor({ state: 'hidden' })
-  const variable = await second.getByLabel('Font family', { exact: true }).inputValue()
+  const variable = await fontValue(second.getByLabel('Font family', { exact: true }))
   const metrics = async () => second.evaluate(async face => {
     await document.fonts.ready
     const ctx = document.createElement('canvas').getContext('2d')
@@ -159,7 +191,11 @@ try {
   await shot('library')
   await click("Close fonts")
   await page.setViewportSize({width:360,height:806})
-  await family.selectOption("browse-fonts")
+  // The compact phone selection row intentionally hides type commands until
+  // editing starts; use the actual on-canvas editor instead of a hidden select.
+  await title.dblclick()
+  await page.locator('.direct-copy').waitFor()
+  await family.click()
   await library.waitFor()
   assert.ok(await library.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await shot('library-mobile')

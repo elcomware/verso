@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 // A project changes tools without changing its page IDs or losing its text runs.
 import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
@@ -91,7 +92,7 @@ try {
   await body.press('End')
   await checkFolds(['Language & counts','Text block','Character styles','Text formatting','Design preview'])
   await fold('Text formatting').click()
-  await loc('.sv-inspector select').last().selectOption('DM')
+  await chooseFont(loc('.sv-inspector').getByLabel('Typeface',{exact:true}),'DM')
   await button('Centre',loc('.sv-inspector')).click()
   assert.equal(await body.evaluate(el=>el.style.textAlign),'center')
   await button('Source',loc('.sv-ribbon,.sv-stage [data-context-rail]')).click()

@@ -1117,7 +1117,7 @@
   .pe-root.pe-root .pe-text-tools .pe-sep {
     display: none;
   }
-  .pe-root.pe-root .pe-text-tools > select {
+  .pe-root.pe-root .pe-text-tools > :is(select,.sf-font-trigger) {
     min-width: 94px;
   }
   .pe-root.pe-root .pe-text-tools .pe-format > select {
@@ -1130,7 +1130,7 @@
    width:min(390px,100vw - 20px);height:auto;gap:2px; padding:5px;
    overflow:visible;justify-items:center;border:1px solid #e0e1e2;
  }
- .pe-root.pe-root .pe-board .pe-text-tools>select {
+ .pe-root.pe-root .pe-board .pe-text-tools>:is(select,.sf-font-trigger) {
    grid-column:span 5;max-width:none;width:100%;min-width:0;background:#f4f5f5
  }
  .pe-root.pe-root .pe-board .pe-text-tools:has([title="Cancel edits"])>select{grid-column:span 4}

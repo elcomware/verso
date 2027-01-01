@@ -7,7 +7,7 @@ import (
 
 func TestWorkspaceTypefaces(t *testing.T) {
 	id := "StudioFont_" + strings.Repeat("a", 32)
-	for _, name := range []string{"Mono", "Manrope", "Fraunces", "Caveat", "PlayfairDisplay", "SpaceGrotesk", id} {
+	for _, name := range []string{"Mono", "Manrope", "Fraunces", "Caveat", "PlayfairDisplay", "SpaceGrotesk", "CinzelDecorative", "GreatVibes", "Parisienne", "Prata", "Marcellus", "DMSerifDisplay", "BebasNeue", "Unbounded", "BricolageGrotesque", id} {
 		doc := designFixture(t)
 		title := &doc.Pages[0].Layers[1]
 		title.Face = name

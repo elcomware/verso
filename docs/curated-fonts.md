@@ -1,0 +1,15 @@
+# Curated included typefaces
+
+Unmodified TrueType binaries and SIL Open Font License 1.1 notices from the [Google Fonts repository at immutable revision d50d12f162ef](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl). Each exact byte stream is registered in the built-in manifest and included offline; no provider requests or user licence claims. All nine cover the basic English/French set including œ and accented capitals. Glyph coverage is generated from each actual cmap.
+
+| Typeface | Design role | Source / licence | SHA-256 |
+| --- | --- | --- | --- |
+| Cinzel Decorative | Ceremonial decorative capitals | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cinzeldecorative) · [OFL](../assets/licenses/cinzeldecorative-OFL.txt) | `5b862be329103ad287a10f0a53e27a40e8cc519999253f1a0223e2dc330b10b8` |
+| Great Vibes | Formal script | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/greatvibes) · [OFL](../assets/licenses/greatvibes-OFL.txt) | `8d509802186f1b51572531ecf313e8098f9a5bfdfaca93f0c9b34467f9982d15` |
+| Parisienne | Elegant handwritten script | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/parisienne) · [OFL](../assets/licenses/parisienne-OFL.txt) | `bc9ee17f022e20bc700797e5f557d14bfa43af0c98d9e6c9c5c1ca4ec7aacd57` |
+| Prata | High-contrast editorial display | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/prata) · [OFL](../assets/licenses/prata-OFL.txt) | `3b2b880737be3bda5f03554297b758516876157c88f9e3b3bae8fa1fc96a2c2c` |
+| Marcellus | Inscriptional serif | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/marcellus) · [OFL](../assets/licenses/marcellus-OFL.txt) | `1cf0cd10b17d35e852729962cc1ffaffed94514895972458345e2df34abb2f81` |
+| DM Serif Display | Expressive editorial titles | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/dmserifdisplay) · [OFL](../assets/licenses/dmserifdisplay-OFL.txt) | `8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616` |
+| Bebas Neue | Condensed impact headlines | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bebasneue) · [OFL](../assets/licenses/bebasneue-OFL.txt) | `08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73` |
+| Unbounded | Geometric display, variable weight | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/unbounded) · [OFL](../assets/licenses/unbounded-OFL.txt) | `323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f` |
+| Bricolage Grotesque | Expressive variable grotesque | [Upstream](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bricolagegrotesque) · [OFL](../assets/licenses/bricolagegrotesque-OFL.txt) | `413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682` |

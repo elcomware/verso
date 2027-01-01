@@ -64,18 +64,18 @@
     position:static;transform:none;padding:0 6px;border:none;box-shadow:none;
     color:var(--ei);background:var(--ep);border-radius:0;
   }
-  .pe-root.pe-root .ss-context .pe-text-tools > select {flex:0 1 160px;width:160px;min-width:72px;text-overflow:ellipsis;background:var(--ef);color:var(--ei);height:29px}
+  .pe-root.pe-root .ss-context .pe-text-tools > :is(select,.sf-font-trigger) {flex:0 1 160px;width:160px;min-width:72px;text-overflow:ellipsis;background:var(--ef);color:var(--ei);height:29px}
   .pe-root.pe-root .ss-context .pe-text-tools > .pe-num {color:var(--ei);background:var(--ef)}
   .pe-root.pe-root .ss-context .pe-text-tools.pe-image-tools button.pe-btn {width:auto;padding-inline:7px;font:500 12px Inter}
   @container board (max-width:610px) {
     .pe-root.pe-root .ss-context .pe-text-tools {gap:2px}
     .pe-root.pe-root .ss-context .pe-text-tools .pe-sep {display:none}
-    .pe-root.pe-root .ss-context .pe-text-tools > select {max-width:120px}
+    .pe-root.pe-root .ss-context .pe-text-tools > :is(select,.sf-font-trigger) {max-width:120px}
   }
   @container board (max-width:490px) {
     .pe-root.pe-root .ss-context .pe-text-tools {padding:0 3px;gap:1px}
     .pe-root.pe-root .ss-context .pe-text-tools button.pe-btn {width:26px}
-    .pe-root.pe-root .ss-context .pe-text-tools > select {max-width:80px}
+    .pe-root.pe-root .ss-context .pe-text-tools > :is(select,.sf-font-trigger) {max-width:80px}
   }
 }
 @media(min-width:1101px) and (max-height:610px) {

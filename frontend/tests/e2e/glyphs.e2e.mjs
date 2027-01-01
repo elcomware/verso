@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import {designFolds} from '../helpers/design-folds.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -36,7 +37,7 @@ try {
   await page.goto(url + '/#canvas')
   await board.waitFor()
   await type('Summer in Lomé')
-  await field('Font family').selectOption('Display')
+  await chooseFont(field('Font family'),'Display')
   await number('Font size', 56)
   await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
   await designFolds(page,'Typography')
@@ -103,7 +104,7 @@ try {
   await notice.waitFor({ state: 'detached' })
   await page.setViewportSize(desktop)
   await field('Font family').waitFor()
-  assert.equal(await field('Font family').inputValue(), 'Inter')
+  assert.equal(await fontValue(field('Font family')), 'Inter')
   await type('Lomé 🌻')
   await notice.filter({ hasText: 'U+1F33B' }).waitFor()
   assert.equal(await page.locator('.glyph-help button').count(), 0)

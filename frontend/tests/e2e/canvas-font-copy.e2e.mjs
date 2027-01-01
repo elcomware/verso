@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import {checkPosterPortalTheme} from '../helpers/poster-portal-theme.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -58,13 +59,13 @@ try{
     await page.screenshot({path:out+'/missingfont-'+theme+'.png',animations:'disabled'})
     await modal.locator('summary').click()
     assert.deepEqual(await modal.getByRole('listitem').allTextContents(),['Page 1 · Lead','Page 1 · Title'])
-    await modal.getByLabel('Replacement').selectOption('PlayfairDisplay')
+    await chooseFont(modal.getByLabel('Replacement'),'PlayfairDisplay')
     assert.equal(await modal.locator('.sf-proof').evaluate(el=>el.style.fontFamily),'PlayfairDisplay')
     await page.keyboard.press('Escape')
     await modal.waitFor({state:'detached'})
     assert.deepEqual(await read(id),before)
     await notice.click()
-    await modal.getByLabel('Replacement').selectOption('Manrope')
+    await chooseFont(modal.getByLabel('Replacement'),'Manrope')
     await page.route('**/api/projects/*',r=>r.fulfill({status:409,json:{error:'Copy unavailable'}}),{times:1})
     await button('Replace in copy',modal).click()
     await modal.getByRole('alert').filter({hasText:'Could not save a copy'}).waitFor()

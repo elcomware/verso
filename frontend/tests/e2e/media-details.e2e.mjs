@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { chromium } from 'playwright'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -104,7 +105,7 @@ try {
     await dialog.locator('.creative-tile canvas').first().waitFor()
     await btn('Close',dialog).click()
     await btn('Fonts',tabs).click()
-    await shelf.getByLabel('Typeface').selectOption('DM')
+    await chooseFont(shelf.getByLabel('Typeface'),'DM')
     await shelf.getByLabel('Preview text').fill('Studio 03')
     await shot('media-fonts')
     await btn('Browse fonts',shelf).click()

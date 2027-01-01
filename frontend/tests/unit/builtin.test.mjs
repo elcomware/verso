@@ -3,7 +3,17 @@ import assert from 'node:assert/strict'
 import { bundled } from '../../tooling/builtin.mjs'
 test('only mapped static assets ship at legacy URLs', () => {
   const files = bundled()
-  assert.equal(files.size,31)
+  assert.equal(files.size,49)
+  const licensedCurated=[
+    ['CinzelDecorative_400Regular','cinzeldecorative'],['GreatVibes_400Regular','greatvibes'],
+    ['Parisienne_400Regular','parisienne'],['Prata_400Regular','prata'],
+    ['Marcellus_400Regular','marcellus'],['DMSerifDisplay_400Regular','dmserifdisplay'],
+    ['BebasNeue_400Regular','bebasneue'],['Unbounded_Variable','unbounded'],
+    ['BricolageGrotesque_Variable','bricolagegrotesque']]
+  for(const [file,slug] of licensedCurated){
+    assert.ok(files.has('fonts/'+file+'.ttf'))
+    assert.match(files.get('fonts/'+slug+'-OFL.txt').toString(),/SIL OPEN FONT LICENSE/i)
+  }
   assert.ok(files.has('studio/hero.jpg'))
   assert.ok(files.has('fonts/Inter_400Regular.ttf'))
   assert.ok(![...files.keys()].some(k=>/mp3|glb|local/.test(k)))
@@ -31,7 +41,7 @@ test('copy staging and a development link materialise identical public files', t
         return [entry.name,readFileSync(join(entry.parentPath,entry.name))]
       }).sort(([a],[b])=>a.localeCompare(b))
     const fallback = snapshot(stagePublic(resources))
-    assert.equal(fallback.length,35)
+    assert.equal(fallback.length,53)
     try {
       symlinkSync(fileURLToPath(new URL('../../../assets/builtin/',import.meta.url)), 'public/assets','dir')
     } catch (error) {

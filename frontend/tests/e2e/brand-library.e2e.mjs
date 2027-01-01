@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -103,8 +104,8 @@ try {
     await btn('Browse fonts',dialog).first().click()
     await page.getByLabel('Search fonts').fill('Inter')
     await btn('Close fonts').click()
-    await dialog.getByLabel('Display title',{exact:true}).selectOption('DM')
-    await dialog.getByLabel('Label',{exact:true}).selectOption('Mono')
+    await chooseFont(dialog.getByLabel('Display title',{exact:true}),'DM')
+    await chooseFont(dialog.getByLabel('Label',{exact:true}),'Mono')
     await btn('Apply fonts',dialog).click()
     await btn('Manage media').click()
     for(const name of ['Light & shadow','First light','In the making','Quiet retreat'])
@@ -116,8 +117,8 @@ try {
     await btn('Studio Fern').click()
     await page.locator('.kit-photos img').nth(3).waitFor()
     await btn('Manage fonts').click()
-    assert.equal(await dialog.getByLabel('Display title',{exact:true}).inputValue(),'DM')
-    assert.equal(await dialog.getByLabel('Label',{exact:true}).inputValue(),'Mono')
+    assert.equal(await fontValue(dialog.getByLabel('Display title',{exact:true})),'DM')
+    assert.equal(await fontValue(dialog.getByLabel('Label',{exact:true})),'Mono')
     await btn('Cancel',dialog).click()
     await page.locator('.ss-body').evaluate(e=>e.scrollTop=0)
     await shot('brand-custom')
@@ -319,8 +320,8 @@ try {
     await page.locator('.kit-photos img').nth(3).waitFor()
     await page.locator('.bv-swatches button').nth(4).waitFor()
     await btn('Manage fonts').click()
-    assert.equal(await dialog.getByLabel('Display title',{exact:true}).inputValue(),'CormorantGaramond')
-    assert.equal(await dialog.getByLabel('Body',{exact:true}).inputValue(),'DM')
+    assert.equal(await fontValue(dialog.getByLabel('Display title',{exact:true})),'CormorantGaramond')
+    assert.equal(await fontValue(dialog.getByLabel('Body',{exact:true})),'DM')
     await btn('Cancel',dialog).click()
     await page.locator('.ss-body').evaluate(e=>e.scrollTop=0)
     await page.locator('.toast').waitFor({state:'hidden'})

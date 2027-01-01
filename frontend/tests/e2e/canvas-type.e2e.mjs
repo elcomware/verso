@@ -233,7 +233,7 @@ try{
     await library.getByLabel('Search fonts').fill('Bodoni Moda')
     await button('Bodoni Moda',library).click()
     await save(pg=>layer(pg).face==='Display')
-    await button('Browse fonts',inspector).click()
+    await inspector.getByLabel('Typeface',{exact:true}).click()
     const recent=library.locator('[data-font-group="recent"]')
     await recent.waitFor()
     assert.equal(await library.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'none','The docked font menu keeps the artwork readable')
@@ -248,7 +248,7 @@ try{
       await library.getByLabel('Search fonts').fill(label)
       await button(label,library).click()
       await save(pg=>layer(pg).face===face)
-      await button('Browse fonts',inspector).click()
+      await inspector.getByLabel('Typeface',{exact:true}).click()
     }
     assert.deepEqual(await library.locator('.sf-font-row').evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label'))),
       ['Cormorant Garamond','DM Sans','Bodoni Moda'])

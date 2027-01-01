@@ -1,3 +1,4 @@
+import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { openProjectFileAction } from '../helpers/project-file-menu.mjs'
 import { openExportFormats } from '../helpers/poster-export.mjs'
 import { projectInput, packInput, readVisual, backgroundCatalog } from '../helpers/native.mjs'
@@ -409,7 +410,7 @@ try {
   await tool('Brand').click()
   await label('Brand name').fill('New content')
   await label('ink hex').fill('#404040')
-  await page.getByLabel('Heading font').selectOption('Inter')
+  await chooseFont(page.getByLabel('Heading font'),'Inter')
   await label('Upload brand logo').setInputFiles(second)
   await page.waitForFunction(
     (old) => document.querySelector('.brand-proof img').src !== old,

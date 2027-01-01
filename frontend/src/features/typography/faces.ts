@@ -13,6 +13,15 @@ export const fontNames = {
   Fraunces: 'Fraunces',
   Caveat: 'Caveat',
   Mono: 'DM Mono',
+  CinzelDecorative: 'Cinzel Decorative',
+  GreatVibes: 'Great Vibes',
+  Parisienne: 'Parisienne',
+  Prata: 'Prata',
+  Marcellus: 'Marcellus',
+  DMSerifDisplay: 'DM Serif Display',
+  BebasNeue: 'Bebas Neue',
+  Unbounded: 'Unbounded',
+  BricolageGrotesque: 'Bricolage Grotesque',
 } as const
 export type BuiltIn = keyof typeof fontNames
 export type Custom = `StudioFont_${string}`

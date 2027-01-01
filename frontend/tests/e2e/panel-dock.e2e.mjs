@@ -167,6 +167,19 @@ try{
   await at('inspector','float')
   await option('inspector','Reset panel positions')
   await docked()
+  for(const [mode,outline,inspector] of [['design',249,290],['video',245,282]]){
+    await stage(mode).click()
+    await docked()
+    for(const [role,expected] of [['outline',outline],['inspector',inspector]]){
+      await grip(role).press('End')
+      await option(role,'Float panel')
+      const corner=works.locator('.sv-panel-corner[data-dock-role="'+role+'"]')
+      await corner.press('Enter')
+      assert.equal(await grip(role).getAttribute('aria-valuenow'),String(expected),'Floating and docked reset use the same stage-specific default')
+      await option(role,'Reset panel positions')
+      await docked()
+    }
+  }
   await stage('write').click()
   assert.equal(await title.innerText(),'The atlas of small discoveries')
   assert.deepEqual(errors,[])

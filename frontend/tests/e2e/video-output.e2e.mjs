@@ -33,6 +33,10 @@ try {
     const button = (name, root = page) => root.getByRole('button', { name, exact: true }).first()
     const shot = async (id) => {
       await page.evaluate(() => document.fonts.ready)
+      if(theme==='dark'){
+        const panel=page.locator('dialog:is(.export-design.export-video,.vm-result)[open]').last()
+        assert.equal(await panel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(35, 39, 39)','Video output uses the neutral editor theme')
+      }
       await page.screenshot({ path: out + '/' + id + '-' + theme + '.png', animations: 'disabled' })
       console.log(theme, id)
     }

@@ -32,6 +32,14 @@ try{
         await document.fonts.ready
         await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
       })
+      if(colorScheme==='dark'){
+        const tones=await page.locator('dialog:has(.vm-voice)').evaluate(el=>({
+          panel:getComputedStyle(el).backgroundColor,
+          generated:getComputedStyle(el.querySelector('.gen')).getPropertyValue('--gen-bg').trim()
+        }))
+        assert.equal(tones.panel,'rgb(35, 39, 39)','Voice dialog shares neutral visual editor palette')
+        assert.equal(tones.generated,'#232727','Voice library and generated results share the same palette')
+      }
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)
     }

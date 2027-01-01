@@ -101,6 +101,7 @@ try {
     await frame.waitFor()
     assert.equal(await dialog.getAttribute('data-docked'),'')
     await dialog.locator('.cc-navigator button').first().click()
+    await page.waitForFunction(()=>document.activeElement?.matches('textarea[aria-label="Caption 1"]'))
     assert.equal(await field('Caption 1').evaluate(el=>el===document.activeElement),true)
     await dialog.locator('.cc-navigator button').nth(1).click()
     await frame.waitFor()

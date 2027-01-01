@@ -114,7 +114,7 @@ try {
           assert.equal((await action.innerText()).trim(),'')
         }
       }
-      for(const [key,expected] of [['Enter',270],['End',400],['Home',232]]) {
+      for(const [key,expected] of [['Enter',film?245:249],['End',400],['Home',232]]) {
         await grip.press(key)
         assert.equal(await grip.getAttribute('aria-valuenow'),String(expected))
         await check(name+'-'+expected)
@@ -147,9 +147,13 @@ try {
       const handle=outline.locator('.ss-grip-pages')
       await handle.press('Enter')
       const natural=await list.evaluate(el=>el.clientHeight)
+      const available=Number(await handle.getAttribute('aria-valuemax'))
       await handle.press('Shift+ArrowDown')
       await settle()
-      assert.equal(await list.evaluate(el=>el.clientHeight),natural+40,'Grip changes height even for a short list')
+      const adjusted=await list.evaluate(el=>el.clientHeight)
+      const expected=Math.min(natural+40,available-(film?44:58))
+      assert.ok(adjusted>natural,'Grip changes height even for a short list')
+      assert.ok(Math.abs(adjusted-expected)<=2,'Grip honours the available space while retaining a usable layer row')
       for (const direction of [-1,1]) {
         const center=await handle.boundingBox()
         await page.mouse.move(center.x+50,center.y+4)

@@ -23,7 +23,7 @@ const names=['The workshop','Opening title','The first mark','Carving','Finishin
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER??undefined,args:['--enable-unsafe-swiftshader']})
 try {
   for(const theme of ['light','dark']){
-    const page=await browser.newPage({colorScheme:theme,viewport:{width:1480,height:960},deviceScaleFactor:1,serviceWorkers:'block'})
+    const page=await browser.newPage({colorScheme:theme,viewport:{width:1480,height:960},deviceScaleFactor:2,serviceWorkers:'block'})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(15000)

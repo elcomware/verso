@@ -43,6 +43,7 @@ type Props = {
   grip: RefObject<HTMLDivElement | null>
   size: number
   change: (size: number) => void
+  resetWidth: () => void
 }
 const panelSelectors = {
   inspector: '.sv-inspector,.pe-inspect,.pm-options,#wr-properties',
@@ -52,7 +53,7 @@ const titleHeight = 18
 
 // Keep the original mounted panel, selection, undo history and scroll state.
 // Only coordinates and the docked grid column change during a move.
-export function PanelDock({ role, fr, grip, size, change }: Props) {
+export function PanelDock({ role, fr, grip, size, change, resetWidth }: Props) {
   const other = role === 'outline' ? 'inspector' : 'outline'
   const [layout, save] = useLayoutValue('positions', restore)
   const position = layout[role]
@@ -280,7 +281,7 @@ export function PanelDock({ role, fr, grip, size, change }: Props) {
           e.preventDefault()
           const step = e.shiftKey ? 40 : 12
           if (e.key === 'Enter') {
-            change(role === 'outline' ? 270 : 310)
+            resetWidth()
             update(panelState(''))
             return
           }

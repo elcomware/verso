@@ -35,9 +35,9 @@
 .pe-root.pm-root .pm-bin .ss-pages {padding:0}
 .pe-root.pm-root .pe-work .pm-options > .pe-inspect {width:100%;overflow:visible;min-height:auto;border:none}
 .pe-root.pm-root .pm-options > .pe-inspect > * {flex:none}
-.pe-root.pm-root .pm-bin .ss-structure {flex:1 0 126px;min-width:0;display:flex;flex-direction:column;min-height:126px}
+.pe-root.pm-root .pm-bin .ss-structure {flex:1 0 calc(var(--sv-outline-height) + 44px);min-width:0;display:flex;flex-direction:column;min-height:calc(var(--sv-outline-height) + 44px)}
 .pe-root.pm-root .pm-bin .ss-structure[data-expanded=false] {flex:none;min-height:0}
-.pe-root.pm-root .pm-bin .ss-structure .pe-tree {min-height:86px;padding:0;flex:1 1 0}
+.pe-root.pm-root .pm-bin .ss-structure .pe-tree {min-height:44px;padding:0;flex:1 1 0}
 .pe-root.pm-root .ss-pages small {color:inherit}
 .pe-root.pm-root .pm-bin .ss-pages button {border:0}
 .pe-root.pm-full .ss-grip,.pe-root.pe-focus .ss-grip {display:none}

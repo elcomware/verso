@@ -285,7 +285,7 @@ export function Grip({side,fr,standardWidth}:{side:'outline'|'inspector';fr:bool
   const dock=usePosition(side)
   const divider=useDivider({vertical:true,reverse:dock==='right',size,min,max,change,reset:()=>change(standard)})
   return <><div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
-    <PanelDock role={side} fr={fr} grip={grip} size={size} change={change}/></>
+    <PanelDock role={side} fr={fr} grip={grip} size={size} change={change} resetWidth={()=>change(standard)}/></>
 }
 
 // A divider can resize its preceding (outline) or following (inspector,

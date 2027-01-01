@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Plus } from 'lucide-react'
 import type { EditorProps } from '../../app/types'
 import type { Page } from '../projects/model'
 import type { Layer } from '../layers/layers'
@@ -15,11 +16,12 @@ type Props={
   search:string; query:(value:string)=>void
   change:(patch:Partial<Page>)=>void; done:(member?:Layer)=>void
   end?:ReactNode; children?:ReactNode
+  canvasStructure?:{add:()=>void}
 }
 
 // Keep filtering, grouping, the divider and keyboard actions identical across
 // modes. Only scene seeking, manuscript focus and trailing actions differ.
-export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children}:Props) {
+export function ProjectOutline({x,page,a,sections,select,move,search,query,change,done,end,children,canvasStructure}:Props) {
   const {fr}=a
   const scene=!!x.inVideo
   const hint=scene?(fr?'Rechercher un calque':'Search scene layers'):(fr?'Rechercher dans les calques':'Search layers')
@@ -34,9 +36,34 @@ export function ProjectOutline({x,page,a,sections,select,move,search,query,chang
       {!search&&children}
     </div>}
   </>
+  const structureLayers=!!canvasStructure&&sections.layers.expanded
+  const showPages=()=>{
+    sections.pages.onExpand(true)
+    sections.layers.onExpand(false)
+  }
+  const showLayers=()=>{
+    sections.layers.onExpand(true)
+    sections.pages.onExpand(true)
+  }
   return <>
-    <PageOutline x={x} sections={sections} select={select} move={move} end={end}/>
+    {canvasStructure&&<>
+      <div className="canvas-structure-head">
+        <b>Structure</b><span/>
+        <button type="button" data-access="page.add" title={fr?'Nouvelle page':'New page'}
+          aria-label={fr?'Ajouter une page dans la structure':'Add page in structure'}
+          onClick={canvasStructure.add}><Plus/></button>
+        {end}
+      </div>
+      <div className="canvas-structure-tabs" role="group" aria-label={fr?'Vues de la structure':'Structure views'}>
+        <button type="button" aria-label={fr?'Pages dans la structure':'Pages in structure'}
+          aria-pressed={!structureLayers} onClick={showPages}>Pages</button>
+        <button type="button" aria-label={fr?'Calques dans la structure':'Layers in structure'}
+          aria-pressed={structureLayers} onClick={showLayers}>{fr?'Calques':'Layers'}</button>
+      </div>
+    </>}
+    <PageOutline x={x} sections={sections} select={select} move={move}
+      end={canvasStructure?undefined:end} canvasStructure={!!canvasStructure} currentOnly={structureLayers}/>
     {scene?<section className="ss-structure" data-expanded={sections.layers.expanded}
-      aria-label={fr?'Calques de la scène':'Scene layers'}>{layers}</section>:layers}
+      aria-label={fr?'Calques de la scène':'Scene layers'}>{layers}</section>:(!canvasStructure||structureLayers)?layers:null}
   </>
 }

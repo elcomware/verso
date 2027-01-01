@@ -1,8 +1,18 @@
-# Review 03 — visual recheck (paused)
+# Review 03 — visual recheck (in progress)
 
 [Detailed continuation handoff](../REVIEW03-HANDOFF.md) · [Portable ledger](review03-recheck-status.tsv).
 
 Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8f50e2f74994. J01 and the story programme remain paused. The historical “verified” rows in [review-03.tsv](review-03.tsv) are not visual sign-off.
+
+## Dot continuation — 1 January 2027
+
+- Started from exact review commit `d8b5843`; GitHub main remained `fd5ddfb31e63eb553a1337a3520e8f50e2f74994`.
+- Recovered the approved private design pack and rendered all 456 reference images at the contract dimensions. Built and served the production frontend through the actual Go web server, with disposable browser profiles.
+- Replaced the old group-only notes with [228 specific direct comparisons](review03-recheck-status.tsv). All 456 current capture and reference dimensions were independently checked; the portable ledger stores actual PNG hashes, and the private evidence manifest is `.local/recheck/dot-evidence.tsv`. Captures span several checkpoint builds, not a single final integrated revision. The interaction result refers to the captured revision and is not final integrated acceptance.
+- Integrated verified increments: real Canvas Structure navigation and editable five-page carousel/PDF, representative typed charts/diagrams, actual video playback/CC/mute/fullscreen, caption styling and encoding, timeline and mixer, writing progress/preview/wizard, clarity for access/deletion/import, four genuine pack previews, modal backdrop, prioritised planner queue, and compact laptop Home.
+- Real 30-second six-scene exports, both themes, verified 960×540 H.264, 24fps, 720 frames. A disposable Flite engine verified download integrity, retry, speech, playback and timeline insertion. No real network publication, payments, or account changes.
+- Explicit open work: desktop/mobile editor chrome and inspector density; real equivalent reference fixtures; planner detail/layout, permissions/settings semantics, and unsupported native-only options. Do not add fictional capabilities to match the raster. A passing browser suite is not visual approval.
+- Final integrated replay and remaining regression fixes are underway. All 228 states, both themes, remain **OPEN**; J01 remains paused. Never infer acceptance from the number of comparisons or green tests. Private assets, screenshots and generated binaries are not committed.
 
 ## Evidence
 

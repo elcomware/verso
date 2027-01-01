@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { AudioLines, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { AudioLines, Captions, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 
@@ -20,7 +20,8 @@ export function AudioIcon({slot}:{slot:Slot}) {
   return <Icon aria-hidden/>
 }
 
-export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show}: Tracks & {
+export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show,editCaptions}: Tracks & {
+  editCaptions?:()=>void
   show:boolean
   mute:(key:Slot)=>void
 }) {
@@ -28,6 +29,7 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
   return <div className="pm-names">
     <button data-access="audio.add" type="button" className="pm-add-audio" aria-label={label}
       disabled={busy||full} onClick={add}><Plus aria-hidden/>{label}</button>
+    {editCaptions&&<button className="pm-caption-name" type="button" aria-label={fr?'Modifier la piste de sous-titres':'Edit caption track'} onClick={editCaptions}><Captions aria-hidden/>{fr?'Sous-titres':'Captions'}</button>}
     <b>{fr?'Scènes':'Scenes'}</b>
     {active.map(key=>{
       const track=tracks[key], name=slotLabel(key,fr)

@@ -173,3 +173,64 @@
     display: none;
   }
 }
+
+/* Real passage progress and navigation keep the translation desk orientated. */
+.studio-articles.ss .wr-translation h2 { margin-right: 0; }
+.tr-document-name {
+  min-width: 0;
+  max-width: 260px;
+  margin-inline-end: auto;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-progress, .tr-navigation {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.tr-progress { font-size: 13px; }
+.tr-progress progress {
+  inline-size: 122px;
+  block-size: 5px;
+  accent-color: var(--f-green);
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.tr-progress progress::-webkit-progress-bar { background: var(--f-line); }
+.tr-progress progress::-webkit-progress-value { background: var(--f-green); }
+.studio-articles.ss .tr-navigation button {
+  padding: 8px;
+  border-color: transparent;
+}
+.studio-articles.ss .tr-layout section .tr-source {
+  position: relative;
+  padding-inline-start: 58px;
+}
+.tr-passage-marker {
+  display: inline-flex;
+  position: absolute;
+  inset-inline-start: 20px;
+  top: 30px;
+  color: var(--f-green);
+  font: 600 12px/1.5 var(--f-font);
+}
+.tr-layout section[data-current='true'] .tr-source,
+.tr-layout section[data-current='true'] textarea {
+  box-shadow: inset 3px 0 var(--f-green);
+}
+.tr-current-passage { font-weight: 600; font-size: 13px; }
+@media (max-width: 880px) {
+  .tr-document-name { max-width: 150px; }
+  .tr-progress progress { inline-size: 76px; }
+}
+@media (max-width: 600px) {
+  .tr-document-name { max-width: 120px; }
+  .tr-progress { gap: 5px; }
+  .tr-navigation { gap: 2px; }
+  .tr-progress progress { inline-size: 48px; }
+  .studio-articles.ss .tr-layout section .tr-source { padding-inline-start: 34px; }
+  .tr-passage-marker { inset-inline-start: 10px; top: 15px; }
+}

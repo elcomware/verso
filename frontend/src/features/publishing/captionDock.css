@@ -37,3 +37,25 @@
   .cc-row textarea {min-height:70px}
   .cc-row .iconbtn {width:24px;min-width:24px}
 }
+.cc-tabs { display:flex; gap:4px; margin-top:8px }
+.cc-tabs .sb {flex:1}
+.cc-tabs [aria-pressed=true] { background:color-mix(in srgb,#289e84 15%,transparent); border-color:#219d83; }
+.cc-style {display:flex; flex-direction:column; gap:9px; padding-block:12px}
+.cc-style strong {padding:8px 0 4px;border-bottom:1px solid var(--line)}
+.cc-style label {display:flex; align-items:center; justify-content:space-between; gap:8px;font-size:12px}
+.ss .cc-style :is(select,input) { min-width:0; width:48%; min-height:34px; border:1px solid var(--line); background:var(--paper,transparent);color:var(--ink);padding:4px 8px;border-radius:4px}
+.ss .cc-style input[type=color] {padding:3px; max-width:60px}
+.ss .cc-style .sb {width:100%}
+.cc-monitor input[type=range] {accent-color:#219d83}
+.ss dialog.verso-dialog[data-docked]:has(.cc-form[data-inspector=style]) {
+  &::backdrop {background:rgb(19 29 30 / 5%)}
+  .cc-form .cc-navigator {grid-row:1/4}
+  .cc-form .cc-opt {grid-column:1;grid-row:4;border-top:1px solid var(--line);padding-block:7px}
+  .cc-form .cc-style {grid-row:2/5;gap:3px;padding-block:4px}
+  .cc-style strong {padding:3px 0}
+  .cc-style :is(select,input) {min-height:25px;padding-block:2px}
+  .cc-style .sb {min-height:28px;padding-block:3px}
+}
+.ss dialog.verso-dialog:has(.cc-form) {
+  --paper:var(--sv-panel);--ink:var(--sv-ink);--sub:var(--sv-muted);--line:var(--sv-line);
+}

@@ -1,0 +1,127 @@
+// Representative Review 03 compositions built from existing official in-app
+// poster originals. Replace their static graphic primitives with genuine
+// typed chart/flow data in disposable projects. Keep data-graphics as the
+// independent creation/editing and round-trip regression test.
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { mkdir,readFile } from 'node:fs/promises'
+import { createProject,id } from '../../src/features/projects/model.ts'
+import { example,validGraphic } from '../../src/features/datagraphics/model.ts'
+import { saveLocal } from '../helpers/save-local.mjs'
+const root='http://127.0.0.1:'+process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
+async function original(name){
+  const base=new URL('../../../assets/builtin/starters/posters/'+name+'/',import.meta.url)
+  const manifest=JSON.parse(await readFile(new URL('manifest.json',base),'utf8'))
+  assert.match(manifest.license,/editable in-app copy/)
+  return JSON.parse(await readFile(new URL('project.json',base),'utf8')).pages[0]
+}
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+try{
+  for(const theme of ['light','dark']){
+    const page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,locale:'en-GB',
+      colorScheme:theme,serviceWorkers:'block'})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.setDefaultTimeout(12000)
+    await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort())
+    const board=page.locator('.pe-board')
+    const props=page.locator('.dg-properties')
+    const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).first()
+    const shot=async name=>{
+      await page.locator('.toast').waitFor({state:'hidden'})
+      await page.evaluate(()=>document.fonts.ready)
+      await page.mouse.move(1,1)
+      await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
+      console.log(theme,name)
+    }
+    const open=async(name,type,pg)=>{
+      const p={...createProject(),name,contentType:type,format:'portrait',pages:[pg],updated:new Date().toISOString()}
+      const api=root+'/api/projects/'+p.id
+      const response=await page.request.put(api,{data:p})
+      assert.ok(response.ok(),await response.text())
+      // A fresh document route reads the newest seeded project. Use a full
+      // reload to avoid retaining an earlier in-memory editor after #canvas.
+      await page.goto(root+'/#canvas')
+      await page.reload()
+      await board.locator('canvas').first().waitFor()
+      return async()=> (await page.request.get(api)).json()
+    }
+    const select=async (layer)=>{
+      // Select through the editable outline, avoiding hit-shape ambiguity with
+      // connector routes or neighbouring diagram blocks.
+      await page.getByTitle('Select '+layer.name,{exact:true}).first().click()
+      await props.waitFor()
+    }
+    const green=await original('showcase-a-greener-city')
+    const originalChartLayers=green.layers.filter(l=>/^(Site|Trees|Count) · /.test(l.name))
+    assert.equal(originalChartLayers.length,12)
+    const chart={id:id(),kind:'box',name:'Trees by site',x:.07,y:.495,w:.86,h:.24,ink:'#194C40',visual:example(false)}
+    green.layers=green.layers.filter(l=>!originalChartLayers.includes(l))
+    green.layers.push(chart)
+    assert.ok(validGraphic(chart,green.layers))
+    const readChart=await open('A greener city','infographic',green)
+    await select(chart)
+    await shot('infographic')
+    await button('Edit data',props).click()
+    const chartDialog=page.locator('dialog.dg-data')
+    assert.equal(await chartDialog.getByLabel('Value 1',{exact:true}).inputValue(),'480')
+    assert.ok(await chartDialog.getByText(/1,200/).isVisible())
+    await shot('chartdata')
+    await chartDialog.getByLabel('Value 1',{exact:true}).fill('490')
+    await button('Update chart',chartDialog).click()
+    await saveLocal(page)
+    const saved=(await readChart()).pages[0]
+    assert.equal(saved.layers.find(l=>l.id===chart.id).visual.rows[0].value,490)
+    assert.deepEqual(saved.layers.filter(l=>l.id!==chart.id),green.layers.filter(l=>l.id!==chart.id))
+    // Use the original geometry and labels, while making nodes/edges genuinely
+    // connected editable types (not independent line/box pixels).
+    const flow=await original('showcase-from-brief-to-launch')
+    const specs=[['Client brief','terminal','Client brief'],['Draft','process','First draft'],
+      ['Revision','process','Revise'],['Approval decision','decision','Approved?'],['Publication','terminal','Publish']]
+    const nodes=specs.map(([name,shape,label])=>{
+      const l=flow.layers.find(l=>l.name===name)
+      assert.ok(l,name)
+      const {id,name:old,x,y,w,h,ink}=l
+      // Typed decisions are full diamonds; retain the approved visual extents.
+      return {id,kind:'box',name:label,x,y,w:shape==='decision'?.296:w,h:shape==='decision'?.105:h,
+        ink,visual:{kind:'block',shape,label}}
+    })
+    // Keep the approval diamond centred under the previous and next node.
+    nodes[3].x=(nodes[0].x+nodes[0].w/2)-nodes[3].w/2
+    nodes[3].y=.56
+    const edge=(name,a,b,label='')=>({id:id(),kind:'box',name,x:.34,y:.23,w:.09,h:.02,ink:'#628A78',
+      visual:{kind:'connector',from:nodes[a].id,to:nodes[b].id,path:'elbow',arrow:'end',label}})
+    const links=[edge('Brief to draft',0,1),edge('Draft to approval',1,3),edge('Approved to publish',3,4,'Yes'),
+      edge('Revision path',3,2,'No'),edge('Return to draft',2,1)]
+    const removeNames=new Set([...specs.map(s=>s[0]),'Brief to draft','Draft to approval','Approved to publish',
+      'Revision path','Request changes','Return to draft'])
+    flow.layers=flow.layers.filter(l=>!l.name.startsWith('Label · ')&&!removeNames.has(l.name))
+    flow.layers.push(...links,...nodes)
+    assert.ok(flow.layers.every(l=>validGraphic(l,flow.layers)))
+    const readFlow=await open('A better workflow','diagram',flow)
+    const beforeFlow=(await readFlow()).pages[0]
+    await select(nodes[3])
+    assert.equal(await props.getByRole('combobox',{name:'Shape',exact:true}).inputValue(),'decision')
+    await shot('diagram')
+    await page.locator('.sv-tools [data-gallery=elements]').first().click()
+    const menu=page.locator('.dg-gallery')
+    await menu.waitFor()
+    assert.ok(await button('Connector',menu).isEnabled())
+    await page.locator('.ve-elements .ve-grid button').first().waitFor()
+    await shot('addblock')
+    await page.getByRole('button',{name:'Back to layers',exact:true}).click()
+    await select(links[3])
+    assert.equal(await props.getByRole('combobox',{name:'From',exact:true}).inputValue(),nodes[3].id)
+    assert.equal(await props.getByRole('combobox',{name:'To',exact:true}).inputValue(),nodes[2].id)
+    await shot('flow')
+    await props.getByLabel('Label',{exact:true}).fill('Revise')
+    await saveLocal(page)
+    const savedFlow=(await readFlow()).pages[0]
+    assert.equal(savedFlow.layers.find(l=>l.id===links[3].id).visual.label,'Revise')
+    assert.deepEqual(savedFlow.layers.filter(l=>l.id!==links[3].id),beforeFlow.layers.filter(l=>l.id!==links[3].id))
+    assert.deepEqual(errors,[])
+    await page.close()
+  }
+}finally{await browser.close()}

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { frameClock } from '../animation/timing'
-import type { Cue } from '../animation/captions'
+import type { Cue, CaptionStyle } from '../animation/captions'
 import { formatInfo, type Project } from '../projects/model'
 import { defaults, renderer, retrieve } from '../video/motion'
 
-type Props = { project: Project; cues: Cue[]; target: { index: number }; invalid: boolean }
+type Props = { project: Project; cues: Cue[]; style?: CaptionStyle; target: { index: number }; invalid: boolean }
 // Independent, silent playback: never seek the editor, store a draft in the
 // project, or reuse a decoder while the composition monitor is drawing.
-export function CaptionMonitor({ project, cues, target, invalid }: Props) {
+export function CaptionMonitor({ project, cues, style, target, invalid }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const clock = useMemo(() => frameClock(project.pages), [project.pages])
   const fr = project.locale === 'fr'
@@ -63,7 +63,7 @@ export function CaptionMonitor({ project, cues, target, invalid }: Props) {
     const page = project.pages[index]
     const draft = {
       ...project,
-      [fr ? 'captionsFr' : 'captions']: { burn: true, cues: invalid ? [] : cues },
+      [fr ? 'captionsFr' : 'captions']: { burn: true, cues: invalid ? [] : cues, style },
     }
     queue.current = queue.current
       .then(async () => {
@@ -92,7 +92,7 @@ export function CaptionMonitor({ project, cues, target, invalid }: Props) {
     return () => {
       active = false
     }
-  }, [project, cues, frame, clock, engine, fr, w, h, invalid])
+  }, [project, cues, style, frame, clock, engine, fr, w, h, invalid])
   return (
     <section className="cc-monitor">
       <canvas ref={canvas} aria-label={fr ? 'Aperçu des sous-titres' : 'Caption preview'} />

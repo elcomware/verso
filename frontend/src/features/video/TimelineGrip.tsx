@@ -6,7 +6,7 @@ const clamp = (n:number, min:number, max:number) => Math.max(min,Math.min(max,Ma
 
 // Preserve a usable preview after window, screen orientation and ribbon changes.
 // The automatic height follows the first four tracks. Larger mixes can scroll.
-export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
+export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:number;captions?:boolean}) {
   const grip=useRef<HTMLDivElement>(null)
   const [preferred,set]=useState(()=>{
     try {return Number(localStorage.getItem(preference))||0} catch {return 0}
@@ -48,7 +48,7 @@ export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
     // that dragging never changes the playhead, time scale or clip offsets.
     const short=min===115
     const scale=clamp((size-min)*100/Math.max(1,normal-min),0,100)/100
-    const extra=Math.max(0,size-normal), count=Math.max(1,tracks)
+    const extra=Math.max(0,size-normal), count=Math.max(1,tracks+Number(captions))
     const gap=short?1:Math.round(1+scale*2)
     const transport=short?36:Math.round(40+scale*4+Math.min(8,extra/18))
     const ruler=Math.round(21+scale*(short?1:5)+Math.min(8,extra/20))
@@ -69,7 +69,7 @@ export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
       for(const key of Object.keys(values))panel.style.removeProperty('--'+key)
       delete panel.dataset.density
     }
-  },[size,normal,min,tracks])
+  },[size,normal,min,tracks,captions])
   const label=fr?'Redimensionner la timeline':'Resize timeline'
   const hint=fr?'Glisser pour redimensionner. Double-cliquer pour rétablir la taille automatique.':
     'Drag to resize the timeline. Double-click for automatic height.'

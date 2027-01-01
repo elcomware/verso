@@ -132,3 +132,35 @@
 @container ag (max-width:680px) {
   .ss.folio .agenda[data-home=false] .ag-head button.iconbtn {margin-inline-start:auto}
 }
+
+/* Group the full desktop queue by the existing delivery phases. Explicit
+   chronological sorts and the home/phone agenda retain their date groups. */
+@container list (min-width:580px) {
+  .ss.folio .agenda .ag-priority-list {
+    border:1px solid var(--edge);border-radius:9px;overflow:hidden;background:var(--board);
+    --queue-cols:minmax(0,1.6fr) minmax(86px,.8fr) minmax(100px,.85fr) minmax(86px,.75fr);
+    & .ag-priority-head {
+      display:grid;grid-template-columns:var(--queue-cols);gap:10px;padding:12px 42px 12px 13px;
+      background:var(--sv-bg);color:var(--muted);font:600 11px var(--f-font);
+    }
+    & .ag-section {margin:0;padding:7px 13px;min-height:28px;background:var(--sv-bg);border-block:1px solid var(--edge)}
+    & .ag-section strong {font-size:12px}
+    & .ag-job {margin:0;border:0;border-radius:0;border-bottom:1px solid var(--edge);height:59px;min-height:59px;gap:3px;padding-right:7px}
+    & .ag-job:last-child {border-bottom:0}
+    & .ag-job.selected {box-shadow:inset 3px 0 var(--f-primary)}
+    & .ag-job button.ag-pick {
+      display:grid;grid-template-columns:var(--queue-cols);grid-template-rows:1fr;gap:10px;
+      padding:6px 6px 6px 12px;align-items:center;position:relative;
+    }
+    & .ag-pick .ag-thumb {grid-area:1/1;z-index:1;width:39px;height:43px}
+    & .ag-pick .ag-name {grid-area:1/1;min-width:0;width:auto;max-width:none;margin-left:48px}
+    & .ag-pick .ag-channel {grid-area:1/2;max-width:none;min-width:0}
+    & .ag-pick time {grid-area:1/3;display:grid;gap:3px;text-align:left;font:500 11px/1.2 var(--f-font);color:var(--muted)}
+    & .ag-pick time span {color:var(--f-ink)}
+    & .ag-pick .ag-badge {grid-area:1/4;justify-self:start;max-width:100%;min-width:0;white-space:normal;text-align:left}
+  }
+}
+@container list (max-width:579px) {
+  .ss.folio .agenda .ag-priority-head {display:none}
+  .ss.folio .agenda .ag-priority-list .ag-pick time {display:flex;flex-direction:column;gap:3px}
+}

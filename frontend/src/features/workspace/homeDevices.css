@@ -51,12 +51,32 @@
 }
 
 @media (min-width:1050px) and (max-height:815px) {
-  .ss.s-shell.folio .ss-body.ss-home { padding-block-start:16px }
-  .ss.s-shell.folio .folio-home {
-    & .home-intro { margin-bottom:14px }
-    & .home-intro h1 { font-size:34px }
-    & .home-section { margin-bottom:10px }
-    & .agenda { margin-top:20px; padding-top:16px }
+  /* The full-height workspace and mobile keep their own spacing. Short
+     desktop surfaces must show the next four releases without extra gaps. */
+  :root .ss.s-shell.folio:not(.ws-compact) .ss-body.ss-home:has(.folio-home) { padding-block:10px 14px }
+  :root .ss.s-shell.folio .folio-home {
+    gap: 8px;
+    & .home-intro { margin-bottom:8px }
+    & .home-intro h1 { font-size:34px; margin-top:4px }
+    & .home-section { margin-bottom:8px }
+    & .home-recent { padding-bottom:10px; margin-bottom:0 }
+    & .home-record .recent-cover { aspect-ratio:1.9 }
+    & .home-tile b { margin-top:7px }
+    & .agenda { margin-top:0; padding-top:0 }
+    & .agenda[data-home=true] .ag-layout { margin-top:6px }
+    & .agenda[data-home=true] .ag-section { margin:8px 0 5px }
+    & .agenda[data-home=true] .ag-job { min-height:56px; height:auto }
+    & .agenda[data-home=true] .ag-job + .ag-job { margin-top:4px }
+    & .agenda[data-home=true] .ag-job .ag-pick { padding-block:3px }
+    & .agenda[data-home=true] .ag-thumb { width:37px; height:42px }
+    & .agenda[data-home=true] .ag-foot { margin-top:6px; padding-top:5px }
+    & .agenda[data-home=true] .ag-preview { gap:6px; padding:8px 10px }
+    & .agenda[data-home=true] .ag-preview .ag-preview-head .iconbtn { width:32px; height:32px; min-height:32px; padding:4px }
+    & .agenda[data-home=true] .ag-preview .ag-post { width:100% }
+    & .agenda[data-home=true] .ag-preview .ag-network-preview [data-vertical=false] .svp-media>.ag-picture img {
+      max-height:112px; object-fit:contain;
+    }
+    & .agenda[data-home=true] .ag-preview .ag-bottom { padding-top:6px }
   }
 }
 .ss.s-shell.ws-compact .ss-header button { -webkit-tap-highlight-color:transparent }

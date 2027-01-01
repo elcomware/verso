@@ -1,10 +1,10 @@
 import {CaptionMonitor} from './CaptionMonitor'
 import type {Project} from '../projects/model'
 import { StepControl } from '../../ui/StepControl'
-import { useMemo, useState, useRef } from 'react'
+import { useLayoutEffect, useMemo, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Captions as Subtitles, Plus, Trash2, Upload } from 'lucide-react'
-import { type Captions, type Cue, captionFile, captionProblem, parseCaptions } from '../animation/captions'
+import { type Captions, type Cue, type CaptionStyle, defaultCaptionStyle, captionFile, captionProblem, parseCaptions } from '../animation/captions'
 import { Dialog } from '../../ui/UI'
 import { saveBlob } from '../../adapters/platform'
 import './captions.css'
@@ -23,9 +23,34 @@ type Props = {
 }
 export function CaptionEditor({ project, total, width, height, track, language, close, save }: Props) {
   const dock=useStudioBounds()
+  // The portal is outside the visual workbench. Inherit its exact palette
+  // instead of falling back to the unrelated document/editor theme.
+  useLayoutEffect(()=>{
+    const modal=dock.current?.closest('dialog')
+    const studio=document.querySelector('.pm-root.sv-visual')
+    if(!modal||!studio)return
+    const properties=['--sv-panel','--sv-bg','--sv-ink','--sv-muted','--sv-line','--sv-field','--sv-accent','--sv-soft','--sv-support']
+    const copy=()=>{
+      const css=getComputedStyle(studio)
+      for(const name of properties)modal.style.setProperty(name,css.getPropertyValue(name))
+    }
+    copy()
+    const observer=new MutationObserver(copy)
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
+    return()=>{observer.disconnect();for(const name of properties)modal.style.removeProperty(name)}
+  },[dock])
   const t=(en:string,fr:string)=>language==='fr'?fr:en
   const [target,select]=useState({index:0})
   const [cues, set] = useState<Cue[]>(track?.cues ?? [])
+  const [tab, switchTab] = useState<'cue'|'style'>('cue')
+  const [style, setStyle] = useState(track?.style)
+  const [draftStyle, setDraftStyle] = useState(track?.style ?? defaultCaptionStyle)
+  const showCue = (index: number) => {
+    select({index})
+    switchTab('cue')
+    requestAnimationFrame(()=>list.current?.querySelectorAll('textarea')[index]?.focus())
+  }
+  const changeStyle = (patch: Partial<CaptionStyle>) => setDraftStyle(current=>({...current,...patch}))
   const [burn, toggle] = useState(track?.burn ?? true)
   const [message, tell] = useState('')
   const [pending, replace] = useState<Cue[]>()
@@ -33,7 +58,9 @@ export function CaptionEditor({ project, total, width, height, track, language, 
   const list = useRef<HTMLDivElement>(null)
   const end = cues.at(-1)?.end ?? 0
   const last = Math.round(total * 1000)
-  const error = useMemo(() => captionProblem(cues, total, width, height), [cues, total, width, height])
+  const error = useMemo(() => captionProblem(cues, total, width, height, style), [cues, total, width, height, style])
+  const styleError = tab==='style' ? captionProblem(cues,total,width,height,draftStyle) : ''
+  const styleChanged = JSON.stringify(draftStyle)!==JSON.stringify(style)
   const blocked = !!error || !!pending
   function update(rows: Cue[]) {
     tell('')
@@ -44,6 +71,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
     update(cues.map((c, n) => (n === i ? { ...c, ...d } : c)))
   }
   function add() {
+    switchTab('cue')
     update([...cues, { start: end, end: Math.min(last, end + 2000), text: '' }])
     requestAnimationFrame(() =>
       list.current?.querySelector<HTMLTextAreaElement>('section:last-child textarea')?.focus(),
@@ -73,13 +101,10 @@ export function CaptionEditor({ project, total, width, height, track, language, 
   }
   return createPortal(
     <Dialog title={t('Timed captions','Sous-titres synchronisés')} closeLabel={t('Close','Fermer')} close={close} width={1150}>
-      <div className="cc-form" ref={dock}>
+      <div className="cc-form" data-inspector={tab} ref={dock}>
         <nav className="cc-navigator" aria-label={t('Caption track','Piste de sous-titres')}>
           <strong>{t('Captions','Sous-titres')} · {cues.length}</strong>
-          {cues.map((cue,index)=><button type="button" key={index} aria-pressed={index===target.index} onClick={()=>{
-            select({index})
-            list.current?.querySelectorAll('textarea')[index]?.focus()
-          }}>
+          {cues.map((cue,index)=><button type="button" key={index} aria-pressed={index===target.index} onClick={()=>showCue(index)}>
             <small>{index+1} · {(cue.start/1000).toFixed(2)} – {(cue.end/1000).toFixed(2)} s</small>
             {cue.text||t('New caption','Nouveau sous-titre')}
           </button>)}
@@ -109,9 +134,13 @@ export function CaptionEditor({ project, total, width, height, track, language, 
           </button>
         </div>
         <div className="cc-info">
-          {language === 'fr' ? 'Français' : 'English'} · {cues.length} / 500 {t('captions','sous-titres')} · {total.toFixed(2)} s
+          <small>{language === 'fr' ? 'Français' : 'English'} · {cues.length} / 500 {t('captions','sous-titres')} · {total.toFixed(2)} s</small>
+          <div className="cc-tabs" aria-label={t('Caption inspector','Inspecteur des sous-titres')}>
+            <button className="sb" aria-pressed={tab==='cue'} onClick={()=>switchTab('cue')}>{t('Captions','Sous-titres')}</button>
+            <button className="sb" aria-pressed={tab==='style'} onClick={()=>switchTab('style')}>{t('Caption style','Style des sous-titres')}</button>
+          </div>
         </div>
-        <CaptionMonitor project={project} cues={cues} invalid={blocked} target={target}/>
+        <CaptionMonitor project={project} cues={cues} style={tab==='style'?draftStyle:style} invalid={tab==='style'?!!styleError||!!pending:blocked} target={target}/>
         {pending ? (
           <div className="cc-query">
             <p>{t('Replace the current captions with the imported track?','Remplacer les sous-titres par la piste importée ?')} ({pending.length})</p>
@@ -127,6 +156,37 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             >
               {t('Replace captions','Remplacer les sous-titres')}
             </button>
+          </div>
+        ) : tab==='style' ? (
+          <div className="cc-list cc-style">
+            <strong>{t('Appearance','Apparence')}</strong>
+            <label>{t('Typeface','Police')}
+              <select aria-label={t("Typeface","Police")} value={draftStyle.font} onChange={e=>changeStyle({font:e.target.value as CaptionStyle['font']})}>
+                {['DM Sans','Inter','Mono'].map(font=><option key={font}>{font}</option>)}
+              </select>
+            </label>
+            <label>{t('Weight','Graisse')}
+              <select aria-label={t("Weight","Graisse")} value={draftStyle.weight} onChange={e=>changeStyle({weight:+e.target.value as CaptionStyle['weight']})}>
+                <option value={400}>{t('Regular','Normal')}</option><option value={500}>{t('Medium','Moyen')}</option><option value={600}>{t('Semibold','Demi-gras')}</option><option value={700}>{t('Bold','Gras')}</option>
+              </select>
+            </label>
+            <label>{t('Size (px at 1080)','Taille (px à 1080)')}
+              <input type="number" min={18} max={96} value={draftStyle.size} onChange={e=>changeStyle({size:e.target.valueAsNumber})}/>
+            </label>
+            <label>{t('Text colour','Couleur du texte')}<input type="color" value={draftStyle.colour} onChange={e=>changeStyle({colour:e.target.value})}/></label>
+            <label>{t('Background colour','Couleur du fond')}<input type="color" value={draftStyle.background} onChange={e=>changeStyle({background:e.target.value})}/></label>
+            <label>{t('Background opacity (%)','Opacité du fond (%)')}<input type="number" min={0} max={100} value={draftStyle.opacity} onChange={e=>changeStyle({opacity:e.target.valueAsNumber})}/></label>
+            <strong>{t('Placement','Position')}</strong>
+            <label>{t('Position','Position')}
+              <select aria-label={t("Position","Position")} value={draftStyle.position} onChange={e=>changeStyle({position:e.target.value as CaptionStyle['position']})}>
+                <option value="bottom">{t('Bottom centre','Centre bas')}</option><option value="middle">{t('Middle centre','Centre milieu')}</option><option value="top">{t('Top centre','Centre haut')}</option>
+              </select>
+            </label>
+            <label>{t('Inset (%)','Marge (%)')}<input type="number" min={0} max={25} value={draftStyle.inset} disabled={draftStyle.position==='middle'} onChange={e=>changeStyle({inset:e.target.valueAsNumber})}/></label>
+            {styleError&&<small role="alert">{styleError}</small>}
+            <button className="sb dark" disabled={!!styleError||!styleChanged} onClick={()=>setStyle({...draftStyle})}>{t('Apply to all captions','Appliquer à tous les sous-titres')}</button>
+            <button className="sb" disabled={!style} onClick={()=>{setStyle(undefined);setDraftStyle(defaultCaptionStyle)}}>{t('Use original style','Utiliser le style original')}</button>
+            {styleChanged&&<small>{t('Previewing unapplied style changes.','Aperçu des modifications de style non appliquées.')}</small>}
           </div>
         ) : (
           <div className="cc-list" ref={list}>
@@ -210,7 +270,7 @@ export function CaptionEditor({ project, total, width, height, track, language, 
             className="sb dark"
             disabled={blocked}
             onClick={() =>
-              save(cues.length ? { burn, cues: cues.map((c) => ({ ...c, text: c.text.trim() })) } : undefined)
+              save(cues.length ? { burn, cues: cues.map((c) => ({ ...c, text: c.text.trim() })), ...(style ? {style} : {}) } : undefined)
             }
           >
             {t('Save captions','Enregistrer les sous-titres')}

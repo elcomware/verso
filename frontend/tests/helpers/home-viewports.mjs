@@ -27,6 +27,24 @@ export async function homeViewports({browser,root,out,theme,errors}){
     await page.locator('.ag-job').first().waitFor()
     await page.waitForFunction(()=>[...document.querySelectorAll('.home-record img')].every(img=>img.hasAttribute('data-rendered')))
     await shot(id)
+    if (id==='home-laptop') {
+      await page.locator('.ag-job').nth(3).waitFor()
+      const metrics = await home.evaluate(el=>{
+        const box = node => {
+          const r = node.getBoundingClientRect()
+          return {top:r.top,bottom:r.bottom,height:r.height}
+        }
+        return {
+          recent:box(el.querySelector('.home-recent')),
+          heading:box(el.querySelector('.ag-head')),
+          jobs:[...el.querySelectorAll('.ag-job')].map(box),
+          preview:box(el.querySelector('.ag-preview')),
+        }
+      })
+      console.log(theme,'laptop density',JSON.stringify(metrics))
+      assert.ok(metrics.jobs.slice(0,4).every(row=>row.bottom<=height-8),'Four real schedule rows fit the short desktop viewport')
+      assert.ok(metrics.preview.bottom<=height-8,'Full schedule preview fits the short desktop viewport')
+    }
     assert.equal(await page.locator('html').getAttribute('data-theme'),theme)
     assert.equal(await home.locator('.agenda').getAttribute('lang'),lang)
     assert.ok(await home.evaluate(el=>el.scrollWidth<=el.clientWidth+1))

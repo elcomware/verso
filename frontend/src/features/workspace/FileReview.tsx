@@ -6,13 +6,14 @@ import { FileLocationHelp } from '../../ui/FileLocationHelp'
 import { StarterCover } from '../packs/StarterCover'
 import { SmallCover } from './ProjectCover'
 import type { PreviewLookup } from '../projects/project'
-import type { Summary } from '../projects/model'
+import { formatInfo, type Summary } from '../projects/model'
+import { categoryName } from './projectLibrary'
 import './fileReview.css'
 
 export type FileStep =
   | { kind: 'picker' }
   | { kind: 'error'; message: string }
-  | { kind: 'duplicate'; name: string; copy: () => Promise<void> }
+  | { kind: 'duplicate'; name: string; existing?: Summary; copy: () => Promise<void> }
   | PackReviewStep
 
 export type PackReviewStep = {
@@ -49,7 +50,7 @@ export function FileReview({
   const manifests = packs.map((p) => p.manifest)
   const previews = packs
     .flatMap((p) => p.assets.map((a) => a.preview).filter((src): src is string => !!src))
-    .slice(0, 3)
+    .slice(0, 4)
   const colors = packs
     .flatMap((p) => p.assets.flatMap((a) => [a.recipe?.ink, a.recipe?.paper, a.recipe?.accent]))
     .filter(Boolean)
@@ -144,10 +145,18 @@ export function FileReview({
         )}
         {step.kind === 'duplicate' && (
           <>
-            <strong className="file-note">
-              <CheckCircle size={21} />
-              {step.name}
-            </strong>
+            <div className="file-note duplicate-project">
+              {step.existing && scope
+                ? <SmallCover item={step.existing} workspace={scope} previewOf={previewOf} />
+                : <CheckCircle size={21} />}
+              <span>
+                <strong>{step.name}</strong>
+                {step.existing && <small>
+                  {categoryName(step.existing.contentType ?? 'poster',fr)}
+                  {step.existing.format && ' · '+formatInfo(step.existing.format).slice(0,2).join(' × ')+' px'}
+                </small>}
+              </span>
+            </div>
             <p>
               {t(
                 'This project is already in your workspace. Import a separate copy without changing the original.',

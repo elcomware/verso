@@ -20,6 +20,8 @@ try{
     const board=page.locator('.pe-board')
     const shot=async name=>{
       await page.mouse.move(1,1)
+      // Capture the settled editor, not the preceding save notification.
+      await page.locator(".toast").waitFor({state:"hidden"})
       await page.evaluate(()=>document.fonts.ready)
       await page.screenshot({path:out+'/'+name+'-'+theme+'.png',animations:'disabled'})
       console.log(theme,name)

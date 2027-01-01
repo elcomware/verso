@@ -68,6 +68,12 @@ try {
     const captions = page.getByRole('dialog', { name: 'Timed captions' })
     await button('Add caption', captions).click()
     await captions.getByLabel('Caption 1', { exact: true }).fill('A quiet morning')
+    if(theme==='dark'){
+      await button('Caption style', captions).click()
+      await captions.getByLabel('Text colour',{exact:true}).fill('#e1ff23')
+      await captions.getByLabel('Inset (%)',{exact:true}).fill('20')
+      await button('Apply to all captions', captions).click()
+    }
     await button('Save captions', captions).click()
     await button('Audio settings').click()
     await addAudio(page, 'Music')
@@ -161,6 +167,12 @@ try {
       .filter(value => value < 100).length
     assert.equal(ink(0.5) > 500, theme === 'dark')
     assert.equal(ink(3.5), 0)
+    if(theme==='dark'){
+      const pixels = execFileSync('ffmpeg',['-v','error','-ss','0.5','-i',path,'-frames:v','1','-vf','crop=360:120:90:660,format=rgb24','-f','rawvideo','-'])
+      let yellow=0
+      for(let i=0;i<pixels.length;i+=3) if(pixels[i]>140 && pixels[i+1]>170 && pixels[i+2]<100)yellow++
+      assert.ok(yellow>20,'Styled caption text colour is present in actual encoded MP4')
+    }
     assert.deepEqual(
       [stream.width, stream.height, stream.codec_name, stream.avg_frame_rate, stream.nb_frames],
       [540, 960, 'h264', '24/1', '120'],

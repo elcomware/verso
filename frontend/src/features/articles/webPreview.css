@@ -260,3 +260,17 @@ dialog.studio-articles.ss.sv-workspace .wr-web {
   width: 100%;
   box-sizing: border-box;
 }
+
+.wr-preview-dimensions {
+  color: var(--f-muted, var(--wr-text));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.studio-articles.ss .wr-web article[data-phone='true'] {
+  height: min(768px, 100%);
+  min-height: 0;
+  overflow: auto;
+  border-color: #252b2a;
+  overscroll-behavior: contain;
+}

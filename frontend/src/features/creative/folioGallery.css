@@ -147,6 +147,11 @@
   align-items: center;
   gap: 8px;
 }
+.ss.s-shell.folio .official .locked-starter p > svg { flex: none }
+.ss.s-shell.folio .official .locked-starter p span { min-width: 0; overflow-wrap: anywhere }
+.ss.s-shell.folio .official .locked-starter p strong,
+.ss.s-shell.folio .official .locked-starter p small { display: block }
+.ss.s-shell.folio .official .locked-starter p small { margin-top: 3px }
 .ss.s-shell.folio .official .starter-expanded .sb {
   justify-content: center;
   min-height: 42px;

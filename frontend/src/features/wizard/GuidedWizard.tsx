@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, ChartNoAxesCombined, Check, FileText, Film, GalleryHorizontalEnd, Network, Newspaper, Plus, X } from 'lucide-react'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -33,6 +33,7 @@ const proofs = {
   infographic: 'a-greener-city',
 }
 type Format = keyof typeof proofs
+const formatIcons = { article: Newspaper, book: BookOpen, carousel: GalleryHorizontalEnd, video: Film, diagram: Network, infographic: ChartNoAxesCombined }
 type Props = {
   x: WorkProps
   team: string
@@ -55,9 +56,9 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
   const [notes, describe] = useState('')
   const [audience, address] = useState('')
   const [lang, language] = useState<Language>(fr ? 'fr' : 'en')
-  const [picture, photo] = useState<WizardPhoto & { name: string }>()
+  const [picture, photo] = useState<WizardPhoto & { name: string; bytes: number }>()
   const [consent, agree] = useState(false)
-  const [source, attach] = useState<{ name: string; text: string }>()
+  const [source, attach] = useState<{ name: string; text: string; bytes: number }>()
   const [kind, choose] = useState<Format>('article')
   const [copies, keep] = useState<Partial<Record<Format, Copy>>>({})
   const [browse, show] = useState(false)
@@ -78,6 +79,25 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     t('Shape your outline', 'Préparez votre plan'),
     t('Review your project', 'Vérifiez votre projet'),
   ]
+  const descriptions: Record<Format, string> = {
+    article: t('An editable article with headings, text and media.', 'Un article modifiable avec titres, texte et médias.'),
+    book: t('Organise a longer publication into chapters and pages.', 'Organisez une publication longue en chapitres et pages.'),
+    carousel: t('Tell the story through a sequence of editable slides.', 'Racontez votre histoire avec des diapositives modifiables.'),
+    video: t('Build an editable sequence of scenes.', 'Créez une séquence de scènes modifiables.'),
+    diagram: t('Show related ideas and their connections.', 'Présentez les idées et leurs liens.'),
+    infographic: t('Organise facts into a visual explanation.', 'Organisez les faits en explication visuelle.'),
+  }
+  const intros = [
+    t('Describe your idea and add any material you want to use.', 'Décrivez votre idée et ajoutez vos documents sources.'),
+    t('Suggested from your brief.', 'Suggestions selon votre sujet.'),
+    t('Reorder sections or edit their headings and notes.', 'Réorganisez les sections ou modifiez leurs titres et notes.'),
+    t('Check the details before opening the editor.', 'Vérifiez les détails avant d’ouvrir l’éditeur.'),
+  ]
+  const sizeText = (bytes: number) => {
+    const unit = bytes >= 1024 * 1024 ? 1024 * 1024 : bytes >= 1024 ? 1024 : 1
+    const label = unit === 1 ? t('B', 'o') : unit === 1024 ? t('KB', 'Ko') : t('MB', 'Mo')
+    return new Intl.NumberFormat(fr ? 'fr' : 'en', { maximumFractionDigits: 1 }).format(bytes / unit) + ' ' + label
+  }
   const next = [
     t('Choose format', 'Choisir le format'),
     t('Build outline', 'Préparer le plan'),
@@ -162,10 +182,10 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
           const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
           if (!text.trim() || text.length > 4000 || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))
             throw Error()
-          note = { name: file.name, text }
+          note = { name: file.name, text, bytes: file.size }
         } else {
           if (image) throw Error()
-          image = { name: file.name, url: await localPhoto(file), alt: '' }
+          image = { name: file.name, url: await localPhoto(file), alt: '', bytes: file.size }
         }
       }
       if (!ref.current || localNamespace() !== scope) return
@@ -270,6 +290,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
     <dialog
       ref={ref}
       className="guided-flow"
+      data-step={step}
       aria-labelledby="guided-heading"
       onCancel={(e) => {
         e.preventDefault()
@@ -301,6 +322,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
         <h2 tabIndex={-1} id="guided-heading">
           {headings[step]}
         </h2>
+        <p className="gw-intro">{intros[step]}</p>
         {step === 0 && (
           <fieldset disabled={busy}>
             <label>
@@ -350,9 +372,12 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
             {!picture && !source && <small>JPEG, PNG, WebP · TXT, Markdown</small>}
             {picture && (
               <>
-                <div className="gw-line">
+                <div className="gw-line gw-source">
                   <img src={picture.url} alt="" />
-                  {picture.name}
+                  <div className="gw-source-info">
+                    <strong>{picture.name}</strong>
+                    <small>{t('Photograph', 'Photographie')} · {sizeText(picture.bytes)}</small>
+                  </div>
                   <button
                     aria-label={t('Remove photo', 'Retirer la photo')}
                     onClick={() => photo(undefined)}
@@ -375,8 +400,12 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
               </>
             )}
             {source && (
-              <div className="gw-line">
-                {source.name}
+              <div className="gw-line gw-source">
+                <FileText size={24} aria-hidden="true" />
+                <div className="gw-source-info">
+                  <strong>{source.name}</strong>
+                  <small>{t('Notes', 'Notes')} · {sizeText(source.bytes)}</small>
+                </div>
                 <button
                   aria-label={t('Remove notes', 'Retirer les notes')}
                   onClick={() => {
@@ -391,18 +420,22 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
         )}
         {step === 1 && (
           <>
-            <p>{t('Suggested from your brief.', 'Suggestions selon votre sujet.')}</p>
-            {shown.map((k, i) => (
-              <button key={k} className="gw-card" aria-pressed={kind === k} onClick={() => select(k)}>
+            {shown.map((k, i) => {
+              const Icon = formatIcons[k]
+              return <button key={k} className="gw-card" aria-pressed={kind === k}
+                aria-label={labels[k] + (!i ? ' ' + t('Suggested', 'Suggéré') : '')}
+                aria-describedby={'gw-format-' + k} onClick={() => select(k)}>
                 <img alt="" src={proof(k)} />
-                <strong>
-                  {labels[k]}
-                  {!i && <small>{t('Suggested', 'Suggéré')}</small>}
-                </strong>
-                <span />
+                <div className="gw-format-info">
+                  <strong><Icon size={16} aria-hidden="true" />{labels[k]}
+                    {!i && <small>{t('Suggested', 'Suggéré')}</small>}
+                  </strong>
+                  <span id={'gw-format-' + k} className="gw-format-description">{descriptions[k]}</span>
+                </div>
+                <span aria-hidden="true" />
               </button>
-            ))}
-            <button onClick={() => show(true)}>
+            })}
+            <button className="gw-browse" onClick={() => show(true)}>
               {t('Browse all formats', 'Voir tous les formats')}
             </button>
             {browse && (
@@ -434,7 +467,7 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
         {step === 2 && (
           <>
             <div className="gw-line">
-              {sections.length} sections <small>{labels[kind]}</small>
+              {sections.length} {t('sections', 'sections')} <small>{labels[kind]}</small>
             </div>
             {sections.map((s, i) => (
               <div className="gw-section" key={i}>
@@ -531,6 +564,10 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
               {t('Audience', 'Public')}
               <strong>{audience || '—'}</strong>
             </div>
+            <div className="gw-line">
+              {t('Source material', 'Documents sources')}
+              <strong>{[picture && t('1 photograph', '1 photographie'), source && t('1 notes file', '1 fichier de notes')].filter(Boolean).join(' · ') || '—'}</strong>
+            </div>
             <p>{notes}</p>
             {source && <small>{source.name}</small>}
             {!blank && (
@@ -541,10 +578,13 @@ export function GuidedWizard({ x, team, zone, modes, close, edit }: Props) {
               </ol>
             )}
             {picture && !blank && (
-              <label className="gw-check">
-                <input type="checkbox" checked={cover} onChange={(e) => include(e.target.checked)} />
-                {t('Use this photograph', 'Utiliser cette photo')}
-              </label>
+              <>
+                <label className="gw-check">
+                  <input type="checkbox" checked={cover} onChange={(e) => include(e.target.checked)} />
+                  {t('Use this photograph', 'Utiliser cette photo')}
+                </label>
+                <small>{t('Your photograph and outline remain editable in the project.', 'Votre photo et votre plan restent modifiables dans le projet.')}</small>
+              </>
             )}
           </>
         )}

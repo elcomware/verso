@@ -1,0 +1,88 @@
+/* The wide poster/carousel navigator follows the same page/layer engine,
+   with an explicit structure view. Page filtering and ordering remain
+   available on Pages; Layers retains a truthful preview of the active page. */
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head {
+  display:flex;align-items:center;gap:7px;padding:0 12px 0 17px;height:46px;flex:none;
+  color:var(--sv-ink);font:650 15px/1.2 DM,sans-serif;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>span {flex:1}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>button {
+  width:29px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:0;
+  color:var(--sv-muted);background:transparent;border-radius:5px;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>button svg {width:17px;height:17px}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs {
+  display:flex;align-items:stretch;padding:0 17px;gap:22px;height:36px;flex:none;
+  border-bottom:1px solid var(--sv-line);
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs>button {
+  display:flex;align-items:center;padding:0 1px;background:transparent;border:0;border-bottom:2px solid transparent;
+  border-radius:0;color:var(--sv-muted);font:550 14px/1 DM,sans-serif;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs>button[aria-pressed=true] {
+  color:var(--sv-accent);font-weight:650;border-bottom-color:currentColor;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head>button:hover {
+  background:var(--sv-soft);color:var(--sv-accent)
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] :is(.canvas-structure-tabs,.canvas-structure-head)>button:focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:-2px
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-page-list[data-cards=true] .ss-structure-page-copy {
+  display:grid;gap:5px;min-width:0;flex:1;text-align:start;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-structure-page-copy>span {
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:650 14px/1.3 DM,sans-serif
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-structure-page-copy>small {
+  font:500 12px/1.3 DM,sans-serif;color:var(--sv-muted)
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] {
+  min-height:10px;padding:0;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button {
+  min-height:100px;gap:13px;padding:14px 17px;border-radius:0;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button>img {
+  width:56px;height:70px;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list>button[aria-pressed=true] {
+  background:transparent;color:var(--sv-ink)
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list>button:hover {
+  background:var(--sv-field)
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure]>.ss-layers-bar {
+  min-height:45px;height:45px;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-layer-outline {--row-height:39px}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-layer-outline :is(.pe-layer,.pe-group>summary) {
+  font-family:DM,sans-serif;font-size:14px
+}
+
+/* A full Pages view has room for portrait artwork. Keep search, filter and
+   ordering on its own toolbar, and use the Layers tab to return. */
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button {
+  min-height:100px;gap:13px;padding:8px 10px;border-radius:6px;
+}
+.pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button>img {
+  width:64px;height:80px;object-fit:contain;
+}
+@media(max-height:740px) {
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-head {height:34px}
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .canvas-structure-tabs {height:32px}
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button {
+    min-height:68px;padding:6px 12px
+  }
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=true] .ss-page-list[data-cards=true]>button>img {
+    width:45px;height:56px
+  }
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure]>.ss-layers-bar {height:38px;min-height:38px}
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-layer-outline {--row-height:32px}
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button {
+    min-height:76px;padding:6px 9px
+  }
+  .pe-root.sv-workspace .pe-work .pe-layers[data-canvas-structure] .ss-pages[data-structure-current=false] .ss-page-list[data-cards=true]>button>img {
+    width:48px;height:60px
+  }
+}

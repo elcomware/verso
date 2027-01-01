@@ -1,5 +1,5 @@
 import { useModalFocus } from '../../ui/useModalFocus'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, Monitor, Smartphone, Tablet } from 'lucide-react'
 import { Mark } from '../../ui/UI'
 import { Reader } from './ArticleElements'
@@ -24,6 +24,30 @@ export function WebPreview({
   const ref = useModalFocus()
   const [width, setWidth] = useState(1200)
   const [exporting, transfer] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLElement>(null)
+  const [dimensions, measure] = useState({ width: 0, height: 0 })
+  useLayoutEffect(() => {
+    const viewport = scroll.current
+    const articleFrame = frame.current
+    if (!viewport || !articleFrame) return
+    const update = () => {
+      const bounds = articleFrame.getBoundingClientRect()
+      const style = window.getComputedStyle(viewport)
+      const available =
+        viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      const next = {
+        width: Math.round(bounds.width),
+        height: Math.round(Math.max(0, Math.min(bounds.height, available))),
+      }
+      measure((old) => old.width === next.width && old.height === next.height ? old : next)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(viewport)
+    observer.observe(articleFrame)
+    return () => observer.disconnect()
+  }, [width])
   const sizes = [
     [1200, Monitor, t('Desktop', 'Ordinateur')],
     [768, Tablet, t('Tablet', 'Tablette')],
@@ -60,14 +84,19 @@ export function WebPreview({
             </button>
           ))}
         </div>
+        {dimensions.width > 0 && dimensions.height > 0 && (
+          <output className="wr-preview-dimensions" aria-label={t('Preview dimensions', 'Dimensions de l’aperçu')}>
+            {dimensions.width} × {dimensions.height} px
+          </output>
+        )}
         <button onClick={tools}>{t('Publishing tools', 'Outils de publication')}</button>
         <button className="wr-export" onClick={() => transfer(true)}>
           <Download size={15} />
           {t('Export HTML', 'Exporter HTML')}
         </button>
       </header>
-      <div className="wr-web-scroll" key={width}>
-        <article lang={article.locale} data-phone={width === 390} style={{ width }}>
+      <div className="wr-web-scroll" key={width} ref={scroll}>
+        <article ref={frame} lang={article.locale} data-phone={width === 390} style={{ width }}>
           <h1>{article.title || t('Untitled article', 'Article sans titre')}</h1>
           {article.excerpt && <p>{article.excerpt}</p>}
           <Reader blocks={article.blocks} fr={fr} locale={article.locale} />

@@ -337,8 +337,8 @@ export function Workspace(x: WorkProps) {
     }
     void receive(files[0],'open')
   }
-  function duplicate(input:File,name:string){
-    reviewFile({kind:'duplicate',name,copy:()=>receive(input,'copy')})
+  function duplicate(input:File,name:string,existing?:Summary){
+    reviewFile({kind:'duplicate',name,existing,copy:()=>receive(input,'copy')})
   }
   async function receive(input:File,action:Intent,privateCopy=false,guard=beginFile(),expected?:Installed){
 
@@ -403,7 +403,8 @@ export function Workspace(x: WorkProps) {
         if(action==='open'){
           const current=await request<Summary[]>('',{cache:'no-store'})
           guard()
-          if(current.some(p=>p.id===result.project.id))return duplicate(input,result.project.name)
+          const existing=current.find(p=>p.id===result.project.id)
+          if(existing)return duplicate(input,existing.name,existing)
         }
         await x.importFile(input,result,privateCopy,guard)
       }

@@ -350,24 +350,53 @@
   .pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {min-height:42px}
 }
 
-/* Playback uses the editor's mounted monitor, clock, and decoded media. */
+/* Playback uses the editor's mounted monitor, clock, and decoded media.
+   Match the theatre layout without replacing the user's editable project. */
 .pe-root.sv-workspace.pm-root.pm-full[data-playback] {
+  --vm-theatre: color-mix(in srgb, var(--sv-panel) 55%, var(--sv-bg));
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: 72px minmax(0, 1fr) 72px;
   grid-template-columns: minmax(0, 1fr);
   color: var(--sv-ink);
-  background: var(--sv-bg);
+  background: var(--vm-theatre);
   > .pe-head, > .pm-timeline, .pm-monitor > .pe-tools { display: none; }
-  > .pe-work, .pm-monitor { display: flex; min-width: 0; min-height: 0; width: 100%; }
-  .pm-screen { flex: 1; margin: 0; }
+  > .pe-work, .pm-monitor { display: flex; min-width: 0; min-height: 0; width: 100%; background: var(--vm-theatre); }
+  .pm-screen { flex: 1; margin: 0; background: var(--vm-theatre); }
   .vm-playback-title, .vm-playback {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px clamp(10px, 3vw, 48px);
-    font: 13px Inter, sans-serif;
+    gap: 18px;
+    padding: 10px clamp(12px, 2.03vw, 30px);
+    font: 14px/1.4 Inter, sans-serif;
     font-variant-numeric: tabular-nums;
+    min-width: 0;
   }
-  .vm-playback-title strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vm-playback input { flex: 1; min-width: 0; accent-color: var(--sv-accent); }
+  .vm-playback-title strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+  .vm-playback-title > svg { flex-shrink: 0; }
+  .vm-playback-title button { flex-shrink: 0; height: 34px; font: 600 12px Inter, sans-serif; gap: 8px; border-color: var(--sv-line); color: var(--sv-ink); background: var(--sv-panel); }
+  .vm-playback .pe-btn { flex: none; width: 34px; min-width: 34px; height: 34px; padding: 0; color: var(--sv-ink); border: 0; border-radius: 5px; background: transparent; }
+  .vm-playback button[aria-pressed=true] { color: var(--sv-accent); background: var(--sv-soft); }
+  .vm-playback button:enabled:hover { background: var(--sv-hover); }
+  .vm-playback button:focus-visible, .vm-playback-title button:focus-visible { outline: 2px solid var(--sv-accent); outline-offset: 2px; }
+  .vm-playback button:disabled { opacity: .4; }
+  .vm-playback input {
+    flex: 1; min-width: 32px; width: 0; height: 4px; padding: 0; appearance: none;
+    accent-color: var(--sv-accent); border: 0; border-radius: 99px; cursor: pointer;
+    background: linear-gradient(90deg,var(--sv-accent) 0 var(--vm-progress),var(--sv-line) var(--vm-progress) 100%);
+  }
+  .vm-playback input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border: 2px solid var(--sv-accent); border-radius: 50%; background: var(--sv-panel); }
+  .vm-playback input::-moz-range-thumb { width: 8px; height: 8px; border: 2px solid var(--sv-accent); border-radius: 50%; background: var(--sv-panel); }
+  .vm-playback input:focus-visible { outline:2px solid var(--sv-accent);outline-offset:5px; }
+  .vm-playback time { white-space: nowrap; }
+  @media (pointer: coarse) {
+    .vm-playback .pe-btn { width: 42px; min-width: 42px; height: 42px; }
+  }
+  @media (max-width:650px) {
+    grid-template-rows: 54px minmax(0,1fr) auto;
+    .vm-playback { flex-wrap: wrap; gap: 6px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom,0px)); }
+    .vm-playback input { min-width: 38px; }
+    .vm-playback .pe-btn:last-child { margin-inline-start: auto; }
+    .vm-playback-title { gap: 8px; }
+    .vm-playback time { font-size: 12px; }
+  }
 }

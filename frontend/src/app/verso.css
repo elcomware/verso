@@ -338,7 +338,10 @@
   background:var(--sv-panel);color:var(--sv-ink);overscroll-behavior:contain;
   scrollbar-color:var(--sv-line) transparent;overflow-wrap:anywhere
 }
-.ss dialog.verso-dialog::backdrop {background:#0a23294f}
+/* Modal chrome follows the approved neutral scrim in both appearances.
+   Specific anchored filters and sheets can still opt out. */
+.ss dialog.verso-dialog::backdrop {background:rgb(13 31 29 / 34%);backdrop-filter:blur(3px)}
+:root[data-theme=dark] .ss dialog.verso-dialog::backdrop {background:rgb(3 8 9 / 58%)}
 .ss dialog.verso-dialog>.sdhead {
   gap:16px;padding-bottom:12px;border-bottom:1px solid var(--sv-line);
   margin-bottom:16px;min-width:0

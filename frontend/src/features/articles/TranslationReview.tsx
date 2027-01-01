@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Check, Languages } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Languages } from 'lucide-react'
 import { localNamespace } from '../../adapters/platform'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { Mark } from '../../ui/UI'
@@ -133,6 +133,11 @@ export function TranslationReview({ article: a, fr, close, save }: Props) {
   const value = (k: string) => drafts[k] ?? saved?.approved[k]?.value ?? ''
   const count = items.filter((i) => saved?.approved[i.key] && drafts[i.key] === undefined).length
   const complete = !!items.length && count === items.length && !!a.title.trim()
+  function focusSegment(index: number) {
+    if (!saved || index < 0 || index >= items.length || locked.current) return
+    focus(index)
+    ref.current?.querySelectorAll('textarea')[index]?.focus()
+  }
   async function apply(copy: boolean) {
     if (!saved || !row || locked.current || scope !== localNamespace()) return
     locked.current = true
@@ -215,9 +220,35 @@ export function TranslationReview({ article: a, fr, close, save }: Props) {
           {t('Back to editor', 'Retour à l’éditeur')}
         </button>
         <h2 id="translation-heading">{t('Translation', 'Traduction')}</h2>
-        <span>
-          {count} / {items.length} {t('approved', 'approuvés')}
-        </span>
+        <span className="tr-document-name" title={a.title}>{a.title}</span>
+        <div className="tr-progress">
+          <span aria-live="polite">
+            {count} / {items.length} {t('approved', 'approuvés')}
+          </span>
+          <progress
+            aria-label={t('Passages approved', 'Passages approuvés')}
+            value={count}
+            max={Math.max(1, items.length)}
+          />
+        </div>
+        <div className="tr-navigation" role="group" aria-label={t('Passage navigation', 'Navigation des passages')}>
+          <button
+            aria-label={t('Previous passage', 'Passage précédent')}
+            title={t('Previous passage', 'Passage précédent')}
+            disabled={busy || !saved || active === 0 || !!discard}
+            onClick={() => focusSegment(active - 1)}
+          >
+            <ChevronUp size={16} aria-hidden="true" />
+          </button>
+          <button
+            aria-label={t('Next passage', 'Passage suivant')}
+            title={t('Next passage', 'Passage suivant')}
+            disabled={busy || !saved || active >= items.length - 1 || !!discard}
+            onClick={() => focusSegment(active + 1)}
+          >
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+        </div>
         <button
           className="tr-action"
           disabled={busy || !saved || !row || !value(row.key).trim() || !!discard}
@@ -233,7 +264,8 @@ export function TranslationReview({ article: a, fr, close, save }: Props) {
             <button
               key={s.key}
               aria-current={i === active ? 'step' : undefined}
-              onClick={() => ref.current?.querySelectorAll('textarea')[i]?.focus()}
+              disabled={busy || !saved || !!discard}
+              onClick={() => focusSegment(i)}
             >
               {saved?.approved[s.key] && drafts[s.key] === undefined ? <Check size={15} /> : i + 1}
               <span>{s.source}</span>
@@ -250,8 +282,15 @@ export function TranslationReview({ article: a, fr, close, save }: Props) {
           )}
           {saved &&
             items.map((s, i) => (
-              <section key={s.key} data-current={i === active} data-title={s.key === 'title'}>
-                <div lang={source}>{s.source}</div>
+              <section key={s.key} data-current={i === active} data-title={s.key === 'title'}
+                data-approved={!!saved.approved[s.key] && drafts[s.key] === undefined}>
+                <div lang={source} className="tr-source">
+                  <span className="tr-passage-marker" aria-hidden="true">
+                    {saved.approved[s.key] && drafts[s.key] === undefined
+                      ? <Check size={15} /> : String(i + 1).padStart(2, '0')}
+                  </span>
+                  {s.source}
+                </div>
                 <textarea
                   aria-label={t('Translation ', 'Traduction ') + (i + 1)}
                   maxLength={s.limit}
@@ -285,6 +324,9 @@ export function TranslationReview({ article: a, fr, close, save }: Props) {
           </>
         ) : (
           <>
+            <span className="tr-current-passage">{items.length
+              ? t(`Passage ${active + 1} of ${items.length}`, `Passage ${active + 1} sur ${items.length}`)
+              : t('No passages', 'Aucun passage')}</span>
             <span role="status">
               {notice ||
                 t('Approvals are saved on this device.', 'Les validations restent sur cet appareil.')}

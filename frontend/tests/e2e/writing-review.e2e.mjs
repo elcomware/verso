@@ -195,6 +195,13 @@ try {
     ]) {
       await button(name).click()
       assert.equal(await preview.locator('article').evaluate((el) => el.offsetWidth), width)
+      const dimensions = preview.getByLabel('Preview dimensions')
+      await dimensions.waitFor({ timeout: 3000 })
+      assert.match(await dimensions.innerText(), new RegExp('^' + width + ' × [0-9]+ px$'))
+      if (name === 'Mobile') {
+        assert.equal(await dimensions.innerText(), '390 × 768 px')
+        assert.equal(await preview.locator('article').evaluate((el) => el.offsetHeight), 768)
+      }
       assert.equal(await preview.locator('h1').textContent(), title)
       await preview.getByRole('img', { name: 'Sunlight on a building façade' }).waitFor()
       assert.match(await preview.locator('.ab-preview').innerText(), /canopy of leaves/)

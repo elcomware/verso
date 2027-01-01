@@ -30,3 +30,17 @@ test('SRT, VTT and portable data retain milliseconds, line breaks and accented t
   }
   assert.throws(() => parseCaptions('invalid subtitles'))
 })
+
+test('optional track-wide style survives portable data and rejects invalid controls', () => {
+  const style = { font:'DM Sans', weight:500, size:46, colour:'#e1ff23', background:'#181817', opacity:80, position:'top', inset:8 }
+  const track = { burn:true, cues, style }
+  const draft = {...createProject(), videoProject:true, captions:track}
+  assert.deepEqual(importProject(JSON.stringify(draft)).captions, track)
+  assert.ok(validTrack(track))
+  assert.ok(validTrack({...track, style:undefined}))
+  for (const bad of [{font:'Missing'}, {weight:999}, {size:17}, {size:97}, {opacity:101}, {colour:'red'}, {position:'left'}, {background:'#abc'}, {inset:-1}]) {
+    const captions = {...track, style:{...style,...bad}}
+    assert.ok(!validTrack(captions))
+    assert.throws(()=>importProject(JSON.stringify({...draft,captions})))
+  }
+})

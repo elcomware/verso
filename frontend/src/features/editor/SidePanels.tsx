@@ -57,8 +57,9 @@ export function reorder(pages:Page[], active:number, from:number, to:number) {
   return { pages:next, index:next.indexOf(pages[active]) }
 }
 
-export function PageOutline({x, select, move, sections, end}: {
+export function PageOutline({x, select, move, sections, end, canvasStructure=false, currentOnly=false}: {
   sections: ReturnType<typeof useOutlineSections>; end?:ReactNode
+  canvasStructure?:boolean; currentOnly?:boolean
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
@@ -88,24 +89,25 @@ export function PageOutline({x, select, move, sections, end}: {
     if (!expanded) return []
     const found: {page:Page; n:number; title:string}[] = []
     p.pages.forEach((source,n) => {
+      if(currentOnly&&n!==i)return
       const page=pageForSize(source,p.format)
       let title=page[p.locale].title.trim()
-      if (!title || needle || filter) {
+      if (!title || (!currentOnly&&(needle || filter))) {
         const layers=stack(page).filter(l=>!l.hidden)
-        if (filter) {
+        if (!currentOnly&&filter) {
           const type=page.timing?.source || page.timing?.stage ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
           if (filter!==type) return
         }
-        if (!title || needle) {
+        if (!title || (!currentOnly&&needle)) {
           const words=layers.filter(l=>l.kind==='text').map(l=>content(page,l,p.locale).trim()).filter(Boolean)
           title=title || words[0] || (page.timing?.stage ? stageLabel(page.timing.stage,fr) : unit+' '+(n+1))
-          if (needle && !plain([unit,n+1,title,...words].join(' ')).includes(needle)) return
+          if (!currentOnly&&needle && !plain([unit,n+1,title,...words].join(' ')).includes(needle)) return
         }
       }
       found.push({page,n,title})
     })
     return found
-  }, [p.pages,p.format,p.locale,unit,needle,filter,expanded])
+  }, [p.pages,p.format,p.locale,unit,needle,filter,expanded,currentOnly,i])
   useLayoutEffect(()=>{
     const root=rows.current, active=root?.querySelector<HTMLElement>('[aria-pressed=true]')
     if(root && active) {
@@ -113,8 +115,9 @@ export function PageOutline({x, select, move, sections, end}: {
       if (top<0 || top+active.offsetHeight>root.clientHeight) root.scrollTop+=top
     }
   },[i,p.pages.length,filter,term,expanded,fill])
-  return <section className="ss-pages" aria-label={label} data-fill={fill} data-split={!sections.compact}>
-    <OutlineBar label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
+  return <section className="ss-pages" aria-label={label} data-fill={fill} data-split={!sections.compact}
+    data-structure-current={canvasStructure?currentOnly:undefined}>
+    {!currentOnly&&<OutlineBar label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
       fr={fr} term={term} search={search} hint={hint}
       searchLabel={fr?hint:video?'Search scenes':'Search pages'}>
       <div className="ss-page-kind" data-filtered={!!filter}>
@@ -132,7 +135,7 @@ export function PageOutline({x, select, move, sections, end}: {
           data-access="page.order" title={name} aria-label={name} onClick={()=>move(i,i+d)}>{d<0?<ArrowUp/>:<ArrowDown/>}</button>
       })}
       {end}
-    </OutlineBar>
+    </OutlineBar>}
     {expanded && <>
       <div ref={rows} data-cards={cards} className={'ss-page-list'+(video?' pm-assets':'')}>
         {list.map(({page,n,title})=><button key={page.id} title={title} aria-pressed={n===i} type="button"
@@ -143,15 +146,17 @@ export function PageOutline({x, select, move, sections, end}: {
             if(requireAccess('page.order'))move(n,n+(e.key==='ArrowUp'?-1:1))
           }}>
           {cards&&<Preview p={page} format={p.format} lang={p.locale} scale={.1} lazy still/>}
-          <small>{String(n+1).padStart(2,'0')}</small>
+          {canvasStructure&&cards?<span className="ss-structure-page-copy">
+            <small>{fr?'Page '+(n+1)+' sur '+p.pages.length:'Page '+(n+1)+' of '+p.pages.length}</small><span>{title}</span>
+          </span>:<small>{String(n+1).padStart(2,'0')}</small>}
           {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08} video={p} lazy defer/></div>}
-          <span>{title}</span>{video&&<small>{page.duration}s</small>}
+          {!(canvasStructure&&cards)&&<span>{title}</span>}{video&&<small>{page.duration}s</small>}
         </button>)}
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>
           {fr?'Aucun résultat · Effacer':'No matches · Clear search'}</button>}
       </div>
     </>}
-    {!sections.compact&&<OutlineSplitter sections={sections} fr={fr} kind={video?'scene':'page'}/>}
+    {!sections.compact&&(!canvasStructure||currentOnly)&&<OutlineSplitter sections={sections} fr={fr} kind={video?'scene':'page'}/>}
   </section>
 }
 

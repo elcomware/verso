@@ -266,3 +266,43 @@
   bottom: 0;
   z-index: 1;
 }
+
+/* Keep the brief and outline readable with all real editing controls intact. */
+.guided-flow > main > .gw-intro {
+  margin: -8px 0 2px;
+  color: var(--f-muted);
+  font-size: 14px;
+}
+.guided-flow > aside button:not(.verso-dialog button) { justify-content: flex-start; }
+.guided-flow .gw-source {
+  justify-content: flex-start;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--f-line);
+}
+.guided-flow .gw-source-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  text-align: start;
+}
+.guided-flow .gw-source-info strong { overflow-wrap: anywhere; }
+.guided-flow .gw-source > button { margin-inline-start: auto; }
+.guided-flow .gw-card img { width: min(25%, 140px); }
+.guided-flow .gw-format-info { flex: 1; min-width: 0; }
+.guided-flow .gw-format-info strong { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.guided-flow .gw-format-info strong small { color: var(--f-primary); }
+.guided-flow .gw-format-description {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--f-muted);
+  margin-top: 5px;
+}
+.guided-flow .gw-browse { align-self: flex-start; }
+@media (min-width: 721px) {
+  .ss.folio .guided-flow[data-step='2'] > main { padding-top: 32px; gap: 8px; }
+  .guided-flow[data-step='2'] .gw-section { padding: 6px 9px; gap: 8px; border-radius: 8px; }
+  .guided-flow[data-step='2'] .gw-section > div:first-of-type { gap: 3px; }
+  .guided-flow[data-step='2'] .gw-section textarea { height: 43px; min-height: 43px; }
+}

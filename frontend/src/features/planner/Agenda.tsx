@@ -108,6 +108,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const empty = home && queue?.length === 0 && !example && !error && !articleError
   const allDates = view === 'all' && !empty
   const calendar = view === 'calendar' || (view === 'all' && empty)
+  const priorityQueue = !home && !phone && allDates && order==='priority'
   const fr = lang === 'fr'
   const [closed, setClosed] = useState(false)
   const [setup,startSetup]=useState(false)
@@ -206,6 +207,12 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const next = add(start, 1)
   // Keep the full schedule searchable without mounting its full set of images.
   // Index once per queue or zone change, including while dialogs are edited.
+  const queueGroups = ['attention','upcoming','completed','cancelled'] as const
+  type QueueGroup = typeof queueGroups[number]
+  function queueGroup(row:Job):QueueGroup {
+    const stage=phase(row)
+    return stage==='scheduled'||stage==='ready'?'upcoming':stage
+  }
   const { byDay, ordered } = useMemo(() => {
     const byDay = new Map<string, Job[]>()
     for (const row of items) {
@@ -221,10 +228,15 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       else history.push(day)
     }
     const dates=order==='priority'?[...pending,...history.reverse()]:[...byDay.keys()]
-    const ordered = dates.flatMap(day=>byDay.get(day)!)
+    const ordered = priorityQueue
+      ? queueGroups.flatMap(bucket=>{
+        const matches=items.filter(row=>queueGroup(row)===bucket)
+        return bucket==='completed'||bucket==='cancelled'?matches.reverse():matches
+      })
+      : dates.flatMap(day=>byDay.get(day)!)
     if (order==='latest') ordered.reverse()
     return {byDay,ordered}
-  }, [items, zone, order])
+  }, [items, zone, order, priorityQueue])
   const rows = (d: Date) => byDay.get(key(d)) || []
   const near=allDates?[]:[...rows(start),...rows(next)]
   if (order==='latest') near.reverse()
@@ -433,15 +445,23 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       </button>
     )
   }
-  const group = (d: Date) => {
-    const jobs = pageRows.get(key(d)) || []
+  const groupNames:Record<QueueGroup,string> = {
+    attention:fr?'À vérifier':'Needs attention',
+    upcoming:fr?'À venir':'Upcoming',
+    completed:fr?'Terminées récemment':'Recently completed',
+    cancelled:fr?'Annulées ou remplacées':'Cancelled or replaced',
+  }
+  const group = (d: Date, bucket?:QueueGroup, entries?:Job[]) => {
+    const jobs = entries || pageRows.get(key(d)) || []
     return (
-      <div className="ag-group" key={key(d)}>
+      <div className="ag-group" key={bucket||key(d)} data-queue-group={bucket}>
         <div className="ag-section">
-          <strong>{dayLabel(d)}</strong>
-          <span>·</span>
-          {longDay(d).replace(new RegExp('^' + dayLabel(d) + ' '), '')}
-          {allDates && d.getFullYear() !== today.getFullYear() && ' ' + d.getFullYear()}
+          {bucket?<strong>{groupNames[bucket]}</strong>:<>
+            <strong>{dayLabel(d)}</strong>
+            <span>·</span>
+            {longDay(d).replace(new RegExp('^' + dayLabel(d) + ' '), '')}
+            {allDates && d.getFullYear() !== today.getFullYear() && ' ' + d.getFullYear()}
+          </>}
           <code>
             {messages.posts(jobs.length)}
           </code>
@@ -461,6 +481,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                 }}
               >
                 <time dateTime={r.scheduledAt} title={zone}>
+                  {bucket&&<span>{when(dateOf(r,zone),{day:'numeric',month:'short',year:dateOf(r,zone).getFullYear()!==today.getFullYear()?'numeric':undefined})}</span>}
                   {clock(r, zone)}
                 </time>
                 <span className="ag-thumb">
@@ -603,7 +624,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         <DeliveryInsights items={items} {...{messages,names,fr,zone}} queue={()=>changeView('all')}
           select={row=>select(row,'actions')}/>
       </>:<div className="ag-layout">
-        <div className="ag-main">
+        <div className={priorityQueue?"ag-main ag-priority":"ag-main"}>
           {(!compact || !allDates) && <div className="ag-tools">
             {allDates ? <strong className="ag-total">{queue && messages.posts(items.length)}</strong> : <>
               <DateNavigation t={t} start={start} when={when} go={go} today={today} calendar={calendar} move={move} />
@@ -662,11 +683,20 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               </button>
             </div>
           ) : empty ? null : allDates ? (
-            [...pageRows.keys()].map(d=>group(new Date(d+'T12:00')))
+            priorityQueue?<div className="ag-priority-list">
+              <div className="ag-priority-head" aria-hidden="true">
+                <span>{fr?'Publication':'Post'}</span><span>{fr?'Réseau':'Channel'}</span>
+                <span>{fr?'Date et heure':'Date & time'}</span><span>{fr?'Statut':'Status'}</span>
+              </div>
+              {queueGroups.map(bucket=>{
+                const entries=visible.filter(row=>queueGroup(row)===bucket)
+                return entries.length?group(today,bucket,entries):null
+              })}
+            </div>:[...pageRows.keys()].map(d=>group(new Date(d+'T12:00')))
           ) : (
             <>
               {(order==='latest'&&rows(next).length?[next,start]:[start,next])
-                .filter(d=>!rows(d).length||pageRows.has(key(d))).map(group)}
+                .filter(d=>!rows(d).length||pageRows.has(key(d))).map(d=>group(d))}
               {(previousDay || laterDay) && (
                 <div className="ag-jump">
                   {previousDay && (

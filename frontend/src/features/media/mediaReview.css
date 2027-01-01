@@ -161,13 +161,14 @@
 }
 .ss .asset-details footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   grid-column: 1/-1;
   gap: 12px;
   flex-wrap: wrap;
   padding-top: 16px;
   border-top: 1px solid var(--sv-line);
 }
+.ss .asset-details footer > button:first-child { margin-inline-end: auto }
 .ss .asset-details dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

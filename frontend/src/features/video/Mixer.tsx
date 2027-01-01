@@ -41,7 +41,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add }
   const { busy, tracks, solo, setSolo, mix } = audio
   const keys = slots.filter((k) => tracks[k])
   return (
-    <section className="vm-mixer" aria-label={t('Audio mixer', 'Mixeur audio')}>
+    <section className="vm-mixer" data-many={keys.length>1} aria-label={t('Audio mixer', 'Mixeur audio')}>
       <header>
         <strong>{t('Audio mixer', 'Mixeur audio')}</strong>
         <button type="button" aria-label={t('Close mixer', 'Fermer le mixeur')} onClick={close}>

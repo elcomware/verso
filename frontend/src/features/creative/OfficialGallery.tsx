@@ -233,8 +233,13 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
         const over=count>capacity(rights.plan,rights.base)
         const eligible=plans.filter(plan=>count<=capacity(plan,rights.base)&&keys.every(key=>rights.eligible(key).includes(plan)))
         return <div className="starter-actions locked-starter">
-          <p><LockKeyhole size={16}/>{denied?rights.label(denied):over?count+(keys.includes('video')?t(' scenes',' scènes'):t(' pages',' pages')):t('Check workspace permissions.','Vérifiez les autorisations de cet espace.')}
-          {(denied||over)&&' · '+availabilityLabel(eligible,fr)}</p>
+          <p><LockKeyhole size={16}/><span>
+            {(denied||over) ? <>
+              <strong>{t('This starter is outside your current plan.','Ce modèle n’est pas inclus dans votre offre actuelle.')}</strong>
+              <small>{denied?rights.label(denied):count+(keys.includes('video')?t(' scenes',' scènes'):t(' pages',' pages'))}
+                {' · '+availabilityLabel(eligible,fr)}</small>
+            </> : t('Check workspace permissions.','Vérifiez les autorisations de cet espace.')}
+          </span></p>
           {compare&&(denied||over)&&eligible.length>0&&<button type="button" className="sb dark" onClick={()=>setComparing(true)}>{t('Compare plans','Comparer les offres')}</button>}
           <button type="button" className="sb" onClick={()=>{close();reset();include(true)}}>{t('Browse included starters','Parcourir les modèles inclus')}</button>
         </div>

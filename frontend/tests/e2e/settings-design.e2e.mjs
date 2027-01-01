@@ -58,6 +58,12 @@ async function check(context,theme,locale='en'){
     await active.getByRole('heading',{name:'Compare plans'}).waitFor()
     await button(active,'Edit profile').click()
     const modal=page.locator('.ws-edit-identity')
+    const backdrop=await page.locator('dialog:has(.ws-edit-identity)').evaluate(el=>{
+      const css=getComputedStyle(el,'::backdrop')
+      return {blur:css.backdropFilter,color:css.backgroundColor}
+    })
+    assert.equal(backdrop.blur,'blur(3px)','Settings confirmation should visually separate its background')
+    assert.equal(backdrop.color,theme==='dark'?'rgba(3, 8, 9, 0.58)':'rgba(13, 31, 29, 0.34)')
     const name=modal.getByLabel('Display name',{exact:true})
     const language=modal.getByLabel('Display language')
     const save=button(modal,'Save changes')

@@ -74,7 +74,7 @@ async function videoPlan(p: Project, signal?: AbortSignal, scale = 1, options?: 
   const captions = p.locale === 'fr' ? p.captionsFr : p.captions
   if (captions?.burn) {
     const seconds = clock.duration
-    const error = captionProblem(captions.cues, seconds, width, height)
+    const error = captionProblem(captions.cues, seconds, width, height, captions.style)
     if (error) throw Error(error + text.captions)
   }
   const nativeVideo = desktop && constant && width % 2 === 0 && height % 2 === 0

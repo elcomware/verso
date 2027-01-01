@@ -59,6 +59,7 @@ import { FormatPicker } from '../publishing/PlatformPicker'
 import { useLocalFaces } from '../typography/FontPicker'
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import {
+  ArrowLeft,
   AudioLines,
   Clock3,
   Crop,
@@ -188,8 +189,27 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     [zoom, Z] = useState(1),
     [scale, setScale] = useState(1)
   const cinema = full === 'preview'
+  const root = useRef<HTMLDivElement>(null)
+  const [previewCaptions, showPreviewCaptions] = useState<boolean>()
+  const captionsOn = previewCaptions ?? track?.burn ?? false
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const change = () => setFullscreen(document.fullscreenElement === root.current)
+    document.addEventListener('fullscreenchange', change)
+    return () => document.removeEventListener('fullscreenchange', change)
+  }, [])
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === root.current) await document.exitFullscreen()
+      else await root.current?.requestFullscreen()
+    } catch {
+      notify(fr ? 'Le plein écran est indisponible sur cet appareil.' : 'Fullscreen is unavailable on this device.')
+    }
+  }
   function exitPlayback() {
     play(false)
+    if (document.fullscreenElement === root.current) void document.exitFullscreen().catch(() => {})
+    soundtrack.mutePreview(false)
     expand(false)
     requestAnimationFrame(() => screen.current?.closest('.pm-root')?.querySelector<HTMLElement>('.pe-preview-play')?.focus())
   }
@@ -498,7 +518,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           const stageScale = Math.min(stageBudget.scale(h,monitorScale,stagePlaying),
             stagePlaying && device.stageLight ? 270/h : 1)
           const start = playing ? performance.now() : 0
-          await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale, stagePlaying && device.cpuPreview)
+          // Playback visibility is not the project's caption-burn preference.
+          const film = cinema && track && captionsOn !== track.burn
+            ? { ...p, [p.locale === 'fr' ? 'captionsFr' : 'captions']: { ...track, burn: captionsOn } }
+            : p
+          await engine.draw(canvas.current, film, pg, offset, m, monitorScale, preview.video, stageScale, stagePlaying && device.cpuPreview)
           if (stagePlaying) stageBudget.sample(start,performance.now(),fps,Math.round(h*stageScale))
           else if (playing) flatBudget.sample(start,performance.now(),fps,Math.round(frameSize*monitorScale))
           if (live) setMissing('')
@@ -525,7 +549,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, flatBudget, playing, stagePlaying, monitorScale, device.blocked, device.light, device.stageLight, device.cpuPreview, fps])
+  }, [pg, p.locale, p.format, track, cinema, captionsOn, starts[i], offset, m, engine, preview.video, stageBudget, flatBudget, playing, stagePlaying, monitorScale, device.blocked, device.light, device.stageLight, device.cpuPreview, fps])
   function toggle(from?: number, reviewed=false) {
     if(device.blocked)return notify(unavailable)
     if (playing) {
@@ -1347,15 +1371,17 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   }
   return (
     <div
+      ref={root}
       data-video-mode={mode}
       data-playback={cinema || undefined}
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
       {cinema && <header className="vm-playback-title">
+        <Film aria-hidden size={18}/>
         <strong>{p.name}</strong>
         <button className="pe-btn outline" autoFocus onClick={exitPlayback}>
-          <ChevronLeft/>{fr ? 'Retour à l’éditeur' : 'Back to editor'}
+          <ArrowLeft/>{fr ? 'Retour à l’éditeur' : 'Back to editor'}
         </button>
       </header>}
       <EditorHead mediaBusy={busy||importing}
@@ -2292,11 +2318,21 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         <Tool title={playing ? 'Pause' : fr ? 'Lire' : 'Play'} icon={playing ? Pause : Play} run={() => toggle()} />
         <time>{timer(time)}</time>
         <input type="range" aria-label={fr ? 'Position de lecture' : 'Playback position'}
+          style={{ '--vm-progress': (duration ? time / duration * 100 : 0) + '%' } as import('react').CSSProperties}
           min={0} max={duration} step="any" value={time} onChange={e => seek(e.target.valueAsNumber)} />
         <time>{timer(duration)}</time>
+        <Tool title={fr ? 'Afficher les sous-titres dans l’aperçu' : 'Show captions in preview'}
+          icon={CaptionIcon} active={captionsOn && !!track?.cues.length} disabled={!track?.cues.length}
+          run={() => showPreviewCaptions(!captionsOn)} />
+        <Tool title={fr ? 'Couper le son de l’aperçu' : 'Mute preview audio'}
+          icon={soundtrack.previewMuted ? VolumeX : Volume2} active={soundtrack.previewMuted}
+          run={() => soundtrack.mutePreview(!soundtrack.previewMuted)} />
+        <Tool title={fullscreen ? (fr ? 'Quitter le plein écran' : 'Exit fullscreen') : (fr ? 'Plein écran' : 'Enter fullscreen')}
+          icon={fullscreen ? Minimize : Maximize} disabled={!document.fullscreenEnabled && !fullscreen}
+          run={() => void toggleFullscreen()} />
       </div>}
       <div className="pm-timeline">
-        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length}/>}
+        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             {marks?<div className="pm-mark-controls">
@@ -2379,9 +2415,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             run={() => showTimelineTools(!timelineTools)}
           />
         </div>
-        <div className="pm-tracks">
+        <div className="pm-tracks" data-caption-track={!!track?.cues.length&&rights.enabled('video.captions')}>
           <div className="pm-scroll" ref={timeline}>
             <TrackNames {...trackControls} show={audioSelected}
+              editCaptions={track?.cues.length && rights.enabled('video.captions') ? ()=>{play(false);show('Timed captions')} : undefined}
               mute={key=>mix({muted:!tracks[key]?.muted},key)}/>
             <div
               className="pm-rows"
@@ -2433,6 +2470,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   </small>
                 ))}
               </div>
+              {!!track?.cues.length&&rights.enabled('video.captions')&&<div className="pm-caption-lane" aria-label={fr?'Piste de sous-titres':'Caption track'}>
+                {track.cues.filter(c=>c.start<duration*1000).map((cue,i)=><button
+                  key={cue.start} type="button" title={cue.text} aria-label={(fr?'Aller au sous-titre ':'Seek to caption ')+(i+1)+': '+cue.text}
+                  style={{left:(100*cue.start/1000/duration)+'%',width:100*(Math.min(cue.end/1000,duration)-cue.start/1000)/duration+'%'}}
+                  aria-pressed={time*1000>=cue.start&&time*1000<cue.end}
+                  onClick={()=>{selectPoint(cue.start/1000);exactFrame(cue.start/1000)}}>
+                  {cue.text}
+                </button>)}
+              </div>}
               <div className="pm-line">
                 {p.pages.map((g, n) => (
                   <button

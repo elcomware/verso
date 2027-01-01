@@ -2,6 +2,7 @@ import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
 import {GuideLines,useGuideSettings} from './GuideSettings'
 import './canvasPhone.css'
+import './canvasStructure.css'
 import '../editor/visualChrome.css'
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import {ScenePreview} from '../animation/ScenePreview'
@@ -1169,6 +1170,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const [search, query] = useState('')
   const narrow = useNarrowTools()
   const phone=narrow==='phone'
+  const structured=!docked&&(p.contentType==='poster'||p.contentType==='carousel')
   const addLayer=p.locale==='fr'?'Ajouter un calque':'Add layer'
   const done=p.locale==='fr'?'Terminé':'Done'
   const sections = useOutlineSections(narrow==='phone','layers')
@@ -1617,10 +1619,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       </Suspense>}
       <div className="pe-work">
         {panel && (
-          <div className="pe-layers">
+          <div className="pe-layers" data-canvas-structure={structured||undefined}>
             {!docked && browser ? browser : <>
                 <ProjectOutline a={a} x={x} page={pg} select={inspectPage} move={movePage} sections={sections}
                   change={change} search={search} query={query} done={()=>{if(docked&&!phone)setPanel('')}}
+                  canvasStructure={structured?{add:()=>append()}:undefined}
                   end={<button type="button" title={closeTitle} aria-label={phone?done:closeTitle} className={phone?'canvas-done':undefined}
                     onClick={()=>setPanel('')}>{phone?done:docked?<X/>:<ChevronsRight/>}</button>}>
                   {pg.picture && (

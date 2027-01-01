@@ -80,6 +80,7 @@ try {
     await shot('fileproblem')
     await choose(input, 'Choose another file')
     await btn('Import a copy', dialog).waitFor()
+    await dialog.locator('.file-note .small-cover img[data-rendered]').waitFor()
     await shot('duplicate')
     await btn('Cancel', dialog).click()
     assert.deepEqual(await load(), initial)
@@ -126,12 +127,52 @@ try {
       ),
     })
     const pack = edition(1)
+    // The approved review shows four sample images. Prepare a separate
+    // never-installed fixture from four original, locally generated images,
+    // retaining the two-asset pack for all import/update/removal assertions.
+    const demoPhotos = [photo, ...await page.evaluate(() =>
+      ['#cd8b55','#327c73','#273f67'].map((colour,i)=>{
+        const canvas=document.createElement('canvas')
+        canvas.width=160; canvas.height=100
+        const ctx=canvas.getContext('2d')
+        ctx.fillStyle=colour;ctx.fillRect(0,0,160,100)
+        ctx.fillStyle='#e1bc77';ctx.beginPath();ctx.arc(28+i*36,35+i*12,20,0,Math.PI*2);ctx.fill()
+        ctx.fillStyle='#103a32';ctx.fillRect(0,80,160,20)
+        return canvas.toDataURL('image/jpeg').split(',')[1]
+      })
+    ).then(images=>images.map(data=>Buffer.from(data,'base64')))]
+    const sampleFiles = Object.fromEntries(demoPhotos.map((bytes,i)=>['sample-'+i+'.jpg',bytes]))
+    const sampleAssets = Object.entries(sampleFiles).map(([file,bytes],i)=>({
+      ...picture,id:'sample-'+i,file,sha256:createHash('sha256').update(bytes).digest('hex'),
+      names:{en:'Sample '+(i+1),fr:'Exemple '+(i+1)},
+    }))
+    const samplePack = {
+      ...pack,name:'Editorial samples.versopack',
+      buffer:versopack({schema:1,id:'editorial-samples-'+theme,version:1,source:'Original',
+        license:'CC0-1.0',plan:'free',assets:sampleAssets},sampleFiles),
+    }
+    const showSamples = async () => {
+      await dialog.locator('.pack-samples img').nth(3).waitFor()
+      assert.equal(await dialog.locator('.pack-samples img').count(),4)
+      assert.ok(await dialog.locator('.pack-samples').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      await page.evaluate(()=>Promise.all([...document.querySelectorAll('.pack-samples img')].map(img=>img.decode())))
+    }
     // Disposable fixtures for repeating the same checks in the native OS picker.
     await writeFile(out+'/sample-'+theme+'.verso',input.buffer)
     await writeFile(out+'/sample-'+theme+'.versopack',pack.buffer)
+    await choose(samplePack)
+    await showSamples()
+    await shot('pack')
+    await page.setViewportSize({width:320,height:680})
+    await showSamples()
+    assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+    await shot('pack-samples-phone')
+    await page.setViewportSize({width:1480,height:960})
+    await btn('Cancel', dialog).click()
+    await dialog.waitFor({state:'hidden'})
     await choose(pack)
     await dialog.getByText('CC0-1.0', { exact: true }).waitFor()
-    await shot('pack')
+    await shot('pack-single')
     await btn('Cancel', dialog).click()
     await dialog.waitFor({ state: 'hidden' })
     await drop(page.locator('.s-shell'),pack,true)
@@ -182,8 +223,8 @@ try {
       assert.equal(await picker.element().getAttribute('accept'), '.versopack')
       await picker.setFiles(file)
     }
-    await fromDisk(edition(2))
-    await btn('Install pack', dialog).waitFor()
+    await fromDisk(samplePack)
+    await showSamples()
     await shot('packs-import')
     await btn('Cancel', dialog).click()
     await btn('Installed packs').click()

@@ -34,6 +34,15 @@ export function useMotionAudio(
   const [busy, wait] = useState(true)
   const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
   const context = useRef<AudioContext | null>(null)
+  // A monitor-only bus. Never change persisted track gains or export mixes.
+  const monitorBus = useRef<GainNode | null>(null)
+  const monitorMuted = useRef(false)
+  const [previewMuted, setPreviewMuted] = useState(false)
+  function mutePreview(value: boolean) {
+    monitorMuted.current = value
+    if (monitorBus.current) monitorBus.current.gain.value = value ? 0 : 1
+    setPreviewMuted(value)
+  }
   const gains = useRef(new Map<Slot, GainNode[]>())
   const [solo,setSolo]=useState<Slot>()
   const [clipBus]=useState(()=>new Set<GainNode>())
@@ -53,6 +62,8 @@ export function useMotionAudio(
     voices.current = []
     gains.current.clear()
     clipBus.clear()
+    monitorBus.current?.disconnect()
+    monitorBus.current = null
   }
   useEffect(() => {
     let live = true
@@ -318,6 +329,10 @@ export function useMotionAudio(
       context.current = c
       if (c.state === 'suspended')
         void c.resume().catch(() => notify('Audio playback needs permission on this device.'))
+      const master = c.createGain()
+      master.gain.value = monitorMuted.current ? 0 : 1
+      master.connect(c.destination)
+      monitorBus.current = master
       const initial = c.currentTime
       function schedule(cut: Segment, slot?: Slot) {
         if (offset >= cut.end) return
@@ -337,7 +352,7 @@ export function useMotionAudio(
             volume.connect(merge,0,ch)
             return volume
           })
-          merge.connect(c.destination)
+          merge.connect(master)
           gains.current.set(slot,pair)
           outputs.push(split,...pair,merge)
         }else{
@@ -347,7 +362,7 @@ export function useMotionAudio(
           ramp.gain.value=1
           const volume=c.createGain()
           volume.gain.value=cut.gain
-          ramp.connect(volume).connect(bus).connect(c.destination)
+          ramp.connect(volume).connect(bus).connect(master)
           outputs.push(volume,bus)
         }
         // On a seek into a fade, start at the current envelope level.
@@ -405,5 +420,6 @@ export function useMotionAudio(
     mix,
     start,
     silence,
+    previewMuted, mutePreview,
   }
 }

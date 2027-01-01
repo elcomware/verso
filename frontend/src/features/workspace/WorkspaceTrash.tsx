@@ -7,7 +7,7 @@ import { foldersOf } from './workspaceFolders'
 import { purgeProjects } from './trashActions'
 import { categoryNames } from './projectLibrary'
 import { useEffect, useRef, useState } from 'react'
-import { FolderClosed, RotateCcw, Trash2 } from 'lucide-react'
+import { FolderClosed, RotateCcw, Trash2, TriangleAlert } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Summary } from '../projects/model'
 import { readTrash, updateTrash, trashedAt, trashTimeKey } from '../projects/projectTrash'
@@ -320,12 +320,17 @@ export function WorkspaceTrash({
                 </p>
               </>
             ) : (
-              <p>
-                {t(
-                  'These projects will be deleted permanently, including any synced copies. Media library files stay available. This cannot be undone.',
-                  'Ces projets seront supprimés définitivement, y compris les copies synchronisées. Les fichiers de la médiathèque seront conservés. Cette action est irréversible.',
-                )}
-              </p>
+              <>
+                <p>
+                  {selection.items.length === 1
+                    ? t('This project will be deleted permanently, including any synced copies. Media library files stay available.','Ce projet sera supprimé définitivement, y compris les copies synchronisées. Les fichiers de la médiathèque seront conservés.')
+                    : t('These projects will be deleted permanently, including any synced copies. Media library files stay available.','Ces projets seront supprimés définitivement, y compris les copies synchronisées. Les fichiers de la médiathèque seront conservés.')}
+                </p>
+                <p className="purge-warning">
+                  <TriangleAlert size={17} aria-hidden />
+                  {t('This cannot be undone.','Cette action est irréversible.')}
+                </p>
+              </>
             )}
             {error && <p role="alert">{error}</p>}
             <footer>

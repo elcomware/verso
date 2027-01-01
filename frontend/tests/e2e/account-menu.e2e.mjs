@@ -164,6 +164,7 @@ async function check(host, theme = 'light') {
   await overview.waitFor()
   assert.equal(await page.locator('dialog[open]').count(),1)
   assert.ok(await overview.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+  assert.match(await overview.evaluate(e=>getComputedStyle(e.closest('dialog'),'::backdrop').backdropFilter), /blur\(/)
   await shot('plans')
   await page.keyboard.press('Escape')
   await overview.waitFor({state:'hidden'})

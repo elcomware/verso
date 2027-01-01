@@ -76,6 +76,9 @@ try{
   }
   await page.goto(root+'/#planner')
   await click('Queue',board)
+  await board.locator('[data-queue-group=attention] .ag-job').first().waitFor()
+  assert.equal(await board.locator('[data-queue-group=attention] .ag-job').count(),1)
+  assert.equal(await board.locator('[data-queue-group=upcoming] .ag-job').count(),2)
   await pick(design.name)
   await click('Request changes')
   await sheet.locator('.ri-notes textarea').fill('Please check the date with the studio.')

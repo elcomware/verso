@@ -121,3 +121,17 @@
     color: var(--sv-on-accent);
   }
 }
+/* Two channels remain visible together in the standard 245px mixer rail.
+   More channels use additional rows, with real controls still reachable. */
+.pm-root .pm-bin .vm-mixer[data-many=true] {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  section {gap:5px;padding:8px 3px;border:1px solid var(--sv-line);border-radius:4px}
+  section>strong {font-size:12px;overflow-wrap:anywhere}
+  section small {font-size:10px}
+  label {font-size:11px;gap:3px}
+  .vm-wave {height:22px}
+  label[data-control=gain] input,section meter {height:clamp(95px,15vh,180px);width:17px}
+  .vm-switches {gap:3px;flex-wrap:nowrap}
+  .vm-switches button {font-size:10px;min-width:0}
+  output {min-width:0;font-size:11px}
+}

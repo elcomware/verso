@@ -5,6 +5,7 @@ import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { builtInFaces, type Face } from './faces'
 import { fontAvailable, fontLabel, importFont, localFaces, observeFonts } from './localFonts'
+import { recentFonts } from './recentFonts'
 import './bundled.css'
 import './fontPicker.css'
 
@@ -31,10 +32,11 @@ export function FontPicker({ label, value, onChange, compact, onMatch, fr }: Pro
   const [open, show] = useState(false)
   const custom = useLocalFaces()
   const title = t('Browse fonts', 'Parcourir les polices')
+  const choose = (face: Face) => { onChange(face); recentFonts.remember(face) }
   const select = <select aria-label={label} value={value ?? ''} onChange={e => {
     const next = e.target.value
     if (next === browse) show(true)
-    else if (next) onChange(next as Face)
+    else if (next) choose(next as Face)
     else onMatch?.()
   }}>
     {onMatch && <option value="">{t('Match body', 'Comme le corps')}</option>}
@@ -57,7 +59,7 @@ export function FontPicker({ label, value, onChange, compact, onMatch, fr }: Pro
       onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
       <Dialog width={530} title={t('Font library', 'Bibliothèque de polices')}
         closeLabel={t('Close fonts', 'Fermer les polices')} close={() => show(false)}>
-        <Library fr={french} value={value} choose={face => { onChange(face); show(false) }} done={() => show(false)}
+        <Library fr={french} value={value} choose={face => { choose(face); show(false) }} done={() => show(false)}
           allowImport={policy.can('assets.write')} />
       </Dialog>
     </div>, document.body)}
@@ -74,8 +76,10 @@ function Library({ fr, value, choose, done, allowImport }: {
   const custom = useLocalFaces()
   const preview = t('Brand stories · 2026', 'Histoires de marque · 2026')
   const matches = (face: Face) => fold(fontLabel(face)).includes(fold(query))
-  const local = custom.map(f => f.id).filter(matches)
-  const included = builtInFaces.filter(matches)
+  const recent = useSyncExternalStore(recentFonts.subscribe, recentFonts.list)
+    .filter(face => fontAvailable(face) && matches(face))
+  const local = custom.map(f => f.id).filter(face => matches(face) && !recent.includes(face))
+  const included = builtInFaces.filter(face => matches(face) && !recent.includes(face))
   const option = (face: Face) => <button type="button" key={face} className="sf-font-row"
     aria-pressed={value === face} aria-label={fontLabel(face)} disabled={busy}
     onClick={() => choose(face)}>
@@ -87,14 +91,16 @@ function Library({ fr, value, choose, done, allowImport }: {
     <div className="sf-font-search">
       <input type="search" autoFocus value={query}
         placeholder={t('Search fonts', 'Rechercher une police')} aria-label={t('Search fonts', 'Rechercher une police')}
+        onKeyDown={e => { if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done()} }}
         onChange={e => search(e.target.value)} />
       <input data-access="action.typography.preview_text" value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
         onChange={e => setSample(e.target.value)} />
     </div>
     <div className="sf-font-results">
+      {!!recent.length && <><div data-font-group="recent">{t('Recently used', 'Utilisées récemment')} · {recent.length}</div>{recent.map(option)}</>}
       {!!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
       {!!included.length && <><div>{t('Included', 'Incluses')} · {included.length}</div>{included.map(option)}</>}
-      {!included.length && !local.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
+      {!included.length && !local.length && !recent.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
     </div>
     {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}
     {allowImport && <details className="sf-font-import">

@@ -54,3 +54,16 @@ test('changing only a fill retains the visible automatic border',()=>{
   const result=replaceGroupPaint(layers,items,fill,'#FEEEEE')
   assert.equal(result[0].strokeInk,border.hex)
 })
+
+test('glyph outline pigment is independent of the fill and frame and only visible at positive width',()=>{
+  const l={...title,textOutlineWidth:5,textOutlineInk:'#B91249',frameWidth:2,frameInk:'#123456'}
+  const items=samples([l])
+  const swatches=selectionPaints(items,false)
+  const outline=swatches.find(s=>s.targets[0].field==='textOutlineInk')
+  assert.equal(outline.hex,'#B91249')
+  const [edited]=replaceGroupPaint([l],items,outline,'#D20ADB')
+  assert.equal(edited.textOutlineInk,'#D20ADB')
+  assert.equal(edited.frameInk,l.frameInk)
+  assert.equal(edited.ink,l.ink)
+  assert.equal(selectionPaints(samples([{...l,textOutlineWidth:0}]),false).some(s=>s.targets[0].field==='textOutlineInk'),false)
+})

@@ -61,6 +61,8 @@ export type LayerProperties = {
   entrance?: typeof entrances[number]
   entranceDelay?: number
   entranceDuration?: number
+  textOutlineWidth?: number
+  textOutlineInk?: string
   frameWidth?: number
   frameInk?: string
   frameRadius?: number
@@ -107,6 +109,9 @@ export function validProperties(l:Layer) {
   if (l.entrance!==undefined && !(entrances.includes(l.entrance))) return false
   if (l.entranceDelay!==undefined && !(Number.isFinite(l.entranceDelay) && l.entranceDelay>=0 && l.entranceDelay<=60000)) return false
   if (l.entranceDuration!==undefined && !(Number.isFinite(l.entranceDuration) && l.entranceDuration>=50 && l.entranceDuration<=10000)) return false
+  if (l.kind!=='text' && (l.textOutlineWidth!==undefined||l.textOutlineInk!==undefined)) return false
+  if (l.textOutlineWidth!==undefined && !(Number.isFinite(l.textOutlineWidth) && l.textOutlineWidth>=0 && l.textOutlineWidth<=30)) return false
+  if (l.textOutlineInk!==undefined && !(typeof l.textOutlineInk==='string' && /^#[0-9a-f]{6}$/i.test(l.textOutlineInk))) return false
   if (l.frameWidth!==undefined && !(Number.isFinite(l.frameWidth) && l.frameWidth>=0 && l.frameWidth<=50)) return false
   if (l.frameInk!==undefined && !(typeof l.frameInk==='string' && /^#[0-9a-f]{6}$/i.test(l.frameInk))) return false
   if (l.frameRadius!==undefined && !(Number.isFinite(l.frameRadius) && l.frameRadius>=0 && l.frameRadius<=50)) return false

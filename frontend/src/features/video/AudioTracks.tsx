@@ -20,8 +20,9 @@ export function AudioIcon({slot}:{slot:Slot}) {
   return <Icon aria-hidden/>
 }
 
-export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show,editCaptions}: Tracks & {
+export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,show,editCaptions,titles}: Tracks & {
   editCaptions?:()=>void
+  titles?:boolean
   show:boolean
   mute:(key:Slot)=>void
 }) {
@@ -30,7 +31,8 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
     <button data-access="audio.add" type="button" className="pm-add-audio" aria-label={label}
       disabled={busy||full} onClick={add}><Plus aria-hidden/>{label}</button>
     {editCaptions&&<button className="pm-caption-name" type="button" aria-label={fr?'Modifier la piste de sous-titres':'Edit caption track'} onClick={editCaptions}><Captions aria-hidden/>{fr?'Sous-titres':'Captions'}</button>}
-    <b>{fr?'Scènes':'Scenes'}</b>
+    {titles&&<b className="pm-title-name">{fr?'Titres':'Titles'}</b>}
+    <b className="pm-scenes-name">{fr?'Scènes':'Scenes'}</b>
     {active.map(key=>{
       const track=tracks[key], name=slotLabel(key,fr)
       const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name

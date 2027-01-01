@@ -14,6 +14,7 @@ export const fields={
   Border:['strokeWidth','strokeInk','strokeStyle','strokeEdges','outlineOnly','frameWidth','frameStyle','frameEdges','frameRadius','frameInk'],
   Finish:['gradientInk','gradientAngle','texture','textureInk','textureOpacity'],
   Typography:['size','face','tracking','leading','align','bold','italic','underline'],
+  'Text outline':['textOutlineWidth','textOutlineInk'],
   Letters:['highlight','strike','script','scale'],
   Fill:['ink','elementPalette','textBackground','elementPaper','framePaper'],
   Adjustments:['tone'],
@@ -37,6 +38,7 @@ export const labels:Record<Key,[string,string]>={
   shadow:['Shadow','Ombre'],shadowX:['Shadow X','Ombre X'],shadowY:['Shadow Y','Ombre Y'],
   shadowBlur:['Shadow blur','Flou'],shadowInk:['Shadow colour','Couleur de l’ombre'],shadowOpacity:['Shadow opacity','Opacité de l’ombre'],
   motion:['Object animation','Animation de l’objet'],entrance:['Entrance','Entrée'],entranceDelay:['Entrance delay','Délai'],entranceDuration:['Entrance length','Durée'],
+  textOutlineWidth:['Glyph outline width','Épaisseur du contour du texte'],textOutlineInk:['Glyph outline colour','Couleur du contour du texte'],
   highlight:['Highlight','Surlignage'],strike:['Strikethrough','Barrer'],script:['Script','Exposant'],scale:['Relative size','Taille relative'],
   cornerRadius:['Corner radius','Rayon des coins'],strokeWidth:['Border thickness','Épaisseur du contour'],
   strokeInk:['Border colour','Couleur du contour'],outlineOnly:['Outline only','Contour seul'],
@@ -52,12 +54,14 @@ export const labels:Record<Key,[string,string]>={
 }
 export const categories:Record<string,Tab> = {Content:'Content',Position:'Layout',Dimensions:'Layout',Limits:'Layout',Spacing:'Layout','Stack order':'Layout',
   Shape:'Layout',Border:'Appearance',Finish:'Appearance',Shadow:'Appearance',Visibility:'Appearance',
-  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Source:'Photo',Adjustments:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
+  Typography:'Type','Text box':'Type','Text outline':'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Source:'Photo',Adjustments:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
 export const synonyms:Record<string,string>={
   Animation:'tip x tip y jitter frequency vibration fréquence pointe hand adjustments réglages de la main duration durée timing show from until start pacing easing direction anchor scale visibility window début fin minutage rythme direction ancrage échelle fade rise slide pop motion animate stroke path camera draw drawing hand left right hand size skin tone marker pen stylus chalk presenter doodle dessiner main gauche droite taille carnation feutre stylo stylet craie write cue effect exit pause animer tracé main caméra effet sortie',
   'Stack order':'layer order send to backward back bring forward front stacking z index ordre calques avancer reculer plan premier arrière',
   Border:'forme stroke dash dotted border contour bordure épaisseur arrondi outline',
   Typography:'font family weight line spacing tracking',
+  'Text outline':'glyph outline letter stroke contour des lettres',
+  'Text box':'auto width fixed width largeur automatique largeur fixe',
   Letters:'character letter highlight script surlignage uppercase lowercase case exposant indice',
   Position:'align rotation flip alignement horizontal vertical repère',
   Limits:'minimum maximum min max width height taille largeur hauteur',
@@ -77,7 +81,7 @@ const sectionTitles:Record<string,[string,string]>={
   Dimensions:['Dimensions','Dimensions'], Limits:['Resize limits','Limites de taille'],
   Spacing:['Padding','Marges internes'], 'Stack order':['Layer order','Ordre des calques'],
   Shape:['Shape','Forme'], Border:['Border','Contour'], Finish:['Gradient & texture','Dégradé et motif'],
-  Typography:['Typography','Typographie'],Letters:['Letter styling','Style des caractères'],Framing:['Framing','Cadrage précis'],
+  Typography:['Typography','Typographie'],'Text box':['Text box','Zone de texte'],'Text outline':['Outline','Contour du texte'],Letters:['Letter styling','Style des caractères'],Framing:['Framing','Cadrage précis'],
   Source:['Source','Source'],Adjustments:['Adjustments','Réglages'],
   Focus:['Focal point','Point focal'],Edges:['Crop by edge','Recadrer par bord'],
   Fill:['Fill','Remplissage'], Crop:['Photo shape & fit','Forme et cadrage'],
@@ -105,7 +109,7 @@ export function settingResults(layer:Layer,video:boolean,fr:boolean,query:string
   if(!query.trim())return []
   const ok=(title:string)=>{
     switch(title) {
-      case 'Spacing':case 'Typography':case 'Letters':return layer.kind==='text'
+      case 'Spacing':case 'Typography':case 'Text box':case 'Text outline':case 'Letters':return layer.kind==='text'
       case 'Animation':return video
       case 'Shape':return supports(layer,'stroke')
       case 'Source':case 'Adjustments':case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')

@@ -1,6 +1,6 @@
 {
   "valid": [
-    {"limits":{"minW":0.05,"minH":0.1,"maxW":1,"maxH":0.8},"kind":"text","padding":{"top":0,"left":0.03,"right":0.1,"bottom":0.4},"shadowInk":"#ACBAF0","frameInk":"#ACBAF0"},
+    {"limits":{"minW":0.05,"minH":0.1,"maxW":1,"maxH":0.8},"kind":"text","padding":{"top":0,"left":0.03,"right":0.1,"bottom":0.4},"shadowInk":"#ACBAF0","frameInk":"#ACBAF0","textOutlineWidth":6,"textOutlineInk":"#B91249"},
     {"kind":"brand","blendMode":"screen","frameRadius":0,"framePaper":"#ACBAF0"},
     {"kind":"image","photo":"data:image/jpeg;base64,AA==","shadow":"medium","entrance":"rise","frameStyle":"dashed","lockRatio":false},
     {"kind":"element","elementId":214,"ink":"#AACCEE","shadowX":-150,"entranceDelay":0,"frameWidth":0,"frameEdges":5,"mirrorX":false},
@@ -9,6 +9,11 @@
     {"kind":"ellipse","gradientAngle":-180,"textureInk":"#ACBAF0","shadowOpacity":0}
   ],
   "invalid": [
+    {"kind":"box","textOutlineWidth":0},
+    {"kind":"ellipse","textOutlineInk":"#ACBAF0"},
+    {"kind":"text","textOutlineWidth":31},
+    {"kind":"text","textOutlineWidth":-1},
+    {"kind":"text","textOutlineInk":"red"},
     {"kind":"text","limits":{"minH":0.7,"maxH":0.6}},
     {"kind":"image","photo":"data:image/jpeg;base64,AA==","limits":{"maxW":1.01}},
     {"kind":"box","limits":{}},

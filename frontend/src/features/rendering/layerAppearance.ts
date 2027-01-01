@@ -51,11 +51,11 @@ export function finishFrame(c:Context,l:Layer,w:number,h:number) {
 
 // Composite the finished silhouette once. Individual glyphs, border segments
 // and paths must not cast overlapping shadows or blend against each other.
-export function isolateLayer(target:Context,l:Layer,w:number,h:number,force=false) {
+export function isolateLayer(target:Context,l:Layer,w:number,h:number,force=false,outlineBleed=0) {
   if(!l.shadow && !l.blendMode && !force)return
   const m=target.getTransform()
   const scale=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))
-  const bleed=l.kind==='text'?Math.max(l.field==='footer'?72:0,(l.size??60)*.6):1
+  const bleed=l.kind==='text'?Math.max(l.field==='footer'?72:0,(l.size??60)*.6)+outlineBleed:1
   const width=w+2*bleed,height=h+2*bleed
   const ratio=Math.min(scale,4096/Math.max(width,height),Math.sqrt(12000000/(width*height)))
   const buffer=document.createElement('canvas')

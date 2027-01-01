@@ -31,6 +31,7 @@ function caption(a: Engine, s: Swatch) {
     case 'gradientInk': return fr?'Dégradé':'Gradient'
     case 'textureInk': return fr?'Motif':'Texture'
     case 'framePaper': return fr?'Fond':'Background'
+    case 'textOutlineInk': return fr?'Contour du texte':'Glyph outline'
     case 'frameInk': return fr?'Bordure':'Frame'
     case 'shadowInk': return fr?'Ombre':'Shadow'
     case 'strokeInk': return fr?'Contour':'Border'

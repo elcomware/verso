@@ -8,16 +8,19 @@ import { readMix, maxAudioSeconds } from './audioMix'
 import { excerptAudio } from './audioCuts'
 import './voiceStudio.css'
 import {useStudioBounds} from './useStudioBounds'
+import type { Cue } from '../animation/captions'
 
 type Props = {
   fr: boolean
   initial: string
+  script: Cue[]
+  startAt: number
   replace: boolean
   close: () => void
   insert: (file: File) => Promise<boolean>
 }
 type Source = 'record' | 'generate' | 'import'
-export function VoiceStudio({ fr, initial, replace, close, insert }: Props) {
+export function VoiceStudio({ fr, initial, script, startAt, replace, close, insert }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const [source, select] = useState<Source>(rights.enabled('ai') ? 'generate' : 'record')
@@ -115,7 +118,7 @@ export function VoiceStudio({ fr, initial, replace, close, insert }: Props) {
             />
           </label>
         )}
-        {source === 'record' && <Recorder fr={fr} busy={busy} insert={save} />}
+        {source === 'record' && <Recorder fr={fr} initial={initial} script={script} startAt={startAt} busy={busy} insert={save} />}
       </div>
     </Popup>
   )
@@ -123,15 +126,23 @@ export function VoiceStudio({ fr, initial, replace, close, insert }: Props) {
 
 function Recorder({
   fr,
+  initial,
+  script,
+  startAt,
   busy,
   insert,
 }: {
   fr: boolean
+  initial: string
+  script: Cue[]
+  startAt: number
   busy: boolean
   insert: (file: File) => Promise<void>
 }) {
   const t = (en: string, french: string) => (fr ? french : en)
-  const [phase, set] = useState<'idle' | 'asking' | 'recording' | 'preparing' | 'failed'>('idle')
+  const [phase, set] = useState<'idle' | 'asking' | 'countdown' | 'recording' | 'preparing' | 'failed'>('idle')
+  const [countdown, setCountdown] = useState(true)
+  const [remaining, count] = useState(3)
   const [take, review] = useState<File>()
   const player = useRef<HTMLAudioElement>(null)
   const elapsed = useRef<HTMLOutputElement>(null)
@@ -202,15 +213,18 @@ function Recorder({
       const analyser = context.createAnalyser()
       context.createMediaStreamSource(stream).connect(analyser)
       const data = new Uint8Array(analyser.fftSize)
-      const start = performance.now()
       stop.current = () => {
         if (capture.state === 'recording') capture.stop()
         release()
         if (active) set('preparing')
       }
-      capture.start(1000)
-      set('recording')
-      timer = window.setInterval(() => {
+      function startCapture() {
+        if (!active) return
+        clearInterval(timer)
+        const start = performance.now()
+        capture.start(1000)
+        set('recording')
+        timer = window.setInterval(() => {
         const seconds = (performance.now() - start) / 1000
         if (elapsed.current) elapsed.current.value = seconds.toFixed(1) + ' s'
         analyser.getByteTimeDomainData(data)
@@ -218,7 +232,21 @@ function Recorder({
         for (const sample of data) peak = Math.max(peak, Math.abs(sample - 128) / 128)
         if (meter.current) meter.current.value = peak
         if (seconds >= maxAudioSeconds - 1) stop.current()
-      }, 80)
+        }, 80)
+      }
+      if (countdown) {
+        let left = 3
+        count(left)
+        set('countdown')
+        timer = window.setInterval(() => {
+          if (!active) return
+          left--
+          if (left > 0) count(left)
+          else {
+            try { startCapture() } catch { error() }
+          }
+        }, 1000)
+      } else startCapture()
     } catch {
       error()
     }
@@ -226,6 +254,11 @@ function Recorder({
   return (
     <div className="vm-take">
       <h3>{t('Record a voice-over', 'Enregistrer une voix off')}</h3>
+      {!take && (phase === 'idle' || phase === 'failed') && <section className="vm-record-script">
+        <h4>{t('Script','Scénario')}</h4>
+        {script.length ? <ol>{script.map((cue, i) => <li key={i}><small>{clock(cue.start / 1000)}</small><span>{cue.text}</span></li>)}</ol>
+          : <p>{initial.trim() || t('No script has been added to this scene.','Aucun scénario ajouté à cette scène.')}</p>}
+      </section>}
       {phase === 'failed' && (
         <p role="alert">
           {t(
@@ -254,6 +287,11 @@ function Recorder({
             {t('Stop recording', 'Arrêter l’enregistrement')}
           </button>
         </>
+      ) : phase === 'countdown' ? (
+        <>
+          <output role="status" aria-label={t('Countdown','Compte à rebours')}>{remaining}</output>
+          <button className="pe-btn" onClick={() => {cancel.current(); set('idle')}}>{t('Cancel countdown','Annuler le compte à rebours')}</button>
+        </>
       ) : phase === 'asking' || phase === 'preparing' ? (
         <p role="status">
           {phase === 'asking'
@@ -262,6 +300,11 @@ function Recorder({
         </p>
       ) : (
         <>
+          <dl className="vm-record-setup">
+            <div><dt>{t('Input','Entrée')}</dt><dd>{t('System microphone','Microphone système')}</dd></div>
+            <div><dt>{t('Start at','Commencer à')}</dt><dd>{clock(startAt)}</dd></div>
+          </dl>
+          <label className="vm-record-countdown"><input type="checkbox" checked={countdown} onChange={event=>setCountdown(event.target.checked)}/>{t('3-second countdown','Compte à rebours de 3 secondes')}</label>
           <p>
             {t(
               'Review your take before adding it to the timeline.',
@@ -275,4 +318,9 @@ function Recorder({
       )}
     </div>
   )
+}
+
+function clock(seconds: number) {
+  const ms = Math.max(0,Math.floor(seconds*1000))
+  return `${String(Math.floor(ms/60000)).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${String(Math.floor(ms%1000/10)).padStart(2,'0')}`
 }

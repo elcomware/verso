@@ -1,3 +1,4 @@
+import {outlineStroke,paintGlyphOutline} from '../typography/textOutline'
 import {setFont,type Item} from '../rendering/scene'
 import type {ObjectMotion} from './objectMotion.ts'
 import {alphaContours} from './glyphContour.ts'
@@ -81,7 +82,8 @@ function typeset(item:Item):Layout {
 function glyph(item:Item,g:Letter) {
   const c=brush(),size=g.part.size
   setFont(c,item,g.part,size)
-  const key=[c.font,c.letterSpacing,g.text].join('\0')
+  const thickness=outlineStroke(item.l,size)
+  const key=[c.font,c.letterSpacing,g.text,thickness].join('\0')
   const known=outlines.get(key)
   if(known){
     outlines.delete(key)
@@ -94,14 +96,16 @@ function glyph(item:Item,g:Letter) {
   const left=Math.max(0,m.actualBoundingBoxLeft),top=Math.max(0,m.actualBoundingBoxAscent)
   const width=Math.max(size*.25,left+m.actualBoundingBoxRight)
   const height=Math.max(size*.25,top+m.actualBoundingBoxDescent)
-  const scale=Math.min(128/size,384/width,384/height)
-  const x0=left+3/scale,y0=top+3/scale
-  c.canvas.width=Math.ceil(width*scale)+6
-  c.canvas.height=Math.ceil(height*scale)+6
+  const scale=Math.min(128/size,384/(width+thickness),384/(height+thickness))
+  const pad=thickness/2
+  const x0=left+pad+3/scale,y0=top+pad+3/scale
+  c.canvas.width=Math.ceil((width+thickness)*scale)+6
+  c.canvas.height=Math.ceil((height+thickness)*scale)+6
   c.scale(scale,scale)
   setFont(c,item,g.part,size)
   c.textBaseline='top'
   c.textAlign='left'
+  paintGlyphOutline(c,item.l,size,g.text,x0,y0)
   c.fillText(g.text,x0,y0)
   const raster=c.getImageData(0,0,c.canvas.width,c.canvas.height)
   const paths=alphaContours(raster.data,raster.width,raster.height,scale,x0,y0)

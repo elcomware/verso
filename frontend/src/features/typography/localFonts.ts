@@ -1,3 +1,4 @@
+import { recentFonts } from './recentFonts.ts'
 import { builtInFace, fontNames, validFace, type Custom, type Face } from './faces.ts'
 
 // Keep the file and its user-facing name in this local workspace. Documents
@@ -70,6 +71,7 @@ function decodeFace(id: Custom, bytes: ArrayBuffer) {
 }
 export async function openLocalFonts(scope: string) {
   workspace = scope
+  recentFonts.open(scope)
   current.forEach(f => document.fonts.delete(f.face))
   publish([])
   if (typeof indexedDB === 'undefined' || typeof FontFace === 'undefined') return

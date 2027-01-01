@@ -1,11 +1,12 @@
 import { allowsCentreTint, type Layer } from './layers.ts'
 import { pigments, recolour } from './elements/elementPalette.ts'
+import { outlineInk } from '../typography/textOutline.ts'
 import { shadeInk } from './properties.ts'
 import { strokeColour, textureColour } from './shape.ts'
 import type { Locale } from '../projects/model.ts'
 
 export type Channel = 'ink' | 'elementPalette' | 'textBackground' | 'elementPaper' | 'strokeInk' | 'highlight'
-  | 'gradientInk' | 'textureInk' | 'framePaper' | 'frameInk' | 'shadowInk'
+  | 'gradientInk' | 'textureInk' | 'framePaper' | 'frameInk' | 'shadowInk' | 'textOutlineInk'
 type Sample = {l: Layer; ink: string}
 type Address = {id:string; field:Channel; pigment?:string; lang?:Locale; run?:number}
 export type Swatch = {hex?:string; targets:Address[]}
@@ -37,6 +38,7 @@ export function selectionPaints(items:Sample[], group:boolean) {
     if (l.strokeWidth) add('strokeInk',strokeColour(l,ink))
     if ((hasCentre(l) && !l.outlineOnly) || l.kind==='element') add('elementPaper',l.elementPaper)
     if (l.kind==='text') {
+      if(l.textOutlineWidth) add('textOutlineInk',outlineInk(l))
       add('textBackground',l.textBackground)
       if (l.highlight) add('highlight',l.highlight)
       if (group) for (const lang of ['en','fr'] as const) {

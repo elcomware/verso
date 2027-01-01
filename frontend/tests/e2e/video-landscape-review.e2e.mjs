@@ -116,6 +116,17 @@ try {
       }
       return palette.size>16&&difference>data.length*5
     },previous)
+    const titles=page.getByLabel('Titles and text track',{exact:true})
+    assert.equal(await titles.getByRole('button').count(),6)
+    const openingTitle=titles.getByRole('button',{name:'Edit text Opening title',exact:true})
+    await openingTitle.click()
+    assert.equal(await openingTitle.getAttribute('aria-pressed'),'true')
+    assert.equal(await clips.nth(1).getAttribute('aria-pressed'),'true')
+    await page.getByRole('textbox',{name:'Scene text',exact:true}).waitFor()
+    assert.equal(await page.getByRole('textbox',{name:'Scene text',exact:true}).inputValue(),'Opening title')
+    assert.equal(await page.getByLabel('Text layer',{exact:true}).inputValue(),authored.pages[1].layers[1].id)
+    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.left))-100/6)<.001)
+    assert.ok(Math.abs(await openingTitle.evaluate(el=>parseFloat(el.style.width))-100/6)<.001)
     await clips.first().click()
     await btn('Audio settings').click()
     for(const label of ['Voiceover','Music']){
@@ -129,6 +140,19 @@ try {
     await lane.getByRole('button').first().click()
     assert.equal(await lane.getByRole('button').first().getAttribute('aria-pressed'),'true')
     await shot('video')
+    // Capture the actual recording setup against an editable, captioned film.
+    // The separate blank-project recording test still covers permission,
+    // countdown cancellation, active metering, insert and denied microphone.
+    await btn('Voiceover').click()
+    await btn('Voice studio').click()
+    const recording=page.getByRole('dialog',{name:'Voice studio'})
+    await btn('Record',recording).click()
+    await recording.getByRole('heading',{name:'Script'}).waitFor()
+    assert.equal(await recording.locator('.vm-record-script li').count(),project.captions.cues.length)
+    assert.equal(await recording.locator('.vm-record-script li').first().locator('span').textContent(),project.captions.cues[0].text)
+    await shot('video-record')
+    await btn('Close',recording).click()
+    await recording.waitFor({state:'hidden'})
     await btn('Edit caption track').click()
     const captions=page.getByRole('dialog',{name:'Timed captions'})
     await captions.locator('canvas[data-cue="1"]').waitFor()
@@ -199,12 +223,12 @@ try {
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     const fit=await tracks.evaluate(el=>{
       const viewport=el.getBoundingClientRect()
-      return [...el.querySelectorAll('.pm-sound')].map(track=>{
+      return [...el.querySelectorAll('.pm-caption-lane,.pm-title-lane,.pm-sound')].map(track=>{
         const box=track.getBoundingClientRect()
         return box.top>=viewport.top-1&&box.bottom<=viewport.top+el.clientHeight+1
       })
     })
-    assert.deepEqual(fit,[true,true],'At the approved 390×844 review viewport two real audio lanes and captions must fit without scrolling')
+    assert.deepEqual(fit,[true,true,true,true],'At the approved 390×844 review viewport real titles, captions and two audio lanes must fit without scrolling')
     const monitor=await page.locator('.pm-screen canvas').first().boundingBox()
     assert.ok(monitor&&monitor.height>=180,'Keep a substantial landscape preview while exposing both audio lanes, even with the export receipt: '+JSON.stringify(monitor))
     const formatBar=await page.locator('.pm-monitor .pe-tools').boundingBox()

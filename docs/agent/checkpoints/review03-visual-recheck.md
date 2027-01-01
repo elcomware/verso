@@ -6,6 +6,14 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 
 ## Dot continuation — 1 January 2027
 
+
+### Restored cloud continuation — 11:12 UTC
+
+- Recovered the complete approved 456-reference pack privately. Added a portable reference renderer that uses the local manifest, not synthetic replacements. Restored source on the current review branch without altering main.
+- Exact source production web build at 11:05: binary `a02327380a9165c50037ea2cfca92266e5eb3627debced29a722be63ff563bff`, frontend `aed018c64aff59b3be67d48f38d7a65685dc75436687397356dbcabdbb60aabd`. Ten browser suites passed: timeline-resize, voice-review, canvas-type, lettering, subtitle-review, geometry, mixer-review, animation-review, canvas-phone, poster-output. The eleventh exposed real four-lane phone overflow. The corrective build at 11:10, binary `84198d3875febcbb66197b82030ff29dec4f05df560e0ba52331cf115dced99f`, frontend `9fc997072f3e4ec370233268e50ccb292fd5dfd90373a7182f348e5311c3fc8d`, passed full video-landscape-review in both themes, including title seek/selection, actual 30-second six-scene H.264 exports and all four populated mobile lanes fitting with usable preview. All 649 frontend tests passed on the corrective source. The previous ten suite results describe the preceding source before the narrow phone-only TimelineGrip correction; they are not a new whole-app replay.
+- Real glyph Outline now has independent width and colour, validated TS/Go text properties, draw/inline and PNG/PDF/animation rendering. The actual lettering suite verified stored properties, live editor and output, including zero-width parity. Text box Auto/Fixed is searchable and independently foldable; recent fonts persist only genuine confirmed selections. Escape dismisses focused font search. Video Titles lane uses actual authored text timing and scene selection. Recording setup uses genuine caption cues, deliberate mic permission and cancellable countdown, with no invented input or level.
+- Direct light/dark review of 04.03, 04.11, 06.01 and 06.03 is updated in the ledger; material remaining differences stay OPEN. **91 accepted browser-scope pairs, 137 OPEN.** Compact chooser and desktop artboard caption, recording left cue rail and further visual refinements are next. J01 remains held. No publication to a real customer, no main merge.
+
 ### Latest exact integrated checkpoint — 03:57 UTC
 
 - GitHub review branch `7fa4a3ba763b4600b16f6c2e972fe45a8ba94baf` matches local production-equivalent source `b2b89db`, tree `dad5f46fb70e7de94417030abe9549af5f6ffa2e`; main unchanged. Actual Go web binary SHA-256 `91aa92e7394c4839aa19b1389bbece7497af801b2ab7b6ac9cc760fbeb650572`, frontend index `caa8f97438208da7471954f836d16f3b13b5d6ddf976bb10eea474dd719a5ca0`.

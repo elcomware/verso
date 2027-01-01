@@ -137,6 +137,7 @@ import { MotionText, sceneTitle } from './MotionText'
 import { Preview } from '../rendering/Preview'
 import './motionStudio.css'
 import './audioTracks.css'
+import { titleTrack, type TitleSegment } from './titleTrack'
 
 const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
 const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
@@ -253,6 +254,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     change:changeArtwork, cancelEdit:x.cancelEdit||x.undo, closePanel:()=>showOptions(false),
     notify, inactive:true})
   useEditorTarget(x,scenePage,artwork)
+  const pendingTitle=useRef<{page:string;id:string}|undefined>(undefined)
+  // useCanvas resets selection on a scene change. Resolve the requested
+  // member after that reset, against the newly selected scene.
+  useEffect(()=>{
+    if(pendingTitle.current?.page!==scenePage.id)return
+    const target=pendingTitle.current.id
+    pendingTitle.current=undefined
+    if(stack(scenePage).some(layer=>layer.id===target))artwork.selectMember(target)
+  },[scenePage.id])
   const windowID=artwork.group?'':artwork.selection
   const sceneText = useRef<HTMLTextAreaElement>(null)
   function chooseTarget(id:string) {
@@ -366,6 +376,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
   useEffect(() => () => engine.dispose(), [engine])
   const timelineClock = useMemo(() => frameClock(p.pages), [p.pages])
   const { duration, cuts } = timelineClock
+  const titleSegments=useMemo(()=>titleTrack(p),[p])
+  const showTitles=!!titleSegments.length&&rights.enabled('video.text')
   const timingReview=useMemo(()=>motionIssues(p),[p])
   const cutsAudio=useMemo(()=>audioIssues(Object.fromEntries(slots.flatMap(key=>{
     const track=tracks[key]
@@ -415,6 +427,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     T(t)
   }
   const exactFrame = (n: number) => seek(timelineClock.nearest(n))
+  function selectTitle(segment:TitleSegment) {
+    if(!rights.requireAccess('video.text'))return
+    selectPoint(segment.start)
+    exactFrame(segment.start)
+    if(marks)return
+    const primary=segment.members[0].id
+    if(segment.page===scenePage.id)chooseTarget(primary)
+    else pendingTitle.current={page:segment.page,id:primary}
+    open('Text','pm-edit-text')
+  }
   const step = (by: number) => {
     if(rights.requireAccess('video.step'))seek(timelineClock.timeAt(timelineClock.indexAt(time) + by))
   }
@@ -2349,7 +2371,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           run={() => void toggleFullscreen()} />
       </div>}
       <div className="pm-timeline">
-        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} captions={!!track?.cues.length&&rights.enabled('video.captions')}/>}
+        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length} titles={showTitles} captions={!!track?.cues.length&&rights.enabled('video.captions')}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             {marks?<div className="pm-mark-controls">
@@ -2432,9 +2454,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             run={() => showTimelineTools(!timelineTools)}
           />
         </div>
-        <div className="pm-tracks" data-caption-track={!!track?.cues.length&&rights.enabled('video.captions')}>
+        <div className="pm-tracks" data-title-track={showTitles} data-caption-track={!!track?.cues.length&&rights.enabled('video.captions')}>
           <div className="pm-scroll" ref={timeline}>
-            <TrackNames {...trackControls} show={audioSelected}
+            <TrackNames {...trackControls} show={audioSelected} titles={showTitles}
               editCaptions={track?.cues.length && rights.enabled('video.captions') ? ()=>{play(false);show('Timed captions')} : undefined}
               mute={key=>mix({muted:!tracks[key]?.muted},key)}/>
             <div
@@ -2495,6 +2517,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   onClick={()=>{selectPoint(cue.start/1000);exactFrame(cue.start/1000)}}>
                   {cue.text}
                 </button>)}
+              </div>}
+              {showTitles&&<div className="pm-title-lane" aria-label={fr?'Piste de titres et textes':'Titles and text track'}>
+                {titleSegments.map(segment=>{
+                  const label=segment.members.map(member=>member.text).join(' · ')
+                  return <button key={segment.page+':'+segment.start} type="button" title={label}
+                    aria-label={(fr?'Modifier le texte ':'Edit text ')+label}
+                    aria-pressed={time>=segment.start&&time<segment.end}
+                    style={{left:100*segment.start/duration+'%',width:100*(segment.end-segment.start)/duration+'%'}}
+                    onClick={()=>selectTitle(segment)}>{label}</button>
+                })}
               </div>}
               <div className="pm-line">
                 {p.pages.map((g, n) => (
@@ -2620,6 +2652,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </div>
         </Popup>
       ):dialog==='Voice studio'&&voice?<VoiceStudio fr={fr} key={slot} initial={title(pg)} replace={!!sound}
+        script={rights.enabled('video.captions')?(track?.cues??[]):[]} startAt={tracks[slot]?Math.min(tracks[slot]!.start,Math.max(0,duration-.1)):startAt}
         close={()=>show('')} insert={file=>chooseAudio(file,slot)}/>:dialog==='Trim clip'&&m.source?<ClipTrim key={pg.id} project={p.id} m={m} fr={fr} duration={pg.duration}
         remaining={maxVideoSeconds-duration+pg.duration} close={()=>show('')} apply={(start,duration)=>{
           if(!rights.requireAccess('video.trim')||!rights.requireAccess('video.length'))return

@@ -4,6 +4,7 @@ import { listBreak } from '../editor/writingBlocks'
 import { renderFace } from '../typography/localFonts'
 import type { Item } from '../rendering/scene'
 import { richCSS } from '../typography/richStyle'
+import { outlineCSS } from '../typography/textOutline'
 import { inkAt, type Field } from '../layers/layers'
 import type { Locale } from '../projects/model'
 
@@ -82,7 +83,7 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
     // and external changes still take the full reconciliation path.
     const runs = l.runs?.[lang]
     const simple = raw.length > 0 && !runs?.length && !raw.includes('\n')
-    const style = simple ? JSON.stringify([inkAt(l, lang, 0), item.ink, item.bold, !!manuscript]) : ''
+    const style = simple ? JSON.stringify([inkAt(l, lang, 0), item.ink, item.bold, !!manuscript, l.textOutlineWidth, l.textOutlineInk]) : ''
     const last = plain.current
     if (simple && last && last.style === style && root === document.activeElement &&
         root.childNodes.length === 1 && root.firstChild === last.span &&
@@ -108,6 +109,7 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
         fontStyle: a.italic ? 'italic' : 'normal',
         textDecoration: 'none',
         ...richCSS(a),
+        ...(!manuscript && outlineCSS(l)),
       })
       if (manuscript && !manuscript.preserveInk) {
         // Ink meant for a black poster may disappear on a light writing sheet.

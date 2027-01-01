@@ -29,18 +29,18 @@ async function download(ext, index) {
   await button('Save ' + ext).click()
   return readFile(await (await pending).path())
 }
-async function proof(image) {
+async function proof(image, outline=false) {
   // Count the warm yellow highlight in an otherwise monochrome scene.
-  return page.evaluate(async data => {
+  return page.evaluate(async ({data,outline}) => {
     const png = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]))
     const c = new OffscreenCanvas(png.width, png.height).getContext('2d')
     c.drawImage(png, 0, 0)
     const bytes = c.getImageData(0, 0, png.width, png.height).data
     let n = 0
     for (let i = 0; i < bytes.length; i += 4)
-      if (bytes[i] > 237 && bytes[i+1] > 200 && bytes[i+2] < 160) n++
+      if (outline ? bytes[i] > 165 && bytes[i+1] < 65 && bytes[i+2] > 115 : bytes[i] > 237 && bytes[i+1] > 200 && bytes[i+2] < 160) n++
     return n
-  }, image.toString('base64'))
+  }, {data:image.toString('base64'),outline})
 }
 async function savedTitle() {
   await saveLocal(page)
@@ -89,12 +89,39 @@ try {
   await designFolds(page,'Letter styling')
   await inspect.scrollIntoViewIfNeeded()
   await shot('canvas')
-  const yellow = await proof(await download('PNG', 0))
+  const originalPng=await download('PNG',0)
+  const yellow = await proof(originalPng)
   assert.ok(yellow > 3000)
+  await designFolds(page,'Outline')
+  await label('Glyph outline width').fill('8')
+  await label('Glyph outline width').press('Enter')
+  await area('[data-access="layer.textOutlineInk"]').click()
+  await label('Glyph outline colour hex').fill('#D20ADB')
+  await label('Glyph outline colour hex').press('Enter')
+  const outlined=await savedTitle()
+  assert.equal(outlined.textOutlineWidth,8)
+  assert.equal(outlined.textOutlineInk,'#D20ADB')
+  assert.equal(outlined.frameWidth,saved.frameWidth,'Glyph stroke must not change the frame')
+  await title.dblclick()
+  await editor.waitFor()
+  assert.equal(await editor.locator('span').last().evaluate(el=>el.style.webkitTextStrokeWidth),'0.08em')
+  await button('Finish editing').click()
+  const outlinePng=await download('PNG',0)
+  const magenta=await proof(outlinePng,true)
+  assert.ok(magenta>await proof(originalPng,true)+300,'Actual glyph outlines reach the PNG')
+  const yellowWithStroke=await proof(outlinePng)
   const pdf = await PDFDocument.load(await download('PDF', 3))
   const resources = pdf.getPage(0).node.Resources().lookup(PDFName.of('XObject'))
   const pixels = await proof(Buffer.from(resources.lookup(resources.keys()[0]).getContents()))
-  assert.ok(Math.abs(pixels - yellow) < yellow * 0.12)
+  assert.ok(Math.abs(pixels - yellowWithStroke) < yellowWithStroke * 0.12)
+  const pdfStroke=await proof(Buffer.from(resources.lookup(resources.keys()[0]).getContents()),true)
+  assert.ok(Math.abs(pdfStroke-magenta)<magenta*.12,'PDF and PNG retain the same outlined glyphs')
+  await title.click()
+  await designFolds(page,'Outline')
+  await label('Glyph outline width').fill('0')
+  await label('Glyph outline width').press('Enter')
+  assert.equal((await savedTitle()).textOutlineWidth,0)
+  assert.equal(await proof(await download('PNG',0),true),await proof(originalPng,true),'Zero width restores the original unoutlined output')
   await page.setViewportSize({ width: 360, height: 806 })
   await title.dblclick()
   await button('More typography settings').tap()

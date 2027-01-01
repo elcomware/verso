@@ -77,7 +77,7 @@ body button.sf-restore:hover { background: #ffe5ca }
     max-height: calc(100dvh - 40px);
     padding: 14px;
   }
-  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog:has(.sf-library)::backdrop {background:transparent}
+  body:has(.sv-visual .pe-inspect .sf-font-choice) .ss dialog:has(.sf-library)::backdrop {background:transparent;backdrop-filter:none}
   body:has(.sv-visual .pe-inspect .sf-font-choice) .sf-library .sf-font-search {flex-direction:column}
   body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-library .sf-font-search input {width:100%;flex:auto}
   body:has(.sv-visual .pe-inspect .sf-font-choice) .ss .sf-font-row {grid-template-columns:1fr 18px;gap:3px}

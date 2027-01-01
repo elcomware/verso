@@ -37,6 +37,7 @@ import { MissingFont } from '../typography/MissingFont'
 import { TypeWarning, GlyphHelp } from '../typography/TypeWarning'
 import {PreviewMode} from './PreviewMode'
 import {CanvasKeys} from './CanvasKeys'
+import { outlineInk } from '../typography/textOutline'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
@@ -550,7 +551,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
 }
 const sectionIcons: Record<string,LucideIcon> = {
   Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
-  Typography: Type, Letters:Highlighter, Source:Images, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
+  Typography: Type, 'Text box': Frame, 'Text outline': Type, Letters:Highlighter, Source:Images, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
   Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
   'Stack order': Layers3, Animation: Film, Shape: Shapes,
 }
@@ -964,18 +965,32 @@ export function Inspector({
               </details>
             </fieldset>
           </TypeFill>
-          <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
-            {a.letters}
+          <Section title="Text box" caption={t('Text box','Zone de texte')}>
             <div className="pe-row">
-              <small>{t('Text box','Zone de texte')}</small>
+              <small>{t('Width','Largeur')}</small>
               <span />
-              <Tool access="action.canvas.auto_width" title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
-                Auto
+              <Tool access="action.canvas.auto_width" title={t('Auto width','Largeur automatique')} active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
+                {t('Auto','Auto')}
               </Tool>
-              <Tool access="action.canvas.fixed_width" title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
-                Fixed
+              <Tool access="action.canvas.fixed_width" title={t('Fixed width','Largeur fixe')} active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
+                {t('Fixed','Fixe')}
               </Tool>
             </div>
+          </Section>
+          <Section title="Text outline" caption={t('Outline','Contour du texte')}>
+            <div data-access="layer.textOutlineWidth" className="pe-row">
+              <small>{t('Width','Épaisseur')}</small><span/>
+              <Num text={t('Glyph outline width','Épaisseur du contour du texte')} min={0} max={30} step={.5}
+                caption={<MoveHorizontal/>} unit="%" value={l.textOutlineWidth??0}
+                change={textOutlineWidth=>a.patch({textOutlineWidth})}/>
+            </div>
+            <ColourField fr={a.fr} access="layer.textOutlineInk"
+              name={t('Glyph outline colour','Couleur du contour du texte')} value={outlineInk(l)}
+              change={textOutlineInk=>a.patch({textOutlineInk})}
+              palette={shapeProps.palette}/>
+          </Section>
+          <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
+            {a.letters}
           </Section>
         </>}
         <Section title="Stack order" caption={a.fr?'Ordre des calques':'Layer order'}>

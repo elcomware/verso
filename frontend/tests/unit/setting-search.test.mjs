@@ -41,3 +41,23 @@ test('Inspector commands land on the type or photo tab for the selected layer', 
     {name:'Typography',section:'Typography',tab:'Type'},
   ])
 })
+
+test('Text box width mode is discoverable in both languages, only for text layers', () => {
+  assert.deepEqual(settingResults({kind:'text',id:'title'},false,false,'auto width'),[
+    {name:'Text box',section:'Text box',tab:'Type'},
+  ])
+  assert.deepEqual(settingResults({kind:'text',id:'title'},true,true,'largeur fixe'),[
+    {name:'Zone de texte',section:'Text box',tab:'Type'},
+  ])
+  assert.deepEqual(sections('image','auto width'),[])
+})
+
+test('Glyph outline search is distinct from frame border',()=>{
+  assert.deepEqual(settingResults({kind:'text',id:'title'},false,false,'glyph outline width'),[
+    {name:'Outline',section:'Text outline',tab:'Type'},
+  ])
+  assert.deepEqual(settingResults({kind:'text',id:'title'},false,true,'contour des lettres'),[
+    {name:'Contour du texte',section:'Text outline',tab:'Type'},
+  ])
+  assert.deepEqual(sections('box','glyph outline'),[])
+})

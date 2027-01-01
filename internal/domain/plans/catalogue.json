@@ -183,6 +183,8 @@
   {"key": "layer.titleCase", "en": "Title case", "fr": "Initiales en majuscules", "minimum": "Free", "parent": "layer.typography"},
   {"key": "layer.clearStyles", "en": "Clear character styles", "fr": "Effacer les styles de caractères", "minimum": "Free", "parent": "layer.typography"},
   {"key": "layer.paragraphStyle", "en": "Apply a paragraph style", "fr": "Appliquer un style de paragraphe", "minimum": "Free", "parent": "layer.typography"},
+  {"key": "layer.textOutlineWidth", "en": "Text outline width", "fr": "Épaisseur du contour du texte", "minimum": "Free", "parent": "layer.typography"},
+  {"key": "layer.textOutlineInk", "en": "Text outline colour", "fr": "Couleur du contour du texte", "minimum": "Free", "parent": "layer.typography"},
   {"key": "layer.textBackground", "en": "Text background", "fr": "Fond du texte", "minimum": "Free", "parent": "layer.typography"},
   {"key": "layer.appearance", "en": "Layer appearance", "fr": "Aspect des calques", "minimum": "Free"},
   {"key": "layer.ink", "en": "Text or object colour", "fr": "Couleur du texte ou de l’objet", "minimum": "Free", "parent": "layer.appearance"},

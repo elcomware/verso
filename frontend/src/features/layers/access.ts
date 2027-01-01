@@ -7,7 +7,7 @@ import { shadowValues } from './properties.ts'
 // animation, library provenance and unchanged formatting do not gate movement.
 const properties = [
   'name', 'angle', 'opacity', 'lockRatio', 'mirrorX', 'mirrorY', 'limits', 'padding',
-  'leading', 'align', 'textBackground', 'blendMode', 'elementPaper', 'elementPalette',
+  'leading', 'align', 'textOutlineWidth', 'textOutlineInk', 'textBackground', 'blendMode', 'elementPaper', 'elementPalette',
   'gradientInk', 'gradientAngle', 'texture', 'textureInk', 'textureOpacity',
   'cornerRadius', 'strokeWidth', 'strokeInk', 'outlineOnly', 'strokeEdges', 'strokeStyle',
   'lineStart', 'lineEnd', 'frameWidth', 'frameInk', 'frameRadius', 'frameStyle',

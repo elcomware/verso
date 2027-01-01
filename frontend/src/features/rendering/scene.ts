@@ -9,6 +9,7 @@ import {drawPresenter, preparePresenter, choosePresenter, type Presenter} from '
 import {startFrame,finishFrame,isolateLayer,maskPath} from './layerAppearance'
 import {animateEntrance} from '../animation/entrance'
 import { drawShape } from './shape'
+import { outlineStroke,paintGlyphOutline } from '../typography/textOutline'
 import { renderFace } from '../typography/localFonts'
 import { animateLine, titleProgress, type TitleMotion } from '../animation/brandMotion'
 import { pageForSize } from '../projects/copyVariants'
@@ -318,8 +319,12 @@ export async function drawScene(
       target.restore()
       continue
     }
-    const isolate=!!f&&effects!.needsSurface(f,l.motion!)
-    const layer=isolateLayer(target,l,w,h,isolate)
+    // Stroke and fill overlap; composite the completed glyph once when the
+    // scene or entrance has reduced opacity, just like shadow/blend isolation.
+    const isolate=(!!f&&effects!.needsSurface(f,l.motion!))||(!!l.textOutlineWidth&&target.globalAlpha<1)
+    // An outlined rich run can extend outside the nominal layer frame.
+    const outlineBleed=l.textOutlineWidth?Math.max(0,...item.rows.flatMap(row=>row.parts.map(run=>outlineStroke(l,run.size)/2))):0
+    const layer=isolateLayer(target,l,w,h,isolate,outlineBleed)
     const c=layer?.c??target
     startFrame(c,l,w,h)
     c.fillStyle = item.ink
@@ -381,6 +386,7 @@ export async function drawScene(
             c.fillRect(left, y, run.width, run.size * 1.04)
           }
           c.fillStyle = run.ink ?? item.ink
+          paintGlyphOutline(c,l,run.size,run.value,left,y)
           c.fillText(run.value, left, y)
           const stroke = Math.max(1, run.size * 0.045)
           if (run.underline) c.fillRect(left, y + run.size, run.width, stroke)

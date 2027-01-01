@@ -46,6 +46,8 @@ type LayerProperties struct {
 	Entrance         *string       `json:"entrance,omitempty"`
 	EntranceDelay    *float64      `json:"entranceDelay,omitempty"`
 	EntranceDuration *float64      `json:"entranceDuration,omitempty"`
+	TextOutlineWidth *float64      `json:"textOutlineWidth,omitempty"`
+	TextOutlineInk   *string       `json:"textOutlineInk,omitempty"`
 	FrameWidth       *float64      `json:"frameWidth,omitempty"`
 	FrameInk         *string       `json:"frameInk,omitempty"`
 	FrameRadius      *float64      `json:"frameRadius,omitempty"`
@@ -143,6 +145,12 @@ func (l Layer) validProperties() bool {
 		return false
 	}
 	if l.EntranceDuration != nil && !(bound(l.EntranceDuration, 50, 10000)) {
+		return false
+	}
+	if l.Kind != "text" && (l.TextOutlineWidth != nil || l.TextOutlineInk != nil) {
+		return false
+	}
+	if !bound(l.TextOutlineWidth, 0, 30) || (l.TextOutlineInk != nil && !hexInk.MatchString(*l.TextOutlineInk)) {
 		return false
 	}
 	if l.FrameWidth != nil && !(bound(l.FrameWidth, 0, 50)) {

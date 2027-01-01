@@ -96,7 +96,7 @@ export function pageColours(page:Page,b:Brand):Page {
   function paint(l:Layer,index:number):Layer {
     if(l.locked)return l
     const next={...l}
-    for(const key of ['frameInk','framePaper','shadowInk'] as const){
+    for(const key of ['frameInk','framePaper','shadowInk','textOutlineInk'] as const){
       const src=l[key]
       if(src)next[key]=map(src)
     }

@@ -100,3 +100,20 @@
     .gen .gen-layout {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:25px}
   }
 }
+
+.pm-root .vm-voice .vm-record-script, .pm-root .vm-voice .vm-record-setup {
+  box-sizing:border-box; width:100%; margin:0; text-align:start;
+  padding:10px 12px; border:1px solid var(--sv-line); border-radius:8px;
+  background:var(--sv-panel); color:var(--sv-ink);
+}
+.pm-root .vm-voice .vm-record-script h4 {margin:0 0 6px;font-size:13px}
+.pm-root .vm-voice .vm-record-script ol {display:grid;gap:7px;list-style:none;padding:0;margin:0;max-height:132px;overflow:auto}
+.pm-root .vm-voice .vm-record-script li {display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:start}
+.pm-root .vm-voice .vm-record-script small {font-variant-numeric:tabular-nums;color:var(--sv-muted)}
+.pm-root .vm-voice .vm-record-script p {margin:0;overflow-wrap:anywhere}
+.pm-root .vm-voice .vm-record-setup {display:grid;gap:8px}
+.pm-root .vm-voice .vm-record-setup div {display:grid;grid-template-columns:minmax(65px,1fr) 2fr;gap:8px}
+.pm-root .vm-voice .vm-record-setup dt {font-weight:600}
+.pm-root .vm-voice .vm-record-setup dd {margin:0;overflow-wrap:anywhere}
+.pm-root .vm-voice .vm-record-countdown {display:flex;align-items:center;gap:8px;justify-self:start;min-height:40px}
+.pm-root .vm-voice .vm-record-countdown input {accent-color:var(--sv-accent)}

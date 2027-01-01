@@ -86,6 +86,7 @@ export function VideoCheck({ video, fr, busy, edit }: {
     <strong>H.264 · {result.constant ? frameRate : t('Up to ', 'Jusqu’à ') + frameRate} · {result.audio ?? t('No audio', 'Sans audio')}
       {result.bitrate && ' · ≈' + (result.bitrate / 1e6).toLocaleString(fr ? 'fr' : 'en') + ' Mb/s'}
     </strong>
+    {result.audio&&check.project.masterGain!==undefined&&check.project.masterGain!==1&&<small>{t("Master gain · ","Volume général · ")}{Math.round(check.project.masterGain*100)}%</small>}
     {slots.map(slot => {
       const track = result.tracks[slot]
       if (!track) return null

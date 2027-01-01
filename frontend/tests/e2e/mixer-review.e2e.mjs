@@ -87,6 +87,31 @@ try {
     assert.equal(await field('Master peak').evaluate(el=>el.value),1)
     assert.ok(await panel.locator('.vm-monitor-bus[data-over=true] output').first().innerText().then(v=>v.endsWith('!')))
     await button('Pause',panel).click()
+    await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
+    await field('Master gain').fill('25')
+    await button('Play mix',panel).click()
+    await page.waitForFunction(()=>{
+      const meter=document.querySelector('.vm-mixer meter[aria-label="Master peak"]')
+      const db=Number(meter?.getAttribute('aria-valuetext')?.split(' ')[0])
+      return meter?.value>0&&Number.isFinite(db)&&db<=-4&&db>=-30
+    })
+    console.log(theme,'Actual quarter master peak',await field('Master peak').getAttribute('aria-valuetext'))
+    assert.equal(await field('Gain · Music').inputValue(),'100')
+    assert.equal(await field('Gain · Voiceover').inputValue(),'100')
+    await field('Master gain').fill('0')
+    await page.waitForFunction(()=>{
+      const mixer=document.querySelector('.vm-mixer')
+      const master=mixer?.querySelector('meter[aria-label="Master peak"]')?.value
+      const track=mixer?.querySelector('meter[aria-label="Level · Music"]')?.value
+      return master===0&&track>0
+    })
+    await button('Pause',panel).click()
+    await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
+    await field('Master gain').fill('100')
+    await button('Play mix',panel).click()
+    await page.waitForFunction(()=>document.querySelector('.vm-mixer meter[aria-label="Master peak"]')?.getAttribute('aria-valuetext')?.includes('Clipping risk'))
+    await button('Pause',panel).click()
+    await channel('Voiceover').click()
     assert.equal(await field('Master peak').evaluate(el=>el.value),0)
     assert.ok(!(await field('Master peak').getAttribute('aria-valuetext')).includes('Clipping risk'))
     await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')

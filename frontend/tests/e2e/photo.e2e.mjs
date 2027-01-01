@@ -232,6 +232,14 @@ try {
   }
   await shot('image-touch')
   await tool('Open inspector').tap()
+  await designFolds(page,'Colour filters')
+  const phoneFilters=page.getByRole('group',{name:'Colour filters',exact:true})
+  for(const control of ['Warm light','Cool light']){
+    const treatment=phoneFilters.getByRole('button',{name:control,exact:true})
+    await treatment.scrollIntoViewIfNeeded()
+    const bounds=await treatment.boundingBox()
+    assert.ok(bounds&&bounds.height>=40&&bounds.x>=0&&bounds.x+bounds.width<=360)
+  }
   await designFolds(page, 'Photo shape & fit', 'Framing')
   await page.getByText('Focal point', { exact: true }).tap()
   await tool('Set focal point').scrollIntoViewIfNeeded()

@@ -54,10 +54,19 @@ test('Text box width mode is discoverable in both languages, only for text layer
 
 test('Glyph outline search is distinct from frame border',()=>{
   assert.deepEqual(settingResults({kind:'text',id:'title'},false,false,'glyph outline width'),[
-    {name:'Outline',section:'Text outline',tab:'Type'},
+    {name:'Outline',section:'Text outline',tab:'Appearance'},
   ])
   assert.deepEqual(settingResults({kind:'text',id:'title'},false,true,'contour des lettres'),[
-    {name:'Contour du texte',section:'Text outline',tab:'Type'},
+    {name:'Contour du texte',section:'Text outline',tab:'Appearance'},
   ])
   assert.deepEqual(sections('box','glyph outline'),[])
+})
+
+
+test('colour filter and glow commands land on real applicable controls',()=>{
+  assert.deepEqual(sections('image','photo filter'),['Colour filters'])
+  assert.deepEqual(sections('text','photo filter'),[])
+  assert.deepEqual(sections('text','glow'),['Shadow'])
+  assert.deepEqual(settingResults({id:'photo',kind:'image'},true,true,'filtre couleur'),
+    [{name:'Filtres de couleur',section:'Colour filters',tab:'Photo'}])
 })

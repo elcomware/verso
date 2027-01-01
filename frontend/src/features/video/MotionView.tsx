@@ -312,7 +312,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       )
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
-  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync)
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
   const fr = p.locale === 'fr'
   const audioSelected=tab==="Audio"&&!!(sound||failure)
@@ -1612,7 +1612,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           data-scenes-first={wideBin&&!mediaControls&&!mixing}>
           {mixing?<Mixer audio={soundtrack} time={time} duration={duration} playing={playing} fr={fr}
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
-            selected={tab==='Audio'?slot:undefined} select={editTrack}/>:<>
+            selected={tab==='Audio'?slot:undefined} select={editTrack}
+            masterGain={p.masterGain??1} changeMaster={value=>{setTab('Video');edit({masterGain:value,videoProject:true})}}
+            clipGain={m.source?(m.clipGain??0):undefined} changeClip={value=>{setTab('Video');patch({clipGain:value})}}/>:<>
           {wideBin&&<div className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>
             {(['pages','layers','media'] as const).map(panel=>{
               const label=panel==='pages'?(fr?'Scènes':'Scenes'):panel==='layers'?(fr?'Calques':'Layers'):(fr?'Médias':'Media')

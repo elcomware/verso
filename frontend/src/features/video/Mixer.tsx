@@ -20,6 +20,10 @@ type Props = {
   add: () => void
   selected?: Slot
   select: (key: Slot) => void
+  masterGain:number
+  changeMaster:(value:number)=>void
+  clipGain?:number
+  changeClip:(value:number)=>void
 }
 
 // Measure a short source window at the current film clock, including trim,
@@ -40,9 +44,10 @@ function peak(track: Soundtrack, time: number, duration: number) {
   return result * track.gain * level(cut, time)
 }
 
-function PreviewLevels({audio,playing,fr}:Pick<Props,'audio'|'playing'|'fr'>) {
+function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,changeClip}:Pick<Props,'audio'|'playing'|'fr'|'masterGain'|'changeMaster'|'clipGain'|'changeClip'>) {
   const [peaks, sample]=useState<ReturnType<Props['audio']['readPreviewPeaks']>>({})
   const read=audio.readPreviewPeaks
+  const rights=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -72,11 +77,19 @@ function PreviewLevels({audio,playing,fr}:Pick<Props,'audio'|'playing'|'fr'>) {
         </div>
       })}
     </div>
-    <small>{t('Clip before preview mute · Master after mute','Clips avant sourdine · Sortie après sourdine')}</small>
+    <div className="vm-output-gain">
+      <label><span>{t('Master gain','Volume général')}</span><input type="range" aria-label={t('Master gain','Volume général')} data-access="audio.gain" min={0} max={100}
+        value={Math.round(masterGain*100)} aria-valuetext={gainReadout(masterGain,fr)} disabled={audio.busy}
+        onChange={e=>{if(rights.requireAccess('audio.gain'))changeMaster(+e.target.value/100)}}/><output>{Math.round(masterGain*100)}%</output></label>
+      {clipGain!==undefined&&<label><span>{t('Selected clip','Clip sélectionné')}</span><input type="range" aria-label={t('Selected clip gain','Volume du clip sélectionné')} data-access="audio.volume" min={0} max={100}
+        value={Math.round(clipGain*100)} aria-valuetext={gainReadout(clipGain,fr)} disabled={audio.busy}
+        onChange={e=>{if(rights.requireAccess('audio.volume')&&(+e.target.value===0||rights.requireAccess('audio.clip')))changeClip(+e.target.value/100)}}/><output>{Math.round(clipGain*100)}%</output></label>}
+    </div>
+    <small>{t('Peaks: clips before master · master after preview mute','Crêtes : clips avant volume général · sortie après sourdine')}</small>
   </div>
 }
 
-export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select }: Props) {
+export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select, masterGain, changeMaster, clipGain, changeClip }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const { busy, tracks, solo, setSolo, mix } = audio
@@ -102,7 +115,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
           {t('Add audio', 'Ajouter un son')}
         </button>
       )}
-      <PreviewLevels audio={audio} playing={playing} fr={fr}/>
+      <PreviewLevels audio={audio} playing={playing} fr={fr} masterGain={masterGain} changeMaster={changeMaster} clipGain={clipGain} changeClip={changeClip}/>
       {keys.map((key) => {
         const track = tracks[key]!
         const name = slotLabel(key, fr)

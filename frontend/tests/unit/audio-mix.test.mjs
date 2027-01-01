@@ -133,3 +133,20 @@ test('Pan survives control round trips and uses the same balance in float and PC
     assert.equal(samples.getInt16(2,true),Math.round(right*32767))
   }
 })
+
+test('Master attenuates summed audio before clipping in both float and native PCM, including zero', async()=>{
+  const samples=new Float32Array(8).fill(.8)
+  const buffer={duration:8/mixRate,numberOfChannels:1,getChannelData:()=>samples}
+  const cut=trackSegment({buffer,...readMix({gain:1,muted:false},buffer.duration)},buffer.duration)
+  const inputs=[cut,cut]
+  const unity=[...mixBlocks(inputs,1,8,4)].flatMap(b=>[...b.plane])
+  assert.deepEqual(unity,Array(8).fill(1))
+  const floats=[...mixBlocks(inputs,1,8,4,.5)].flatMap(b=>[...b.plane])
+  assert.ok(floats.every(v=>Math.abs(v-.8)<.0001))
+  const [native]=[...pcmBlocks(inputs,1,buffer.duration,.5)]
+  const view=new DataView(await native.arrayBuffer())
+  assert.ok(Math.abs(view.getInt16(0,true)-.8*32767)<1)
+  assert.ok([...mixBlocks(inputs,1,8,4,0)].every(b=>b.plane.every(v=>v===0)))
+  assert.equal(cut.gain,1)
+  assert.ok(samples.every(v=>Math.abs(v-.8)<.0001))
+})

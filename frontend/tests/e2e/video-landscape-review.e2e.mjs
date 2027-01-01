@@ -122,6 +122,19 @@ try {
     await btn('Include clip sound').click()
     await page.getByLabel('Clip volume',{exact:true}).fill('55')
     await btn('Mute clip sound').waitFor()
+    await btn('Mixer').click()
+    const sourceMixer=page.locator('.vm-mixer')
+    const selectedClipGain=sourceMixer.getByLabel('Selected clip gain',{exact:true})
+    assert.equal(await selectedClipGain.inputValue(),'55')
+    await selectedClipGain.fill('25')
+    await btn('Close mixer',sourceMixer).click()
+    await page.locator('.pm-options .pm-tabs').getByText('Video',{exact:true}).click()
+    await openVideoGroups(page,'Clip audio')
+    assert.equal(await page.getByLabel('Clip volume',{exact:true}).inputValue(),'25','Mixer and Inspector edit the same real clip gain')
+    await page.getByLabel('Clip volume',{exact:true}).fill('55')
+    await btn('Mixer').click()
+    assert.equal(await selectedClipGain.inputValue(),'55')
+    await btn('Close mixer',sourceMixer).click()
     // Seed the actual editable approved title art after the genuine clip import.
     // The existing poster's independent text layers are adapted to a landscape
     // frame; no reference raster is set as a fake preview and clip media stays live.

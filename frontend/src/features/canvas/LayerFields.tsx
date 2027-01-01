@@ -1,5 +1,5 @@
 import {useState,type ReactNode} from 'react'
-import { AlignCenter,ChevronDown,AlignLeft,AlignRight,Bold,Italic,Underline,FlipHorizontal2,FlipVertical2,Link2,Unlink2,RotateCcw,RectangleHorizontal,PanelTop,PanelBottom,PanelLeft,PanelRight,Columns2,Square,UnfoldHorizontal,UnfoldVertical,Scan } from 'lucide-react'
+import { AlignCenter,ChevronDown,AlignLeft,AlignRight,Bold,Italic,Underline,FlipHorizontal2,FlipVertical2,Link2,Unlink2,RotateCcw,RectangleHorizontal,PanelTop,PanelBottom,PanelLeft,PanelRight,Columns2,Square,UnfoldHorizontal,Scan,Sparkles } from 'lucide-react'
 import {Num} from '../../ui/NumberField'
 import {PaintField} from '../../ui/PaintField'
 import {blends,entrances,strokeStyles,supports,shadowValues,shadeInk,type Padding} from '../layers/properties'
@@ -136,14 +136,23 @@ export function ShadowFields({a}:Props) {
   }
   const label=t('Shadow style','Style d’ombre')
   return <>
-    <div className="vf-shadows" role="group" aria-label={label}>
-      {([undefined,'small','medium','large'] as const).map((shadow,i)=>{
-        const title=[t('None','Aucune'),t('Small','Petite'),t('Medium','Moyenne'),t('Large','Grande')][i]
-        return <Option access="layer.shadow" key={i} label={title} active={l.shadow===shadow} run={()=>set({shadow})}><i className={'vf-'+shadow}/>{title}</Option>
-      })}
-    </div>
-    <button className="vf-adjust" type="button" data-access="layer.shadow" aria-pressed={l.shadow==='custom'} onClick={()=>custom()}>
-      <UnfoldVertical/>{t('Custom shadow','Ombre personnalisée')}
+    <ValuePair label={t('Style','Style')}>
+      <select data-access="layer.shadow" aria-label={label} value={l.shadow??''} onChange={e=>{
+        const style=e.target.value as Layer['shadow']|''
+        if(style==='custom')custom()
+        else set({shadow:style||undefined})
+      }}>
+        <option value="">{t('None','Aucune')}</option>
+        <option value="small">{t('Small','Petite')}</option>
+        <option value="medium">{t('Medium','Moyenne')}</option>
+        <option value="large">{t('Large','Grande')}</option>
+        <option value="custom">{t('Custom shadow','Ombre personnalisée')}</option>
+      </select>
+    </ValuePair>
+    <button className="vf-adjust" type="button" data-access="layer.shadow"
+      title={t('Apply a centred coloured shadow','Appliquer une ombre colorée centrée')}
+      onClick={()=>custom({shadowX:0,shadowY:0,shadowBlur:24,shadowOpacity:.55,shadowInk:'#FFF1C8'})}>
+      <Sparkles/>{t('Glow preset','Préréglage de halo')}
     </button>
     {l.shadow==='custom'&&<>
       <div className="pe-pair">

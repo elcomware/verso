@@ -145,7 +145,7 @@ try{
     await padding.press('Enter')
     await save(pg=>edited(pg).padding?.top>0)
     await button('Effects',inspector).tap()
-    await button('Small',inspector).tap()
+    await inspector.getByLabel('Shadow style',{exact:true}).selectOption('small')
     let styled=await save(pg=>edited(pg).shadow==='small')
     assert.deepEqual(styled.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
     await button('Style',inspector).tap()

@@ -109,7 +109,7 @@ export function balance(pan=0, channel:number) {
   return 1 - Math.max(0,channel===0 ? pan : -pan)
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number) {
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1) {
   const rate = mixRate
   const planes = (buffer: AudioBuffer) =>
     Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
@@ -142,17 +142,17 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
         }
       }
     }
-    // Clamp once after summation, matching the preview destination.
-    for (let k = 0; k < plane.length; k++) plane[k] = Math.min(1, Math.max(-1, plane[k]))
+    // Attenuate the complete sum before clipping; never change source gain.
+    for (let k = 0; k < plane.length; k++) plane[k] = Math.min(1, Math.max(-1, plane[k]*masterGain))
     yield { frame, n, plane }
   }
 }
 
 // Bounded, interleaved signed PCM for the native encoder. Keep one half
 // second in flight and never send source filenames or original recordings.
-export function* pcmBlocks(segments: Segment[], channels: number, seconds: number) {
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1) {
   const total = Math.round(seconds * mixRate)
-  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2)) {
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain)) {
     const bytes = new ArrayBuffer(2 * channels * n)
     const view = new DataView(bytes)
     for (let i = 0; i < n; i++) {

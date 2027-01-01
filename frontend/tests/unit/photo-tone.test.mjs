@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {validLayers} from '../../src/features/layers/layers.ts'
-import {toneKeys,neutralTone} from '../../src/features/layers/photoTone.ts'
+import {toneKeys,neutralTone,photoTonePresets,activePhotoTone,validPhotoTone} from '../../src/features/layers/photoTone.ts'
 import {toneCurves,applyPhotoTone} from '../../src/features/rendering/photoTone.ts'
 
 test('photo-only integer adjustment settings have a bounded domain',()=>{
@@ -26,4 +26,21 @@ test('neutral tones leave every level unchanged, warmth shifts red and blue with
   assert.deepEqual([...data.slice(3)],[123,40,60,70,0])
   assert.ok(toneCurves({...neutralTone,highlights:-50}).red[230]<230)
   assert.ok(toneCurves({...neutralTone,shadows:45}).blue[17]>17)
+})
+
+
+test('photo presets are real non-destructive tone recipes, not separate filters',()=>{
+  const selected=photoTonePresets.filter(p=>p.tone)
+  assert.equal(activePhotoTone(undefined).key,'original')
+  const curves=new Set()
+  for(const preset of selected){
+    assert.ok(validPhotoTone(preset.tone))
+    assert.equal(activePhotoTone({...preset.tone}).key,preset.key)
+    const data=toneCurves(preset.tone)
+    const fingerprint=JSON.stringify([...data.red,...data.green,...data.blue])
+    assert.notEqual(fingerprint,JSON.stringify(Object.values(toneCurves(neutralTone)).flatMap(curve=>[...curve])))
+    curves.add(fingerprint)
+  }
+  assert.equal(curves.size,selected.length)
+  assert.equal(activePhotoTone({...photoTonePresets[1].tone,exposure:7}),undefined)
 })

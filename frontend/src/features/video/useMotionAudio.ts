@@ -25,6 +25,7 @@ export function useMotionAudio(
   pages: Page[],
   reload: number,
   sync?: import('../../app/types').EditorProps['audioSync'],
+  masterGain = 1,
 ) {
   const rights = usePolicy()
   const currentRights=useRef(rights)
@@ -54,9 +55,12 @@ export function useMotionAudio(
   const [previewMuted, setPreviewMuted] = useState(false)
   function mutePreview(value: boolean) {
     monitorMuted.current = value
-    if (monitorBus.current) monitorBus.current.gain.value = value ? 0 : 1
+    if (monitorBus.current) monitorBus.current.gain.value = value ? 0 : masterGain
     setPreviewMuted(value)
   }
+  useEffect(()=>{
+    if(monitorBus.current)monitorBus.current.gain.value=monitorMuted.current?0:masterGain
+  },[masterGain])
   const gains = useRef(new Map<Slot, GainNode[]>())
   const [solo,setSolo]=useState<Slot>()
   const [clipBus]=useState(()=>new Set<GainNode>())
@@ -350,6 +354,7 @@ export function useMotionAudio(
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function monitorInputs(offset:number,excluded:Slot){
+    if(masterGain===0)return []
     const authority=currentRights.current
     if(busy||decoding||clipFailure||!authority.enabled('video.audio')||!authority.enabled('audio.'+audioKind(excluded)))return []
     const clipsAllowed=authority.enabled('audio.clip')
@@ -373,12 +378,12 @@ export function useMotionAudio(
       if (c.state === 'suspended')
         void c.resume().catch(() => notify('Audio playback needs permission on this device.'))
       const master = c.createGain()
-      master.gain.value = monitorMuted.current ? 0 : 1
+      master.gain.value = monitorMuted.current ? 0 : masterGain
       master.connect(c.destination)
       monitorBus.current = master
       // The single clip bus only sums the already scheduled clip gains. Its
-      // peak is pre-preview mute; master measures actual preview output after
-      // all track/clip gains and preview mute. No persisted/export controls.
+      // peak is pre-master/pre-preview mute; master measures actual output after
+      // all clip/track gains and project master gain, then preview mute.
       const clips=c.createGain()
       clips.connect(master)
       clipOutput.current=clips

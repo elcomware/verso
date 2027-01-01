@@ -135,3 +135,19 @@ owner-edit-1518	video-output	0	Exact 1518 browser replay
 owner-edit-1518	audio-tracks	0	Exact 1518 browser replay
 owner-edit-1521	voice-review	0	Exact actual two-take and monitor playback/release both themes.
 owner-edit-1521	video-landscape-review	0	Exact compact recording setup reachable both themes, populated editor and real exports.
+owner-master-1523	mixer-review	1	Test compared logarithmic meter bar to a linear bound; check actual dBFS and concurrent nonzero source peak in corrected test.
+owner-master-1523	audio-mix	0	Exact 1523 browser/domain replay
+owner-master-1523	timeline-edit	0	Exact 1523 browser/domain replay
+owner-master-1523	canvas-review	0	Exact 1523 browser/domain replay
+owner-master-1523	photo	0	Exact 1523 browser/domain replay
+owner-master-1523	video-landscape-review	0	Exact 1523 browser/domain replay
+owner-master-1523	canvas-type	0	Exact 1523 browser/domain replay
+owner-master-1523	canvas-phone	1	Mobile test still clicked old Small preset button; updated to native real Shadow style select.
+owner-master-1523	voice-review	0	Exact 1523 browser/domain replay
+owner-master-1523	canvas-arrange	0	Exact 1523 browser/domain replay
+owner-master-1523	video-output	0	Exact 1523 browser/domain replay
+owner-master-1523	preview-monitor-graph	0	Exact 1523 browser/domain replay
+owner-master-1523	go-video-project-ffmpeg	0	Exact 1523 browser/domain replay
+owner-master-1523-retry	mixer-review	1	Test compared logarithmic meter bar to a linear bound; check actual dBFS and concurrent nonzero source peak in corrected test.
+owner-master-1523-retry	canvas-phone	0	Exact 1523 browser/domain replay
+owner-master-1523-meter	mixer-review	0	Exact 1523 browser/domain replay

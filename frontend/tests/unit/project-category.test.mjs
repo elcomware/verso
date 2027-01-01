@@ -31,3 +31,11 @@ test('legacy drafts derive categories from the actual composition', () => {
   assert.equal(classify({layers:[{id:'Map-1'},{id:'Map-9',name:'Number',en:'01'}]}), 'infographic')
   assert.equal(classify({layers:[{id:'Map-1'},{id:'Map-9',name:'Number',en:'1'}]}), 'diagram')
 })
+
+test('Master gain is optional, preserves explicit zero and rejects invalid or non-video values',()=>{
+  const doc=blankContent('videos','en',1)
+  assert.equal(importProject(JSON.stringify(doc)).masterGain,undefined)
+  for(const gain of [0,.5,1])assert.equal(importProject(JSON.stringify({...doc,masterGain:gain})).masterGain,gain)
+  for(const gain of [-.1,1.1,null,'0.5',Infinity,NaN])assert.throws(()=>importProject(JSON.stringify({...doc,masterGain:gain})))
+  assert.throws(()=>importProject(JSON.stringify({...blankContent('create','en',1),masterGain:.5})))
+})

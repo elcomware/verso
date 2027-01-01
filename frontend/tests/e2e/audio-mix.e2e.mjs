@@ -245,10 +245,10 @@ try {
   assert.equal(audio.channels, 2)
   assert.ok(Math.abs(Number(audio.duration) - 3) < 0.05)
   const pcm = ffmpeg(['-i', file, '-vn', '-f', 's16le', '-'])
-  function energy(channel, start) {
+  function energy(channel, start, data=pcm) {
     let sum = 0
     for (let j = 0; j < 2400; j++)
-      sum += Math.abs(pcm.readInt16LE((Math.floor(start * 48000) + j) * 4 + 2 * channel))
+      sum += Math.abs(data.readInt16LE((Math.floor(start * 48000) + j) * 4 + 2 * channel))
     return sum / 2400
   }
   const both = [energy(0, 1.2), energy(1, 1.2)]
@@ -264,6 +264,27 @@ try {
     assert.ok(energy(ch, start + 2.2) < 5)
   }
   assert.ok(energy(1, 0.2) < 5)
+  // Master operates on the actual sum and is persisted; re-export at 50%.
+  await click('Mixer')
+  await page.getByLabel('Master gain',{exact:true}).fill('50')
+  await click('Close mixer')
+  await saveLocal(page,false)
+  await chooseFormat('MP4 motion')
+  await page.getByText('Master gain · 50%',{exact:true}).waitFor()
+  const halfFile=out+'/half-master.mp4'
+  await download('Save MP4',halfFile)
+  const halfPCM=ffmpeg(['-i',halfFile,'-vn','-f','s16le','-'])
+  for(const ch of [0,1]){
+    const ratio=energy(ch,1.2,halfPCM)/both[ch]
+    assert.ok(ratio>.39&&ratio<.61,JSON.stringify({ch,ratio}))
+  }
+  await page.reload()
+  await page.locator('.pm-screen canvas').waitFor()
+  await click('Mixer')
+  assert.equal(await page.getByLabel('Master gain',{exact:true}).inputValue(),'50')
+  await page.getByLabel('Master gain',{exact:true}).fill('100')
+  await click('Close mixer')
+  await saveLocal(page,false)
   // Exercise the installed codec path separately, without the fixture.
   await page.reload()
   await click('Audio settings')

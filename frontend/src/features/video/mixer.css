@@ -191,3 +191,8 @@
   label[data-control=pan] {gap:2px}
   .vm-switches button {min-height:27px}
 }
+
+.pm-root .pm-bin .vm-mixer .vm-output-gain {display:grid;gap:3px}
+.pm-root .pm-bin .vm-mixer .vm-output-gain label {display:grid;grid-template-columns:minmax(0,1fr) minmax(45px,1fr) 32px;gap:4px;align-items:center;text-align:start;font-size:10px;min-height:22px}
+.pm-root .pm-bin .vm-mixer .vm-output-gain input {width:100%;height:22px}
+.pm-root .pm-bin .vm-mixer .vm-output-gain output {min-width:0;font-size:10px}

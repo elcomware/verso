@@ -44,7 +44,7 @@ import { outlineInk } from '../typography/textOutline'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
-import { PhotoAdjustments, PhotoPreviewSource } from './PhotoAdjustments'
+import { PhotoAdjustments, PhotoPreviewSource, PhotoFilters } from './PhotoAdjustments'
 import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
 import { contour, pigments } from '../layers/elements/elementPalette'
 import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
@@ -550,7 +550,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
 }
 const sectionIcons: Record<string,LucideIcon> = {
   Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
-  Typography: Type, 'Text box': Frame, 'Text outline': Type, Letters:Highlighter, Source:Images, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
+  Typography: Type, 'Text box': Frame, 'Text outline': Type, Letters:Highlighter, Source:Images, 'Colour filters':SwatchBook, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
   Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
   'Stack order': Layers3, Animation: Film, Shape: Shapes,
 }
@@ -979,18 +979,6 @@ export function Inspector({
               </Tool>
             </div>
           </Section>
-          <Section title="Text outline" caption={t('Outline','Contour du texte')}>
-            <div data-access="layer.textOutlineWidth" className="pe-row">
-              <small>{t('Width','Épaisseur')}</small><span/>
-              <Num text={t('Glyph outline width','Épaisseur du contour du texte')} min={0} max={30} step={.5}
-                caption={<MoveHorizontal/>} unit="%" value={l.textOutlineWidth??0}
-                change={textOutlineWidth=>a.patch({textOutlineWidth})}/>
-            </div>
-            <ColourField fr={a.fr} access="layer.textOutlineInk"
-              name={t('Glyph outline colour','Couleur du contour du texte')} value={outlineInk(l)}
-              change={textOutlineInk=>a.patch({textOutlineInk})}
-              palette={shapeProps.palette}/>
-          </Section>
           <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
             {a.letters}
           </Section>
@@ -1025,6 +1013,25 @@ export function Inspector({
         {supports(l,'stroke')&&<Section title="Shape" initiallyOpen={!!l.pen} caption={l.pen?t('Stroke','Tracé'):l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
           <ShapeControls {...shapeProps}/>
         </Section>}
+        {l.kind==='text'&&<>
+        <Section title="Shadow" initiallyOpen={phone||posterText} caption={t('Shadow','Ombre')}>
+          <ShadowFields a={a}/>
+        </Section>
+        </>}
+        {l.kind==='text'&&
+          <Section title="Text outline" caption={t('Outline','Contour du texte')}>
+            <div data-access="layer.textOutlineWidth" className="pe-row">
+              <small>{t('Width','Épaisseur')}</small><span/>
+              <Num text={t('Glyph outline width','Épaisseur du contour du texte')} min={0} max={30} step={.5}
+                caption={<MoveHorizontal/>} unit="%" value={l.textOutlineWidth??0}
+                change={textOutlineWidth=>a.patch({textOutlineWidth})}/>
+            </div>
+            <ColourField fr={a.fr} access="layer.textOutlineInk"
+              name={t('Glyph outline colour','Couleur du contour du texte')} value={outlineInk(l)}
+              change={textOutlineInk=>a.patch({textOutlineInk})}
+              palette={shapeProps.palette}/>
+          </Section>
+        }
         {l.kind === 'image' ? <>
           {!x.inVideo&&<>
             <Section title="Source" caption={t('Source','Source')} initiallyOpen>
@@ -1032,6 +1039,9 @@ export function Inspector({
             </Section>
             <Section title="Adjustments" caption={t('Adjustments','Réglages')} initiallyOpen>
               <PhotoAdjustments a={a}/>
+            </Section>
+            <Section title="Colour filters" caption={t('Colour filters','Filtres de couleur')}>
+              <PhotoFilters a={a}/>
             </Section>
           </>}
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
@@ -1106,9 +1116,11 @@ export function Inspector({
         {canFinish(l)&&!l.outlineOnly&&<Section title="Finish" caption={t('Gradient & texture','Dégradé et motif')}>
           <FinishControls {...shapeProps}/>
         </Section>}
+        {l.kind!=='text'&&<>
         <Section title="Shadow" initiallyOpen={phone||posterText} caption={t('Shadow','Ombre')}>
           <ShadowFields a={a}/>
         </Section>
+        </>}
         <Section title="Visibility" caption={t('Blending & visibility','Fusion et visibilité')}>
           <BlendField a={a}/>
           <div className="pe-row">

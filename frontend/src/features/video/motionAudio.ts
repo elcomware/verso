@@ -632,6 +632,7 @@ export async function prepareTrack(
   project: string, pages: Page[] = [], fr = false,
   output = { web: true, desktop: false },
   inspect?: (slot: Slot, track: Soundtrack) => void,
+  masterGain = 1,
 ) {
   const duration = pages.length ? pages.reduce((sum, p) => sum + p.duration, 0) : maxAudioSeconds
   const scope = localNamespace()
@@ -654,7 +655,7 @@ export async function prepareTrack(
   }
   if (!segments.length) return
   const channels = Math.max(...segments.map((s) => s.pan ? 2 : s.buffer.numberOfChannels))
-  const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration) })
+  const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration, masterGain) })
   if (output.web && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     for (const codec of ['mp4a.40.2', 'opus'] as const) {
       const config = { codec, sampleRate: rate, numberOfChannels: channels, bitrate: 128000 }
@@ -671,7 +672,7 @@ export async function prepareTrack(
           numberOfChannels: channels,
           sampleRate: rate,
         }
-        return { kind: 'web' as const, audio, config, segments, fr }
+        return { kind: 'web' as const, audio, config, segments, fr, masterGain }
       }
     }
   }
@@ -714,7 +715,7 @@ export async function encodeTrack(
   try {
     encoder.configure(config)
     const block = config.codec === 'opus' ? 960 : 1024
-    for (const { frame, n, plane } of mixBlocks(segments, channels, total, block)) {
+    for (const { frame, n, plane } of mixBlocks(segments, channels, total, block, plan.masterGain)) {
       signal?.throwIfAborted()
       if (lastError) throw lastError
       const chunk = new AudioData({

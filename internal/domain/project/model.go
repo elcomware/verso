@@ -81,6 +81,7 @@ type Project struct {
 	CaptionsFr      *Captions           `json:"captionsFr,omitempty"`
 	CreativeMode    string              `json:"creativeMode,omitempty"`
 	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
+	MasterGain      *float64            `json:"masterGain,omitempty"`
 	VideoProject    bool                `json:"videoProject,omitempty"`
 	Pages           []Page              `json:"pages"`
 }
@@ -103,6 +104,9 @@ func (p Project) IsVideo() bool      { return p.VideoProject || p.ContentType ==
 
 func (p Project) Validate() error {
 	if !validImages(p.ImageSources) || len(p.Pages) == 0 {
+		return ErrInvalid
+	}
+	if p.MasterGain != nil && (p.Category() != "video" || !(*p.MasterGain >= 0 && *p.MasterGain <= 1)) {
 		return ErrInvalid
 	}
 	if p.CreativeMode != "" && (p.Category() != "video" || p.CreativeMode != "video" && p.CreativeMode != "whiteboard" && p.CreativeMode != "2d" && p.CreativeMode != "3d") {

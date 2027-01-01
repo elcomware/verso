@@ -2,6 +2,7 @@ package project
 
 import (
 	"encoding/json"
+	"math"
 	"strings"
 	"testing"
 )
@@ -62,5 +63,37 @@ func TestCaptionStyle(t *testing.T) {
 		if p.Validate() == nil {
 			t.Fatal("invalid caption style accepted", bad)
 		}
+	}
+}
+
+func TestMasterGain(t *testing.T) {
+	p := designFixture(t)
+	p.VideoProject = true
+	legacy, err := json.Marshal(p)
+	if err != nil || strings.Contains(string(legacy), `"masterGain"`) {
+		t.Fatal("legacy master must remain omitted")
+	}
+	for _, value := range []float64{0, .5, 1} {
+		p.MasterGain = &value
+		if p.Validate() != nil {
+			t.Fatalf("valid gain %v rejected", value)
+		}
+		data, err := json.Marshal(p)
+		var saved Project
+		if err != nil || json.Unmarshal(data, &saved) != nil || saved.MasterGain == nil || *saved.MasterGain != value || saved.Validate() != nil {
+			t.Fatalf("gain %v failed round trip", value)
+		}
+	}
+	for _, value := range []float64{-1, 2, math.NaN(), math.Inf(1)} {
+		p.MasterGain = &value
+		if p.Validate() == nil {
+			t.Fatalf("invalid gain %v accepted", value)
+		}
+	}
+	value := .5
+	p.VideoProject = false
+	p.MasterGain = &value
+	if p.Validate() == nil {
+		t.Fatal("nonvideo master accepted")
 	}
 }

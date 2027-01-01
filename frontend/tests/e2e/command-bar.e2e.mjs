@@ -29,6 +29,54 @@ const hit = async (targets) => {
   }).map(b=>b.title || b.textContent))
   assert.deepEqual(blocked, [])
 }
+// Ribbon actions sit in a deliberately scrollable band. An off-screen DOM
+// button can retain a nonzero bounding box outside the painted clipping area;
+// prove every action becomes genuinely hit-testable using the user's scroll
+// controls rather than treating deliberately clipped children as overlap.
+async function hitRibbon() {
+  const band=rail.locator('.sv-band')
+  const next=rail.getByRole('button',{name:'Next tools',exact:true})
+  const previous=rail.getByRole('button',{name:'Previous tools',exact:true})
+  const inspect=()=>band.evaluate(el=>{
+    const viewport=el.getBoundingClientRect()
+    const actions=[...el.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width&&b.getBoundingClientRect().height)
+    const visible=actions.flatMap((b,index)=>{
+      const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
+      if(x<viewport.left||x>=viewport.right||y<viewport.top||y>=viewport.bottom)return []
+      return [{index,name:b.title||b.textContent,hit:b.contains(document.elementFromPoint(x,y))}]
+    })
+    return {total:actions.length,visible,left:el.scrollLeft,right:el.scrollWidth-el.clientWidth-el.scrollLeft}
+  })
+  await band.evaluate(el=>{el.scrollLeft=0})
+  const seen=new Set()
+  let state=await inspect()
+  const total=state.total
+  for(let step=0;step<=total+2;step++){
+    assert.equal(state.total,total,'Ribbon action inventory must remain stable while scrolling')
+    assert.deepEqual(state.visible.filter(action=>!action.hit).map(action=>action.name),[],'Visible ribbon action is overlapped')
+    state.visible.forEach(action=>seen.add(action.index))
+    if(state.right<=1)break
+    await next.waitFor()
+    await page.waitForFunction(()=>!document.querySelector('.pe-rail [aria-label="Next tools"]')?.disabled)
+    assert.ok(await next.isEnabled(),'Clipped actions require an enabled Next tools control')
+    const old=state.left
+    await next.click()
+    await page.waitForFunction(old=>document.querySelector('.sv-band').scrollLeft>old,old)
+    state=await inspect()
+  }
+  assert.equal(seen.size,total,'Every ribbon action must be reachable through its actual scroll controls')
+  for(let step=0;state.left>1&&step<=total+2;step++){
+    await previous.waitFor()
+    await page.waitForFunction(()=>!document.querySelector('.pe-rail [aria-label="Previous tools"]')?.disabled)
+    assert.ok(await previous.isEnabled(),'Previous tools must return to the start')
+    const old=state.left
+    await previous.click()
+    await page.waitForFunction(old=>document.querySelector('.sv-band').scrollLeft<old,old)
+    state=await inspect()
+  }
+  assert.ok(state.left<=1,'Ribbon must scroll back to its initial position')
+  await hit(rail.locator('.sv-ribbon > button,.sv-end button'))
+}
 // Check the whole clickable area, including the transparent alignment and
 // colour inputs. A clipped row can still pass a centre-point hit test.
 async function canvasRow() {
@@ -62,7 +110,8 @@ async function layout(video=false) {
   const bar = await rail.boundingBox()
   assert.ok(bar.width > centre.width && bar.y+bar.height <= centre.y+1)
   if (!video) await canvasRow()
-  await hit(loc('.pe-rail button, .pe-tools button, .pe-tools select'))
+  await hitRibbon()
+  await hit(loc('.pe-tools button, .pe-tools select'))
   for (const selector of ['.pe-rail','.pe-tools',entry[0],entry[2]]) {
     const overflow = await loc(selector==='.pe-rail'?selector:'.pe-work '+selector).first().evaluate(el=>el.scrollWidth-el.clientWidth)
     assert.ok(overflow<=1, selector+' overflows by '+overflow)
@@ -117,12 +166,15 @@ try {
   await shot('narrow')
   for (const grip of ['inspector','outline']) await loc('.ss-grip-'+grip).press('Enter')
   await size(1440,820)
-  const template = button('Templates',rail)
-  await template.focus()
+  const first=button('Text',rail)
+  await first.focus()
   await press('ArrowRight')
-  assert.ok(await button('Text',rail).evaluate(el=>el===document.activeElement))
+  assert.ok(await button('Text styles',rail).evaluate(el=>el===document.activeElement))
+  await press('End')
+  const last=rail.locator('.sv-group button:enabled:visible').last()
+  assert.ok(await last.evaluate(el=>el===document.activeElement))
   await press('Home')
-  assert.ok(await template.evaluate(el=>el===document.activeElement))
+  assert.ok(await first.evaluate(el=>el===document.activeElement))
   await press('Control+/')
   const find = page.getByRole('dialog',{name:'Find a tool'})
   const input = find.getByRole('searchbox')
@@ -143,8 +195,10 @@ try {
   for (const side of ['inspector','outline']) {
     const grip = loc('.ss-grip-'+side)
     const before=Number(await grip.getAttribute('aria-valuenow'))
+    const min=Number(await grip.getAttribute('aria-valuemin'))
+    const max=Number(await grip.getAttribute('aria-valuemax'))
     await grip.press('ArrowRight')
-    assert.equal(Number(await grip.getAttribute('aria-valuenow')),before+(side==='inspector'?-12:12))
+    assert.equal(Number(await grip.getAttribute('aria-valuenow')),Math.max(min,Math.min(max,before+(side==='inspector'?-12:12))))
     await grip.press('Enter')
     assert.equal(Number(await grip.getAttribute('aria-valuenow')),before)
   }
@@ -166,61 +220,84 @@ try {
   const panel=loc('.pe-inspect')
   const shortcuts=dock.locator('.sv-aids')
   const quick=name=>button(name,shortcuts)
+  const more=quick('More design shortcuts')
+  const shortcutMenu=page.getByRole('dialog',{name:'Design shortcuts',exact:true})
+  async function shortcutAction(name,key) {
+    let action=quick(name)
+    if(!await action.isVisible()){
+      await more.press('Enter')
+      await shortcutMenu.waitFor()
+      action=button(name,shortcutMenu)
+    }
+    if(key)await action.press(key);else await action.click()
+    await shortcutMenu.waitFor({state:'hidden'})
+  }
+  async function shortcutNames(){
+    if(!await more.isVisible())return shortcuts.locator('button').allInnerTexts()
+    assert.equal(await shortcuts.locator('button').count(),2)
+    await more.press('Enter')
+    await shortcutMenu.waitFor()
+    const names=['Inspector',...await shortcutMenu.locator(':scope > div > button').allInnerTexts()]
+    await press('Escape')
+    await shortcutMenu.waitFor({state:'hidden'})
+    assert.ok(await more.evaluate(el=>document.activeElement===el))
+    return names
+  }
   const baseActions=['Inspector','Reuse']
   const objectActions=[...baseActions,'Position','Arrange','Colours','Animate']
-  assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),objectActions)
+  assert.deepEqual(await shortcutNames(),objectActions)
   await button('Lock',panel).click()
-  assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),baseActions)
+  assert.deepEqual(await shortcutNames(),baseActions)
   await button('Unlock',panel).click()
   await designFolds(page,'Blending & visibility')
   await button('Hide layer',panel).click()
-  assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),baseActions)
+  assert.deepEqual(await shortcutNames(),baseActions)
   await button('Show layer',panel).click()
   await quick('Toggle inspector').click()
   await panel.waitFor({state:'hidden'})
-  await quick('Layer colours').press('Enter')
+  await shortcutAction('Layer colours','Enter')
   await panel.locator('.ss-paint-expanded').waitFor()
-  await quick('Position layer').click()
+  await shortcutAction('Position layer')
   assert.equal(await panel.locator('.ss-paint-expanded').count(),0)
   assert.equal(await button('Position',panel).getAttribute('aria-expanded'),'true')
-  await quick('Arrange layers').click()
+  await shortcutAction('Arrange layers')
   await button('Send to back',panel).click()
   assert.ok(await button('Send to back',panel).isDisabled())
   await button('Bring to front',panel).click()
   await press('Control+g')
   await panel.locator('.ss-container-name').waitFor()
-  await quick('Group colours').click()
+  await shortcutAction('Group colours')
   await panel.locator('.ss-paint-expanded').waitFor()
-  await quick('Animate group').click()
+  await shortcutAction('Animate group')
   await button('Layer timing',panel).waitFor()
-  await quick('Arrange group').click()
+  await shortcutAction('Arrange group')
   await button('Stack order',panel).click()
-  await quick('Position group').click()
+  await shortcutAction('Position group')
   await button('Align group left',panel).waitFor()
-  await quick('Arrange group').click()
+  await shortcutAction('Arrange group')
   assert.equal(await button('Stack order',panel).getAttribute('aria-expanded'),'true')
   await button('Ungroup',panel).click()
   await press('Escape')
-  assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),baseActions)
-  const reuse=quick('Reuse design parts')
-  await reuse.press('Enter')
+  assert.deepEqual(await shortcutNames(),baseActions)
+  await shortcutAction('Reuse design parts','Enter')
   const parts=page.getByRole('dialog',{name:'Reuse',exact:true})
   await button('Used in this design',parts).waitFor()
   await press('Escape')
   await parts.waitFor({state:'hidden'})
-  assert.ok(await reuse.evaluate(el=>document.activeElement===el))
+  assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('data-gallery')==='reuse' ||
+    document.activeElement?.getAttribute('aria-label')==='More design shortcuts'))
   await loc('[data-outline-path="item-title"]').click()
   await size(960,640)
   await button('Layers',rail).click()
   await loc('.pe-layers').waitFor()
-  await quick('Position layer').click()
+  await shortcutAction('Position layer')
   await loc('.pe-layers').waitFor({state:'hidden'})
   await button('Position',panel).waitFor()
   await hit(button('Position',panel))
   await size(1440,820)
   await button('Toggle inspector',dock).click()
   await loc('.pe-inspect').waitFor({state:'hidden'})
-  await button('Animate layer',dock).click()
+  await shortcutAction('Animate layer')
   await button('Animate object',loc('.pe-inspect')).waitFor()
   await loc('.sv-modes [data-stage=video]').click()
   await loc('.pm-monitor').waitFor()

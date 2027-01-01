@@ -22,11 +22,12 @@ type WorkflowProps = {
   fr?: boolean
   video?: boolean
   visual?: boolean
+  defaultIcons?:boolean
   end?: ReactNode
 }
 
-export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps) {
-  return <StageDock fr={fr}>
+export function Workflow({stage,onChange,fr,video=true,visual,defaultIcons,end}:WorkflowProps) {
+  return <StageDock fr={fr} defaultIcons={defaultIcons}>
     <nav aria-label={fr?'Étape de création':'Editing mode'} className="sv-modes">
       {stages.map(([id,en,french,Icon])=>{
         if (id==='video'&&!video) return null

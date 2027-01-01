@@ -3,10 +3,8 @@ import { features } from '../../app/release'
 import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
-import { useOperation } from '../../ui/useOperation'
 import { entries } from '../creative/starterSources'
-import { readStarter } from '../creative/official'
-import { canReuseLayers, layerAccessKeys } from '../creative/access'
+import { useFeaturedStarter } from './featuredStarter'
 import { RecentCover } from './ProjectCover'
 import { ProjectDate } from './ProjectDate'
 import type { LibraryItem } from './projectLibrary'
@@ -54,7 +52,7 @@ export function Home({
     { fr } = rights,
     locale = fr ? 'fr' : 'en',
     t = (en: string, french: string) => (fr ? french : en)
-  const [busy, wait] = useState(false)
+  const {busy,start}=useFeaturedStarter({workspace,createStarter,notify})
   const { toggle: bookmark } = useSaved(workspace, notify)
   const [now, tick] = useState(() => new Date())
   useEffect(() => {
@@ -69,41 +67,6 @@ export function Home({
       ? 'Bonjour'
       : 'Bonsoir'
     : 'Good ' + (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
-  const begin = useOperation(workspace, rights.plan, rights.matrix, rights.licences, locale)
-  async function start(entry: (typeof featured)[number]) {
-    if (busy || !rights.requireAccess(entry.m.gate)) return
-    const guard = begin()
-    wait(true)
-    try {
-      const doc = readStarter(entry.m, await entry.source(locale), locale, [])
-      guard()
-      if (!('pages' in doc)) throw Error()
-      const layers = doc.pages.flatMap((p) => p.layers ?? [])
-      const available = () => {
-        guard()
-        return (
-          rights.can('assets.read') &&
-          rights.can('projects.write') &&
-          doc.pages.length <= rights.projectLimit(doc) &&
-          [
-            'tool.templates',
-            'tool.graphics',
-            'create.poster',
-            entry.m.gate,
-            ...layerAccessKeys(layers),
-          ].every((k) => rights.enabled(k)) &&
-          canReuseLayers(layers, rights)
-        )
-      }
-      if (!available()) throw Error()
-      await createStarter(doc, available)
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError')
-        notify(t('Check access and available storage.', 'Vérifiez les droits et le stockage.'))
-    } finally {
-      wait(false)
-    }
-  }
   const firstStarter = useRef<HTMLButtonElement>(null)
   const create = useRef<HTMLButtonElement>(null)
   const empty = !recent.length

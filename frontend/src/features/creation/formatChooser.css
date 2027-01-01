@@ -263,3 +263,56 @@ html body .format-chooser footer button[data-plan-locked]::after {
 [data-format=animation-3d] .art-format img {
   width:50%;height:78%;object-fit:cover;object-position:center bottom;box-shadow:none;
 }
+
+/* Quick creation matches the approved compact command sheet, reserving
+   previews for actual starter cards and nested mode galleries. */
+:root[data-theme] .ss dialog.verso-dialog[open]:has(.format-quick) {
+  --format-space:28px;padding:22px 0 0;border-radius:14px;
+}
+.ss dialog.verso-dialog:has(.format-quick) > .sdhead h2 {font-size:21px;letter-spacing:-.025em}
+.ss dialog .format-quick > p {margin-bottom:14px;font-size:13px}
+.format-quick .format-quick-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.format-quick .format-quick-grid button {
+  min-height:64px;flex-direction:row;align-items:center;gap:12px;padding:12px 16px;
+  border:1px solid var(--f-line);border-radius:8px;font-size:14px;
+}
+.format-quick-grid button:hover {border-color:var(--f-green);background:var(--f-fill)}
+.format-quick-icon {display:grid;place-items:center;color:var(--f-green);flex:0 0 auto}
+.format-quick .format-quick-grid strong {display:block;line-height:1.25}
+.format-quick-starters {display:none}
+.format-idea {display:flex;gap:13px;align-items:center;margin:24px var(--format-space) 0;padding:12px;border:1px solid var(--f-line);border-radius:9px}
+.format-idea > span {display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;background:var(--f-fill);color:var(--f-green)}
+.format-idea div {flex:1;min-width:0}
+.format-idea small {color:var(--f-muted);font-size:12px}
+.format-quick :is(.format-idea,.format-quick-starters) button {font:inherit;color:var(--f-green);background:none;border:none;cursor:pointer}
+.format-idea button {display:flex;align-items:center;gap:8px;font-size:13px!important;font-weight:600!important}
+.format-quick footer {margin-top:16px;padding-block:12px}
+@media(max-width:510px){
+  :root[data-theme] .ss dialog.verso-dialog[open]:has(.format-quick){
+    --format-space:16px;width:100vw!important;max-width:100vw!important;max-height:100dvh;height:100dvh;
+    margin:0;border-radius:0;padding-top:12px
+  }
+  .ss dialog.verso-dialog:has(.format-quick) > .sdhead h2 {font-size:19px}
+  .ss dialog .format-quick > p {margin-bottom:13px}
+  .format-quick .format-quick-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 7px}
+  .format-quick .format-quick-grid button {flex-direction:column;min-height:74px;padding:0 1px;gap:5px;border:0;align-items:center;justify-content:flex-start;font-size:11px;text-align:center}
+  .format-quick .format-quick-icon {height:43px;width:43px;border-radius:11px;background:var(--f-fill);border:1px solid var(--f-line)}
+  .format-quick [data-format=posters]{order:1}.format-quick [data-format=quick]{order:2}.format-quick [data-format=videos]{order:3}.format-quick [data-format=info]{order:4}
+  .format-quick [data-format=diagrams]{order:5}.format-quick [data-format=articles]{order:6}.format-quick [data-format=books]{order:7}.format-quick [data-format=custom]{order:8}
+  .format-quick [data-format=whiteboard]{order:9}.format-quick [data-format=animation-2d]{order:10}.format-quick [data-format=animation-3d]{order:11}.format-quick [data-format=mockup]{order:12}
+  .format-quick-starters {display:block;margin:14px var(--format-space) 0;padding-top:12px;border-top:1px solid var(--f-line)}
+  .format-quick-starters header {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+  .format-quick-starters h3 {margin:0;font-size:17px}
+  .format-quick-starters header button {display:flex;align-items:center;gap:3px;font-size:12px}
+  .format-quick-starters > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .format-quick-starters > div button {display:grid;text-align:start;gap:4px;padding:0;min-width:0;color:inherit}
+  .format-quick-starters img {display:block;width:100%;aspect-ratio: 4/5;object-fit:cover;border-radius:9px}
+  .format-quick-starters button strong {font-size:13px}
+  .format-quick-starters small,.format-quick-starters p {font-size:11px;color:var(--f-muted);margin:0}
+  .format-quick-starters p {margin-top:10px}
+  .format-idea {margin-top:12px;padding:8px;gap:8px}
+  .format-idea > span {width:30px;height:30px}
+  .format-idea strong {font-size:12px}
+  .format-idea small {display:none}
+  .format-quick footer {margin-top:10px;gap:4px}
+}

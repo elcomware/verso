@@ -7,6 +7,13 @@ Branch: review03/visual-recheck. Base: GitHub main fd5ddfb31e63eb553a1337a3520e8
 ## Dot continuation — 1 January 2027
 
 
+### Compact creation and Editor chrome — 11:25 UTC
+
+- New production web binary `52b5b23dd3984f2b5c78d9e8a423f3ac002a8d62976414623f85e09cf242ea5a`, index `f7738481c090f2a0d0f2155352b7b438e96c5913feb262be85a533de9e445280`. **657/657 frontend checks passed.** Eleven actual browser suites passed: format-chooser, home-routes, canvas-type, starter-access, guided, brief-review, media-details, canvas-review, editor-fit, file-intake and canvas-phone. Incorrect suite name guided-review was an invocation error, corrected guided and brief-review both passed. Command-bar initially flagged off-viewport horizontally scrollable ribbon controls; exact-browser reproduction confirmed visible Next tools navigation leads to the same actual controls, with no visible obstruction. Strengthened the regression to exercise Next/Previous and hit-test every real control, follow actual initial/next/End/Home keyboard order and the real divider aria min/max. The full command-bar suite then passed on the exact same binary in a disposable browser/server; no application source changes were required. **12 real browser suites passed.**
+- New quick create uses 12 compact real choices, direct motion shortcuts, guarded starter copy from actual source manifests, full-height small-phone view with two actual poster starter cards, verified custom dimensions and actual persisted starter copy. Desktop grid now matches approved basic geometry; Caption project shortcut and icon accents still in development. Poster desktop mode icons are compact, with all primary mode commands preserved and secondary shortcuts in accessible real popup. The actual responsive editor test passed all 92 cases.
+- Direct both-theme 04.11 font-picker scope now **ACCEPTED**: 3 exact approved recents obtained by real selections (Cormorant Garamond, DM Sans, Bodoni Moda), neutral dark skin, genuine search/import/Browse options. Accessible title/close and actual anchor retained; underlying editor remains OPEN. Thus **92 accepted, 136 OPEN**. Updated direct findings for 03.24, 04.03, 08.02, 08.07, 08.08 and 10.07 remain OPEN. No fake commercial licence, invalid pack readings or real external publishing.
+
+
 ### Further editor refinement — 11:18 UTC
 
 - Production binary `f78425c16554086725fdffe15690e5511e21cd9d8b12e45f51f0ba021f1d8d3c` and frontend index `f95b72e4993b70a2717f372e08d4081bdeb0f4ff5dfb01ba6fe7a`. **655/655 frontend tests and all 11 targeted real browser suites passed**: voice-review, canvas-type, video-landscape-review, timeline-resize, subtitle-review, mixer-review, canvas-review, geometry, canvas-phone, canvas-sources, lettering.

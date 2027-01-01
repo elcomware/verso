@@ -14,6 +14,7 @@ import {
   MoveHorizontal,
   MoveVertical,
 } from 'lucide-react'
+import { stageIcons } from './posterChrome'
 import { useLayoutKey, useLayoutValue } from './workspaceLayout'
 import { useHints } from './OutlineBar'
 
@@ -37,7 +38,7 @@ function restore(preference: string): Point | null {
 
 // Only the handle moves the palette. Authoring gestures, the document and its
 // undo history never receive move events or contain the workspace preference.
-export function StageDock({ children, fr }: { children: ReactNode; fr?: boolean }) {
+export function StageDock({ children, fr, defaultIcons=false }: { children: ReactNode; fr?: boolean; defaultIcons?:boolean }) {
   const { events, tooltip } = useHints()
   const preference = useLayoutKey('mode-palette')
   const [position, setPosition] = useState(() => restore(preference))
@@ -46,20 +47,21 @@ export function StageDock({ children, fr }: { children: ReactNode; fr?: boolean 
   const [reduced, minimise] = useLayoutValue('toolbar-minimised', (v) => v === 'true')
   const menu = useRef<HTMLDialogElement>(null)
   const t = (en: string, french: string) => (fr ? french : en)
-  const [icons, setIcons] = useState(() => {
-    try {
-      return localStorage.getItem(preference + '-labels') === 'hidden'
-    } catch {
-      return false
-    }
+  const [labelPreference, setLabelPreference] = useState<string|null>(() => {
+    try { return localStorage.getItem(preference + '-labels') }
+    catch { return null }
   })
+  const icons=stageIcons(labelPreference,defaultIcons)
   function toggleLabels() {
-    setIcons(!icons)
-    try {
-      localStorage.setItem(preference + '-labels', icons ? 'visible' : 'hidden')
-    } catch {
-      /* in-memory preference */
-    }
+    const next=icons?'visible':'hidden'
+    setLabelPreference(next)
+    try { localStorage.setItem(preference + '-labels', next) }
+    catch { /* in-memory preference */ }
+  }
+  function resetLabels() {
+    setLabelPreference(null)
+    try { localStorage.removeItem(preference + '-labels') }
+    catch { /* in-memory preference */ }
   }
   const [horizontal, setHorizontal] = useState(() => {
     try {
@@ -212,7 +214,7 @@ export function StageDock({ children, fr }: { children: ReactNode; fr?: boolean 
     else if (command === 'reset') {
       save(null)
       if (horizontal) turn()
-      if (icons) toggleLabels()
+      resetLabels()
       window.dispatchEvent(new Event('verso:reset-layout'))
     }
   }

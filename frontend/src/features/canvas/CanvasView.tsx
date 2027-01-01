@@ -19,6 +19,7 @@ import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
 import { useOutlineSections, useHints } from '../editor/OutlineBar'
 import { lazy, Suspense } from 'react'
+import { compactPosterChrome } from '../editor/posterChrome'
 import { boardFit,boardInfo } from './boardView'
 import { useNarrowTools } from '../editor/useNarrowTools'
 import { CanvasViewMenu } from './CanvasViewMenu'
@@ -374,7 +375,7 @@ export function Rail({
     </Popup>}
   </>
 }
-export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes, workspaceTools, mediaBusy }: ReviewClock & { layerId?:string; mediaBusy?:boolean; workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
+export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes, workspaceTools, mediaBusy, compactPoster }: ReviewClock & { layerId?:string; mediaBusy?:boolean; compactPoster?:boolean; workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
   const rights = usePolicy()
   const { p, i, edit, canUndo, canRedo, undo, redo } = x
   const [prototype,mode] = useState<PrototypeMode>()
@@ -457,7 +458,7 @@ export function EditorHead({ x, layerId, preview, playhead, seekNote, pauseNotes
         {x.windows}
       </div>
       {p.mockup ? <PrototypeDock fr={french} open={mode} end={workspaceTools}/> :
-      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
+      <Workflow end={workspaceTools} defaultIcons={compactPoster} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
         onChange={next=>{
           pauseNotes?.()
           if(next==='design') x.canvas()
@@ -1193,6 +1194,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const [search, query] = useState('')
   const narrow = useNarrowTools()
   const phone=narrow==='phone'
+  const compactPoster=compactPosterChrome(p.contentType,!!p.mockup,!docked)
   const structured=!docked&&(p.contentType==='poster'||p.contentType==='carousel')
   const addLayer=p.locale==='fr'?'Ajouter un calque':'Add layer'
   const done=p.locale==='fr'?'Terminé':'Done'
@@ -1383,8 +1385,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     ?scene.items.find(({l})=>l.field==='title'&&!l.hidden&&!l.locked):undefined)
   const active = drawing?'Draw':x.browser?(x.brandBrowser?'Brand':'Backgrounds'):gallery??panel
   useEffect(()=>{
-    if(narrow==='full' && modal==='More tools') show('')
-  },[narrow,modal])
+    if((narrow==='full' && modal==='More tools') || (!compactPoster && modal==='Design shortcuts')) show('')
+  },[narrow,modal,compactPoster])
   const reusable=rights.can('projects.read')&&rights.can('projects.write')
   const pickMedia=()=>{showGallery(undefined);x.media(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
   const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>replacing?a.patch({photo:url}):a.add('image',url),'Layer')}
@@ -1548,24 +1550,30 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const paints = editable ? selectionColours(a) : []
   const paintOpen = inspect && !focus && !!activePaint(a,paints)
   const t = (en:string,fr:string) => a.fr ? fr : en
+  const runShortcut=(run:()=>void)=>{if(modal==='Design shortcuts')close();run()}
+  const secondaryTools=<>
+    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
+      gallery="reuse" active={gallery==='Reuse'} run={()=>runShortcut(()=>{F(false);openGallery('Reuse')})}>{t('Reuse','Réutiliser')}</Tool>}
+    {editable&&<>
+      <Tool title={a.group?t('Position group','Position du groupe'):t('Position layer','Position du calque')}
+        icon={Move} run={()=>runShortcut(()=>goTo('Layout','Position'))}>Position</Tool>
+      <Tool access="action.canvas.arrange" title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
+        icon={Layers3} run={()=>runShortcut(()=>goTo('Layout','Stack order'))}>{t('Arrange','Ordre')}</Tool>
+      {!!paints.length&&<Tool access="action.canvas.colours" title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
+        icon={Palette} active={paintOpen} run={()=>runShortcut(()=>{
+          details()
+          a.showPaint(paintOpen?undefined:paints[0])
+        })}>{t('Colours','Couleurs')}</Tool>}
+      {features.video&&<Tool access="motion.enabled" title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
+        icon={Clapperboard} run={()=>runShortcut(()=>goTo('Motion','Animation'))}>{t('Animate','Animer')}</Tool>}
+    </>}
+  </>
   const workspaceTools = narrow==='full' && <div className="sv-aids" role="group" aria-label={t('Design shortcuts','Raccourcis de création')}>
     <Tool title={t('Toggle inspector','Afficher les propriétés')} icon={Settings2} active={inspect&&!focus}
       run={()=>{if(focus||!inspect)details();else{showGallery(undefined);setInspect(false)}}}>{t('Inspector','Propriétés')}</Tool>
-    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
-      gallery="reuse" active={gallery==='Reuse'} run={()=>{F(false);openGallery('Reuse')}}>{t('Reuse','Réutiliser')}</Tool>}
-    {editable&&<>
-      <Tool title={a.group?t('Position group','Position du groupe'):t('Position layer','Position du calque')}
-        icon={Move} run={()=>goTo('Layout','Position')}>Position</Tool>
-      <Tool access="action.canvas.arrange" title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
-        icon={Layers3} run={()=>goTo('Layout','Stack order')}>{t('Arrange','Ordre')}</Tool>
-      {!!paints.length&&<Tool access="action.canvas.colours" title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
-        icon={Palette} active={paintOpen} run={()=>{
-          details()
-          a.showPaint(paintOpen?undefined:paints[0])
-        }}>{t('Colours','Couleurs')}</Tool>}
-      {features.video&&<Tool access="motion.enabled" title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
-        icon={Clapperboard} run={()=>goTo('Motion','Animation')}>{t('Animate','Animer')}</Tool>}
-    </>}
+    {compactPoster ? (reusable||editable)&&<Tool title={t('More design shortcuts','Autres raccourcis de création')} icon={Ellipsis}
+      gallery="design-shortcuts" active={modal==='Design shortcuts'} run={()=>{showGallery(undefined);show('Design shortcuts')}}/>
+      : secondaryTools}
   </div>
   const browsingBackground = !!x.browser
   useLayoutEffect(()=>{
@@ -1614,7 +1622,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       className={'pe-root sv-workspace sv-visual' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
       data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
     >
-      <EditorHead x={x} layerId={item?.l.id} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
+      <EditorHead x={x} layerId={item?.l.id} preview={() => show('Preview')} workspaceTools={workspaceTools} compactPoster={compactPoster}/>
         <Rail phone={phone} items={rail} fr={a.fr} active={active}
           searchResults={searchItem&&!a.activeFolder?query=>settingResults(searchItem.l,rights.enabled('video'),a.fr,query)
             .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query,searchItem.l.id)]):undefined}
@@ -1825,7 +1833,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         schedule={features.planner&&rights.can('jobs.write')?x.schedule:undefined}/>:
        modal==='Help & shortcuts'?<CanvasKeys fr={a.fr} close={close}/>:
        modal==='Reorder pages' ? <PageOrder x={x} close={close}/> : modal && (
-        <Popup title={modal} close={close}>
+        <Popup title={modal==='Design shortcuts'?t('Design shortcuts','Raccourcis de création'):modal} close={close}>
+          {modal==='Design shortcuts'&&secondaryTools}
           {modal.startsWith('Delete page ') && (
             <>
               <p>This removes the page and its layers. You can undo this change.</p>

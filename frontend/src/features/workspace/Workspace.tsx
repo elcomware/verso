@@ -799,6 +799,7 @@ export function Workspace(x: WorkProps) {
       {drawer && <button className="s-backdrop" aria-label={rights.fr?"Fermer la navigation":"Close sidebar"} onClick={() => D(false)} />}
       {sidebar}
       {view==='home'&&chooser&&<FormatChooser
+        featured={{workspace,createStarter:x.createStarter,notify}}
         mockup={modes.some(([id])=>id==='posters')?preset=>{
           if(!rights.requireAccess('create.mockup')||!rights.can('projects.write'))return
           showChooser(false)

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Box, ChartNoAxesCombined, ChevronRight, FileImage, Film, GalleryHorizontalEnd, Lightbulb, Maximize, MonitorSmartphone, Network, Newspaper, PencilLine, Shapes } from 'lucide-react'
 import { useDisplayMode } from '../workspace/DisplayMode'
 import { Dialog } from '../../ui/UI'
 import { FormatPreview } from './FormatPreview'
@@ -8,6 +8,8 @@ import { routeKey } from '../plans/catalogue'
 import { usePolicy } from '../../app/Policy'
 import type { Modes } from './CreationModes'
 import type { Starter } from '../creative/official'
+import { entries } from '../creative/starterSources'
+import { useFeaturedStarter, type FeaturedStarterContext } from '../workspace/featuredStarter'
 import './formatChooser.css'
 
 const choices = [
@@ -33,7 +35,28 @@ const mockups = [
 ] as const
 export type MockupKind = typeof mockups[number][0]
 
+const quickOrder=['posters','quick','info','diagrams','videos','whiteboard','animation-2d','animation-3d','articles','books'] as const
+const quickIcons={posters:FileImage,quick:GalleryHorizontalEnd,info:ChartNoAxesCombined,diagrams:Network,videos:Film,whiteboard:PencilLine,'animation-2d':Shapes,'animation-3d':Box,articles:Newspaper,books:BookOpen}
+const quickFeatured=['showcase-coastal-forms','showcase-room-to-grow']
+  .map(id=>entries.find(e=>e.m.id===id)).filter(e=>e!==undefined)
+
+function QuickStarters({featured,close,browse}:{featured:FeaturedStarterContext;close:()=>void;browse:()=>void}) {
+  const {fr,can,enabled}=usePolicy(),locale=fr?'fr':'en'
+  const {busy,start}=useFeaturedStarter(featured)
+  if(!can('projects.write')||!enabled('tool.templates')||!enabled('create.poster'))return null
+  return <div className="format-quick-starters">
+    <header><h3>{fr?'Projets modèles':'Starter projects'}</h3>
+      <button type="button" onClick={browse}>{fr?'Tout voir':'See all'}<ArrowUpRight size={14}/></button></header>
+    <div>{quickFeatured.map(entry=><button type="button" key={entry.m.id} data-quick-starter={entry.m.id}
+        disabled={busy} data-access={entry.m.gate} onClick={async()=>{if(await start(entry))close()}}>
+        <img src={entry.proof(locale)} alt=""/><strong>{entry.m.names[locale]}</strong>
+        <small>{fr?'Affiche':'Poster'}</small></button>)}</div>
+    <p>{fr?'Utiliser un modèle crée une copie.':'Using a starter creates a copy.'}</p>
+  </div>
+}
+
 type Props = {
+  featured?:FeaturedStarterContext
   mockup?: (kind:MockupKind) => void
   custom?: (choice:CanvasChoice) => void
   wizard?: () => void
@@ -42,11 +65,18 @@ type Props = {
   close: () => void
   choose: (route: Modes[number][0], format?: Starter['format']) => void
 }
-export function FormatChooser({ modes, close, choose, wizard, resume, custom, mockup }: Props) {
+export function FormatChooser({ modes, close, choose, wizard, resume, custom, mockup, featured }: Props) {
   const { fr, requireAccess } = usePolicy()
   const appearance = useDisplayMode(fr)
   const [section, step] = useState<'formats'|'video'|'mockup'>('formats')
   const [sizing,size] = useState(false)
+  const [phone,setPhone]=useState(()=>matchMedia('(max-width:510px)').matches)
+  useEffect(()=>{
+    const query=matchMedia('(max-width:510px)')
+    const update=()=>setPhone(query.matches)
+    query.addEventListener('change',update)
+    return ()=>query.removeEventListener('change',update)
+  },[])
   const panel = useRef<HTMLDivElement>(null)
   const previous = useRef(section)
   useLayoutEffect(() => {
@@ -59,11 +89,12 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
   }, [section])
   const video = section==='video'
   const top = section==='formats'
+  const compact=top&&!resume
   const t = (en: string, french: string) => (fr ? french : en)
   const cards = video ? motion : choices.filter(([route]) => modes.some(([id]) => id === route))
   return (<>
     <Dialog
-      width={932}
+      width={compact?730:932}
       headerActions={
         <div className="format-theme" role="group" aria-label={appearance.title}>
           {appearance.options.map(([mode, Icon, label]) => (
@@ -82,10 +113,10 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
       }
       close={close}
       onEscape={top ? undefined : () => step('formats')}
-      title={top ? t('New content', 'Nouveau contenu') : video ? t('Video', 'Vidéo') : t('Mockup', 'Maquette')}
+      title={compact ? phone?t('New content','Nouveau contenu'):t('What would you like to create?', 'Que souhaitez-vous créer ?') : top ? t('New content', 'Nouveau contenu') : video ? t('Video', 'Vidéo') : t('Mockup', 'Maquette')}
       closeLabel={t('Close', 'Fermer')}
     >
-      <section className="format-chooser">
+      <section className={'format-chooser'+(compact?' format-quick':'')}>
         {appearance.warning && <p role="status">{appearance.warning}</p>}
         <p>
           {video
@@ -93,7 +124,29 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
             : top ? t('Choose a format to open its editor.', 'Choisissez un format pour ouvrir son éditeur.')
               : t('Choose a starting point for your design.', 'Choisissez un point de départ pour votre maquette.')}
         </p>
-        <div className="format-cards" ref={panel}>
+        {compact ? <div className="format-cards format-quick-grid" ref={panel}>
+          {quickOrder.map(key=>{
+            const direct=choices.find(([id])=>id===key)
+            const motionChoice=motion.find(([id])=>id===key)
+            const route=direct?.[0]??'videos'
+            if(!modes.some(([id])=>id===route))return null
+            const label=direct??motionChoice!
+            const Icon=quickIcons[key]
+            return <button type="button" key={key} data-format={key} data-access={routeKey(route)}
+              onClick={()=>{if(!requireAccess(routeKey(route)))return
+                if(key==='videos')step('video')
+                else choose(route,motionChoice?.[0])}}>
+              <span className="format-quick-icon"><Icon size={20}/></span><strong>{t(label[1],label[2])}</strong>
+            </button>
+          })}
+          {mockup&&<button type="button" data-format="mockup" data-access="create.mockup" onClick={()=>requireAccess('create.mockup')&&step('mockup')}>
+            <span className="format-quick-icon"><MonitorSmartphone size={20}/></span><strong>{t('Mockup','Maquette')}</strong>
+          </button>}
+          {custom&&modes.some(([id])=>id==='posters')&&<button type="button" data-format="custom" data-access="control.size"
+            onClick={()=>{if(requireAccess('create.poster')&&requireAccess('control.size'))size(true)}}>
+            <span className="format-quick-icon"><Maximize size={20}/></span><strong>{t('Custom size','Sur mesure')}</strong>
+          </button>}
+        </div> : <div className="format-cards" ref={panel}>
           {section==='mockup' && mockup ? mockups.map(([kind,en,french])=>(
             <button type="button" key={kind} data-format={kind} onClick={()=>mockup(kind)}>
               <span className="format-preview art-format" aria-hidden="true"><FormatPreview kind={kind} fr={fr}/></span>
@@ -138,7 +191,14 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
               <small>{t('Not available in this build', 'Non disponible dans cette version')}</small>
             </div>
           )}
-        </div>
+        </div>}
+        {compact&&featured&&<QuickStarters featured={featured} close={close} browse={()=>choose('create')}/>}
+        {compact&&wizard&&<div className="format-idea">
+          <span><Lightbulb size={22}/></span><div><strong>{t('Start with an idea','Partir d’une idée')}</strong>
+          <small>{t('Choose a format with the guided content wizard.','Choisissez un format avec l’assistant de contenu.')}</small></div>
+          <button type="button" data-access="wizard" onClick={()=>requireAccess('wizard')&&wizard()}>
+            {t('Open wizard','Ouvrir l’assistant')}<ChevronRight size={16}/></button>
+        </div>}
         <footer>
           <button type="button" onClick={() => (top ? close() : step('formats'))}>
             <ArrowLeft size={16} />
@@ -148,14 +208,14 @@ export function FormatChooser({ modes, close, choose, wizard, resume, custom, mo
                 ? t('Back', 'Retour')
                 : t('Home', 'Accueil')}
           </button>
-          {custom && top && !resume && modes.some(([id])=>id==='posters') && (
+          {custom && top && !resume && !compact && modes.some(([id])=>id==='posters') && (
             <button type="button" data-access="control.size" onClick={()=>{
               if(requireAccess('create.poster') && requireAccess('control.size'))size(true)
             }}>
               {t('Custom size','Sur mesure')}
             </button>
           )}
-          {wizard && top && (
+          {wizard && top && !compact && (
             <button
               type="button"
               data-access="wizard"

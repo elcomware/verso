@@ -51,7 +51,12 @@ try {
       )
     }
     const graph = await page.locator('[data-format=diagrams] svg').boundingBox()
-    assert.ok(graph.width > 90 && graph.height > 60)
+    assert.ok(graph.width >= 16 && graph.height >= 16 && graph.width <= 32)
+    assert.equal(await page.locator('.format-chooser .format-quick-grid').count(),1)
+    assert.equal(await page.locator('.format-quick-grid [data-format]').count(),12)
+    for (const kind of ['whiteboard','animation-2d','animation-3d']) {
+      assert.ok(await page.locator('.format-quick-grid [data-format='+kind+']').isVisible())
+    }
     await page.mouse.move(1,1)
     await shot('quicknew')
     const button=(scope,name)=>scope.getByRole('button',{name,exact:true})
@@ -119,9 +124,21 @@ try {
       await page.locator('.official .starter-proof').waitFor()
       assert.equal(await page.getByLabel('Format', { exact: true }).first().inputValue(), kind)
     }
+    for(const kind of ['whiteboard','animation-2d','animation-3d']){
+      await open()
+      await choose(kind)
+      await page.locator('.official .starter-proof').waitFor()
+      assert.equal(await page.getByLabel('Format',{exact:true}).first().inputValue(),kind)
+    }
     await reviewPhone(page)
     await open()
     await shot('new-mobile')
+    for(const starter of ['showcase-coastal-forms','showcase-room-to-grow']) {
+      const card=page.locator('[data-quick-starter="'+starter+'"]')
+      assert.ok(await card.isVisible())
+      await card.locator('img').evaluate(img=>img.decode())
+      assert.ok(await card.locator('img').evaluate(img=>img.naturalWidth>0))
+    }
     assert.ok(await page.locator('.format-chooser').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
     await page.keyboard.press('Escape')
     await page.locator('.format-chooser').waitFor({ state: 'detached' })
@@ -160,8 +177,20 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
+  const phone=await browser.newPage({viewport:{width:390,height:844},colorScheme:'light'})
+  await phone.addInitScript(()=>localStorage.setItem('social-studio.account-language','en'))
+  await phone.goto(url+'#home')
+  const prior=(await (await phone.request.get(url+'api/projects')).json()).map(row=>row.id)
+  await phone.locator('.home-primary:visible, .ws-dock .ws-to-create:visible').click()
+  await phone.locator('[data-quick-starter="showcase-coastal-forms"]').click()
+  await phone.locator('.pe-board canvas').first().waitFor()
+  await phone.waitForFunction(async prior=>{
+    const rows=await (await fetch('/api/projects')).json()
+    return rows.some(row=>!prior.includes(row.id)&&row.name==='Coastal Forms')
+  },prior)
+  await phone.close()
   console.log(
-    'Chooser, 6 starter galleries, wizard, 4 video modes, custom dimensions and mobile persistence passed in both themes',
+    'Chooser, direct motion shortcuts, 6 starter galleries, wizard, new starter copy, custom dimensions and mobile persistence passed',
   )
 } finally {
   await browser.close()

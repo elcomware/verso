@@ -31,6 +31,7 @@ export type BookLayout = {
 }
 export type PrintBlock = {
   division?: string
+  matterGroup?: string
   pageTitle?: string
   part?: 'front'|'body'|'back'
   role?: 'article'|'law'|'point'|'section'|'inset'
@@ -92,8 +93,8 @@ export function validBookLayout(v:BookLayout):boolean {
     (v.margins===undefined||validBookMargins(v.margins))
 }
 export function validPrint(v:PrintBlock):boolean {
-  return fields(v,['division','pageTitle','part','role','mark','rule','bookmark','columns','accent']) &&
-    (v.division===undefined||short(v.division,100)) && (v.pageTitle===undefined||short(v.pageTitle,100)) &&
+  return fields(v,['division','matterGroup','pageTitle','part','role','mark','rule','bookmark','columns','accent']) &&
+    (v.division===undefined||short(v.division,100)) && (v.matterGroup===undefined||short(v.matterGroup,100)) && (v.pageTitle===undefined||short(v.pageTitle,100)) &&
     [undefined,'front','body','back'].includes(v.part) &&
     [undefined,'article','law','point','section','inset'].includes(v.role) &&
     [undefined,'circle','square','diamond','number','check','bar'].includes(v.mark) &&

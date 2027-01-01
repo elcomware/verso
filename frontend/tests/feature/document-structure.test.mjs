@@ -246,3 +246,32 @@ test('a print range retains original folios and omits preceding material',()=>{
   assert.match(result,/class="folio"[^>]*>.*2/)
   assert.doesNotMatch(result,/Welcome|Preface|Letters|Notes|class="sheet"/)
 })
+
+test('named groups in front and back matter persist and can carry continuation pages without changing numbering',()=>{
+  const original=[
+    create('h2','Preface',{part:'front'}),create('paragraph','First page'),create('pagebreak'),
+    create('paragraph','Preface continued'),create('h2','Chapter 1',{part:'body'}),
+    create('h2','Appendix A',{part:'back'}),create('paragraph','First appendix page'),create('pagebreak'),
+    create('paragraph','Appendix continued')
+  ]
+  const before=pages(original)
+  const first=arrange(before,0,{kind:'position',part:'front',division:'',matterGroup:'Preface',title:'Preface',to:0},true)
+  let model=pages(first.blocks)
+  assert.equal(model[0].division,'Preface')
+  const second=arrange(model,1,{kind:'position',part:'front',division:'',matterGroup:'Preface',title:'Continuation',to:1},true)
+  model=pages(second.blocks)
+  const back=arrange(model,3,{kind:'position',part:'back',division:'',matterGroup:'Appendix A',title:'Appendix A',to:3},true)
+  model=pages(back.blocks)
+  const continued=arrange(model,4,{kind:'position',part:'back',division:'',matterGroup:'Appendix A',title:'Appendix continued',to:4},true)
+  model=pages(continued.blocks)
+  assert.deepEqual(model.map(p=>p.division),['Preface','Preface','','Appendix A','Appendix A'])
+  assert.deepEqual(model.map(p=>p.folio),before.map(p=>p.folio))
+  const rename=arrange(model,4,{kind:'position',part:'back',division:'',matterGroup:'Supporting evidence',title:'Appendix continued',to:3,wholePart:true},true)
+  assert.deepEqual(pages(rename.blocks).map(p=>p.division),['Preface','Preface','','Supporting evidence','Supporting evidence'])
+  assert.deepEqual(pages(rename.blocks).map(p=>p.folio),before.map(p=>p.folio))
+  assert.deepEqual(original.filter(b=>b.kind!=='pagebreak').map(b=>b.text),rename.blocks.filter(b=>b.kind!=='pagebreak').map(b=>b.text))
+  const doc={...newArticle('UTC','en','book'),title:'Grouped book',blocks:rename.blocks}
+  const restored=readArticleFile(articleFile(doc))
+  assert.deepEqual(pages(restored.blocks).map(p=>p.division),['Preface','Preface','','Supporting evidence','Supporting evidence'])
+  assert.doesNotMatch(designedPages(restored,false),/Supporting evidence/,'Navigation-only group name is not injected into printed content')
+})

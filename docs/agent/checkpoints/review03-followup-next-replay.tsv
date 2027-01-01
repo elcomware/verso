@@ -303,3 +303,12 @@ next-structure-1648	folders	0	Exact 1646 binary; real nested folder/group and bo
 next-structure-1648	document-structure	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
 next-structure-1648	workspace-actions	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
 next-structure-1648	book-review	0	Exact 1646 binary; real nested folder/group and book structure proof, pinned Go.
+next-matter-groups-1655	book-layout	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	document-structure	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	article-outline-reference	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	document-inspector	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	book-review	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	article-bilingual	0	Exact 1655 candidate; named Front/Back groups and legacy book layout regressions.
+next-matter-groups-1655	document-structure-reopen	0	Actual named front/back groups with continuation pages; collapse, save, reopen, delete, legacy folios.
+next-matter-groups-1655	frontend-unit	0	708 frontend checks.
+next-matter-groups-1655	go-domain	0	All seven Go domain packages passed.

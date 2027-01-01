@@ -67,7 +67,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
   const [part,locate]=useState(page.part)
   const [title,rename]=useState(page.body[0]?.block.print?.pageTitle||'')
   const [partName,name]=useState(page.division)
-  const division=part==='body'?partName:''
+  const division=partName
   const [wholePart,setWholePart]=useState(false)
   const {start,end}=partRange(pages,current)
   const count=end-start+1
@@ -82,6 +82,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
   const position=Math.min(high,Math.max(low,to))
   function choose(next:Matter) {
     locate(next)
+    if(next!==part)name(next===page.part?page.division:'')
     setWholePart(false)
     // Changing matter always moves a single page, even if the previous
     // selection was a whole part. Compute the destination after that reset.
@@ -96,7 +97,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
       <footer><button type="button" onClick={()=>remove(false)}>{t('Cancel','Annuler')}</button>
         <button type="button" className="wr-confirm" onClick={()=>update({kind:last?'clear':'remove'})}>{removeTitle}</button>
       </footer></>:<>
-      <form onSubmit={e=>{e.preventDefault();update({kind:'position',to:position,part,title,division,wholePart})}}>
+      <form onSubmit={e=>{e.preventDefault();update({kind:'position',to:position,part,title,division:part==='body'?division:'',matterGroup:part!=='body'?division:undefined,wholePart})}}>
         {book&&<>
           <label>{t('Book matter','Emplacement dans le livre')}
             <select data-access="action.articles.book_matter" value={part} onChange={e=>choose(e.target.value as Matter)}>
@@ -115,9 +116,9 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
             <input id="wr-title" placeholder={page.title||t('Use the first heading','Reprendre le premier titre')}
               maxLength={100} value={title} onChange={e=>rename(e.target.value)}/>
           </div>
-          {part==='body'&&<>
-            <label>{t('Part name','Nom de la partie')}
-              <input data-access="action.articles.part_name" list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
+          {<>
+            <label>{part==='body'?t('Part name','Nom de la partie'):t('Group name','Nom du groupe')}
+              <input data-access="action.articles.part_name" list="wr-part-choice" maxLength={100} placeholder={part==='body'?t('Add a part or choose an existing one','Créer ou choisir une partie'):t('Add a group or choose an existing one','Créer ou choisir un groupe')}
                 value={division} onChange={e=>name(e.target.value)}/>
             </label>
             <datalist id="wr-part-choice">{existing.map(v=><option key={v} value={v}/>)}</datalist>
@@ -126,14 +127,14 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
                 setWholePart(e.target.checked)
                 move(e.target.checked?start:current)
               }}/>
-              {fr?'Modifier la partie pour les '+count+' pages':'Apply part changes to all '+count+' pages'}
+              {part==='body'?(fr?'Modifier la partie pour les '+count+' pages':'Apply part changes to all '+count+' pages'):(fr?'Modifier le groupe pour les '+count+' pages':'Apply group changes to all '+count+' pages')}
             </label>}
             {division&&<button type="button" className="wr-text-action" onClick={()=>name('')}>
-              {wholePart?t('Remove part','Retirer la partie'):t('Remove page from part','Retirer la page de la partie')}</button>}
+              {part==='body'?(wholePart?t('Remove part','Retirer la partie'):t('Remove page from part','Retirer la page de la partie')):(wholePart?t('Remove group','Retirer le groupe'):t('Remove page from group','Retirer la page du groupe'))}</button>}
           </>}
         </>}
         <div className="wr-page-position">
-          <label htmlFor="wr-position">{wholePart?t('Part position','Position de la partie'):t('Page position','Position de la page')}</label>
+          <label htmlFor="wr-position">{wholePart?(part==='body'?t('Part position','Position de la partie'):t('Group position','Position du groupe')):t('Page position','Position de la page')}</label>
           <span className="wr-position">
             <select id="wr-position" value={position} onChange={e=>move(+e.target.value)}>
               {Array.from({length:high-low+1},(_,n)=>{
@@ -146,8 +147,8 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
                 </option>
               })}
             </select>
-            <button type="button" aria-label={wholePart?t('Move part up','Monter la partie'):t('Move page up','Monter la page')} onClick={()=>move(position-1)} disabled={position<=low}><ArrowUp size={15}/></button>
-            <button type="button" aria-label={wholePart?t('Move part down','Descendre la partie'):t('Move page down','Descendre la page')} onClick={()=>move(position+1)} disabled={position>=high}><ArrowDown size={15}/></button>
+            <button type="button" aria-label={wholePart?(part==='body'?t('Move part up','Monter la partie'):t('Move group up','Monter le groupe')):t('Move page up','Monter la page')} onClick={()=>move(position-1)} disabled={position<=low}><ArrowUp size={15}/></button>
+            <button type="button" aria-label={wholePart?(part==='body'?t('Move part down','Descendre la partie'):t('Move group down','Descendre le groupe')):t('Move page down','Descendre la page')} onClick={()=>move(position+1)} disabled={position>=high}><ArrowDown size={15}/></button>
           </span>
         </div>
         <footer>

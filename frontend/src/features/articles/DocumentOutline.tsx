@@ -78,7 +78,7 @@ const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actio
       <div className="wr-node-row" data-type={type} data-parent={parent} style={{paddingInlineStart:indent*10+5}}>
         {type?<><button type="button" className="wr-part-toggle" aria-expanded={expanded} title={name}
           aria-label={(expanded?t('Collapse ','Réduire '):t('Expand ','Développer '))+name}
-          onClick={()=>actions.current.toggle(key)}><Caret size={13}/>{layer&&<Folder size={13}/>}
+          onClick={()=>actions.current.toggle(key)}><Caret size={13}/>{(layer||type==='matter-group')&&<Folder size={13}/>}
           <span>{name}</span>
         </button>{layer&&!readOnly&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
           onClick={()=>actions.current.group(i,depth)}><MoreHorizontal size={14}/></button>}</>:
@@ -148,8 +148,8 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     const list=branches()
     model.forEach(({key,part,title,heading,subheading,division,folio,body},i)=>{
       const path:{id:string;type:string;title:string}[]=book?[{id:part,type:'matter',title:partNames[part][fr?1:0]}]:[]
+      if(book&&division)path.push({id:division,type:part==='body'?'division':'matter-group',title:part==='body'?t('Part','Partie')+' · '+division:division})
       if(book&&part==='body'){
-        if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
         if(heading)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
         if(subheading)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
       }

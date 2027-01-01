@@ -5,7 +5,7 @@ import { folio, type bookStructure, type PrintBlock } from './bookDesign.ts'
 export type Matter = NonNullable<PrintBlock['part']>
 export const matters: Matter[] = ['front','body','back']
 export type Sheet = {block:Block; index:number}[]
-type Metadata = Pick<PrintBlock,'division'|'pageTitle'|'part'>
+type Metadata = Pick<PrintBlock,'division'|'matterGroup'|'pageTitle'|'part'>
 type Structure = ReturnType<typeof bookStructure>
 export type SheetInfo = {
   key:string; folio:string; body:Sheet; end?:Block; part:Matter; division:string; title:string
@@ -13,7 +13,7 @@ export type SheetInfo = {
 }
 export type PageAction =
   | {kind:'add'; heading?:'h2'|'h3'; title?:string}
-  | {kind:'position'; to:number; part:Matter; division:string; title:string; wholePart?:boolean}
+  | {kind:'position'; to:number; part:Matter; division:string; matterGroup?:string; title:string; wholePart?:boolean}
   | {kind:'remove'}
   | {kind:'clear'}
   | {kind:'demote'; id:string}
@@ -39,7 +39,7 @@ export function pageInfo(sheets:Sheet[],structure:Structure):SheetInfo[] {
     const body=end?sheet.slice(0,-1):sheet
     const first=sheet[0]?.block
     const next=structure[sheet[0]?.index]?.part||part
-    const name=next==='body'&&first?.print?.division||''
+    const name=(next==='body'?first?.print?.division:first?.print?.matterGroup)||''
     if(next!==part||name!==division)heading=subheading=undefined
     part=next
     division=name
@@ -76,14 +76,14 @@ export function partRange(pages:SheetInfo[],current:number){
 // Assignments must keep matter in reading order. If an existing part is
 // selected, put the page alongside that part instead of duplicating its name.
 export function pagePositions(pages:SheetInfo[],current:number,part:Matter,division:string,book:boolean,wholePart=false){
-  const {start,end}=book&&wholePart&&part==='body'&&pages[current]?.part==='body'&&pages[current].division
+  const {start,end}=book&&wholePart&&part===pages[current]?.part&&pages[current].division
     ?partRange(pages,current):{start:current,end:current}
   const others=pages.filter((_,i)=>i<start||i>end)
   if(!book)return {low:0,high:others.length,others}
   const rank=matters.indexOf(part)
   const low=others.filter(p=>matters.indexOf(p.part)<rank).length
   const high=others.filter(p=>matters.indexOf(p.part)<=rank).length
-  if(part==='body'&&division.trim()) {
+  if(division.trim()) {
     const match=others.findIndex((p,i)=>i>=low&&i<high&&p.part===part&&p.division===division.trim())
     if(match>=0) {
       const range=partRange(others,match)
@@ -94,11 +94,11 @@ export function pagePositions(pages:SheetInfo[],current:number,part:Matter,divis
 }
 
 export function pageLabels(b:Block):Metadata {
-  return {part:b.print?.part,division:b.print?.division,pageTitle:b.print?.pageTitle}
+  return {part:b.print?.part,division:b.print?.division,matterGroup:b.print?.matterGroup,pageTitle:b.print?.pageTitle}
 }
 export function withLabels(b:Block,values:Metadata={}):Block {
-  if(!b.print&&!values.division&&!values.part&&!values.pageTitle)return b
-  const print={...b.print,part:values.part,division:values.division,pageTitle:values.pageTitle}
+  if(!b.print&&!values.division&&!values.matterGroup&&!values.part&&!values.pageTitle)return b
+  const print={...b.print,part:values.part,division:values.division,matterGroup:values.matterGroup,pageTitle:values.pageTitle}
   return {...b,print:Object.values(print).some(v=>v!==undefined)?print:undefined}
 }
 
@@ -139,12 +139,13 @@ export function arrange(pages:SheetInfo[],current:number,action:PageAction,book:
     target=current+1
     rows.splice(target,0,{part:row.part,division:row.division,title:undefined,content,end:undefined})
   } else {
-    if(book&&action.wholePart&&page.division&&action.part==='body'&&page.part==='body') {
+    const groupName=(action.part==='body'?action.division:action.matterGroup??'').trim()
+    if(book&&action.wholePart&&page.division&&action.part===page.part) {
       const {start,end}=partRange(pages,current)
-      const {low,high}=pagePositions(pages,current,action.part,action.division,true,true)
+      const {low,high}=pagePositions(pages,current,action.part,groupName,true,true)
       const group=rows.splice(start,end-start+1)
       row.title=action.title.trim()||undefined
-      for(const member of group)member.division=action.division.trim()
+      for(const member of group)member.division=groupName
       const at=Math.max(low,Math.min(high,action.to))
       rows.splice(at,0,...group)
       return assemble(rows,at+current-start,book)
@@ -152,10 +153,10 @@ export function arrange(pages:SheetInfo[],current:number,action:PageAction,book:
     rows.splice(current,1)
     if(book) {
       row.title=action.title.trim()||undefined
-      row.division=action.part==='body'?action.division.trim():''
+      row.division=groupName
       row.part=action.part
     }
-    const {low,high}=pagePositions(pages,current,action.part,action.division,book)
+    const {low,high}=pagePositions(pages,current,action.part,groupName,book)
     target=Math.max(low,Math.min(high,action.to))
     rows.splice(target,0,row)
   }
@@ -176,7 +177,7 @@ function assemble(rows:ReturnType<typeof editablePages>, target:number,book:bool
     for(const [i,b] of body.entries()){
       if(!book){blocks.push(b);continue}
       const part=(n===0?r.part!=='body'||!!b.print?.part:rows[n-1].part!==r.part)?r.part:undefined
-      blocks.push(withLabels(b,i===0?{part,pageTitle:r.title,division:r.division||undefined}:{}))
+      blocks.push(withLabels(b,i===0?{part,pageTitle:r.title,division:r.part==='body'?r.division||undefined:undefined,matterGroup:r.part!=='body'?r.division||undefined:undefined}:{}))
     }
     if(n+1<rows.length&&(r.end||r.part===rows[n+1].part))blocks.push(r.end||makeBlock('pagebreak'))
   })

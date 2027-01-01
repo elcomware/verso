@@ -99,15 +99,16 @@ type BookCover struct {
 }
 
 type PrintBlock struct {
-	Division  string `json:"division,omitempty"`
-	PageTitle string `json:"pageTitle,omitempty"`
-	Part      string `json:"part,omitempty"`
-	Role      string `json:"role,omitempty"`
-	Mark      string `json:"mark,omitempty"`
-	Rule      string `json:"rule,omitempty"`
-	Bookmark  string `json:"bookmark,omitempty"`
-	Accent    string `json:"accent,omitempty"`
-	Columns   *int   `json:"columns,omitempty"`
+	Division    string `json:"division,omitempty"`
+	MatterGroup string `json:"matterGroup,omitempty"`
+	PageTitle   string `json:"pageTitle,omitempty"`
+	Part        string `json:"part,omitempty"`
+	Role        string `json:"role,omitempty"`
+	Mark        string `json:"mark,omitempty"`
+	Rule        string `json:"rule,omitempty"`
+	Bookmark    string `json:"bookmark,omitempty"`
+	Accent      string `json:"accent,omitempty"`
+	Columns     *int   `json:"columns,omitempty"`
 }
 
 func option(value string, options ...string) bool { return slices.Contains(options, value) }
@@ -146,7 +147,7 @@ func (c *BookCover) valid() bool {
 		c.SpineMM >= 4 && c.SpineMM <= 60 && c.Scale >= 60 && c.Scale <= 140
 }
 func (b *PrintBlock) valid() bool {
-	return short(b.PageTitle, 100, false) && short(b.Division, 100, false) && option(b.Part, "", "front", "body", "back") && option(b.Role, "", "article", "law", "point", "section", "inset") &&
+	return short(b.PageTitle, 100, false) && short(b.Division, 100, false) && short(b.MatterGroup, 100, false) && option(b.Part, "", "front", "body", "back") && option(b.Role, "", "article", "law", "point", "section", "inset") &&
 		option(b.Mark, "", "circle", "square", "diamond", "number", "check", "bar") && option(b.Rule, "", "solid", "double", "dotted", "dashed", "ornament") &&
 		short(b.Bookmark, 72, false) && (b.Accent == "" || hexColour.MatchString(b.Accent)) && (b.Columns == nil || (*b.Columns >= 1 && *b.Columns <= 3))
 }

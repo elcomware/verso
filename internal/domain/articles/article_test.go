@@ -44,11 +44,16 @@ func TestBookCoverAndManualHandoff(t *testing.T) {
 	}
 	book := articles.Article{Summary: articles.Summary{ID: "guide", Kind: "book", CMS: "manual",
 		Layout: &articles.BookLayout{Columns: 2, Accent: "#345678", Style: "journal", Cover: &cover}},
-		Blocks: []articles.Block{{ID: "p1", Kind: "paragraph", Print: &articles.PrintBlock{Part: "front", PageTitle: "Preface"}}},
+		Blocks: []articles.Block{{ID: "p1", Kind: "paragraph", Print: &articles.PrintBlock{Part: "front", PageTitle: "Preface", MatterGroup: "Opening pages"}}},
 	}
 	if err := book.ValidateDraft(); err != nil {
 		t.Fatal(err)
 	}
+	book.Blocks[0].Print.MatterGroup = strings.Repeat("x", 101)
+	if err := book.ValidateDraft(); err == nil {
+		t.Fatal("oversize matter group accepted", err)
+	}
+	book.Blocks[0].Print.MatterGroup = "Opening pages"
 	if err := book.ValidateSubmission(); err != articles.ErrInvalid {
 		t.Fatal("book entered the article queue", err)
 	}

@@ -136,7 +136,7 @@ try {
   const camera = page.getByLabel('Camera photo', { exact: true })
   assert.equal(await camera.getAttribute('capture'), 'environment')
   assert.equal(await camera.getAttribute('accept'), 'image/*')
-  for (const name of ['Take photo', 'Upload media', 'New collection']) {
+  for (const name of ['Take photo', 'Upload images', 'New collection']) {
     const bounds = await button(name).boundingBox()
     assert.ok(
       bounds && bounds.width >= 44 && bounds.height >= 44 && bounds.x >= 0 && bounds.x + bounds.width <= 320,
@@ -271,11 +271,16 @@ try {
   }
   await page.setViewportSize({ width: 360, height: 800 })
   await button('Preview private-location-6').tap()
-  await button('Insert as layer').tap()
+  await button('New image-layer design').tap()
   const layer = page.locator('.hit[aria-label="Photo"]')
   await layer.tap()
-  await tool('Open inspector').tap()
-  await page.getByText('Focal point', { exact: true }).tap()
+  // A real touch selection opens the visible phone inspector automatically.
+  // The desktop rail button remains in DOM but is hidden in this phone state.
+  const imageInspector=page.getByRole('region',{name:'Inspector',exact:true})
+  await imageInspector.waitFor({state:'visible'})
+  const done=imageInspector.getByRole('button',{name:'Done',exact:true})
+  assert.ok(await done.isVisible(),'Touch selection opens the actual mobile inspector')
+  await imageInspector.getByText('Focal point', { exact: true }).tap()
   const focus = tool('Set focal point')
   await focus.scrollIntoViewIfNeeded()
   const frame = await focus.boundingBox()
@@ -288,7 +293,8 @@ try {
   await focus.tap({ position: { x: frame.width * 0.35, y: frame.height * 0.78 } })
   assert.ok((await writing).ok())
   await shot('focus')
-  await tool('Close inspector').tap()
+  await done.tap()
+  await imageInspector.waitFor({state:'hidden'})
   const [summary] = await projects()
   const doc = await saved(summary.id)
   const photo = doc.pages[0].layers.find((x) => x.kind === 'image')

@@ -193,3 +193,10 @@
 .studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button {background:var(--sv-field);color:var(--sv-ink);border:0}
 .studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button:hover:enabled {background:var(--sv-soft);color:var(--sv-accent)}
 .studio-articles.ss #wr-properties .book-cover .bc-number .numeric-step-button:disabled {opacity:.46}
+
+/* Face selection lives with the insertion tools and outline. The inspector
+   reports its current target without adding a third mode switch. */
+.studio-articles.ss #wr-properties .bc-inspector-selection {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-block:3px 9px;border-bottom:1px solid var(--wr-edge)
+}

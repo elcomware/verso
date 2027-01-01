@@ -170,36 +170,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
         }}/>
     </label>
   }
-  return <div className="stage3d-controls">
-    <Choice label={t('Stage framing','Cadrage de scène')} items={['full','left','right'] as const} value={stage.frame??'full'}
-      names={fr?['Plein cadre','Moitié gauche','Moitié droite']:['Full frame','Left half','Right half']}
-      choose={value=>{
-        const next={...stage}
-        if(value==='full')delete next.frame
-        else next.frame=value
-        change(next)
-      }}/>
-    {!edition&&<div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>}
-    {body&&<Choice label={t('Backdrop','Arrière-plan')} items={backdrops} value={stage.backdrop??'plain'}
-      names={fr?['Studio','Atelier ensoleillé','Bureau en ville']:['Studio','Sunlit loft','City office']}
-      choose={backdrop=>change({...stage,backdrop})}/>}
-    {!edition&&studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
-      <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
-        <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>
-        {performances.map((v,i)=><option value={v} key={v}>{fr?french.performance[i]:['Wave hello','Give a talk','Walk on','Celebrate'][i]}</option>)}
-      </select>
-    </label>}
-    {!coast&&slots.map(character)}
-    <div className="stage3d-pair">
-      {edition?<><Choice label={t('Camera','Caméra')} items={presenterCameras}
-        names={fr?['En pied','Plan moyen','Gros plan']:['Full body','Medium','Close-up']}
-        value={stage.camera??'pair'} choose={camera=>change({...stage,camera})}/>
-        <Choice label={t('Camera move','Déplacement')} items={presenterMoves}
-          names={fr?['Fixe','Avancer','Reculer']:['Still','Move in','Pull back']}
-          value={stage.move??'still'} choose={move=>change({...stage,move})}/>
-      </>:<>{choices('camera',t('Camera','Caméra'))}{choices('move',t('Camera move','Déplacement'))}</>}
-    </div>
-    {people.length>0&&<>
+  const speechControls=people.length>0&&<>
       {choices('speaker',t('Lip sync','Parole'))}
       {stage.speaker&&stage.speaker!=='none'&&<>
         <div className="stage3d-pair">{timing('talkFrom',t('Speech in (s)','Début (s)'))}{timing('talkUntil',t('Speech out (s)','Fin (s)'))}</div>
@@ -218,7 +189,41 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           :!voices.length&&<small>{t('This animates the mouth. Add an audible voiceover to this scene in Audio.',
             'La bouche s’anime. Ajoutez une voix off audible à cette scène dans Audio.')}</small>}
       </>}
+    </>
+  return <div className={'stage3d-controls'+(illustrated?' stage3d-illustrated':'')}>
+    {illustrated&&<>
+      {slots.map(character)}
+      {speechControls}
     </>}
+    <Choice label={t('Stage framing','Cadrage de scène')} items={['full','left','right'] as const} value={stage.frame??'full'}
+      names={fr?['Plein cadre','Moitié gauche','Moitié droite']:['Full frame','Left half','Right half']}
+      choose={value=>{
+        const next={...stage}
+        if(value==='full')delete next.frame
+        else next.frame=value
+        change(next)
+      }}/>
+    {!edition&&<div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>}
+    {body&&<Choice label={t('Backdrop','Arrière-plan')} items={backdrops} value={stage.backdrop??'plain'}
+      names={fr?['Studio','Atelier ensoleillé','Bureau en ville']:['Studio','Sunlit loft','City office']}
+      choose={backdrop=>change({...stage,backdrop})}/>}
+    {!edition&&studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
+      <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
+        <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>
+        {performances.map((v,i)=><option value={v} key={v}>{fr?french.performance[i]:['Wave hello','Give a talk','Walk on','Celebrate'][i]}</option>)}
+      </select>
+    </label>}
+    {!coast&&!illustrated&&slots.map(character)}
+    <div className="stage3d-pair">
+      {edition?<><Choice label={t('Camera','Caméra')} items={presenterCameras}
+        names={fr?['En pied','Plan moyen','Gros plan']:['Full body','Medium','Close-up']}
+        value={stage.camera??'pair'} choose={camera=>change({...stage,camera})}/>
+        <Choice label={t('Camera move','Déplacement')} items={presenterMoves}
+          names={fr?['Fixe','Avancer','Reculer']:['Still','Move in','Pull back']}
+          value={stage.move??'still'} choose={move=>change({...stage,move})}/>
+      </>:<>{choices('camera',t('Camera','Caméra'))}{choices('move',t('Camera move','Déplacement'))}</>}
+    </div>
+    {!illustrated&&speechControls}
     {!studio&&<div className="stage3d-pair">
       {!coast&&choices('gear',t('Gear','Engrenage'))}
       {choices('light',t('Beacon','Feu'))}

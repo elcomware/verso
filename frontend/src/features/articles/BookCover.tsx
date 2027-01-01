@@ -266,9 +266,9 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
       </div>
       {inspector&&createPortal(<div className="book-cover wr-cover-panel">
       <div className="bc-controls">
-        <div className="bc-switch" role="group" aria-label={t('Cover tools','Outils de couverture')}>
-          {panels.map(key=><button key={key} type="button" aria-pressed={panel===key}
-            onClick={()=>{side(key);setFocus(false)}}>{labels[key]}</button>)}
+        <div role="status" aria-label={t('Cover inspector selection','Sélection de l’inspecteur de couverture')} className="bc-inspector-selection">
+          <small>{t('Editing','Modification')}</small>
+          <strong>{labels[panel]}</strong>
         </div>
         {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move}/>}
         {!active&&(panel==='design'||panel==='front')&&<InspectorFold className="bc-photo-background" icon={ImageIcon} title={t('Front background','Fond de couverture')} summary={c.frontPhoto?t('Full bleed','Plein cadre'):t('Template','Modèle')}>

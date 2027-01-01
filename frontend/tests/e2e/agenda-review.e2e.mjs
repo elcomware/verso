@@ -52,12 +52,20 @@ try {
         const filterSurface=await modal.locator('.ag-filter-form').evaluate(form=>{
           const dialog=form.closest('dialog')
           const submit=form.querySelector('button[type=submit]')
+          // Resolve the shared semantic accent in the form's actual theme,
+          // independently of the button styling. CSSOM returns both as RGB.
+          const probe=document.createElement('span')
+          probe.style.cssText='display:none;color:var(--sv-accent)'
+          form.append(probe)
+          const accent=getComputedStyle(probe).color
+          probe.remove()
           return {backdrop:getComputedStyle(dialog,'::backdrop').backgroundColor,
-            action:getComputedStyle(submit).backgroundColor}
+            action:getComputedStyle(submit).backgroundColor,accent,enabled:!submit.disabled}
         })
         assert.equal(filterSurface.backdrop,'rgba(0, 0, 0, 0)','Anchored filters should not obscure the calendar')
-        assert.equal(filterSurface.action,colorScheme==='dark'?'rgb(150, 207, 179)':'rgb(17, 87, 66)',
-          'Valid Apply filters should use the primary action color')
+        assert.ok(filterSurface.enabled,'Valid filters enable the Apply action')
+        assert.equal(filterSurface.action,filterSurface.accent,
+          'Valid Apply filters should use the current shared primary action color')
       }
       await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
       console.log(colorScheme,id)

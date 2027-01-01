@@ -92,3 +92,13 @@
   cursor:pointer;
 }
 .stage3d-controls .stage3d-pair .stage3d-match:hover { border-color:var(--sv-accent); }
+
+/* 2D opens with its real character/action and speech controls. Preserve the
+   larger touch targets and all secondary camera/environment properties. */
+@media(min-width:1101px) and (pointer:fine) {
+  .stage3d-controls.stage3d-illustrated {gap:7px;margin-block:6px}
+  .stage3d-controls.stage3d-illustrated label {gap:4px}
+  .stage3d-controls.stage3d-illustrated .stage3d-role:first-child {border-top:0;padding-top:0}
+  .stage3d-controls.stage3d-illustrated .stage3d-role {padding-top:5px}
+  .stage3d-controls.stage3d-illustrated .stage3d-extra > summary {padding-block:5px}
+}

@@ -74,6 +74,10 @@ try{
   await click('Images',page.locator('.gen-head'))
   assert.equal(await search.inputValue(),'studio')
   assert.equal(await results.count(),8)
+  const cardSource=results.first().locator('.sk-origin b')
+  assert.equal(await cardSource.textContent(),'WordPress Photo Directory')
+  assert.equal(await cardSource.getAttribute('title'),'WordPress Photo Directory via Openverse')
+  assert.match(await results.first().getAttribute('aria-label'),/WordPress Photo Directory via Openverse/)
   assert.equal(queries.length,3)
   assert.equal(await page.locator('.sk-grid .sk-preview-action').count(),8,'Actual provider results expose an attribution-preview action')
   for(const colorScheme of ['light','dark']){
@@ -115,7 +119,7 @@ try{
   assert.equal(digest,createHash('sha256').update(jpeg).digest('hex'))
   assert.equal(provider.license,'CC BY 4.0')
   assert.equal(provider.source,'openverse')
-  await click('Use as background')
+  await click('New background design')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await saveLocal(page)
   const project=async()=>page.evaluate(async()=>{

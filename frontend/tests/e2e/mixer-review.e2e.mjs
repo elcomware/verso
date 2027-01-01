@@ -91,6 +91,13 @@ try {
     await panel.getByText(/Master reduced to/).waitFor()
     const fitted=Number(await field('Master gain').inputValue())
     assert.ok(fitted>=50&&fitted<=60,'Real full-scale overlap has one-time peak headroom: '+fitted)
+    await button('Undo').click()
+    await page.waitForFunction(()=>document.querySelector('.vm-mixer input[aria-label="Master gain"]')?.value==='100')
+    await panel.getByText(/Master reduced to/).waitFor({state:'hidden'})
+    await button('Redo').click()
+    await page.waitForFunction(g=>document.querySelector('.vm-mixer input[aria-label="Master gain"]')?.value===String(g),fitted)
+    assert.equal(await panel.getByText(/Master reduced to/).count(),0,'Undo invalidates a prior peak report; redo restores only the exact gain')
+
     assert.equal(await field('Gain · Music').inputValue(),'100')
     assert.equal(await field('Gain · Voiceover').inputValue(),'100')
     await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')

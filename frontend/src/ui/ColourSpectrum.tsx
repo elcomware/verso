@@ -39,7 +39,7 @@ export function ColourSpectrum({ name, value, apply, fr, initiallyOpen=false, co
     const factor=i===0?1:100, val=Math.round(hsv[k]*factor)
     return <label key={k}>{title}
       <input type="range" min={0} max={i===0?360:100} aria-label={name+' · '+title} value={val}
-        className={compact&&k==='h'?'ss-spectrum-hue':undefined}
+        className={k==='h'?'ss-spectrum-hue':undefined}
         onKeyDown={e => e.stopPropagation()}
         onChange={e=>set({...hsv,[k]:Number(e.target.value)/factor})} />
       <output>{val}{i===0?'°':'%'}</output>

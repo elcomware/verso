@@ -105,7 +105,7 @@
     height: 58px;
     object-fit: contain;
   }
-  & input:not([type='checkbox'], [type='radio'], [type='file']),
+  & input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
   & select {
     width: 100%;
     min-width: 0;

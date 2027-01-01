@@ -103,3 +103,21 @@
   .studio-articles.ss .ar-story .wr-index {grid-template-columns: minmax(0,1fr)}
   .wr-index-left {display:none}
 }
+
+/* A generated contents spread is not an editable body layer. Show its own
+   active location and genuine destinations back into the manuscript. */
+.studio-articles.ss #wr-tree .wr-contents-navigation {
+  display:flex;flex-direction:column;gap:4px;padding:10px;min-width:0;
+  overflow:auto;max-height:100%
+}
+.studio-articles.ss #wr-tree .wr-contents-navigation > [aria-current=page] {
+  display:flex;align-items:center;gap:8px;padding:9px;border-radius:5px;
+  background:var(--sv-soft);color:var(--sv-accent)
+}
+.studio-articles.ss #wr-tree .wr-contents-navigation > small {padding:8px 8px 2px;color:var(--sv-muted)}
+.studio-articles.ss #wr-tree .wr-contents-navigation > button {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  text-align:start;min-height:32px;padding:7px 8px
+}
+.studio-articles.ss #wr-tree .wr-contents-navigation > button span {min-width:0;overflow-wrap:anywhere}
+.studio-articles.ss #wr-tree .wr-contents-navigation > button small {flex:none;color:var(--sv-muted)}

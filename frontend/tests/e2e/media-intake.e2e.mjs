@@ -75,6 +75,11 @@ try {
     const photos = '../assets/builtin/images/photographs'
     await input.setInputFiles([file, file,photos+'/chair.jpg'])
     await dialog.getByText('Duplicate in this batch', { exact: true }).waitFor()
+    await page.getByRole('dialog',{name:'Import images',exact:true}).waitFor()
+    await dialog.getByText('Video and audio: Video Maker → Import media.',{exact:false}).waitFor()
+    assert.equal(await dialog.getByText('.versopack',{exact:false}).count(),0)
+    const accept=await input.getAttribute('accept')
+    assert.ok(accept.includes('image/jpeg')&&!accept.includes('video/')&&!accept.includes('audio/'))
     await dialog.getByLabel('Destination collection').selectOption('new')
     await dialog.getByLabel('Collection name').fill('Editorial picks')
     assert.equal(await dialog.locator('.media-candidate').count(),3)

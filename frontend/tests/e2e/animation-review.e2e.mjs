@@ -176,6 +176,17 @@ try{
       assert.equal(await stage.isVisible(),false)
       await character.click()
       await stage.getByLabel(/Quick direction/).waitFor()
+      // Selecting a primary mode must retain its identity and speech controls
+      // in the same desktop view, rather than scrolling a tall fold under
+      // sticky tabs. The original match operation remains accessible.
+      const primary=[stage.getByLabel('Character 1',{exact:true}),stage.getByLabel('Action · Maya',{exact:true}),stage.getByLabel('Lip sync',{exact:true}),stage.getByLabel('Speech in (s)',{exact:true}),button('Match Voiceover',stage)]
+      for(const field of primary){
+        await field.waitFor()
+        assert.ok(await field.evaluate(el=>{const panel=el.closest('.pm-options'),tabs=panel.querySelector('.pm-tabs'),r=el.getBoundingClientRect(),p=panel.getBoundingClientRect(),t=tabs.getBoundingClientRect();return r.top>=Math.max(p.top,t.bottom)-1&&r.bottom<=p.bottom+1}),'Primary character/speech control visible without scrolling')
+      }
+      await stage.getByLabel(/Quick direction/).scrollIntoViewIfNeeded()
+      await stage.getByLabel('Camera',{exact:true}).waitFor()
+      await options.evaluate(el=>{el.scrollTop=0})
       // Capture the same persisted three real scenes in each authored mode,
       // not three unrelated blank projects or counterfeit timeline strips.
       await shot('video-2d')

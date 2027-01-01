@@ -1,11 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { RefreshCw } from 'lucide-react'
+import { ListTree, RefreshCw } from 'lucide-react'
 import { type Article } from './articlePlan'
 import { bookStructure, defaultContents, defaultLayout, type BookLayout, type ContentsOptions } from './bookDesign'
 import { contentsTitles, matterGroupStarts } from './bookPages'
 import { bookCoverSVG, coverSize } from './bookCover'
-import { ReadingOutline } from './PreviewOutline'
 import './bookContents.css'
 
 type Props = {
@@ -42,7 +41,15 @@ export function BookContents({book,fr,inspector,outline,choose,update}:Props) {
   const checkbox=(key:'front'|'numbers'|'links'|'matterGroups',label:string)=>
     <label><input type="checkbox" checked={!!value[key]} onChange={e=>change({[key]:e.target.checked})}/>{label}</label>
   return <>
-    {outline&&createPortal(<ReadingOutline article={book} fr={fr} jump={choose}/>,outline)}
+    {outline&&createPortal(<nav className="wr-contents-navigation" aria-label={t('Contents navigation','Navigation du sommaire')}>
+      <div aria-current="page"><ListTree size={15} aria-hidden/><strong>{t('Contents','Sommaire')}</strong></div>
+      <small>{t('Open in manuscript','Ouvrir dans le manuscrit')}</small>
+      {entries.length ? entries.map(({i,title,folio},index)=>
+        <button key={i+'-'+index} type="button" aria-label={t('Open ','Ouvrir ')+title} onClick={()=>choose(i)}>
+          <span>{title}</span>{value.numbers&&<small>{folio}</small>}
+        </button>):
+        <p role="status">{t('No chapter titles yet.','Aucun titre de chapitre.')}</p>}
+    </nav>,outline)}
     {inspector&&createPortal(<div className="wr-index-settings">
       <strong>{t('Navigation','Navigation')}</strong>
       <label>{t('Contents title','Titre du sommaire')}

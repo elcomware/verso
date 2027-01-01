@@ -149,6 +149,7 @@ export function MediaReview({
   add,
   choose,
   reselect,
+  importRoutes,
 }: Common & {
   step: MediaStep
   commit: (step: Exclude<MediaStep, { kind: 'pattern' }>) => void
@@ -157,6 +158,7 @@ export function MediaReview({
   add: (file: File, name: string) => void
   choose: () => void
   reselect: (file:File)=>void
+  importRoutes?: string
 }) {
   const alternate=useRef<HTMLInputElement>(null)
   const [matches,list] = useState<Relink[]>([])
@@ -180,7 +182,7 @@ export function MediaReview({
           ? t('Locate missing media', 'Localiser le média manquant')
           : step.kind === 'replace'
             ? t('Replace library file?', 'Remplacer le fichier ?')
-            : t('Import media', 'Importer des médias')
+            : t('Import images', 'Importer des images')
       }
       width={570}
       close={close}
@@ -257,7 +259,8 @@ export function MediaReview({
               )}
               <small>JPEG, PNG, WebP, SVG</small>
             </button>
-            <FileLocationHelp fr={fr} />
+            {importRoutes&&<small>{importRoutes}</small>}
+            <FileLocationHelp fr={fr} includeExtensions={false} />
             {rows.length>0&&<p className="media-intake-summary" role="status">
               {t(count+' ready to import',count+(count===1?' prêt à importer':' prêts à importer'))}
               {rows.length>count&&' · '+t((rows.length-count)+(rows.length-count===1?' duplicate skipped':' duplicates skipped'),(rows.length-count)+(rows.length-count===1?' doublon ignoré':' doublons ignorés'))}

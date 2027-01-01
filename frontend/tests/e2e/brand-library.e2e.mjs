@@ -64,6 +64,25 @@ try {
     await dialog.locator('.ss-spectrum-precision>summary').click()
     assert.ok(await dialog.getByLabel('Sunlight · Saturation').isVisible())
     await dialog.locator('.ss-spectrum-precision>summary').click()
+    // A true hue track and confirmation must remain legible in both palettes.
+    const hue=dialog.getByLabel('Sunlight · Hue')
+    const useColour=dialog.locator('.ss-spectrum-apply')
+    const painted=await useColour.evaluate(el=>{
+      const css=getComputedStyle(el), rgb=s=>'#'+s.match(/\d+/g).slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('')
+      return {ink:rgb(css.color),paper:rgb(css.backgroundColor)}
+    })
+    assert.ok(contrast(painted.ink,painted.paper)>=4.5,'Custom colour confirmation contrast '+JSON.stringify(painted))
+    assert.match(await hue.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/)
+    assert.equal(await hue.evaluate(el=>getComputedStyle(el,'::-webkit-slider-runnable-track').backgroundColor),'rgba(0, 0, 0, 0)')
+    await hue.focus()
+    await hue.press('Home')
+    assert.equal(await hue.inputValue(),'0')
+    const changedHue=(await useColour.innerText()).match(/#[0-9A-F]{6}/)[0]
+    assert.notEqual(changedHue,'#C4C66A')
+    await useColour.click()
+    assert.equal(await dialog.getByLabel('Hex value').inputValue(),changedHue)
+    await dialog.getByLabel('Hex value').fill('#C4C66A')
+    await dialog.locator('.ss-spectrum>summary').click()
     await shot('brand-palette')
     await page.setViewportSize({width:390,height:844})
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))

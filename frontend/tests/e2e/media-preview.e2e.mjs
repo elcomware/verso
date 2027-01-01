@@ -31,9 +31,10 @@ const matrix=Object.fromEntries(['free','mini','max','ultimate'].map((tier,i)=>[
 await page.route('**/api/billing**',route=>route.fulfill({json:{
   tier:'free',configured:true,sandbox:true,activated:false,matrix,
 }}))
-async function checkPlan(label){
-  await plan.filter({hasText:label}).waitFor()
-  assert.equal((await plan.innerText()).trim(),label)
+async function checkPlan(label,planContext=false){
+  const visibleLabel=(planContext?'Plan: ':'')+label
+  await plan.filter({hasText:visibleLabel}).waitFor()
+  assert.equal((await plan.innerText()).trim(),visibleLabel)
   assert.equal(await plan.getAttribute('data-locked'),String(label!=='Free'))
   assert.equal(await gate.count(),0,'A preview must never open the upgrade dialog')
   assert.ok(await page.locator('.ml .sv-preview-actions').evaluate(row=>{
@@ -51,17 +52,17 @@ async function checkBlocked(name,scope){
 try{
   await page.goto(url+'/#media')
   await button('Preview Quiet retreat').click()
-  await checkPlan('From Max')
+  await checkPlan('From Max',true)
   assert.equal(await page.locator('.ml-thumb[data-plan-locked]').count(),0)
   await shot('on-device')
-  await checkBlocked('Use as background',selected)
-  await checkBlocked('Insert as layer',selected)
+  await checkBlocked('New background design',selected)
+  await checkBlocked('New image-layer design',selected)
   await button('Bookmark Quiet retreat').click()
   await button('Saved').click()
-  await checkPlan('From Max')
+  await checkPlan('From Max',true)
   await button('Backgrounds',page.locator('.ml-tabs')).click()
   await button('Preview Cobalt').click()
-  await checkPlan('Ultimate')
+  await checkPlan('Ultimate',true)
   await shot('backgrounds')
   await button('Photos',page.locator('.ml-tabs')).click()
   const cards=page.locator('.creative-photos .creative-tile')

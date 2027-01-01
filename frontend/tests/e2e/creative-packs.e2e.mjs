@@ -122,7 +122,7 @@ try {
   await allow()
   await button('Browse images').click()
   await button('Preview Test disc').waitFor()
-  await button('Insert as layer').click()
+  await button('New image-layer design').click()
   await page.locator('.pe-board canvas').first().waitFor()
   await saveLocal(page)
   const api = async (path) => (await page.request.get(url + '/api/projects' + path)).json()

@@ -102,3 +102,9 @@
     & .agenda[data-home=true][data-empty=false] .ag-job .ag-badge {padding-block:2px}
   }
 }
+
+/* Folding the rail adds width, not vertical demand: maintain a compact
+   Home art row so the last real release and preview footer stay visible. */
+@media (min-width:1050px) {
+  :root .ss.s-shell.folio.s-collapse:not(.ws-compact) .folio-home .home-record .recent-cover {max-height:min(175px,18vh)}
+}

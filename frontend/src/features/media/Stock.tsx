@@ -717,7 +717,8 @@ function ImageSearch({
                 {result.items.map((item) => (
                   <button
                     key={item.id}
-                    title={item.title}
+                    title={item.title+' · '+byline(item)}
+                    aria-label={item.title+' · '+byline(item)+' · '+(item.author||t('Creator unknown','Auteur inconnu'))+' · '+item.license}
                     aria-pressed={selected?.id === item.id}
                     disabled={!!busy}
                     onClick={() => {
@@ -730,7 +731,7 @@ function ImageSearch({
                     <img src={item.thumbnail} alt={item.title} />
                     {inline && !detail && <span className="sk-preview-action" aria-hidden="true"><ArrowUpRight size={17}/></span>}
                     <div className="sk-origin">
-                      <b>{byline(item)}</b>
+                      <b title={byline(item)}>{originName(item)||provider(item.source)}</b>
                       <small>
                         {item.author || t('Creator unknown','Auteur inconnu')} · {item.license}
                       </small>

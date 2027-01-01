@@ -133,12 +133,16 @@ try {
     await picker.getByText('Wikimedia Commons · Temporarily unavailable.', { exact: true }).count(),
     1,
   )
-  assert.deepEqual(await results.locator('b').allTextContents(), [
-    'Wikimedia Commons via Openverse',
-    'StockSnap via Openverse',
-    'WordPress Photo Directory via Openverse',
-    'Art Institute of Chicago',
-  ])
+  const origins=['Wikimedia Commons','StockSnap','WordPress Photo Directory','Art Institute of Chicago']
+  const routes=['Wikimedia Commons via Openverse','StockSnap via Openverse',
+    'WordPress Photo Directory via Openverse','Art Institute of Chicago']
+  assert.deepEqual(await results.locator('.sk-origin b').allTextContents(),origins)
+  for (const [index,route] of routes.entries()) {
+    const result=results.nth(index)
+    assert.equal(await result.locator('.sk-origin b').getAttribute('title'),route)
+    assert.ok((await result.getAttribute('aria-label')).includes(route),'Full provider evidence remains accessible')
+    assert.ok((await result.getAttribute('aria-label')).includes('Example photographer · CC0'))
+  }
   assert.equal(await results.getByText('Example photographer · CC0').count(), 4)
   await shot('01-sources')
   await results.nth(1).click()
@@ -290,7 +294,7 @@ try {
   assert.equal(stored[1],Buffer.from(items[2].thumbnail.split(',')[1],'base64').length)
   assert.equal(stored[2].length,64)
   await page.locator('.ml-credit').filter({ hasText: items[2].attribution }).first().waitFor()
-  await click('Use as background')
+  await click('New background design')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await saveLocal(page)
   const reopened = await page.evaluate(async () => {

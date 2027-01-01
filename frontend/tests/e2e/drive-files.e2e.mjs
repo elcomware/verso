@@ -31,6 +31,31 @@ const paired = async id => {
       assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=960,JSON.stringify({colorScheme,rect,viewport:page.viewportSize()}))
       console.log(colorScheme,'first recent activity visible',Math.round(rect.y),Math.round(rect.y+rect.height))
     }
+    if(id==='settings-conflict'){
+      const conflict=page.getByRole('dialog',{name:'Choose a version'})
+      const safetyNote=conflict.locator('.ds-safe-choice small')
+      // DOM text alone cannot prove the safety explanation is fully readable.
+      for(const [width,height] of [[1480,960],[768,1024],[390,844],[320,640]]){
+        await page.setViewportSize({width,height})
+        await safetyNote.scrollIntoViewIfNeeded()
+        const visible=await safetyNote.evaluate(el=>{
+          const range=document.createRange()
+          range.selectNodeContents(el)
+          const box=el.getBoundingClientRect()
+          const lines=Array.from(range.getClientRects())
+          return {
+            wrap:getComputedStyle(el).whiteSpace,
+            fits:lines.length>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&
+              lines.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1&&r.top>=0&&r.bottom<=innerHeight+1)
+          }
+        })
+        assert.notEqual(visible.wrap,'nowrap','Conflict safety note must wrap')
+        assert.ok(visible.fits,colorScheme+' '+width+' full conflict safety note is visible')
+        assert.ok(await conflict.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      }
+      await page.setViewportSize({width:1480,height:960})
+      await conflict.evaluate(el=>{el.scrollTop=0})
+    }
     if(id==='settings-conflict'||id==='switchdrive')await assertManagedDialog(page.locator('dialog.verso-dialog[open]').last(),colorScheme)
     await page.screenshot({path:out+'/'+id+'-'+colorScheme+'.png',animations:'disabled'})
     console.log(colorScheme,id)

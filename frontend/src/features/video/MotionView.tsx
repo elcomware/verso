@@ -245,7 +245,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       const fold = options.current?.querySelector('details.'+group)
       if (!fold) return
       revealSetting(fold)
-      fold.scrollIntoView({block:'nearest'})
+      // Cast is a primary inspector, not a small property within another tab.
+      // Tall folds scrolled behind the sticky tabs hid actor identity.
+      if(label==='Cast'&&group==='pm-stage-controls')options.current!.scrollTop=0
+      else fold.scrollIntoView({block:'nearest'})
       if (group === 'pm-edit-text') sceneText.current?.focus()
     })
   }

@@ -103,6 +103,23 @@ export async function homeViewports({browser,root,out,theme,errors}){
     const chooser=page.locator('.format-chooser')
     const action=(scope,name)=>scope.getByRole('button',{name,exact:true})
     if(mobile){
+      // Genuine saved favourites, using the existing user actions on the
+      // same local profile. The Book is a real native draft hidden only by
+      // phone Home's two-card density; expand temporarily to select it.
+      await page.setViewportSize({width:1480,height:960})
+      await page.locator('.s-shell:not(.ws-compact)').waitFor()
+      const favNames=[]
+      for(const kind of ['Poster','Book']){
+        const record=home.locator('.home-record').filter({has:page.locator('.home-tile small').filter({hasText:new RegExp('^'+kind)})})
+        await record.waitFor();assert.equal(await record.count(),1)
+        const name=await record.locator('.home-tile b').innerText()
+        await record.locator('.home-more').click()
+        await page.locator('.recent-actions').getByRole('button',{name:'Add favourite',exact:true}).click()
+        await side.getByRole('button',{name,exact:true}).waitFor()
+        favNames.push(name)
+      }
+      await page.setViewportSize({width,height})
+      await page.locator('.s-shell.ws-compact').waitFor()
       const drawer=async()=>{
         await menu.tap()
         await page.locator('.ws-dismiss').waitFor()
@@ -114,6 +131,8 @@ export async function homeViewports({browser,root,out,theme,errors}){
         assert.equal(new URL(page.url()).hash,'#home')
       }
       await drawer()
+      for(const name of favNames)await side.getByRole('button',{name,exact:true}).waitFor()
+      await side.getByText('Favourites',{exact:true}).waitFor()
       await shot('drawer-mobile')
       await page.keyboard.press('Escape')
       await dismissed()

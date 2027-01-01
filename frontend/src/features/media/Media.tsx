@@ -175,6 +175,12 @@ function Browser({
   const [review,stageMedia]=useState<MediaStep>()
   const [progress,showProgress]=useState('')
   const canWrite=rights.can('assets.write')
+  const importRoutes=x&&rights.can('projects.write')&&rights.enabled('video')?[
+    rights.enabled('video.audio')
+      ?t('Video and audio: Video Maker → Import media.','Vidéo et audio : Studio vidéo → Importer des médias.')
+      :t('Video: Video Maker → Import media.','Vidéo : Studio vidéo → Importer des médias.'),
+    rights.enabled('video.stage')?t('3D models: use the 3D library tab.','Modèles 3D : onglet 3D de la médiathèque.'):''
+  ].filter(Boolean).join(' '):undefined
   const beginIntake=useOperation(workspace,rights.plan,canWrite,rights.can('assets.read'))
   useEffect(()=>{stageMedia(undefined);working(false);showProgress('')},[workspace,rights.plan,canWrite,rights.can('assets.read')])
   const [dimensions, measure] = useState<{ id: string; text: string }>()
@@ -256,7 +262,7 @@ function Browser({
   }
   const fields=[
     {key:'evidence',label:t('Rights evidence','Informations sur les droits'),values:(a:Asset)=>[rightsEvidence(a)]},
-    {key:'license',label:t('Usage rights','Droits d’utilisation'),values:(a:Asset)=>[a.rights]},
+    {key:'license',label:t('Rights or licence note','Note de droits ou de licence'),values:(a:Asset)=>[a.rights]},
     {key:'format',label:t('Source format','Format source'),values:(a:Asset)=>[a.format ?? a.packRef?.asset.mime.split('/')[1]?.toUpperCase()]},
     {key:'role',label:t('Role','Rôle'),values:(a:Asset)=>a.packRef?.asset.role?.split(' ')??[]},
     {key:'orientation',label:t('Orientation','Orientation'),values:(a:Asset)=>[a.packRef?.asset.orientation]},
@@ -754,7 +760,7 @@ function Browser({
   const uploadButton = (
     <button className="sb dark" disabled={busy||!canWrite} onClick={() => openFiles(files.current)}>
       <Upload />
-      {busy ? t('Preparing…','Préparation…') : t('Upload media','Importer des médias')}
+      {busy ? t('Preparing…','Préparation…') : t('Upload images','Importer des images')}
     </button>
   )
   const onlineNote = choice?.credit && <small className="ml-credit">{t('Photo credit','Crédit photo')} · {choice.credit}</small>
@@ -763,12 +769,12 @@ function Browser({
       <PreviewActions access={localAccess(choice)} fr={fr} planContext>
         <button type="button" className="sb dark" disabled={busy} onClick={() => use(choice)}>
           <ImageIcon />
-          {picker ? t('Choose image','Choisir l’image') : t('Use as background','Utiliser en fond')}
+          {picker ? t('Choose image','Choisir l’image') : t('New background design','Créer avec ce fond')}
         </button>
       </PreviewActions>
       {!picker && (
         <button type="button" className="ml-layer" disabled={busy} onClick={() => use(choice, true)}>
-          <Layers3 size={16} />{t('Insert as layer','Insérer en calque')}
+          <Layers3 size={16} />{t('New image-layer design','Créer avec ce calque')}
         </button>
       )}
     </div>
@@ -950,7 +956,7 @@ function Browser({
   )
   const titles = {
     details:t('Media rights and attribution','Droits et attribution'),
-    destination:t('Use in project','Utiliser dans un projet'),
+    destination:t('Add to existing project','Ajouter à un projet existant'),
     new: t('New collection','Nouvelle collection'),
     filter: t('Filter media','Filtrer les médias'),
     zoom: t('Asset details','Détails du média'),
@@ -998,7 +1004,7 @@ function Browser({
           else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
         }}
       />
-      {review&&<div className="ss folio"><MediaReview step={review} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)} reselect={file=>void relink(file)}/></div>}
+      {review&&<div className="ss folio"><MediaReview step={review} importRoutes={importRoutes} library={local} collections={pref.collections} fr={fr} busy={busy} close={()=>{if(!busy)stageMedia(undefined)}} commit={confirmMedia} add={addPattern} choose={()=>openFiles(files.current)} reselect={file=>void relink(file)}/></div>}
       {progress&&<p role="status">{progress}</p>}
       <div className="sx ml-top">
         {!picker && <h1>{online?t('Find media','Rechercher des médias'):t('Media library','Médiathèque')}</h1>}
@@ -1112,14 +1118,14 @@ function Browser({
               {tab !== 'Backgrounds' && (
                 <label>
                   <select data-access="action.media.media_type"
-                    aria-label={t('Media type','Type de média')}
+                    aria-label={t('Image type','Type d’image')}
                     value={kind}
                     onChange={(e) => {
                       type(e.target.value)
                       change(0)
                     }}
                   >
-                    <option value="All media">{t('All media','Tous les médias')}</option>
+                    <option value="All media">{t('All images','Toutes les images')}</option>
                     <option>Photo</option>
                     <option value="Background">{t('Background','Arrière-plan')}</option>
                   </select>
@@ -1135,7 +1141,7 @@ function Browser({
                 {t('Filters','Filtres')}
               </button>
               {!picker && <>
-                <small className="ml-asset-count" role="status">{results.length} {t(results.length===1?'asset':'assets',results.length===1?'média':'médias')}</small>
+                <small className="ml-asset-count" role="status">{results.length} {t(results.length===1?'image':'images',results.length===1?'image':'images')}</small>
                 <label className="ml-sort"><select aria-label={t('Sort media','Trier les médias')} value={order} onChange={e=>{setOrder(e.target.value==='name'?'name':'library');change(0)}}><option value="library">{t('Library order','Ordre de la médiathèque')}</option><option value="name">{t('Name A–Z','Nom A–Z')}</option></select><ChevronDown/></label>
                 <div className="ml-view-switch" role="group" aria-label={t('Media view','Affichage des médias')}><button className="iconbtn" type="button" aria-label={t('Grid view','Vue grille')} aria-pressed={libraryView==='grid'} onClick={()=>setLibraryView('grid')}><Grid2X2 size={17}/></button><button className="iconbtn" type="button" aria-label={t('List view','Vue liste')} aria-pressed={libraryView==='list'} onClick={()=>setLibraryView('list')}><List size={17}/></button></div>
               </>}
@@ -1273,7 +1279,7 @@ function Browser({
                 </label>
 
                 <label>
-                  {fr ? 'Droits d’utilisation' : 'Usage rights'}
+                  {choice.source==='My uploads'?t('Rights note','Note de droits'):t('Licence or rights note','Note de licence ou de droits')}
                   <input data-access="action.media.usage_rights"
                     maxLength={200}
                     readOnly={!canWrite||choice.source !== 'My uploads'}
@@ -1285,8 +1291,8 @@ function Browser({
                 {onlineNote}
                 <small>
                   {fr
-                    ? 'Vérifiez les droits avant publication. Les crédits inclus sont copiés dans les légendes.'
-                    : 'Verify rights before publishing. Included credits are copied into project captions.'}
+                    ? 'Une note ne constitue pas une autorisation vérifiée. Vérifiez les droits avant publication. Les crédits inclus sont copiés dans les légendes.'
+                    : 'A note is not verified permission. Verify rights before publishing. Included credits are copied into project captions.'}
                 </small>
                 {choice.format && choice.format !== 'JPEG' && (
                   <small>
@@ -1411,7 +1417,7 @@ function Browser({
                     }}/>
                     <button className="sb" disabled={busy} onClick={()=>openFiles(replaceInput.current)}>{t('Replace file','Remplacer le fichier')}</button>
                   </>}
-                  {!picker&&rights.can('projects.write')&&rights.can('projects.read')&&x?.placeImage&&<button className="sb dark" disabled={busy} onClick={()=>launch('destination')}>{t('Use in project','Utiliser dans un projet')}</button>}
+                  {!picker&&rights.can('projects.write')&&rights.can('projects.read')&&x?.placeImage&&<button className="sb dark" disabled={busy} onClick={()=>launch('destination')}>{t('Add to existing project','Ajouter à un projet existant')}</button>}
                 </footer>
               </div>
             )}

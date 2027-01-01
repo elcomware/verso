@@ -267,3 +267,11 @@ next-chart-layout-1631	graphics-reference	0	Exact replay; expanded label/axis ro
 next-chart-layout-1631	data-graphics	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
 next-chart-layout-1631	canvas-phone	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
 next-chart-layout-1631	canvas-guides	0	Exact replay; expanded label/axis rows separate, actual fixed scale and render verified.
+next-starter-1636	frontend-unit	0	707 tests including placeholder geometry, locked image rights and image provenance.
+next-starter-1636	device-history	1	Dark original cover intentionally locked; explicit unlock added to test revision, preserves locked semantics.
+next-starter-1636	brand-library	0	Exact integrated browser replay.
+next-starter-1636	home-projects	0	Exact integrated browser replay.
+next-starter-1636	brand-selection	0	Exact integrated browser replay.
+next-starter-1636	file-intake	0	Exact integrated browser replay.
+next-starter-1636	canvas-sources	0	Exact integrated browser replay.
+next-starter-1636	device-history-retry	0	Both-theme actual editable starter placeholder, original and voice untouched; genuine unlocked fixture.

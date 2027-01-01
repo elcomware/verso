@@ -71,6 +71,7 @@ export function RecentActions({
   const [action, choose] = useState<Action>()
   const [name, setName] = useState('')
   const [language, setLanguage] = useState(fr ? 'fr' : 'en')
+  const [replacePhotos, replaceStarterPhotos] = useState(false)
   const [destination, aim] = useState('')
   const [openAfter, after] = useState(false)
   const [folders, setFolders] = useState<Folder[]>([])
@@ -132,6 +133,7 @@ export function RecentActions({
     }
     aim('')
     after(false)
+    replaceStarterPhotos(false)
     setMenu(false)
     warn('')
     setName(next === 'copy' ? item.name.slice(0, 68) + t(' (copy)', ' (copie)') : item.name)
@@ -216,7 +218,7 @@ export function RecentActions({
           method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
             ...doc,name:name.trim(),locale:intent==='starter'?(language==='fr'?'fr':'en'):doc.locale,
           })
-        }),intent)
+        }),intent,intent==='starter'&&replacePhotos)
         guard()
         if(intent==='starter')bookmark(row.id)
         else saveFolder(row.id)
@@ -463,6 +465,12 @@ export function RecentActions({
                         <option value="fr">Français</option>
                       </select>
                     </label>
+                    <label className="open-copy">
+                      <input type="checkbox" checked={replacePhotos} disabled={busy}
+                        onChange={e=>replaceStarterPhotos(e.target.checked)}/>
+                      {t('Replace unlocked photos with placeholders','Remplacer les photos non verrouillées par des emplacements')}
+                    </label>
+                    {replacePhotos&&<small>{t('Photo frames stay editable; locked images and brand logos stay unchanged.','Les cadres photo restent modifiables ; images verrouillées et logos restent intacts.')}</small>}
                     <p>
                       {t(
                         'Each use creates a separate editable project. Your original stays unchanged.',

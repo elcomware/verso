@@ -69,7 +69,12 @@ try {
     for (const edit of [
       doc => { doc.pages[0].layers.find(l=>l.id==='title').x += .012 },
       doc => { doc.pages[0].layers.find(l=>l.id==='title').size -= 8 },
-      doc => { doc.pages[0].layers.find(l=>l.id==='wash').opacity = .40 },
+      doc => { doc.pages[0].layers.find(l=>l.id==='wash').opacity = .40
+        // The clay source has a genuinely locked cover. Explicitly unlock it in
+        // this private editable revision so both themes exercise replacement;
+        // locked-layer preservation is covered separately by the model test.
+        if(theme==='dark')doc.pages[0].layers.find(l=>l.id==='photograph').locked=false
+      },
       doc => { doc.name = current },
     ]) {
       const next=structuredClone(snapshots.at(-1))
@@ -127,6 +132,9 @@ try {
     await dialog.getByLabel('Starter name').fill(starterName)
     const language=theme==='light'?'fr':'en'
     await dialog.getByLabel('Language').selectOption(language)
+    const replacePhotos=dialog.getByLabel('Replace unlocked photos with placeholders',{exact:true})
+    assert.equal(await replacePhotos.isChecked(),false)
+    await replacePhotos.check()
     await dialog.locator('.recent-summary [data-rendered]').waitFor()
     await shot('duplicatecopy')
     await btn('Save starter', dialog).click()
@@ -135,6 +143,24 @@ try {
     assert.ok(starter && starter.id!==head.id)
     const source=await load(root+'/api/projects/'+starter.id)
     assert.equal(source.locale,language)
+    let replacements=0
+    for(let i=0;i<head.pages.length;i++){
+      const from=head.pages[i],to=source.pages[i]
+      if(from.picture){assert.match(to.picture,/^data:image\/png;base64,/);assert.notEqual(to.picture,from.picture);replacements++}
+      if(from.background?.src){assert.match(to.background.src,/^data:image\/png;base64,/);assert.notEqual(to.background.src,from.background.src);replacements++}
+      for(let j=0;j<(from.layers??[]).length;j++){
+        const a=from.layers[j],b=to.layers[j]
+        if(a.kind==='image'&&a.photo&&!a.locked){
+          assert.match(b.photo,/^data:image\/png;base64,/)
+          assert.notEqual(b.photo,a.photo)
+          assert.equal(b.libraryPack,undefined);assert.equal(b.libraryItem,undefined)
+          assert.deepEqual([b.x,b.y,b.w,b.h],[a.x,a.y,a.w,a.h])
+          replacements++
+        }else if(a.kind==='image'&&a.locked)assert.equal(b.photo,a.photo)
+      }
+    }
+    assert.ok(replacements>0,'Actual original photo replaced in independent editable starter')
+    assert.deepEqual(await load(root+'/api/projects/'+head.id),head)
     assert.deepEqual(await voice(starter.id),recording)
     assert.notEqual(source.pages[0].id,head.pages[0].id)
     await btn('Starters', library).click()

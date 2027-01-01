@@ -45,3 +45,35 @@ export function withStockPhoto(page: Page, url: string, credit: string): Page {
     credit && !v.includes(credit) ? [v, credit].filter(Boolean).join('\n\n') : v,
   )
 }
+
+// Replace the pixels in editable image frames, not the frames themselves.
+// Locked artwork, brand marks, text, layout and the source project stay intact.
+export async function withPhotoPlaceholders(doc:Project,placeholder:string):Promise<Project>{
+  const pages=doc.pages.map(page=>({
+    ...page,
+    picture:page.picture?placeholder:page.picture,
+    background:page.background?.src?{...page.background,name:doc.locale==='fr'?'Emplacement photo':'Photo placeholder',src:placeholder}:page.background,
+    layers:page.layers?.map(layer=>{
+      if(layer.kind!=='image'||layer.locked||!layer.photo)return layer
+      const {libraryPack,libraryItem,...frame}=layer
+      return {...frame,photo:placeholder}
+    }),
+  }))
+  const next={...doc,pages}
+  if(doc.imageSources){
+    const {usedImages}=await import('../projects/dependencies.ts')
+    next.imageSources=await usedImages(next)
+  }
+  return next
+}
+
+export function starterPhotoPlaceholder(){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=256
+  const c=canvas.getContext('2d')
+  if(!c)throw Error('Photo placeholder unavailable.')
+  c.fillStyle='#e6e9e5';c.fillRect(0,0,256,256)
+  c.fillStyle='#bdc7bf';c.beginPath();c.moveTo(24,182);c.lineTo(92,110);c.lineTo(138,160);c.lineTo(181,122);c.lineTo(232,182);c.closePath();c.fill()
+  c.fillStyle='#aab8ac';c.beginPath();c.arc(178,75,19,0,2*Math.PI);c.fill()
+  return canvas.toDataURL('image/png')
+}

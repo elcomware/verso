@@ -14,6 +14,7 @@ export async function independentCopy(
   guard:()=>void,
   persist:(doc:Project)=>Promise<Summary>,
   intent:'copy'|'starter'='copy',
+  replacePhotos=false,
 ){
   guard()
   // Legacy device drafts kept timing under the old project and page IDs.
@@ -21,7 +22,11 @@ export async function independentCopy(
     const timing=retrieve(draft.id,page)
     return timing&&!page.timing?{...page,timing}:page
   })}
-  const doc=await prepareProject(source,localNamespace(),rights,intent)
+  let doc=await prepareProject(source,localNamespace(),rights,intent)
+  if(intent==='starter'&&replacePhotos){
+    const {withPhotoPlaceholders,starterPhotoPlaceholder}=await import('../catalog/personalTemplate')
+    doc=await withPhotoPlaceholders(doc,starterPhotoPlaceholder())
+  }
   guard()
   if(suffix)doc.name=Array.from(draft.name).slice(0,Math.max(1,78-suffix.length)).join('')+' · '+suffix
   return withLocalMediaCopy(source,async id=>{

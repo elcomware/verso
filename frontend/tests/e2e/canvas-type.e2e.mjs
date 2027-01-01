@@ -1,3 +1,4 @@
+import {inspectorColour} from '../helpers/inspector-colour.mjs'
 import {actionIcons} from '../helpers/category-icons.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -74,6 +75,9 @@ try{
     await hit.click()
     assert.equal(await tab('Type').getAttribute('aria-pressed'),'true')
     await field('Layer type size').waitFor()
+    await inspectorColour(tab('Type'),'article',true)
+    await inspectorColour(inspector.locator('.vf-options button[aria-pressed=true]').first(),'article')
+    await actionIcons(inspector.locator('.vf-type'),['article'])
     await actionIcons(tool('Text'),['article'])
     await actionIcons(tool('Media'),['diagram'])
     await actionIcons(tool('Shapes'),['infographic'])
@@ -138,11 +142,11 @@ try{
     assert.deepEqual((await read()).pages,beforeTab,'Toolbar preferences and shortcuts do not edit the document')
     await more.blur()
     // Keep the actual authored fixed-width title untouched on the original,
-    // but demonstrate the user-requested Auto width through the real editor.
+    // but demonstrate the user-requested Fit text through the real editor.
     const beforeTight=await hit.boundingBox()
     const boxSetting=inspector.locator('[data-setting="Text box"] .pe-summary')
     if(await boxSetting.getAttribute('aria-expanded')==='false')await boxSetting.click()
-    await title('Auto width').click()
+    await title('Fit text').click()
     const fitted=await save(pg=>layer(pg).w===undefined)
     assert.equal(layer(fitted).size,text.size)
     assert.deepEqual(fitted.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
@@ -205,6 +209,8 @@ try{
     await title('Collapse pages').click()
     await page.locator('.pe-pages.mini').waitFor()
     await tab('Content').click()
+    await inspectorColour(tab('Content'),'article',true)
+    await actionIcons(button('Edit text on canvas',inspector),['article'])
     await field('Selected text').fill('Atlantic')
     await save(pg=>layer(pg).en==='Atlantic')
     await title('Undo').click()
@@ -326,6 +332,8 @@ try{
     await button('Close colours',inspector).click()
     await title('Undo').click()
     await tab('Effects').click()
+    await inspectorColour(tab('Effects'),'infographic',true)
+    await actionIcons(button('Glow preset',inspector),['infographic'])
     const outline=inspector.locator('[data-setting="Text outline"]')
     assert.ok(await outline.isVisible(),'The genuine glyph outline is an effect, not frame border')
     await outline.locator('.pe-summary').click()
@@ -355,6 +363,8 @@ try{
     assert.notEqual((await image())===withShadow,true)
     await button('Layer animation',inspector).click()
     await button('Animate object',inspector).click()
+    await inspectorColour(tab('Motion'),'video',true)
+    await inspectorColour(button('Animate object',inspector),'video')
     await field('Effect').selectOption('rise')
     const fold=name=>inspector.locator('summary[aria-label="'+name+'"]').click()
     await fold('Timing')

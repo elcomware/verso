@@ -4,11 +4,75 @@ import {mkdir} from 'node:fs/promises'
 import {chromium} from 'playwright'
 import {openVideoGroups} from '../helpers/video-folds.mjs'
 import {saveLocal} from '../helpers/save-local.mjs'
+import {addAudio} from '../helpers/audio-tracks.mjs'
+import {randomUUID} from 'node:crypto'
 const base='http://127.0.0.1:'+process.env.STUDIO_PORT
 const out=process.env.STUDIO_RESULTS
 await mkdir(out,{recursive:true})
 const speech=out+'/speech.wav'
 execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','flite=text=Light travels in straight lines.:voice=slt','-ar','48000','-y',speech])
+// Build a real test-only six-scene film from the editable bundled process
+// starter. Reuse its approved vector elements, colours, typography and
+// authored three-step copy. No reference bitmap, counterfeit thumbnail or
+// copyrighted music enters the project.
+const chapterDurations=[4,6,5,7,5,3]
+const chapterTitles=['Opening','How we work','Discover','Develop','Deploy','Next steps']
+const chapterFrench=['Introduction','Notre méthode','Découvrir','Développer','Déployer','Étapes suivantes']
+const chapterSpeech=[
+  'Better work begins with people.',
+  'We discover then develop and deploy.',
+  'Ask where people lose time.',
+  'Build a small prototype and test it with the team.',
+  'Train the team and check what got easier.',
+  'Review and improve.'
+]
+const chapterSpeechFr=[
+  'Le travail commence par les personnes.',
+  'Nous découvrons puis développons et déployons.',
+  'Demandez où les personnes perdent du temps.',
+  'Créez un prototype et testez-le avec l’équipe.',
+  'Formez l’équipe et vérifiez ce qui a changé.',
+  'Évaluez et améliorez.'
+]
+function processFilm(source) {
+  const original=source.pages[0]
+  const folders=[...new Set(original.layers.map(l=>l.folderId).filter(Boolean))]
+  assert.equal(folders.length,3)
+  const pages=chapterDurations.map((duration,i)=>{
+    const page=structuredClone(original)
+    page.id=randomUUID();page.duration=duration
+    page.en={...page.en,title:chapterTitles[i],body:chapterSpeech[i],caption:chapterSpeech[i],alt:chapterSpeech[i]}
+    page.fr={...page.fr,title:chapterFrench[i],body:chapterSpeechFr[i],caption:chapterSpeechFr[i],alt:chapterSpeechFr[i]}
+    const only=i>=2&&i<=4?folders[i-2]:undefined
+    page.layers=page.layers.filter(l=>!only||!l.folderId||(l.folderId===only&&l.name!=='Arrow'))
+    // The opening, overview and closing show the original whole process;
+    // the three explanatory chapters centre only their actual step group.
+    const step=only?original.layers.find(l=>l.folderId===only&&l.kind==='element'&&l.name==='Icon'):undefined
+    const dx=step&&step.w!==undefined ? .5-(step.x+step.w/2) : 0
+    for(const l of page.layers){
+      delete l.window;delete l.motion
+      if(only&&l.folderId===only)l.x+=dx
+      if(l.field==='title'){l.en=page.en.title;l.fr=page.fr.title;l.name=page.en.title}
+    }
+    page.layers=page.layers.filter(l=>l.name!=='Focus ring')
+    page.timing={...page.timing,effect:'Still',fps:24,keys:[]}
+    return page
+  })
+  return {...source,name:'How we work · narrated process',creativeMode:'whiteboard',pages,
+    narrationScript:{en:chapterSpeech,fr:chapterSpeechFr}}
+}
+const narrated=out+'/Process narration.wav'
+const narrationPCM=chapterSpeech.map((line,i)=>{
+  // Generate actual local test speech and retain genuine silence between
+  // the authored cues. There is no provider request or manufactured waveform.
+  const pcm=execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','flite=text='+line+':voice=slt','-ar','48000','-ac','1','-f','s16le','-'])
+  const interval=Buffer.alloc(chapterDurations[i]*48000*2)
+  const pad=9600 // 100ms pause at start of every real scene
+  assert.ok(pcm.length+pad<interval.length,'Narration must fit scene '+i)
+  pcm.copy(interval,pad)
+  return interval
+})
+execFileSync('ffmpeg',['-v','error','-f','s16le','-ar','48000','-ac','1','-i','-','-y',narrated],{input:Buffer.concat(narrationPCM)})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined,args:['--enable-unsafe-swiftshader']})
 try{
   for(const theme of ['light','dark']){
@@ -263,6 +327,81 @@ try{
       await openVideoGroups(p,'Timing','Stroke & fill')
       await p.evaluate(()=>document.fonts.ready)
       await p.screenshot({path:out+'/video-doodle-process-'+theme+'.png',animations:'disabled'})
+      // Retain the old single-page proof, then reopen a distinct six-scene
+      // 30-second educational film through the real local API and editor.
+      const narratedProject=processFilm(updated)
+      const write=await p.request.put(base+'/api/projects/'+processId,{data:narratedProject})
+      assert.ok(write.ok(),await write.text())
+      await p.reload()
+      await clips.nth(5).waitFor()
+      assert.deepEqual(await clips.locator('.pm-scene-title').allTextContents(),chapterTitles)
+      await processRuler.press('Home')
+      await click('Audio settings')
+      await addAudio(p,'Voiceover')
+      await field('Import audio file').setInputFiles(narrated)
+      await p.getByLabel(/I own this recording/).check()
+      const voice=p.locator('.pm-sound[data-slot="voice"]')
+      await voice.locator('svg path').waitFor()
+      assert.ok(await voice.locator('svg').evaluate(el=>parseFloat(el.style.width)>=99.9),'Actual 30s scene-aligned speech source')
+      const interval=await voice.locator('.pm-audio-clip').evaluate(el=>[Number(el.dataset.start),Number(el.dataset.end)])
+      assert.deepEqual(interval,[0,30])
+      // Reuse the user's bundled local instrumental through the actual
+      // library command; no new recording/provider fetch. The bed stays
+      // subordinate to the real scene-aligned speech.
+      await addAudio(p,'Music')
+      await click('Use music')
+      const bed=p.locator('.pm-sound[data-slot="soundtrack"]')
+      await bed.locator('svg path').waitFor()
+      assert.deepEqual(await bed.locator('.pm-audio-clip').evaluate(el=>[Number(el.dataset.start),Number(el.dataset.end)]),[0,30])
+      await openVideoGroups(p,'Volume & playback')
+      const bedGain=p.getByRole('slider',{name:'Volume',exact:true})
+      await bedGain.fill('18')
+      assert.equal(await bedGain.inputValue(),'18')
+      const overview=clips.nth(1)
+      const at=async seconds=>{
+        const r=await overview.boundingBox()
+        await overview.click({position:{x:Math.round(r.width*seconds/6),y:r.height/2}})
+        await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      }
+      await at(2.12)
+      await choose('doodle')
+      assert.equal(await overview.getAttribute('aria-pressed'),'true')
+      const overviewPage=narratedProject.pages[1]
+      const selectedVector=overviewPage.layers.find(l=>l.kind==='element'&&l.elementId===110)
+      assert.ok(selectedVector)
+      const drawingTarget=options.getByRole('combobox',{name:'Animation target',exact:true})
+      await drawingTarget.selectOption(selectedVector.id)
+      await openVideoGroups(p,'Drawing hand')
+      await click('Draw by hand')
+      await openVideoGroups(p,'Timing','Stroke & fill')
+      await field('Start time').fill('1.5');await field('Start time').press('Enter')
+      await field('Animation duration').fill('1.5');await field('Animation duration').press('Enter')
+      await saveLocal(p,false)
+      const finalFilm=await(await p.request.get(base+'/api/projects/'+processId)).json()
+      assert.deepEqual(finalFilm.pages.map(page=>page.duration),chapterDurations)
+      const finalVector=finalFilm.pages[1].layers.find(l=>l.id===selectedVector.id)
+      assert.equal(finalVector.motion.interactionType,'draw_trace')
+      assert.equal(finalVector.motion.startTime,1500)
+      assert.equal(finalVector.motion.drawDuration,1500)
+      assert.deepEqual(finalFilm.narrationScript.en,chapterSpeech)
+      // Compare before, active trace and settled frames from the exact same
+      // scene. Do not confuse a rendered waveform or hand alone with artwork.
+      await at(.7);const beforeDraw=await snapshot()
+      await at(2.12);await p.waitForFunction(before=>document.querySelector('.pm-screen canvas[data-project]')?.toDataURL()!==before,beforeDraw)
+      const midDraw=await snapshot()
+      assert.equal(await overview.getAttribute('aria-pressed'),'true')
+      await openVideoGroups(p,'Timing','Stroke & fill')
+      const drawingFold=options.locator('details[open]>summary[aria-label="Drawing hand"]')
+      if(await drawingFold.count())await drawingFold.click()
+      await p.locator('.toast').waitFor({state:'hidden'})
+      await p.evaluate(()=>document.fonts.ready)
+      await p.screenshot({path:out+'/video-doodle-narrated-process-'+theme+'.png',animations:'disabled'})
+      await at(4.3);await p.waitForFunction(before=>document.querySelector('.pm-screen canvas[data-project]')?.toDataURL()!==before,midDraw)
+      assert.notEqual(await snapshot(),beforeDraw,'Actual completed trace changes the scene pixels')
+      // All six real thumbnail-bearing cuts, and source waveform, exist
+      // alongside the mid-frame capture, not an overlaid reference raster.
+      assert.equal(await clips.count(),6)
+      assert.equal(await p.locator('.pm-sound').count(),2)
       assert.deepEqual(errors,[])
     }catch(err){
       await shot('failed').catch(()=>{})

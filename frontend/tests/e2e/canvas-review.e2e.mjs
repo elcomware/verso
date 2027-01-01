@@ -1,3 +1,4 @@
+import {inspectorColour} from '../helpers/inspector-colour.mjs'
 import {actionIcons} from '../helpers/category-icons.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -79,6 +80,16 @@ try{
       const bounds=body.getBoundingClientRect(),r=letters.getBoundingClientRect()
       return r.top>=bounds.top&&r.bottom<=bounds.bottom+1
     }),'Letter styling disclosure is visible without scrolling the laptop inspector')
+    const contextual=page.locator('.ss-canvas-bar .sv-text-command-bar')
+    await contextual.waitFor()
+    const barGeometry=await contextual.evaluate(el=>{
+      const r=el.getBoundingClientRect(),b=el.closest('.ss-canvas-bar').getBoundingClientRect()
+      const controls=[...el.querySelectorAll('button,select,input')].filter(n=>{const s=getComputedStyle(n),p=n.getBoundingClientRect();return p.width>0&&p.height>0&&s.visibility!=='hidden'&&s.opacity!=='0'}).map(n=>n.getBoundingClientRect())
+      return {fit:r.left>=b.left-.5&&r.right<=b.right+.5&&el.scrollWidth<=el.clientWidth+2,inside:controls.every(c=>c.left>=r.left-.5&&c.right<=r.right+.5&&c.top>=b.top-.5&&c.bottom<=b.bottom+.5)}
+    })
+    assert.ok(barGeometry.fit&&barGeometry.inside,'Compact contextual commands must fit without overlap/clipping: '+JSON.stringify(barGeometry))
+    assert.ok(await contextual.locator('.sv-text-emphasis').isVisible())
+    assert.equal(await laptopInspector.locator('.sv-layer-meta small').count(),0,'Dimensions live in Arrange rather than a duplicated persistent line')
     await shot('editor-laptop')
     const fillFold=laptopInspector.locator('.vf-fill-section')
     assert.ok(await fillFold.evaluate(el=>el.open),'Fill is initially open in the shared inspector')
@@ -105,6 +116,27 @@ try{
     await page.locator('.sv-rulers').waitFor()
     await page.keyboard.press('Escape')
     await page.setViewportSize({width:1480,height:960})
+    // Inspect every real text property tab at the standard desktop review
+    // viewport. Independent settings preserve authored data across tabs.
+    const tabs=laptopInspector.locator('.ss-settings .ss-tabs')
+    for(const [name,key] of [['Content','Content'],['Type','Type'],['Arrange','Layout'],['Effects','Appearance'],['Motion','Motion']]){
+      await tabs.getByRole('button',{name,exact:true}).click()
+      const region=laptopInspector.locator('.ss-inspector-body[data-inspector-tab="'+key+'"]')
+      await region.waitFor()
+      if(key==='Motion'){
+        const motion=region.locator('.om-settings')
+        await motion.waitFor()
+        if(!await motion.evaluate(el=>el.open))await motion.locator('summary').click()
+      }
+      if(key==='Appearance'){
+        const outline=region.locator('[data-setting="Text outline"] .pe-summary')
+        if(await outline.count()&&await outline.getAttribute('aria-expanded')==='false')await outline.click()
+      }
+      await shot('inspector-'+key.toLowerCase())
+    }
+    await tabs.getByRole('button',{name:'Type',exact:true}).click()
+    assert.deepEqual((await read()).pages[0].layers,original.layers,'Inspecting every tab does not alter the authored document')
+
     const portrait=original.layers.find(l=>l.name==='Coastal portrait')
     const photo=pg=>pg.layers.find(l=>l.id===portrait.id)
     assert.equal(portrait.kind,'image')
@@ -122,6 +154,8 @@ try{
       console.log(theme,'Combined photo controls before independent folds',JSON.stringify(combined))
     }
     assert.equal(await source.count(),1,'Photo source needs its own independent section')
+    await inspectorColour(button('Photo',inspector.locator('.ss-tabs')),'diagram',true)
+    await actionIcons(source.locator('.photo-preview-source'),['diagram'])
     await actionIcons(source.locator('.pe-summary'),['diagram'])
     await actionIcons(tones.locator('.pe-summary'),['diagram'])
     const preview=source.locator('img')

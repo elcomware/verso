@@ -60,7 +60,7 @@ try {
   assert.equal(await textBox.locator('.pe-summary').getAttribute('aria-expanded'),'false')
   await designFolds(page, 'Text box')
   assert.equal(await textBox.locator('.pe-summary').getAttribute('aria-expanded'),'true')
-  await tool('Auto width').click()
+  await tool('Fit text').click()
   assert.ok((await frame())[2] < before[2] / 2)
   await field('Text alignment').selectOption('center')
   const centred = await frame()

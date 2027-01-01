@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react'
 import { AlignCenter,ChevronDown,AlignLeft,AlignRight,Bold,Italic,Underline,FlipHorizontal2,FlipVertical2,Link2,Unlink2,RotateCcw,RectangleHorizontal,PanelTop,PanelBottom,PanelLeft,PanelRight,Columns2,Square,UnfoldHorizontal,Scan,Sparkles } from 'lucide-react'
+import {ActionIcon} from '../../ui/ActionIcon'
 import {Num} from '../../ui/NumberField'
 import {PaintField} from '../../ui/PaintField'
 import {blends,entrances,strokeStyles,supports,shadowValues,shadeInk,type Padding} from '../layers/properties'
@@ -28,15 +29,15 @@ export function TransformFields({a}:Props) {
   return <div className="vf-transforms">
     <Options label={t('Transform','Transformer')}>
       {supports(l,'ratio')&&<Option access="layer.lockRatio" label={ratio} active={!!l.lockRatio} run={()=>set({lockRatio:!l.lockRatio})}>
-        {l.lockRatio?<Link2/>:<Unlink2/>}{t('Ratio','Ratio')}</Option>}
+        <ActionIcon icon={l.lockRatio?Link2:Unlink2} tone="carousel"/>{t('Ratio','Ratio')}</Option>}
       {supports(l,'mirror')&&<>
-        <Option access="layer.mirrorX" label={t('Flip horizontally','Miroir horizontal')} active={!!l.mirrorX} run={()=>set({mirrorX:!l.mirrorX})}><FlipHorizontal2/></Option>
-        <Option access="layer.mirrorY" label={t('Flip vertically','Miroir vertical')} active={!!l.mirrorY} run={()=>set({mirrorY:!l.mirrorY})}><FlipVertical2/></Option>
+        <Option access="layer.mirrorX" label={t('Flip horizontally','Miroir horizontal')} active={!!l.mirrorX} run={()=>set({mirrorX:!l.mirrorX})}><ActionIcon icon={FlipHorizontal2} tone="carousel"/></Option>
+        <Option access="layer.mirrorY" label={t('Flip vertically','Miroir vertical')} active={!!l.mirrorY} run={()=>set({mirrorY:!l.mirrorY})}><ActionIcon icon={FlipVertical2} tone="carousel"/></Option>
       </>}
       {[-90,90].map(d=><Option access="layer.angle" key={d} label={t('Rotate ','Tourner de ')+d+'°'} run={()=>{
         const next=(l.angle??0)+d
         set({angle:next>180?next-360:next< -180?next+360:next})
-      }}><RotateCcw style={{transform:d>0?'scaleX(-1)':undefined}}/>{d}°</Option>)}
+      }}><span style={{transform:d>0?'scaleX(-1)':undefined}}><ActionIcon icon={RotateCcw} tone="carousel"/></span>{d}°</Option>)}
     </Options>
   </div>
 }
@@ -49,14 +50,14 @@ export function TypeFields({a}:Props) {
       {(['bold','italic','underline'] as const).map((k,i)=>{
         const Icon=[Bold,Italic,Underline][i],active=style[k]??(k==='bold'&&bold)
         return <Option access={'layer.'+k} key={k} label={[t('Bold text','Texte en gras'),t('Italic text','Texte en italique'),t('Underline text','Texte souligné')][i]}
-          active={active} run={()=>a.words?a.applyLetters({[k]:!active}):a.apply({[k]:!active})}><Icon/></Option>
+          active={active} run={()=>a.words?a.applyLetters({[k]:!active}):a.apply({[k]:!active})}><ActionIcon icon={Icon} tone="article"/></Option>
       })}
     </Options>
     <Options label={t('Paragraph alignment','Alignement du paragraphe')}>
       {(['left','center','right'] as const).map((v,i)=>{
         const Icon=[AlignLeft,AlignCenter,AlignRight][i]
         return <Option access="layer.align" key={v} label={[t('Align text left','Texte à gauche'),t('Centre text','Centrer le texte'),t('Align text right','Texte à droite')][i]}
-          active={align===v} run={()=>set({align:v})}><Icon/></Option>
+          active={align===v} run={()=>set({align:v})}><ActionIcon icon={Icon} tone="article"/></Option>
       })}
     </Options>
   </div>
@@ -76,7 +77,7 @@ export function SpacingFields({a,width}:Props&{width:number}) {
   return <>
     <ValuePair label={t('Link sides','Lier les côtés')}>
       <Options label={t('Link padding','Lier les marges')}>
-        {[Square,Columns2,Scan].map((Icon,i)=><Option access="layer.padding" key={i} label={[t('All sides','Tous les côtés'),t('Opposite sides','Côtés opposés'),t('Independent sides','Côtés indépendants')][i]} run={()=>choose(i)} active={i===link}><Icon/></Option>)}
+        {[Square,Columns2,Scan].map((Icon,i)=><Option access="layer.padding" key={i} label={[t('All sides','Tous les côtés'),t('Opposite sides','Côtés opposés'),t('Independent sides','Côtés indépendants')][i]} run={()=>choose(i)} active={i===link}><ActionIcon icon={Icon} tone="carousel"/></Option>)}
       </Options>
     </ValuePair>
     <div className="vf-padding">
@@ -120,7 +121,7 @@ export function FrameFields({a}:Props) {
           const bit=sideBits[i]
           const next=!i?15:current===15?bit:(current^bit)||15
           return <Option access="layer.frameEdges" key={i} label={[t('All edges','Tous les bords'),t('Top edge','Bord haut'),t('Right edge','Bord droit'),t('Bottom edge','Bord bas'),t('Left edge','Bord gauche')][i]}
-            active={current===15?!i:!!(current&bit)} run={()=>set({frameEdges:next,frameWidth:l.frameWidth||1.5})}><Icon/></Option>
+            active={current===15?!i:!!(current&bit)} run={()=>set({frameEdges:next,frameWidth:l.frameWidth||1.5})}><ActionIcon icon={Icon} tone="infographic"/></Option>
         })}
       </Options>
     </ValuePair>}
@@ -152,7 +153,7 @@ export function ShadowFields({a}:Props) {
     <button className="vf-adjust" type="button" data-access="layer.shadow"
       title={t('Apply a centred coloured shadow','Appliquer une ombre colorée centrée')}
       onClick={()=>custom({shadowX:0,shadowY:0,shadowBlur:24,shadowOpacity:.55,shadowInk:'#FFF1C8'})}>
-      <Sparkles/>{t('Glow preset','Préréglage de halo')}
+      <ActionIcon icon={Sparkles} tone="infographic"/>{t('Glow preset','Préréglage de halo')}
     </button>
     {l.shadow==='custom'&&<>
       <div className="pe-pair">

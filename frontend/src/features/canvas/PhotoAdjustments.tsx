@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { useRef } from 'react'
 import { Crop, Images, RotateCcw } from 'lucide-react'
 import { neutralTone, toneKeys, activePhotoTone, photoTonePresets, type ToneKey } from '../layers/photoTone'
@@ -18,11 +19,11 @@ export function PhotoPreviewSource({a,replace,hide}:{
     <img src={item.photo} alt={fr?'Original':'Original photo'} draggable={false}/>
     <div>
       <button type="button" className="pe-btn outline" onClick={replace} data-access="tool.media">
-        <Images/>{fr?'Remplacer':'Replace'}
+        <ActionIcon icon={Images} tone="diagram"/>{fr?'Remplacer':'Replace'}
       </button>
       <button type="button" className="pe-btn outline" data-access="action.canvas.live_crop"
         onClick={()=>{a.beginCrop();if(innerWidth<=1100)hide()}} disabled={item.hidden||a.cropping}>
-        <Crop/>{fr?'Recadrer':'Crop'}
+        <ActionIcon icon={Crop} tone="diagram"/>{fr?'Recadrer':'Crop'}
       </button>
     </div>
   </div>

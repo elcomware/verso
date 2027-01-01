@@ -53,7 +53,7 @@ for(const theme of ['light','dark']){
   const old=await geometry()
   await shot('coastal-fixed')
   await box()
-  await title('Auto width').click()
+  await title('Fit text').click()
   const tight=await saved(coastalId,p=>p.layers.find(l=>l.id===word.id).w===undefined)
   const auto=await geometry()
   assert.ok(auto[2]<old[2]*.65)
@@ -173,7 +173,7 @@ for(const theme of ['light','dark']){
   await title('Fixed width').click()
   await save(l=>l.w!==undefined)
   assert.deepEqual(await geometry(),centred)
-  await title('Auto width').click()
+  await title('Fit text').click()
   const phoneStart=await save(l=>l.w===undefined)
   // Physical phone touch drag on the actual side handle.
   await reviewPhone(page)

@@ -1,3 +1,4 @@
+import { ActionIcon } from '../../ui/ActionIcon'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Clapperboard, Play, Pause, StepBack, StepForward, X } from 'lucide-react'
@@ -16,7 +17,7 @@ export function ScenePreview(props:Props&{playOnPage?:()=>void;stopOnPage?:()=>v
       <Play/>{props.fr?'Lire sur la page':'Play on page'}
     </button>}
     <button data-access="motion.enabled" className="vf-adjust" type="button" onClick={()=>{props.stopOnPage?.();set(true)}}>
-      <Clapperboard/>{props.fr?'Aperçu de l’animation':'Preview animation'}
+      <ActionIcon icon={Clapperboard} tone="video"/>{props.fr?'Aperçu de l’animation':'Preview animation'}
     </button>
     {open&&<Player {...props} close={()=>set(false)}/>}
   </>

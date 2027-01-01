@@ -11,6 +11,7 @@ const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWS
 const page = await browser.newPage({ viewport: { width:1440, height:900 }, hasTouch:true })
 page.setDefaultTimeout(7000)
 const errors = []
+page.on('console',msg=>{if(msg.text().startsWith('{\"bounds\"'))console.log(msg.text())})
 page.on('pageerror', e => errors.push(e.message))
 const loc = selector => page.locator(selector)
 const button = (name, root=page) => root.getByRole('button', { name, exact:true })
@@ -118,6 +119,7 @@ async function canvasRow() {
          Math.abs(rect.y+rect.height/2-(bounds.y+bounds.height/2))>3)bad.push(name)
       end=rect.right
     }
+    if(bad.length)console.log(JSON.stringify({bounds:bounds.toJSON(),context:el.querySelector('.ss-context')?.getBoundingClientRect().toJSON(),controls:controls.map(c=>({name:c.name,rect:c.rect.toJSON()}))}))
     return bad
   })
   assert.deepEqual(issues,[],'Canvas controls must fit on one row at '+page.viewportSize().width+'px')

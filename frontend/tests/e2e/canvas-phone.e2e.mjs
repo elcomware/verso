@@ -100,7 +100,7 @@ try{
     assert.deepEqual(clipped,[],'Initial typography controls covered by drawer')
     const frameSection=inspector.locator('[data-setting="Text box"] .pe-summary')
     if(await frameSection.getAttribute('aria-expanded')==='false')await frameSection.tap()
-    await inspector.getByTitle('Auto width',{exact:true}).tap()
+    await inspector.getByTitle('Fit text',{exact:true}).tap()
     await save(pg=>edited(pg).w===undefined)
     // Return to the actual typography controls after choosing the fitted box.
     await size.scrollIntoViewIfNeeded()
@@ -152,7 +152,7 @@ try{
     assert.equal(await size.inputValue(),'173')
     const textBox=inspector.locator('[data-setting="Text box"] .pe-summary')
     if(await textBox.getAttribute('aria-expanded')==='false')await textBox.tap()
-    await inspector.getByTitle('Auto width',{exact:true}).tap()
+    await inspector.getByTitle('Fit text',{exact:true}).tap()
     styled=await save(pg=>edited(pg).w===undefined)
     await done(inspector)
     assert.equal(await board.locator('.hit.picked').getAttribute('data-layer'),text.id)

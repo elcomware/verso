@@ -14,7 +14,7 @@
   color:var(--sv-muted);box-shadow:none;cursor:pointer;
 }
 :is(.pe-root.sv-workspace .pe-work,.studio-articles.ss #wr-properties) .verso-flat-tabs.verso-flat-tabs>button:is([aria-pressed=true],[aria-selected=true]) {
-  color:var(--sv-accent);font-weight:650;border-bottom-color:currentColor;background:transparent;box-shadow:none;
+  color:var(--flat-tab-active,var(--sv-accent));font-weight:650;border-bottom-color:currentColor;background:transparent;box-shadow:none;
 }
 :is(.pe-root.sv-workspace .pe-work,.studio-articles.ss #wr-properties) .verso-flat-tabs.verso-flat-tabs>button:hover:enabled {background:var(--sv-hover)}
 :is(.pe-root.sv-workspace .pe-work,.studio-articles.ss #wr-properties) .verso-flat-tabs.verso-flat-tabs>button:focus-visible {

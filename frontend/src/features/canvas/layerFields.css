@@ -119,3 +119,65 @@
   .pe-root.sv-workspace .pe-work .vf-inspect .pe-section:has(.vf-summary:only-child) {padding-block:3px}
   .pe-root .vf-inspect .pe-pair>div:has(>small) {gap:3px}
 }
+
+/* Context gives related working controls a restrained hue, not a second
+   rainbow of unexplained button colours. Keep the shared neutral field and
+   selected-state semantics. These accents never enter the actual canvas. */
+.pe-root .vf-inspect :is(.ss-settings,.ss-inspector-body) {--inspector-tone:var(--sv-accent)}
+.pe-root .vf-inspect .ss-settings {--flat-tab-active:var(--inspector-tone)}
+.pe-root .vf-inspect [data-inspector-tab=Content] {--inspector-tone:var(--sv-category-article)}
+.pe-root .vf-inspect [data-inspector-tab=Type] {--inspector-tone:var(--sv-category-article)}
+.pe-root .vf-inspect [data-inspector-tab=Photo] {--inspector-tone:var(--sv-category-diagram)}
+.pe-root .vf-inspect [data-inspector-tab=Layout] {--inspector-tone:var(--sv-category-carousel)}
+.pe-root .vf-inspect [data-inspector-tab=Appearance] {--inspector-tone:var(--sv-category-infographic)}
+.pe-root .vf-inspect [data-inspector-tab=Motion] {--inspector-tone:var(--sv-category-video)}
+.pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .ss-settings .ss-tabs>button[aria-pressed=true] {
+  color:var(--inspector-tone);border-bottom-color:currentColor;
+}
+.pe-root .vf-inspect .vf-options {padding:1px;gap:1px;border:1px solid var(--sv-line);border-radius:4px}
+.pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .ss-inspector-body .vf-options button[aria-pressed=true]:enabled {
+  background:color-mix(in srgb,var(--inspector-tone) 9%,var(--sv-panel));
+  color:var(--inspector-tone);border-color:transparent;border-radius:3px;
+  box-shadow:inset 0 -1px var(--inspector-tone)
+}
+.pe-root.sv-workspace .pe-work .vf-inspect .ss-inspector-body .vf-options button:not([aria-pressed=true]):hover:enabled {
+  background:var(--sv-hover);color:var(--inspector-tone)
+}
+/* Neutral labels remain legible. Only actual photo sliders use photo tone;
+   the row's output remains distinct from the selected paint. */
+.pe-root.sv-workspace .pe-work .vf-inspect .photo-adjustments input[type=range] {accent-color:var(--sv-category-diagram)}
+.pe-root.sv-workspace .pe-work .vf-inspect .photo-filters button[aria-pressed=true]:enabled {
+  color:var(--sv-category-diagram);border-color:var(--sv-category-diagram);
+  background:color-mix(in srgb,var(--sv-category-diagram) 8%,var(--sv-panel))
+}
+.pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .ss-inspector-body .vf-adjust {
+  align-self:stretch;width:100%;border:1px solid var(--sv-line);border-radius:4px;
+  background:var(--prop-field);color:var(--sv-ink)
+}
+.pe-root.sv-workspace .pe-work .vf-inspect .ss-inspector-body .vf-adjust:hover:enabled {
+  color:var(--inspector-tone);border-color:var(--inspector-tone);background:var(--sv-hover)
+}
+.pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .vf-object-motion .om-switch[aria-pressed=true]:enabled {
+  color:var(--sv-category-video);background:color-mix(in srgb,var(--sv-category-video) 9%,var(--sv-panel));
+  border-color:color-mix(in srgb,var(--sv-category-video) 36%,var(--sv-line))
+}
+.pe-root .vf-inspect .vf-object-motion .om-switch[aria-pressed=true]:enabled i,
+.pe-root .vf-inspect .vf-object-motion .om-track i {background:var(--sv-category-video)}
+.pe-root .vf-inspect .vf-object-motion .om-switch[aria-pressed=true]:enabled i:after {background:var(--sv-panel)}
+.pe-root .vf-inspect .vf-options button:focus-visible,.pe-root .vf-inspect .vf-adjust:focus-visible {
+  outline:2px solid var(--inspector-tone);outline-offset:-2px
+}
+/* Only fine-pointer desktops get denser spacing; leave touch steppers,
+   form heights and mobile controls unchanged. */
+@media(min-width:1440px) and (pointer:fine) {
+  .pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .pe-section[data-setting=Typography] {
+    gap:7px;padding-block:8px 10px
+  }
+  .pe-root.sv-workspace .pe-work .vf-inspect .photo-adjustments {gap:5px}
+  .pe-root.sv-workspace .pe-work .vf-inspect .photo-adjustments label {min-height:26px}
+}
+@media(forced-colors:active) {
+  .pe-root.sv-workspace.sv-visual .pe-work .vf-inspect .ss-inspector-body .vf-options button[aria-pressed=true]:enabled {
+    color:HighlightText;background:Highlight;border-color:Highlight;box-shadow:none
+  }
+}

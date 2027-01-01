@@ -103,3 +103,90 @@
   .pe-root .ss-canvas-bar .ss-view-menu {padding:4px;max-height:calc(100dvh - 173px)}
   .pe-root .ss-canvas-bar .ss-view-menu button {min-height:30px;padding-block:2px}
 }
+
+/* The contextual text command rail is a compact, quiet instrument panel:
+   typeface + numerical value, a single emphasis group, alignment and real
+   paint controls, then editing actions. No bulky isolated green blocks. */
+.pe-root .sv-text-emphasis {display:flex;align-items:center;gap:1px;flex:none;min-width:0}
+@media(min-width:1101px) {
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar {
+   --type-control:color-mix(in srgb,var(--sv-panel) 88%,var(--sv-workbench));
+   --type-ink:var(--sv-category-article);
+   gap:4px;align-items:center;padding-inline:2px;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>select {
+   flex:0 1 148px;min-width:70px;max-width:148px;
+   height:29px;border:1px solid var(--sv-line);border-radius:5px;
+   padding:3px 5px;font:550 12px/1.2 Inter,sans-serif;color:var(--sv-ink);background:var(--type-control);
+   text-overflow:ellipsis;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>.pe-step-compact {
+   width:76px;height:34px;padding:0 2px;background:var(--type-control);border:1px solid var(--sv-line);border-radius:5px;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>.pe-step-compact input {
+   font:600 12px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>.pe-step-compact .numeric-step-stack {
+   width:28px;flex-basis:28px;height:32px;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .numeric-step-button svg {width:12px;height:12px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis {
+   padding:1px;gap:1px;border:1px solid var(--sv-line);background:var(--type-control);border-radius:5px;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar button.pe-btn {
+   width:29px;min-width:26px;height:28px;min-height:0;padding:0;border-radius:4px;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis button.pe-btn {
+   width:27px;height:25px;background:transparent;border:0;box-shadow:none;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis button.pe-btn[aria-pressed=true] {
+   background:color-mix(in srgb,var(--type-ink) 16%,var(--sv-panel));color:var(--type-ink);
+   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--type-ink) 38%,var(--sv-line));
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis button.pe-btn svg {width:15px;height:15px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-align {
+   height:29px;min-width:33px;gap:1px;padding:3px 4px;border:1px solid var(--sv-line);border-radius:5px;background:var(--type-control);
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-align svg:first-child {width:16px;height:16px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-align svg:last-of-type {width:11px;height:11px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-color {
+   width:28px;min-height:27px;height:27px;margin:0;border:1px solid var(--sv-line);border-radius:4px;
+   color:var(--sv-ink);font:650 15px/1 Inter,sans-serif;background:var(--type-control);
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-color:not(.pe-frame-colour) {border-bottom-width:3px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-frame-colour {background:var(--type-control)}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-btn.sv-text-edit {
+   background:var(--sv-soft);color:var(--sv-accent);border:1px solid var(--sv-line);box-shadow:none;
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-btn.sv-text-edit:hover:enabled {
+   background:color-mix(in srgb,var(--sv-accent) 20%,var(--sv-panel));color:var(--sv-accent)
+ }
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-sep {margin-inline:0;height:19px}
+ .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar :is(select,.pe-color,.pe-format):focus-within {
+   outline:2px solid var(--sv-accent);outline-offset:-1px
+ }
+ @container selection (max-width:620px) {
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar {gap:3px;padding:0}
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>select {max-width:124px}
+ }
+ @container selection (max-width:420px) {
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar {gap:1px}
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar>.pe-step-compact {width:68px}
+   .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis button.pe-btn {width:25px;min-width:25px}
+ }
+}
+/* The two panels can be widened enough to leave only ~340px in the
+   contextual rail. Keep editing, font size and format reachable without
+   letting the toolbar overlap its platform/view neighbours. Additional
+   typography remains available in the real Type inspector. */
+@media(min-width:1101px) {
+ @container selection (max-width:365px) {
+   :root .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-emphasis button:is([title="Italic"],[title="Underline"]) {display:none}
+ }
+ @container selection (max-width:300px) {
+   :root .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .sv-text-align {display:none}
+ }
+ @container selection (max-width:265px) {
+   :root .pe-root.sv-workspace.sv-visual .ss-canvas-bar .sv-text-command-bar .pe-color:not(.pe-frame-colour) {display:none}
+ }
+}

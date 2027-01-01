@@ -1,7 +1,8 @@
 import {fields,labels,categories,sectionTerms,normalise,type Tab,type PropertyJump,type Key} from './settingIndex'
 import { useHints } from './OutlineBar'
 import { createContext, useContext, useRef, useState, useLayoutEffect, type ReactNode } from 'react'
-import { RotateCcw, Search, History, X, SwatchBook, Layers } from 'lucide-react'
+import { RotateCcw, Search, History, X, SwatchBook, Layers, Film } from 'lucide-react'
+import {ActionIcon} from '../../ui/ActionIcon'
 import {InspectorFold} from './InspectorFold'
 import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
@@ -106,7 +107,7 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
       {actions}
     </div>
     {!typeFill&&colours}
-    <div className="ss-settings">
+    <div className="ss-settings" data-inspector-tab={query||changed?undefined:tab}>
       <FlatTabStrip className="ss-tabs" label={fr?'Réglages du calque':'Layer settings'}
         items={choices.map(t=>({key:t,text:label(t)}))} current={!query&&!changed?tab:null} focusKey={tab}
         select={t=>{
@@ -129,13 +130,13 @@ export function InspectorTools({layer,fr,phoneText=false,posterText=false,reset,
         <button type="button" onClick={clear}>{fr?'Retour aux réglages':'Back to settings'}</button>
       </div>}
     </div>
-    <div className="ss-inspector-body" role="region" key={changed?'changes':query?'search':tab}
+    <div className="ss-inspector-body" data-inspector-tab={query||changed?undefined:tab} role="region" key={changed?'changes':query?'search':tab}
       aria-label={changed?changedLabel:query?search:label(tab)}>{!changed&&children}
       {!changed&&!query&&video&&tab==='Appearance'&&<button type="button" className="vf-adjust"
         data-access="motion.enabled" onClick={()=>{
           choose('Motion')
           focusSection({layer:layer.id,tab:'Motion',section:'Animation'})
-        }}>{fr?'Animation du calque':'Layer animation'}</button>}
+        }}><ActionIcon icon={Film} tone="video"/>{fr?'Animation du calque':'Layer animation'}</button>}
       {query.trim()&&<small className="ss-no-settings" role="status">{fr?'Aucun réglage trouvé.':'No setting matches.'}
         <button type="button" onClick={clear}>{fr?'Effacer la recherche':'Clear search'}</button></small>}
     </div>

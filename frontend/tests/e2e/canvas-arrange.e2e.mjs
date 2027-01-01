@@ -1,3 +1,5 @@
+import {inspectorColour} from '../helpers/inspector-colour.mjs'
+import {actionIcons} from '../helpers/category-icons.mjs'
 import { isDeepStrictEqual } from 'node:util'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -57,12 +59,14 @@ try{
     const originalWidth=await hitText.boundingBox()
     const setting=inspect.locator('[data-setting="Text box"] .pe-summary')
     if(await setting.getAttribute('aria-expanded')==='false')await setting.click()
-    await title('Auto width').click()
+    await title('Fit text').click()
     const fitted=await save(pg=>pg.layers.find(l=>l.id===text.id).w===undefined)
     assert.equal(fitted.layers.find(l=>l.id===text.id).size,text.size)
     assert.ok((await hitText.boundingBox()).width<originalWidth.width*.65)
     assert.deepEqual(fitted.layers.filter(l=>l.id!==text.id),original.layers.filter(l=>l.id!==text.id))
     await button('Arrange',inspect.locator('.ss-tabs')).click()
+    await inspectorColour(button('Arrange',inspect.locator('.ss-tabs')),'carousel',true)
+    await actionIcons(inspect.locator('.pe-align'),['carousel'])
     const x=inspect.getByLabel('X',{exact:true})
     await x.waitFor()
     await shot('arrange')

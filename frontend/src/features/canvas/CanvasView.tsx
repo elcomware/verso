@@ -691,7 +691,7 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
   return (
     <div
-      className={'pe-text-tools' + (a.editing ? ' writing' : '')}
+      className={'pe-text-tools sv-text-command-bar' + (a.editing ? ' writing' : '')}
       aria-label="Format selected words"
       role="toolbar"
       onMouseDown={(e) => {
@@ -712,15 +712,17 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
         change={(size) => a.patch({ size })}
       />
       <i className="pe-sep" />
+      <div className="sv-text-emphasis" role="group" aria-label={a.fr?'Emphase':'Text emphasis'}>
       {(['bold', 'italic', 'underline'] as const).map((k, n) => (
         <Tool
           key={k}
           title={k.charAt(0).toUpperCase() + k.slice(1)}
-          icon={[Bold, Italic, Underline][n]}
+          icon={[Bold, Italic, Underline][n]} tone="article"
           active={a.words?(a.selectedStyle[k]??(k==='bold'&&it.bold)):a.active(k)}
           run={() => a.words?a.applyLetters({[k]:!(a.selectedStyle[k]??(k==='bold'&&it.bold))}):a.formatKey(k)}
         />
       ))}
+      </div>
       <i className="pe-sep" />
       <div className="vf-extra-text">
         <Tool access="layer.strike" title={a.fr?'Barrer la sélection':'Strike selected text'} icon={Strikethrough} active={!!a.selectedStyle.strike}
@@ -733,8 +735,8 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
           run={()=>a.applyLetters({highlight:a.selectedStyle.highlight?undefined:'#ffe495'})}/>
         <i className="pe-sep"/>
       </div>
-      <label className="pe-format">
-        <Align />
+      <label className="pe-format sv-text-align">
+        <ActionIcon icon={Align} tone="carousel"/>
         <ChevronDown />
         <select data-access="layer.align"
           aria-label="Text alignment"
@@ -763,7 +765,7 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
         title="Text background colour"
         style={{ backgroundColor: it.l.textBackground }}
       >
-        <PanelsTopLeft size={16} />
+        <ActionIcon icon={PanelsTopLeft} tone="post" size={16} />
         <input data-access="action.canvas.text_frame_fill"
           type="color"
           aria-label="Text frame fill"
@@ -777,7 +779,7 @@ function TextTools({ a, more, compactActions=false }: { a: Engine; more: () => v
       <Tool
         title={a.editing ? 'Finish editing' : 'Edit on canvas'}
         icon={a.editing ? Check : Pencil}
-        kind="black"
+        kind="sv-text-edit"
         run={() => (a.editing ? a.finish() : a.select(it.l.id, true))}
       />
     </div>
@@ -831,7 +833,7 @@ function AlignFields({a}:{a:Engine}) {
     <div className="pe-align">
       {[AlignStartVertical,AlignCenterVertical,AlignEndVertical,AlignStartHorizontal,AlignCenterHorizontal,AlignEndHorizontal].map((ic,n)=>
         <Tool key={n} title={['Align left','Centre horizontally','Align right','Align top','Centre vertically','Align bottom'][n]}
-          hint={a.fr?['À gauche','Centrer horizontalement','À droite','En haut','Centrer verticalement','En bas'][n]:undefined} icon={ic}
+          hint={a.fr?['À gauche','Centrer horizontalement','À droite','En haut','Centrer verticalement','En bas'][n]:undefined} icon={ic} tone="carousel"
           run={()=>a.patch(n<3?{x:limit((target.x+(target.w-it.w)*n/2)/w,0,1)}:
             {y:limit((target.y+(target.h-it.h)*(n-3)/2)/h,0,1)})}/>)}
     </div>
@@ -903,7 +905,6 @@ export function Inspector({
           {posterText&&<strong className="vf-inspector-title">{t('Inspector','Inspecteur')}</strong>}
           <ActionIcon icon={Icon} tone={layerTone}/>
           <b>{l.visual?graphicTitle(l.visual,a.fr):a.fr?({text:'Texte',element:'Élément',line:'Ligne',image:'Image',box:'Rectangle',ellipse:'Ellipse',brand:'Logo'} as Record<string,string>)[l.kind]??typeNames[l.kind]:typeNames[l.kind]}</b>
-          <small>{Math.round(width)} × {Math.round(height)} px</small>
         </>}
         group={l.folderId&&<Tool title={(a.fr?'Sélectionner le groupe':'Select group')+' · '+l.folderName}
           icon={Group} run={()=>a.selectGroup(l.id,l.folderId!)}/>}
@@ -931,11 +932,11 @@ export function Inspector({
             <TextRange key={pg.id+l.id+x.p.locale} a={a} text={it.raw}
               edit={value => change(revise(pg, l, x.p.locale,value))}/>
             <button type="button" className="vf-adjust" disabled={l.hidden} onClick={()=>a.editing?a.finish():a.select(l.id,true)}>
-              <Pencil/>{a.editing?t('Finish on canvas','Terminer sur le canevas'):t('Edit text on canvas','Modifier sur le canevas')}
+              <ActionIcon icon={Pencil} tone="article"/>{a.editing?t('Finish on canvas','Terminer sur le canevas'):t('Edit text on canvas','Modifier sur le canevas')}
             </button>
           </>}
           {l.folderId&&<button data-access="action.canvas.parent" type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
-            <Group/>{t('Parent','Parent')} · {l.folderName}</button>}
+            <ActionIcon icon={Group} tone="carousel"/>{t('Parent','Parent')} · {l.folderName}</button>}
         </Section>
         {l.kind==='element'&&<ElementBrowser a={a}/>}
         {l.kind === 'text' && <>
@@ -992,8 +993,8 @@ export function Inspector({
             <div className="pe-row">
               <small>{t('Width','Largeur')}</small>
               <span />
-              <Tool access="action.canvas.auto_width" title={t('Auto width','Largeur automatique')} active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
-                {t('Auto','Auto')}
+              <Tool access="action.canvas.auto_width" title={t('Fit text','Ajuster au texte')} hint={t('Fit to the content as the text changes','Ajuster au contenu à mesure que le texte change')} active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
+                {t('Fit text','Ajuster')}
               </Tool>
               <Tool access="action.canvas.fixed_width" title={t('Fixed width','Largeur fixe')} active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
                 {t('Fixed','Fixe')}

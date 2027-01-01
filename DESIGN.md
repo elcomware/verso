@@ -85,3 +85,5 @@ This records accepted owner preferences and canonical implementation, not a clai
 
 ### Living studio refinements
 Editor-level project navigation uses the same mature folder artwork and a compact icon-only command with its localized accessible name/tooltip; the Home navigation remains labeled. Introduce colour through real content and category roles (native artwork, semantic audio lanes, media kind badges and task-specific destination icons), not arbitrary decoration. Maintain legibility and stable target geometry in both themes.
+
+The contextual text command bar groups compact font, size, emphasis, alignment and paint controls; its vertical stepper retains direct entry and repeat behavior. At constrained widths the redundant quick controls yield to the full Type inspector rather than overflowing the canvas. The layer inspector has purposefully coloured, flat underlined tabs on the shared semantic palette; Arrange alone owns editable dimensions, each property group can fold independently, and the text width choice is named “Fit text” (content-driven) versus “Fixed” (explicit width).

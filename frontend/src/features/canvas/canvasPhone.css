@@ -46,3 +46,29 @@
     grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);
   }
 }
+
+/* Only tall, comfortably wide phones have enough room for this compact first
+   typography group. Preserve the full typeface name and separate font search,
+   then place the size and emphasis controls together, alignment below. */
+.pe-root .vf-quick-type {display:contents}
+@media (min-width:380px) and (max-width:530px) and (min-height:760px) {
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-inspect:has([data-setting=Typography])>.ss-selection-colours {
+    padding-block:1px;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .pe-inspect.vf-inspect [data-setting=Typography] {
+    padding-block:4px 10px;gap:4px;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .pe-inspect.vf-inspect [data-setting=Typography] .pe-summary {
+    min-height:30px;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type {
+    display:grid;grid-template-columns:minmax(145px,.8fr) minmax(0,1fr);gap:4px;align-items:stretch;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.pe-row {gap:0}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.pe-row>small {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.pe-row>span:empty {display:none}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.vf-type {display:contents}
+  .pe-root.sv-workspace.sv-visual:not(.pm-root)[data-layout='split']>.pe-work .vf-quick-type>.vf-type>.vf-options:last-child {grid-column:1/-1}
+}

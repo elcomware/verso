@@ -623,3 +623,21 @@
     margin-top: 4px;
   }
 }
+
+/* Match the approved desktop status tile while keeping the phone-specific
+   profile icon hidden and retaining the same centered card position. */
+@media (min-width:761px) {
+  .ss.folio .wel-card:has(.profile-icon) {
+    padding-bottom: 29px;
+  }
+  .ss.folio .wel-form .profile-icon {
+    width: 24px;
+    height: 24px;
+    padding: 13px;
+    border: 1px solid var(--f-line);
+    background: color-mix(in srgb, var(--f-active) 56%, var(--f-login));
+  }
+  [data-theme='dark'] .ss.folio .wel-form .profile-icon {
+    background: color-mix(in srgb, var(--f-active) 84%, var(--f-login));
+  }
+}

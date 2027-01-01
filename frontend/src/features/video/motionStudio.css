@@ -400,3 +400,18 @@
     .vm-playback time { font-size: 12px; }
   }
 }
+
+/* On tall touch screens put the actual picture first, then its format and
+   import controls. Preserve all controls and the short landscape layout. */
+@media (max-width:559px) and (min-height:740px) {
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor > .pm-screen {
+    order: 1;
+    align-items: start;
+    margin-top: 8px;
+  }
+  .pe-root.pm-root.sv-visual:not(.pm-full) .pm-monitor > .pe-tools {
+    order: 2;
+    border-top: 1px solid var(--el);
+    border-bottom: 0;
+  }
+}

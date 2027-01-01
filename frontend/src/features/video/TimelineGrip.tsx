@@ -16,11 +16,20 @@ export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:numbe
     const root=grip.current!.closest<HTMLElement>('.pm-root')!
     const work=root.querySelector<HTMLElement>('.pe-work')!
     const update=()=>{
-      const height=root.clientHeight, short=height<=530
-      const available=root.getBoundingClientRect().bottom-work.getBoundingClientRect().top
+      const bottomInset=parseFloat(getComputedStyle(root).paddingBottom)||0
+      // Export receipts reserve real space below the editor. Use the usable
+      // height rather than reallocating those same pixels to the timeline.
+      const height=root.clientHeight-bottomInset, short=height<=530
+      const available=root.getBoundingClientRect().bottom-work.getBoundingClientRect().top-bottomInset
       const min=short?115:150
       const max=Math.max(min,Math.floor(available-(short?126:root.clientWidth<=1100?206:172)))
-      const normal=short?143:root.clientWidth<=810?194:
+      const narrowPhone=root.clientWidth<560&&height>=740
+      const lanes=tracks+Number(captions)
+      // A tall phone has enough unused monitor margin to present captions and
+      // the first two audio tracks together. Keep compact empty projects and
+      // short/split windows unchanged; larger mixes still scroll.
+      const phoneHeight=narrowPhone?Math.min(286,Math.floor(height*.34),194+31*Math.max(0,lanes-1)+(lanes>1?24:0)):194
+      const normal=short?143:root.clientWidth<=810?phoneHeight:
         root.clientWidth>1100 && height>=740 ? clamp(Math.min(301,height*.314)+35*Math.max(0,tracks-2),232,Math.max(301,height*.34)) :
         clamp(194+35*(tracks-2),194,Math.max(194,height*.34))
       measure({min,max,normal:Math.min(normal,max),split:getComputedStyle(work).display==='contents'})
@@ -30,7 +39,7 @@ export function TimelineGrip({fr,tracks,captions=false}:{fr:boolean;tracks:numbe
     observer.observe(root)
     update()
     return ()=>observer.disconnect()
-  },[tracks])
+  },[tracks,captions])
   const {min,max,normal}=bounds
   const size=preferred&&!bounds.split?clamp(preferred,min,max):normal
   const change=(value?:number)=>{

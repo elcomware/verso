@@ -913,11 +913,13 @@ export function Inspector({
         {l.kind === 'text' && <>
           <Section title="Typography" initiallyOpen={phone||posterText} caption={t('Typography','Typographie')}>
             <FontPicker label="Typeface" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
-            <div className="pe-row">
-              <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
-              {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
+            <div className="vf-quick-type">
+              <div className="pe-row">
+                <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
+                {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
+              </div>
+              <TypeFields a={a}/>
             </div>
-            <TypeFields a={a}/>
             <div className="pe-pair">
               <div>
                 <small>{t('Line height','Interligne')}</small>

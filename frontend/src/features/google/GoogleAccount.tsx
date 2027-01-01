@@ -2,7 +2,7 @@ import { ConfirmSignOut } from '../accounts/ConfirmSignOut'
 import { afterWelcome } from '../accounts/welcomeRoute'
 import { returnToStart } from '../accounts/returnToStart'
 import { usePolicy } from '../../app/Policy'
-import { CheckCircle2, Server } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Monitor, RefreshCw, Server } from 'lucide-react'
 import { accountText, type AccountMessage } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { DriveBackups } from '../drive/DriveBackups'
@@ -284,7 +284,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
         <div className="google-code">
           <p role="status">
             {challenge.url
-              ? t('browserStep')
+              ? welcome&&challenge.mode==='login'?tr('Finish signing in with Google, then return here. Verso will open your workspace automatically.','Terminez la connexion Google, puis revenez ici. Verso ouvrira automatiquement votre espace.') : t('browserStep')
               : t('nativeStep')}
           </p>
           <div className="google-actions">
@@ -377,6 +377,10 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
       ) : null
   function recoveryMessage() {
     if (!error) return ''
+    if (welcome && flow === 'expired') return tr(
+      'Google sign-in was cancelled or expired. Open a new link to finish signing in.',
+      'Connexion Google annulée ou expirée. Ouvrez un nouveau lien pour terminer la connexion.',
+    )
     if (welcome && flow === 'denied') return tr(
       'Google did not grant access. Try again or keep working locally.',
       'Google n’a pas accordé l’accès. Réessayez ou continuez en local.',
@@ -409,19 +413,19 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow,onBusy,on
       if(serverError){invalid(false);return}
       if(setup){editServer(false);return}
       warn('');enter('')
-    }}><span aria-hidden="true">←</span>{tr('Back','Retour')}</button>
+    }}><ArrowLeft size={16} aria-hidden/>{tr('Back','Retour')}</button>
     return <div className="google-control google-welcome">
       {setup?<form className="wel-local" onSubmit={e=>{e.preventDefault();void configure()}}>
          <p>{tr('Use the secure address supplied by your organisation.','Utilisez l’adresse sécurisée fournie par votre organisation.')}</p>
          <label>{tr('Server address','Adresse du serveur')}<input autoFocus type="url" required autoComplete="off" spellCheck={false}
            value={address} onChange={e=>{editAddress(e.target.value);invalid(false)}}/></label>
          {serverError&&<p role="alert">{tr('Couldn’t connect. Check the address and your internet connection, then try again.','Connexion impossible. Vérifiez l’adresse et votre connexion Internet.')}</p>}
-         <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?tr('Try again','Réessayer'):tr('Use this server','Utiliser ce serveur')}</button>
+         <button type="submit" className="sb dark" disabled={busy||!address.trim()}>{serverError?<><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</>:tr('Use this server','Utiliser ce serveur')}</button>
          {back}
        </form>:consent?<>{consent}{problem}</>:error?<>
          {problem}
-         <button type="button" className="sb dark" disabled={busy} onClick={retry}>{tr('Try again','Réessayer')}</button>
-         {onLocal&&flow!=='limit'&&flow!=='expired'&&<button type="button" className="sb" onClick={onLocal}>{tr('Create a local profile','Créer un profil local')}</button>}
+         <button type="button" className="sb dark" disabled={busy} onClick={retry}><RefreshCw size={16} aria-hidden/>{tr('Try again','Réessayer')}</button>
+         {onLocal&&flow!=='limit'&&flow!=='expired'&&<button type="button" className="sb" onClick={onLocal}><Monitor size={16} aria-hidden/>{tr('Create a local profile','Créer un profil local')}</button>}
          {back}
        </>:info?.enabled?<div className="google-actions">{login}</div>:
         info&&configured?<p>{t(disabled)}</p>:null}

@@ -17,8 +17,11 @@ const photo=starter.pages[0].layers.find(layer=>layer.name==='Woodworking').phot
 const still=out+'/workshop.jpg', clip=out+'/workshop.webm'
 await writeFile(still,Buffer.from(photo.split(',')[1],'base64'))
 execFileSync('ffmpeg',['-v','error','-y','-loop','1','-framerate','15','-i',still,'-t','5','-vf','scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720','-pix_fmt','yuv420p','-c:v','libvpx','-threads','2','-deadline','realtime',clip])
-const sound=out+'/test-noise.wav'
-execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','anoisesrc=amplitude=0.06:duration=5:seed=348:sample_rate=48000',sound])
+// Two locally generated and intentionally distinct test signals: real synthesized
+// speech and non-musical amplitude-modulated noise. No commercial soundtrack.
+const voice=out+'/Workshop voice.wav',bed=out+'/Test bed.wav'
+execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','flite=text=Every good story begins with the first mark.:voice=slt','-af','apad','-t','5','-ar','48000',voice])
+execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','anoisesrc=amplitude=0.06:duration=5:seed=348:sample_rate=48000','-af','volume=0.25+0.75*abs(sin(2*PI*0.7*t)):eval=frame',bed])
 const names=['The workshop','Opening title','The first mark','Carving','Finishing touches','Credits']
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER??undefined,args:['--enable-unsafe-swiftshader']})
 try {
@@ -56,10 +59,29 @@ try {
     await page.getByLabel('Scene text',{exact:true}).fill('The workshop')
     await page.locator('.pm-options .pm-tabs').getByText('Video',{exact:true}).click()
     assert.equal(await clips.count(),6)
+    // Seed the actual editable approved title art after the genuine clip import.
+    // The existing poster's independent text layers are adapted to a landscape
+    // frame; no reference raster is set as a fake preview and clip media stays live.
+    await saveLocal(page,false)
+    const current=await (await page.request.get(base+'/api/projects/'+project.id)).json()
+    const textLayers=starter.pages[0].layers.filter(layer=>layer.kind==='text')
+    assert.equal(textLayers.length,3)
+    current.pages[0].layers=textLayers.map((layer,index)=>({
+      ...layer,x:.08,y:[.23,.34,.53][index],w:.8,align:'left',
+      size:index===0?32:205,tracking:index===0?4:-7
+    }))
+    const seeded=await page.request.put(base+'/api/projects/'+project.id,{data:current})
+    assert.ok(seeded.ok(),await seeded.text())
+    await page.reload()
+    await clips.first().locator('.vm-filmstrip[data-ready]').waitFor()
+    assert.equal(await clips.count(),6)
+    const authored=await (await page.request.get(base+'/api/projects/'+project.id)).json()
+    assert.deepEqual(authored.pages[0].layers.map(layer=>layer.en),['A STUDIO FILM','In Good','Hands'])
+    assert.ok(authored.pages[0].timing.source,'Original imported footage remains linked after the real title adaptation')
     await btn('Audio settings').click()
     for(const label of ['Voiceover','Music']){
       await addAudio(page,label)
-      await page.getByLabel('Import audio file',{exact:true}).setInputFiles(sound)
+      await page.getByLabel('Import audio file',{exact:true}).setInputFiles(label==='Voiceover'?voice:bed)
       await page.getByRole('checkbox',{name:/I own this recording/}).check()
     }
     await page.locator('.vm-modes [data-mode="edit"]').click()
@@ -119,6 +141,32 @@ try {
     const tracks=page.locator('.pm-scroll')
     await tracks.waitFor()
     assert.equal(await tracks.locator('.pm-sound').count(),2)
+    await tracks.locator('.pm-sound[data-kind=voice]').getByText('Workshop voice.wav',{exact:true}).waitFor()
+    await tracks.locator('.pm-sound[data-kind=soundtrack]').getByText('Test bed.wav',{exact:true}).waitFor()
+    await tracks.evaluate(el=>{el.scrollTop=0})
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const fit=await tracks.evaluate(el=>{
+      const viewport=el.getBoundingClientRect()
+      return [...el.querySelectorAll('.pm-sound')].map(track=>{
+        const box=track.getBoundingClientRect()
+        return box.top>=viewport.top-1&&box.bottom<=viewport.top+el.clientHeight+1
+      })
+    })
+    assert.deepEqual(fit,[true,true],'At the approved 390×844 review viewport two real audio lanes and captions must fit without scrolling')
+    const monitor=await page.locator('.pm-screen canvas').first().boundingBox()
+    assert.ok(monitor&&monitor.height>=180,'Keep a substantial landscape preview while exposing both audio lanes, even with the export receipt: '+JSON.stringify(monitor))
+    const formatBar=await page.locator('.pm-monitor .pe-tools').boundingBox()
+    assert.ok(monitor.y<220, 'Phone preview begins above 220px; actual '+monitor.y)
+    assert.ok(formatBar.y>=monitor.y+monitor.height-1,'Format and import controls follow the preview on a tall phone')
+    // The export receipt remains accessible after Done. Dismiss it through
+    // the real receipt action before capturing the ordinary editing state.
+    const chip=page.locator('.vm-job-chip')
+    await chip.click()
+    await btn('Dismiss',result).click()
+    await chip.waitFor({state:'hidden'})
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const restored=await page.locator('.pm-screen canvas').first().boundingBox()
+    assert.ok(restored.height>=180&&restored.y<220,'Dismissed receipt restores the tall-phone editing area')
     await shot('timeline-mobile-populated')
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:740})

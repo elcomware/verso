@@ -7,6 +7,7 @@ import { validContainers, type Container } from "../layers/containers.ts"
 import { validComments, type ReviewComment } from '../review/reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from '../publishing/copy.ts'
 import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
+import {validTrackEq,type EqBand} from '../video/parametricEq.ts'
 import {validCaptionFormatting,type CaptionFormatting} from '../publishing/manualCaptionFormatting.ts'
 import { validFormat, type Format } from './formats.ts'
 export { formats, formatInfo, type Format } from './formats.ts'
@@ -92,6 +93,7 @@ export type Project = Summary & {
   masterGain?: number
   musicDuckDb?: number
   masterLimiter?: boolean
+  masterEq?: EqBand[]
   captions?: Captions
   captionsFr?: Captions
 }
@@ -289,6 +291,7 @@ export function importProject(text: string): Project {
     (p.masterGain!==undefined&&(!Number.isFinite(p.masterGain)||p.masterGain<0||p.masterGain>1)) ||
     (p.musicDuckDb!==undefined&&(!Number.isFinite(p.musicDuckDb)||p.musicDuckDb<0||p.musicDuckDb>24)) ||
     (p.masterLimiter!==undefined&&typeof p.masterLimiter!=='boolean') ||
+    (p.masterEq!==undefined&&!validTrackEq(p.masterEq)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
@@ -373,6 +376,7 @@ export function importProject(text: string): Project {
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')
   }
   if(p.masterGain!==undefined && projectCategory(p)!=='video') throw Error('Master gain requires a video project.')
+  if(p.masterEq!==undefined && projectCategory(p)!=='video') throw Error('Master EQ requires a video project.')
   if(p.masterLimiter!==undefined && projectCategory(p)!=='video') throw Error('Master limiter requires a video project.')
   if(p.musicDuckDb!==undefined && projectCategory(p)!=='video') throw Error('Music ducking requires a video project.')
   if(p.creativeMode!==undefined && projectCategory(p)!=='video') throw Error('Video modes require a video project.')

@@ -1,4 +1,4 @@
-import {validTrackEq,type EqBand} from './parametricEq'
+import {validTrackEq,createEqNodes,type EqBand} from './parametricEq'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import limiterModule from './masterLimiter.worklet.ts?worker&url'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
@@ -33,6 +33,7 @@ export function useMotionAudio(
   masterGain = 1,
   musicDuckDb=0,
   masterLimiter=false,
+  masterEq?:readonly EqBand[],
 ) {
   const rights = usePolicy()
   const currentRights=useRef(rights)
@@ -51,6 +52,7 @@ export function useMotionAudio(
   const context = useRef<AudioContext | null>(null)
   const readyLimiter=useRef<AudioContext|null>(null)
   const limiterNode=useRef<AudioWorkletNode|null>(null)
+  const masterEqNodes=useRef<BiquadFilterNode[]>([])
   const [limiterStatus,setLimiterStatus]=useState<'off'|'loading'|'ready'|'unavailable'>('off')
   // A monitor-only bus. Never change persisted track gains or export mixes.
   const monitorBus = useRef<GainNode | null>(null)
@@ -89,8 +91,8 @@ export function useMotionAudio(
   const revision = useRef(0)
   const mixEdits = useRef(new Map<Slot, symbol>())
   const pendingMix=useRef(0)
-  const analysisState=useRef({project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,busy,decoding,clipFailure,problems})
-  analysisState.current={project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,busy,decoding,clipFailure,problems}
+  const analysisState=useRef({project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,masterEq,busy,decoding,clipFailure,problems})
+  analysisState.current={project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,masterEq,busy,decoding,clipFailure,problems}
   const analysisLive=useRef(true)
   useEffect(()=>{analysisLive.current=true;return ()=>{analysisLive.current=false}},[])
   async function fitHeadroom(signal:AbortSignal,fr:boolean) {
@@ -101,7 +103,7 @@ export function useMotionAudio(
       signal.throwIfAborted()
       const now=analysisState.current,authority=currentRights.current
       if(!analysisLive.current||scope!==localNamespace()||now.project!==initial.project||now.pages!==initial.pages||now.tracks!==initial.tracks||
-        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.musicDuckDb!==initial.musicDuckDb||now.masterLimiter!==initial.masterLimiter||now.busy||now.decoding||now.clipFailure||
+        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.musicDuckDb!==initial.musicDuckDb||now.masterLimiter!==initial.masterLimiter||now.masterEq!==initial.masterEq||now.busy||now.decoding||now.clipFailure||
         Object.values(now.problems).some(Boolean)||writing.current||pendingMix.current||!authority.can('projects.write')||
         !authority.enabled('video.audio')||!authority.enabled('audio.gain'))throw fail()
       if(now.pages.some(page=>page.timing?.source&&page.timing.clipGain)&&!authority.enabled('audio.clip'))throw fail()
@@ -118,7 +120,7 @@ export function useMotionAudio(
       if(segment)segments.push({...segment,role:audioKind(key)})
     }
     if(!segments.length)throw fail()
-    const measured=await measureMix(segments,duration,guard,initial.musicDuckDb)
+    const measured=await measureMix(segments,duration,guard,initial.musicDuckDb,initial.masterEq)
     guard()
     const gain=headroomGain(Math.max(measured.peak,measured.truePeak),initial.masterGain)
     return {gain,old:initial.masterGain,peak:measured.peak,truePeak:measured.truePeak,
@@ -139,6 +141,8 @@ export function useMotionAudio(
     peakMonitors.current={}
     clipOutput.current?.disconnect()
     clipOutput.current=null
+    for(const filter of masterEqNodes.current)filter.disconnect()
+    masterEqNodes.current=[]
     monitorBus.current?.disconnect()
     monitorBus.current = null
     limiterNode.current?.disconnect()
@@ -546,17 +550,23 @@ export function useMotionAudio(
       }
       output.connect(c.destination)
       monitorBus.current = master
+      // Sum every lane and clip before the shared master filters. The final
+      // fader/mute and sample limiter remain downstream of EQ.
+      const busFilters=createEqNodes(c,masterEq)
+      masterEqNodes.current=busFilters
+      for(let i=0;i<busFilters.length;i++)busFilters[i].connect(busFilters[i+1]??master)
+      const mixInput:AudioNode=busFilters[0]??master
       // The single clip bus only sums the already scheduled clip gains. Its
       // peak is pre-master/pre-preview mute; master measures actual output after
       // all clip/track gains and project master gain, then preview mute.
       const clips=c.createGain()
-      clips.connect(master)
+      clips.connect(mixInput)
       clipOutput.current=clips
       peakMonitors.current={master:createPeakMonitor(c,output),clip:createPeakMonitor(c,clips)}
       const duration = pages.reduce((sum, page) => sum + page.duration, 0)
       const curve=buildDuck(duration,excluded,!!audition)
       const musicBus=c.createGain()
-      musicBus.connect(master)
+      musicBus.connect(mixInput)
       // Establish the playback clock after bounded detection.
       const initial = c.currentTime
       duckGraph.current={bus:musicBus,initial,offset,duration,excluded,audition:!!audition,curve}
@@ -581,7 +591,7 @@ export function useMotionAudio(
             volume.connect(merge,0,ch)
             return volume
           })
-          merge.connect(audioKind(slot)==='soundtrack'?musicBus:master)
+          merge.connect(audioKind(slot)==='soundtrack'?musicBus:mixInput)
           gains.current.set(slot,pair)
           outputs.push(split,...pair,merge)
         }else{
@@ -605,9 +615,7 @@ export function useMotionAudio(
         node.buffer = cut.buffer
         node.playbackRate.value = cut.speed
         let input:AudioNode=node
-        for(const band of cut.eq??[]){
-          if(band.db===0)continue
-          const filter=c.createBiquadFilter();filter.type='peaking';filter.frequency.value=band.hz;filter.gain.value=band.db;filter.Q.value=band.q
+        for(const filter of createEqNodes(c,cut.eq)){
           input.connect(filter);input=filter;outputs.push(filter)
         }
         input.connect(ramp)
@@ -711,6 +719,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, masterLimiter, limiterStatus, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, masterLimiter, masterEq, limiterStatus, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
   }
 }

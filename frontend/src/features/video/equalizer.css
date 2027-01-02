@@ -11,3 +11,26 @@
 .pm-root .pm-custom-eq small {line-height:1.35}
 .pm-custom-eq .pm-eq-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--sv-muted)}
 .pm-custom-eq .pm-eq-mode select{min-width:0;max-width:72%;font:inherit;color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-border);border-radius:5px;padding:3px 5px}
+
+/* Same fold and controls in the narrow master mixer, without a second
+   visual system. The numeric control retains its vertical stepper. */
+.pm-root .vm-mixer .pm-master-eq{border:1px solid var(--sv-line);border-radius:5px;padding:0;min-width:0}
+.pm-root .vm-mixer .pm-master-eq{padding:7px;display:grid;gap:6px}
+.pm-root .vm-mixer .pm-master-eq-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px}
+.pm-root .vm-mixer .vm-master-eq-toggle{display:flex;align-items:center;gap:3px;min-width:0;padding:3px 6px;font-size:11px;white-space:nowrap}
+.pm-root .vm-mixer .vm-master-eq-toggle[data-active=true]{color:var(--sv-accent);font-weight:650}
+.pm-root .vm-mixer .vm-master-eq-toggle[aria-expanded=true]{background:var(--sv-soft)}
+.pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,98px);grid-template-areas:"label number" "slider slider";gap:3px 6px;align-items:center}
+.pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]>span{grid-area:label;min-width:0;white-space:normal}
+.pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]>input[type=range]{grid-area:slider;width:100%;min-width:0;margin:4px 0;height:5px}
+.pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]>.pe-num{grid-area:number;display:flex;align-items:center;min-width:0;width:100%;box-sizing:border-box;gap:1px;padding:0 2px 0 4px;height:34px;border:1px solid var(--sv-line)}
+.pm-root .vm-mixer .pm-master-eq .pe-num>label{display:grid;grid-template-columns:minmax(30px,1fr) auto;align-items:center;flex:1;gap:2px;min-width:0}
+.pm-root .vm-mixer .pm-master-eq .pe-num input[type=number]{width:100%;min-width:0;box-sizing:border-box;height:30px;padding:0;text-align:center;font-size:12px}
+.pm-root .vm-mixer .pm-master-eq .pe-num>label>span{color:var(--sv-muted);font-size:11px;min-width:0}
+.pm-root .vm-mixer .pm-master-eq .numeric-step-stack{width:22px;flex-basis:22px;height:32px}
+@media (max-width:1100px),(pointer:coarse){
+ .pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]{grid-template-columns:minmax(0,1fr) minmax(105px,116px)}
+ .pm-root .vm-mixer .pm-master-eq .pm-slider[data-numeric]>.pe-num{height:42px}
+ .pm-root .vm-mixer .pm-master-eq .numeric-step-stack{width:28px;flex-basis:28px;height:40px}
+}
+.pm-root .vm-mixer .pm-master-eq .pm-eq-actions button{white-space:normal;min-height:30px}

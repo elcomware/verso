@@ -1,3 +1,4 @@
+import type {EqBand} from './parametricEq'
 import { builtinId, builtinIDs, fileRef, linkFile, prefix, studioFile, type TrackFile, type PrivateAudio } from './soundLibrary'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import type { Page } from '../projects/model'
@@ -636,6 +637,7 @@ export async function prepareTrack(
   masterGain = 1,
   musicDuckDb=0,
   masterLimiter=false,
+  masterEq?:readonly EqBand[],
 ) {
   const duration = pages.length ? pages.reduce((sum, p) => sum + p.duration, 0) : maxAudioSeconds
   const scope = localNamespace()
@@ -658,7 +660,7 @@ export async function prepareTrack(
   }
   if (!segments.length) return
   const channels = Math.max(...segments.map((s) => s.pan ? 2 : s.buffer.numberOfChannels))
-  const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration, masterGain,musicDuckDb,masterLimiter) })
+  const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration, masterGain,musicDuckDb,masterLimiter,masterEq) })
   if (output.web && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     for (const codec of ['mp4a.40.2', 'opus'] as const) {
       const config = { codec, sampleRate: rate, numberOfChannels: channels, bitrate: 128000 }
@@ -675,7 +677,7 @@ export async function prepareTrack(
           numberOfChannels: channels,
           sampleRate: rate,
         }
-        return { kind: 'web' as const, audio, config, segments, fr, masterGain,musicDuckDb,masterLimiter }
+        return { kind: 'web' as const, audio, config, segments, fr, masterGain,musicDuckDb,masterLimiter,masterEq }
       }
     }
   }
@@ -718,7 +720,7 @@ export async function encodeTrack(
   try {
     encoder.configure(config)
     const block = config.codec === 'opus' ? 960 : 1024
-    for (const { frame, n, plane } of mixBlocks(segments, channels, total, block, plan.masterGain,true,plan.musicDuckDb,plan.masterLimiter)) {
+    for (const { frame, n, plane } of mixBlocks(segments, channels, total, block, plan.masterGain,true,plan.musicDuckDb,plan.masterLimiter,plan.masterEq)) {
       signal?.throwIfAborted()
       if (lastError) throw lastError
       const chunk = new AudioData({

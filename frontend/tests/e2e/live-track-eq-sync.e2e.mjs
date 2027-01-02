@@ -1,4 +1,4 @@
-// Actual opt-in sync of a non-destructive EQ and approved original recording.
+// Actual opt-in sync of independent track and master EQ plus approved original recording.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {mkdir,rm,writeFile} from 'node:fs/promises'
@@ -48,6 +48,14 @@ try{
  await button(eq,'Apply track EQ').click();await eq.getByText('Track EQ active',{exact:true}).waitFor()
  const hash=page=>page.locator('.pm-audio-source audio').evaluate(async el=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await(await fetch(el.src)).arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join(''))
  const originalHash=await hash(p)
+ await button(p,'Mixer').click()
+ const master=p.locator('.vm-mixer .pm-master-eq')
+ await button(p,'Master equalizer').click();await button(master,'Low').click()
+ for(const [name,val] of [['Frequency value',160],['Gain value',-4],['Width (Q) value',2]]){
+  const field=master.getByRole('spinbutton',{name,exact:true});await field.fill(String(val));await field.press('Enter')
+ }
+ await button(master,'Apply master EQ').click();await master.getByLabel('Master EQ active',{exact:true}).waitFor()
+ await button(p,'Close mixer').click()
  const original=(await snapshot(p,'projects')).find(r=>r.name===title);assert.ok(original)
  assert.ok(!(await snapshot(q,'projects')).some(r=>r.id===original.id))
  const consent=async()=>{await button(p,'Project options').click();await button(p,'Sync project').click();return p.getByRole('region',{name:'Project storage'})}
@@ -68,7 +76,15 @@ try{
   assert.equal(Number(await restored.getByRole('spinbutton',{name,exact:true}).inputValue()),val)
  assert.equal(await hash(q),originalHash)
  await q.screenshot({path:join(out,'restored-eq.png'),animations:'disabled'})
+ await button(q,'Mixer').click()
+ const receivedMaster=q.locator('.vm-mixer .pm-master-eq')
+ await button(q,'Master equalizer').click();await receivedMaster.getByLabel('Master EQ active',{exact:true}).waitFor()
+ await button(receivedMaster,'Low').click()
+ for(const [name,val] of [['Frequency value',160],['Gain value',-4],['Width (Q) value',2]])
+  assert.equal(Number(await receivedMaster.getByRole('spinbutton',{name,exact:true}).inputValue()),val)
+ assert.deepEqual((await snapshot(q,'projects/'+original.id)).masterEq,[{hz:160,db:-4,q:2},{hz:1400,db:0,q:1},{hz:6500,db:0,q:1}])
+ await q.screenshot({path:join(out,'restored-master-eq.png'),animations:'disabled'})
  assert.deepEqual(external,[]);assert.deepEqual(errors,[])
- await writeFile(join(out,'receipt.json'),JSON.stringify({project:original.id,source:originalHash,mid:[1400,5,3],restored:true},null,2))
- console.log('Actual opt-in two-installation sync restored active track EQ and exact original recording.')
+ await writeFile(join(out,'receipt.json'),JSON.stringify({project:original.id,source:originalHash,mid:[1400,5,3],masterLow:[160,-4,2],restored:true},null,2))
+ console.log('Actual opt-in two-installation sync restored independent track/master EQ and exact original recording.')
 }finally{await browser.close();await stopServers(children);await rm(home,{recursive:true,force:true})}

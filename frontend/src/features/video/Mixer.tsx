@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { AudioLines, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { peakBar, peakDb } from './previewMonitor'
 import { gainReadout, panReadout } from './mixerReadout.ts'
@@ -7,6 +7,8 @@ import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
 import { Wave } from './AudioTracks'
 import { usePolicy } from '../../app/Policy'
+import {Equalizer} from './Equalizer'
+import type {EqBand} from './parametricEq'
 import './mixer.css'
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
   masterGain:number
   changeMaster:(value:number)=>void
   changeLimiter:(value:boolean)=>void
+  changeMasterEq:(bands?:readonly EqBand[])=>void
   clipGain?:number
   changeClip:(value:number)=>void
 }
@@ -60,7 +63,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,c
     if(reportedGain!==undefined&&reportedGain!==masterGain){setReport('');setReportedGain(undefined)}
   },[reportedGain,masterGain])
   useEffect(()=>()=>analysis.current?.abort(),[])
-  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb,audio.masterLimiter,audio.tracks,audio.analysisPages,audio.analysisBuffers])
+  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb,audio.masterLimiter,audio.masterEq,audio.tracks,audio.analysisPages,audio.analysisBuffers])
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -131,15 +134,21 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,c
   </div>
 }
 
-export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select, masterGain, changeMaster, changeLimiter, clipGain, changeClip }: Props) {
+export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select, masterGain, changeMaster, changeLimiter, changeMasterEq, clipGain, changeClip }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const { busy, tracks, solo, setSolo, mix } = audio
   const keys = slots.filter((k) => tracks[k])
+  const [showMasterEq,setShowMasterEq]=useState(false)
+  const canMasterEq=(keys.length>0||audio.hasClipAudio)&&rights.enabled('audio.gain')
   return (
     <section className="vm-mixer" data-many={keys.length>1} aria-label={t('Audio mixer', 'Mixeur audio')}>
       <header>
         <strong>{t('Audio mixer', 'Mixeur audio')}</strong>
+        {canMasterEq&&<button type="button" className="vm-master-eq-toggle" aria-label={t('Master equalizer','Égaliseur général')}
+          aria-expanded={showMasterEq} data-active={!!audio.masterEq?.some(b=>b.db!==0)} title={t('Master equalizer','Égaliseur général')} onClick={()=>setShowMasterEq(v=>!v)}>
+          <AudioLines size={14} aria-hidden/><span>EQ</span>
+        </button>}
         <button type="button" aria-label={t('Close mixer', 'Fermer le mixeur')} onClick={close}>
           <X size={16} />
         </button>
@@ -158,6 +167,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
         </button>
       )}
       <PreviewLevels audio={audio} playing={playing} fr={fr} masterGain={masterGain} changeMaster={changeMaster} changeLimiter={changeLimiter} clipGain={clipGain} changeClip={changeClip}/>
+      {canMasterEq&&showMasterEq&&<Equalizer fr={fr} busy={busy||playing} master={{bands:audio.masterEq,set:changeMasterEq}}/>}
       {keys.map((key) => {
         const track = tracks[key]!
         const name = slotLabel(key, fr)

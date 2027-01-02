@@ -45,3 +45,13 @@ export function validTrackEq(value:unknown):value is EqBand[]{
 export function trackEqFilter(bands:readonly EqBand[]|undefined,channels:number,rate:number){
  return bands?.some(b=>b.db!==0)?makeEqualizer(bands,Array.from({length:channels},()=>new Float32Array(1)),rate):undefined
 }
+
+// Each instantiated chain belongs to one playback graph. Coefficients and
+// clock match the deterministic PCM renderer; the caller owns disconnects.
+export function createEqNodes(context:AudioContext,bands?:readonly EqBand[]){
+ return (bands??[]).filter(b=>b.db!==0).map(b=>{
+  const filter=context.createBiquadFilter()
+  filter.type='peaking';filter.frequency.value=b.hz;filter.gain.value=b.db;filter.Q.value=b.q
+  return filter
+ })
+}

@@ -194,10 +194,11 @@ export function* duckAutomation(curve:Float32Array|undefined,from:number,until:n
   if(until>from)yield {time:until,gain:duckGain(curve,until)}
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0,masterLimiter=false) {
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[]) {
   const rate = mixRate
   const duck=musicDuckEnvelope(segments,total/rate,musicDuckDb)
   const limit=masterLimiter?createSampleLimiter(rate):undefined
+  const busEQ=trackEqFilter(masterEq,channels,rate)
   const planes = (buffer: AudioBuffer) =>
     Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
   const audios = segments.map((s) => ({
@@ -231,6 +232,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
         }
       }
     }
+    if(busEQ)for(let ch=0;ch<channels;ch++)for(let j=0;j<n;j++)plane[ch*n+j]=busEQ(plane[ch*n+j],ch)
     // Attenuate the complete sum before clipping; never change source gain.
     // Analysis can read the same real sum before the output clamp. All
     // ordinary encoder calls retain the original clipping behavior.
@@ -253,9 +255,9 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
 
 // Bounded, interleaved signed PCM for the native encoder. Keep one half
 // second in flight and never send source filenames or original recordings.
-export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0,masterLimiter=false) {
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[]) {
   const total = Math.round(seconds * mixRate)
-  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb,masterLimiter)) {
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb,masterLimiter,masterEq)) {
     const bytes = new ArrayBuffer(2 * channels * n)
     const view = new DataView(bytes)
     for (let i = 0; i < n; i++) {

@@ -20,6 +20,7 @@ import (
 	"github.com/elcomware/verso/internal/domain/articles"
 	"github.com/elcomware/verso/internal/domain/plans"
 	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 var ErrInvalid = errors.New("invalid reviewed draft set")
@@ -333,7 +334,7 @@ func validProject(p project.Project, id string, v Variant, s Source) bool {
 		effect = "None"
 	}
 	if p.ID != id || p.Revision != 0 || p.Schema != 2 || p.Locale != s.Language || p.Platform != s.Platform || p.Category() != kind || p.ContentType != kind || p.PrivateOwner() || p.Validate() != nil ||
-		p.Mockup != nil || len(p.Characters) > 0 || len(p.ImageSources) > 0 || len(p.ReviewComments) > 0 || len(p.ApprovedCopy) > 0 || len(p.NarrationScript) > 0 || p.Captions != nil || p.CaptionsFr != nil || p.CreativeMode != mode || p.MasterGain != nil || p.MusicDuckDb != nil || p.MasterLimiter != nil {
+		p.Mockup != nil || len(p.Characters) > 0 || len(p.ImageSources) > 0 || len(p.ReviewComments) > 0 || len(p.ApprovedCopy) > 0 || len(p.NarrationScript) > 0 || p.Captions != nil || p.CaptionsFr != nil || p.CreativeMode != mode || p.MasterGain != nil || p.MusicDuckDb != nil || p.MasterLimiter != nil || p.MasterEQ != (video.Equalizer{}) {
 		return false
 	}
 	expected := 1

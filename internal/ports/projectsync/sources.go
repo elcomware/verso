@@ -61,7 +61,7 @@ func (mix AudioMix) valid(slot string) bool {
 	if mix == (AudioMix{}) {
 		return slot == "audio"
 	}
-	if !mix.EQ.valid() || math.IsNaN(mix.Pan) || math.Abs(mix.Pan) > 1 || !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
+	if !mix.EQ.Valid() || math.IsNaN(mix.Pan) || math.Abs(mix.Pan) > 1 || !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
 		return false
 	}
 	for _, value := range [...]float64{mix.Start, mix.TrimStart, mix.TrimEnd, mix.FadeIn, mix.FadeOut} {

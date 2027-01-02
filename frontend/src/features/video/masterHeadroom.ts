@@ -1,4 +1,5 @@
 import {mixBlocks,mixRate,type Segment} from './audioMix.ts'
+import type {EqBand} from './parametricEq.ts'
 import {truePeakMeter} from './truePeak.ts'
 
 const ceiling=Math.pow(10,-1/20)
@@ -46,7 +47,7 @@ function integratedLoudness(energies:readonly number[],gain:number) {
 // a true-peak limiter, or a guarantee about subsequent edits/codec overshoot.
 // BS.1770 400 ms windows, 75% overlap. At most one 250 ms PCM block and
 // approximately 12,000 window energies for the maximum 20-minute film.
-export async function measureMix(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0) {
+export async function measureMix(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0,masterEq?:readonly EqBand[]) {
   guard()
   const energies:number[]=[]
   if(!segments.length)return {peak:0,truePeak:0,loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
@@ -56,7 +57,7 @@ export async function measureMix(segments:Segment[],seconds:number,guard:()=>voi
   const truePeak=Array.from({length:channels},truePeakMeter)
   const hop=mixRate/10,history=new Float64Array(4)
   let peak=0,blocks=0,energy=0,frames=0,hops=0
-  for(const {plane,n} of mixBlocks(segments,channels,Math.round(seconds*mixRate),mixRate/4,1,false,musicDuckDb)){
+  for(const {plane,n} of mixBlocks(segments,channels,Math.round(seconds*mixRate),mixRate/4,1,false,musicDuckDb,false,masterEq)){
     guard()
     for(let i=0;i<n;i++){
       for(let ch=0;ch<channels;ch++){
@@ -78,8 +79,8 @@ export async function measureMix(segments:Segment[],seconds:number,guard:()=>voi
   guard()
   return {peak,truePeak:Math.max(...truePeak.map(m=>m.finish())),loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
 }
-export async function measureMixPeak(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0) {
-  return (await measureMix(segments,seconds,guard,musicDuckDb)).peak
+export async function measureMixPeak(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0,masterEq?:readonly EqBand[]) {
+  return (await measureMix(segments,seconds,guard,musicDuckDb,masterEq)).peak
 }
 export function headroomGain(peak:number,existing:number) {
   if(!Number.isFinite(peak)||peak<0||!Number.isFinite(existing)||existing<0||existing>1)throw Error('Invalid mix peak')

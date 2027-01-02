@@ -88,6 +88,7 @@ type Project struct {
 	MasterGain      *float64            `json:"masterGain,omitempty"`
 	MusicDuckDb     *float64            `json:"musicDuckDb,omitempty"`
 	MasterLimiter   *bool               `json:"masterLimiter,omitempty"`
+	MasterEQ        video.Equalizer     `json:"masterEq,omitzero"`
 	VideoProject    bool                `json:"videoProject,omitempty"`
 	Pages           []Page              `json:"pages"`
 }
@@ -113,6 +114,9 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	if p.MasterGain != nil && (p.Category() != "video" || !(*p.MasterGain >= 0 && *p.MasterGain <= 1)) {
+		return ErrInvalid
+	}
+	if !p.MasterEQ.Valid() || p.MasterEQ != (video.Equalizer{}) && p.Category() != "video" {
 		return ErrInvalid
 	}
 	if p.MasterLimiter != nil && p.Category() != "video" {

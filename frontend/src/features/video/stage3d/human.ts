@@ -1,4 +1,5 @@
 import {actorActionTime,speechStrength} from './validateStage.ts'
+import {physicalArticulation,type Articulation} from './articulation.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
 import {garment,palmSkin} from './skin.ts'
@@ -45,7 +46,8 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     const f=bound(word/(end-start))*(curve.length-1),i=Math.floor(f)
     vowel=(parseInt(curve[i],16)*(1-f+i)+parseInt(curve[Math.ceil(f)],16)*(f-i))/15
   }
-  const jaw=vowel*speaking*speechStrength(s)
+  const articulation=physicalArticulation(s,id,t,duration,vowel*speaking)
+  const jaw=articulation?.jaw??vowel*speaking*speechStrength(s)
   const steps=act==='walk'?5*bound(actionT/Math.min(2.85,.94*duration)):5
   const motion=smooth(steps/.67)*smooth((5-steps)/1.16)
   const advance=steps<1?.5*steps**2:steps<4?steps-.5:4-.5*(5-steps)**2
@@ -138,7 +140,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
   const head=at(torso,[0,height+.323,.027],offset+.076*sin(beat*.53)-.1*motion*g,
     -.024+nod-.274*look-.112*joy+.212*fix,.041*sin(beat*.61)+g*raised*.112)
   const blink=smooth(1-abs((t+phase+.09*sin(t*1.785))%3.63-2.81)/.123)
-  return {base,pelvis,torso,legs,arms,height,head,blink,smile,raised,maya,g,beat,speaking,jaw,look,listen,fix,gesture}
+  return {base,pelvis,torso,legs,arms,height,head,blink,smile,raised,maya,g,beat,speaking,jaw,articulation,look,listen,fix,gesture}
 }
 
 type Pose=ReturnType<typeof humanPose>
@@ -308,7 +310,7 @@ function hair(w:World,h:Frame,maya:boolean,dye:number,beat:number,style?:Look){
 }
 
 function face(w:World,pose:Pose,c:number,dye:number,style?:Look){
-  const {head:h,maya,beat,raised,look,fix,speaking,blink,jaw,g,listen}=pose
+  const {head:h,maya,beat,raised,look,fix,speaking,blink,jaw,articulation,g,listen}=pose
   // Appearance changes resting expression only. Blinks, mood and the
   // recorded speech envelope continue driving the same face.
   const smile=style&&pose.smile>0?style.mouth==='calm'?pose.smile*.35:
@@ -367,10 +369,10 @@ function face(w:World,pose:Pose,c:number,dye:number,style?:Look){
   w.ball(h,[0,tip,depth],[broad?.108:long?.07:.081,broad?.054:.048,.059],tone(c,1.035),.215)
   for(const side of sides)w.ball(h,[side*(broad?.028:.017),tip-.013,depth+.017],[.012,.008,.007],tone(c,.48),.38)
   if(style){
-    lips(w,h,smile,jaw,style.mouth,lip,maya?0xc26056:lip)
+    lips(w,h,smile,jaw,style.mouth,lip,maya?0xc26056:lip,articulation)
     return
   }
-  const width=.063+.016*smile-jaw*.008,hole=.005+.025*jaw+.006*Math.max(0,smile)
+  const width=.063+.016*smile-jaw*.008-(articulation?.round??0)*.016+(articulation?.wide??0)*.012,hole=(.005+.025*jaw+.006*Math.max(0,smile))*(1-(articulation?.seal??0))
   const mouth=at(h,[0,-.14-.013*jaw,.214],0,.258)
   // The lip ribbons bend around the cheek plane. Their inner edge
   // encloses the oral cavity, so both corners stay closed while talking.
@@ -394,11 +396,11 @@ function face(w:World,pose:Pose,c:number,dye:number,style?:Look){
 // The teeth sit behind the upper lip and follow a single curved row.
 // Reveal them through the moving lip opening, without a visibility switch
 // at the start of a syllable. The tongue follows the lower jaw.
-function lips(w:World,h:Frame,smile:number,jaw:number,mouth:Look['mouth'],lip:number,lowerLip:number){
+function lips(w:World,h:Frame,smile:number,jaw:number,mouth:Look['mouth'],lip:number,lowerLip:number,articulation?:Articulation){
   const f=at(h,[0,-.138-.013*jaw,.223],0,.286)
-  const width=.062+.017*smile-jaw*.008
+  const width=.062+.017*smile-jaw*.008-(articulation?.round??0)*.016+(articulation?.wide??0)*.012
   const reveal=mouth==='teeth'?.016:mouth==='smile'?.003:0
-  const gap=.003+.028*jaw+reveal*Math.max(0,smile)
+  const gap=(.003+.028*jaw+reveal*Math.max(0,smile))*(1-(articulation?.seal??0))
   const upper:V[]=[],lower:V[]=[]
   for(let i=-5;i<=5;i++){
     const r=i/5,x=width*r,y=.019*smile*r*r,z=-.014*r*r
@@ -407,11 +409,11 @@ function lips(w:World,h:Frame,smile:number,jaw:number,mouth:Look['mouth'],lip:nu
     upper.push([x,top,z+.004]);lower.push([x,bottom,z+.004])
     if(abs(i)===5)continue
     w.ball(f,[x,(top+bottom)*.5,z],[width*.395,top-bottom+.0035,.009],0x451b26,.52)
-    const tooth=Math.min(.018,Math.max(0,top-bottom-.011)*.79)
+    const tooth=Math.min(.018,Math.max(0,top-bottom-.011)*.79)*(articulation?Math.min(1,articulation.teeth+.4):1)
     if(tooth>.0005){
       w.ball(f,[x,top-.0045-tooth/2,z+.0025],[width*.41,tooth,.007],cream,.561)
     }
-    const tongue=.012*smooth((jaw-.4)*2.3)
+    const tongue=.012*smooth((jaw-.4)*2.3)*(1-(articulation?.seal??0))
     if(tongue>.0005&&abs(i)<3){
       w.ball(f,[x,bottom+.005+tongue/2,z+.002],[width*.39,tongue,.007],0xbe5658,.28)
     }

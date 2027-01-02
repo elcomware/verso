@@ -154,3 +154,26 @@ test('Classic robot uses a genuinely different rendered action while its partner
   assert.notDeepEqual(render(base,'pip'),render({...base,pipActionSpeed:1.5},'pip'))
   assert.deepEqual(render(base,'nori'),render({...base,pipActionSpeed:1.5},'nori'))
 })
+
+test('Recorded acoustic mouth contacts and vowel widths drive the actual 3D speaker, not their listening partner',()=>{
+ const stage={...pair,pip:'idle',nori:'idle',speaker:'nori',talkFrom:0,talkUntil:2,speechCurve:'f'.repeat(61),speechShape:'7'.repeat(61)}
+ const voice=code=>({...stage,speechArticulation:code.repeat(61)})
+ const closed=humanPose(voice('1'),'nori',1,2),open=humanPose(voice('5'),'nori',1,2)
+ assert.ok(closed.articulation?.seal>.95)
+ assert.ok(open.jaw>closed.jaw)
+ const round=humanPose(voice('3'),'nori',1,2),wide=humanPose(voice('4'),'nori',1,2)
+ assert.ok(round.articulation.round>wide.articulation.round)
+ assert.ok(wide.articulation.wide>round.articulation.wide)
+ assert.deepEqual(humanPose(voice('1'),'pip',1,2),humanPose(voice('5'),'pip',1,2))
+ const mesh=cue=>{const w=new World(camera([0,2,6],[0,1,0],1),1,512);humanActor(w,cue,'nori',1,2);return Array.from(w.batches.values())}
+ assert.notDeepEqual(mesh(voice('1')),mesh(voice('5')))
+})
+
+test('Classic robotic speakers also use recorded closures and vowel geometry, independently of the listener',async()=>{
+ const {actor}=await import('../../src/features/video/stage3d/rig.ts')
+ const stage={setting:'studio',pip:'idle',nori:'idle',speaker:'pip',talkFrom:0,talkUntil:2,speechCurve:'f'.repeat(61),speechShape:'7'.repeat(61)}
+ const mesh=(id,code)=>{const w=new World(camera([0,2,6],[0,1,0],1),1,512);actor(w,{...stage,speechArticulation:code.repeat(61)},id,1,2);return Array.from(w.batches.values())}
+ assert.notDeepEqual(mesh('pip','1'),mesh('pip','5'))
+ assert.notDeepEqual(mesh('pip','3'),mesh('pip','4'))
+ assert.deepEqual(mesh('nori','1'),mesh('nori','5'))
+})

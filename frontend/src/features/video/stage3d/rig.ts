@@ -1,4 +1,5 @@
 import {actorActionTime,speechStrength} from './validateStage.ts'
+import {physicalArticulation} from './articulation.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry.ts'
 import type {Action,Stage} from './validateStage.ts'
 import {actorModel} from './human.ts'
@@ -48,7 +49,8 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
     const left=Math.floor(index),f=index-left
     vowel=(parseInt(curve[left],16)*(1-f)+parseInt(curve[Math.ceil(index)],16)*f)/15
   }
-  const jaw=talking*vowel*speechStrength(s)
+  const shape=physicalArticulation(s,id,t,duration,talking*vowel)
+  const jaw=shape?.jaw??talking*vowel*speechStrength(s)
   const action=smooth(actionT/.65)*smooth((duration-actionT)/.45)
   const worried=act==='worry'?action:0,fix=act==='fix'?action:0
   const joy=act==='cheer'?action:0,look=act==='look'?action:0
@@ -179,8 +181,9 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
   }
   // Articulated chin, dark aperture and an enamel lip.
   const mouth=at(h,[0,-.189,.318],.0,jaw*.24)
-  w.box(mouth,[0,-.029-jaw*.03,0],[.343,.122+jaw*.094,.079],coal,true)
-  w.box(mouth,[0,-.028-jaw*.034,.042],[.193,.023+jaw*.083,.015],pip?0xffac67:0x64efcf,true,.71)
+  const aperture=1-(shape?.seal??0),width=1-.2*(shape?.round??0)+.14*(shape?.wide??0)
+  w.box(mouth,[0,-.029-jaw*.03,0],[.343*width,shape?.seal!==undefined?.018+(.104+jaw*.094)*aperture:.122+jaw*.094,.079],coal,true)
+  w.box(mouth,[0,-.028-jaw*.034,.042],[.193*width,shape?.seal!==undefined?.007+(.016+jaw*.083)*aperture:.023+jaw*.083,.015],pip?0xffac67:0x64efcf,true,.71)
   w.box(mouth,[0,-.089-jaw*.087,.021],[.37,.083,.139],part,true)
   for(const i of [-1,1])w.disc(mouth,[i*.125,-.09-jaw*.087,.096],.016,.014,brass)
   if(pip){

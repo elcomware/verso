@@ -203,8 +203,8 @@ try {
       await shot('media-'+tab.toLowerCase())
     }
     // Real existing image references, previously validated native fixture
-    // recordings and bundled catalogue descriptors, without project writes or
-    // provider/preview/download requests during discovery itself.
+    // recordings and bundled catalogue descriptors, with only rights-cleared
+    // native preview reads (no provider, download, use, or project writes).
     const beforeDiscovery=await (await page.request.get(root+'/api/projects')).json()
     const requests=[]
     const recordDiscovery=req=>requests.push([req.method(),new URL(req.url()).pathname])
@@ -215,9 +215,14 @@ try {
     await discovery.getByLabel('Discovery source').selectOption('recording')
     await discovery.locator('[data-discovery-owner="recording"]').nth(1).waitFor()
     assert.equal(await discovery.locator('[data-discovery-owner="recording"]').count(),2)
+    await discovery.locator('[data-discovery-waveform=true]').waitFor()
+    const actualWave=await discovery.locator('[data-discovery-waveform=true] path').getAttribute('d')
+    assert.ok(actualWave&&actualWave.length>80,'Actual decoded audio preview must have a real signal path')
     await discovery.getByLabel('Discovery type').selectOption('video')
     assert.equal(await discovery.locator('[data-discovery-kind="video"]').count(),1)
     const nativeVideo=discovery.locator('[data-discovery-owner="recording"]')
+    await nativeVideo.locator('video').waitFor()
+    await page.waitForFunction(()=>{const v=document.querySelector('.ml-discovery-art video');return v?.readyState>=2&&v.videoWidth>0&&!v.controls&&v.paused})
     await nativeVideo.getByRole('button',{name:/^Open recording:/}).click()
     await shelf.locator('video').waitFor()
     await shelf.locator('.ml-recordings nav button[aria-pressed=true]').getByText('Studio 03',{exact:false}).waitFor()
@@ -232,9 +237,11 @@ try {
     await discovery.getByLabel('Search assets').fill('Lagoon')
     const lagoon=discovery.getByRole('button',{name:'Open in media packs: Lagoon',exact:true})
     await lagoon.waitFor()
+    await page.waitForFunction(()=>{const image=document.querySelector('.ml-discovery-grid [data-discovery-owner=catalogue] img');return image?.complete&&image.naturalWidth>0&&image.src.startsWith('blob:')})
     assert.equal(await discovery.locator('[data-discovery-owner="catalogue"]').count(),1)
     assert.ok(requests.some(([method,path])=>method==='GET'&&path==='/api/pack-media/discovery'))
-    assert.ok(requests.every(([method,path])=>!path.startsWith('/api/pack-media')||path==='/api/pack-media/discovery'&&method==='GET'))
+    assert.ok(requests.some(([method,path])=>method==='GET'&&path==='/api/pack-media/preview'),'Actual verified catalogue preview is read')
+    assert.ok(requests.every(([method,path])=>!path.startsWith('/api/pack-media')||['/api/pack-media/discovery','/api/pack-media/preview'].includes(path)&&method==='GET'))
     assert.ok(requests.every(([method,path])=>!path.startsWith('/api/projects')||method==='GET'||method==='HEAD'))
     assert.ok(requests.every(([,path])=>!path.startsWith('/api/media/recordings')&&!path.startsWith('/api/media/generation')))
     assert.deepEqual(await (await page.request.get(root+'/api/projects')).json(),beforeDiscovery)
@@ -253,8 +260,10 @@ try {
       const meta=row.querySelector('.ml-discovery-meta').getBoundingClientRect()
       const action=row.querySelector('button').getBoundingClientRect()
       const card=row.getBoundingClientRect()
-      return art.height<=90&&meta.left>=art.right&&action.right<=card.right+1&&card.height<=260
-    })),'Mixed results retain compact actual media, metadata, and action geometry')
+      return art.height>=120&&art.height>=meta.height*2&&meta.top>=art.bottom-1&&Math.abs(action.width-card.width)<=3&&action.right<=card.right+1
+    })),'Artwork occupies most of each clickable visual tile; details are not duplicated')
+    assert.equal(await discovery.locator('.ml-discovery-terms').count(),0)
+    assert.ok(await discovery.locator('.ml-discovery-grid article').evaluateAll(rows=>rows.every(row=>row.querySelectorAll('button').length===1&&row.querySelectorAll('.ml-discovery-meta small').length===1)))
     await shot('mixed-discovery')
     await discovery.getByLabel('Discovery source').selectOption('catalogue')
     await discovery.getByLabel('Search assets').fill('Lagoon')

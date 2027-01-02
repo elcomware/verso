@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronLeft, ChevronRight, CircleAlert, Download,
   FileText, FolderOpen, HardDrive, Images, LayoutGrid, Maximize2,
-  Music2, Pause, Play, RefreshCw, Search, ShoppingBag, Trash2, X,
+  Pause, Play, RefreshCw, Search, ShoppingBag, Trash2, X,
 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Project } from '../projects/model'
@@ -19,6 +19,7 @@ import {
   type Inventory, type Original, type Release,
 } from './packMedia'
 import type { PackDiscoveryTarget } from '../media/discoveryIndex'
+import {Sample} from './PackSample'
 import './packDownloads.css'
 
 export type PackMode = 'bundled' | 'media' | 'purchases' | 'storage'
@@ -39,43 +40,6 @@ export function PackNavigation({ mode, chooseMode, disabled }: Nav) {
       <Icon />{fr ? french : en}
     </button>)}
   </nav>
-}
-
-type SampleProps = { pack: Release; item: Original; playable?: boolean }
-
-function Sample(props: SampleProps) {
-  // A new item must never render the previous item's blob, even before effect cleanup.
-  const { pack, item } = props
-  return <SampleContent key={JSON.stringify([pack.revision, item.id, item.mime])} {...props} />
-}
-
-function SampleContent({ pack, item, playable = false }: SampleProps) {
-  const { fr } = usePolicy()
-  const [url, set] = useState('')
-  useEffect(() => {
-    let active = true
-    let preview = ''
-    set('')
-    if (pack.archived) return
-    const path = '/preview?revision=' + encodeURIComponent(pack.revision) + '&item=' + encodeURIComponent(item.id)
-    packRequest<{bytes: string}>(fr, path).then(({ bytes }) => {
-      if (!active) return
-      // The local web host allows media playback only from blob URLs.
-      const data = Uint8Array.from(atob(bytes), c => c.charCodeAt(0))
-      preview = URL.createObjectURL(new Blob([data], { type: item.mime }))
-      set(preview)
-    }).catch(() => { if (active) set('error') })
-    return () => {
-      active = false
-      if (preview) URL.revokeObjectURL(preview)
-    }
-  }, [pack.revision, pack.archived, item.id, item.mime, fr])
-  if (pack.archived) return <HardDrive />
-  if (url === 'error') return <CircleAlert aria-label={fr ? 'Aperçu indisponible' : 'Preview unavailable'} />
-  if (!url) return <span aria-busy="true">…</span>
-  if (item.mime === 'audio/wav') return playable ? <audio src={url} controls /> : <Music2 />
-  if (item.mime === 'video/mp4') return <video src={url} playsInline preload="metadata" muted={!playable} controls={playable} />
-  return <img src={url} alt="" />
 }
 
 const sum = (items: Original[], prop: 'received'|'bytes') => items.reduce((a,b) => a+b[prop], 0)

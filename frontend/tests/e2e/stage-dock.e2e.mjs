@@ -282,6 +282,19 @@ try {
     const colors=await categoryIcons(dock.locator('.sv-modes'),kinds)
     await stageArtwork(dock.locator('.sv-modes'),kinds)
     await capture('book-stage-'+theme)
+    // Same native object outlines in forced/high-contrast mode. No bitmap
+    // or hidden duplicate is revealed when gradient filling is suppressed.
+    await page.emulateMedia({colorScheme:theme,forcedColors:'active'})
+    const forced=await dock.locator('.sv-modes [data-stage-material=true]').evaluateAll(nodes=>nodes.map(n=>{
+      const planes=[...n.querySelectorAll('[data-material]')]
+      return {kind:n.dataset.stageArt,raster:n.querySelectorAll('image').length,
+        count:planes.length,cleared:planes.every(p=>getComputedStyle(p).fill==='none'),
+        outline:planes.some(p=>getComputedStyle(p).stroke!=='none'&&p.getBoundingClientRect().width>0)}
+    }))
+    assert.equal(forced.length,kinds.length)
+    assert.ok(forced.every(x=>x.raster===0&&x.count>=4&&x.cleared&&x.outline),JSON.stringify(forced))
+    await page.emulateMedia({colorScheme:theme,forcedColors:'none'})
+    await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
     // A system appearance change must not hold onto the prior theme's
     // selected surface while its semantic icon colour has already changed.
     const selected=await dock.locator('[data-stage][aria-pressed=true]').evaluate(el=>{

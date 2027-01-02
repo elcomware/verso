@@ -15,12 +15,15 @@
 @media(forced-colors:active) {
   :root [data-stage-art] [data-facet] {fill:none}
 }
-
-/* Rights-cleared realistic raster assets, embedded once at build time.
-   Retain actual authored vector silhouettes in forced-colours mode. */
-:root [data-stage-render=raster] .sv-stage-raster {display:inline}
-:root [data-stage-render=raster] .sv-stage-vector-fallback {display:none}
-@media (forced-colors:active) {
-  :root [data-stage-render=raster] .sv-stage-raster {display:none}
-  :root [data-stage-render=raster] .sv-stage-vector-fallback {display:inline}
+/* Material gradients are restricted to four authored stage objects and
+   reference only this SVG's own definitions. Faces remain visible planes. */
+:root [data-stage-material=true] [data-material] {fill:var(--stage-material-paint)}
+:root [data-stage-material=true] [data-stage-detail=true] {
+  stroke:color-mix(in srgb,currentColor 58%,#2a302e)
+}
+:root :is(button:disabled,[aria-disabled=true]) [data-stage-material=true] [data-material] {fill:none}
+:root :is(button:disabled,[aria-disabled=true]) [data-stage-material=true] [data-stage-detail=true] {stroke:currentColor}
+@media(forced-colors:active) {
+  :root [data-stage-material=true] [data-material] {fill:none}
+  :root [data-stage-material=true] [data-stage-detail=true] {stroke:currentColor}
 }

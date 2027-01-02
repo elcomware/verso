@@ -1,7 +1,9 @@
 import { useEffect,useState } from 'react'
-import { ArrowRight, Film, Image as ImageIcon, AudioLines, Package, Search } from 'lucide-react'
+import { ArrowRight, Film, Image as ImageIcon, AudioLines, Search } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { ActionIcon } from '../../ui/ActionIcon'
+import { Sample } from '../packs/PackSample'
+import { envelopePath,signalEnvelope } from '../video/timelineWave'
 import { browserDrafts, localNamespace, studioFetch } from '../../adapters/platform'
 import { catalogueRows, filterDiscovery, type DiscoveryRow, type PackDiscoveryTarget } from './discoveryIndex'
 import { discoveryRecordings } from './discoveryRecordings'
@@ -15,7 +17,7 @@ type Props={
   openRecording:(ref:{id:string;kind:'video'|'audio'|'voice'})=>void
   openPack:(ref:PackDiscoveryTarget)=>void
 }
-type SourceState={rows:DiscoveryRow[];state:'loading'|'ready'|'unavailable'}
+type SourceState={rows:DiscoveryRow[];samples?:Map<string,Blob>;state:'loading'|'ready'|'unavailable'}
 const pending:SourceState={rows:[],state:'loading'}
 export function MixedDiscovery({workspace,images,imagesLoading,openImage,openRecording,openPack}:Props){
   const rights=usePolicy(),{fr}=rights
@@ -36,7 +38,7 @@ export function MixedDiscovery({workspace,images,imagesLoading,openImage,openRec
     const current=()=>live&&workspace===localNamespace()
     setHistory(pending)
     if(video||audio)void discoveryRecordings(workspace,fr,video,audio)
-      .then(rows=>{if(current())setHistory({rows,state:'ready'})})
+      .then(({rows,samples})=>{if(current())setHistory({rows,samples,state:'ready'})})
       .catch(()=>{if(current())setHistory({rows:[],state:'unavailable'})})
     else setHistory({rows:[],state:'ready'})
     return()=>{live=false}
@@ -68,9 +70,6 @@ export function MixedDiscovery({workspace,images,imagesLoading,openImage,openRec
   const kindName=(v:DiscoveryRow['kind'])=>v==='image'?t('Image','Image'):v==='video'?t('Video','Vidéo'):t('Audio and voice','Audio et voix')
   const reviewed=imagesLoading||((video||audio)&&history.state==='loading')||(packs&&catalogue.state==='loading')
   return <section className="ml-discovery" aria-label={t('Discover assets','Découvrir les ressources')}>
-    <header><h2>{t('Discover assets','Découvrir les ressources')}</h2>
-      <p>{t('Find workspace images, saved recordings and pack items. Open an item in its own library.',
-        'Retrouvez images, enregistrements et éléments de packs. Ouvrez chaque élément dans sa bibliothèque.')}</p></header>
     <div className="ml-discovery-filters">
       <label><Search size={16}/><input type="search" value={query} aria-label={t('Search assets','Rechercher les ressources')} placeholder={t('Find by name, type or source','Nom, type ou source')} onChange={e=>{search(e.target.value);turn(0)}}/></label>
       <label><span>{t('Type','Type')}</span><select aria-label={t('Discovery type','Type de ressource')} value={kind} onChange={e=>{filterKind(e.target.value);turn(0)}}>{types.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
@@ -82,28 +81,61 @@ export function MixedDiscovery({workspace,images,imagesLoading,openImage,openRec
     {!current.length&&!reviewed&&<p>{t('No matching assets in these sources.','Aucune ressource correspondante dans ces sources.')}</p>}
     <div className="ml-discovery-grid">
       {current.map(row=>{
-        const Icon=row.kind==='image'?ImageIcon:row.kind==='video'?Film:AudioLines
         const action=row.owner==='image'?t('Open image details','Ouvrir les détails de l’image'):row.owner==='recording'?t('Open recording','Ouvrir l’enregistrement'):t('Open in media packs','Ouvrir dans les packs multimédias')
         return <article key={row.key} data-discovery-owner={row.owner} data-discovery-kind={row.kind}>
-          <div className="ml-discovery-art" aria-hidden="true">
-            {row.owner==='image'?<img src={row.preview} loading="lazy" alt=""/>:row.owner==='catalogue'?<ActionIcon icon={Package} size={32}/>:<ActionIcon icon={Icon} size={32}/>}
-          </div>
-          <div className="ml-discovery-meta">
-            <strong title={row.title}>{row.title}</strong>
-            <small>{kindName(row.kind)} · {row.source}</small>
-            <small>{row.evidence}</small>
-            {row.owner==='catalogue'&&<small className="ml-discovery-terms" title={row.terms}>{row.terms}</small>}
-          </div>
-          <button className="sb" aria-label={action+': '+row.title} onClick={()=>{
+          <button className="ml-discovery-tile" type="button" aria-label={action+': '+row.title} onClick={()=>{
             if(workspace!==localNamespace()||!rights.can('assets.read'))return
             if(row.owner==='image')openImage(row.ref.id)
             else if(row.owner==='recording'&&(row.kind==='video'?video:audio))openRecording(row.ref)
             else if(row.owner==='catalogue'&&packs)openPack(row.ref)
-          }}>{action}<ArrowRight size={15}/></button>
+          }}>
+            <span className="ml-discovery-art" aria-hidden="true">
+              {row.owner==='image'?<img src={row.preview} loading="lazy" alt=""/>:
+                row.owner==='catalogue'?<Sample workspace={workspace} pack={{revision:row.ref.revision,archived:false}}
+                  item={{id:row.ref.id,mime:row.kind==='image'?'image/jpeg':row.kind==='video'?'video/mp4':'audio/wav'}}/>:
+                  <DiscoveryRecordingVisual key={row.key} kind={row.kind} file={history.samples?.get(row.key)} workspace={workspace}/>}
+            </span>
+            <span className="ml-discovery-meta">
+              <strong title={row.title}>{row.title}</strong>
+              <small title={row.source}>{kindName(row.kind)} · {row.source}</small>
+              <ArrowRight size={14} aria-hidden="true"/>
+            </span>
+          </button>
         </article>
       })}
     </div>
     {pages>1&&<footer><button className="sb" disabled={n===0} onClick={()=>turn(n-1)}>{t('Previous','Précédent')}</button>
       <span>{n+1} / {pages}</span><button className="sb" disabled={n===pages-1} onClick={()=>turn(n+1)}>{t('Next','Suivant')}</button></footer>}
   </section>
+}
+
+
+// Preview only the genuine current-workspace recording. Blob URLs never leave
+// this mounted tile; no upload, playback, permission grant, or persisted copy.
+// For audio, draw only a bounded real PCM WAV sample; compressed/large inputs
+// keep a truthful audio-type visual and open in the native recording inspector.
+function DiscoveryRecordingVisual({kind,file,workspace}:{kind:DiscoveryRow['kind'];file?:Blob;workspace:string}){
+  const [picture,show]=useState(''),[wave,setWave]=useState('')
+  useEffect(()=>{
+    let active=true, url=''
+    show('');setWave('')
+    if(!file||workspace!==localNamespace())return
+    if(kind==='video'){
+      url=URL.createObjectURL(file)
+      show(url)
+    }else if(kind==='audio'&&file.type==='audio/wav'&&file.size<=4*1024*1024){
+      void import('../video/motionAudio').then(({decodeTrack})=>decodeTrack(new File([file],'preview.wav',{type:file.type})))
+        .then(buffer=>{
+          if(!active||workspace!==localNamespace())return
+          const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i))
+          const peaks=signalEnvelope(channels,0,buffer.length,96,()=>1).peak
+          setWave(envelopePath(peaks))
+        }).catch(()=>{/* A real unavailable sample remains a type icon. */})
+    }
+    return ()=>{active=false;if(url)URL.revokeObjectURL(url)}
+  },[file,kind,workspace])
+  if(picture&&kind==='video')return <video src={picture} preload="metadata" playsInline muted/>
+  if(wave&&kind==='audio')return <svg data-discovery-waveform="true" viewBox="0 0 96 36" preserveAspectRatio="none"><line x1="0" x2="96" y1="18" y2="18"/><path d={wave}/></svg>
+  const Icon=kind==='image'?ImageIcon:kind==='video'?Film:AudioLines
+  return <ActionIcon icon={Icon} size={32}/>
 }

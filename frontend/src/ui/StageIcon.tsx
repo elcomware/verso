@@ -2,38 +2,18 @@ import type {CSSProperties,ReactNode} from 'react'
 import {destinationArtwork} from './DestinationArtwork'
 import './categoryIcon.css'
 import './stageIcon.css'
-
-const rasterAssets=import.meta.glob<string>('./stage-raster/*.webp',{eager:true,import:'default',query:'?inline'})
+import {StageMaterial,isStageMaterial,type StageMaterialKind} from './StageMaterial'
 
 // Actual workspace objects, not tinted generic line icons. The 24-unit
 // artwork retains legible silhouettes at the dock's native 19–20px size.
 // Each object uses the shared semantic colour, an opaque primary facet,
 // a quiet paper/rear face and at most a few precise outline details.
 const art={
-  write: <>
-    <path data-facet="face" d="M4 3h11l3 3v15H4Z"/>
-    <path data-facet="depth" d="M15 3v4h3Z"/>
-    <path fill="none" d="M7 7h5M7 10h5M7 14h3"/>
-    <path data-facet="strong" d="m11 18 1-4 6.5-6.5 3 3L15 17Z"/>
-    <path fill="none" d="m16.5 9.5 3 3"/>
-  </>,
-  design: <>
-    <rect data-facet="face" x="3" y="3" width="18" height="18" rx="1.5"/>
-    <path data-facet="strong" d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3Z"/>
-    <rect data-facet="depth" x="6" y="11" width="5" height="7" rx=".5"/>
-    <path data-facet="strong" d="m13 18 2.5-5 3.5 5Z"/>
-    <circle data-facet="strong" cx="17" cy="11" r="1.2"/>
-  </>,
-  video: <>
+  edit: <>
     <path data-facet="face" d="M3 10h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
     <path data-facet="strong" d="m3 7 17-4 1 4-18 4Z"/>
     <path fill="none" d="m7 6 3 3m3-4 3 3"/>
     <path data-facet="strong" d="m10 13 5 3-5 3Z"/>
-  </>,
-  publish: <>
-    <path data-facet="face" d="M2.5 10 21 3l-6 18-4-7Z"/>
-    <path data-facet="strong" d="M21 3 11 14l-1 5-2-6Z"/>
-    <path fill="none" d="M21 3 11 14"/>
   </>,
   inspector: <>
     <rect data-facet="face" x="3" y="3" width="18" height="18" rx="2"/>
@@ -128,19 +108,19 @@ const art={
     <path fill="none" d="M10 6h7v6m-3-3 3 3 3-3M6 9v9h5"/>
   </>,
 } satisfies Record<string,ReactNode>
-export type StageArt=keyof typeof art
+export type StageArt=StageMaterialKind|keyof typeof art
 const tones:Record<StageArt,string>={
-  write:'article',design:'post',video:'video',publish:'diagram',
+  write:'article',design:'post',video:'video',publish:'diagram',edit:'video',
   inspector:'slate',reuse:'infographic',position:'carousel',arrange:'carousel',colours:'article',animate:'video',
   animate2d:'diagram',page:'article',flow:'carousel',source:'slate',size:'carousel',caption:'article',schedule:'carousel',
   mixer:'video',voice:'article',doodle:'infographic','3d':'carousel',links:'diagram'
 }
-export function StageIcon({kind,size=20,realistic=false}:{kind:StageArt;size?:number;realistic?:boolean}){
-  const raster=realistic?rasterAssets['./stage-raster/'+kind+'.webp']:undefined
+export function StageIcon({kind,size=20}:{kind:StageArt;size?:number}){
+  const material=isStageMaterial(kind)
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size}
     strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" fill="none" aria-hidden="true" focusable="false"
-    data-stage-art={kind} data-category-icon={kind} data-destination-art="true" data-stage-render={raster?'raster':'vector'}
+    data-stage-art={kind} data-category-icon={kind} data-destination-art="true" data-stage-render="vector" data-stage-material={material||undefined}
     style={{'--sv-category-color':'var(--sv-category-'+tones[kind]+')'} as CSSProperties}>
-    {raster?<><image className="sv-stage-raster" href={raster} x={0} y={0} width={24} height={24}/><g className="sv-stage-vector-fallback">{art[kind]}</g></>:art[kind]}
+    {isStageMaterial(kind)?<StageMaterial kind={kind}/>:art[kind]}
   </svg>
 }

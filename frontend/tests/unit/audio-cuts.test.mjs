@@ -1,3 +1,4 @@
+import {eqResponse} from '../../src/features/video/parametricEq.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { excerptAudio, cutAudio, joinAudio, moveAudio, spanOf, splitAudio, trimAudio, processRecording } from '../../src/features/video/audioCuts.ts'
@@ -347,4 +348,32 @@ test('A marked noise-only interval derives a linked spectral reduction while pre
  assert.equal(await quiet.file.text(),'original')
  assert.ok(await processRecording(quiet,'reduce-profile-noise',false,()=>false,[.4,.8])===undefined)
  for(const range of [undefined,[.1,.5],[.4,.5],[.4,10]])await assert.rejects(processRecording(quiet,'reduce-profile-noise',false,()=>true,range))
+})
+
+test('Custom three-band parametric EQ shapes the real source by frequency, preserves stereo/timing and cancels safely',async()=>{
+ const bands=[{hz:160,db:-9,q:2},{hz:1400,db:5,q:3},{hz:6500,db:-6,q:2}]
+ const count=3*mixRate
+ const samples=Float32Array.from({length:count},(_,i)=>.08*(Math.sin(2*Math.PI*160*i/mixRate)+Math.sin(2*Math.PI*1400*i/mixRate)+Math.sin(2*Math.PI*6500*i/mixRate)))
+ const original=source({start:.4,trimStart:.1,trimEnd:.2,gain:.7},[samples,samples.map(v=>v/2)])
+ const derived=await processRecording(original,'parametric-eq',false,()=>true,undefined,bands)
+ assert.ok(derived)
+ assert.equal(derived.file.size,44+count*4)
+ assert.deepEqual(derived.mix,readMix(original,original.buffer.duration))
+ assert.equal(await original.file.text(),'original')
+ const view=await read(derived.file)
+ for(const {hz,db} of bands){
+   let inRe=0,inIm=0,outRe=0,outIm=0
+   for(let i=mixRate;i<2*mixRate;i++){
+     const angle=2*Math.PI*hz*i/mixRate,c=Math.cos(angle),s=Math.sin(angle),y=pcm(view,i*2)/32768
+     inRe+=samples[i]*c;inIm+=samples[i]*s;outRe+=y*c;outIm+=y*s
+     assert.ok(Math.abs(pcm(view,i*2)-2*pcm(view,i*2+1))<=2,'Stereo channels stay independent')
+   }
+   const ratio=20*Math.log10(Math.hypot(outRe,outIm)/Math.hypot(inRe,inIm))
+   assert.ok(Math.abs(ratio-db)<.4,'Actual band at '+hz+' Hz = '+ratio+' dB')
+   assert.ok(Math.abs(ratio-eqResponse(bands,hz,mixRate))<.02,'Displayed response matches measured source')
+ }
+ assert.equal(await processRecording(original,'parametric-eq',false,()=>false,undefined,bands),undefined)
+ assert.equal(await processRecording(original,'parametric-eq',false,()=>true,undefined,bands.map(b=>({...b,db:0}))),undefined)
+ for(const bad of [undefined,[...bands,bands[0]], [{hz:0,db:1,q:1}], [{hz:130,db:13,q:1}], [{hz:130,db:3,q:0}], [{hz:130,db:3,q:NaN}]])
+   await assert.rejects(processRecording(original,'parametric-eq',false,()=>true,undefined,bad))
 })

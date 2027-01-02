@@ -1,0 +1,11 @@
+.pm-root .pm-custom-eq {min-width:0}
+.pm-root .pm-custom-eq fieldset {border:0;padding:0;margin:0;min-width:0;display:grid;gap:7px}
+.pm-root .pm-eq-response {display:block;width:100%;height:auto;max-height:95px;color:var(--sv-muted);background:var(--sv-soft);border-radius:4px}
+.pm-root .pm-eq-band,.pm-root .pm-eq-actions {display:flex;gap:4px;min-width:0}
+.pm-root .pm-eq-band button {flex:1;min-width:0}
+.pm-root .pm-eq-band button[aria-pressed=true] {font-weight:650;box-shadow:inset 0 -2px currentColor}
+.pm-root .pm-eq-actions button {flex:1;min-width:0}
+.pm-root .pm-custom-eq legend {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pm-root.pm-root .pm-options .pm-cuts .pm-custom-eq .pm-slider[data-numeric] {min-width:0;grid-template-columns:minmax(62px,auto) minmax(34px,1fr) minmax(86px,104px);gap:6px;align-items:center}
+.pm-root .pm-custom-eq .pm-slider[data-numeric] > .pe-num {min-width:0}
+.pm-root .pm-custom-eq small {line-height:1.35}

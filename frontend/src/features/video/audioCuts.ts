@@ -1,5 +1,6 @@
 import { channelGain, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
+import {makeEqualizer,validEq,type EqBand} from './parametricEq.ts'
 import {subtractNoiseProfile} from './noiseProfile.ts'
 
 export const spanOf = (s: Soundtrack) => s.buffer.duration - s.trimStart - s.trimEnd
@@ -42,10 +43,10 @@ export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 export function validNoiseRange(track:Soundtrack,range:readonly number[]){
   return range.length===2&&range.every(Number.isFinite)&&range[0]>=track.start&&range[1]<=track.start+spanOf(track)+1e-8&&range[1]-range[0]>=.25&&range[1]-range[0]<=5
 }
-export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording' | 'expand-quiet' | 'reduce-profile-noise'
+export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording' | 'expand-quiet' | 'reduce-profile-noise' | 'parametric-eq'
 // These operations derive a new full-duration source, preserving every trim and
 // mix control. The same decoded WAV is used in preview and either export path.
-export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true,noiseRange?:readonly number[]):Promise<AudioSource|undefined> {
+export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true,noiseRange?:readonly number[],eqBands?:readonly EqBand[]):Promise<AudioSource|undefined> {
   const {buffer}=track, count=buffer.length, channels=buffer.numberOfChannels
   if(buffer.sampleRate!==mixRate||!Number.isInteger(count)||count<=0||count>mixRate*maxAudioSeconds||
     ![1,2].includes(channels)||44+count*channels*2>limit)
@@ -61,7 +62,10 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
     const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
     return {file:new File([header(count,channels),...chunks],label+' · '+(fr?'Bruit échantillonné réduit':'Sampled noise reduced')+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
   }
-  const lowCut=kind==='high-pass-80',presenceCut=kind==='eq-presence-cut',filtered=lowCut||presenceCut
+  const custom=kind==='parametric-eq'
+  if(custom&&!validEq(eqBands))throw Error(fr?'Réglez une à trois bandes EQ valides.':'Set one to three valid EQ bands.')
+  if(custom&&eqBands!.every(b=>b.db===0))return
+  const lowCut=kind==='high-pass-80',presenceCut=kind==='eq-presence-cut',filtered=lowCut||presenceCut||custom
   const compressed=kind==='compress-recording',expanded=kind==='expand-quiet',shaped=filtered||compressed||expanded
   if(!shaped&&kind!=='normalize-rms')throw Error(fr?'Traitement audio inconnu.':'Unknown audio treatment.')
   // Standard second-order biquads at the fixed 48 kHz render clock:
@@ -76,6 +80,7 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
   const b2=presenceCut?(1-alpha*a)/a0:b0
   const a1=-2*c/a0,a2=presenceCut?(1-alpha/a)/a0:(1-alpha)/a0
   function biquad(){
+    if(custom)return makeEqualizer(eqBands!,data,mixRate)
     // The high-pass has zero DC gain; the bell has unity DC gain.
     // Begin in each channel's own steady state and retain it across
     // processing blocks. Never reset at a trim or share channel state.
@@ -163,7 +168,7 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
   }
   if(!alive())return
   const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
-  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':compressed?'Compression 3-1':expanded?(fr?'Expansion des bruits faibles':'Quiet noise expansion'):(fr?'Normalisé RMS':'Normalized RMS')
+  const effect=custom?(fr?'Égalisation paramétrique':'Parametric EQ'):lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':compressed?'Compression 3-1':expanded?(fr?'Expansion des bruits faibles':'Quiet noise expansion'):(fr?'Normalisé RMS':'Normalized RMS')
   return {file:new File(output,label+' · '+effect+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
 }
 

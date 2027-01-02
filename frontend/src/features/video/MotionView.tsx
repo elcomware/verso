@@ -1,3 +1,4 @@
+import {Equalizer} from './Equalizer'
 import {validNoiseRange} from './audioCuts'
 import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
@@ -2247,6 +2248,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <button type="button" data-access="audio.replace"
                   title={fr?'Égalisation fixe en cloche : 3 kHz, −3 dB, Q 0,9. Crée un fichier dérivé ; aucune réduction de bruit automatique.':'Fixed bell EQ: 3 kHz, −3 dB, Q 0.9. Creates a derived file; no automatic noise reduction.'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('eq-presence-cut',fr)}}>{fr?'Égalisation · 3 kHz −3 dB':'EQ · 3 kHz −3 dB'}</button>
+
                 <button type="button" data-access="audio.replace"
                   title={fr?'Compresseur stéréo lié : seuil −18 dBFS, ratio 3:1, attaque 10 ms, relâchement 150 ms. Sans gain de compensation ; crée un fichier dérivé.':'Stereo-linked compressor: −18 dBFS threshold, 3:1 ratio, 10 ms attack, 150 ms release. No makeup gain; creates a derived file.'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('compress-recording',fr)}}>{fr?'Compression · 3:1':'Compress recording · 3:1'}</button>
@@ -2259,6 +2261,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
                   <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
               </InspectorFold>}
+              <Equalizer key={slot+':'+sound.file.name} fr={fr} busy={busy||!!failure}
+                apply={bands=>{play(false);void soundtrack.processTrack('parametric-eq',fr,undefined,bands)}}/>
                 <InspectorFold icon={Timer} className="pm-track-timing" title={fr?'Durée de la piste':'Track timing'}
                   summary={loss?audioStatus:timer(sound.buffer.duration-sound.trimStart-sound.trimEnd)}>
                   {loss&&<div className="pm-cut-note" role="status">

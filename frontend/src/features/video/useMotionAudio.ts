@@ -1,3 +1,4 @@
+import type {EqBand} from './parametricEq'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import limiterModule from './masterLimiter.worklet.ts?worker&url'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
@@ -327,13 +328,13 @@ export function useMotionAudio(
   function polarityChanges(edit:AudioEdit) {
     return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted).map(([target])=>target)
   }
-  async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[]){
+  async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[],eqBands?:readonly EqBand[]){
     if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save'))return false
     cancelTreatment.current=false
     return editAudio(async alive=>{
       setProcessing(kind)
       try{
-        const result=await processRecording(sound,kind,fr,()=>alive()&&!cancelTreatment.current,noiseRange)
+        const result=await processRecording(sound,kind,fr,()=>alive()&&!cancelTreatment.current,noiseRange,eqBands)
         if(!result){
           if(alive()&&!cancelTreatment.current)notify(fr?'Aucun traitement nécessaire.':'No processing needed.')
           return

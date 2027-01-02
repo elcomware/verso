@@ -4,6 +4,7 @@ import { activeNumericGesture } from '../../ui/numericGesture'
 import { useKits, library } from '../brand/Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readTrash } from './projectTrash'
+import {readOpenProject,rememberOpenProject,selectOpenProject,tabStorage} from './projectResume'
 import { browserDrafts, localNamespace, studioFetch } from '../../adapters/platform'
 import { blankPage, createProject, type Project, type Summary } from './model'
 export async function request<T>(url: string, opts: RequestInit = {}): Promise<T> {
@@ -43,6 +44,7 @@ export function useProjects() {
     saved.current = doc.revision ? doc : null
     stamp.current = doc.revision ? { workspace: localNamespace(), updated: doc.updated } : null
     update(doc)
+    if(doc.revision)rememberOpenProject(tabStorage(),localNamespace(),doc.id)
     show(doc.revision ? 'Saved locally' : 'Unsaved')
   }
   useEffect(() => {
@@ -81,6 +83,7 @@ export function useProjects() {
           // The live editor retains its object identity after a PUT. Its
           // embedded revision and timestamp can precede this receipt.
           stamp.current = meta.id === doc.id ? { workspace, updated: meta.updated } : null
+          if(meta.id===doc.id&&workspace===localNamespace())rememberOpenProject(tabStorage(),workspace,doc.id)
           show(doc === current.current ? 'Saved locally' : 'Saving…')
         }
       } catch (e) {
@@ -96,8 +99,8 @@ export function useProjects() {
       try {
         const [list, assets] = await Promise.all([request<Summary[]>(''), library().catch(() => null)])
         if (assets) kits.set(assets)
-        const trash = readTrash(localNamespace()) ?? []
-        const recent = list.find(doc => !trash.includes(doc.id))
+        const workspace=localNamespace(),trash = readTrash(workspace) ?? []
+        const recent = selectOpenProject(list,trash,readOpenProject(tabStorage(),workspace))
         if (recent) replace(await request<Project>('/' + recent.id))
         else if (new URLSearchParams(location.search).get('start') === 'post') {
           replace({...createProject(),pages:[blankPage(assets?.brand ?? undefined)]})

@@ -41,6 +41,7 @@ import { CopyScope } from '../publishing/CopyScope'
 import {usePolicy} from '../../app/Policy'
 import { MissingFont } from '../typography/MissingFont'
 import { TypeWarning, GlyphHelp } from '../typography/TypeWarning'
+import {FrameFitNotice} from '../typography/FrameFitNotice'
 import {PreviewMode} from './PreviewMode'
 import {CanvasKeys} from './CanvasKeys'
 import { outlineInk } from '../typography/textOutline'
@@ -931,6 +932,7 @@ export function Inspector({
           {l.kind==='brand'&&<button data-access="action.canvas.brand_settings" className="pe-btn outline" onClick={()=>x.openTool('Brand')}><SwatchBook/>{t('Brand settings','Réglages de marque')}</button>}
           {l.kind==='text'&&<>
             <GlyphHelp item={it} change={a.patch} />
+            <FrameFitNotice key={pg.id+l.id+x.p.locale} item={it} scene={a.scene} page={pg} format={x.p.format} lang={x.p.locale} change={a.patch}/>
             {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
             <TextRange key={pg.id+l.id+x.p.locale} a={a} text={it.raw}
               edit={value => change(revise(pg, l, x.p.locale,value))}/>

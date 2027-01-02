@@ -2,6 +2,7 @@ import { ReattachFont } from './FontPicker'
 import { usePolicy } from '../../app/Policy'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { glyphWarning, fontNames } from './glyphs'
+import {textFrameOverflow} from './textFrameFit'
 import type { Scene, Item } from '../rendering/scene'
 import type { Layer } from '../layers/layers'
 import './typeWarning.css'
@@ -13,10 +14,12 @@ export function TypeWarning({ scene, inspect }: { scene: Scene; inspect: (id: st
     glyph = glyphWarning(item, fr)
     if (glyph) break
   }
-  const target = scene.overflowLayer ?? glyph?.id
+  const frame=scene.items.find(item=>textFrameOverflow(item,scene)!==undefined)
+  const target = scene.overflowLayer ?? frame?.l.id ?? glyph?.id
   if (!target) return null
   const message = [
     scene.overflowLayer && (fr ? 'Le texte dépasse cette page. Ajustez le cadre.' : 'Text extends beyond this page. Adjust the text box.'),
+    frame&&!scene.overflowLayer&&(fr?'Le texte chevauche une autre zone. Ajustez-le au cadre.':'Text overlaps another area. Fit text to its frame.'),
     glyph?.message,
   ]
     .filter(Boolean)

@@ -44,3 +44,18 @@
     grid-row: 4;
   }
 }
+
+.pe-root .frame-fit-notice {
+  display:grid;
+  gap:6px;
+  padding:8px;
+  border:1px solid color-mix(in srgb,var(--sv-accent) 25%,var(--sv-line));
+  background:color-mix(in srgb,var(--sv-accent) 6%,var(--sv-panel));
+  border-radius:5px;
+  color:var(--sv-ink);
+  font-size:12px;
+}
+.pe-root .frame-fit-notice span {display:flex;gap:5px;align-items:flex-start}
+.pe-root .frame-fit-notice svg {flex:none;color:var(--sv-accent);margin-top:1px}
+.pe-root .frame-fit-notice button {justify-self:start;min-height:28px;padding:3px 7px;color:var(--sv-accent);border:1px solid var(--sv-line);background:var(--sv-panel);border-radius:4px;font:inherit;font-weight:600}
+.pe-root .frame-fit-notice button:focus-visible {outline:2px solid var(--sv-accent);outline-offset:2px}

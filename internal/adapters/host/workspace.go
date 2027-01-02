@@ -195,7 +195,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		syncer = &syncservice.Service{Local: repo.Projects, Remote: cloud}
 	}
 	mountDeviceLibrary(mux, dataDir, repo.DB)
-	httpapi.MountUpdates(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"), os.Getenv("VERSO_UPDATE_MANIFEST_PUBLIC_KEY"))
+	httpapi.MountUpdateChannels(mux, os.Getenv("VERSO_UPDATE_MANIFEST_URL"), os.Getenv("VERSO_UPDATE_MANIFEST_PUBLIC_KEY"), os.Getenv("VERSO_UPDATE_PREVIEW_MANIFEST_URL"), os.Getenv("VERSO_UPDATE_PREVIEW_MANIFEST_PUBLIC_KEY"))
 	owner := cloud == nil && ownerWorkspace(b.deviceRoot, dataDir, ownerWorkspaceID)
 	httpapi.Mount(mux, application.ProjectService{Owner: owner, Repo: repo.Projects, Now: time.Now}, syncer)
 	// The planner retains its existing verified publishing checks. Local

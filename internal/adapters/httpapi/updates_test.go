@@ -122,3 +122,51 @@ func TestUnsignedConfiguredSourceDoesNotPassVerification(t *testing.T) {
 		t.Fatal("unconfigured network request")
 	}
 }
+
+// Preview has independent operator authority; signed notes are plain data
+// covered by the manifest signature, never an installer or a URL directive.
+func TestReleaseManifestPreviewChannelAndNotes(t *testing.T) {
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	manifest := func(channel, version, notes string) []byte {
+		raw, err := json.Marshal(map[string]string{"product": "Verso", "channel": channel, "version": version, "publishedAt": now.Add(-time.Minute).Format(time.RFC3339), "expiresAt": now.Add(time.Hour).Format(time.RFC3339), "notes": notes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return signedManifest(t, private, string(raw))
+	}
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/preview":
+			w.Write(manifest("preview", "1.0.0-beta.2", "Actual signed release notes."))
+		case "/stable":
+			w.Write(manifest("stable", "1.0.0", "Actual stable notes."))
+		case "/bad-version":
+			w.Write(manifest("preview", "1.0.0", "Wrong channel version."))
+		case "/oversized-notes":
+			w.Write(manifest("preview", "1.0.0-beta.2", strings.Repeat("x", 3001)))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer s.Close()
+	c := s.Client()
+	got, err := releaseManifest(context.Background(), c, s.URL+"/preview", public, now, "preview")
+	if err != nil || got.Version != "1.0.0-beta.2" || got.Notes != "Actual signed release notes." {
+		t.Fatalf("preview %+v %v", got, err)
+	}
+	if got, err = releaseManifest(context.Background(), c, s.URL+"/stable", public, now, "stable"); err != nil || got.Notes != "Actual stable notes." {
+		t.Fatalf("stable %+v %v", got, err)
+	}
+	for _, p := range []string{"/stable", "/bad-version", "/oversized-notes"} {
+		if _, err := releaseManifest(context.Background(), c, s.URL+p, public, now, "preview"); err == nil {
+			t.Fatalf("preview accepted %s", p)
+		}
+	}
+	if _, err := releaseManifest(context.Background(), c, s.URL+"/preview", public, now, "stable"); err == nil {
+		t.Fatal("stable accepted preview")
+	}
+}

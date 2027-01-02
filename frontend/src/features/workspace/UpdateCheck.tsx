@@ -3,7 +3,8 @@ import {CircleAlert,ShieldCheck} from 'lucide-react'
 import {native,desktop} from '../../adapters/platform'
 import {Dialog} from '../../ui/UI'
 import {FlatTabStrip} from '../../ui/FlatTabStrip'
-import {checkRelease} from './updateManifest'
+import {checkRelease,type ReleaseChannel} from './updateManifest'
+import './updateCheck.css'
 
 declare const __VERSO_BUILD__: string
 declare const __VERSO_VERSION__: string
@@ -13,6 +14,8 @@ export const buildId=typeof __VERSO_BUILD__==='string'?__VERSO_BUILD__:'developm
 export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
   const t=(en:string,french:string)=>fr?french:en
   const [attempt,retry]=useState(0)
+  const [channel,setChannel]=useState<ReleaseChannel>('stable')
+  const [notesOpen,openNotes]=useState(false)
   const [notices,openNotices]=useState(false)
   const [noticeTab,setNoticeTab]=useState<'browser'|'go'>('browser')
   const noticeId=useId()
@@ -28,12 +31,12 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
     let live=true
     show(undefined)
     stamp(undefined)
-    void checkRelease(appVersion,request.signal)
+    void checkRelease(appVersion,request.signal,channel)
       .then(value=>{if(live){show(value);stamp(new Date())}})
       .catch(()=>{if(live){show({state:'error'});stamp(new Date())}})
       .finally(()=>clearTimeout(timeout))
     return ()=>{live=false;clearTimeout(timeout);request.abort()}
-  },[attempt])
+  },[attempt,channel])
   useEffect(()=>{
     if(!notices)return
     const controller=new AbortController()
@@ -52,6 +55,10 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
     }).catch(()=>{if(!controller.signal.aborted)setHostNotice({state:'unavailable'})})
     return ()=>controller.abort()
   },[notices])
+  if(notesOpen&&result&&'notes' in result&&result.notes)return <Dialog title={t('Verified release notes','Notes de version vérifiées')} width={530} close={()=>openNotes(false)} closeLabel={t('Close','Fermer')}>
+    <div className="ds-dialog ds-notices"><strong>{result.version}</strong><pre tabIndex={0}>{result.notes}</pre>
+      <footer><button className="sb" onClick={()=>openNotes(false)}>{t('Back','Retour')}</button></footer></div>
+  </Dialog>
   if(notices)return <Dialog title={t('Third-party notices','Mentions de tiers')} width={680} close={()=>openNotices(false)} closeLabel={t('Close notices','Fermer les mentions')}>
     <div className="ds-dialog ds-notices">
       <small>{t('Platform runtimes and separately installed resources have separate notices.','Les bibliothèques système et les ressources installées séparément ont leurs propres mentions.')}</small>
@@ -70,8 +77,8 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
     unconfigured:t('No release source is configured for this build. A pinned signing key is required.','Aucune source de mises à jour configurée. Une clé de signature est requise.'),
     error:t('Could not verify the release source. Try again.','Vérification de la source impossible. Réessayez.'),
     available:t('A newer version is available.','Une nouvelle version est disponible.'),
-    current:t('No newer stable release was found.','Aucune version stable plus récente.'),
-    unknown:t('This build cannot be compared to a stable version.','Cette version ne peut pas être comparée au canal stable.'),
+    current:t(channel==='stable'?'No newer stable release was found.':'No newer preview release was found.',channel==='stable'?'Aucune version stable plus récente.':'Aucune préversion plus récente.'),
+    unknown:t('This build cannot be compared to the selected channel.','Cette version ne peut pas être comparée au canal choisi.'),
   }
   const busy=attempt!==0&&!result
   return <Dialog title={t('About Verso','À propos de Verso')} width={470} close={close} closeLabel={t('Close','Fermer')}>
@@ -83,10 +90,14 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
       </div>
       <div className="ds-update-facts">
         <span>{t('Build identifier','Identifiant de build')}</span><strong>{buildId}</strong>
-        <span>{t('Release channel checked','Canal recherché')}</span><strong>Stable</strong>
+        <label htmlFor={noticeId+'-channel'}>{t('Release channel','Canal de version')}</label>
+        <select id={noticeId+'-channel'} value={channel} disabled={busy} onChange={e=>{retry(0);show(undefined);stamp(undefined);setChannel(e.target.value==='preview'?'preview':'stable')}}>
+          <option value="stable">Stable</option><option value="preview">{t('Preview','Préversion')}</option>
+        </select>
         <span>{t('Release source','Source des mises à jour')}</span><strong>{busy?t('Checking…','Vérification…'):!result?t('Not checked','Non vérifiée'):result.state==='unconfigured'?t('Not configured','Non configurée'):result.state==='error'?t('Verification failed','Vérification impossible'):t('Signature verified','Signature vérifiée')}</strong>
       </div>
       {result&&<p role="status" data-state={result.state}>{result.state==='error'&&<CircleAlert size={15} aria-hidden/>}{messages[result.state]} {'version' in result&&result.version}{checkedAt&&<small>{t('Checked at ','Vérifié à ')+checkedAt.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'})}</small>}</p>}
+      {result&&'notes' in result&&result.notes&&<button className="sb" onClick={()=>openNotes(true)}>{t('Release notes','Notes de version')}</button>}
       <div className="ds-update-note"><ShieldCheck size={17} aria-hidden/><small>{native?t('This check reports the available release. It does not install or restart Verso.','Cette vérification indique la version disponible. Elle n’installe ni ne redémarre Verso.'):t('This is the web build. Checking a release does not install a desktop update.','Cette version web ne peut pas installer une mise à jour de l’application de bureau.')}</small></div>
       <footer>
         <button className="sb" onClick={()=>{setNoticeTab('browser');openNotices(true)}}>{t('Third-party notices','Mentions de tiers')}</button>

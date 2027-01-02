@@ -105,7 +105,7 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
     </>}
     <h3>{t('On this device','Sur cet appareil')}</h3>
     <div className="ds-box">
-      {guest&&write&&!browserDrafts&&<DeviceRow icon={Bookmark} title={t('Automatic offline copies','Copies hors ligne automatiques')} note={t('Initial independent copies of up to five chosen designs; '+offlinePinLimit+' automatic copies total. Updated designs can be copied manually.','Copies initiales indépendantes de cinq créations au maximum ; '+offlinePinLimit+' copies automatiques au total. Copiez les mises à jour manuellement.')}>
+      {guest&&write&&!browserDrafts&&<DeviceRow icon={Bookmark} title={t('Automatic offline copies','Copies hors ligne automatiques')} note={t('Up to 5 designs, '+offlinePinLimit+' copies total. Copy new versions manually.','5 créations, '+offlinePinLimit+' copies au total. Mises à jour manuelles.')}>
         <select aria-label={t('Automatic offline copies','Copies hors ligne automatiques')} value={pins.mode} onChange={e=>auto(e.target.value as PinMode)} disabled={saving||!navigator.locks}>
           <option value="off">{t('Off','Désactivé')}</option><option value="favourites">{t('Favourites','Favoris')}</option><option value="recent">{t('Recent designs','Créations récentes')}</option>
         </select>

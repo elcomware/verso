@@ -9,6 +9,7 @@ import { excerptAudio } from './audioCuts'
 import './voiceStudio.css'
 import {useStudioBounds} from './useStudioBounds'
 import { microphoneChoices,microphoneConstraints,type RecordingMonitor } from './recordingSetup'
+import {preferredMicrophone} from './inputPreference'
 import type { Cue } from '../animation/captions'
 
 type Props = {
@@ -193,7 +194,7 @@ function Recorder({
   const t = (en: string, french: string) => (fr ? french : en)
   const [phase, set] = useState<'idle' | 'asking' | 'countdown' | 'recording' | 'preparing' | 'failed'>('idle')
   const rights=usePolicy()
-  const [input,setInput]=useState('')
+  const [input,setInput]=useState(preferredMicrophone)
   const [inputs,setInputs]=useState<ReturnType<typeof microphoneChoices>>([])
   const [position,setPosition]=useState(startAt)
   const [monitor,setMonitor]=useState(false)

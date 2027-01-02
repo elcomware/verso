@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Bell, Camera, Files, Mic, ScreenShare } from 'lucide-react'
 import { Dialog } from '../../ui/UI'
-import { native, desktop } from '../../adapters/platform'
+import { native, desktop, localNamespace } from '../../adapters/platform'
+import {microphoneChoices} from '../video/recordingSetup'
+import {preferredMicrophone,choosePreferredMicrophone} from '../video/inputPreference'
 import { usePolicy } from '../../app/Policy'
 import { DeviceRow } from './DeviceRow'
 import './deviceStorage.css'
+import './devicePermissions.css'
 
 type Input = 'camera'|'microphone'|'notifications'
 type State = PermissionState|'unavailable'|'unknown'
@@ -49,6 +52,22 @@ export default function DevicePermissions({storage}:{storage:()=>void}){
   const [managing,manage]=useState(false)
   const [busy,wait]=useState(false)
   const [message,note]=useState('')
+  const scope=localNamespace()
+  const [inputs,setInputs]=useState<ReturnType<typeof microphoneChoices>>([])
+  const [preferred,setPreferred]=useState(()=>preferredMicrophone(scope))
+  useEffect(()=>{
+    let live=true
+    const media=navigator.mediaDevices
+    if(states.microphone!=='granted'||!media?.enumerateDevices){setInputs([]);return}
+    const load=async()=>{
+      try{const choices=microphoneChoices(await media.enumerateDevices())
+        if(live&&scope===localNamespace()){setInputs(choices);setPreferred(preferredMicrophone(scope))}
+      }catch{if(live)setInputs([])}
+    }
+    void load();media.addEventListener('devicechange',load)
+    return()=>{live=false;media.removeEventListener('devicechange',load)}
+  },[scope,states.microphone])
+
   const t=(en:string,french:string)=>fr?french:en
   const labels:Record<State,string>={
     prompt:t('Ask first','Demander'),granted:t('Allowed','Autorisé'),denied:t('Blocked','Bloqué'),
@@ -88,6 +107,15 @@ export default function DevicePermissions({storage}:{storage:()=>void}){
           {t('Request access','Demander l’accès')}
         </button>}
       </DeviceRow>)}
+      {states.microphone==='granted'&&<DeviceRow icon={Mic} title={t('Preferred microphone','Microphone préféré')} note={t('Used when opening Voice Studio. No microphone activation.','Utilisé à l’ouverture du studio vocal, sans activation.')}>
+        <select aria-label={t('Preferred microphone','Microphone préféré')} value={inputs.some(d=>d.id===preferred)?preferred:''} onChange={e=>{
+          try{choosePreferredMicrophone(scope,e.target.value,inputs);setPreferred(e.target.value)}
+          catch{note(t('The microphone is no longer available.','Le microphone n’est plus disponible.'))}
+        }}>
+          <option value="">{t('System microphone','Microphone système')}</option>
+          {inputs.map((d,i)=><option key={d.id} value={d.id}>{d.label||t('Microphone','Microphone')+' '+(i+1)}</option>)}
+        </select>
+      </DeviceRow>}
       <DeviceRow icon={ScreenShare} title={t('Screen sharing','Partage d’écran')}
         note={t('Only the screen selected in the system chooser','Uniquement l’écran choisi dans le sélecteur système')}>
         <small>{typeof navigator.mediaDevices?.getDisplayMedia==='function'?

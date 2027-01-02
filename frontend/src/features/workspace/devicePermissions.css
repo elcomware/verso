@@ -1,0 +1,5 @@
+.ss .ds-permissions .ds-row > select {
+  max-width:100%;min-width:0;min-height:34px;padding:6px 8px;
+  border:1px solid var(--ds-rule);border-radius:7px;
+  background:var(--sv-field);color:inherit;font:inherit
+}

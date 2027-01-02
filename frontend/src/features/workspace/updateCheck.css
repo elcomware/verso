@@ -1,0 +1,2 @@
+.ss .ds-update-facts label {font-size:13px;color:var(--sv-muted)}
+.ss .ds-update-facts select {max-width:100%;min-width:0;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-field);color:var(--sv-ink);padding:5px 8px;font:inherit;font-size:13px}

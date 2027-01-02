@@ -18,3 +18,14 @@ test('noncanonical stable versions or invalid installed semver cannot imply a va
     assert.equal(compareStableRelease(value,'1.1.0'),'unknown')
   }
 })
+
+test('preview channel compares canonical prereleases without inventing stable updates',async()=>{
+  const {comparePreviewRelease}=await import('../../src/features/workspace/releaseComparison.ts')
+  assert.equal(comparePreviewRelease('1.0.0-alpha.12','1.0.0-beta.2'),'available')
+  assert.equal(comparePreviewRelease('1.0.0-beta.10','1.0.0-beta.2'),'current')
+  assert.equal(comparePreviewRelease('1.0.0','1.0.0-rc.2'),'current')
+  assert.equal(comparePreviewRelease('1.0.1','1.1.0-alpha.1'),'available')
+  assert.equal(comparePreviewRelease('development','1.1.0-alpha.1'),'unknown')
+  for(const release of ['1.0.0','1.0.0-alpha.01','1.0.0-custom.1','1.0.0-beta.2+test'])
+    assert.throws(()=>comparePreviewRelease('1.0.0',release))
+})

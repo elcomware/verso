@@ -165,9 +165,44 @@
   display:block;position:relative;overflow:clip;width:100%;height:var(--wr-fit-height)
 }
 .studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true']>.wr-fit-frame>.ab-editor {
-  position:absolute;top:0;left:50%;width:var(--wr-fit-width);max-width:none;
+  position:absolute;top:var(--wr-fit-pad,0px);left:50%;width:var(--wr-fit-width);max-width:none;
   transform-origin:50% 0;transform:translateX(-50%) scale(var(--wr-fit-scale,1))
 }
+/* Fit is the active spread, while ordinary Spread/Continuous preserves scrolling.
+   Keep every real sheet in the layout so focus through the outline still works. */
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true'] {overflow-y:hidden}
+.studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true'] .ab-editor>.wr-sheet:not([data-fit-page]) {opacity:0;pointer-events:none}
 .studio-articles.ss .ar-columns[data-spread='true'] .ar-story[data-fit='true'] .ab-editor[data-long=true]>.wr-sheet[data-fit-page] {
   content-visibility:visible
 }
+
+
+/* Dedicated photo pages are real authored sheets; their inspector retains all
+   image controls. The artwork uses the selected physical paper proportions. */
+.studio-articles.ss .ar-columns[data-kind=book][data-flow=false] .ar-story .wr-sheet[data-photo-page=true] {
+  padding:0;min-height:0;aspect-ratio:var(--book-photo-ratio,148/210);background-image:none;overflow:hidden;align-self:start;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block[data-kind=image] {
+  position:absolute;inset:0;margin:0;min-height:0;padding:0;border:0;display:block;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block[data-kind=image]>figure {
+  position:absolute;inset:0;margin:0;display:block;width:100%;height:100%;overflow:hidden;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block>figure img {
+  width:100%;height:100%;max-height:none;display:block;object-fit:cover;border-radius:0;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block>figure figcaption {
+  position:absolute;bottom:0;left:0;right:0;padding:8px 14px 22px;background:#10221eb8;color:white;
+}
+.studio-articles.ss .ar-columns[data-flow=false] .wr-sheet[data-photo-page=true]::after {
+  color:#fff;background:#10221e99;padding:1px 4px;bottom:5px;right:7px;border-radius:3px;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block .ab-actions {
+  position:absolute;z-index:2;top:5px;right:5px;margin:0;background:var(--wr-sheet);border-radius:5px;
+}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block .ab-grip {left:4px;top:4px;z-index:3;background:var(--wr-sheet)}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block .wr-insert {left:4px;top:30px;z-index:3}
+.studio-articles.ss .wr-sheet[data-photo-page=true]>.ab-block[data-kind=pagebreak] {
+  position:absolute;bottom:2px;left:5px;z-index:2;margin:0;opacity:.65;
+}
+.studio-articles.ss .ar-columns[data-flow=true] .wr-sheet[data-photo-page=true]>.ab-block>figure {margin:0}

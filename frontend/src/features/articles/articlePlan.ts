@@ -204,7 +204,7 @@ function validDocument(a: ArticleRow) {
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
-  if (!validDocument(a) || (a.editorial!==undefined&&(a.kind==='book'||!validEditorial(a.editorial))) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
+  if (!validDocument(a) || (a.editorial!==undefined&&(a.kind==='book'||!validEditorial(a.editorial))) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print)||(b.print.photoPage&&b.kind!=='image'))))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
     format: articleFormat,
@@ -279,7 +279,7 @@ export function readArticleFile(source: string): Article {
       anchors.set(block.id,row.id)
     }
     if (block.print!==undefined) {
-      if (doc.kind!=='book'||!validPrint(block.print)) throw Error()
+      if (doc.kind!=='book'||!validPrint(block.print)||(block.print.photoPage&&block.kind!=='image')) throw Error()
       row.print=block.print
     }
     row.text = line(block.text, 16000, true)

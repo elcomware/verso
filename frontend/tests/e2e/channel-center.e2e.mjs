@@ -151,6 +151,21 @@ try{
   await connectedRow.getByText('Connected',{exact:true}).waitFor()
   assert.equal(await connectedRow.locator('time').getAttribute('datetime'),identity.expiresAt)
   await capture('pubAccounts')
+  // Exercise a real two-connected-account layout through the channel API
+  // fixture. These are disposable grants, never real external connections.
+  const facebook=test.find(c=>c.id==='facebook')
+  const fbAccount='424242'
+  Object.assign(facebook,{connected:true,account:fbAccount,accounts:[{
+    subject:fbAccount,account:fbAccount,role:'administrator',
+    permissions:['pages_manage_posts','pages_read_engagement'],expiresAt:'2041-01-01T00:00:00Z'}]})
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  const facebookRow=main.locator('.cc-row').filter({has:page.getByText(fbAccount,{exact:true})})
+  await facebookRow.getByText('Connected',{exact:true}).waitFor()
+  await connectedRow.getByText('Connected',{exact:true}).waitFor()
+  await capture('pubAccounts-pair')
+  Object.assign(facebook,{connected:false,account:'',accounts:[]})
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await main.getByText(fbAccount,{exact:true}).waitFor({state:'hidden'})
   // The isolated host fixture can return an expired retained grant. It must
   // not appear as automatic or be relabelled as a manual account.
   const validUntil=identity.expiresAt

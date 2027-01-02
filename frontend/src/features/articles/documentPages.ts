@@ -24,7 +24,7 @@ export type Update = {blocks:Block[]; index:number}
 export function sheetsOf(blocks:Block[],structure:Structure):Sheet[] {
   const sheets:Sheet[]=[[]]
   blocks.forEach((block,index)=>{
-    if(structure[index]?.starts&&sheets.at(-1)?.length)sheets.push([])
+    if((structure[index]?.starts||(index>0&&structure[index]?.sheet!==structure[index-1]?.sheet&&blocks[index-1].kind!=='pagebreak'))&&sheets.at(-1)?.length)sheets.push([])
     sheets[sheets.length-1].push({block,index})
     if(block.kind==='pagebreak')sheets.push([])
   })

@@ -1,6 +1,7 @@
 import { articleSpans, htmlBody, type Block } from './articleText.ts'
 import type { Article } from './articlePlan.ts'
-import { bookStructure, defaultContents, defaultLayout, partNames, validBookLayout, validPrint, printMargins, type BookLayout } from './bookDesign.ts'
+import {coverSize} from './bookCover.ts'
+import { bookStructure, fullPagePhoto, defaultContents, defaultLayout, partNames, validBookLayout, validPrint, printMargins, type BookLayout } from './bookDesign.ts'
 
 const esc = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const readable = (b:Block) => (b.rich || b.runs?.length ? b.text : articleSpans(b.text).map(s=>s.text).join('')).trim()
@@ -45,11 +46,19 @@ export function bookStyles(layout:BookLayout) {
   const paper=layout.paper||'A4'
   const small=paper==='A5'
   const margins=printMargins(layout)
+  const {trim,height}=coverSize(paper,0)
   const face=layout.style==='modern'?'system-ui, sans-serif':'Georgia, serif'
   return `
   @page {size:${paper}; margin:${margins.normal};
   }
   ${margins.mirror}
+  @page photo {size:${paper};margin:0}
+  .book-photo-page {position:relative;overflow:hidden;aspect-ratio:${trim}/${height};width:100%;margin:0;break-inside:avoid}
+  .book-photo-page figure {position:absolute;inset:0;margin:0!important;width:100%!important;height:100%;float:none!important}
+  .book-photo-page figure img {width:100%!important;height:100%!important;max-width:none;max-height:none;object-fit:cover;border-radius:0}
+  .book-photo-page figcaption {position:absolute;bottom:0;left:0;right:0;padding:2% 10% 2% 4%;color:#fff;background:#101719b3}
+  .book-photo-page .photo-folio {position:absolute;bottom:2%;right:4%;font:650 .8em/1 sans-serif;color:white;background:#101719b3;padding:.15em .45em;border-radius:2px}
+  @media print {.book-photo-page {page:photo;break-before:page;break-after:page;width:${trim}mm;height:${height-.5}mm;aspect-ratio:auto}}
   :root {--accent:${layout.accent}}
   body {font-family:${face};font-size:17px;line-height:1.55;color:#1a2426}
   article {max-width:${small?'148mm':paper==='Letter'?'215.9mm':'210mm'};border-top:9px solid var(--accent);padding:clamp(16px,6vw,15mm)}
@@ -114,12 +123,12 @@ export function bookStyles(layout:BookLayout) {
 export type SheetRange={first:number;last:number}
 export function designedPages(a:Article,fr:boolean,range?:SheetRange, embedRecordings=true,includeTranscripts=true) {
   const layout=a.layout||defaultLayout
-  if(!validBookLayout(layout)||a.blocks.some(b=>b.print!==undefined&&!validPrint(b.print)))throw Error('Invalid book')
+  if(!validBookLayout(layout)||a.blocks.some(b=>b.print!==undefined&&(!validPrint(b.print)||(b.print.photoPage&&b.kind!=='image'))))throw Error('Invalid book')
   const lines=bookStructure(a.blocks,fr,layout)
   const toc:string[]=[],bookmarks:string[]=[],body:string[]=[]
   const options=layout.contents||defaultContents
   const groupStarts=matterGroupStarts(a.blocks,lines,options)
-  let count=0, newPage=false
+  let count=0, newPage=false, afterPhoto=false
   const flush=()=>{if(count)body.push('</div>');count=0}
   for(const [i,b] of a.blocks.entries()) {
     const p=b.print
@@ -139,13 +148,19 @@ export function designedPages(a:Article,fr:boolean,range?:SheetRange, embedRecor
         toc.push('<li>'+prefix+label+'<i></i>'+(options.numbers?'<b>'+folio+'</b>':'')+'</li>')
       }
     }
-    if(b.kind==='pagebreak'){flush();newPage=!!body.length;continue}
+    if(b.kind==='pagebreak'){flush();newPage=!!body.length&&!afterPhoto;continue}
     if(p?.bookmark?.trim())bookmarks.push(chip(folio,esc(p.bookmark.trim())))
-    if(newPage||(starts&&body.length>0)) {
+    if(fullPagePhoto(b)){
+      flush()
+      body.push('<div id="'+anchor+'" class="book-photo-page">'+htmlBody([b],embedRecordings?'book':'book-static',includeTranscripts)+'<span class="photo-folio">'+folio+'</span></div>')
+      newPage=false;afterPhoto=true;continue
+    }
+    if(newPage||(starts&&body.length>0&&!afterPhoto)) {
       flush()
       body.push('<div class="sheet"></div>')
       newPage=false
     }
+    afterPhoto=false
     if(first){
       flush()
       const running=pageTitle&&pageTitle!==plain(b)?'<span>'+pageTitle+'</span>':''

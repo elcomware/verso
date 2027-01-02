@@ -292,7 +292,7 @@ func (a *Article) validate(complete bool) error {
 	seen := make(map[string]bool, len(a.Blocks))
 	featured := false
 	for _, b := range a.Blocks {
-		if b.Print != nil && (a.Kind != "book" || !b.Print.valid()) {
+		if b.Print != nil && (a.Kind != "book" || !b.Print.valid() || (b.Print.PhotoPage && b.Kind != "image")) {
 			return ErrContent
 		}
 		if !b.validGroups() || !ValidID(b.ID) || seen[b.ID] || (b.Featured && featured) || !b.valid(complete) {

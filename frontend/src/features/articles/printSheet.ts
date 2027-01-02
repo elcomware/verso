@@ -55,10 +55,15 @@ export function printSheet(a:Article,fr:boolean,settings:PrintSettings) {
     }
     ${margins.mirror}
     @page jacket {size:${page};margin:0}
+    @page photo {size:${page};margin:0}
     @media print {
       .print-jacket {page:jacket;position:relative;height:${heightMM-0.5}mm;break-after:page;overflow:hidden}
       .print-jacket img {position:absolute;left:${border-allowance}mm;top:${border-allowance}mm;
         width:${trim+allowance*2}mm;height:${height+allowance*2}mm;max-width:none;max-height:none;object-fit:cover}
+      .book-photo-page {height:${heightMM-.5}mm;width:${widthMM}mm}
+      .book-photo-page figure {position:absolute;left:${border-allowance}mm;top:${border-allowance}mm;right:auto;bottom:auto;
+        width:${trim+allowance*2}mm!important;height:${height+allowance*2}mm!important}
+      ${settings.marks?'.book-photo-page::after {content:"";position:absolute;inset:0;background:'+marks.jacket+'}':''}
       .print-marks {position:absolute;inset:0;background:${marks.jacket}}
       ${settings.fitJacket?`
         .print-jacket {page:auto;height:auto}

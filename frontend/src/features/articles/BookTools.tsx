@@ -96,6 +96,9 @@ export function BookBlockTools({block,part,fr,accent,patch,insert,full}:PrintPro
       <button data-access="action.articles.insert" type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
     </InspectorFold>
     {block.kind!=='pagebreak'&&<InspectorFold icon={Printer} title={t('Print settings','Impression')}>
+      {block.kind==='image'&&<label className="bk-toggle"><input type="checkbox" checked={!!p.photoPage}
+        onChange={e=>edit({photoPage:e.target.checked||undefined})}/>{t('Full-page photo','Photo pleine page')}</label>}
+
       {chapter && <div className="bk-pair">
         <label>{main?t('Section colour','Couleur de section'):t('Heading colour','Couleur du titre')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
       </div>}

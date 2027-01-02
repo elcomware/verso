@@ -5,7 +5,8 @@ import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spac
 import { InspectorFold } from '../editor/InspectorFold'
 import { Group,Command } from '../editor/Workflow'
 import { BookBlockTools } from './BookTools'
-import { bookStructure, editorialMargins, type BookLayout, partNames } from './bookDesign.ts'
+import { bookStructure, editorialMargins, fullPagePhoto, type BookLayout, partNames } from './bookDesign.ts'
+import {coverSize} from './bookCover.ts'
 import { createPortal } from 'react-dom'
 import { sheetsOf, pageInfo, moveLayer, withLabels, pageLabels, type Update } from './documentPages.ts'
 import { DocumentOutline } from './DocumentOutline'
@@ -228,7 +229,8 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
   }
   function convert(kind:Block['kind']) {
     if(!rights.requireAccess('block.'+kind))return
-    const b={...makeBlock(kind),id:item.id,print:item.print,groups:item.groups}
+    const print=kind==='image'||!item.print?.photoPage?item.print:{...item.print,photoPage:undefined}
+    const b={...makeBlock(kind),id:item.id,print,groups:item.groups}
     commit({start:active,count:1,insert:[b],index:active,offset:0})
   }
   function insert(kind:Block['kind']) {
@@ -528,10 +530,13 @@ export function ArticleBody({resume,commands,contents,inspect,header,ribbon,desi
         <button type="button" onClick={saveLink} disabled={!link.label.trim()||!articleURL(link.url)}>{t('Apply link','Appliquer')}</button>
         <button type="button" onClick={()=>prompt(undefined)}>{t('Cancel','Annuler')}</button>
       </div>}
+    {book&&fullPagePhoto(sheets[0]?.[0]?.block)&&children&&<section className="wr-sheet" data-page="">{children}</section>}
     {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={structure[sheet[0]?.index]?.folio??page+1}
+      data-photo-page={book&&fullPagePhoto(sheet[0]?.block)||undefined}
       data-custom-margins={book&&!!layout?.margins}
-      style={book&&layout?editorialMargins(layout,page) as CSSProperties|undefined:undefined}>
-    {page===0&&children}
+      style={book&&layout?{...editorialMargins(layout,page),
+        '--book-photo-ratio':coverSize(layout.paper||'A4',0).trim+' / '+coverSize(layout.paper||'A4',0).height} as CSSProperties:undefined}>
+    {page===0&&!fullPagePhoto(sheet[0]?.block)&&children}
     {sheet.map(({block:b,index:i})=>{
       const info=structure[i]
       const n=i+1

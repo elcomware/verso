@@ -105,6 +105,7 @@ type PrintBlock struct {
 	Division    string `json:"division,omitempty"`
 	MatterGroup string `json:"matterGroup,omitempty"`
 	PageTitle   string `json:"pageTitle,omitempty"`
+	PhotoPage   bool   `json:"photoPage,omitempty"`
 	Part        string `json:"part,omitempty"`
 	Role        string `json:"role,omitempty"`
 	Mark        string `json:"mark,omitempty"`

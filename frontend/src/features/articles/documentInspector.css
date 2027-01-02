@@ -292,3 +292,6 @@
   }
   .studio-articles.ss .wr-mobile button[data-control=properties] {margin-left:0}
 }
+
+.studio-articles.ss .book-cover .bc-where select {max-width:108px;min-width:70px;min-height:30px;padding:3px 6px;border:1px solid var(--wr-edge);border-radius:5px;background:var(--wr-ctrl);color:var(--wr-text);font:550 12px/1.2 Inter,system-ui,sans-serif}
+@container cover (max-width:430px){.studio-articles.ss .book-cover .bc-where select{min-height:44px}}

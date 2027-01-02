@@ -90,3 +90,23 @@ func TestUTF16RangesAndEquationFallback(t *testing.T) {
 		t.Fatal(eq)
 	}
 }
+
+func TestBookPhotoPageOnlyImage(t *testing.T) {
+	book := articles.Article{Summary: articles.Summary{ID: "photo-guide", Kind: "book", CMS: "manual"},
+		Blocks: []articles.Block{{ID: "image1", Kind: "image", Alt: "Courtyard", Print: &articles.PrintBlock{PhotoPage: true}}},
+	}
+	if err := book.ValidateDraft(); err != nil {
+		t.Fatal("valid book image draft rejected", err)
+	}
+	book.Blocks[0].Kind = "paragraph"
+	book.Blocks[0].Text = "A paragraph is not a photo."
+	if err := book.ValidateDraft(); err == nil {
+		t.Fatal("photo page accepted on a prose block")
+	}
+	book.Blocks[0].Kind = "image"
+	book.Blocks[0].Text = ""
+	book.Kind = "article"
+	if err := book.ValidateDraft(); err == nil {
+		t.Fatal("book-only print metadata accepted on an article")
+	}
+}

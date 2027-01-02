@@ -34,6 +34,8 @@ export type PrintBlock = {
   division?: string
   matterGroup?: string
   pageTitle?: string
+  /** Dedicated image sheet; ordinary prose and recording blocks cannot use it. */
+  photoPage?: boolean
   part?: 'front'|'body'|'back'
   role?: 'article'|'law'|'point'|'section'|'inset'
   mark?: 'circle'|'square'|'diamond'|'number'|'check'|'bar'
@@ -94,7 +96,8 @@ export function validBookLayout(v:BookLayout):boolean {
     (v.margins===undefined||validBookMargins(v.margins))
 }
 export function validPrint(v:PrintBlock):boolean {
-  return fields(v,['division','matterGroup','pageTitle','part','role','mark','rule','bookmark','columns','accent']) &&
+  return fields(v,['division','matterGroup','pageTitle','part','role','mark','rule','bookmark','columns','accent','photoPage']) &&
+    (v.photoPage===undefined||typeof v.photoPage==='boolean') &&
     (v.division===undefined||short(v.division,100)) && (v.matterGroup===undefined||short(v.matterGroup,100)) && (v.pageTitle===undefined||short(v.pageTitle,100)) &&
     [undefined,'front','body','back'].includes(v.part) &&
     [undefined,'article','law','point','section','inset'].includes(v.role) &&
@@ -118,6 +121,8 @@ export function folio(part:Matter,offset:number,mainPages:number) {
   return text
 }
 
+export const fullPagePhoto=(b:Block|undefined)=>b?.kind==='image'&&b.print?.photoPage===true
+
 export function bookStructure(blocks:Block[],fr:boolean,design=defaultLayout) {
   let part:NonNullable<PrintBlock['part']>='body', chapter=0, note=0, sheet=1, color=design.accent
   let previousDivision='',number=''
@@ -131,7 +136,8 @@ export function bookStructure(blocks:Block[],fr:boolean,design=defaultLayout) {
       if(part==='body')chapter++
       color=p?.accent||design.accent
     }
-    const newPage=i===0||blocks[i-1].kind==='pagebreak'||starts
+    const newPage=i===0||blocks[i-1].kind==='pagebreak'||starts||fullPagePhoto(b)||
+      (fullPagePhoto(blocks[i-1])&&b.kind!=='pagebreak')
     if(i>0&&newPage)sheet++
     if(newPage)number=folio(part,totals[part]++,totals.body)
     const division=part==='body'&&newPage&&p?.division&&(starts||p.division!==previousDivision)?p.division:''

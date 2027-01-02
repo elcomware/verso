@@ -204,13 +204,14 @@ export function BookCoverEditor({blocks,openTools,inspector,outline,value, onCha
     <div className="bc-work">
       <div className="bc-proof">
         <div className="bc-strip" role="group" aria-label={t('Book cover','Couverture du livre')}>
-          <div className="bc-where" role="group" aria-label={t('Active panel','Face active')}>
+          <label className="bc-where">
             <small>{t('Add to','Ajouter sur')}</small>
-            {(['back','spine','front'] as const).map(part=>
-              <button type="button" key={part} aria-pressed={target===part}
-                aria-label={(fr?'Ajouter sur · ':'Add to ')+labels[part]}
-                onClick={()=>side(part)}>{labels[part]}</button>)}
-          </div>
+            <select aria-label={t('Add to cover face','Ajouter sur la face')} value={target}
+              title={t('Choose the cover face for new objects','Choisir la face des nouveaux objets')}
+              onChange={e=>side(e.target.value as typeof target)}>
+              {(['front','spine','back'] as const).map(part=><option key={part} value={part}>{labels[part]}</option>)}
+            </select>
+          </label>
           <AddCoverElement cover={c} face={target} fr={fr} add={add}/>
           <button data-access="action.articles.isbn_and_barcode" type="button" className="bc-edit" aria-label={t('ISBN and barcode','ISBN et code-barres')}
             title={t('ISBN and barcode','ISBN et code-barres')} onClick={()=>{

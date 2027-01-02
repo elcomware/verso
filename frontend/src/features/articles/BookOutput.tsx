@@ -4,7 +4,7 @@ import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { desktop } from '../../adapters/platform'
 import { saveBlob } from '../../adapters/files'
-import { bookStructure, defaultLayout, mainChapterCount, validBookLayout } from './bookDesign'
+import { bookStructure, defaultLayout, fullPagePhoto, mainChapterCount, validBookLayout } from './bookDesign'
 import { bookCoverSVG } from './bookCover'
 import { articleIssue } from './articleText'
 import { printSheet, sheetSize } from './printSheet'
@@ -44,7 +44,7 @@ export function BookOutput({ a, fr, mode, close }: Props) {
   const sheet = sheetSize(paper, bleed, marks)
   // GTK's print dialog applies its own page size and printer margins even on named CSS pages.
   const systemPaper = desktop && navigator.userAgent.includes('Linux')
-  const portable = mode === 'print' && systemPaper && (bleed || marks || !!layout.margins)
+  const portable = mode === 'print' && systemPaper && (bleed || marks || !!layout.margins || a.blocks.some(fullPagePhoto))
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState('')
   useEffect(()=>setStatus(''),[format,name,cover,toc,recordings,includeTranscripts,paper,first,last,bleed,marks])

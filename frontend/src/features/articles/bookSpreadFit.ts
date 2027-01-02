@@ -15,6 +15,7 @@ export function observeBookSpreadFit(story:HTMLElement,requested:boolean,availab
     story.style.removeProperty('--wr-fit-width')
     story.style.removeProperty('--wr-fit-scale')
     story.style.removeProperty('--wr-fit-height')
+    story.style.removeProperty('--wr-fit-pad')
   }
   function activePair(sheets:HTMLElement[]){
     const focused=document.activeElement?.closest<HTMLElement>('.wr-sheet')
@@ -60,12 +61,18 @@ export function observeBookSpreadFit(story:HTMLElement,requested:boolean,availab
     const scale=Math.min(1,(height-2)/tallest)
     if(scale<=0){clearFit();return}
     set('--wr-fit-scale',String(scale))
-    set('--wr-fit-height',Math.ceil(editor.offsetHeight*scale)+'px')
+    // Keep the true editorial pages in the DOM so outline navigation and
+    // caret geometry remain intact, while centring only the active spread.
+    const pad=Math.max(0,(height-tallest*scale)/2)
+    set('--wr-fit-pad',pad+'px')
+    set('--wr-fit-height',Math.ceil(editor.offsetHeight*scale+2*pad)+'px')
     const frame=story.getBoundingClientRect(),visibleTop=frame.top+story.clientTop+top
     const visibleBottom=frame.top+story.clientTop+story.clientHeight-bottom
     const bounds=pair.map(sheet=>sheet.getBoundingClientRect())
     const first=Math.min(...bounds.map(r=>r.top)),last=Math.max(...bounds.map(r=>r.bottom))
-    if(first<visibleTop-1||last>visibleBottom+1)story.scrollTop+=first-visibleTop
+    const centre=(visibleTop+visibleBottom)/2
+    const shift=(first+last)/2-centre
+    if(Math.abs(shift)>1)story.scrollTop+=shift
   }
   function schedule(){if(!tick)tick=requestAnimationFrame(update)}
   const observer=new ResizeObserver(schedule)

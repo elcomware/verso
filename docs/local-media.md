@@ -27,7 +27,7 @@ The engine is [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 1.13.8 (Apach
 
 ## Optional operator configuration
 
-Leave `STUDIO_LOCAL_ENGINES` unset to disable AI providers. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Other remote adapters stay disabled. The ElevenLabs connection above uses only the user's own account.
+Leave `STUDIO_LOCAL_ENGINES` unset to disable operator-configured local workflows. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Remote connections are opt-in. ElevenLabs and Gemini use only the user’s own account.
 
 1. Install and license a local engine, model and any voice separately. Verso includes no model weights. Use an offline host with networking disabled for the engine except local loopback. Check each workflow and the provenance, restrictions and attribution rules of every model before enabling it.
 2. Create a private JSON file outside your repository and exported projects. Set `STUDIO_LOCAL_ENGINES` to its absolute path before starting Verso. Restart Verso when the file changes. The entire list is rejected if a configuration is invalid. Use at most 24 unique IDs of 1–60 letters, digits, underscores or hyphens.
@@ -122,3 +122,86 @@ Run `go test -race ./internal/infrastructure/generation ./internal/adapters/medi
 Open **Media library → Assets / Packs** to install or inspect a collection. Search by bilingual name, source, tag or license. Use the relevant editor for motion, sound and 3D. Expand an installed starter to check its provenance and preview, then choose **Use starter** to create a separate document. Opening a starter is not an edit to the pack.
 
 For eligible personal uploads, include the original only if you may share the file **and its metadata**. Otherwise the design carries a working image and may require relinking for original quality. Changing a caption does not grant permission. Transfer confirmed photo originals via .verso rather than Drive. Keep your original media and project files: folder mirroring retains a device copy, and export of eligible packs is not a workspace backup. If an import was interrupted, keep the source and import a new copy instead of overwriting the old project.
+
+### Five-family speech direction and provider alternatives
+
+Voice Studio offers a compact cue catalogue: vocal reactions, volume and
+projection, emotion and mood, tone and delivery, and pacing and rhythm.
+The author's bracketed directions remain in the editable script and are compiled
+for the selected engine. Unsupported directions are unavailable in the picker
+and refused before generation, not spoken or silently substituted. Exact
+`[short pause]`, `[long pause]`, and `[beat]` mean 400, 1200, and 250 ms.
+The other cues are model-dependent performance directions, not guarantees of
+emotion, voice quality, accent or precise rate. Audition important passages.
+
+* Chatterbox Nano uses native English tokens; it is still an experimental
+  operator-configured preview and does not provide arbitrary acting directions.
+* [Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice)
+  is Apache-2.0 and supports natural-language style instruction. Separate
+  text turns are sent with their style, retaining the selected speaker.
+  Actual Ryan/Serena English and French auditions were made locally; French
+  is cross-lingual for those speakers and pronunciation is not certified.
+  It does **not** accept vocal-event cues in this adapter; Chatterbox or a
+  compatible online provider is preferable for acted reactions. The
+  reviewed [community GGUF](https://huggingface.co/delebash/Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/tree/5c14bf487cbb232c08ca8644e569984d9f653a39)
+  is 1,710,423,328 bytes (SHA-256
+  `e2ac7876efd8eb6407dd9e152999782167eea3b9e0362deb6f4c965c43f108f5`).
+  Build the reviewed audio.cpp runtime with `qwen3_tts` and verify its executable
+  digest; configure an individual voice as shown below. No auto-install or
+  automatic voice cloning is claimed.
+* [Google Gemini 3.8 Flash TTS](https://aistudio.google.com/docs/speech-generation)
+  is an optional account connection. Its documented
+  [free tier](https://aistudio.google.com/docs/pricing#gemini-3.8-flash-tts)
+  is quota-limited; charges may apply depending on the user's account.
+  Free-tier text can be used to improve Google's products. The connection
+  validates model metadata, not a speech generation. The private host stores
+  the user's key in a 0600 file; Disconnect removes it. Each recording
+  requires explicit online consent, and no previews or fallback calls are
+  billed automatically. Known vocal events map to documented inline angle
+  tags; sustained directions map to `speech_metadata.style`, never spoken
+  as part of the transcript. English and French profiles set separate
+  pronunciation defaults; the model determines spoken language from the
+  supplied text. Eight documented prebuilt voices are available per profile.
+  **Live Google generation is not certified without a real user's key.**
+  The request/response contract is covered by a local synthetic HTTP test,
+  not a provider audition. Obtain a key at [Google AI Studio](https://aistudio.google.com/apikey)
+  and enter it only in Verso → Voice Studio → Browse and download voices →
+  Expressive online voices · Google Gemini; do not paste keys in chat.
+* ElevenLabs and existing offline Piper/Kokoro remain independent alternatives.
+  No service is selected or contacted because another provider fails.
+
+Example additional entry for an operator-reviewed Qwen CPU executable and
+model, on a private Linux amd64 host:
+
+```json
+{
+  "id": "qwen_ryan_en",
+  "kind": "voice",
+  "provider": "Qwen3 TTS",
+  "model": "Ryan · English · directed local preview",
+  "licence": "Apache-2.0 · experimental community Q8 conversion",
+  "format": "WAV",
+  "language": "en",
+  "speaker": "Ryan",
+  "localOnly": true,
+  "voiceFile": "/absolute/path/qwen3-tts-12hz-0.6b-customvoice-q8_0.gguf",
+  "program": "/absolute/path/audiocpp_cli",
+  "programSHA256": "REPLACE_WITH_REVIEWED_EXECUTABLE_SHA256"
+}
+```
+
+Use the same model and executable for Serena or another supported named
+speaker and `language: "fr"` if auditioned for French. Keep the weights and
+credentials outside source control. The configured preview requires natural
+numeric rate (100%) and short turns; `[slowly]` and other supported styles
+request model-dependent pacing. Numeric pause controls still work.
+
+An operator can also configure a **synthetic-only Chatterbox preset** with
+`syntheticReference` (absolute mono 24 kHz PCM16 WAV, 3–15 seconds) and
+`syntheticReferenceSHA256` (reviewed exact digest), plus an optional
+`gender` label. The private host verifies the reference bytes before each
+render. A locally generated male synthetic reference was tested with native
+sarcasm/chuckle/whisper tags; it is not a model of an identifiable person.
+This is not an arbitrary voice upload or cloning feature. Do not reference
+recordings of people without their explicit permission. The converted
+runtime's watermark behaviour and public distribution are not certified.

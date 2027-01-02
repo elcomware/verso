@@ -46,10 +46,32 @@ func verifiedLocalFile(name, expected string, limit int64) bool {
 	return err == nil && n == before.Size() && hex.EncodeToString(hash.Sum(nil)) == expected
 }
 
+// References are only reviewed synthetic voice presets configured by the
+// private host operator. No user-facing arbitrary voice-cloning endpoint.
+func verifiedSyntheticReference(path, expected string) bool {
+	if !verifiedLocalFile(path, expected, 2<<20) {
+		return false
+	}
+	b, err := readFile(path, 2<<20)
+	if err != nil {
+		return false
+	}
+	hash := sha256.Sum256(b)
+	if hex.EncodeToString(hash[:]) != expected {
+		return false
+	}
+	pcm, rate, ok := samples(b)
+	return ok && rate == 24000 && len(pcm) >= rate*2*3 && len(pcm) <= rate*2*15
+}
 func verifiedChatterbox(e engine) bool {
 	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" || e.Kind != "voice" || e.Language != "en" || e.Format != "WAV" ||
 		!strings.HasSuffix(e.VoiceFile, ".gguf") || !verifiedLocalFile(e.Program, e.ProgramSHA, 128<<20) {
 		return false
+	}
+	if e.SyntheticReference != "" || e.SyntheticReferenceSHA != "" {
+		if !verifiedSyntheticReference(e.SyntheticReference, e.SyntheticReferenceSHA) {
+			return false
+		}
 	}
 	info, err := os.Lstat(e.VoiceFile)
 	return err == nil && info.Size() == chatterboxSize && verifiedLocalFile(e.VoiceFile, chatterboxSHA, chatterboxSize)
@@ -75,6 +97,9 @@ func configuredChatterbox(e engine) sayer {
 		defer os.RemoveAll(dir)
 		file := filepath.Join(dir, "voice.wav")
 		args := []string{"--task", "tts", "--family", "chatterbox_turbo", "--model", e.VoiceFile, "--backend", "cpu", "--threads", strconv.Itoa(max(1, min(6, runtime.NumCPU()-1))), "--seed", "42", "--temperature", "0.6", "--top-p", "0.9", "--max-tokens", "1000", "--out", file, "--text", " " + l.Text}
+		if e.SyntheticReference != "" {
+			args = append(args, "--voice-ref", e.SyntheticReference)
+		}
 		command := exec.CommandContext(ctx, e.Program, args...)
 		command.Dir = dir
 		// No user credentials, exact selected local executable and local file.

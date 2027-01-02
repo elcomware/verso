@@ -26,3 +26,10 @@ test('expression selection adds a direction without erasing the original words',
   assert.equal(directExpression('A clear idea.',13,'chuckle').text,'A clear idea. [chuckle] ')
   assert.equal(directExpression('x'.repeat(1500),1500,'laugh'),undefined)
 })
+
+test('full direction vocabulary supports multiword cues and rejects malformed tokens',async()=>{
+ const {directExpression}=await import('../../src/features/ai/speechDirection.ts')
+ assert.equal(directExpression('Listen carefully.',0,'under breath').text,'[under breath] Listen carefully.')
+ assert.equal(directExpression('Listen carefully.',0,'matter-of-factly').text,'[matter-of-factly] Listen carefully.')
+ for(const bad of ['[pause]','x] inject [','', 'word\nword','<whisper>'])assert.equal(directExpression('A',0,bad),undefined)
+})

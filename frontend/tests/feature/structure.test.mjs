@@ -46,6 +46,8 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
     'signed-release-review', // Own disposable host, ephemeral local TLS and release key.
     'native-storage-review', // Actual disposable TestWorkspaceVolume capture; Wails transport emulated.
     'expressive-voice-review', // Requires the pinned, explicit Chatterbox local preview configuration.
+    'directed-voice-review', // Requires the pinned local Qwen model and CLI.
+    'gemini-provider-ui', // Isolated connected-account browser fixture; no live key or provider requests.
     'engine-rehearsal', // A second browser engine is required.
     'feature-gates', // Uses a separate all-disabled build.
     'social-proofs', // Produces review sheets on demand.

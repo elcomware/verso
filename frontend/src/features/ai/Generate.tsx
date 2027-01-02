@@ -10,7 +10,7 @@ import { providers, webId } from './providerChoices'
 import { VoiceLibrary } from './VoiceLibrary'
 import { VoicePacing, keepPace, naturalPace, savedPace } from './VoicePacing'
 import {speechLanguage,type VoiceLanguage} from './voiceDefaults'
-import { onlineId, onlineState, problemText, voiceState, type VoiceState } from './voices'
+import { onlineId, geminiId,isRemoteVoice, onlineState, problemText, voiceState, type VoiceState } from './voices'
 import { Site } from './Site'
 import './generation.css'
 
@@ -87,7 +87,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const website=websites.find(p=>webId(p, kind)===choice)
   const engine=available.find(v=>v.id===choice)??(!choice?available[0]:undefined)
   const builtin=engine?.id.startsWith('local.')
-  const remote=!!engine?.id.startsWith(onlineId)
+  const remote=!!engine&&isRemoteVoice(engine.id)
+  const gemini=!!engine?.id.startsWith(geminiId)
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
   const narration=scope==='narration'&&kind==='voice'
   // A new narration draft must never silently select an unrelated result from
@@ -272,7 +273,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
       <div className="gen-panel">
         <h3>{t('On this device','Sur cet appareil')}</h3>
-        {models.filter(model=>allowed(model.kind)).map(model=><div className="gen-line" key={model.id}>
+        {models.filter(model=>allowed(model.kind)&&!isRemoteVoice(model.id)).map(model=><div className="gen-line" key={model.id}>
           <div><strong>{model.provider} · {model.model}</strong><small>{names[model.kind]} · {model.format} · {model.licence}</small></div>
           {(allowed(model.kind))&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
         </div>)}
@@ -304,11 +305,14 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         <label>{t('Provider & model','Fournisseur et modèle')}
           <select data-access="action.ai.provider_model" value={website?choice:engine?.id||''} disabled={!!busy} onChange={e=>{choose(e.target.value);parent('');report('');say('')}}>
             {!engine&&!website&&<option value="" disabled>{t('Select a provider','Choisir un fournisseur')}</option>}
-            {available.some(v=>!v.id.startsWith(onlineId))&&<optgroup label={t('On this device','Sur cet appareil')}>
-              {available.filter(v=>!v.id.startsWith(onlineId)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+            {available.some(v=>!isRemoteVoice(v.id))&&<optgroup label={t('On this device','Sur cet appareil')}>
+              {available.filter(v=>!isRemoteVoice(v.id)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')):''}</option>)}
+            </optgroup>}
+            {kind==='voice'&&models.some(v=>v.id.startsWith(geminiId))&&<optgroup label={t('Your Google Gemini account · online','Votre compte Google Gemini · en ligne')}>
+              {models.filter(v=>v.id.startsWith(geminiId)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')):''}</option>)}
             </optgroup>}
             {kind==='voice'&&!!online.length&&<optgroup label={t('Your ElevenLabs account · online','Votre compte ElevenLabs · en ligne')}>
-              {online.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+              {online.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')):''}</option>)}
             </optgroup>}
             <optgroup label={t('Your own account · website','Votre compte · site web')}>
               {websites.map(p=><option key={p.id} value={webId(p,kind)}>{p.name} · {t('website','site web')}</option>)}
@@ -341,21 +345,21 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} expression={engine.expression===true} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+            {kind==='voice'&&<VoicePacing fr={fr} expression={engine.expression===true} directionMode={engine.directionMode} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
-              {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
+              {gemini?t('Send this text to Google Gemini. My quota or billing applies; free-tier text may be used to improve Google products.','Envoyer ce texte à Google Gemini. Mon quota ou ma facturation s’applique ; Google peut utiliser les textes gratuits pour améliorer ses produits.'):remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
                 t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
             </label>}
-          <div className="gen-line"><small>{remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
+          <div className="gen-line"><small>{gemini?t('Online · your Google quota','En ligne · votre quota Google'):remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
               <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
           </div>
         </>:<>
-          <div className="gen-help">{kind==='voice'?t('Download a natural English or French voice, or connect ElevenLabs. No terminal needed.','Téléchargez une voix naturelle en français ou en anglais, ou connectez ElevenLabs. Aucun terminal requis.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
+          <div className="gen-help">{kind==='voice'?t('Download an English or French voice, or connect Google Gemini or ElevenLabs.','Téléchargez une voix française ou anglaise, ou connectez Google Gemini ou ElevenLabs.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
           {narration&&<>{scriptEditor}
             <small>{t('You can write your script now. Choose or download a voice to generate it.','Vous pouvez écrire votre texte maintenant. Choisissez ou téléchargez une voix pour le générer.')}</small>
             <button type="button" className="gen-main" disabled><Component/>{t('Generate','Générer')}</button>

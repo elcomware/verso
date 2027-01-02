@@ -181,7 +181,10 @@ func pronounce(text string, list []saying) string {
 	prev := 0
 	for _, span := range expressionTag.FindAllStringIndex(text, -1) {
 		tag := text[span[0]:span[1]]
-		if _, ok := expressionAliases[expressionKey(tag)]; !ok {
+		key := expressionKey(tag)
+		_, native := expressionAliases[key]
+		_, known := directionFor(key)
+		if !native && !known {
 			continue
 		}
 		out.WriteString(pronounceWords(text[prev:span[0]], list))

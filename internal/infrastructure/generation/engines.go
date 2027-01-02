@@ -95,11 +95,18 @@ func graph(e engine, prompt string) (map[string]node, error) {
 
 func runEngine(ctx context.Context, e engine, prompt string, pace pacing) (result, error) {
 	if e.Kind == "voice" {
-		prepared, err := prepareExpression(prompt, e.Provider == chatterboxProvider)
-		if err != nil {
-			return result{}, err
+		if e.DirectionMode == "qwen" || e.DirectionMode == "gemini" {
+			prompt = normalizeWaitDirections(prompt)
+			if err := validateDirectedScript(prompt, pace, e.DirectionMode); err != nil {
+				return result{}, err
+			}
+		} else {
+			prepared, err := prepareExpression(prompt, e.Provider == chatterboxProvider)
+			if err != nil {
+				return result{}, err
+			}
+			prompt = prepared
 		}
-		prompt = prepared
 	}
 	if e.speak != nil {
 		return narrate(ctx, prompt, pace, e.speak)
@@ -109,6 +116,9 @@ func runEngine(ctx context.Context, e engine, prompt string, pace pacing) (resul
 	}
 	if e.Provider == chatterboxProvider {
 		return narrate(ctx, prompt, pace, configuredChatterbox(e))
+	}
+	if e.Provider == qwenProvider {
+		return narrate(ctx, prompt, pace, configuredQwen(e))
 	}
 	return comfy(ctx, e, prompt)
 }

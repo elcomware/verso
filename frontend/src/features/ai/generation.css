@@ -458,3 +458,13 @@
 .gen .gen-recording-result {width:100%;min-width:0;display:grid;gap:5px}
 .gen .gen-result-wave {display:block;width:100%;height:82px;border-radius:4px;background:var(--gen-sub);color:var(--gen-active)}
 .gen .gen-recording-result audio {width:100%;margin:3px 0}
+
+.gen .gen-direction-fields{display:grid;gap:6px;padding:7px 0;min-width:0}
+.gen .gen-direction-fields label{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);align-items:center;gap:6px}
+.gen .gen-direction-fields select{min-width:0;width:100%}
+.gen .gen-direction-fields button{justify-self:end}
+.gen .gen-direction-fields small{white-space:normal;line-height:1.4}
+
+@media(max-width:600px){
+ .pm-root .vm-voice .gen-direction-fields button{scroll-margin-bottom:125px}
+}

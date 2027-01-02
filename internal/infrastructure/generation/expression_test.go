@@ -77,3 +77,25 @@ func TestChatterboxRefusesUnsupportedRateAndOverlongPassage(t *testing.T) {
 		t.Fatalf("unexpected length result %v", err)
 	}
 }
+
+func TestSyntheticChatterboxReferenceRequiresBoundedVerifiedMonoWAV(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "reference.wav")
+	data := wave(make([]byte, 24000*2*4), 24000)
+	if err := os.WriteFile(file, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	hash := fmt.Sprintf("%x", sha256.Sum256(data))
+	if !verifiedSyntheticReference(file, hash) {
+		t.Fatal("valid pinned synthetic clip refused")
+	}
+	if verifiedSyntheticReference(file, strings.Repeat("0", 64)) {
+		t.Fatal("wrong digest accepted")
+	}
+	if err := os.WriteFile(file, wave(make([]byte, 24000*2), 24000), 0600); err != nil {
+		t.Fatal(err)
+	}
+	short, _ := os.ReadFile(file)
+	if verifiedSyntheticReference(file, fmt.Sprintf("%x", sha256.Sum256(short))) {
+		t.Fatal("one-second reference accepted")
+	}
+}

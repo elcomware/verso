@@ -5,7 +5,7 @@ import {chromium} from 'playwright'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {saveLocal} from '../helpers/save-local.mjs'
-const base='http://127.0.0.1:'+process.env.STUDIO_PORT,out=process.env.STUDIO_RESULTS
+const base='http://127.0.0.1:'+process.env.STUDIO_PORT,out=process.env.STUDIO_RESULTS,id=process.env.STUDIO_EXPRESSION_ID||'chatterbox_nano'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 try{
@@ -28,7 +28,7 @@ try{
   await p.getByLabel('Scene text',{exact:true}).fill('Expressive voice rehearsal')
   await btn('Voiceover').click();await btn('Voice studio').click()
   const voice=p.getByRole('dialog',{name:'Voice studio'}),select=voice.getByRole('combobox',{name:'Provider & model'})
-  await select.selectOption('chatterbox_nano')
+  await select.selectOption(id)
   const expression=voice.getByRole('group',{name:'Voice expression'})
   await expression.waitFor()
   const script=voice.getByLabel('Voice-over script')
@@ -56,7 +56,7 @@ try{
    return {seconds:data.duration,sampleRate:data.sampleRate,base64:btoa(encoded)}
   })
   assert.ok(proof.seconds>2&&proof.seconds<40)
-  assert.equal(requests[0].engine,'chatterbox_nano');assert.equal(requests[0].prompt,directed)
+  assert.equal(requests[0].engine,id);assert.equal(requests[0].prompt,directed)
   const bytes=Buffer.from(proof.base64,'base64')
   await writeFile(out+'/expression-'+theme+'.wav',bytes)
   await p.setViewportSize({width:390,height:844});await voice.locator('.gen-result').scrollIntoViewIfNeeded()

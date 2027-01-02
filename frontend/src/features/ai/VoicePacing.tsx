@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { Plus, Minus, Timer, X, Gauge, Search, CircleHelp } from 'lucide-react'
-import type { Pacing } from '../media/recordingLibrary'
+import type { Pacing,Engine } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
 import {directSpeech,directExpression,type Direction,type ExpressionCue} from './speechDirection'
+import {directionOptions,type DirectionOption} from './voices'
 import {loadSpeller} from '../spelling/dictionary'
 import {naturalPace,parseVoiceDefaults,paceForLanguage,mergeVoiceDefaults,replacePronunciation,type VoiceLanguage} from './voiceDefaults'
 export {naturalPace} from './voiceDefaults'
@@ -30,6 +31,7 @@ type Props={
   language?:'en'|'fr'
   compact?:boolean
   expression?:boolean
+  directionMode?:Engine['directionMode']
   busy:boolean
   pace:Pacing
   change:(pace:Pacing)=>void
@@ -45,12 +47,23 @@ function SpeechHint({label,children}:{label:string;children:string}){
     {open&&<small id={id} role="tooltip">{children}</small>}
   </span>
 }
-export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=false,busy,pace,change,text,edit,area}:Props){
+export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=false,directionMode='chatterbox',busy,pace,change,text,edit,area}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [word,name]=useState('')
   const [as,sound]=useState('')
   const [customPause,setCustomPause]=useState(3)
   const [message,setMessage]=useState('')
+  const [catalogue,setCatalogue]=useState<DirectionOption[]>([])
+  const [group,setGroup]=useState<DirectionOption['group']>('reaction')
+  const [tag,setTag]=useState('')
+  useEffect(()=>{
+    if(!expression)return
+    let live=true
+    directionOptions().then(v=>{if(live)setCatalogue(v)}).catch(()=>{if(live)setCatalogue([])})
+    return ()=>{live=false}
+  },[expression])
+  useEffect(()=>{setTag('')},[group,directionMode])
+
   const [section,setSection]=useState<'direction'|'timing'|'words'>()
   const toggle=(next:typeof section)=>setSection(old=>old===next?undefined:next)
   const [lookup,setLookup]=useState<{word:string;lang:'en'|'fr';found:boolean;choices:string[]}|null>()
@@ -91,15 +104,34 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=f
     edit(result.text);setMessage('')
     requestAnimationFrame(()=>{box?.focus();box?.setSelectionRange(result.caret,result.caret)})
   }
-  const expressiveCues:{cue:ExpressionCue;label:string}[]=[
+  const expressiveCues:{cue:ExpressionCue;label:string}[]=directionMode==='qwen'?[{cue:'warmly',label:t('Warm','Chaleureux')},{cue:'sarcastic',label:t('Sarcasm','Sarcasme')},{cue:'whispering',label:t('Whisper','Chuchoter')},{cue:'slowly',label:t('Slow','Lent')},{cue:'narration',label:t('Narration','Narration')}]:[
     {cue:'sarcastic',label:t('Sarcasm','Sarcasme')},{cue:'chuckle',label:t('Chuckle','Petit rire')},
     {cue:'laugh',label:t('Laugh','Rire')},{cue:'whispering',label:t('Whisper','Chuchoter')},
     {cue:'narration',label:t('Narration','Narration')}
   ]
+  const groups:{id:DirectionOption['group'];label:string}[]=[
+    {id:'reaction',label:t('Vocal reactions','Réactions vocales')},{id:'projection',label:t('Volume & projection','Volume et projection')},
+    {id:'emotion',label:t('Emotion & mood','Émotion et humeur')},{id:'delivery',label:t('Tone & delivery','Ton et interprétation')},
+    {id:'pacing',label:t('Pacing & rhythm','Rythme et pauses')}
+  ]
+  const supported=(option:DirectionOption)=>option.supported.includes(directionMode)||option.supported.includes('all')
+  const listed=catalogue.filter(v=>v.group===group)
   const expressionControls=expression?<div className="gen-pacing gen-expression" role="group" aria-label={t('Voice expression','Expression vocale')}>
-    <div className="gen-row"><span className="gen-speech-label">{t('Expression','Expression')}<SpeechHint label={t('About expression','À propos de l’expression')}>{t('Insert a cue before the selected words. Narration returns to normal delivery. This local preview uses natural speed.','Insérez une indication avant les mots sélectionnés. Narration reprend le ton normal. Cet aperçu local utilise la vitesse naturelle.')}</SpeechHint></span>
+    <div className="gen-row"><span className="gen-speech-label">{t('Expression','Expression')}<SpeechHint label={t('About expression','À propos de l’expression')}>{t('Insert a cue before the selected words. Narration returns to normal delivery. This expressive voice uses natural speed.','Insérez une indication avant les mots sélectionnés. Narration reprend le ton normal. Cette voix expressive utilise la vitesse naturelle.')}</SpeechHint></span>
       {expressiveCues.map(({cue,label})=><button key={cue} disabled={busy} type="button" onClick={()=>insertExpression(cue)}>{label}</button>)}
     </div>
+    <details className="gen-pacing-advanced gen-directions">
+      <summary><span>{t('All speech directions','Toutes les indications vocales')}</span><small>{t('5 families','5 familles')}</small></summary>
+      {catalogue.length?<div className="gen-direction-fields">
+        <label>{t('Category','Catégorie')}<select aria-label={t('Direction category','Catégorie d’indication')} value={group} onChange={e=>setGroup(e.target.value as DirectionOption['group'])}>{groups.map(g=><option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
+        <label>{t('Direction','Indication')}<select aria-label={t('Speech direction','Indication vocale')} value={tag} onChange={e=>setTag(e.target.value)}>
+          <option value="" disabled>{t('Choose a direction','Choisir une indication')}</option>
+          {listed.map(v=><option key={v.tag} value={v.tag} disabled={!supported(v)}>{v.tag}{supported(v)?'':t(' · unavailable',' · indisponible')}</option>)}
+        </select></label>
+        <button type="button" disabled={busy||!listed.some(v=>v.tag===tag&&supported(v))} onClick={()=>insertExpression(tag)}>{t('Insert direction','Insérer l’indication')}</button>
+        <small>{t('Grey cues are not supported by this voice. English cue names work with French text. Audition model-dependent acting. Exact pauses are timed by Verso.','Les indications grisées ne sont pas prises en charge. Les noms anglais fonctionnent avec le texte français. Écoutez l’interprétation du modèle. Verso mesure les pauses exactes.')}</small>
+      </div>:<small>{t('Direction catalogue unavailable.','Catalogue indisponible.')}</small>}
+    </details>
     {pace.speed!==1&&<div className="gen-row"><small>{t('This preview requires natural speed.','Cet aperçu exige la vitesse naturelle.')}</small><button type="button" disabled={busy} onClick={()=>change({...pace,speed:1})}>{t('Use 100%','Utiliser 100 %')}</button></div>}
     {message&&<small role="status">{message}</small>}
   </div>:null

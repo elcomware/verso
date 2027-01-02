@@ -26,24 +26,29 @@ var invalid = errors.New("local generation unavailable")
 var safeName = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,60}$`)
 
 type descriptor struct {
-	ID         string `json:"id"`
-	Kind       string `json:"kind"`
-	Provider   string `json:"provider"`
-	Model      string `json:"model"`
-	Licence    string `json:"licence"`
-	Format     string `json:"format"`
-	Language   string `json:"language,omitempty"`
-	Expression bool   `json:"expression,omitempty"`
+	ID            string `json:"id"`
+	Kind          string `json:"kind"`
+	Provider      string `json:"provider"`
+	Model         string `json:"model"`
+	Licence       string `json:"licence"`
+	Format        string `json:"format"`
+	Language      string `json:"language,omitempty"`
+	Expression    bool   `json:"expression,omitempty"`
+	DirectionMode string `json:"directionMode,omitempty"`
+	Gender        string `json:"gender,omitempty"`
 }
 type engine struct {
 	descriptor
-	LocalOnly  bool            `json:"localOnly"`
-	Port       int             `json:"port,omitempty"`
-	Workflow   json.RawMessage `json:"workflow,omitempty"`
-	Output     string          `json:"output,omitempty"`
-	VoiceFile  string          `json:"voiceFile,omitempty"`
-	Program    string          `json:"program,omitempty"`
-	ProgramSHA string          `json:"programSHA256,omitempty"`
+	LocalOnly             bool            `json:"localOnly"`
+	Port                  int             `json:"port,omitempty"`
+	Workflow              json.RawMessage `json:"workflow,omitempty"`
+	Output                string          `json:"output,omitempty"`
+	VoiceFile             string          `json:"voiceFile,omitempty"`
+	Program               string          `json:"program,omitempty"`
+	ProgramSHA            string          `json:"programSHA256,omitempty"`
+	Speaker               string          `json:"speaker,omitempty"`
+	SyntheticReference    string          `json:"syntheticReference,omitempty"`
+	SyntheticReferenceSHA string          `json:"syntheticReferenceSHA256,omitempty"`
 	// Set for voices Verso manages itself. It cannot come from a configuration.
 	speak sayer
 }
@@ -97,6 +102,8 @@ func load(path string) []engine {
 	seen := map[string]bool{}
 	for i, e := range configs {
 		configs[i].Expression = false
+		configs[i].DirectionMode = ""
+		configs[i].Gender = ""
 		if !e.LocalOnly || !safeName.MatchString(e.ID) || seen[e.ID] || strings.TrimSpace(e.Model) == "" || len(e.Model) > 120 || strings.TrimSpace(e.Licence) == "" || len(e.Licence) > 240 || len(e.Format) > 80 {
 			return nil
 		}
@@ -117,6 +124,17 @@ func load(path string) []engine {
 				return nil
 			}
 			configs[i].Expression = true
+			configs[i].DirectionMode = "chatterbox"
+			if e.SyntheticReference != "" && (e.Gender == "male" || e.Gender == "female") {
+				configs[i].Gender = e.Gender
+			}
+		case qwenProvider:
+			if !verifiedQwen(e) {
+				return nil
+			}
+			configs[i].Expression = true
+			configs[i].DirectionMode = "qwen"
+			configs[i].Gender = qwenGender(e.Speaker)
 		case "ComfyUI":
 			if e.Port < 1024 || e.Port > 65535 || !safeName.MatchString(e.Output) {
 				return nil
@@ -132,10 +150,11 @@ func load(path string) []engine {
 }
 func Mount(mux *http.ServeMux) {
 	path := os.Getenv("STUDIO_LOCAL_ENGINES")
-	installed, online := deviceVoices(), deviceOnline()
+	installed, online, gemini := deviceVoices(), deviceOnline(), deviceGemini()
 	installed.mount(mux)
 	online.mount(mux)
-	mountWith(mux, load(path), path != "", runEngine, installed.engines, online.engine)
+	gemini.mount(mux)
+	mountWith(mux, load(path), path != "", runEngine, func() []engine { return append(installed.engines(), gemini.engines()...) }, online.engine)
 }
 func reply(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -151,6 +170,7 @@ func mount(mux *http.ServeMux, engines []engine, configured bool, run runner) {
 // the online account can change while Verso runs, so look them up each time.
 func mountWith(mux *http.ServeMux, engines []engine, configured bool, run runner, installed func() []engine, online func(string) (engine, bool)) {
 	host := &service{run: run}
+	mux.HandleFunc("GET "+prefix+"directions", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, directionOptions()) })
 	mux.HandleFunc("GET "+prefix+"engines", func(w http.ResponseWriter, r *http.Request) {
 		items := make([]descriptor, 0, len(engines))
 		for _, e := range append(installed(), engines...) {

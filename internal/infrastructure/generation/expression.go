@@ -35,12 +35,13 @@ func expressionKey(tag string) string {
 	return strings.Join(strings.Fields(strings.ToLower(m[1])), " ")
 }
 func prepareExpression(text string, supported bool) (string, error) {
+	text = normalizeWaitDirections(text)
 	blocked := false
 	result := expressionTag.ReplaceAllStringFunc(text, func(tag string) string {
 		key := expressionKey(tag)
 		native, ok := expressionAliases[key]
 		if !ok {
-			if unsupportedExpressions[key] {
+			if _, known := directionFor(key); known || unsupportedExpressions[key] {
 				blocked = true
 			}
 			return tag

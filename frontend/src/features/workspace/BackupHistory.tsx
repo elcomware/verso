@@ -5,13 +5,14 @@ import { desktop, localNamespace, organisationZone } from '../../adapters/platfo
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
-import { projectExtension } from '../../ports/nativeFiles'
+import { projectExtension,workspaceExtension } from '../../ports/nativeFiles'
 import { changed, historyEntries, readSchedule, setSchedule, type Entry, type Schedule } from './backupStore'
 import { allowed, backUp, canRestore, readBackup, recover, recoveryInventory, saveRecoveryArchive } from './workspaceBackup'
 import { formatSize } from './deviceUsage'
 import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventory'
 import { DeviceRow } from './DeviceRow'
 import {defaultBackupCalendar,nextBackupAt,validBackupCalendar,type BackupCalendar} from './backupCalendar'
+import {localSnapshotScope,type SnapshotIndex} from './workspaceSnapshot'
 import './deviceStorage.css'
 import './backupHistory.css'
 
@@ -24,6 +25,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const t=(en:string,french:string)=>fr?french:en
   const rights=usePolicy()
   const read=allowed(rights)
+  const canSnapshot=read&&!rights.signedIn&&localSnapshotScope(workspace)&&rights.can('projects.write')&&rights.can('assets.write')
   const [schedule,update]=useState<Schedule>()
   const [history,list]=useState<Entry[]>([])
   const rows=read?history.filter(e=>e.kind==='visual'||rights.enabled(e.kind==='book'?'books':'articles')):[]
@@ -33,6 +35,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const [selected,choose]=useState<Entry>()
   const [name,rename]=useState('')
   const [folder,browse]=useState(false)
+  const [prepared,prepare]=useState<{file:Blob;index:SnapshotIndex}>()
   const [inventoryKeys,selectInventory]=useState<string[]>([])
   const inventoryRows=rows.filter(row=>inventoryKeys.includes(row.key))
   const inventorySize=inventoryRows.reduce((total,row)=>total+row.size,0)
@@ -40,7 +43,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const [historyProject,filterHistory]=useState('')
   const writable=selected&&canRestore(selected.kind,rights)
   const begin=useOperation(workspace,read,rights.plan,rights.matrix,JSON.stringify(rights.licences),
-    rights.can('projects.write'),rights.can('articles.write'),rights.can('jobs.write'))
+    rights.can('projects.write'),rights.can('articles.write'),rights.can('jobs.write'),rights.can('assets.write'),rights.signedIn)
   const unavailable=t('Backup storage unavailable. Check device storage and reopen Settings.',
     'Stockage indisponible. Vérifiez l’espace libre et rouvrez les paramètres.')
   const date=(ms:number,zone?:string)=>new Date(ms).toLocaleString(fr?'fr-FR':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone})
@@ -75,7 +78,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   },[workspace,read,rights.enabled('books'),rights.enabled('articles')])
   const close=()=>{
     if(busy)return
-    browse(false);choose(undefined);selectInventory([]);warn('')
+    browse(false);choose(undefined);prepare(undefined);selectInventory([]);warn('')
   }
   function configure(patch:Partial<Schedule>){
     if(!schedule||!read||busy)return
@@ -95,7 +98,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
     const next={...calendar,...patch}
     if(validBackupCalendar(next))configure({calendar:next})
   }
-  async function run(action:'save'|'restore'|'download'|'inventory'|'archive',row?:Entry){
+  async function run(action:'save'|'restore'|'download'|'inventory'|'archive'|'current'|'current-download',row?:Entry){
     if(!read||busy)return
     const guard=begin()
     wait(true);note('');warn('')
@@ -108,6 +111,14 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         note(t('Backups saved','Sauvegardes créées')+' · '+result.count)
         if(result.failed.length)warn(t('Skipped. Check media, fonts and permissions for ','Ignorés. Vérifiez les médias, polices et droits de ')+result.failed.join(', '))
         window.dispatchEvent(new Event(changed))
+      }else if(action==='current'&&canSnapshot){
+        const {currentWorkspaceSnapshot}=await import('./currentWorkspaceSnapshot')
+        const snapshot=await currentWorkspaceSnapshot(workspace,rights,guard)
+        guard();prepare(snapshot)
+      }else if(action==='current-download'&&prepared&&canSnapshot){
+        const result=await saveBlob(prepared.file,'Verso-current'+workspaceExtension,guard)
+        guard()
+        if(result!=='cancelled'){prepare(undefined);note(t('Current workspace copy exported.','Copie actuelle exportée.'))}
       }else if(action==='download'&&row){
         const {file}=await readBackup(workspace,row,rights,guard)
         guard()
@@ -132,7 +143,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         note(t('Recovered copy saved in My projects.','Copie restaurée dans Mes projets.'))
       }
     }catch{
-      warn(action==='save'?unavailable:action==='archive'?t('Could not export all selected recovery points. Check permissions, media, and any site or schedule settings. No selected copy was changed.','Export impossible pour tous les points sélectionnés. Vérifiez les droits, médias et paramètres de site ou de programmation. Aucune copie n’a été modifiée.'):action==='inventory'?t('Could not verify the selected backups. Refresh and choose available versions.','Vérification des sauvegardes impossible. Actualisez puis choisissez des versions disponibles.'):t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
+      warn(action==='current'||action==='current-download'?t('Could not prepare the complete eligible copy. Check saved files, media, fonts and available storage. Nothing was changed.','Copie complète admissible impossible. Vérifiez les fichiers, médias, polices et le stockage. Aucun contenu modifié.'):action==='save'?unavailable:action==='archive'?t('Could not export all selected recovery points. Check permissions, media, and any site or schedule settings. No selected copy was changed.','Export impossible pour tous les points sélectionnés. Vérifiez les droits, médias et paramètres de site ou de programmation. Aucune copie n’a été modifiée.'):action==='inventory'?t('Could not verify the selected backups. Refresh and choose available versions.','Vérification des sauvegardes impossible. Actualisez puis choisissez des versions disponibles.'):t('Cannot open this backup. Check the file, fonts, permissions and available storage. The original is unchanged.',
         'Ouverture impossible. Vérifiez le fichier, les polices, les droits et l’espace libre. L’original reste inchangé.'))
     }finally{wait(false)}
   }
@@ -188,6 +199,13 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         <button className="sb" disabled={busy} onClick={()=>{warn('');note('');selectInventory([]);browse(true)}}><FolderOpen size={16}/>{t('Open folder','Ouvrir le dossier')}</button>
       </DeviceRow>
     </div>
+    {canSnapshot&&<section className="bh-current" aria-label={t('Current workspace copy','Copie actuelle de l’espace')}>
+      <h3>{t('Current workspace copy','Copie actuelle de l’espace')}</h3>
+      <div className="ds-box"><DeviceRow title={t('Export saved content','Exporter le contenu enregistré')}
+        note={t('Eligible projects, brands and local media. No account or publication settings.','Projets, marques et médias locaux admissibles. Aucun réglage de compte ou publication.')}>
+        <button className="sb" disabled={busy} onClick={()=>run('current')}><ShieldCheck size={16}/>{t('Prepare workspace copy','Préparer la copie')}</button>
+      </DeviceRow></div>
+    </section>}
     <div className="bh-history-head"><h3>{t('Backup history','Historique des sauvegardes')}</h3><small>{rows.length} {t('versions','versions')} · {formatSize(rows.reduce((total,row)=>total+row.size,0),fr)}</small></div>
     {filterOptions.length>1&&<label className="bh-filter">{t('Project','Projet')}
       <select aria-label={t('Filter backup history','Filtrer l’historique')} value={historyProject} onChange={event=>filterHistory(event.target.value)}>
@@ -203,7 +221,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         }}>{t('Restore','Restaurer')}</button>
       </DeviceRow>)}
     </div>:<p>{t('No local backups yet.','Aucune sauvegarde locale.')}</p>}
-    {!folder&&!selected&&report}
+    {!folder&&!selected&&!prepared&&report}
     <div className="bh-actions">
       <small role="status">{busy?t('Working…','En cours…'):status||t('Separate .verso files. Private packs, accounts and unused library files are excluded.',
         'Fichiers .verso distincts. Packs privés, comptes et fichiers inutilisés exclus.')}</small>
@@ -229,6 +247,24 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
           <button className={'sb'+(desktop?'':' dark')} type="button" disabled={!validInventory||busy} onClick={()=>run('inventory')}><ShieldCheck size={16}/>{t('Export verification manifest','Exporter le manifeste de vérification')}</button>
           {desktop&&<button className="sb dark" type="button" disabled={!validInventory||busy} onClick={()=>run('archive')}><Download size={16}/>{t('Export selected recovery points','Exporter les points sélectionnés')}</button>}
         </footer>}
+      </div>
+    </Dialog>}
+    {prepared&&canSnapshot&&<Dialog title={t('Current workspace copy','Copie actuelle de l’espace')} width={530} close={close} closeLabel={closeLabel} onEscape={close}>
+      <div className="ds-dialog bh-current-review">
+        <p>{t('This verified local archive contains eligible saved content. Import new workspace is not available yet; individual .verso files can be opened separately.','Cette archive locale vérifiée contient les contenus enregistrés admissibles. La restauration d’un nouvel espace n’est pas encore disponible ; les fichiers .verso restent utilisables séparément.')}</p>
+        <dl>{[[t('Projects and documents','Projets et documents'),prepared.index.projects.length],
+          [t('Brand profiles','Profils de marque'),prepared.index.brands.length],
+          [t('Local media','Médias locaux'),prepared.index.media.length],
+          [t('Archive size','Taille de l’archive'),formatSize(prepared.file.size,fr)],
+          [t('Excluded packs','Packs exclus'),prepared.index.omitted.excludedPacks],
+          [t('Restricted projects','Projets restreints'),prepared.index.omitted.restrictedProjects],
+          [t('Unverified media','Médias non vérifiés'),prepared.index.omitted.unverifiedMedia],
+          [t('Trash entries','Éléments de la corbeille'),prepared.index.omitted.deletedProjects],
+          [t('Unavailable references','Références indisponibles'),prepared.index.omitted.unavailableReferences]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        <small>{t('Credentials, scheduled releases and account grants are never included. Keep this file in a private, independent location.','Les identifiants, publications programmées et droits de compte sont toujours exclus. Conservez cette archive dans un endroit privé et indépendant.')}</small>
+        {report}
+        <footer><button className="sb" type="button" disabled={busy} onClick={close}>{t('Cancel','Annuler')}</button>
+          <button className="sb dark" type="button" disabled={busy} onClick={()=>run('current-download')}><Download size={16}/>{t('Download workspace copy','Télécharger la copie')}</button></footer>
       </div>
     </Dialog>}
     {selected&&<Dialog title={restoreTitle} width={514} closeLabel={closeLabel} close={close} onEscape={close}>

@@ -40,3 +40,10 @@
 /* Schedule meaning and next occurrence are not decorative subtitles: keep all
    wording readable on narrow devices, including the chosen time zone. */
 .ss .bh-schedule .ds-row > span > small {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+.ss .bh-current {margin-block:16px 0}
+.ss .bh-current .ds-row > span > small {white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.ss .bh-current-review dl{display:grid;gap:0;margin:0;border:1px solid var(--sv-line);border-radius:8px;padding:6px 12px}
+.ss .bh-current-review dl>div{display:flex;justify-content:space-between;gap:12px;padding-block:5px}
+.ss .bh-current-review dl>div+div{border-top:1px solid var(--sv-line)}
+.ss .bh-current-review dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.ss .bh-current-review p{margin:0}

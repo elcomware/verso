@@ -1,6 +1,6 @@
 import { localNamespace } from '../../adapters/platform'
 import { id } from '../projects/model'
-import type { Kit } from './BrandView'
+import type { Kit } from './kitProfile'
 
 export type KitEntry = { id: string; revision: number; kit: Kit }
 // Extended profiles live on this device. The default kit remains in the

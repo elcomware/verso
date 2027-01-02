@@ -2,14 +2,17 @@ import { strToU8, unzipSync, zipSync } from 'fflate'
 
 export const projectExtension = '.verso'
 export const packExtension = '.versopack'
+export const workspaceExtension = '.verso-workspace.zip'
 export const projectMime = 'application/vnd.verso.project+zip'
 export const packMime = 'application/vnd.verso.pack+zip'
+export const workspaceMime = 'application/vnd.verso.workspace+zip'
 export const nativeVersion = 1
 export type InventoryRow = { path: string; size: number; sha256: string; type: string; name?: string }
 export type Payload = Record<string, Uint8Array>
 const formats = {
   project: { extension: projectExtension, mime: projectMime },
   pack: { extension: packExtension, mime: packMime },
+  workspace: { extension: workspaceExtension, mime: workspaceMime },
 }
 type Kind = keyof typeof formats
 export const jsonBytes = (value: unknown) => strToU8(JSON.stringify(value))
@@ -51,6 +54,19 @@ export function fileType(path: string) {
   check(Object.hasOwn(types, ext))
   return types[ext]
 }
+// The workspace format is deliberately a separate allowlisted envelope,
+// not a pack, an installation snapshot, or an arbitrary filesystem ZIP.
+const workspaceMedia=new Set([
+  'image/jpeg','image/png','image/webp','image/svg+xml','audio/wav','audio/mpeg',
+  'audio/flac','audio/ogg','video/mp4','video/webm','model/gltf-binary','model/gltf+json',
+])
+export const workspaceMediaType=(value:unknown):value is string=>typeof value==='string'&&workspaceMedia.has(value)
+function workspaceMember(row:InventoryRow){
+  check(row&&typeof row.path==='string'&&row.name===undefined&&Object.keys(row).length===4)
+  if(row.path==='workspace.json'||/^brands\/[\w-]{1,64}\.json$/.test(row.path))check(row.type==='application/json')
+  else if(/^projects\/[\w-]{1,64}\.verso$/.test(row.path))check(row.type===projectMime)
+  else check(/^media\/[a-f0-9]{64}$/.test(row.path)&&row.path==='media/'+row.sha256&&workspaceMediaType(row.type))
+}
 export async function seal(kind: Kind, meta: object, payload: Payload, rows?: InventoryRow[]) {
   const files =
     rows ??
@@ -62,6 +78,15 @@ export async function seal(kind: Kind, meta: object, payload: Payload, rows?: In
         type: fileType(path),
       })),
     ))
+  if(kind==='workspace'){
+    check(Object.keys(meta).length===1&&(meta as {scope?:unknown}).scope==='local-workspace-copy'&&
+      Object.hasOwn(payload,'workspace.json')&&files.length===Object.keys(payload).length)
+    const paths=new Set(Object.keys(payload))
+    for(const row of files){
+      workspaceMember(row)
+      check(paths.delete(row.path)&&payload[row.path].length===row.size&&await hash(payload[row.path])===row.sha256)
+    }
+  }
   const manifest = jsonBytes({ ...meta, format: 'verso.' + kind, version: nativeVersion, files })
   check(
     manifest.length <= 512 * 1024 &&
@@ -85,7 +110,7 @@ export async function unpack(
   budget: Budget = { bytes: 256 << 20, entries: 1024 },
 ) {
   if ('name' in file)
-    check(typeof file.name === 'string' && file.name.toLowerCase().endsWith(formats[kind].extension))
+    check(typeof file.name === 'string' && file.name.toLowerCase().endsWith(kind==='workspace'?'.zip':formats[kind].extension))
   check(file.size >= 22 && file.size <= 256 << 20)
   const input = new Uint8Array(await file.arrayBuffer())
   const names = new Set<string>()
@@ -173,14 +198,15 @@ export async function unpack(
         row.size === files[row.path].length &&
         row.sha256 === (await hash(files[row.path])),
     )
-    if (kind === 'project' && row.path.startsWith('media/'))
+    if(kind==='workspace')workspaceMember(row)
+    else if (kind === 'project' && row.path.startsWith('media/'))
       check(/^(audio|video|model|image)\/[\w.+-]+(?:;[\w=., -]+)?$/.test(row.type))
     else check(row.type === fileType(row.path) && (kind === 'pack' || row.type === 'application/json'))
     if (row.name !== undefined) check(typeof row.name === 'string' && row.name.length <= 255)
     const bytes = files[row.path]
     if (row.type === 'application/json') parseJSON(bytes)
     if (row.type.startsWith('text/')) check(!utf8.decode(bytes).includes('\0'))
-    if (kind === 'pack') {
+    if (kind === 'pack' || (kind==='workspace'&&row.path.startsWith('media/'))) {
       const signature = (offset: number, ...expected: number[]) =>
         expected.every((v, i) => bytes[offset + i] === v)
       switch (row.type) {
@@ -205,6 +231,7 @@ export async function unpack(
       }
     }
   }
+  if(kind==='workspace')check(Object.hasOwn(files,'workspace.json')&&info.scope==='local-workspace-copy'&&Object.keys(info).length===4)
   delete files['manifest.json']
   delete files['manifest.sha256']
   return { info, files, budget }

@@ -13,6 +13,8 @@ import { savedFile, storeFile, historyEntries, readSelectedBackups, type Entry, 
 import { inventoryLimit, makeRecoveryInventory, sameBackupEntry } from './backupInventory'
 
 import { makeRecoveryArchive } from './recoveryArchive'
+import {projectMime,type Budget} from '../../ports/archiveCodec.ts'
+import {type SnapshotProject} from './workspaceSnapshot'
 
 type Rights=ReturnType<typeof usePolicy>
 type Guard=()=>void
@@ -66,8 +68,8 @@ async function sealSource(row:Source,rights:Rights,guard:Guard){
   if(doc.id!==row.project||doc.revision!==row.revision||row.kind!==(doc.kind||'article'))throw Error('Changed')
   return writingFile(doc)
 }
-async function validate(row:Source,file:Blob,intent:'open'|'copy'='copy'){
-  const result=await readProject(file,intent)
+async function validate(row:Source,file:Blob,intent:'open'|'copy'='copy',budget?:Budget){
+  const result=await readProject(file,intent,budget)
   if(result.info.projectId!==row.project||result.info.name!==row.name)throw Error('Invalid backup')
   if(result.kind==='visual'){
     if(row.kind!=='visual'||result.original.revision!==row.revision||privateDesign(result.original))throw Error('Invalid backup')
@@ -166,6 +168,72 @@ export async function recoveryArchive(scope:string,rows:readonly Entry[],rights:
   await readSelectedBackups(scope,selection,check)
   check()
   return file
+}
+
+// Current eligible saved content is distinct from historical recovery points.
+// Source revisions, active scope and trash inventory are checked again after
+// capture; no editing, writes, or publication settings are restored here.
+export async function currentSnapshotProjects(scope:string,rights:Rights,guard:Guard){
+  const check=()=>verify(scope,rights,guard)
+  check()
+  const trash=readTrash(scope)
+  if(!trash)throw Error('Cannot verify trash')
+  const rows=await sources(scope,rights,check)
+  const identity=(items:Source[])=>JSON.stringify(items.map(row=>[row.kind,row.project,row.name,row.revision]).sort())
+  const baseline=identity(rows)
+  const projects:SnapshotProject[]=[]
+  const members:Record<string,{bytes:Uint8Array;type:string}>=Object.create(null)
+  const budget:Budget={bytes:256<<20,entries:1024}
+  let restricted=0
+  for(const row of rows){
+    check()
+    if(trash.includes(row.kind==='visual'?row.project:'document:'+row.project))continue
+    let file:Blob
+    if(row.kind==='visual'){
+      const doc=await request<Project>('/'+encodeURIComponent(row.project),{cache:'no-store'})
+      check()
+      if(doc.id!==row.project||doc.revision!==row.revision||doc.name!==row.name)throw Error('Project changed')
+      if(privateDesign(doc)||!rights.exportable('json',doc.pages.length)){restricted++;continue}
+      file=await makeBackup(doc)
+    }else{
+      const response=await studioFetch(articlePath(row.project),{cache:'no-store'})
+      if(!response.ok)throw Error('Cannot read saved document')
+      const doc:Article=await response.json()
+      check()
+      if(doc.id!==row.project||doc.revision!==row.revision||doc.title!==row.name||(doc.kind||'article')!==row.kind)throw Error('Document changed')
+      // Independent creative files do not include CMS destination/schedule.
+      file=await writingFile({...doc,site:'',cms:'manual',scheduledAt:'',status:'draft'})
+    }
+    const result=await validate(row,file,'open',budget)
+    check()
+    if(result.kind==='visual'){await checkPictures(result.project);check();await prepareRestore(result);check()}
+    else if(result.article.site||result.article.scheduledAt||result.article.cms!=='manual')throw Error('Document routing retained')
+    const path='projects/'+row.project+'.verso'
+    if(Object.hasOwn(members,path))throw Error('Duplicate workspace project identity')
+    members[path]={bytes:new Uint8Array(await file.arrayBuffer()),type:projectMime}
+    projects.push({id:row.project,kind:row.kind,name:row.name,revision:row.revision,path})
+    check()
+  }
+  async function recheck(){
+    check()
+    if(JSON.stringify(readTrash(scope))!==JSON.stringify(trash)||identity(await sources(scope,rights,check))!==baseline)
+      throw Error('Saved workspace content changed. Try again.')
+    check()
+  }
+  await recheck()
+  return {projects,members,restricted,deleted:trash.length,recheck}
+}
+
+// Use the same real project and media validators on the independent archive
+// before it can be offered for a future new-workspace restore.
+export async function inspectSnapshotProject(row:SnapshotProject,file:Blob,budget:Budget,check:Guard){
+  check()
+  const result=await validate({project:row.id,kind:row.kind,name:row.name,revision:row.revision},file,'open',budget)
+  check()
+  if(result.kind==='visual'){
+    await checkPictures(result.project);check();await prepareRestore(result);check()
+  }else if(result.article.site||result.article.scheduledAt||result.article.cms!=='manual')throw Error('Unsafe document routing')
+  return result
 }
 
 // Explicit native handoff only; no automatic download, remote share or restore.

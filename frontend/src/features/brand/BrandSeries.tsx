@@ -1,26 +1,14 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
-import { families, importProject, type Format, type Locale, type Project } from '../projects/model'
+import { importProject, type Format, type Locale, type Project } from '../projects/model'
 import type { Brand } from './brand'
 import { logoOnSurface, surfaceOf, type LogoSurface } from './logoRoles'
 import { Preview } from '../rendering/Preview'
-import { campaignProject, campaignVideo, type Campaign } from '../catalog/Campaigns'
+import { campaignProject, campaignVideo } from '../catalog/Campaigns'
 
-export type Series = Omit<Campaign, 'colors' | 'markers'> & { kind: [string, string] }
-const pair = (v: unknown) =>
-  Array.isArray(v) && v.length === 2 && v.every(s => typeof s === 'string' && s.trim() && s.length <= 350)
-
-export function validSeries(value: unknown): value is Series[] {
-  const fields = ['kind', 'label', 'title', 'lead', 'subject', 'close', 'body', 'action']
-  return Array.isArray(value) && value.length > 0 && value.length <= 20 && value.every(item =>
-    item && typeof item === 'object' &&
-    Object.keys(item).every(k => [...fields, 'layout', 'styles', 'steps'].includes(k)) &&
-    ['plan', 'reflection'].includes(item.layout) && Array.isArray(item.styles) &&
-    item.styles.length === 2 && item.styles.every((s: number) => Number.isInteger(s) && s >= 0 && s < families.length) &&
-    Array.isArray(item.steps) && item.steps.length === 3 && item.steps.every(pair) &&
-    fields.every(k => pair(item[k])) && item.kind.every((s: string) => s.length <= 60))
-}
+export {validSeries,type Series} from './brandSeriesModel'
+import type {Series} from './brandSeriesModel'
 
 type Source = { brand: Brand; variations: string[]; monochrome?:string;primarySurface?:LogoSurface; series: Series[] }
 type Props = { source: Source; open: (p: Project) => void; dirty: boolean; notify: (s: string) => void }

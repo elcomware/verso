@@ -272,9 +272,8 @@ try{
       for(const key of ['speechCurve','speechArticulation','speechShape','talkFrom','talkUntil'])assert.equal(authoredStage[key],speechStage[key])
       const colours=await stage.evaluate(el=>{
         const bg=q=>getComputedStyle(el.querySelector(q)).backgroundColor
-        const track=q=>getComputedStyle(el.querySelector(q),'::-webkit-slider-runnable-track').backgroundImage
         const choices=['character','action','voice','timing'].map(t=>bg('[data-control-tone='+t+'] :is(select,input[type=number])'))
-        const ranges=[track('.stage3d-action-speed input'),track('[data-control-tone=voice].stage3d-speech-intensity input')]
+        const ranges=[el.querySelector('.stage3d-action-speed input'),el.querySelector('[data-control-tone=voice].stage3d-speech-intensity input')].map(n=>({tone:getComputedStyle(n).getPropertyValue('--control-tone').trim(),progress:n.style.getPropertyValue('--control-progress')}))
         const buttons=['match','listen'].map(t=>bg('[data-voice-operation='+t+']'))
         const readable=['[data-control-tone=character] select','[data-control-tone=action] select','[data-voice-operation=match]','[data-voice-operation=listen]'].map(q=>{
           const n=el.querySelector(q),css=getComputedStyle(n),c=document.createElement('canvas');c.width=c.height=1
@@ -284,10 +283,32 @@ try{
         return {choices,ranges,buttons,readable}
       })
       assert.equal(new Set(colours.choices).size,4,'Semantic colours distinguish the real character/action/voice/timing fields')
-      assert.equal(new Set(colours.ranges).size,2,'Action and speech controls have distinct live tracks')
-      assert.ok(colours.ranges.every(v=>v.includes('linear-gradient')),'Actual native tracks paint their progress')
+      assert.equal(new Set(colours.ranges.map(x=>x.tone)).size,2,'Action and speech controls have distinct semantic roles')
+      assert.ok(colours.ranges[1].progress==='70%'&&parseFloat(colours.ranges[0].progress)>30,'Live progress comes from the actual control values')
+      // Native Chromium pseudos do not expose the painted gradient via
+      // getComputedStyle. Inspect the actual browser-painted range pixels.
+      await p.locator('.toast').waitFor({state:'hidden',timeout:12000})
+      const rangeImages=[]
+      for(const q of ['.stage3d-action-speed input','[data-control-tone=voice].stage3d-speech-intensity input']){
+        rangeImages.push((await stage.locator(q).screenshot()).toString('base64'))
+      }
+      const painted=await p.evaluate(async images=>Promise.all(images.map(async data=>{
+        const image=await createImageBitmap(new Blob([Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))],{type:'image/png'}))
+        const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
+        const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0)
+        const rgb=ctx.getImageData(0,0,canvas.width,canvas.height).data
+        const peak=[0,0,0];let count=0
+        for(let i=0;i<rgb.length;i+=4){
+          const s=Math.max(rgb[i],rgb[i+1],rgb[i+2])-Math.min(rgb[i],rgb[i+1],rgb[i+2])
+          if(s<35)continue;count++;for(let c=0;c<3;c++)peak[c]+=rgb[i+c]
+        }
+        image.close()
+        return {count,mean:peak.map(n=>Math.round(n/Math.max(1,count)))}
+      })),rangeImages)
+      assert.ok(painted.every(x=>x.count>20)&&Math.hypot(...painted[0].mean.map((n,i)=>n-painted[1].mean[i]))>25,'Painted slider colours differ: '+JSON.stringify(painted))
       assert.equal(new Set(colours.buttons).size,2,'Match and Listen use separate purposeful action accents')
       assert.ok(colours.readable.every(r=>r>=4.5),'Readable control text against its actual tinted surface: '+JSON.stringify(colours))
+      await options.evaluate(el=>{el.scrollTop=0})
       await p.screenshot({path:out+'/video-2d-speech-'+theme+'.png',animations:'disabled'})
       // The same actual wave pose must visibly change with one actor's
       // action speed; speech curve, scene duration and timeline stay exact.

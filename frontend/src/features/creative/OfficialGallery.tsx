@@ -248,7 +248,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       thumbnail={({m,doc,thumb})=>{
         const focal=doc&&'pages' in doc?browseFocus(doc.pages[m.preview],doc.format,locale):staticProofFocus(m.id,locale)
         return thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'cover',
-          objectPosition:focal?focal.x+' '+focal.y:undefined}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still stillScale={.35}/>:
+          objectPosition:focal?focal.x+' '+focal.y:undefined}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still stillScale={.35} browse/>:
           <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale} scale={.52} browse/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>
       }}
       preview={({doc,m})=>loaded[m.id+':'+locale]===undefined?<progress/>:!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr} pageIndex={proofPage?.id===m.id&&proofPage.locale===locale?proofPage.index:m.preview}

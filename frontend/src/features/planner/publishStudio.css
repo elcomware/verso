@@ -125,8 +125,8 @@
 }
 
 
-/* Prioritise actual selected/connected destinations without hiding any service
-   or introducing synthetic account identities. */
+/* Prioritise actual selected/connected destinations; all other services remain
+   accessible through an explicit disclosure, never synthetic accounts. */
 .ep-studio .ep-project>span {display:grid;min-width:0;gap:4px}
 .ep-studio .ep-project small {font-size:12px;font-weight:400;color:var(--ep-muted)}
 .ep-studio .ep-sources .ep-channels button[data-channel-priority=primary] {border-color:var(--ep-rule)}
@@ -149,3 +149,6 @@
    glyph receives the calendar family colour, not the submit/approval state. */
 .ep-studio .ep-head h2>svg {color:var(--sv-category-carousel)}
 @media(forced-colors:active) {.ep-studio .ep-head h2>svg {color:ButtonText}}
+
+.ep-studio .ep-sources .ep-more-networks {display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:5px;padding:7px 9px;border:1px solid var(--ep-rule);border-radius:7px;text-align:start;color:var(--ep-ink);background:var(--sv-panel);font:550 13px/1.2 Inter,sans-serif}
+.ep-studio .ep-sources .ep-more-networks:hover {background:var(--sv-soft);color:var(--sv-accent)}

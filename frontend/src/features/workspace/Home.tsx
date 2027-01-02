@@ -59,7 +59,7 @@ function StarterCover({entry,locale}:{entry:FeaturedStarter;locale:Locale}){
   const doc=loaded?.locale===locale?loaded.doc:undefined
   return <span className="recent-cover" data-starter-ready={!!proof||!!doc}>
     {proof?<img src={proof} alt="" style={focus?{objectPosition:focus.x+' '+focus.y}:undefined}/>:doc?'pages' in doc?
-      doc.videoProject?<Film project={doc} scene={entry.m.preview} still stillScale={.35}/>:<Preview p={doc.pages[entry.m.preview]} format={doc.format} lang={locale} scale={.52} still browse/>:
+      doc.videoProject?<Film project={doc} scene={entry.m.preview} still stillScale={.35} browse/>:<Preview p={doc.pages[entry.m.preview]} format={doc.format} lang={locale} scale={.52} still browse/>:
       <Thumbnail item={{draft:doc,name:entry.m.names[locale],group:entry.m.style,n:3}}/>:null}
     {doc&&'pages' in doc&&(doc.videoProject||doc.pages.length>1)&&<span className="home-starter-count" aria-hidden="true">{doc.videoProject?<><FilmIcon size={11}/>{Math.round(doc.pages.reduce((a,p)=>a+p.duration,0))} s</>:<><GalleryHorizontalEnd size={11}/>{doc.pages.length}</>}</span>}
   </span>

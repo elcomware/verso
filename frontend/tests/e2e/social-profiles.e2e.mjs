@@ -66,6 +66,9 @@ try {
   await screenshot('profiles-phone')
   await click('Close accounts', accounts)
   await fits(planner.locator('.ep-channels'))
+  const more=planner.getByRole('button',{name:/^More networks/})
+  if(await more.isVisible())await more.click()
+  await fits(planner.locator('.ep-channels'))
   assert.equal(await planner.locator('.ep-channels .provider-mark').count(), (await get('channels')).length)
   await page.setViewportSize(desktop)
   for (const index of [1, 2]) {

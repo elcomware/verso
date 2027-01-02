@@ -242,6 +242,20 @@ async function check(host, theme = 'light') {
     })
   }
   await settledHome('profile')
+  if(stores){
+    // Set a real isolated display name through the app; email alone is not a name.
+    await trigger.click()
+    await button(menu,'Account settings').click()
+    const settings=page.locator('.ws-profile')
+    await button(settings,'Edit profile').click()
+    const identity=page.getByRole('dialog').filter({has:page.getByLabel('Display name',{exact:true})})
+    await identity.getByLabel('Display name',{exact:true}).fill('Amara Koffi')
+    await button(identity,'Save changes').click()
+    await identity.waitFor({state:'hidden'})
+    await button(page.locator('#studio-navigation'),'Home').click()
+    await page.locator('.folio-home h1').getByText('Amara',{exact:true}).waitFor()
+    await settledHome('profile')
+  }
   if(desktop){
     const nav=page.locator('#studio-navigation')
     const expanded=await nav.boundingBox()

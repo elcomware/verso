@@ -239,7 +239,7 @@ try {
   await field('Preview network').selectOption('instagram')
   assert.equal(await field('Preview network').inputValue(),'instagram')
   await tree.getByRole('region',{name:'Caption source',exact:true}).waitFor()
-  await btn('Post text').click()
+  await btn('Edit caption').click()
   await panel.locator('.wr-social-caption details[open]').first().waitFor()
   await btn('Video').click()
   await tree.locator('.wr-node-link').filter({hasText:'Title ·'}).first().click()

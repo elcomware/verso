@@ -18,3 +18,8 @@ test('top headline is retained; image-only artwork defaults to a centered crop',
  assert.ok(parseFloat(browseFocus({layers:[{kind:'text',x:.1,y:.06,size:100,en:'Top'}]},'square','en').y)<20)
  assert.deepEqual(browseFocus({layers:[{kind:'image',x:0,y:0,w:1,h:1}]},'portrait','en'),{x:'50%',y:'50%'})
 })
+
+test('left and right authored text edges survive horizontal browse crop',()=>{
+ assert.equal(browseFocus({layers:[{kind:'text',x:.05,y:.12,w:.75,size:100,en:'Title'}]},'landscape','en').x,'5%')
+ assert.equal(browseFocus({layers:[{kind:'text',x:.24,y:.12,w:.72,size:100,en:'Title',align:'right'}]},'landscape','en').x,'96%')
+})

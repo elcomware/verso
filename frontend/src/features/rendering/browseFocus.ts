@@ -16,7 +16,9 @@ export function browseFocus(page:Pick<Page,'layers'>,format:Format,lang:Locale) 
     const w=l.w??.3
     const lines=Math.max(1,(l[lang]||'').split('\n').length)
     const h=l.h??l.size!/height*(l.leading??1.15)*lines
-    const x=l.x!+(l.align==='center'?w/2:l.align==='right'?Math.max(0,w-.15):Math.min(w/2,.18))
+    // Anchor left and right aligned title edges; centring an edge-aligned
+    // title can crop its first/last character on landscape-to-card crops.
+    const x=l.x!+(l.align==='center'?w/2:l.align==='right'?w:0)
     return {x:unit(x),y:unit(l.y!+h/2)}
   })
   return {x:percent(positions.reduce((n,p)=>n+p.x,0)/positions.length),y:percent(positions.reduce((n,p)=>n+p.y,0)/positions.length)}

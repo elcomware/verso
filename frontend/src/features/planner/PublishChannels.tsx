@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { useState } from 'react'
 import { ProviderMark } from '../../ui/ProviderMark'
 import type { Destination as Channel } from './releaseOptions'
 import type { Target } from './ConnectedAccounts'
@@ -11,10 +12,21 @@ type Props={
 
 export function PublishChannels({image,name,fr,busy,selection,destinations,channels,channelError,profiles,
   toggle,accounts,loadChannels,allowAutomatic}:Props){
+  const [expanded,setExpanded]=useState(false)
   const networks=destinations.filter(c=>!c.network)
   const priority=[...networks.filter(c=>selection.includes(c.id)),...networks.filter(c=>!selection.includes(c.id)&&c.connected)]
   const other=networks.filter(c=>!priority.includes(c))
-  const ordered=[...priority,...other]
+  // Keep chosen and connected services permanently visible. Suggest a small
+  // number of common available networks; reveal every remaining destination
+  // without changing its identity, availability or delivery permissions.
+  const suggestions=['linkedin','facebook','instagram','youtube','tiktok']
+  const available=other.slice().sort((a,b)=>{
+    const rank=(id:string)=>suggestions.includes(id)?suggestions.indexOf(id):suggestions.length
+    return rank(a.id)-rank(b.id)
+  })
+  const limit=priority.length?2:3
+  const remaining=Math.max(0,available.length-limit)
+  const ordered=[...priority,...(expanded?available:available.slice(0,limit))]
   return <aside className="ep-sources">
     <h3>{fr?'Publier':'Publish'}</h3>
     <div className="ep-project">{image&&<img src={image} alt=""/>}<span><strong>{name}</strong><small>{fr?'Image de publication':'Delivery image'}</small></span></div>
@@ -60,6 +72,10 @@ export function PublishChannels({image,name,fr,busy,selection,destinations,chann
             )
           })}
       </div>
+      {remaining>0&&<button className="ep-more-networks" type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+        {expanded?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
+        {expanded?(fr?'Moins de réseaux':'Fewer networks'):(fr?'Autres réseaux':'More networks')+' ('+remaining+')'}
+      </button>}
       {destinations.some((c) => c.network) && (
         <div className="sp-targets">
           {destinations

@@ -832,7 +832,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 <Command label={t("Digital book","Livre numérique")} icon={BookOpen} onClick={()=>setBookAction("epub")}/></>}
               {!book&&<Command access="action.articles.website" label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
               {!book&&features.planner&&<Command access="action.articles.schedule" label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
-              {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
+              {mutable&&<Command label={t('Back to writing','Retour à la rédaction')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
             <Group label={t('Workspace','Espace de travail')}>
               <Command label={t('Pages & layers','Pages et calques')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsRight:ChevronsLeft} active={showTree} onClick={()=>{

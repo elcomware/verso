@@ -231,6 +231,8 @@ try{
     await page.setViewportSize({width:1480,height:960})
     await button('Publish').click()
     await button('Social preview').click()
+    assert.ok(await button('Back to writing').isVisible(),'Return to the source article is distinct from caption editing')
+    assert.ok(await button('Edit caption').isVisible(),'Edit caption describes focusing the inspector')
     const caption=editor.locator('textarea[aria-label="Post text"]')
     await caption.waitFor({state:'attached'})
     const captionFold=editor.locator('.wr-social-caption .sv-fold').first()

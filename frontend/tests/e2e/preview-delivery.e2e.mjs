@@ -35,6 +35,8 @@ await measure(async page => {
   assert.equal(await preview.getAttribute('data-network'),'linkedin')
   const choose=planner.getByLabel('Preview destination',{exact:true})
   const posts = new Map()
+  const more=planner.getByRole('button',{name:/^More networks/})
+  if(await more.isVisible())await more.click()
   for (const {id,name} of networks){
     await button(name,planner.locator('.ep-channels')).click()
     if(await choose.count())await choose.selectOption(id)

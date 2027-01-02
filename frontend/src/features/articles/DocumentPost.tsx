@@ -8,6 +8,7 @@ import { SocialPost, type PostPreviewDevice } from '../publishing/SocialPost'
 import { PostPreviewDevices } from '../publishing/PostPreviewDevices'
 import { channels, writingCount, type PostCaptions } from '../publishing/copy'
 import { articleSite, type Article } from './articlePlan'
+import { featuredLocalArticleImage as featuredImage } from './featuredArticleImage'
 import { bookCoverSVG } from './bookCover'
 import './documentPost.css'
 
@@ -20,13 +21,6 @@ type Preview = {
   text: string
   switchTo: (network: Network) => void
   focusCaption: () => void
-}
-
-// Keep the thumbnail evidence and the social card on exactly the same
-// authored source; never resolve a remote URL to fill in missing media.
-function featuredImage(a: Article) {
-  const image=a.blocks.find(b=>b.kind==='image'&&b.featured)??a.blocks.find(b=>b.kind==='image'&&b.src)
-  return image?.src&&/^data:image\/(png|jpeg|webp);base64,/.test(image.src)?image:undefined
 }
 
 // Never fetch a remote photograph or visit the CMS to assemble a preview.
@@ -69,7 +63,7 @@ export function DocumentPost({ article:a, workspace, fr, network, text, switchTo
       </label>
       {selector}
       <PostPreviewDevices fr={fr} device={device} change={setDevice}/>
-      <button data-access="action.articles.post_text" type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
+      <button data-access="action.articles.post_text" type="button" onClick={focusCaption}><PenLine size={15}/>{t('Edit caption','Modifier la légende')}</button>
     </div>
     <SocialPost network={network} fr={fr} author={profile?.name || a.layout?.author.trim() || workspace} handle={profile?.handle} individual={profile?.kind==='profile'}
       title={a.title} text={text} previewDevice={device} media={<PostMedia article={a} fr={fr} network={network}/>} />

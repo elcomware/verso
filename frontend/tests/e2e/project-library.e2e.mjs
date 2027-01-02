@@ -3,7 +3,7 @@ import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
 // Native summaries and documents share one project library. Use a fresh local
 // profile containing two independently saved examples of each category.
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { writingDraft } from '../../src/features/articles/writingStarters.ts'
 import { loadComposition } from '../helpers/composition.mjs'
@@ -51,6 +51,8 @@ try {
   const draft = (kind, i) => writingDraft(kind, 'UTC', 'en', i)
   const items = [draft('article',2),draft('book',3),...visual.slice(0,8),draft('book',1),draft('article',1),...visual.slice(8)]
   items[0].blocks[0].text='The community garden workbench at our school.'
+  const sourcePhoto='data:image/jpeg;base64,'+(await readFile('../assets/builtin/images/studio/arch.jpg')).toString('base64')
+  items[0].blocks.push({id:'search-feature-photo',kind:'image',text:'',src:sourcePhoto,alt:'A school courtyard',featured:true,placement:'wide'})
   items[1].blocks[0].text='A quiet walk to the café after work.'
   const author='Sam Rivera'
   for(const item of items)if(item.kind==='book')item.layout.author=author
@@ -294,6 +296,9 @@ try {
     await highlighted.locator('mark').waitFor()
     assert.equal(await highlighted.locator('mark').innerText(), first, 'Highlight the actual title query within the saved block')
     await highlighted.getByText('Block 1',{exact:true}).waitFor()
+    const preview=highlighted.locator('.recent-cover img[data-rendered]')
+    await preview.waitFor({timeout:3000})
+    assert.equal(await preview.getAttribute('src'),sourcePhoto,'Text match reuses featured photo from the already-read saved article')
     const resultPager=library.locator('.ws-pages')
     await resultPager.getByText('1 project',{exact:true}).waitFor()
     assert.equal(await resultPager.getByRole('button',{name:'Previous page',exact:true}).count(),0)

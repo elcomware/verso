@@ -8,6 +8,7 @@ import { features } from '../../app/release'
 import { GalleryContext, SourceSwitch, GallerySplit, GalleryPreview } from '../creation/GalleryControls'
 import { GalleryBar } from '../creation/CreationModes'
 import { Preview } from '../rendering/Preview'
+import { browseFocus } from '../rendering/browseFocus'
 import { AnnualButton } from '../packs/PackOffers'
 import { id, type Project } from '../projects/model'
 import { entitled,layerAccessKeys,blockedLayerKey,canReuseLayers,requireLayers } from './access'
@@ -51,7 +52,7 @@ function ChapterPreview({index,fr}:{index:number;fr:boolean}){
   return src?<video controls muted playsInline preload="metadata" className="cg-film" src={src}
     aria-label={chapters[index][Number(fr)]} onError={()=>fail(true)}/>:<p role="status">{fr?'Chargement…':'Loading…'}</p>
 }
-export function Film({project,scene,still=false,stillScale=.19}:{project:Project;scene:number;still?:boolean;stillScale?:number}) {
+export function Film({project,scene,still=false,stillScale=.19,browse=false}:{project:Project;scene:number;still?:boolean;stillScale?:number;browse?:boolean}) {
   const ref=useRef<HTMLCanvasElement>(null),[running,play]=useState(false)
   const fr=project.locale==='fr'
   useEffect(()=>{
@@ -88,7 +89,10 @@ export function Film({project,scene,still=false,stillScale=.19}:{project:Project
     })
     return()=>{live=false;cancelAnimationFrame(frame);if(!painting)release()}
   },[project,running,scene,still,stillScale])
-  if(still)return <canvas ref={ref}/>
+  if(still){
+    const focus=browse?browseFocus(project.pages[scene],project.format,project.locale):undefined
+    return <canvas ref={ref} style={focus?{objectPosition:focus.x+' '+focus.y}:undefined}/>
+  }
   return <button type="button" className="cg-film" onClick={()=>play(!running)}>
     <canvas ref={ref}/><span>{running?<Pause size={16}/>:<Play size={16}/>}
       {running?(fr?'Arrêter':'Stop'):(fr?'Lire la scène':'Play scene')} · {project.pages[scene].duration} s</span></button>

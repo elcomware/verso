@@ -31,6 +31,7 @@ type Config struct {
 	Features                               features.Set
 	Origin, Directory, Device, PublisherID string
 	Mobile, Commercial                     bool
+	LocalRestore                           bool
 	Open                                   OpenWorkspace
 	CopyGuestPoster                        func(ctx context.Context, source, destination, id string, revision int64) error
 	// InstallationTier is the direct desktop licence verifier. A Google
@@ -56,12 +57,13 @@ type workspace struct {
 }
 
 type bridge struct {
-	device *deviceAccess
-	config Config
-	dir    string
-	remote remote
-	mu     sync.RWMutex
-	active *workspace
+	device  *deviceAccess
+	config  Config
+	dir     string
+	remote  remote
+	mu      sync.RWMutex
+	active  *workspace
+	restore *pendingLocalRestore
 }
 
 func New(c Config) (http.Handler, func(), error) {
@@ -92,6 +94,7 @@ func New(c Config) (http.Handler, func(), error) {
 func (b *bridge) close() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	_ = b.abandonRestore()
 	if b.device != nil {
 		b.device.disconnect()
 	}
@@ -149,6 +152,7 @@ func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role 
 		if b.active.Token != s.Token {
 			b.forget(b.active.session)
 		}
+		_ = b.abandonRestore()
 		b.active.transfer.stop()
 		b.active.stop()
 	}

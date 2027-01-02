@@ -47,6 +47,9 @@ func (b *bridge) localHeader(w http.ResponseWriter) {
 		v = url.PathEscape(string(data))
 	}
 	w.Header().Set("X-Studio-Local", v)
+	if b.canLocalRestore() {
+		w.Header().Set("X-Studio-Local-Restore", "available")
+	}
 }
 
 func profileRoot(base string, p deviceProfile) string {
@@ -80,7 +83,8 @@ func localDB(dir string) (*sql.DB, error) {
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS clients(
 		id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, language TEXT NOT NULL, zone TEXT NOT NULL);
 		CREATE TABLE IF NOT EXISTS guest_slot(slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL UNIQUE REFERENCES clients(id) ON DELETE CASCADE);
-		CREATE TABLE IF NOT EXISTS selected(slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL)`)
+		CREATE TABLE IF NOT EXISTS selected(slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL);
+		CREATE TABLE IF NOT EXISTS pending_local_restore(id TEXT PRIMARY KEY)`)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -168,6 +172,7 @@ func (b *bridge) enterLocal(db *sql.DB, root, id string) error {
 	if b.device != nil {
 		b.device.disconnect()
 	}
+	_ = b.abandonRestore()
 	b.active.transfer.stop()
 	b.active.stop()
 	b.active = &workspace{localOrg: o, generation: rand.Text(), api: api, stop: stop}
@@ -193,8 +198,16 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer db.Close()
-	out := projectsync.Directory{Organisations: []projectsync.Organisation{}}
+	if err := b.reapLocalRestores(db, root); err != nil {
+		fail(w, 500)
+		return
+	}
 	path := strings.TrimPrefix(r.URL.Path, localPrefix)
+	if strings.HasPrefix(path, "/restore/") {
+		b.localRestore(w, r, db, root, strings.TrimPrefix(path, "/restore/"))
+		return
+	}
+	out := projectsync.Directory{Organisations: []projectsync.Organisation{}}
 	if r.Method == "POST" {
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))

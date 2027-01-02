@@ -229,6 +229,7 @@ func (b *bridge) selectDevice(p deviceProfile) error {
 			stop()
 			return err
 		}
+		_ = b.abandonRestore()
 		b.active.transfer.stop()
 		b.active.stop()
 	}

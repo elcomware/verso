@@ -276,10 +276,12 @@
 .gen-voice-filters,.gen-voice-list {display:grid;gap:10px;min-width:0}
 .gen .gen-voices[data-compact=true] {
   gap:0;max-height:min(720px,90dvh);min-height:0;overflow:auto;
+  scroll-padding-block:74px 64px;
   --voice-pad:16px;
 }
 .gen .gen-voices[data-compact=true] .voice-library-title {
   flex:none;padding:12px var(--voice-pad);border-bottom:1px solid var(--gen-border);
+  position:sticky;top:0;z-index:3;background:var(--gen-bg);
 }
 .gen .gen-voices[data-compact=true] .voice-library-title strong {font-size:18px}
 .gen .gen-voices[data-compact=true] .gen-offline-voices {
@@ -320,7 +322,7 @@
 .gen .gen-voices[data-compact=true] .gen-premium-toggle span {color:var(--gen-active)}
 .gen .gen-voices[data-compact=true] .gen-voice-footer {
   flex:none;display:flex;justify-content:flex-end;border-top:1px solid var(--gen-border);padding:8px var(--voice-pad);
-  background:var(--gen-bg);position:sticky;bottom:0;
+  background:var(--gen-bg);position:sticky;bottom:0;z-index:3;
 }
 .gen .gen-voices[data-compact=true]>.gen-help,.gen .gen-voices[data-compact=true]>.gen-error {margin:6px var(--voice-pad)}
 @container(max-width:520px){

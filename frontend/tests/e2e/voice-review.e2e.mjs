@@ -158,6 +158,37 @@ try {
     await voice.getByLabel('ElevenLabs API key',{exact:true}).waitFor()
     await button('Premium online voices · ElevenLabs Hide',voice).click()
     assert.equal(await voice.getByLabel('ElevenLabs API key',{exact:true}).count(),0)
+    const assertPinnedNavigation=async()=>{
+      const pinned=await library.evaluate(el=>{
+        const r=el.getBoundingClientRect(),d=el.closest('dialog').getBoundingClientRect()
+        const bounds=q=>el.querySelector(q).getBoundingClientRect()
+        const title=bounds('.voice-library-title'),footer=bounds('.gen-voice-footer')
+        const top=Math.max(0,r.top,d.top),bottom=Math.min(innerHeight,r.bottom,d.bottom)
+        return title.top>=top-1&&title.bottom<=bottom+1&&footer.top>=top-1&&footer.bottom<=bottom+1
+      })
+      assert.ok(pinned,'Back and Done must remain inside the visible voice catalogue')
+    }
+    await assertPinnedNavigation()
+    // All three provider panels can be expanded; even at the final row the
+    // navigation stays available and the offline search can be revisited.
+    const providers=library.locator('.gen-premium-toggle')
+    assert.equal(await providers.count(),3)
+    for(const size of [{width:1480,height:960},{width:390,height:844}]){
+      await page.setViewportSize(size)
+      for(let i=0;i<3;i++)if(await providers.nth(i).getAttribute('aria-expanded')==='false')await providers.nth(i).click()
+      await library.evaluate(el=>{el.scrollTop=el.scrollHeight})
+      await assertPinnedNavigation()
+      await search.scrollIntoViewIfNeeded()
+      assert.ok(await search.evaluate(el=>{
+        const body=el.closest('.gen-voices'),r=el.getBoundingClientRect()
+        return r.top>=body.querySelector('.voice-library-title').getBoundingClientRect().bottom-1&&
+          r.bottom<=body.querySelector('.gen-voice-footer').getBoundingClientRect().top+1
+      }),'Search must not be obscured by pinned navigation')
+    }
+    await page.setViewportSize({width:1480,height:960})
+    for(let i=0;i<3;i++)if(await providers.nth(i).getAttribute('aria-expanded')==='true')await providers.nth(i).click()
+    await library.evaluate(el=>{el.scrollTop=0})
+    await assertPinnedNavigation()
     await shot('video-voices')
     const installs = []
     await page.route('**/voices/*/install', (r) => {

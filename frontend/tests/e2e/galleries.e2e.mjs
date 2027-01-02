@@ -51,7 +51,8 @@ try {
       await page.locator('.ss-body.ss-'+route).waitFor()
       await page.locator('html[data-theme='+colorScheme+']').waitFor()
       if(route==='home'){
-        assert.equal(await page.locator('.sh-home .sv-shortcuts,.sh-home .sv-write,.sh-home canvas').count(),0)
+        assert.equal(await page.locator('.sh-home .sv-shortcuts,.sh-home .sv-write,.sh-home .pe-root').count(),0)
+        assert.equal(await page.locator('.sh-home canvas:not(.recent-cover canvas)').count(),0,'Home may render genuine starter previews, not an editor')
         await page.locator('.sh-home .agenda').waitFor()
       } else if(route==='projects'){
         assert.equal(await page.locator('.sv-shortcuts,.new-modes').count(),0)

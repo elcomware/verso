@@ -358,9 +358,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       )
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
-  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter,p.masterEq)
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter,p.masterEq,p.masterLimiterMode)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
-  useEffect(()=>{play(false)},[p.masterLimiter,p.masterEq])
+  useEffect(()=>{play(false)},[p.masterLimiter,p.masterLimiterMode,p.masterEq])
   const fr = p.locale === 'fr'
   const audioSelected=tab==="Audio"&&!!(sound||failure)
   const narrow = useNarrowTools(true)
@@ -1715,7 +1715,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
             selected={tab==='Audio'?slot:undefined} select={editTrack}
             masterGain={p.masterGain??1} changeMaster={value=>{setTab('Video');edit({masterGain:value,videoProject:true})}}
-            changeLimiter={value=>{play(false);setTab('Video');edit({masterLimiter:value||undefined,videoProject:true})}}
+            changeLimiter={value=>{play(false);setTab('Video');edit({masterLimiter:value||undefined,masterLimiterMode:undefined,videoProject:true})}}
+            changeLimiterMode={mode=>{play(false);setTab('Video');edit({masterLimiter:true,masterLimiterMode:mode,videoProject:true})}}
             changeMasterEq={bands=>{play(false);setTab('Video');edit({masterEq:bands?.some(b=>b.db!==0)?bands.map(b=>({...b})):undefined,videoProject:true})}}
             clipGain={m.source?(m.clipGain??0):undefined} changeClip={value=>{setTab('Video');patch({clipGain:value})}}/>:<>
           {wideBin&&<div data-panel-heading="true" className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>

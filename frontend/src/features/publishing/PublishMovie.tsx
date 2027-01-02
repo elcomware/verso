@@ -27,7 +27,7 @@ function Playback({ p, playing, duration, position, tick }: {
 }) {
   const [warning, warn] = useState(false)
   const [mounted, mount] = useState(false)
-  const audio = useMotionAudio(p.id, () => warn(true), p.pages, 0, undefined, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter,p.masterEq)
+  const audio = useMotionAudio(p.id, () => warn(true), p.pages, 0, undefined, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter,p.masterEq,p.masterLimiterMode)
   useEffect(() => mount(true), [])
   useEffect(() => {
     if (!mounted || !playing || audio.busy) return

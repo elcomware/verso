@@ -93,6 +93,7 @@ export type Project = Summary & {
   masterGain?: number
   musicDuckDb?: number
   masterLimiter?: boolean
+  masterLimiterMode?: 'true-peak'
   masterEq?: EqBand[]
   captions?: Captions
   captionsFr?: Captions
@@ -291,6 +292,7 @@ export function importProject(text: string): Project {
     (p.masterGain!==undefined&&(!Number.isFinite(p.masterGain)||p.masterGain<0||p.masterGain>1)) ||
     (p.musicDuckDb!==undefined&&(!Number.isFinite(p.musicDuckDb)||p.musicDuckDb<0||p.musicDuckDb>24)) ||
     (p.masterLimiter!==undefined&&typeof p.masterLimiter!=='boolean') ||
+    (p.masterLimiterMode!==undefined&&(p.masterLimiterMode!=='true-peak'||p.masterLimiter!==true)) ||
     (p.masterEq!==undefined&&!validTrackEq(p.masterEq)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||

@@ -232,3 +232,6 @@
 .pm-root .pm-bin .vm-mixer label.vm-limiter {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:5px;font-size:11px;min-height:27px;text-align:start}
 .pm-root .pm-bin .vm-mixer label.vm-limiter input {width:14px;height:14px;min-width:14px;margin:0;accent-color:var(--sv-accent)}
 .pm-root .pm-bin .vm-mixer label.vm-limiter output {font-variant-numeric:tabular-nums;color:var(--sv-muted);white-space:nowrap}
+
+.pm-root .pm-bin .vm-mixer label.vm-limiter-mode {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:6px;font-size:11px;min-width:0}
+.pm-root .pm-bin .vm-mixer label.vm-limiter-mode select {width:100%;min-width:0;padding:4px 5px;font-size:11px;min-height:29px}

@@ -5,9 +5,11 @@
 // Float processing does not need the standard's integer headroom shift.
 // Estimate inter-sample peak; this is not a conformance certificate or a
 // post-encode guarantee. Only 12 samples of history per channel.
-const p0=[14,90,-161,272,-487,1125,7964,-838,390,-218,122,-68]
-, p1=[-239,240,-424,730,-1364,3810,6388,-1641,832,-477,271,-155]
-const scale=8192,bound=Math.max(p0.reduce((a,b)=>a+Math.abs(b),0),p1.reduce((a,b)=>a+Math.abs(b),0))/scale
+export const peakPhase0=[14,90,-161,272,-487,1125,7964,-838,390,-218,122,-68]
+, peakPhase1=[-239,240,-424,730,-1364,3810,6388,-1641,832,-477,271,-155]
+const p0=peakPhase0,p1=peakPhase1
+export const peakPhaseScale=8192
+const scale=peakPhaseScale,bound=Math.max(p0.reduce((a,b)=>a+Math.abs(b),0),p1.reduce((a,b)=>a+Math.abs(b),0))/scale
 export function truePeakMeter(){
  const window=new Float64Array(24)
  let head=0,peak=0

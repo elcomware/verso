@@ -72,25 +72,26 @@ type Project struct {
 	ApprovedCopy    ApprovedCopy   `json:"approvedCopy,omitempty"`
 	Characters      Characters     `json:"characters,omitzero"`
 
-	Schema          int                 `json:"schema"`
-	ID              string              `json:"id"`
-	Name            string              `json:"name"`
-	Revision        int64               `json:"revision"`
-	Updated         time.Time           `json:"updated"`
-	Locale          string              `json:"locale"`
-	Format          string              `json:"format"`
-	Platform        string              `json:"platform,omitempty"`
-	PresetVersion   *int                `json:"presetVersion,omitempty"`
-	Captions        *Captions           `json:"captions,omitempty"`
-	CaptionsFr      *Captions           `json:"captionsFr,omitempty"`
-	CreativeMode    string              `json:"creativeMode,omitempty"`
-	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
-	MasterGain      *float64            `json:"masterGain,omitempty"`
-	MusicDuckDb     *float64            `json:"musicDuckDb,omitempty"`
-	MasterLimiter   *bool               `json:"masterLimiter,omitempty"`
-	MasterEQ        video.Equalizer     `json:"masterEq,omitzero"`
-	VideoProject    bool                `json:"videoProject,omitempty"`
-	Pages           []Page              `json:"pages"`
+	Schema            int                 `json:"schema"`
+	ID                string              `json:"id"`
+	Name              string              `json:"name"`
+	Revision          int64               `json:"revision"`
+	Updated           time.Time           `json:"updated"`
+	Locale            string              `json:"locale"`
+	Format            string              `json:"format"`
+	Platform          string              `json:"platform,omitempty"`
+	PresetVersion     *int                `json:"presetVersion,omitempty"`
+	Captions          *Captions           `json:"captions,omitempty"`
+	CaptionsFr        *Captions           `json:"captionsFr,omitempty"`
+	CreativeMode      string              `json:"creativeMode,omitempty"`
+	NarrationScript   map[string][]string `json:"narrationScript,omitempty"`
+	MasterGain        *float64            `json:"masterGain,omitempty"`
+	MusicDuckDb       *float64            `json:"musicDuckDb,omitempty"`
+	MasterLimiter     *bool               `json:"masterLimiter,omitempty"`
+	MasterLimiterMode *string             `json:"masterLimiterMode,omitempty"`
+	MasterEQ          video.Equalizer     `json:"masterEq,omitzero"`
+	VideoProject      bool                `json:"videoProject,omitempty"`
+	Pages             []Page              `json:"pages"`
 }
 type Summary struct {
 	ContentType string    `json:"contentType,omitempty"`
@@ -117,6 +118,9 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	if !p.MasterEQ.Valid() || p.MasterEQ != (video.Equalizer{}) && p.Category() != "video" {
+		return ErrInvalid
+	}
+	if p.MasterLimiterMode != nil && (*p.MasterLimiterMode != "true-peak" || p.MasterLimiter == nil || !*p.MasterLimiter || p.Category() != "video") {
 		return ErrInvalid
 	}
 	if p.MasterLimiter != nil && p.Category() != "video" {

@@ -47,3 +47,13 @@ test('Optional master limiter retains true and false in actual video imports onl
   for(const value of [0,null,'true'])assert.throws(()=>importProject(JSON.stringify({...doc,masterLimiter:value})))
   assert.throws(()=>importProject(JSON.stringify({...blankContent('create','en',1),masterLimiter:true})))
 })
+
+test('True peak guard is explicit, only on enabled video limiter, and legacy remains sample mode',()=>{
+ const doc=blankContent('videos','en',1)
+ const load=value=>importProject(JSON.stringify(value))
+ assert.equal(load({...doc,masterLimiter:true}).masterLimiterMode,undefined)
+ assert.equal(load({...doc,masterLimiter:true,masterLimiterMode:'true-peak'}).masterLimiterMode,'true-peak')
+ for(const mode of [null,'sample','unknown',false,1])assert.throws(()=>load({...doc,masterLimiter:true,masterLimiterMode:mode}))
+ for(const enabled of [undefined,false])assert.throws(()=>load({...doc,masterLimiter:enabled,masterLimiterMode:'true-peak'}))
+ assert.throws(()=>load({...blankContent('create','en',1),masterLimiter:true,masterLimiterMode:'true-peak'}))
+})

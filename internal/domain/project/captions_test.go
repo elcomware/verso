@@ -147,3 +147,35 @@ func TestMasterLimiter(t *testing.T) {
 		t.Fatal("nonvideo limiter accepted")
 	}
 }
+
+func TestTruePeakLimiterMode(t *testing.T) {
+	p := designFixture(t)
+	p.VideoProject = true
+	on := true
+	p.MasterLimiter = &on
+	mode := "true-peak"
+	p.MasterLimiterMode = &mode
+	raw, err := json.Marshal(p)
+	var reopened Project
+	if err != nil || json.Unmarshal(raw, &reopened) != nil || reopened.MasterLimiterMode == nil || *reopened.MasterLimiterMode != mode || reopened.Validate() != nil {
+		t.Fatal("true peak round trip")
+	}
+	for _, bad := range []string{"sample", "", "unknown"} {
+		p.MasterLimiterMode = &bad
+		if p.Validate() == nil {
+			t.Fatal("unsupported limiter mode", bad)
+		}
+	}
+	p.MasterLimiterMode = &mode
+	for _, enabled := range []*bool{nil, new(bool)} {
+		p.MasterLimiter = enabled
+		if p.Validate() == nil {
+			t.Fatal("limiter mode without enable")
+		}
+	}
+	p.MasterLimiter = &on
+	p.VideoProject = false
+	if p.Validate() == nil {
+		t.Fatal("nonvideo mode accepted")
+	}
+}

@@ -87,7 +87,7 @@ export function VideoCheck({ video, fr, busy, edit }: {
       {result.bitrate && ' · ≈' + (result.bitrate / 1e6).toLocaleString(fr ? 'fr' : 'en') + ' Mb/s'}
     </strong>
     <small data-output-resolution={`${result.width}x${result.height}`}>{t('Output','Sortie')} · {result.width} × {result.height} px</small>
-    {result.audio&&check.project.masterLimiter&&<small>{t('Sample peak limiter','Limiteur de crêtes')} · −1 dBFS</small>}
+    {result.audio&&check.project.masterLimiter&&<small>{check.project.masterLimiterMode==='true-peak'?t('Estimated true peak guard · −1 dBTP before encoding','Crêtes vraies estimées · −1 dBTP avant encodage'):t('Sample peak limiter · −1 dBFS','Limiteur de crêtes · −1 dBFS')}</small>}
     {result.audio&&check.project.masterGain!==undefined&&check.project.masterGain!==1&&<small>{t("Master gain · ","Volume général · ")}{Math.round(check.project.masterGain*100)}%</small>}
     {slots.map(slot => {
       const track = result.tracks[slot]

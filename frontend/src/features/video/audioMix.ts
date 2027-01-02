@@ -1,4 +1,4 @@
-import {createSampleLimiter} from './masterLimiter.ts'
+import {createSampleLimiter,createTruePeakGuard,truePeakDelay} from './masterLimiter.ts'
 import {validTrackEq,trackEqFilter,type EqBand} from './parametricEq.ts'
 import { maxVideoSeconds } from '../plans/plans.ts'
 // Shared timing and gain math for the preview graph and the MP4 encoder.
@@ -275,7 +275,7 @@ export function* duckAutomation(curve:Float32Array|undefined,from:number,until:n
   if(until>from)yield {time:until,gain:duckGain(curve,until)}
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[]) {
+function* mixBlocksRaw(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[]) {
   const rate = mixRate
   const duck=musicDuckEnvelope(segments,total/rate,musicDuckDb)
   const limit=masterLimiter?createSampleLimiter(rate):undefined
@@ -335,11 +335,39 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
   }
 }
 
+// True peak is opt-in; old sample limiter and ordinary output retain their
+// original exact path. Delay compensation preserves frame count and alignment.
+export function* mixBlocks(segments:Segment[],channels:number,total:number,block:number,masterGain=1,clampOutput=true,musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[],masterLimiterMode?:'true-peak'){
+  if(!masterLimiter||masterLimiterMode!=='true-peak'){
+    yield* mixBlocksRaw(segments,channels,total,block,masterGain,clampOutput,musicDuckDb,masterLimiter,masterEq)
+    return
+  }
+  const guard=createTruePeakGuard(mixRate,channels)
+  const input=new Float64Array(channels),output=new Float64Array(channels)
+  let consumed=0,frame=0,cursor=0,n=Math.min(block,total),plane=new Float32Array(channels*n)
+  function* feed(source:Float32Array|undefined,count:number){
+    for(let i=0;i<count;i++){
+      for(let ch=0;ch<channels;ch++)input[ch]=source?.[ch*count+i]??0
+      guard(input,output)
+      if(consumed++<truePeakDelay||frame>=total)continue
+      for(let ch=0;ch<channels;ch++)plane[ch*n+cursor]=output[ch]
+      if(++cursor===n){
+        yield {frame,n,plane}
+        frame+=n;cursor=0;n=Math.min(block,total-frame)
+        plane=new Float32Array(channels*n)
+      }
+    }
+  }
+  // Full sum and master EQ/gain, before any limiting or sample clipping.
+  for(const source of mixBlocksRaw(segments,channels,total,block,masterGain,false,musicDuckDb,false,masterEq))yield* feed(source.plane,source.n)
+  yield* feed(undefined,truePeakDelay)
+}
+
 // Bounded, interleaved signed PCM for the native encoder. Keep one half
 // second in flight and never send source filenames or original recordings.
-export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[]) {
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0,masterLimiter=false,masterEq?:readonly EqBand[],masterLimiterMode?:'true-peak') {
   const total = Math.round(seconds * mixRate)
-  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb,masterLimiter,masterEq)) {
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb,masterLimiter,masterEq,masterLimiterMode)) {
     const bytes = new ArrayBuffer(2 * channels * n)
     const view = new DataView(bytes)
     for (let i = 0; i < n; i++) {

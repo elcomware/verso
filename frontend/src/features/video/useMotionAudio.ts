@@ -34,6 +34,7 @@ export function useMotionAudio(
   musicDuckDb=0,
   masterLimiter=false,
   masterEq?:readonly EqBand[],
+  masterLimiterMode?:'true-peak',
 ) {
   const rights = usePolicy()
   const currentRights=useRef(rights)
@@ -560,7 +561,7 @@ export function useMotionAudio(
       let output:AudioNode=master
       if(masterLimiter){
         if(readyLimiter.current!==c)throw Error('Limiter not prepared')
-        const limiter=new AudioWorkletNode(c,'verso-sample-peak-limiter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'})
+        const limiter=new AudioWorkletNode(c,masterLimiterMode==='true-peak'?'verso-true-peak-limiter':'verso-sample-peak-limiter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'})
         limiter.onprocessorerror=()=>{if(limiterNode.current===limiter){silence();setLimiterStatus('unavailable');notify('Master limiter preview failed. The saved export remains available.')}}
         master.connect(limiter);limiterNode.current=limiter;output=limiter
       }
@@ -753,6 +754,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, masterLimiter, masterEq, limiterStatus, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, masterLimiter, masterEq, masterLimiterMode, limiterStatus, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
   }
 }

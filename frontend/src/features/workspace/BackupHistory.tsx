@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download, FileClock, FolderOpen, History, RotateCcw, ShieldCheck } from 'lucide-react'
 import { saveBlob } from '../../adapters/files'
-import { desktop, localNamespace, organisationZone } from '../../adapters/platform'
+import { desktop, localNamespace, organisationZone, studioFetch } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
@@ -12,6 +12,7 @@ import { formatSize } from './deviceUsage'
 import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventory'
 import { DeviceRow } from './DeviceRow'
 import {defaultBackupCalendar,nextBackupAt,validBackupCalendar,type BackupCalendar} from './backupCalendar'
+import {WorkspaceRestore} from './WorkspaceRestore'
 import {localSnapshotScope,type SnapshotIndex} from './workspaceSnapshot'
 import './deviceStorage.css'
 import './backupHistory.css'
@@ -35,6 +36,9 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const [selected,choose]=useState<Entry>()
   const [name,rename]=useState('')
   const [folder,browse]=useState(false)
+  const [restorable,setRestorable]=useState(false)
+  const [restoreWorkspace,showRestore]=useState(false)
+  useEffect(()=>{let live=true;setRestorable(false);if(canSnapshot)studioFetch('/api/billing',{cache:'no-store'}).then(r=>{if(live)setRestorable(r.ok&&r.headers.get('X-Studio-Local-Restore')==='available')}).catch(()=>{});return()=>{live=false}},[workspace,canSnapshot])
   const [prepared,prepare]=useState<{file:Blob;index:SnapshotIndex}>()
   const [inventoryKeys,selectInventory]=useState<string[]>([])
   const inventoryRows=rows.filter(row=>inventoryKeys.includes(row.key))
@@ -204,8 +208,11 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
       <div className="ds-box"><DeviceRow title={t('Export saved content','Exporter le contenu enregistré')}
         note={t('Eligible projects, brands and local media. No account or publication settings.','Projets, marques et médias locaux admissibles. Aucun réglage de compte ou publication.')}>
         <button className="sb" disabled={busy} onClick={()=>run('current')}><ShieldCheck size={16}/>{t('Prepare workspace copy','Préparer la copie')}</button>
-      </DeviceRow></div>
+      </DeviceRow>{restorable&&<DeviceRow title={t('Restore a workspace archive','Restaurer une archive d’espace')} note={t('Recover into a separate local workspace.','Récupérez dans un espace local distinct.')}>
+        <button className="sb" disabled={busy} onClick={()=>showRestore(true)}><RotateCcw size={16}/>{t('Restore workspace copy','Restaurer la copie')}</button>
+      </DeviceRow>}</div>
     </section>}
+    {restoreWorkspace&&restorable&&canSnapshot&&<WorkspaceRestore fr={fr} close={()=>showRestore(false)}/>}
     <div className="bh-history-head"><h3>{t('Backup history','Historique des sauvegardes')}</h3><small>{rows.length} {t('versions','versions')} · {formatSize(rows.reduce((total,row)=>total+row.size,0),fr)}</small></div>
     {filterOptions.length>1&&<label className="bh-filter">{t('Project','Projet')}
       <select aria-label={t('Filter backup history','Filtrer l’historique')} value={historyProject} onChange={event=>filterHistory(event.target.value)}>
@@ -251,7 +258,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
     </Dialog>}
     {prepared&&canSnapshot&&<Dialog title={t('Current workspace copy','Copie actuelle de l’espace')} width={530} close={close} closeLabel={closeLabel} onEscape={close}>
       <div className="ds-dialog bh-current-review">
-        <p>{t('This verified local archive contains eligible saved content. Import new workspace is not available yet; individual .verso files can be opened separately.','Cette archive locale vérifiée contient les contenus enregistrés admissibles. La restauration d’un nouvel espace n’est pas encore disponible ; les fichiers .verso restent utilisables séparément.')}</p>
+        <p>{t('This verified local archive contains eligible saved content. Restore into a new local workspace on supported hosts, or open individual .verso files separately.','Cette archive locale vérifiée contient les contenus enregistrés admissibles. Restaurez dans un nouvel espace local sur les hôtes compatibles ou ouvrez les fichiers .verso séparément.')}</p>
         <dl>{[[t('Projects and documents','Projets et documents'),prepared.index.projects.length],
           [t('Brand profiles','Profils de marque'),prepared.index.brands.length],
           [t('Local media','Médias locaux'),prepared.index.media.length],

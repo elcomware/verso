@@ -59,3 +59,13 @@ test('snapshot refuses extra or missing resources, actual digest/type mismatch, 
  const forged=await seal('workspace',{scope:'local-workspace-copy'},payload,rows)
  await assert.rejects(readWorkspaceSnapshot(forged,()=>{}))
 })
+
+test('a checksum-valid member must also match its content-addressed filename',async()=>{
+ const {index,members}=await fixture()
+ const real=await sealWorkspaceSnapshot(index,members,()=>{})
+ const {files}=await unpack(real,'workspace')
+ const path='media/'+index.media[0].original.sha256
+ const payload={...files,[path]:new Uint8Array([1,2,3,4])}
+ const rows=await Promise.all(Object.entries(payload).map(async([path,bytes])=>({path,size:bytes.length,sha256:await hash(bytes),type:path.startsWith('projects/')?projectMime:path.startsWith('media/')?'image/png':'application/json'})))
+ await assert.rejects(seal('workspace',{scope:'local-workspace-copy'},payload,rows))
+})

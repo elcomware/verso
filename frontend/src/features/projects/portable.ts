@@ -1,3 +1,4 @@
+import {checkPendingTarget,recordPendingAllocation,type PendingTarget} from '../workspace/pendingRestore'
 import {sourceChecksum} from '../animation/videoSource'
 import {verifyClipIdentity} from '../video/clipIdentity'
 import {undoStaged} from '../../ports/operation.ts'
@@ -10,7 +11,7 @@ import { strToU8 } from 'fflate'
 import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from '../../adapters/platform'
 import { clipKey, localVideo, retrieve, saveClip } from '../video/motion'
-import { decodeTrack, loadTrack, requireApproval, restoreTrack, storedSlots } from '../video/motionAudio'
+import { decodeTrack, loadTrack, requireApproval, restoreTrack, stageWorkspaceTrack, storedSlots } from '../video/motionAudio'
 import {
   maxAudioBytes,
   maxAudioSeconds,
@@ -41,7 +42,7 @@ const encode = (v: unknown) => new Uint8Array(strToU8(JSON.stringify(v)))
 const assetIDs = (p: Project) => [
   ...new Set(p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : []))),
 ]
-import {imageOriginal} from '../../adapters/creativeLibrary'
+import {imageOriginal,stageProjectImage} from '../../adapters/creativeLibrary'
 import {modelIDs as models,verifyModel,usedImages} from './dependencies'
 const modelPath = (id: string) => 'media/model-' + id
 const clipPath = (id: string) => 'media/video-' + id
@@ -317,7 +318,24 @@ export async function prepareRestore(
       })
     }
   }
-  return { project, restore }
+  async function stage(target:PendingTarget){
+    const workspace=checkPendingTarget(target)
+    if(!/^[a-f0-9]{32}$/.test(project.id))throw invalid()
+    for(const [digest,blob] of images)await stageProjectImage(target,digest,blob)
+    for(const [asset,file] of sources){
+      checkPendingTarget(target)
+      const key=workspace+':video:'+project.id+':'+asset
+      await saveClip(key,file,true,()=>{checkPendingTarget(target)})
+      recordPendingAllocation(target,()=>saveClip(key,null))
+      const stored=await saveClip(key)
+      if(!stored||stored.size!==file.size||stored.type!==file.type||
+        await digest(new Uint8Array(await stored.arrayBuffer()))!==await digest(new Uint8Array(await file.arrayBuffer())))throw invalid()
+      checkPendingTarget(target)
+    }
+    for(const {slot,audio,controls} of tracks)await stageWorkspaceTrack(target,project.id,audio,controls,slot)
+    checkPendingTarget(target)
+  }
+  return { project, restore, stage }
 }
 
 // Check referenced clips and models before replacing an existing project.

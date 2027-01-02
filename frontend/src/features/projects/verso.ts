@@ -7,7 +7,7 @@ import { validFace } from '../typography/faces.ts'
 import { fontAvailable } from '../typography/localFonts.ts'
 import { maxVideoScenes } from '../plans/plans.ts'
 
-export type Intent = 'open' | 'copy' | 'starter'
+export type Intent = 'open' | 'copy' | 'starter' | 'workspace-copy'
 function check(ok: unknown): asserts ok {
   if (!ok)
     throw Error(
@@ -114,6 +114,8 @@ export async function readProject(file: Blob, intent: Intent, budget?: Budget) {
         m.locales.length === 1 &&
         m.locales[0] === article.locale,
     )
+    if(intent==='workspace-copy')
+      check(!article.site&&!article.scheduledAt&&article.cms==='manual')
     if (intent === 'open') {
       article.id = m.projectId
       const ids = new Set<string>()
@@ -148,6 +150,7 @@ export async function readProject(file: Blob, intent: Intent, budget?: Budget) {
     project.id = m.projectId
     project.name = m.name
   } else {
+    if(intent==='workspace-copy')project.name=m.name
     project.contentType ??= m.projectType
     rekey(project)
   }

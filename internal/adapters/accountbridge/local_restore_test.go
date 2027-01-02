@@ -21,7 +21,7 @@ import (
 )
 
 const restoredVisual = "22222222222222222222222222222222"
-const restoredArticle = "11111111111111111111111111111111"
+const restoredArticle = "v-11111111111111111111111111111111"
 const restoreManifest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 const restoredDraft = `{"id":"` + restoredArticle + `","revision":0,"kind":"article","title":"Restored draft","cms":"manual","site":"","scheduledAt":"","zone":"UTC","status":"draft","blocks":[]}`
 const restoredKit = `{"brand":{"name":"Recovered kit","logo":"","accent":"#248466","ink":"#262624","paper":"#FAF9F6","font":"Inter"},"packs":[]}`

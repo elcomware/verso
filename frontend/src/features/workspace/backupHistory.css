@@ -47,3 +47,10 @@
 .ss .bh-current-review dl>div+div{border-top:1px solid var(--sv-line)}
 .ss .bh-current-review dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
 .ss .bh-current-review p{margin:0}
+.ss .bh-restore-workspace input[type=file]{min-height:40px;padding:6px;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-panel);font-size:12px}
+.ss .bh-restore-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.ss .bh-restore-fields select{width:100%;min-width:0;max-width:100%}
+@media(max-width:420px){.ss .bh-restore-fields{grid-template-columns:1fr}}
+/* The single horizontal count row is the shared review pattern; override
+   the historical two-column dt/dd layout of individual backup dialogs. */
+.ss .bh-restore-workspace dl{grid-template-columns:minmax(0,1fr);gap:0}

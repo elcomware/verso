@@ -1,6 +1,6 @@
 // Actual local settings, approved imported original, saved projects/writing,
 // brand profile and folders. The result is a portable checked snapshot, not
-// a claim that whole-workspace restore is already implemented.
+// a claim about native or remote account recovery.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdir,readFile} from 'node:fs/promises'
@@ -64,9 +64,10 @@ try{for(const theme of ['light','dark']){
   return {name,mimeType:'image/png',buffer:Buffer.from(data,'base64')}
  }
  const owned=await image('#225746','Owned proof.png'),unverified=await image('#852444','Unverified proof.png')
- await page.getByLabel('Upload images',{exact:true}).setInputFiles([owned,unverified])
+ const vector={name:'Vector proof.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="#225746"/><circle cx="45" cy="45" r="20" fill="#ffd477"/></svg>')}
+ await page.getByLabel('Upload images',{exact:true}).setInputFiles([owned,unverified,vector])
  await dialog.getByRole('checkbox').check()
- await btn('Import 2 files',dialog).click()
+ await btn('Import 3 files',dialog).click()
  await btn('Preview Owned proof').click()
  await btn('Bookmark Owned proof').click()
  await btn('New collection').click();await page.getByLabel('Collection name').fill('Captured originals')
@@ -74,12 +75,15 @@ try{for(const theme of ['light','dark']){
  await btn('Edit details').click()
  await page.getByLabel('Rights note').fill('Original diagnostic image; owned by test author')
  await btn('Save details').click();await page.getByText('Details saved.').waitFor()
+ await btn('My uploads').click();await btn('Preview Vector proof').click();await btn('Edit details').click()
+ await page.getByLabel('Rights note').fill('Original diagnostic vector; owned by test author')
+ await btn('Save details').click();await page.getByText('Details saved.').waitFor()
  const state=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.endsWith('.folders')||k.endsWith('.stars')||k.endsWith('.studio-media-v1'))))
  const before=await state()
  await page.goto(base+'/#settings');await page.locator('.ws-sections').getByRole('button',{name:'Backups',exact:true}).click()
  await btn('Prepare workspace copy').click()
  await dialog.getByText('Current workspace copy',{exact:true}).waitFor()
- await dialog.getByText(/Import new workspace is not available yet/).waitFor()
+ await dialog.getByText(/Restore into a new local workspace/).waitFor()
  await page.screenshot({path:out+'/workspace-copy-review-'+theme+'.png',animations:'disabled'})
  await page.setViewportSize({width:390,height:844})
  await btn('Download workspace copy',dialog).scrollIntoViewIfNeeded()
@@ -107,6 +111,9 @@ try{for(const theme of ['light','dark']){
  assert.ok(imported)
  assert.equal(imported.original.sha256,hash(owned.buffer))
  assert.deepEqual(Buffer.from(zip['media/'+imported.original.sha256]),owned.buffer)
+ const vectorEntry=index.media.find(i=>i.name==='Vector proof');assert.ok(vectorEntry?.vector)
+ assert.equal(vectorEntry.vector.sha256,hash(vector.buffer))
+ assert.deepEqual(Buffer.from(zip['media/'+vectorEntry.vector.sha256]),vector.buffer)
  assert.ok(!index.media.some(i=>i.name==='Unverified proof'))
  assert.ok(index.omitted.unverifiedMedia>=1)
  assert.ok(index.folders.some(f=>f.name==='Archive proof'&&f.items.includes(doc.id)))
@@ -116,10 +123,82 @@ try{for(const theme of ['light','dark']){
  assert.deepEqual(await(await page.request.get(api)).json(),saved)
  assert.deepEqual(await(await page.request.get(base+'/api/articles/'+article.id)).json(),writing)
  assert.deepEqual(await state(),before)
+ // Corrupt archive fails read-only review before any reservation.
+ const dirs=async()=>{const g=(await page.request.get(base+'/api/billing')).headers()['x-studio-workspace'];return (await(await page.request.get(base+'/api/account/local-spaces',{headers:{'X-Studio-Workspace':g}})).json()).organisations}
+ const beforeDirs=await dirs()
+ const openRestore=async input=>{await btn('Restore workspace copy').click();await dialog.getByLabel('Workspace archive').setInputFiles(input);await btn('Review archive',dialog).click()}
+ await openRestore({name:'Broken.zip',mimeType:'application/zip',buffer:Buffer.from('not an archive')})
+ await dialog.getByRole('alert').filter({hasText:'This archive cannot be restored'}).waitFor()
+ await btn('Cancel',dialog).click()
+ assert.deepEqual(await dirs(),beforeDirs)
+ // Inject a failing server write after project staging. Confirm the real abort
+ // leaves no selectable workspace and the original remains unchanged.
+ const failBrand=async r=>r.fulfill({status:500,contentType:'application/json',body:'{}'})
+ await page.route('**/api/account/local-spaces/restore/brand',failBrand)
+ await openRestore(path)
+ await dialog.getByText('Review the independent copy').waitFor()
+ await dialog.getByLabel('New workspace name').fill('Rejected '+theme)
+ await btn('Restore as new workspace',dialog).click()
+ await dialog.getByRole('alert').filter({hasText:'Recovery did not complete'}).waitFor()
+ assert.deepEqual(await dirs(),beforeDirs)
+ assert.deepEqual(await(await page.request.get(api)).json(),saved)
+ assert.deepEqual(await state(),before)
+ await btn('Cancel',dialog).click()
+ await page.unroute('**/api/account/local-spaces/restore/brand',failBrand)
+ await openRestore(path)
+ await dialog.getByText('Review the independent copy').waitFor()
+ const recoveredName='Recovered workspace '+theme
+ await dialog.getByLabel('New workspace name').fill(recoveredName)
+ const rows=dialog.locator('.bh-restore-workspace dl>div')
+ assert.ok(await rows.evaluateAll(items=>items.every((item,i)=>!i||item.getBoundingClientRect().top>=items[i-1].getBoundingClientRect().bottom-1)))
+ await page.screenshot({path:out+'/workspace-restore-review-'+theme+'.png',animations:'disabled'})
+ await page.setViewportSize({width:390,height:844})
+ await btn('Restore as new workspace',dialog).scrollIntoViewIfNeeded()
+ assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1))
+ await page.screenshot({path:out+'/workspace-restore-phone-'+theme+'.png',animations:'disabled'})
+ await page.setViewportSize({width:1480,height:960})
+ const lostCommit=async r=>{const response=await r.fetch();assert.equal(response.status(),200);await r.abort('failed')}
+ if(theme==='dark')await page.route('**/api/account/local-spaces/restore/commit',lostCommit)
+ await btn('Restore as new workspace',dialog).click()
+ await dialog.getByText('Independent workspace restored',{exact:true}).waitFor({timeout:45000})
+ if(theme==='dark')await page.unroute('**/api/account/local-spaces/restore/commit',lostCommit)
+ const restored=(await dirs()).find(o=>o.name===recoveredName);assert.ok(restored)
+ assert.deepEqual(await(await page.request.get(api)).json(),saved)
+ assert.deepEqual(await(await page.request.get(base+'/api/articles/'+article.id)).json(),writing)
+ await btn('Open recovered workspace',dialog).click()
+ await current.getByText(recoveredName,{exact:true}).waitFor()
+ const restoredGen=(await page.request.get(base+'/api/billing')).headers()['x-studio-workspace'],headers={'X-Studio-Workspace':restoredGen}
+ const restoredProjects=await(await page.request.get(base+'/api/projects',{headers})).json()
+ const restoredDesign=restoredProjects.find(p=>p.name===name);assert.ok(restoredDesign);assert.notEqual(restoredDesign.id,doc.id)
+ const restoredArticles=await(await page.request.get(base+'/api/articles',{headers})).json()
+ const restoredArticle=restoredArticles.find(p=>p.title===article.title);assert.ok(restoredArticle);assert.notEqual(restoredArticle.id,article.id);assert.match(restoredArticle.id,/^v-[a-f0-9]{32}$/);assert.equal(restoredArticle.site,'');assert.equal(restoredArticle.status,'draft')
+ assert.deepEqual((await(await page.request.get(base+'/api/kits',{headers})).json()).brand,brand)
+ await page.goto(base+'/#brand');await btn('Independent kit '+theme).waitFor()
+ await page.goto(base+'/#projects');await btn('Options for '+name).waitFor()
+ await page.goto(base+'/#media');await btn('My uploads').click();await btn('Preview Owned proof').waitFor();await btn('Preview Vector proof').waitFor()
+ const restoredMedia=await page.evaluate(async({id,restored,vectorId})=>{
+   const scope='social-studio.device.organisation.'+restored
+   const db=await new Promise((resolve,reject)=>{const op=indexedDB.open('studio-media-'+scope);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error)})
+   const item=await new Promise((resolve,reject)=>{const op=db.transaction('media').objectStore('media').get(id);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error)})
+   const vector=await new Promise((resolve,reject)=>{const op=db.transaction('media').objectStore('media').get(vectorId);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error)})
+   db.close()
+   const vectorType=vector.vectorSource.type,vectorDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await vector.vectorSource.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')
+   const bytes=await item.original.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
+   return {digest,vectorType,vectorDigest,folders:JSON.parse(localStorage.getItem(scope+'.folders')),pins:JSON.parse(localStorage.getItem(scope+'.stars')),media:JSON.parse(localStorage.getItem(scope+'.studio-media-v1'))}
+ },{id:imported.id,restored:restored.id,vectorId:vectorEntry.id})
+ assert.equal(restoredMedia.digest,imported.original.sha256)
+ assert.equal(restoredMedia.vectorType,'application/octet-stream');assert.equal(restoredMedia.vectorDigest,vectorEntry.vector.sha256)
+ assert.ok(restoredMedia.folders.some(f=>f.items.includes(restoredDesign.id)))
+ assert.ok(restoredMedia.pins.includes(restoredDesign.id))
+ assert.ok(restoredMedia.media.saved.includes(imported.id))
+ assert.ok(restoredMedia.media.collections.some(c=>c.items.includes(imported.id)))
+ await page.goto(base+'/#home');await current.click();await page.locator('.org-panel .org-select').filter({hasText:'Personal workspace'}).click()
+ await current.getByText(personal,{exact:true}).waitFor()
+ await page.goto(base+'/#settings');await page.locator('.ws-sections').getByRole('button',{name:'Backups',exact:true}).click()
  // A missing eligible original blocks the entire copy; no partial ZIP.
  let downloads=0;page.on('download',()=>downloads++)
  await page.evaluate(async(id)=>{
-  const database=(await indexedDB.databases()).find(db=>db.name?.startsWith('studio-media-'))
+  const database=(await indexedDB.databases()).find(db=>db.name==='studio-media-social-studio.device')
   const db=await new Promise((resolve,reject)=>{const op=indexedDB.open(database.name);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error)})
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('media','readwrite'),store=tx.objectStore('media'),op=store.get(id)

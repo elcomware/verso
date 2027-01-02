@@ -237,7 +237,11 @@ func (b *bridge) beginLocalRestore(w http.ResponseWriter, r *http.Request, db *s
 	expected := map[string]string{}
 	ids := map[string]bool{}
 	for _, item := range in.Projects {
-		if !validID.MatchString(item.ID) || ids[item.ID] || (item.Kind != "visual" && item.Kind != "article" && item.Kind != "book") {
+		validResourceID := validID.MatchString(item.ID)
+		if item.Kind == "article" || item.Kind == "book" {
+			validResourceID = validResourceID || strings.HasPrefix(item.ID, "v-") && validID.MatchString(strings.TrimPrefix(item.ID, "v-"))
+		}
+		if !validResourceID || ids[item.ID] || (item.Kind != "visual" && item.Kind != "article" && item.Kind != "book") {
 			fail(w, 400)
 			return
 		}

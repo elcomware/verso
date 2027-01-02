@@ -68,7 +68,7 @@ async function sealSource(row:Source,rights:Rights,guard:Guard){
   if(doc.id!==row.project||doc.revision!==row.revision||row.kind!==(doc.kind||'article'))throw Error('Changed')
   return writingFile(doc)
 }
-async function validate(row:Source,file:Blob,intent:'open'|'copy'='copy',budget?:Budget){
+async function validate(row:Source,file:Blob,intent:'open'|'copy'|'workspace-copy'='copy',budget?:Budget){
   const result=await readProject(file,intent,budget)
   if(result.info.projectId!==row.project||result.info.name!==row.name)throw Error('Invalid backup')
   if(result.kind==='visual'){
@@ -234,6 +234,21 @@ export async function inspectSnapshotProject(row:SnapshotProject,file:Blob,budge
     await checkPictures(result.project);check();await prepareRestore(result);check()
   }else if(result.article.site||result.article.scheduledAt||result.article.cms!=='manual')throw Error('Unsafe document routing')
   return result
+}
+
+// Read a nested archive once against its shared budget, making fresh project
+// and block identities while rejecting unsafe original writing routes.
+export async function prepareSnapshotProject(row:SnapshotProject,file:Blob,budget:Budget,check:Guard){
+  check()
+  const result=await validate({project:row.id,kind:row.kind,name:row.name,revision:row.revision},file,'workspace-copy',budget)
+  check()
+  if(result.kind==='visual'){
+    await checkPictures(result.project);check()
+    const portable=await prepareRestore(result);check()
+    return {kind:'visual' as const,project:portable.project,stage:portable.stage}
+  }
+  if(result.article.site||result.article.scheduledAt||result.article.cms!=='manual'||result.article.status!=='draft')throw Error('Unsafe document routing')
+  return {kind:'writing' as const,article:result.article}
 }
 
 // Explicit native handoff only; no automatic download, remote share or restore.

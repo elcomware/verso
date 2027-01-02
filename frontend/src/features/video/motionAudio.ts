@@ -1,5 +1,6 @@
 import type {EqBand} from './parametricEq'
 import { builtinId, builtinIDs, fileRef, linkFile, prefix, studioFile, type TrackFile, type PrivateAudio } from './soundLibrary'
+import {checkPendingTarget,recordPendingAllocation,type PendingTarget} from '../workspace/pendingRestore'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import type { Page } from '../projects/model'
 import { desktopVideoAvailable, localNamespace } from '../../adapters/platform'
@@ -167,6 +168,35 @@ export async function restoreTrack(
   slot: Slot = 'soundtrack',
 ) {
   return (await writeTrack(project, file, slot, controls)).undo
+}
+// Only the server-reserved unpublished workspace may receive portable audio
+// without selecting it. Original bytes and mix controls share a transaction.
+export async function stageWorkspaceTrack(target:PendingTarget,project:string,file:File,stored:StoredMix,slot:Slot){
+  const scope=checkPendingTarget(target)
+  if(!/^[a-f0-9]{32}$/.test(project)||!slots.includes(slot))throw Error('Invalid restore track.')
+  const key=trackKey(project,slot,scope)
+  await ordered(key,async()=>{
+    const buffer=await decodeTrack(file)
+    const ref=await fileRef(file,scope),controls=readMix(stored,buffer.duration)
+    checkPendingTarget(target)
+    await transaction<void>('readwrite',store=>{
+      checkPendingTarget(target)
+      linkFile(store,'file:'+key,scope,ref,file,buffer.duration,true)
+      store.add(controls,'controls:'+key)
+      // A new local workspace has no account revision to dirty.
+    })
+    recordPendingAllocation(target,()=>ordered(key,()=>transaction<void>('readwrite',store=>{
+      linkFile(store,'file:'+key,scope)
+      store.delete('controls:'+key)
+    })))
+    checkPendingTarget(target)
+    const saved=await transaction<Entry>('readonly',(store,out)=>out(trackEntry(store,key,scope)))
+    const read=await trackFile(saved)
+    const actual=await fileRef(read.file,scope)
+    if(actual.asset!==ref.asset||actual.builtin!==ref.builtin||JSON.stringify(read.controls)!==JSON.stringify(controls))
+      throw Error('Restored audio did not match its original.')
+    checkPendingTarget(target)
+  })
 }
 type Entry = { ref?: TrackFile; controls?: StoredMix; duration?: number }
 function trackEntry(store:IDBObjectStore, key:string, scope:string) {

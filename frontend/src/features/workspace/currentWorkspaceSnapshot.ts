@@ -12,7 +12,7 @@ import {decodeTrack} from '../video/motionAudio'
 import {localVideo} from '../video/clipPreview'
 import {hash,jsonBytes,parseJSON,workspaceMediaType,projectMime} from '../../ports/archiveCodec'
 import {foldersOf} from './workspaceFolders'
-import {allowed,currentSnapshotProjects,inspectSnapshotProject} from './workspaceBackup'
+import {allowed,currentSnapshotProjects,inspectSnapshotProject,prepareSnapshotProject} from './workspaceBackup'
 import {mediaPath,readWorkspaceSnapshot,sealWorkspaceSnapshot,snapshotProjectKey,localSnapshotScope,
   type SnapshotBrand,type SnapshotIndex,type SnapshotMedia,type MediaRef} from './workspaceSnapshot'
 
@@ -114,7 +114,9 @@ async function captureLocal(scope:string,rights:Rights,check:Guard,projects:Snap
     if(!eligibleSnapshotImage(a,localIds)){unverifiedMedia++;continue}
     if(!a.original)throw Error('Missing original: '+a.name)
     const original=await mediaRef(a.original),preview=await mediaRef(previewBlob(a.src))
-    const vector=a.vectorSource?await mediaRef(a.vectorSource):undefined
+    // Raw SVG originals are stored inertly as octet-stream on this device.
+    // The archive identifies their actual type; their bytes remain unchanged.
+    const vector=a.vectorSource?await mediaRef(new Blob([a.vectorSource],{type:'image/svg+xml'})):undefined
     if(a.digest&&a.digest!==(vector??original).sha256)throw Error('Image original changed: '+a.name)
     const generatedFrom=a.generatedFrom&&localIds.has(a.generatedFrom)?a.generatedFrom:undefined
     media.push({id:a.id,source:a.source==='My uploads'?'upload':'generated-image',kind:a.kind==='Photo'?'photo':'background',
@@ -165,6 +167,11 @@ export async function inspectCurrentWorkspace(file:Blob,check:Guard){
   for(const row of index.projects){
     await inspectSnapshotProject(row,new Blob([new Uint8Array(files[row.path])],{type:projectMime}),budget,check)
   }
+  await inspectSnapshotLibrary(result,check)
+  return result
+}
+async function inspectSnapshotLibrary(result:Awaited<ReturnType<typeof readWorkspaceSnapshot>>,check:Guard){
+  const {index,files}=result
   const bundled=new Set([...included,...backgroundIndex()].map(a=>a.id))
   if(!index.builtins.every(id=>bundled.has(id)))throw Error('Unavailable built-in media')
   const refs=new Set([...index.media.map(m=>m.id),...index.builtins])
@@ -183,13 +190,35 @@ export async function inspectCurrentWorkspace(file:Blob,check:Guard){
     }
     check()
   }
+  const generated=index.media.filter(a=>a.source==='generated')
+  const localIds=new Set(generated.map(a=>a.id))
+  if(generated.length>40||generated.reduce((n,a)=>n+files[mediaPath(a.original)].length,0)>128*1024*1024||
+    generated.some(a=>!a.generation||!localSnapshotCreation({engine:a.generation.engine})||
+      !!a.generation.parent&&!localIds.has(a.generation.parent)))throw Error('Invalid local generation library')
+  for(const asset of index.media)if(asset.source!=='generated'){
+    const source=asset.source==='upload'?'My uploads':'Generated'
+    if(!asset.preview||!['image/jpeg','image/png','image/webp'].includes(asset.preview.type)||
+      !eligibleSnapshotImage({source,rights:asset.rights,origin:asset.origin,generatedFrom:asset.generatedFrom},localIds))
+      throw Error('Invalid local image provenance or preview')
+  }
   const seen=new Set<string>()
   for(const asset of index.media)for(const r of [asset.original,asset.preview,asset.vector]){
     if(!r||seen.has(r.sha256))continue
     seen.add(r.sha256)
     await inspectMedia(new Blob([new Uint8Array(files[mediaPath(r)])],{type:r.type}));check()
   }
-  return result
+}
+export async function prepareCurrentWorkspaceRestore(file:Blob,check:Guard){
+  const result=await readWorkspaceSnapshot(file,check)
+  const {index,files,budget}=result
+  const projects: {source:SnapshotIndex['projects'][number];entry:Awaited<ReturnType<typeof prepareSnapshotProject>>}[]=[]
+  for(const row of index.projects){
+    const entry=await prepareSnapshotProject(row,new Blob([new Uint8Array(files[row.path])],{type:projectMime}),budget,check)
+    projects.push({source:row,entry})
+  }
+  await inspectSnapshotLibrary(result,check)
+  const manifest=await hash(new Uint8Array(await file.arrayBuffer()));check()
+  return {...result,projects,manifest}
 }
 export async function currentWorkspaceSnapshot(scope:string,rights:Rights,guard:Guard){
   const check=()=>{guard();if(scope!==localNamespace()||!localSnapshotScope(scope)||rights.signedIn||!allowed(rights)||!rights.can('projects.write')||!rights.can('assets.write'))throw Error('Workspace unavailable')}

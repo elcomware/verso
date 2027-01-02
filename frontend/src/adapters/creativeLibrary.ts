@@ -1,3 +1,4 @@
+import {checkPendingTarget,recordPendingAllocation,type PendingTarget} from '../features/workspace/pendingRestore'
 import { ownerScope } from './ownerScope.ts'
 import type { Bundle, Installed, LibraryPort } from '../ports/creative'
 import { accessible, allocate, copy, readOriginal, verify, type Directory } from './libraryFolder.ts'
@@ -268,4 +269,28 @@ export async function imageOriginal(workspace:string,digest:string,original?:Blo
   })
   await verify(blob,digest)
   return blob
+}
+
+
+// Staging uses the target capability, not a workspace ID from the archive.
+// Duplicate image references reuse only the identical, digest-verified blob.
+export async function stageProjectImage(target:PendingTarget,digest:string,original:Blob){
+  const workspace=checkPendingTarget(target),key='project-image:'+digest
+  await verify(original,digest)
+  checkPendingTarget(target)
+  const created=await transaction(workspace,'readwrite',async tx=>{
+    checkPendingTarget(target)
+    const store=tx.objectStore('location')
+    const prior=await request<Blob|undefined>(store.get(key))
+    if(prior)return false
+    checkPendingTarget(target)
+    await request(store.add(original,key))
+    return true
+  })
+  if(created)recordPendingAllocation(target,()=>transaction(workspace,'readwrite',async tx=>{
+    await request(tx.objectStore('location').delete(key))
+  }))
+  checkPendingTarget(target)
+  await imageOriginal(workspace,digest)
+  checkPendingTarget(target)
 }

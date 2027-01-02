@@ -45,12 +45,15 @@ export function FileReview({
   | { step: PackReviewStep; pick?: never; drop?: never; recent?: never; show?: never }
 ) & { workspace: string; fr: boolean; scope?: string; previewOf?: PreviewLookup; close: () => void }) {
   const [busy, wait] = useState(false)
+  const [sampleIndex, setSampleIndex] = useState(0)
   const t = (en: string, french: string) => (fr ? french : en)
   const packs = step.kind === 'pack' ? step.packs : []
   const manifests = packs.map((p) => p.manifest)
   const previews = packs
-    .flatMap((p) => p.assets.map((a) => a.preview).filter((src): src is string => !!src))
+    .flatMap((p) => p.assets.flatMap((a) => a.preview ? [{ src: a.preview, name: a.meta.names[fr ? 'fr' : 'en'] || a.meta.names.en }] : []))
     .slice(0, 4)
+  const selectedIndex = Math.min(sampleIndex, Math.max(0, previews.length - 1))
+  const selected = previews[selectedIndex]
   const colors = packs
     .flatMap((p) => p.assets.flatMap((a) => [a.recipe?.ink, a.recipe?.paper, a.recipe?.accent]))
     .filter(Boolean)
@@ -85,7 +88,7 @@ export function FileReview({
       title={title[step.kind]}
       close={cancel}
       onEscape={cancel}
-      width={step.kind === 'picker' || starters ? 555 : 490}
+      width={step.kind === 'pack' && previews.length ? 840 : step.kind === 'picker' || starters ? 555 : 490}
       closeLabel={t('Close', 'Fermer')}
     >
       <div className="file-review" aria-busy={busy}>
@@ -171,13 +174,23 @@ export function FileReview({
               <PackageOpen size={24} />
               {step.file.name}
             </strong>
-            {!!previews.length && (
-              <div className="pack-samples">
-                {previews.map((src, i) => (
-                  <img key={i} src={src} alt="" />
-                ))}
-              </div>
+            <div className={selected ? 'pack-review-content has-samples' : 'pack-review-content'}>
+            {selected && (
+              <section className="pack-artwork" aria-label={t('Pack artwork', 'Visuels du pack')}>
+                <div className="pack-selected-preview">
+                  <img src={selected.src} alt={selected.name} />
+                </div>
+                <div className="pack-sample-caption"><strong>{selected.name}</strong><small>{selectedIndex + 1} / {previews.length}</small></div>
+                <div className="pack-samples">
+                  {previews.map(({src, name}, i) => (
+                    <button type="button" key={src + i} aria-label={name} aria-pressed={selectedIndex === i} onClick={() => setSampleIndex(i)}>
+                      <img src={src} alt="" />
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
+            <div className="pack-review-facts">
             {!previews.length && !!colors.length && (
               <div className="pack-swatches">
                 {colors.map((color, i) => (
@@ -249,6 +262,8 @@ export function FileReview({
                   'Vérifiez la licence avant toute publication.',
                 )}
               </small>
+            </div>
+            </div>
             </div>
           </>
         )}

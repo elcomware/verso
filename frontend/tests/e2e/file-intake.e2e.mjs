@@ -169,6 +169,15 @@ try {
     const showSamples = async () => {
       await dialog.locator('.pack-samples img').nth(3).waitFor()
       assert.equal(await dialog.locator('.pack-samples img').count(),4)
+      const selected=dialog.locator('.pack-selected-preview img')
+      await selected.waitFor({timeout:2500})
+      const thumbs=dialog.locator('.pack-samples button')
+      assert.equal(await thumbs.count(),4)
+      await thumbs.nth(1).click()
+      assert.equal(await thumbs.nth(1).getAttribute('aria-pressed'),'true')
+      assert.equal(await selected.getAttribute('src'),await thumbs.nth(1).locator('img').getAttribute('src'))
+      assert.equal(await selected.getAttribute('alt'),'Sample 2')
+      assert.equal(await selected.evaluate(el=>getComputedStyle(el).objectFit),'contain','Inspect actual full package artwork without cropping')
       assert.ok(await dialog.locator('.pack-samples').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
       await page.evaluate(()=>Promise.all([...document.querySelectorAll('.pack-samples img')].map(img=>img.decode())))
     }

@@ -116,7 +116,7 @@ export default function WorkspaceMembers({org,status,refresh}:Props){
   function row(person:Member){
     const {email,pending,role}=person
     const fixed=role==='owner'
-    return <DeviceRow key={email} icon={pending?Mail:UserRound} title={email}
+    return <DeviceRow key={email} className={'wm-person-row'+(pending?' wm-pending-row':'')} icon={pending?Mail:UserRound} title={email}
       note={pending?t('Invitation pending','Invitation en attente')+' · '+invitationLabel(person,fr):roles[role]}>
       {!fixed&&<>
         <select aria-label={t('Role for ','Rôle de ')+email} disabled={busy} value={role}

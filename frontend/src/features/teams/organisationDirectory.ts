@@ -62,6 +62,6 @@ export function organisationDirectory(local:boolean,fr:boolean){
 export function invitationLabel(person:{inviteExpiresAt?:string;invitationExpired?:boolean},fr:boolean){
  const until=person.inviteExpiresAt?new Date(person.inviteExpiresAt):undefined
  if(person.invitationExpired)return fr?'Invitation expirée':'Invitation expired'
- if(until&&Number.isFinite(until.getTime()))return (fr?'Expire le ':'Expires ')+new Intl.DateTimeFormat(fr?'fr':'en',{dateStyle:'medium',timeStyle:'short'}).format(until)
+ if(until&&Number.isFinite(until.getTime()))return (fr?'Expire le ':'Expires ')+new Intl.DateTimeFormat(fr?'fr-FR':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(until)
  return fr?'Invitation antérieure sans échéance':'Legacy invitation without expiry'
 }

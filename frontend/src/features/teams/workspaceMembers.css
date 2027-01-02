@@ -13,3 +13,16 @@
 
 /* A deadline is operational information, never a clipped description. */
 .ss .ws-config .ws-members .ds-row > span > small {white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
+/* An identity is essential before changing access: never hide the email
+   behind an ellipsis. On the narrow directory keep the action row compact. */
+.ss .ws-config .ws-members .wm-person-row>span>strong{white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
+@media(max-width:620px){
+ .ss .ws-config .ws-members .wm-person-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px 9px;align-items:center}
+ .ss .ws-config .ws-members .wm-person-row>i{grid-column:1;grid-row:1;align-self:start;margin-top:3px}
+ .ss .ws-config .ws-members .wm-person-row>span{grid-column:2/-1;grid-row:1;min-width:0}
+ .ss .ws-config .ws-members .wm-person-row>select{grid-column:2;grid-row:2;width:100%;min-width:0;height:42px}
+ .ss .ws-config .ws-members .wm-person-row>.sb:last-child{grid-column:3;grid-row:2;justify-self:end;min-width:72px}
+ .ss .ws-config .ws-members .wm-pending-row>select{grid-column:2/-1}
+ .ss .ws-config .ws-members .wm-pending-row>.sb{grid-column:2;grid-row:3;width:100%}
+ .ss .ws-config .ws-members .wm-pending-row>.sb:last-child{grid-column:3;grid-row:3;min-width:0}
+}

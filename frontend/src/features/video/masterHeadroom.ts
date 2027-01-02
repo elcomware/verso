@@ -1,4 +1,5 @@
 import {mixBlocks,mixRate,type Segment} from './audioMix.ts'
+import {truePeakMeter} from './truePeak.ts'
 
 const ceiling=Math.pow(10,-1/20)
 // BS.1770 K-weighting at the canonical 48 kHz mix clock: shelf then
@@ -41,17 +42,18 @@ function integratedLoudness(energies:readonly number[],gain:number) {
 
 // Analyze the same actual resampled, trimmed, panned, faded and ducked mix
 // used by export. Samples are unclamped here; the fitted master preserves
-// sample headroom. This measures integrated loudness, not true peak, LU
-// range, a limiter, or a guarantee about subsequent edits/codec overshoot.
+// sample and interpolated peak headroom. This measures integrated loudness and estimated 4x true peak, not LU range,
+// a true-peak limiter, or a guarantee about subsequent edits/codec overshoot.
 // BS.1770 400 ms windows, 75% overlap. At most one 250 ms PCM block and
 // approximately 12,000 window energies for the maximum 20-minute film.
 export async function measureMix(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0) {
   guard()
   const energies:number[]=[]
-  if(!segments.length)return {peak:0,loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
+  if(!segments.length)return {peak:0,truePeak:0,loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
   const channels=Math.max(...segments.map(s=>s.pan?2:s.buffer.numberOfChannels))
   if(channels<1||channels>2)throw Error('Unsupported audio channel count')
   const filters=Array.from({length:channels},kWeight)
+  const truePeak=Array.from({length:channels},truePeakMeter)
   const hop=mixRate/10,history=new Float64Array(4)
   let peak=0,blocks=0,energy=0,frames=0,hops=0
   for(const {plane,n} of mixBlocks(segments,channels,Math.round(seconds*mixRate),mixRate/4,1,false,musicDuckDb)){
@@ -61,6 +63,7 @@ export async function measureMix(segments:Segment[],seconds:number,guard:()=>voi
         const sample=plane[ch*n+i]
         if(!Number.isFinite(sample))throw Error('Invalid mix sample')
         peak=Math.max(peak,Math.abs(sample))
+        truePeak[ch].push(sample)
         const weighted=filters[ch](sample)
         energy+=weighted*weighted
       }
@@ -73,7 +76,7 @@ export async function measureMix(segments:Segment[],seconds:number,guard:()=>voi
     if(++blocks%2===0){await new Promise<void>(resolve=>setTimeout(resolve,0));guard()}
   }
   guard()
-  return {peak,loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
+  return {peak,truePeak:Math.max(...truePeak.map(m=>m.finish())),loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
 }
 export async function measureMixPeak(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0) {
   return (await measureMix(segments,seconds,guard,musicDuckDb)).peak
@@ -82,6 +85,6 @@ export function headroomGain(peak:number,existing:number) {
   if(!Number.isFinite(peak)||peak<0||!Number.isFinite(existing)||existing<0||existing>1)throw Error('Invalid mix peak')
   if(peak*existing<=ceiling)return existing
   // The visible master fader is a percentage; round DOWN to ensure the
-  // proposed persisted value never exceeds the measured sample ceiling.
+  // proposed persisted value never exceeds the measured ceiling.
   return Math.max(0,Math.floor(100*ceiling/peak)/100)
 }

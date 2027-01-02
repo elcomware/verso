@@ -1,3 +1,4 @@
+import {validNoiseRange} from './audioCuts'
 import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
 import {describeClip,verifyClipIdentity} from './clipIdentity'
@@ -2252,6 +2253,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <button type="button" data-access="audio.replace"
                   title={fr?'Expansion stéréo liée : sous −36 dBFS, ratio 2:1, réduction maximale 18 dB, ouverture 5 ms, fermeture 150 ms. Atténue les passages faibles ; ne supprime pas le bruit pendant la parole.':'Stereo-linked downward expander: below −36 dBFS, ratio 2:1, maximum reduction 18 dB, opening 5 ms, closing 150 ms. Attenuates quiet passages; does not remove noise during speech.'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('expand-quiet',fr)}}>{fr?'Atténuer les bruits faibles · 2:1':'Reduce quiet noise · 2:1'}</button>
+                <button type="button" data-access="audio.replace"
+                  title={fr?'Marquez 0,25 à 5 s de bruit seul. Réduction spectrale de 18 dB maximum ; crée un fichier dérivé.':'Mark 0.25–5 s of noise only. Spectral reduction up to 18 dB; creates an undoable derived file.'}
+                  disabled={busy} onClick={()=>{if(range&&validNoiseRange(sound,range)){play(false);void soundtrack.processTrack('reduce-profile-noise',fr,range)}else selectRange()}}>{range&&validNoiseRange(sound,range)?(fr?'Réduire le bruit échantillonné':'Reduce sampled noise'):(fr?'Marquer le bruit seul':'Mark noise-only range')}</button>
                 {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
                   <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
               </InspectorFold>}

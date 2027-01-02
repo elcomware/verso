@@ -119,8 +119,8 @@ export function useMotionAudio(
     if(!segments.length)throw fail()
     const measured=await measureMix(segments,duration,guard,initial.musicDuckDb)
     guard()
-    const gain=headroomGain(measured.peak,initial.masterGain)
-    return {gain,old:initial.masterGain,peak:measured.peak,
+    const gain=headroomGain(Math.max(measured.peak,measured.truePeak),initial.masterGain)
+    return {gain,old:initial.masterGain,peak:measured.peak,truePeak:measured.truePeak,
       loudness:measured.loudnessAtGain(gain)}
   }
   const silence = () => {
@@ -327,13 +327,13 @@ export function useMotionAudio(
   function polarityChanges(edit:AudioEdit) {
     return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted).map(([target])=>target)
   }
-  async function processTrack(kind:RecordingTreatment,fr:boolean){
+  async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[]){
     if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save'))return false
     cancelTreatment.current=false
     return editAudio(async alive=>{
       setProcessing(kind)
       try{
-        const result=await processRecording(sound,kind,fr,()=>alive()&&!cancelTreatment.current)
+        const result=await processRecording(sound,kind,fr,()=>alive()&&!cancelTreatment.current,noiseRange)
         if(!result){
           if(alive()&&!cancelTreatment.current)notify(fr?'Aucun traitement nécessaire.':'No processing needed.')
           return

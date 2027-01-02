@@ -49,3 +49,15 @@ test('Integrated gated loudness is calibrated to 1 kHz, is stereo linked and ref
   const quiet=await measureMix([{...lane,gain:1e-5}],3,()=>{})
   assert.equal(quiet.loudnessAtGain(1),undefined,'No gated blocks is unavailable, not a fictitious target')
 })
+
+test('4x interpolated meter detects inter-sample peaks missed by the original 48 kHz sample meter',async()=>{
+ const {measureMix}=await import('../../src/features/video/masterHeadroom.ts')
+ const samples=Float32Array.from({length:mixRate},(_,i)=>Math.min(1,i/2400,(mixRate-i-1)/2400)*.9*Math.sin(Math.PI*i/2+Math.PI/4))
+ const buffer={duration:1,numberOfChannels:1,getChannelData:()=>samples}
+ const lane=trackSegment({...readMix({gain:1,muted:false,approved:true},1),buffer},1)
+ const m=await measureMix([lane],1,()=>{})
+ assert.ok(Math.abs(m.peak-.9/Math.SQRT2)<.00001)
+ assert.ok(m.truePeak>.87&&m.truePeak<.94,'Measured interpolated peak must approach the real .9 sine amplitude: '+m.truePeak)
+ assert.ok(20*Math.log10(m.truePeak/m.peak)>2.6,'Inter-sample error is detected')
+ assert.ok(headroomGain(Math.max(m.peak,m.truePeak),1)*m.truePeak<=10**(-1/20))
+})

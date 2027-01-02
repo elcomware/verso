@@ -320,3 +320,31 @@ test('Quiet-noise expansion attenuates low-level frames with bounded linked gain
     assert.ok(Math.abs(interleaved.getInt16(4*i+2,true)/32767-first.plane[1000+i])<1/32767)
   }
 })
+
+test('A marked noise-only interval derives a linked spectral reduction while preserving speech-band signal and exact source timing',async()=>{
+ const samples=Float32Array.from({length:3*mixRate},(_,i)=>{
+  const t=i/mixRate
+  return .035*Math.sin(2*Math.PI*3000*t)+(t>=.6?.25*Math.sin(2*Math.PI*1000*t):0)
+ })
+ const quiet=source({start:.4,trimStart:.1,trimEnd:.2,gain:.7},[samples,samples.map(v=>-v)])
+ const result=await processRecording(quiet,'reduce-profile-noise',false,()=>true,[.4,.8])
+ assert.ok(result)
+ assert.deepEqual(result.mix,readMix(quiet,quiet.buffer.duration))
+ assert.equal(result.file.size,44+3*mixRate*4)
+ const view=await read(result.file)
+ const tone=(hz,derived)=>{
+  let re=0,im=0
+  for(let i=mixRate;i<2*mixRate;i++){
+   const v=derived?pcm(view,i*2)/32768:samples[i]
+   re+=v*Math.cos(2*Math.PI*hz*i/mixRate)
+   im+=v*Math.sin(2*Math.PI*hz*i/mixRate)
+   assert.ok(Math.abs(pcm(view,i*2)+pcm(view,i*2+1))<=1,'Stereo balance/link')
+  }
+  return Math.hypot(re,im)*2/mixRate
+ }
+ assert.ok(tone(3000,true)/tone(3000,false)<.26)
+ assert.ok(tone(1000,true)/tone(1000,false)>.94)
+ assert.equal(await quiet.file.text(),'original')
+ assert.ok(await processRecording(quiet,'reduce-profile-noise',false,()=>false,[.4,.8])===undefined)
+ for(const range of [undefined,[.1,.5],[.4,.5],[.4,10]])await assert.rejects(processRecording(quiet,'reduce-profile-noise',false,()=>true,range))
+})

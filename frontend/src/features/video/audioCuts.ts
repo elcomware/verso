@@ -1,5 +1,6 @@
 import { channelGain, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
+import {subtractNoiseProfile} from './noiseProfile.ts'
 
 export const spanOf = (s: Soundtrack) => s.buffer.duration - s.trimStart - s.trimEnd
 const frames = (seconds: number) => Math.round(seconds * mixRate)
@@ -38,16 +39,28 @@ function header(samples: number, channels: number) {
 
 export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 
-export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording' | 'expand-quiet'
+export function validNoiseRange(track:Soundtrack,range:readonly number[]){
+  return range.length===2&&range.every(Number.isFinite)&&range[0]>=track.start&&range[1]<=track.start+spanOf(track)+1e-8&&range[1]-range[0]>=.25&&range[1]-range[0]<=5
+}
+export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording' | 'expand-quiet' | 'reduce-profile-noise'
 // These operations derive a new full-duration source, preserving every trim and
 // mix control. The same decoded WAV is used in preview and either export path.
-export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true):Promise<AudioSource|undefined> {
+export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true,noiseRange?:readonly number[]):Promise<AudioSource|undefined> {
   const {buffer}=track, count=buffer.length, channels=buffer.numberOfChannels
   if(buffer.sampleRate!==mixRate||!Number.isInteger(count)||count<=0||count>mixRate*maxAudioSeconds||
     ![1,2].includes(channels)||44+count*channels*2>limit)
     throw Error(fr?'Enregistrement non compatible avec le traitement.':'Recording is not compatible with audio processing.')
   const data=Array.from({length:channels},(_,ch)=>buffer.getChannelData(ch))
   if(data.some(samples=>samples.length!==count))throw short(fr)
+  if(kind==='reduce-profile-noise'){
+    if(!noiseRange||noiseRange.length!==2||!validNoiseRange(track,noiseRange))
+      throw Error(fr?'Marquez 0,25 à 5 secondes de bruit seul dans la piste.':'Mark 0.25–5 seconds of noise only inside this track.')
+    const first=frames(track.trimStart),from=first+position(track,noiseRange[0],fr),to=first+position(track,noiseRange[1],fr)
+    const chunks=await subtractNoiseProfile(data,from,to,alive)
+    if(!chunks||!alive())return
+    const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
+    return {file:new File([header(count,channels),...chunks],label+' · '+(fr?'Bruit échantillonné réduit':'Sampled noise reduced')+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
+  }
   const lowCut=kind==='high-pass-80',presenceCut=kind==='eq-presence-cut',filtered=lowCut||presenceCut
   const compressed=kind==='compress-recording',expanded=kind==='expand-quiet',shaped=filtered||compressed||expanded
   if(!shaped&&kind!=='normalize-rms')throw Error(fr?'Traitement audio inconnu.':'Unknown audio treatment.')

@@ -82,7 +82,8 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,c
         result.loudness.toFixed(1)+' LUFS'
       const peak=result.peak*result.gain
       const output=peak>0?(20*Math.log10(peak)).toFixed(1)+' dBFS':t('Silent','Silence')
-      const details=' · '+loudness+' · '+output
+      const tp=result.truePeak*result.gain
+      const details=' · '+loudness+' · '+output+(tp>0?' · '+(20*Math.log10(tp)).toFixed(1)+' dBTP':'')
       if(result.gain<result.old){changeMaster(result.gain);setReport(t('Master reduced to ','Volume général réduit à ')+Math.round(result.gain*100)+'%'+details)}
       else setReport(t('Checked mix had headroom.','Marge vérifiée pour ce mixage.')+details)
     }catch(error){if(!controller.signal.aborted)setReport(error instanceof Error?error.message:t('Could not check the mix.','Vérification impossible.'))}
@@ -124,7 +125,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,c
       </label>
       {audio.masterLimiter&&audio.limiterStatus==='unavailable'&&<small role="alert">{t('Limiter preview unavailable on this device; export retains the limiter.','Aperçu du limiteur indisponible ; le limiteur reste actif à l’export.')}</small>}
       {!audio.masterLimiter&&(checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
-        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze integrated loudness and export sample peaks; reduce master to −1 dBFS if needed. Not a true-peak limiter.','Analyse de la sonie intégrée et des crêtes du mixage ; réduction à −1 dBFS si nécessaire. Pas de limiteur de crêtes vraies.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>)}
+        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Measure integrated loudness and 4× estimated true peak; reduce master to −1 dBTP if needed. Not a true-peak limiter.','Mesure de la sonie intégrée et des crêtes vraies estimées à 4× ; réduction à −1 dBTP si nécessaire. Pas de limiteur de crêtes vraies.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>)}
       {report&&(reportedGain===undefined||reportedGain===masterGain)&&<small role="status">{report}</small>}
     </div>}
   </div>

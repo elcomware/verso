@@ -1,5 +1,4 @@
-import {Equalizer} from './Equalizer'
-import {validNoiseRange} from './audioCuts'
+import {AudioProcessing} from './AudioProcessing'
 import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
 import {describeClip,verifyClipIdentity} from './clipIdentity'
@@ -2225,44 +2224,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </InspectorFold>
               {sound && <>
               {!mixing&&trackMix}
-              {sound&&<InspectorFold className="pm-audio-processing" icon={AudioLines} title={fr?'Traitement audio':'Audio processing'}>
-                <label className="pm-permission" title={fr?'Inverse la polarité du signal dans le mixage sans modifier le fichier.':'Reverses the waveform polarity in the mix without modifying the file.'}>
-                  <input type="checkbox" data-access="audio.gain" aria-label={fr?'Inverser la polarité de la piste':'Invert track polarity'} checked={!!sound.polarityInverted}
-                    disabled={busy||!!failure||!rights.can('projects.write')} onChange={e=>{play(false);void soundtrack.setPolarity(e.target.checked,fr)}}/>
-                  {fr?'Inverser la polarité de la piste':'Invert track polarity'}
-                </label>
-                <small>{fr?'Effet du mixage, réversible ; deux signaux identiques de polarités opposées peuvent s’annuler.':'Reversible mix effect; identical signals with opposite polarity can cancel.'}</small>
-                <label className="pm-permission" title={fr?'Atténue les pistes Musique pendant les passages audibles des voix off. Détection RMS échantillonnée, pas de reconnaissance vocale.':'Attenuates Music tracks during audible voiceover passages. Sampled RMS detector, not speech recognition.'}>
-                  <input type="checkbox" data-access="audio.gain" aria-label={fr?'Baisser la musique pendant la voix off':'Lower music during voiceover'} checked={(p.musicDuckDb??0)>0}
-                    disabled={busy||!rights.can('projects.write')} onChange={e=>{if(rights.requireAccess('audio.gain')){play(false);edit({musicDuckDb:e.target.checked?12:0,videoProject:true})}}}/>
-                  {fr?'Baisser la musique pendant la voix off':'Lower music during voiceover'}
-                </label>
-                {(p.musicDuckDb??0)>0&&<VideoSlider fr={fr} access="audio.gain" label={fr?'Atténuation musique':'Music reduction'} n={p.musicDuckDb??12} min={1} max={24}
-                  step={1} unit=" dB" numeric change={value=>{play(false);edit({musicDuckDb:value,videoProject:true})}}/>}
-                <small>{fr?'Mixage réversible · attaque 60 ms, relâchement 240 ms.':'Reversible mix · 60 ms attack, 240 ms release.'}</small>
-                <small>{fr?'Les traitements ci-dessous créent une nouvelle version audio et conservent l’original dans Mes sons.':'Treatments below create a new audio version and retain the original in My audio.'}</small>
-                <button type="button" data-access="audio.replace" title={fr?'Cible RMS −20 dBFS, crête −1 dBFS, amplification limitée à +12 dB':'RMS target −20 dBFS; peak ceiling −1 dBFS; maximum +12 dB boost'}
-                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('normalize-rms',fr)}}>{fr?'Normaliser RMS':'Normalize recording'}</button>
-                <button type="button" data-access="audio.replace" title={fr?'Atténue le grondement grave, pas le bruit général':'Reduces low-frequency rumble, not general background noise'}
-                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('high-pass-80',fr)}}>{fr?'Coupe-bas · 80 Hz':'Low cut · 80 Hz'}</button>
-                <button type="button" data-access="audio.replace"
-                  title={fr?'Égalisation fixe en cloche : 3 kHz, −3 dB, Q 0,9. Crée un fichier dérivé ; aucune réduction de bruit automatique.':'Fixed bell EQ: 3 kHz, −3 dB, Q 0.9. Creates a derived file; no automatic noise reduction.'}
-                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('eq-presence-cut',fr)}}>{fr?'Égalisation · 3 kHz −3 dB':'EQ · 3 kHz −3 dB'}</button>
-
-                <button type="button" data-access="audio.replace"
-                  title={fr?'Compresseur stéréo lié : seuil −18 dBFS, ratio 3:1, attaque 10 ms, relâchement 150 ms. Sans gain de compensation ; crée un fichier dérivé.':'Stereo-linked compressor: −18 dBFS threshold, 3:1 ratio, 10 ms attack, 150 ms release. No makeup gain; creates a derived file.'}
-                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('compress-recording',fr)}}>{fr?'Compression · 3:1':'Compress recording · 3:1'}</button>
-                <button type="button" data-access="audio.replace"
-                  title={fr?'Expansion stéréo liée : sous −36 dBFS, ratio 2:1, réduction maximale 18 dB, ouverture 5 ms, fermeture 150 ms. Atténue les passages faibles ; ne supprime pas le bruit pendant la parole.':'Stereo-linked downward expander: below −36 dBFS, ratio 2:1, maximum reduction 18 dB, opening 5 ms, closing 150 ms. Attenuates quiet passages; does not remove noise during speech.'}
-                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('expand-quiet',fr)}}>{fr?'Atténuer les bruits faibles · 2:1':'Reduce quiet noise · 2:1'}</button>
-                <button type="button" data-access="audio.replace"
-                  title={fr?'Marquez 0,25 à 5 s de bruit seul. Réduction spectrale de 18 dB maximum ; crée un fichier dérivé.':'Mark 0.25–5 s of noise only. Spectral reduction up to 18 dB; creates an undoable derived file.'}
-                  disabled={busy} onClick={()=>{if(range&&validNoiseRange(sound,range)){play(false);void soundtrack.processTrack('reduce-profile-noise',fr,range)}else selectRange()}}>{range&&validNoiseRange(sound,range)?(fr?'Réduire le bruit échantillonné':'Reduce sampled noise'):(fr?'Marquer le bruit seul':'Mark noise-only range')}</button>
-                {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
-                  <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
-              </InspectorFold>}
-              <Equalizer key={slot+':'+sound.file.name} fr={fr} busy={busy||!!failure}
-                apply={bands=>{play(false);void soundtrack.processTrack('parametric-eq',fr,undefined,bands)}}/>
+              <AudioProcessing fr={fr} sound={sound} trackKey={slot+':'+sound.file.name}
+                busy={busy} failed={!!failure} canWrite={rights.can('projects.write')} ducking={p.musicDuckDb}
+                range={range} processing={!!soundtrack.processing}
+                setPolarity={inverted=>{play(false);void soundtrack.setPolarity(inverted,fr)}}
+                toggleDucking={enabled=>{if(rights.requireAccess('audio.gain')){play(false);edit({musicDuckDb:enabled?12:0,videoProject:true})}}}
+                changeDucking={value=>{play(false);edit({musicDuckDb:value,videoProject:true})}}
+                process={(kind,noiseRange,bands)=>{play(false);void soundtrack.processTrack(kind,fr,noiseRange,bands)}}
+                selectRange={selectRange} cancelProcessing={soundtrack.cancelProcessing}/>
                 <InspectorFold icon={Timer} className="pm-track-timing" title={fr?'Durée de la piste':'Track timing'}
                   summary={loss?audioStatus:timer(sound.buffer.duration-sound.trimStart-sound.trimEnd)}>
                   {loss&&<div className="pm-cut-note" role="status">

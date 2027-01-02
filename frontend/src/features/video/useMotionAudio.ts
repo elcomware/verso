@@ -4,7 +4,7 @@ import type {SpeechAudition} from './stage3d/voiceCurve'
 import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
 import { usePolicy } from '../../app/Policy'
 import {localNamespace} from '../../adapters/platform'
-import {measureMixPeak,headroomGain} from './masterHeadroom'
+import {measureMix,headroomGain} from './masterHeadroom'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
 import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, musicDuckEnvelope, duckGain, duckAutomation, type Mix, type Slot, type Segment } from './audioMix'
@@ -111,9 +111,11 @@ export function useMotionAudio(
       if(segment)segments.push({...segment,role:audioKind(key)})
     }
     if(!segments.length)throw fail()
-    const peak=await measureMixPeak(segments,duration,guard,initial.musicDuckDb)
+    const measured=await measureMix(segments,duration,guard,initial.musicDuckDb)
     guard()
-    return {gain:headroomGain(peak,initial.masterGain),old:initial.masterGain,peak}
+    const gain=headroomGain(measured.peak,initial.masterGain)
+    return {gain,old:initial.masterGain,peak:measured.peak,
+      loudness:measured.loudnessAtGain(gain)}
   }
   const silence = () => {
     for (const node of voices.current) {
@@ -657,6 +659,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, fitHeadroom, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
   }
 }

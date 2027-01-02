@@ -30,3 +30,22 @@ test('Headroom respects stale analysis guard before and during bounded scan',asy
   let checks=0
   await assert.rejects(measureMixPeak([lane],1,()=>{if(++checks>3)throw Error('Changed')}),/Changed/)
 })
+
+test('Integrated gated loudness is calibrated to 1 kHz, is stereo linked and reflects the exact master gain',async()=>{
+  const {measureMix}=await import('../../src/features/video/masterHeadroom.ts')
+  assert.equal(typeof measureMix,'function')
+  const samples=Float32Array.from({length:3*mixRate},(_,i)=>.1*Math.sin(2*Math.PI*1000*i/mixRate))
+  const buffer={duration:3,numberOfChannels:1,getChannelData:()=>samples}
+  const lane=trackSegment({...readMix({gain:1,muted:false,approved:true},3),buffer},3)
+  const mono=await measureMix([lane],3,()=>{})
+  // The independently calibrated 48 kHz 1 kHz tone at -20 dBFS peak is -23.0 LUFS.
+  assert.ok(Math.abs(mono.loudnessAtGain(1)+23)<.15)
+  assert.ok(Math.abs(mono.loudnessAtGain(.5)-mono.loudnessAtGain(1)-20*Math.log10(.5))<.001)
+  assert.equal(mono.loudnessAtGain(0),undefined)
+  assert.ok(Math.abs(mono.peak-.1)<1e-6)
+  const stereo=await measureMix([{...lane,buffer:{...buffer,numberOfChannels:2}}],3,()=>{})
+  assert.ok(Math.abs(stereo.loudnessAtGain(1)-mono.loudnessAtGain(1)-10*Math.log10(2))<.001)
+  assert.equal((await measureMix([lane],.2,()=>{})).loudnessAtGain(1),undefined)
+  const quiet=await measureMix([{...lane,gain:1e-5}],3,()=>{})
+  assert.equal(quiet.loudnessAtGain(1),undefined,'No gated blocks is unavailable, not a fictitious target')
+})

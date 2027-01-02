@@ -142,6 +142,7 @@ try {
     await button('Pause',panel).click()
     await button('Fit peak headroom',panel).click()
     await panel.getByText(/Master reduced to/).waitFor()
+    assert.match(await panel.getByText(/Master reduced to/).innerText(),/[-−]?[0-9]+\.[0-9] LUFS · [-−][0-9]+\.[0-9] dBFS/,'Real integrated loudness and sample peak must be measured from the fitted mix')
     const fitted=Number(await field('Master gain').inputValue())
     assert.ok(fitted>=50&&fitted<=60,'Real full-scale overlap has one-time peak headroom: '+fitted)
     await button('Undo').click()

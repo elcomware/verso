@@ -59,7 +59,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     if(reportedGain!==undefined&&reportedGain!==masterGain){setReport('');setReportedGain(undefined)}
   },[reportedGain,masterGain])
   useEffect(()=>()=>analysis.current?.abort(),[])
-  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb])
+  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb,audio.tracks,audio.analysisPages,audio.analysisBuffers])
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -77,8 +77,13 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
       const result=await audio.fitHeadroom(controller.signal,fr)
       controller.signal.throwIfAborted()
       setReportedGain(result.gain)
-      if(result.gain<result.old){changeMaster(result.gain);setReport(t('Master reduced to ','Volume général réduit à ')+Math.round(result.gain*100)+'%')}
-      else setReport(t('Checked mix had headroom.','Marge vérifiée pour ce mixage.'))
+      const loudness=result.loudness===undefined?t('Loudness unavailable','Sonie indisponible'):
+        result.loudness.toFixed(1)+' LUFS'
+      const peak=result.peak*result.gain
+      const output=peak>0?(20*Math.log10(peak)).toFixed(1)+' dBFS':t('Silent','Silence')
+      const details=' · '+loudness+' · '+output
+      if(result.gain<result.old){changeMaster(result.gain);setReport(t('Master reduced to ','Volume général réduit à ')+Math.round(result.gain*100)+'%'+details)}
+      else setReport(t('Checked mix had headroom.','Marge vérifiée pour ce mixage.')+details)
     }catch(error){if(!controller.signal.aborted)setReport(error instanceof Error?error.message:t('Could not check the mix.','Vérification impossible.'))}
     finally{if(!controller.signal.aborted)setChecking(false);if(analysis.current===controller)analysis.current=undefined}
   }
@@ -112,7 +117,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     <small title={t('Clip peaks before master gain; master output measured after preview mute','Crêtes des clips avant le volume général ; sortie après sourdine d’aperçu')}>{t('Clip: pre-master · output: post-mute','Clip : avant volume · sortie : après sourdine')}</small>
     {(audio.hasClipAudio||Object.values(audio.tracks).some(Boolean))&&rights.enabled('audio.gain')&&<div className="vm-headroom">
       {checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
-        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze the current export sample peaks and reduce master to −1 dBFS if needed. Not a limiter.','Analyse des crêtes du mixage exporté et réduction à −1 dBFS si nécessaire. Pas de limiteur.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>}
+        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze integrated loudness and export sample peaks; reduce master to −1 dBFS if needed. Not a true-peak limiter.','Analyse de la sonie intégrée et des crêtes du mixage ; réduction à −1 dBFS si nécessaire. Pas de limiteur de crêtes vraies.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>}
       {report&&(reportedGain===undefined||reportedGain===masterGain)&&<small role="status">{report}</small>}
     </div>}
   </div>

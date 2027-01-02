@@ -1,4 +1,5 @@
 import {useEffect,useState,useRef} from 'react'
+import {ChevronDown} from 'lucide-react'
 import { backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { finishes } from '../characters/parts'
@@ -156,6 +157,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           <span aria-hidden="true" className="stage3d-swatches">
             {[skinTones[skinColour],edition&&outfitColour==='teal'?0x164432:outfits[outfitColour]].map(value=><i key={value} style={{background:'#'+value.toString(16).padStart(6,'0')}}/>)}
           </span>
+          <ChevronDown className="stage3d-disclosure-chevron" aria-hidden="true" size={14}/>
         </summary>
         <div className="stage3d-pair">
           {(!edition||body)&&<Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
@@ -194,14 +196,15 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
         <div className="stage3d-pair">{timing('talkFrom',t('Speech in (s)','Début (s)'))}{timing('talkUntil',t('Speech out (s)','Fin (s)'))}</div>
         {audio&&voices.length>0&&<div className="stage3d-pair">
           {voices.map(({slot,segment})=><div className="stage3d-voice-actions" key={slot}><button type="button" data-access="audio.voice"
-            className="stage3d-match pe-btn outline" onClick={()=>{
+            className="stage3d-match pe-btn outline" aria-label={t('Match ','Synchroniser ')+slotLabel(slot,fr)}
+            title={t('Match mouth movement to ','Synchroniser la bouche avec ')+slotLabel(slot,fr)} onClick={()=>{
               if(!audio.allow())return
               const cue=voiceCurve(segment,audio.start,duration)
               if(!cue)return audio.notify(t('No audible speech in this scene. Check the track or select another scene.',
                 'Aucune parole audible dans cette scène. Vérifiez la piste ou changez de scène.'))
               change(matchVoice(stage,cue))
               audio.notify(t('Mouth movement matched to this scene.','Mouvement de la bouche synchronisé pour cette scène.'))
-            }}>{t('Match ','Synchroniser ')+slotLabel(slot,fr)}</button>
+            }}>{t('Match voice','Synchroniser')}</button>
             {audio.audition&&<button type="button" className="stage3d-match pe-btn outline" data-access="audio.voice"
               aria-pressed={previewSlot===slot} disabled={audio.playing||!voiceAuditionRange(segment,audio.start,duration,local.talkFrom,local.talkUntil)}
               aria-label={(previewSlot===slot?t('Stop speech preview','Arrêter l’écoute'):t('Preview speech','Écouter la parole'))+' · '+slotLabel(slot,fr)}
@@ -215,7 +218,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
                 const lease=audio.audition?.(slot,range.from,range.until)
                 if(!lease)return audio.notify(t('Cannot listen to this voice. Check preview mute, track volume and solo.','Impossible d’écouter cette voix. Vérifiez le son de l’aperçu, le volume et le solo.'))
                 preview.current=lease;setPreviewSlot(slot)
-              }}>{previewSlot===slot?t('Stop preview','Arrêter'):t('Preview speech','Écouter')}</button>}
+              }}>{previewSlot===slot?t('Stop','Arrêter'):t('Listen','Écouter')}</button>}
           </div>)}
         </div>}
         <label className="stage3d-speech-intensity">

@@ -6,7 +6,8 @@ import {NewKit,Palette,ApplyKit} from './KitDialogs'
 import {kitFile,kitCatalog} from './portableKit'
 import {packExtension} from '../../ports/nativeFiles'
 import { useTemplateColours } from './TemplateColours'
-import { pageColours } from './templatePalette'
+import { pageColours, over } from './templatePalette'
+import { maisonOraArtwork } from './maisonOraArtwork'
 import { brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { FontPicker, ReattachFont, useLocalFaces } from '../typography/FontPicker'
 import { validFace, type Face } from '../typography/faces'
@@ -92,15 +93,17 @@ export type Kit = {
 const panels: Panel[] = ['Brand assets', 'Usage rules', 'Voice & copy', 'Permissions']
 const cssHex = /^#[0-9a-f]{6}$/i
 const spacer = <span className="spacer" />
+const sampleArtwork=(src:string)=>!!src&&Object.values(maisonOraArtwork).some(art=>art===src)
 function fromBrand(b: Brand | null, fr: boolean): Kit {
   const t = (en: string, french: string) => fr ? french : en
   const sample = !b
-  const brand = b || {...maison,labelStyle:{face:'DM' as Face,bold:true},extraSwatches:['#E2C6A4','#729DB9']}
+  const brand = b || {...maison,logo:maisonOraArtwork.primary,labelStyle:{face:'DM' as Face,bold:true},extraSwatches:['#E2C6A4','#729DB9']}
   return {
     brand,
     series: undefined,
     wordmark: sample ? 'ORA' : brand.name,
-    variations: ['', ''],
+    variations: sample?[maisonOraArtwork.reversed,maisonOraArtwork.monogram]:['',''],
+    ...(sample?{monochrome:maisonOraArtwork.monochrome,primarySurface:'dark' as const}:{}),
     colors: [
       { name: t('Ink', 'Encre'), hex: brand.ink, role: 'ink' },
       { name: sample ? t('Vermilion', 'Vermillon') : 'Accent', hex: brand.accent, role: 'accent' },
@@ -122,7 +125,7 @@ function fromBrand(b: Brand | null, fr: boolean): Kit {
       ? t('Choose the intended contrast surface for each authored logo. Leave a clear margin around the artwork.', 'Choisissez le fond de contraste prévu pour chaque logo. Laissez une marge autour du visuel.')
       : '',
     tone: sample ? t('Keep copy calm, concise and specific. Name the fabric, place or time of day.', 'Adoptez un ton posé, concis et précis. Indiquez le tissu, le lieu ou l’heure.') : '',
-    rights: '',
+    rights: sample?t('The four supplied Maison Ora marks are original Verso demonstration artwork, using bundled SIL OFL typefaces and original geometry. They are example assets, not third-party or client marks. This note does not cover uploaded replacements.','Les quatre logos Maison Ora fournis sont des visuels de démonstration originaux de Verso, réalisés avec les polices intégrées SIL OFL et une géométrie originale. Ce sont des exemples, pas des logos tiers ni de clients. Cette note ne couvre pas les visuels importés.'): '',
   }
 }
 function validProfile(k: Kit) {
@@ -203,7 +206,7 @@ function brandProof(kit: Kit, fr: boolean, mode:LogoMode): Project {
     }
     page.layers = [
       chosen.src ? { id:'wordmark', name:'Logo', kind:'brand', x:.08, y:.055, w:.26 }
-        : { id:'wordmark', name:'Wordmark', kind:'text', en:wordmark, fr:wordmark, ink,
+        : { id:'wordmark', name:'Wordmark', kind:'text', en:wordmark, fr:wordmark, ink:over(page.fill,brand),
             x:.08, y:.068, w:.68, size:Math.min(44, Math.max(15, 770 / wordmark.length)),
             face:styles[2].face, bold:styles[2].bold },
       { id:id(), name:'Page', kind:'text', en:number, fr:number, ink, face:styles[2].face,
@@ -246,7 +249,7 @@ function proof(page: Page, kit: Kit) {
       if (b.logo) return { id: 'wordmark', name: 'Logo', kind: 'brand', x: l.x, y: l.y, w: 0.24 }
       l.en = l.fr = wordmark
       l.name = 'Wordmark'
-      l.ink = fill
+      l.ink = over(page.fill??(page.light?b.paper:b.ink),b)
       l.size = Math.min(67, Math.floor(493 / Math.max(1, wordmark.length)))
       l.size = Math.max(14, l.size)
       l.tracking = -0.5
@@ -701,12 +704,12 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     const role=logoRoles[j],src=logoAt(j)
     const surface=role==='primary'||role==='reversed'?roleSurface(kit,role):'light'
     const bg=role==='monogram'?b.accent:roleBackdrop(b,surface)
-    const fg=contrast(bg,b.ink)>contrast(bg,b.paper)?b.ink:b.paper
-    return <div className="bv-proof" data-logo-role={role} data-logo-stored={!!src}
+    const fg=over(bg,b)
+    return <div className="bv-proof" data-logo-role={role} data-logo-stored={!!src} data-logo-sample={sampleArtwork(src)||undefined}
       style={{background:bg,color:fg}}>
       {src?<img src={src} alt={logos[j]}/>:
-        role==='primary'?<><span className="bv-text-wordmark" style={{fontSize:'min(52px,'+Math.max(4,Math.round(120/Math.max(1,kit.wordmark.length)))+'cqw)'}}>{kit.wordmark}</span><small>{t('Text only','Texte seul')}</small></>:
-        <small>{t('No artwork','Aucun visuel')}</small>}
+        role==='primary'?<><span className="bv-text-wordmark" style={{color:fg,fontSize:'min(52px,'+Math.max(4,Math.round(120/Math.max(1,kit.wordmark.length)))+'cqw)'}}>{kit.wordmark}</span><small style={{color:fg}}>{t('Text only','Texte seul')}</small></>:
+        <small style={{color:fg}}>{t('No artwork','Aucun visuel')}</small>}
     </div>
   }
   const assets = (
@@ -729,7 +732,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 {spacer}
                 <Ellipsis />
               </span>
-              <small className="bv-logo-surface">{j<2?surfaceName(roleSurface(kit,j===0?'primary':'reversed')):j===2?t('Symbol artwork','Visuel symbole'):t('One-colour artwork','Visuel monochrome')}</small>
+              <small className="bv-logo-surface">{j<2?surfaceName(roleSurface(kit,j===0?'primary':'reversed')):j===2?t('Symbol artwork','Visuel symbole'):t('One-colour artwork','Visuel monochrome')}{sampleArtwork(logoAt(j))?' · '+t('Sample','Exemple'):''}</small>
             </button>
           ))}
         </div>
@@ -856,9 +859,9 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       <option value="auto">{t('Automatic by surface','Automatique par fond')}</option>
       {logoRoles.map(role=><option key={role} value={role} disabled={!logoArtwork(kit,role)}>{logoName(role)}</option>)}
     </select></label>
-    <small role="status" data-logo-role={activeLogo.role} data-logo-stored={!!activeLogo.src}>
+    <small role="status" data-logo-role={activeLogo.role} data-logo-stored={!!activeLogo.src} data-logo-sample={sampleArtwork(activeLogo.src)||undefined}>
       <b>{logoName(activeLogo.role)} · {surfaceName(previewSurface)}</b>
-      {activeLogo.src?t('Stored artwork','Visuel enregistré'):t('Missing artwork · text wordmark only','Visuel absent · texte uniquement')}
+      {activeLogo.src?(sampleArtwork(activeLogo.src)?t('Stored sample artwork','Visuel d’exemple enregistré'):t('Stored artwork','Visuel enregistré')):t('Missing artwork · text wordmark only','Visuel absent · texte uniquement')}
     </small>
   </div><div className="bv-visual">
       <Preview p={preview.pages[index]} format={preview.format} lang={preview.locale} scale={0.74} />

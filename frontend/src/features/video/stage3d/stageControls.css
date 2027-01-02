@@ -111,3 +111,22 @@
 
 .stage3d-voice-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(102px,100%),1fr));gap:4px;min-width:0;grid-column:1/-1}
 .stage3d-voice-actions:has(button[aria-pressed=true]) button[aria-pressed=true] {border-color:var(--sv-accent);color:var(--sv-accent)}
+
+/* Compact appearance disclosure: one quiet chevron, no native triangle. */
+.stage3d-controls .stage3d-extra > summary {display:flex;align-items:center;gap:6px;list-style:none}
+.stage3d-controls .stage3d-extra > summary::-webkit-details-marker {display:none}
+.stage3d-controls .stage3d-extra > summary::marker {content:""}
+.stage3d-controls .stage3d-swatches {margin-inline-start:auto;float:none}
+.stage3d-controls .stage3d-disclosure-chevron {flex:none;color:var(--sv-muted);width:13px;height:13px;transform:rotate(-90deg)}
+.stage3d-controls .stage3d-extra[open] > summary .stage3d-disclosure-chevron {transform:none}
+@media (min-width:1101px) and (pointer:fine) {
+  .stage3d-controls.stage3d-illustrated {gap:6px}
+  .stage3d-controls.stage3d-illustrated label :is(select,input[type=number]) {height:32px;min-height:32px;padding:3px 6px;font-size:12px}
+  .stage3d-controls.stage3d-illustrated .stage3d-pair .stage3d-match {min-height:32px;height:32px;padding:3px 5px;font:550 12px/1.2 Inter,sans-serif;white-space:nowrap}
+  .stage3d-controls.stage3d-illustrated .stage3d-voice-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .stage3d-controls.stage3d-illustrated .stage3d-extra > summary {min-height:28px;padding-block:3px}
+}
+
+.model-controls .vm-model-identity {display:grid;gap:2px;min-width:0}
+.vm-model-identity b,.vm-model-identity small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-controls .stage3d-extra[open]>label {margin-block:6px}

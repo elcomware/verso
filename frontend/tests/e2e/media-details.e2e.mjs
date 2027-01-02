@@ -1,10 +1,12 @@
 import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { assertManagedDialog } from '../helpers/managed-dialog.mjs'
 import { chromium } from 'playwright'
+import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { seedDesign } from '../helpers/bundled-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
@@ -132,6 +134,30 @@ try {
     await btn('Close fonts',dialog).click()
     await btn('Audio',tabs).click()
     await shelf.getByText('No matching recordings.').waitFor()
+    const privateAudio=shelf.getByRole('region',{name:'My audio',exact:true})
+    await privateAudio.waitFor()
+    const upload=privateAudio.getByLabel('Import local audio file')
+    const filename='Personal voice recording '+theme+'.wav'
+    await upload.setInputFiles({name:filename,mimeType:'audio/wav',buffer:wav})
+    await privateAudio.getByText(filename,{exact:true}).waitFor()
+    const privateSound=privateAudio.locator('audio')
+    await privateSound.waitFor()
+    const digest=await privateSound.evaluate(async el=>{
+      const bytes=await (await fetch(el.src)).arrayBuffer()
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
+    })
+    assert.equal(digest,createHash('sha256').update(wav).digest('hex'),'Preview uses the unchanged uploaded original')
+    await upload.setInputFiles({name:'duplicate.wav',mimeType:'audio/wav',buffer:wav})
+    await privateAudio.getByText('Already in My audio.').waitFor()
+    assert.equal(await privateAudio.locator('.ml-private-audio-row').count(),1)
+    await upload.setInputFiles({name:'invalid.wav',mimeType:'audio/wav',buffer:Buffer.from('not audio')})
+    await privateAudio.getByRole('alert').waitFor()
+    await btn('On device',tabs).click()
+    await btn('Audio',tabs).click()
+    await privateAudio.getByText(filename,{exact:true}).waitFor()
+    await btn('Remove from My audio',privateAudio).click()
+    await page.getByRole('dialog',{name:'Remove recording?'}).getByRole('button',{name:'Remove from My audio',exact:true}).click()
+    await privateAudio.getByText('No saved local audio.').waitFor()
     await page.evaluate(async fixtures => {
       const history = (await indexedDB.databases()).filter(d => d.name.startsWith('studio-generation-v1-'))
       if(history.length !== 1)throw Error('Expected one isolated recording history')
@@ -365,6 +391,44 @@ try {
     assert.equal(await dialog.getByLabel('Rights evidence').inputValue(),'')
     await dialog.getByRole('button',{name:/^Show \d+ results$/}).click()
     assert.deepEqual((await load()).pages, changed.pages)
+    await page.goto(root+'/#media')
+    await btn('Audio',tabs).click()
+    await privateAudio.getByLabel('Recording type').selectOption('voice')
+    await privateAudio.getByLabel('Import local audio file').setInputFiles({name:filename,mimeType:'audio/wav',buffer:wav})
+    await privateAudio.getByText(filename,{exact:true}).waitFor()
+    await shot('media-private-audio-phone')
+    await page.setViewportSize({width:1024,height:720})
+    await btn('Start a video',privateAudio).click()
+    const voiceLane=page.locator('.pm-sound[data-slot="voice"]')
+    await voiceLane.waitFor()
+    await voiceLane.focus()
+    await page.keyboard.press('Enter')
+    await openVideoGroups(page,'Audio source')
+    const approval=page.getByLabel(/I own this recording/)
+    await approval.waitFor()
+    assert.equal(await approval.isChecked(),false,'Local reuse never grants export permission')
+    await saveLocal(page,false)
+    const savedMovie=(await (await page.request.get(root+'/api/projects')).json()).find(row=>row.name===filename)
+    assert.ok(savedMovie?.id,'Saved independent video has an actual project identity')
+    const movieDoc=await (await page.request.get(root+'/api/projects/'+savedMovie.id)).json()
+    assert.equal(movieDoc.id,savedMovie.id)
+    assert.equal(movieDoc.videoProject,true)
+    await page.goto(root+'/#media')
+    await btn('Audio',tabs).click()
+    await privateAudio.getByText(filename,{exact:true}).waitFor()
+    await btn('Remove from My audio',privateAudio).click()
+    await page.getByRole('dialog',{name:'Remove recording?'}).getByRole('button',{name:'Remove from My audio',exact:true}).click()
+    await privateAudio.getByText('No saved local audio.').waitFor()
+    await page.goto(root+'/#projects')
+    await page.locator('.ws-open').filter({hasText:filename}).click()
+    await voiceLane.waitFor()
+    assert.ok((await voiceLane.getAttribute('aria-label')).includes(filename))
+    await voiceLane.focus()
+    await page.keyboard.press('Enter')
+    await openVideoGroups(page,'Audio source')
+    await approval.waitFor()
+    assert.equal(await approval.isChecked(),false,'Reopened project retains unapproved original after library removal')
+    assert.deepEqual((await load()).pages,changed.pages,'A separate audio video leaves the source design unchanged')
     assert.deepEqual(errors, [])
     await page.close()
   }

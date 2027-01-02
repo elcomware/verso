@@ -61,3 +61,23 @@ func TestRejectPartialAnimationData(t *testing.T) {
 		t.Fatal("partial model")
 	}
 }
+
+func TestModelDistanceAndBasename(t *testing.T) {
+ distance:=5.
+ m:=Model3D{Version:1,Asset:strings.Repeat("a",64),Size:80,Clip:-1,CameraDistance:&distance,Name:"greeter.glb"}
+ cut:=Timing{Effect:"Still",Phase:"In",Ease:"Linear",Seconds:1,Scale:100,Speed:1,Keys:[]ScaleKey{},Model:&m}
+ data,_:=json.Marshal(cut)
+ var copy Timing
+ if json.Unmarshal(data,&copy)!=nil || !validTiming(&copy,3) || copy.Model.Name!=m.Name || copy.Model.CameraDistance==nil || *copy.Model.CameraDistance!=distance {t.Fatal(string(data))}
+ for _,bad:=range []string{"null","2.49","8.1",`"5"`}{
+  altered:=strings.Replace(string(data),`"cameraDistance":5`,`"cameraDistance":`+bad,1)
+  if json.Unmarshal([]byte(altered),&copy)==nil && validTiming(&copy,3){t.Fatal(altered)}
+ }
+ for _,bad:=range []string{`"../greeter.glb"`,`"C:\greeter.glb"`,`""`,`" "`,"null"}{
+  altered:=strings.Replace(string(data),`"name":"greeter.glb"`,`"name":`+bad,1)
+  if json.Unmarshal([]byte(altered),&copy)==nil && validTiming(&copy,3){t.Fatal(altered)}
+ }
+ m.CameraDistance=nil; m.Name=""
+ legacy,_:=json.Marshal(cut)
+ if json.Unmarshal(legacy,&copy)!=nil || copy.Model.CameraDistance!=nil || copy.Model.Name!="" {t.Fatal(string(legacy))}
+}

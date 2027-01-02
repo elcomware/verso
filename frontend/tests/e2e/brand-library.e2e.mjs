@@ -1,3 +1,4 @@
+import {maisonOraArtwork} from '../../src/features/brand/maisonOraArtwork.ts'
 import {chooseFont,fontValue,fontChoices} from '../helpers/font-picker.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -390,6 +391,44 @@ try {
     await btn('Save kit').waitFor({state:'hidden'})
     await page.reload()
     await btn('Maison Ora').click()
+    const sampleCards=page.locator('.bv-logos [data-logo-sample=true] img')
+    await sampleCards.nth(3).waitFor()
+    assert.equal(await sampleCards.count(),4)
+    const storedSample=await sampleCards.evaluateAll(nodes=>Object.fromEntries(nodes.map(img=>[img.alt.toLowerCase(),img.src])))
+    assert.deepEqual(storedSample,maisonOraArtwork,'Only the exact original bundled sample PNGs populate the sample')
+    const samplePixels=await sampleCards.evaluateAll(async nodes=>{
+      const data={}
+      for(const img of nodes){
+        await img.decode()
+        const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight
+        const ctx=c.getContext('2d');ctx.drawImage(img,0,0)
+        const rgba=ctx.getImageData(0,0,c.width,c.height).data
+        let dark=0,light=0,visible=0;const colors=new Set()
+        for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]>250){
+          visible++;colors.add(rgba.slice(i,i+3).join(','))
+          if(rgba[i]<70&&rgba[i+1]<70&&rgba[i+2]<70)dark++
+          if(rgba[i]>210&&rgba[i+1]>210&&rgba[i+2]>200)light++
+        }
+        data[img.alt.toLowerCase()]={dark,light,visible,colors:[...colors]}
+      }
+      return data
+    })
+    assert.ok(samplePixels.primary.light>samplePixels.primary.visible*.7,'Cream primary actually contrasts on dark')
+    assert.ok(samplePixels.reversed.dark>samplePixels.reversed.visible*.7,'Ink reversed actually contrasts on light')
+    assert.ok(samplePixels.monogram.light>samplePixels.monogram.visible*.9)
+    assert.deepEqual(samplePixels.monochrome.colors,['33,30,27'],'Monochrome contains one actual colour')
+    const proofStatus=page.locator('.bv-live .bv-logo-preview-controls [role=status]')
+    assert.equal(await proofStatus.getAttribute('data-logo-role'),'reversed')
+    assert.equal(await proofStatus.getAttribute('data-logo-sample'),'true')
+    await btn('Next page',page.locator('.bv-live')).click()
+    assert.equal(await proofStatus.getAttribute('data-logo-role'),'primary')
+    assert.equal(await proofStatus.getAttribute('data-logo-sample'),'true')
+    await btn('Previous page',page.locator('.bv-live')).click()
+    assert.ok(await sampleCards.evaluateAll(nodes=>nodes.every(img=>{
+      const art=img.getBoundingClientRect(),stage=img.parentElement.getBoundingClientRect()
+      return getComputedStyle(img).objectFit==='contain'&&art.width>0&&art.height>0&&
+        art.left>=stage.left&&art.right<=stage.right&&art.top>=stage.top&&art.bottom<=stage.bottom
+    })),'All four real uploaded logo previews stay completely within their stages')
     await page.mouse.move(1,1)
     const activeKit=page.locator('.kit-list button[aria-pressed=true]')
     assert.equal(await activeKit.innerText(),'Maison Ora')

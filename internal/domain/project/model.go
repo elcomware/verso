@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/elcomware/verso/internal/domain/video"
 )
@@ -38,6 +39,7 @@ type Page struct {
 	Artwork    *Artwork    `json:"artwork,omitempty"`
 	OwnTheme   bool        `json:"ownTheme,omitempty"`
 	Edition    string      `json:"edition,omitempty"`
+	CollectionName string `json:"collectionName,omitempty"`
 	Brand      *Brand      `json:"brand,omitempty"`
 	Fill       string      `json:"fill,omitempty"`
 	Background *Background `json:"background,omitempty"`
@@ -166,6 +168,9 @@ func (p Project) Validate() error {
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
 			return ErrInvalid
 		}
+		if v.CollectionName != "" && (p.Schema != 2 || !validCollectionName(v.CollectionName)) {
+			return ErrInvalid
+		}
 		if v.ChannelCaptions != nil && (p.Schema != 2 || !v.ChannelCaptions.valid()) {
 			return ErrInvalid
 		}
@@ -198,4 +203,10 @@ func (p Project) Validate() error {
 		seen[v.ID] = true
 	}
 	return nil
+}
+
+// Collection is page metadata. It never confers asset rights or a brand role.
+func validCollectionName(name string) bool {
+	return validAssetName(name) && strings.TrimSpace(name) == name &&
+		strings.IndexFunc(name, unicode.IsControl) < 0
 }

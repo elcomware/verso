@@ -1,15 +1,17 @@
-import {useState,type ReactNode} from 'react'
-import { ArrowLeft, X, ImagePlus } from 'lucide-react'
+import {useState,useEffect,type ReactNode} from 'react'
+import { ArrowLeft, X, ImagePlus, Pencil } from 'lucide-react'
 import {activePhotoTone} from '../layers/photoTone'
 import {contrast,type Brand} from '../brand/brand'
 import {fontLabel,renderFace,fontAvailable} from '../typography/localFonts'
 import {useLocalFaces} from '../typography/FontPicker'
+import {validCollectionName} from '../projects/model'
 import type { useCanvas } from './Canvas'
 import { usePolicy } from '../../app/Policy'
 import './brandBrowser.css'
 
-export function BrandBrowser({a,brand,applied,swatches,close,editPhoto,children}:{
+export function BrandBrowser({a,brand,applied,swatches,collectionName,saveCollection,close,editPhoto,children}:{
   a:ReturnType<typeof useCanvas>;brand:Brand;applied:boolean;swatches:string[]
+  collectionName?:string;saveCollection:(name:string|undefined)=>void
   close:()=>void;editPhoto:()=>void;children:ReactNode
 }){
   const {can}=usePolicy()
@@ -17,6 +19,8 @@ export function BrandBrowser({a,brand,applied,swatches,close,editPhoto,children}
   useLocalFaces()
   const [themeOpen,showTheme]=useState(true)
   const [assetNotice,showAssetNotice]=useState(false)
+  const [collectionDraft,setCollectionDraft]=useState<string>()
+  useEffect(()=>setCollectionDraft(undefined),[collectionName])
   const t=(en:string,french:string)=>fr?french:en
   const layer=item?.l
   const compatible=can('projects.write')&&layer&&!layer.locked&&!layer.hidden&&!a.group&&
@@ -46,6 +50,28 @@ export function BrandBrowser({a,brand,applied,swatches,close,editPhoto,children}
           <strong style={{fontFamily:renderFace(brand.heading??brand.font)}}>{brand.name}</strong>
           {!brand.logo&&<small>{t('No logo assigned','Aucun logo attribué')}</small>}
         </div>
+        <div className="brand-collection-row">
+          <div><small>{t('Collection','Collection')}</small>
+            <strong>{collectionName||t('No collection assigned','Aucune collection définie')}</strong></div>
+          {can('projects.write')&&collectionDraft===undefined&&
+            <button type="button" className="pe-btn outline" title={t('Edit collection','Modifier la collection')}
+              aria-label={t('Edit collection','Modifier la collection')}
+              onClick={()=>setCollectionDraft(collectionName??'')}><Pencil size={14}/></button>}
+        </div>
+        {collectionDraft!==undefined&&can('projects.write')&&<form className="brand-collection-edit"
+          onSubmit={e=>{e.preventDefault();const name=collectionDraft.trim();if(!validCollectionName(name)||!can('projects.write'))return
+            if(name!==(collectionName??''))saveCollection(name||undefined);setCollectionDraft(undefined)}}>
+          <label>{t('Collection name','Nom de la collection')}
+            <input autoFocus type="text" maxLength={80} value={collectionDraft}
+              onChange={e=>setCollectionDraft(e.target.value)}
+              onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setCollectionDraft(undefined)}}}/>
+          </label>
+          <small>{t('Page metadata only. Does not change the artwork or brand kit.','Métadonnée de page uniquement. Le visuel et le kit de marque restent inchangés.')}</small>
+          <div>
+            <button type="button" className="pe-btn outline" onClick={()=>setCollectionDraft(undefined)}>{t('Cancel','Annuler')}</button>
+            <button type="submit" className="pe-btn black" disabled={!validCollectionName(collectionDraft.trim())}>{t('Save collection','Enregistrer la collection')}</button>
+          </div>
+        </form>}
         <small>{fr?'Couleurs de la page':'Page colours'}</small>
         <div>{swatches.map(ink=><button type="button" key={ink} disabled={!compatible}
           style={{background:ink}} aria-label={(fr?'Appliquer à la sélection ':'Apply to selection ')+ink}

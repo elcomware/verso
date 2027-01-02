@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog } from '../../../ui/UI'
-import type { Model3D } from './model'
+import {modelViewPresets,type Model3D} from './model'
 import type { inspect } from './source'
 import './modelReview.css'
 
@@ -128,15 +128,12 @@ export function ModelReview({
               value={placement.yaw}
               onChange={(e) => set({ ...placement, yaw: +e.target.value })}
             >
-              {![0, 45, 90, 180].includes(candidate.placement.yaw) && (
-                <option value={candidate.placement.yaw}>
-                  {t('Current', 'Actuelle')} · {candidate.placement.yaw}°
+              {!modelViewPresets.some(view=>view.yaw===placement.yaw) && (
+                <option value={placement.yaw}>
+                  {t('Current', 'Actuelle')} · {placement.yaw}°
                 </option>
               )}
-              <option value={0}>{t('Front', 'Face')}</option>
-              <option value={45}>{t('Three-quarter', 'Trois quarts')}</option>
-              <option value={90}>{t('Side', 'Profil')}</option>
-              <option value={180}>{t('Back', 'Dos')}</option>
+              {modelViewPresets.map(view=><option key={view.yaw} value={view.yaw}>{t(view.en,view.fr)}</option>)}
             </select>
           </label>
         </div>

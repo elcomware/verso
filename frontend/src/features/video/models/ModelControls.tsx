@@ -7,7 +7,8 @@ import { creativeLibrary } from '../../../adapters/creativeLibrary'
 import { hash } from '../../media/versopack'
 import type { Installed } from '../../../ports/creative'
 import { clipKey, saveClip } from '../motion'
-import { newModel, type Model3D } from './model'
+import {validSourceName} from '../../animation/videoSource'
+import { newModel, modelCameraDistance,modelViewPresets,type Model3D } from './model'
 import { inspect, modelLimit } from './source'
 import '../stage3d/stageControls.css'
 
@@ -78,7 +79,7 @@ export function ModelControls({
       live = false
     }
   }, [project, model?.asset])
-  async function add(read: () => Promise<Blob>) {
+  async function add(read: () => Promise<Blob>,providedName?:string) {
     if(!policy.requireAccess('video.stage'))return
     const guard=begin()
     wait(true)
@@ -93,11 +94,16 @@ export function ModelControls({
       loaded.dispose()
       const asset = await hash(new Uint8Array(data))
       guard()
-      const name = file instanceof File ? file.name : binary ? 'model.glb' : 'model.gltf'
+      const original=file instanceof File?file.name:providedName
+      const name=validSourceName(original)?original:binary?'model.glb':'model.gltf'
+      const placement:Model3D={...newModel(asset),...model,asset,clip:clips.length?0:-1}
+      // Do not inherit the previous asset's filename when replacing a model.
+      delete placement.name
+      if(validSourceName(original))placement.name=original
       review({
         file: new File([data], name, { type: binary ? 'model/gltf-binary' : 'model/gltf+json' }),
         info: loaded.info,
-        placement: { ...newModel(asset), ...model, asset, clip: clips.length ? 0 : -1 },
+        placement,
         guard,
       })
     } catch (e) {
@@ -121,7 +127,7 @@ export function ModelControls({
       guard()
       const key = clipKey(project, placement.asset)
       if (!(await saveClip(key))) {
-        const name = candidate.info.binary ? 'model.glb' : 'model.gltf'
+        const name = placement.name??(candidate.info.binary?'model.glb':'model.gltf')
         await saveClip(key, new File([file], name, { type: file.type }), true, guard)
       }
       guard()
@@ -171,8 +177,8 @@ export function ModelControls({
       </button>
       <small>
         {t(
-          'Placement and clip playback only · embedded files up to 32 MiB. Flat CPU proof up to 30k triangles. Full render requires WebGL 2.',
-          'Placement et lecture uniquement · fichiers intégrés de 32 Mio max. Aperçu CPU en aplats : 30 k triangles max. Rendu complet avec WebGL 2.',
+          'Embedded GLB/glTF · 32 MiB max. CPU flat proof: 30k triangles. Full render requires WebGL 2; no material editor.',
+          'GLB/glTF intégré · 32 Mio max. Aperçu CPU en aplats : 30 k triangles. Rendu complet avec WebGL 2 ; pas d’éditeur de matériaux.',
         )}
       </small>
       {workspace && policy.enabled('packs') && policy.can('assets.read') &&
@@ -187,7 +193,7 @@ export function ModelControls({
                   disabled={busy}
                   key={pack.manifest.id + ':' + meta.id}
                   onClick={() =>
-                    add(async () => (await creativeLibrary(workspace).open(pack)).blobs.get(meta.sha256)!)
+                    add(async () => (await creativeLibrary(workspace).open(pack)).blobs.get(meta.sha256)!,meta.file.split('/').at(-1))
                   }
                 >
                   {meta.names[fr ? 'fr' : 'en']} · {pack.manifest.source} · {pack.manifest.license}
@@ -201,6 +207,10 @@ export function ModelControls({
         : error && <small role="alert">{error}</small>}
       {model && (
         <>
+          <div className="vm-model-identity">
+            <b title={model.name??model.asset}>{model.name??t('Imported 3D model','Modèle 3D importé')}</b>
+            <small>{model.asset.slice(0,12)} · {t('Original checksum','Empreinte originale')}</small>
+          </div>
           {info && (
             <>
               <small>
@@ -240,8 +250,29 @@ export function ModelControls({
               </label>}
             </>
           )}
-          <div className="stage3d-pair">
-            {controls.map(([key, en, french, min, max]) => (
+          <details className="stage3d-extra" open>
+            <summary>{t('Camera','Caméra')}</summary>
+            <label>
+              {t('View','Vue')}
+              <select aria-label={t('View','Vue')} title={t('Azimuth preset; elevation remains independent.','Préréglage d’azimut ; élévation indépendante.')}
+                value={model.yaw} onChange={e=>change({...model,yaw:+e.target.value})}>
+                {!modelViewPresets.some(view=>view.yaw===model.yaw)&&<option value={model.yaw}>{t('Custom','Personnalisée')} · {model.yaw}°</option>}
+                {modelViewPresets.map(view=><option key={view.yaw} value={view.yaw}>{t(view.en,view.fr)}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('Camera distance','Distance caméra')} · {modelCameraDistance(model).toFixed(1)}×
+              <input type="range" min={2.5} max={8} step={.1} aria-label={t('Camera distance','Distance caméra')}
+                title={t('Distance in multiples of the model bounding radius, not metres.','Distance en multiples du rayon du modèle, pas en mètres.')}
+                value={modelCameraDistance(model)} onChange={e=>{
+                  const next={...model},value=+e.target.value
+                  if(value===3.3)delete next.cameraDistance
+                  else next.cameraDistance=value
+                  change(next)
+                }}/>
+            </label>
+            <div className="stage3d-pair">
+            {controls.filter(([key])=>key==='yaw'||key==='pitch'||key==='orbit').map(([key, en, french, min, max]) => (
               <label key={key}>
                 {t(en, french)} · {model[key]}
                 <input
@@ -249,13 +280,29 @@ export function ModelControls({
                   type="range"
                   min={min}
                   max={max}
-                  step={key === 'light' ? 0.1 : 1}
+                  step={1}
                   value={model[key]}
                   onChange={(e) => change({ ...model, [key]: +e.target.value })}
                 />
               </label>
             ))}
-          </div>
+            </div>
+          </details>
+          <details className="stage3d-extra">
+            <summary>{t('Placement','Placement')} · {model.size}%</summary>
+            <div className="stage3d-pair">{controls.filter(([key])=>key==='x'||key==='y'||key==='size').map(([key,en,french,min,max])=><label key={key}>
+              {t(en,french)} · {model[key]}
+              <input aria-label={t(en,french)} type="range" min={min} max={max} step={1} value={model[key]}
+                onChange={e=>change({...model,[key]:+e.target.value})}/>
+            </label>)}</div>
+          </details>
+          <details className="stage3d-extra">
+            <summary>{t('Lighting','Éclairage')} · {model.light.toFixed(1)}</summary>
+            <label>{t('Key light','Éclairage principal')} · {model.light}
+              <input aria-label={t('Key light','Éclairage')} type="range" min={0} max={4} step={.1} value={model.light}
+                onChange={e=>change({...model,light:+e.target.value})}/>
+            </label>
+          </details>
           <details>
             <summary>{t('Create PNG copy', 'Créer une copie PNG')}</summary>
             <div className="stage3d-pair">

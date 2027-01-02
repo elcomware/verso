@@ -128,6 +128,8 @@ type Model3D struct {
 	Clip      int      `json:"clip"`
 	Offset    float64  `json:"offset"`
 	ClipSpeed *float64 `json:"clipSpeed,omitempty"`
+	CameraDistance *float64 `json:"cameraDistance,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 type Timing struct {
 	Model  *Model3D `json:"model,omitempty"`
@@ -192,7 +194,7 @@ func validTiming(t *Timing, duration float64) bool {
 	}
 	in := func(n, min, max float64) bool { return n >= min && n <= max }
 	if m := t.Model; m != nil {
-		if m.Version != 1 || len(m.Asset) != 64 || (t.Source != nil && m.Asset == t.Source.Asset) || !in(m.X, 0, 100) || !in(m.Y, 0, 100) || !in(m.Size, 1, 300) || !in(m.Yaw, -360, 360) || !in(m.Pitch, -90, 90) || !in(m.Orbit, -180, 180) || !in(m.Light, 0, 4) || m.Clip < -1 || m.Clip > 63 || !in(m.Offset, 0, 86400) || (m.ClipSpeed != nil && !in(*m.ClipSpeed, .25, 2)) {
+		if m.Version != 1 || len(m.Asset) != 64 || (t.Source != nil && m.Asset == t.Source.Asset) || !in(m.X, 0, 100) || !in(m.Y, 0, 100) || !in(m.Size, 1, 300) || !in(m.Yaw, -360, 360) || !in(m.Pitch, -90, 90) || !in(m.Orbit, -180, 180) || !in(m.Light, 0, 4) || m.Clip < -1 || m.Clip > 63 || !in(m.Offset, 0, 86400) || (m.ClipSpeed != nil && !in(*m.ClipSpeed, .25, 2)) || (m.CameraDistance != nil && !in(*m.CameraDistance, 2.5, 8)) || (m.Name != "" && !validSourceName(m.Name)) {
 			return false
 		}
 		for _, c := range m.Asset {

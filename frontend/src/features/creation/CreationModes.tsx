@@ -3,6 +3,7 @@ import { CategoryIcon, formatCategory } from '../../ui/CategoryIcon'
 import { BookOpen, ChartNoAxesCombined, FileImage, Film, GalleryHorizontalEnd, LayoutTemplate,
   Network, Newspaper, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { GalleryHelp } from './GalleryControls'
 import type { Nav, View } from '../../app/types'
 
 export const creationModes = [
@@ -30,11 +31,11 @@ export function ModeLinks({ modes, go, section, fr }: {
   </nav>
 }
 
-export function GalleryBar({ title, search, children }: {
-  title: string; search?: { label:string; term:string; set:(term:string)=>void }; children?:ReactNode
+export function GalleryBar({ title, search, children, help }: {
+  title: string; help?:{label:string;text:string}; search?: { label:string; term:string; set:(term:string)=>void }; children?:ReactNode
 }) {
   return <div className="sv-gallery-bar">
-    <h2>{title}</h2>
+    {help?<div className="gallery-bar-title"><h2>{title}</h2><GalleryHelp label={help.label}>{help.text}</GalleryHelp></div>:<h2>{title}</h2>}
     {search && <label className="sv-search">
       <Search size={16} aria-hidden="true"/>
       <input type="search" aria-label={search.label} placeholder={search.label}

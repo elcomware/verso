@@ -96,3 +96,38 @@
   .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 100%}
   .ss.s-shell :is(.ss-quick,.ss-posters) .sv-gallery-bar>.sv-gallery-filter {flex-basis:110px}
 }
+
+/* Shared compact creation hierarchy and selected-preview structure. */
+.ss.s-shell.folio .ss-creating .new-head .new-title h1 {font-size:clamp(21px,2.05vw,28px);line-height:1.16}
+.ss.s-shell.folio .ss-creating .new-head .new-modes {margin:8px 0;gap:4px}
+.ss.s-shell.folio .ss-creating .new-head>.sv-library-switch {margin:0 0 8px}
+.ss.s-shell.folio .ss-creating .sv-gallery-bar {margin-block:0 8px;gap:8px}
+.ss.s-shell.folio .ss-creating .gallery-bar-title {display:flex;align-items:center;gap:6px;min-width:0;margin-inline-end:auto}
+.ss.s-shell.folio .ss-creating .cg-library {gap:8px}
+.ss .gallery-selection {min-width:0;align-items:start}
+.ss .gallery-preview {min-width:0;align-self:start;background:var(--sv-panel);border:1px solid var(--sv-line);border-radius:9px;padding:12px;color:var(--sv-ink)}
+.ss .gallery-preview-header {display:flex;align-items:center;gap:8px;min-width:0}
+.ss .gallery-preview-header :is(h2,h3) {margin:0;font:650 17px/1.3 var(--f-font,DM),sans-serif;min-width:0;overflow-wrap:anywhere}
+.ss .gallery-help {position:relative;display:inline-flex;align-items:center;align-self:center;flex:none;font:400 12px/1.45 Inter,sans-serif;letter-spacing:normal}
+.ss .gallery-help button {display:grid;place-items:center;width:28px;height:28px;padding:0;background:transparent;color:var(--sv-muted);border:0;border-radius:4px}
+.ss .gallery-help button:is(:hover,:focus-visible,[aria-expanded=true]) {background:var(--sv-hover);color:var(--sv-accent)}
+.ss .gallery-help-body:not([hidden]) {position:absolute;z-index:10;top:100%;inset-inline-start:0;width:min(240px,calc(100vw - 70px));padding:9px;border-radius:6px;background:var(--sv-panel);color:var(--sv-ink);border:1px solid var(--sv-line);box-shadow:0 4px 12px #0002;font-weight:450}
+@media(min-width:1101px) {
+  .ss.s-shell.folio .ss-creating .new-head .new-modes button,
+  .ss.s-shell.folio .ss-creating:has(.poster-shelf) .new-head .new-modes button {
+    flex-direction:row;height:38px;gap:6px;min-width:0;padding-inline:7px;font-size:13px
+  }
+  .ss.s-shell.folio .ss-creating:has(.poster-shelf) .new-head .new-modes {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:8px 0;gap:4px}
+  .ss.s-shell.folio .ss-creating:has(.poster-shelf) .poster-shelf .sv-gallery-bar {
+    display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px
+  }
+  .ss.s-shell.folio .ss-creating .gallery-selection:not(.sh-full) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,31%);gap:18px
+  }
+  .ss.s-shell.folio .ss-creating .gallery-preview {width:auto;max-width:none;justify-self:stretch}
+}
+@media(max-width:680px) {
+  .ss.s-shell.folio .ss-creating .sv-gallery-bar:has(.sv-search) .gallery-bar-title {flex-basis:100%}
+  .ss .gallery-help button {min-width:36px;min-height:36px}
+  .ss .gallery-help-body:not([hidden]) {max-width:calc(100vw - 112px)}
+}

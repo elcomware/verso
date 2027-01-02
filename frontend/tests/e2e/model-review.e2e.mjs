@@ -1,6 +1,8 @@
 import { removeTestOriginals } from '../helpers/missing-originals.mjs'
 import { chromium } from 'playwright'
-import { mkdir } from 'node:fs/promises'
+import { mkdir,readFile } from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import { saveLocal } from '../helpers/save-local.mjs'
 const out = process.env.STUDIO_RESULTS
@@ -103,12 +105,85 @@ try {
       for(let n=0;n<pixels.length;n+=4)if(pixels[n+1]>pixels[n]+20&&pixels[n+2]>pixels[n]+15)colour++
       return colour>=4
     },null,{timeout:18000})
+    const modelPanel=page.locator('.model-controls')
+    await modelPanel.locator('.vm-model-identity').getByText('greeter.glb',{exact:true}).waitFor()
+    const view=modelPanel.getByLabel('View',{exact:true})
+    await view.selectOption('45')
+    const orbit=modelPanel.getByLabel('Orbit (°)',{exact:true}),cameraDistance=modelPanel.getByLabel('Camera distance',{exact:true})
+    assert.equal(await orbit.inputValue(),'45')
+    assert.equal(await cameraDistance.inputValue(),'3.3')
+    const canvas=page.locator('.pm-screen canvas[data-project]')
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const footprint=()=>canvas.evaluate(source=>{
+      const probe=document.createElement('canvas');probe.width=128;probe.height=72
+      const ctx=probe.getContext('2d');ctx.drawImage(source,0,0,128,72)
+      const data=ctx.getImageData(0,0,128,72).data
+      let colour=0;for(let i=0;i<data.length;i+=4)if(data[i+1]>data[i]+20&&data[i+2]>data[i]+15)colour++
+      return colour
+    })
+    const nearPixels=await footprint()
+    assert.ok(nearPixels>=12,'Actual rendered model occupies the frame: '+nearPixels)
+    const pngCopy=async name=>{
+      const summary=modelPanel.getByText('Create PNG copy',{exact:true})
+      if(!await summary.evaluate(el=>el.parentElement.open))await summary.click()
+      const download=page.waitForEvent('download',{timeout:30000});download.catch(()=>{})
+      await button('Still',modelPanel).click()
+      const file=await download,path=out+'/'+name+'-'+theme+'.png'
+      await file.saveAs(path)
+      const png=execFileSync('ffmpeg',['-v','error','-i',path,'-f','rawvideo','-pix_fmt','rgba','-frames:v','1','-'],{maxBuffer:8*1024*1024})
+      assert.equal(png.length,1024*1024*4)
+      let area=0;for(let i=3;i<png.length;i+=4)if(png[i]>200)area++
+      return area
+    }
+    const nearPNG=await pngCopy('model-near-copy')
+    await cameraDistance.fill('5')
+    assert.equal(await cameraDistance.inputValue(),'5')
+    await page.waitForFunction(previous=>{
+      const source=document.querySelector('.pm-screen canvas[data-project]')
+      if(!source)return false
+      const probe=document.createElement('canvas');probe.width=128;probe.height=72
+      const ctx=probe.getContext('2d');ctx.drawImage(source,0,0,128,72)
+      const data=ctx.getImageData(0,0,128,72).data;let count=0
+      for(let i=0;i<data.length;i+=4)if(data[i+1]>data[i]+20&&data[i+2]>data[i]+15)count++
+      return count<previous*.85&&count>=4
+    },nearPixels)
+    const farPixels=await footprint(),farPNG=await pngCopy('model-far-copy')
+    assert.ok(farPNG>0&&farPNG<nearPNG*.85,JSON.stringify({nearPNG,farPNG}))
+    await button('Undo').click()
+    assert.equal(await cameraDistance.inputValue(),'3.3')
+    await button('Redo').click()
+    assert.equal(await cameraDistance.inputValue(),'5')
+    const copySummary=modelPanel.getByText('Create PNG copy',{exact:true})
+    if(await copySummary.evaluate(el=>el.parentElement.open))await copySummary.click()
+    await modelPanel.evaluate(el=>el.closest('.pm-options').scrollTop=0)
     await shot('video-3d-model-editor')
     await saveLocal(page, false)
     const id=await page.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
     const doc=await (await page.request.get(base+'/api/projects/'+id)).json()
     assert.equal(doc.format,'landscape')
     assert.equal(doc.pages[0].timing.model.clipSpeed,.75)
+    assert.equal(doc.pages[0].timing.model.name,'greeter.glb')
+    assert.equal(doc.pages[0].timing.model.cameraDistance,5)
+    assert.equal(doc.pages[0].timing.model.yaw,45)
+    assert.equal(doc.pages[0].timing.model.asset,createHash('sha256').update(await readFile('tests/fixtures/greeter.glb')).digest('hex'))
+    await page.getByTitle('Export',{exact:true}).first().click()
+    const output=page.locator('dialog.export-design')
+    await output.getByLabel('Resolution',{exact:true}).selectOption('0.25')
+    await output.getByLabel('Frame rate',{exact:true}).selectOption('24')
+    await output.getByLabel('File name',{exact:true}).fill('model-camera-'+theme)
+    const download=page.waitForEvent('download',{timeout:90000});download.catch(()=>{})
+    await button('Save MP4',output).click()
+    const file=await download,path=out+'/'+file.suggestedFilename()
+    await file.saveAs(path)
+    const stream=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_streams','-of','json',path])).streams[0]
+    assert.equal(stream.codec_name,'h264')
+    assert.equal(stream.nb_frames,'120')
+    const decoded=execFileSync('ffmpeg',['-v','error','-ss','1','-i',path,'-frames:v','1','-vf','scale=128:72','-pix_fmt','rgb24','-f','rawvideo','-'])
+    assert.equal(decoded.length,128*72*3)
+    let rendered=0;for(let i=0;i<decoded.length;i+=3)if(decoded[i+1]>decoded[i]+20&&decoded[i+2]>decoded[i]+15)rendered++
+    assert.ok(rendered>=4&&rendered/farPixels>.6&&rendered/farPixels<1.4,JSON.stringify({nearPixels,farPixels,rendered,nearPNG,farPNG}))
+    console.log(theme,'Actual GLB preview/PNG/H264 footprints',JSON.stringify({nearPixels,farPixels,rendered,nearPNG,farPNG}))
+    await page.getByRole('dialog',{name:'Video exported'}).getByRole('button',{name:'Done',exact:true}).click()
     await removeTestOriginals(page)
     await page.reload()
     await page.locator('.pm-root').waitFor()
@@ -119,6 +194,7 @@ try {
       await button('Locate file', missing).click()
       await (await picker).setFiles('tests/fixtures/' + name + '.glb')
     }
+    await missing.getByText('greeter.glb',{exact:true}).waitFor()
     await locate('growth')
     await missing.getByRole('alert').filter({ hasText: 'exact original' }).waitFor()
     await locate('greeter')
@@ -129,6 +205,8 @@ try {
     await page.locator('.vm-modes [data-mode="3d"]').click()
     await character.waitFor()
     assert.equal(await speed.inputValue(),'0.75')
+    assert.equal(await cameraDistance.inputValue(),'5')
+    await modelPanel.locator('.vm-model-identity').getByText('greeter.glb',{exact:true}).waitFor()
     assert.deepEqual(errors, [])
     await page.close()
   }

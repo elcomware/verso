@@ -66,11 +66,22 @@ try {
     refused: true,
   })
   const library=await page.evaluate(async()=>{
-    const {loadTrack,importTrack,discardTrack,rememberAudio,savedAudio,forgetAudio,saveMix,attachMoonAudio}=await import('/src/features/video/motionAudio.ts')
+    const {loadTrack,importTrack,discardTrack,rememberAudio,savedAudio,forgetAudio,saveMix,attachMoonAudio,importSavedAudio,openSavedAudio}=await import('/src/features/video/motionAudio.ts')
     const {builtinId}=await import('/src/features/video/soundLibrary.ts')
     const source=await loadTrack('scene-test')
     await rememberAudio(source,'soundtrack')
     const [recording]=await savedAudio()
+    const imported=await importSavedAudio(new File([source.file],'duplicate.wav',{type:source.file.type}),'voice',()=>{})
+    if(!imported.duplicate||imported.id!==recording.id)throw Error('Canonical recording duplicate split')
+    const exact=await openSavedAudio(recording.id,()=>{})
+    if(exact.file.name!==source.file.name||exact.kind!=='soundtrack')throw Error('Existing saved media metadata changed')
+    const blocked=async task=>{try{await task();return false}catch{return true}}
+    if(!await blocked(()=>openSavedAudio('another-workspace:'+recording.id,()=>{})))throw Error('Foreign recording accepted')
+    let calls=0
+    if(!await blocked(()=>importSavedAudio(source.file,'voice',()=>{if(++calls===2)throw Error('revoked')})))
+      throw Error('Revoked import accepted')
+    if(!await blocked(()=>importSavedAudio(new File(['bad'],'bad.wav',{type:'audio/wav'}),'voice',()=>{})))throw Error('Invalid recording accepted')
+    if((await savedAudio()).length!==1)throw Error('Denied import changed the vault')
     // Copying a file and giving it a bundled name never grants approval.
     const renamed=new File([recording.blob],'Moon · English narration.mp3',{type:recording.blob.type})
     const copy=await importTrack('duplicate-test',renamed,'voice')

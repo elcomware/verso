@@ -179,3 +179,12 @@
   }
   .pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-segments {padding:2px;gap:2px}
 }
+
+/* Use the same compact context line across Produce modes, not a two-row title. */
+@media(min-width:1101px) and (pointer:fine) {
+ .pe-root.pm-root.sv-workspace .pe-work .pm-options > .pm-context-row {padding:5px 10px;min-height:34px;gap:6px}
+ .pm-root .pm-context-line {display:flex;align-items:baseline;gap:6px;min-width:0;flex:1 1 auto}
+ .pm-root .pm-context-line > b {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pe-root.pm-root.sv-workspace .pm-options>.pm-context-row .pm-context-line > small {white-space:nowrap;margin:0;flex:none;font-weight:450}
+ .pm-root .pm-context-row > span:empty {display:none}
+}

@@ -30,8 +30,8 @@ func (m *Model3D) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if _, ok := raw["clipSpeed"]; ok {
-		fields = append(fields, "clipSpeed")
+	for _, field := range []string{"clipSpeed", "cameraDistance", "name"} {
+		if _, ok := raw[field]; ok { fields = append(fields, field) }
 	}
 	// Decode into a new value so loading a legacy model cannot retain a prior
 	// optional speed. Unknown, null and missing required fields stay invalid.
@@ -39,6 +39,7 @@ func (m *Model3D) UnmarshalJSON(data []byte) error {
 	if err := decodeAnimationKey(data, &next, fields...); err != nil {
 		return err
 	}
+	if _, ok := raw["name"]; ok && !validSourceName(next.Name) { return errors.New("invalid model basename") }
 	*m = Model3D(next)
 	return nil
 }

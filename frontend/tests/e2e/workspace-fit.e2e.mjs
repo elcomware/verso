@@ -124,11 +124,17 @@ try {
         if(title==='Design ideas'){
           await page.locator('.vi-controls select').first().selectOption({index:1})
           await page.locator('.vi-options>button').nth(3).waitFor()
+          assert.equal(await page.locator('.vi-ideas [data-gallery-split=true] [data-gallery-preview=true]').count(),1)
+          assert.equal(await page.locator('.vi-ideas [data-gallery-preview=true]').getByRole('button',{name:'Open a copy',exact:true}).count(),1)
+          await page.locator('.vi-options>button').nth(1).click()
+          assert.equal(await page.locator('.vi-options>button[aria-pressed=true]').count(),1)
         }else{
           const root=page.locator('.cg-library')
           const name='Step by step'
           await root.getByRole('searchbox').fill(name)
           assert.equal(await root.locator('.cg-card').count(),1)
+          assert.equal(await root.locator('[data-gallery-split=true] [data-gallery-preview=true]').count(),1)
+          assert.equal(await root.locator('[data-gallery-preview=true]').getByRole('button',{name:'Open a copy',exact:true}).count(),1)
         }
       }
       else await page.locator('.ss-body').getByRole('button', { name: title, exact: true }).first().click()

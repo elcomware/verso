@@ -101,7 +101,7 @@ export function MissingMedia({ project, source, workspace, back, restored, forma
         <FileWarning />
         <div>
           <strong>
-            {candidate?.name ?? (clip ? source.name||t('Video clip', 'Clip vidéo') : t('3D model', 'Modèle 3D'))}
+            {candidate?.name ?? (clip ? source.name||t('Video clip', 'Clip vidéo') : source.model.name||t('3D model', 'Modèle 3D'))}
           </strong>
           <small>
             {t('Scene', 'Scène')} {source.scene} ·{' '}

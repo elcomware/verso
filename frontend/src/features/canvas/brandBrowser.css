@@ -49,3 +49,17 @@
 .sv-workspace .brand-photo-summary strong {font-size:12px;overflow-wrap:anywhere;min-width:0}
 .sv-workspace .brand-photo-summary>small {font-size:11px;color:var(--em);line-height:1.4}
 .sv-workspace .brand-photo-summary>button {display:flex;justify-content:space-between;align-items:center;gap:5px}
+
+/* Collection is editable page metadata, separate from the applied kit. */
+.sv-workspace .brand-selection .brand-collection-row {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
+.sv-workspace .brand-collection-row>div {display:grid;gap:3px;min-width:0}
+.sv-workspace .brand-collection-row small {font-size:11px;color:var(--em)}
+.sv-workspace .brand-collection-row strong {font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.sv-workspace .brand-collection-row>button {flex:none;min-width:32px;padding:5px;display:grid;place-items:center}
+.sv-workspace .brand-collection-edit {display:grid;gap:6px;min-width:0}
+.sv-workspace .brand-collection-edit label {display:grid;gap:4px;min-width:0;font-size:11px;color:var(--em)}
+.sv-workspace .brand-collection-edit input {width:100%;min-width:0;min-height:32px;border:1px solid var(--el);border-radius:4px;background:var(--sv-field);color:var(--ei);padding:5px 8px}
+.sv-workspace .brand-collection-edit>small {font-size:11px;line-height:1.4;color:var(--em)}
+.sv-workspace .brand-collection-edit>div {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.sv-workspace .brand-collection-edit button {min-height:32px;padding:5px 8px}
+@media(max-width:740px){.sv-workspace .brand-collection-row>button,.sv-workspace .brand-collection-edit :is(input,button){min-height:44px}}

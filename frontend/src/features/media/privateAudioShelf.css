@@ -1,0 +1,9 @@
+.ss .ml-private-audio {display:grid;gap:10px;min-width:0;padding-block:10px;border-bottom:1px solid var(--sv-line)}
+.ss .ml-private-audio header,.ss .ml-private-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.ss .ml-private-audio h3 {font-size:16px}
+.ss .ml-private-audio header small {font-size:12px;color:var(--sv-muted);font-weight:500}
+.ss .ml-private-audio p {font-size:13px;color:var(--sv-muted);margin:0}
+.ss .ml-private-audio select {max-width:100%;min-height:36px;color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-line);border-radius:6px;padding-inline:8px}
+.ss .ml-private-audio .ml-private-audio-row {overflow-wrap:anywhere}
+.ss .ml-private-actions .sb {min-height:36px}
+@media(max-width:560px){.ss .ml-private-actions .sb,.ss .ml-private-audio select{min-height:44px}}

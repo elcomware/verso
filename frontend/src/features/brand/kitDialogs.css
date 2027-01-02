@@ -338,3 +338,11 @@
   .ss.folio .bv .bv-logos {grid-template-columns:repeat(2,minmax(0,1fr))}
   .ss.folio .bv .bv-logo-preview-controls select {min-height:44px}
 }
+
+/* Reserve the actual role artwork within its complete proof stage. Both
+   portrait symbols and wide marks retain the original native ratio. */
+.ss.folio .bv .bv-proof[data-logo-stored=true] img {
+  position:absolute;inset:6px;
+  width:calc(100% - 12px);height:calc(100% - 12px);
+  max-width:none;max-height:none;object-fit:contain;
+}

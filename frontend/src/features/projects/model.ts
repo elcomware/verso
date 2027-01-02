@@ -31,6 +31,8 @@ export type Page = {
   channelCaptions?: ChannelCaptions
   copyOverrides?: CopyOverrides
   edition?: string
+  /** Independent page metadata; never written into artwork or brand identity. */
+  collectionName?: string
   ownTheme?: boolean
   brand?: Brand
   background?: Background
@@ -253,6 +255,14 @@ export function privateDesign(project: Project) {
     project.pages.some(page => page.edition === 'account-brand')
 }
 
+// Collection names are optional metadata, not a public campaign claim or
+// a rendered copy field. Reject invisible control characters and bound
+// the same UTF-16 length as the native portable project validator.
+export function validCollectionName(value:unknown):boolean {
+  return value===undefined||value===''||(typeof value==='string'&&value.length<=80&&
+    value.trim()===value&&!!value.trim()&&!/[\p{Cc}\p{Cs}]/u.test(value))
+}
+
 export function importProject(text: string): Project {
   const p = JSON.parse(text)
   if (
@@ -296,6 +306,7 @@ export function importProject(text: string): Project {
     if (p.schema === 1 && pg.duration === undefined) pg.duration = 5
     if (
       (pg.copyOverrides !== undefined && (p.schema !== 2 || !validCopyOverrides(pg.copyOverrides))) ||
+      (pg.collectionName !== undefined && (p.schema !== 2 || !validCollectionName(pg.collectionName))) ||
       (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
       (pg.fill !== undefined && (typeof pg.fill !== 'string' || !/^#[a-f0-9]{6}$/i.test(pg.fill))) ||
       (pg.brand !== undefined && !validBrand(pg.brand)) ||

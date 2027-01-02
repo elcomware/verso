@@ -7,6 +7,7 @@ import type { Muxer, StreamTarget } from 'mp4-muxer'
 
 import {
   audioKind,
+  type AudioKind,
   mixBlocks,
   mixRate as rate,
   maxAudioSeconds,
@@ -752,34 +753,108 @@ export async function encodeTrack(
 }
 
 export type SavedAudio=PrivateAudio & {id:string}
-export function savedAudio(){
-  const key=prefix()
-  return transaction<SavedAudio[]>('readonly',(store,out)=>{
-    const rows:SavedAudio[]=[]
+function audioLibraryGuard(scope:string,guard:()=>void) {
+  guard()
+  if(!scope||scope.includes('.pending.')||scope!==localNamespace())
+    throw Error('Workspace changed. Reopen your media library.')
+}
+export async function savedAudio(guard:()=>void=()=>{}){
+  const scope=localNamespace(), key=prefix(scope)
+  audioLibraryGuard(scope,guard)
+  const rows=await transaction<SavedAudio[]>('readonly',(store,out)=>{
+    const result:SavedAudio[]=[]
     const req=store.openCursor(IDBKeyRange.bound(key,key+'\uffff'))
     req.onsuccess=()=>{
+      try{audioLibraryGuard(scope,guard)}catch{store.transaction.abort();return}
       const cursor=req.result
       if(!cursor)return
-      if(cursor.value.saved)rows.push({...cursor.value,id:String(cursor.key)})
+      if(cursor.value.saved)result.push({...cursor.value,id:String(cursor.key)})
       cursor.continue()
     }
-    out(rows)
+    out(result)
   })
+  audioLibraryGuard(scope,guard)
+  return rows
 }
-export async function rememberAudio(sound:Soundtrack,slot:Slot) {
+export async function rememberAudio(sound:Soundtrack,slot:Slot,guard:()=>void=()=>{}) {
   const scope=localNamespace(), {file,buffer}=sound
+  audioLibraryGuard(scope,guard)
   const id=(await fileRef(file,scope)).asset
-  if(!id || scope!==localNamespace())throw Error('Select a local recording.')
-  return transaction<void>('readwrite',store=>{
-    const get=store.get(id)
-    get.onsuccess=()=>store.put({...get.result??{blob:file,duration:buffer.duration,refs:0},name:file.name,saved:audioKind(slot)},id)
-  })
-}
-export function forgetAudio(id:string){
-  if(!id.startsWith(prefix()))throw Error('Select a local recording.')
+  audioLibraryGuard(scope,guard)
+  if(!id)throw Error('Select a local recording.')
   return transaction<void>('readwrite',store=>{
     const get=store.get(id)
     get.onsuccess=()=>{
+      try{audioLibraryGuard(scope,guard)}catch{store.transaction.abort();return}
+      store.put({...get.result??{blob:file,duration:buffer.duration,refs:0},name:file.name,saved:audioKind(slot)},id)
+    }
+  })
+}
+
+// Explicit import to the existing project audio vault, not generation history.
+// Identical bytes use the same digest and existing project reference count.
+const localAudioTypes=new Set(['audio/wav','audio/x-wav','audio/mpeg','audio/mp4','audio/aac','audio/webm','audio/ogg','audio/flac'])
+export async function importSavedAudio(file:File,kind:AudioKind,guard:()=>void) {
+  const scope=localNamespace()
+  audioLibraryGuard(scope,guard)
+  if(!crypto.subtle||!localAudioTypes.has(file.type)||!file.size||file.size>64*1024*1024||
+    !['voice','soundtrack','effects'].includes(kind)||!file.name.trim()||file.name.length>200||
+    /[\x00-\x1f\x7f]/.test(file.name))
+    throw Error('Choose a supported audio file up to 64 MiB.')
+  const buffer=await decodeTrack(file)
+  audioLibraryGuard(scope,guard)
+  const id=(await fileRef(file,scope)).asset
+  audioLibraryGuard(scope,guard)
+  if(!id)throw Error('Select a local recording.')
+  const result=await transaction<{id:string;duplicate:boolean}>('readwrite',(store,out)=>{
+    const key=prefix(scope)
+    const req=store.openCursor(IDBKeyRange.bound(key,key+'\uffff'))
+    let size=0,count=0,existing:PrivateAudio|undefined
+    req.onsuccess=()=>{
+      try{audioLibraryGuard(scope,guard)}catch{store.transaction.abort();return}
+      const cursor=req.result
+      if(cursor){
+        const value=cursor.value as PrivateAudio
+        if(cursor.key===id)existing=value
+        if(value.saved){count++;size+=value.blob.size}
+        cursor.continue()
+        return
+      }
+      if(existing?.saved){out({id,duplicate:true});return}
+      // Do not discard old records to make room. Existing project audio
+      // may exceed the new direct-import budget; preserve it unchanged.
+      if(count>=64||size+file.size>256*1024*1024){store.transaction.abort();return}
+      const record:PrivateAudio=existing?{...existing,saved:kind}:
+        {blob:file,name:file.name,duration:buffer.duration,refs:0,saved:kind}
+      const put=store.put(record,id)
+      put.onsuccess=()=>{try{audioLibraryGuard(scope,guard)}catch{store.transaction.abort()}}
+      out({id,duplicate:false})
+    }
+  })
+  audioLibraryGuard(scope,guard)
+  return result
+}
+export async function openSavedAudio(id:string,guard:()=>void) {
+  const scope=localNamespace()
+  audioLibraryGuard(scope,guard)
+  if(!id.startsWith(prefix(scope)))throw Error('Select a local recording.')
+  const item=(await savedAudio(guard)).find(a=>a.id===id)
+  if(!item||!item.saved||!['voice','soundtrack','effects'].includes(item.saved)||
+    !(item.blob instanceof Blob)||!item.blob.size||!Number.isFinite(item.duration)||item.duration<=0)
+    throw Error('The original recording is unavailable.')
+  const file=new File([item.blob],item.name,{type:item.blob.type})
+  if(!crypto.subtle||(await fileRef(file,scope)).asset!==id)throw Error('The recording could not be verified.')
+  audioLibraryGuard(scope,guard)
+  return {file,kind:item.saved,duration:item.duration}
+}
+export function forgetAudio(id:string,guard:()=>void=()=>{}){
+  const scope=localNamespace()
+  audioLibraryGuard(scope,guard)
+  if(!id.startsWith(prefix(scope)))throw Error('Select a local recording.')
+  return transaction<void>('readwrite',store=>{
+    const get=store.get(id)
+    get.onsuccess=()=>{
+      try{audioLibraryGuard(scope,guard)}catch{store.transaction.abort();return}
       if(!get.result?.refs)store.delete(id)
       else store.put({...get.result,saved:undefined},id)
     }

@@ -13,6 +13,7 @@ import LibraryPicker from '../creative/LibraryPicker'
 import type { WorkProps } from '../workspace/Workspace'
 import { recordingRow } from './discoveryIndex'
 import LocalConverter from './LocalConverter'
+import { PrivateAudioShelf } from './PrivateAudioShelf'
 import { labelFor, library, type Creation, type OnInsert } from './recordingLibrary'
 
 export type ShelfKind='graphics'|'audio'|'video'|'models'|'fonts'
@@ -61,9 +62,9 @@ export default function MediaShelf({kind,workspace:x,close,insert,generate,initi
       x.open({...project,name:text.trim().slice(0,60),locale:x.p.locale,pages:[sample]})
     }}>{t('Start a design','Commencer une création')}</button>
   </section>
-  return <Recordings kind={kind} {...{insert,generate,initialRecording}}/>
+  return <Recordings kind={kind} {...{insert,generate,initialRecording}} workspace={x}/>
 }
-function Recordings({kind,insert,generate,initialRecording}:Pick<Props,'generate'|'insert'|'initialRecording'> & {kind:'audio'|'video'}) {
+function Recordings({kind,insert,generate,initialRecording,workspace}:Pick<Props,'generate'|'insert'|'initialRecording'|'workspace'> & {kind:'audio'|'video'}) {
   const policy=usePolicy()
   const {fr}=policy
   const t=(en:string,french:string)=>fr?french:en
@@ -86,8 +87,9 @@ function Recordings({kind,insert,generate,initialRecording}:Pick<Props,'generate
   const item=exact??(!requested?filtered?.[0]:undefined)
   return <section className="ml-shelf">
     <h2>{kind==='audio'?t('Audio and voice','Audio et voix'):t('Videos','Vidéos')}</h2>
-    <p>{t('Saved recordings and generated media in this workspace.',
-      'Enregistrements et médias générés dans cet espace.')}</p>
+    {kind==='audio'&&<PrivateAudioShelf key={workspace.workspace} workspace={workspace}/>}
+    <p>{t('Saved search results and generated media in this workspace.',
+      'Résultats de recherche et médias générés dans cet espace.')}</p>
     <input type="search" aria-label={t('Search recordings','Rechercher des enregistrements')}
       placeholder={t('Search recordings','Rechercher des enregistrements')} value={query} onChange={e=>{request(undefined);search(e.target.value)}}/>
     {error && <p role="alert">{error}</p>}

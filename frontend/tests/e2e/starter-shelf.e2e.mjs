@@ -197,7 +197,10 @@ try {
     await page.mouse.move(1,1)
     // General Templates uses real official starter files, not reusable page layouts.
     await gallery.getByRole('heading',{name:'Official projects',exact:true}).waitFor()
-    assert.match(await gallery.locator('.starter-description').innerText(),/Complete editable starters.*Page templates are reusable layouts/)
+    const about=gallery.getByRole('button',{name:'About this gallery',exact:true})
+    await about.click()
+    assert.match(await gallery.locator('.gallery-help-body').innerText(),/Complete editable starters.*Page templates are reusable layouts/)
+    await about.click()
     const side=gallery.locator('.sh-details')
     await tile.click()
     await side.locator('.starter-proof canvas[data-rendered]').waitFor()

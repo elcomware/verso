@@ -2,7 +2,7 @@ import { flatProof } from './proof.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { inspect } from './source.ts'
-import {modelAnimationTime,type Model3D} from './model.ts'
+import {modelAnimationTime,modelCameraDistance,type Model3D} from './model.ts'
 
 export async function loadModel(data: ArrayBuffer) {
   const info = inspect(data)
@@ -46,7 +46,7 @@ export async function loadModel(data: ArrayBuffer) {
     camera.far = r * 100
     camera.position
       .setFromSphericalCoords(
-        3.3 * r,
+        modelCameraDistance(m) * r,
         T.MathUtils.degToRad(90 - m.pitch),
         T.MathUtils.degToRad(m.yaw + m.orbit * (time + m.offset)),
       )

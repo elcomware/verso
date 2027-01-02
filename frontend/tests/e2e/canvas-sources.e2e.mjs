@@ -287,6 +287,9 @@ try{
     await kitDialog.getByRole('combobox',{name:'Project',exact:true}).selectOption(id)
     await page.locator('.kit-preview canvas').waitFor()
     await kitDialog.getByLabel('Apply to a new copy',{exact:true}).uncheck()
+    // The sample now contains genuine authored logo variants. This is the
+    // separate no-logo editor test: explicitly choose colours/fonts only.
+    await kitDialog.getByLabel('Logo',{exact:true}).uncheck()
     await button('Apply kit',kitDialog).click()
     await board.locator('canvas').first().waitFor()
     const applied=await save(pg=>pg.brand?.name==='Maison Ora')
@@ -354,7 +357,7 @@ try{
     // A separate positive logo-upload proof uses the actual editable ORA
     // masthead from the copied, in-app licensed Coastal starter. Its light
     // reversed variant uses the applied kit's existing paper colour. This is
-    // a test-authored logo asset, not a claim that Maison Ora ships a PNG.
+    // a new test-authored logo asset, independent of the supplied sample PNGs.
     // Never read private reference artwork or alter the bundled starter.
     const beforeLogo=await save(pg=>pg.brand?.name==='Maison Ora'&&!pg.brand.logo)
     const masthead=original.layers.find(l=>l.kind==='text'&&l.name==='Masthead')
@@ -421,12 +424,47 @@ try{
     assert.ok(await button('Use page logo',logoAssets).isEnabled())
     await logoAssets.locator('summary').click()
     if(await themeEditor.getAttribute('open')!==null)await themeEditor.locator(':scope > summary').filter({hasText:'Design theme & defaults'}).click()
+    const collectionBefore=await board.locator('.hit.picked').first().getAttribute('data-layer')
+    const artworkBefore=await board.locator('.artboard>canvas').evaluate(canvas=>canvas.toDataURL())
+    await button('Edit collection',brand).click()
+    await brand.getByLabel('Collection name',{exact:true}).fill('Do not save')
+    await button('Cancel',brand.locator('.brand-collection-edit')).click()
+    assert.equal((await read()).pages[0].collectionName,undefined)
+    await button('Edit collection',brand).click()
+    await brand.getByLabel('Collection name',{exact:true}).fill('Resort 27')
+    await button('Save collection',brand).click()
+    const collection=await save(pg=>pg.collectionName==='Resort 27')
+    assert.deepEqual({...collection,collectionName:undefined},{...withLogo,collectionName:undefined})
+    assert.equal(await board.locator('.hit.picked').first().getAttribute('data-layer'),collectionBefore)
+    assert.equal(await board.locator('.artboard>canvas').evaluate(canvas=>canvas.toDataURL()),artworkBefore)
+    assert.ok(await brand.getByText('Resort 27',{exact:true}).isVisible())
     await shot('edbrand')
+    await title('Undo').click()
+    await save(pg=>pg.collectionName===undefined)
+    if(!await brand.isVisible()){await tool('Brand').click();await brand.waitFor()}
+
     await title('Back to layers').click()
     await title('Undo').click()
     const withoutLogo=await save(pg=>pg.brand?.logo==='')
     assert.deepEqual(withoutLogo.layers,beforeLogo.layers)
     assert.deepEqual(withoutLogo.brand,beforeLogo.brand)
+    // Real persisted page metadata survives closing/reopening the editor.
+    await tool('Brand').click()
+    await brand.waitFor()
+    await button('Edit collection',brand).click()
+    await brand.getByLabel('Collection name',{exact:true}).fill('Resort 27')
+    await button('Save collection',brand).click()
+    await save(pg=>pg.collectionName==='Resort 27')
+    await page.reload()
+    await board.locator('canvas').first().waitFor()
+    await tool('Brand').click()
+    await brand.waitFor()
+    assert.ok(await brand.getByText('Resort 27',{exact:true}).isVisible())
+    await button('Edit collection',brand).click()
+    await brand.getByLabel('Collection name',{exact:true}).fill('')
+    await button('Save collection',brand).click()
+    const cleared=await save(pg=>pg.collectionName===undefined)
+    assert.deepEqual(cleared,withoutLogo)
     assert.deepEqual(errors,[])
     await page.close()
   }

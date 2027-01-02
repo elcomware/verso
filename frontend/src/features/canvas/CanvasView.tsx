@@ -1683,7 +1683,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   },[browsingBackground,x.brandBrowser])
   const brushes=<Brushes fr={a.fr} pen={pen} set={setPen} close={()=>draw(false)}/>
   const embedded=x.brandBrowser
-    ? <BrandBrowser a={a} brand={brand} applied={!!pg.brand} swatches={swatches} close={()=>x.closeBrowser?.()} editPhoto={()=>{
+    ? <BrandBrowser key={pg.id} a={a} brand={brand} applied={!!pg.brand} swatches={swatches}
+        collectionName={pg.collectionName} saveCollection={collectionName=>{if(rights.can('projects.write'))change({collectionName})}} close={()=>x.closeBrowser?.()} editPhoto={()=>{
       x.closeBrowser?.()
       goTo('Photo','Colour filters',undefined,a.selection,true)
     }}>{x.browser}</BrandBrowser>

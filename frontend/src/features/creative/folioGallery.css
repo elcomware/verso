@@ -197,36 +197,11 @@
     grid-template-columns: repeat(5,minmax(0,1fr));
   }
   .ss.s-shell.folio .ss-creating:has(.poster-shelf) {
-    & .new-head .new-modes {
-      display:flex;gap:14px;
-      padding:0;
-      margin:24px 0 20px;
-    }
-    & .new-head .new-modes button {
-      flex-direction:column;
-      gap:10px;
-      min-width:76px;
-      height:80px;
-      border-radius:0;
-      background:none;
-      font-size:14px;
-    }
-    & .new-head .new-modes svg {width:20px;height:20px}
-    & .new-head .new-modes button[aria-current] {background:none;color:var(--f-green)}
-    & .new-head .new-modes button:hover {background:var(--f-hover)}
-    & .new-head>.sv-library-switch {position:relative;z-index:1;width:max-content;max-width:100%;margin-bottom:0}
-    & .poster-shelf .sv-gallery-bar {
-      margin-top:-38px;
-      display:grid;
-      grid-template-columns:minmax(0,1fr) minmax(150px,325px) auto auto;
-      grid-template-areas:'. search filters saved' 'heading heading heading heading';
-      gap:20px 10px;
-    }
-    & .poster-shelf .sv-gallery-bar h2 {grid-area:heading}
-    & .poster-shelf .sv-search {grid-area:search}
-    & .poster-shelf .sv-gallery-bar > button:not(.sh-bookmarks) {grid-area:filters}
-    & .poster-shelf .sv-gallery-bar:has(> button:nth-of-type(3)) {margin-top:12px;display:flex}
-    & .poster-shelf .sh-bookmarks {grid-area:saved}
+    /* No poster-only tall icon rail or negative-margin pseudo toolbar. */
+    & .new-head .new-modes {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:8px 0}
+    & .new-head .new-modes button {flex-direction:row;gap:6px;min-width:0;height:38px;padding-inline:7px;border-radius:0;font-size:13px}
+    & .new-head>.sv-library-switch {margin:0 0 8px}
+    & .poster-shelf .sv-gallery-bar {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
     & .poster-shelf .sh-more .sh-open small {display:block;margin-inline-end:30px}
     & .poster-shelf .sh-more .iconbtn {bottom:6px}
   }
@@ -298,11 +273,6 @@
   }
 }
 
-@media(min-width:1100px) and (max-width:1365px) {
-  .ss.s-shell.folio .ss-creating:has(.new-head>.sv-library-switch[data-poster-sources=true]) .poster-shelf .sv-gallery-bar {
-    margin-top:12px;
-  }
-}
 
 /* Projects > Starters has one shared search/format/source row. Keep the
    additional built-in section's own advanced filters and saved switch, but

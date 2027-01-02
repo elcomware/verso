@@ -154,3 +154,33 @@ test('out-of-order models and disposed frames cannot render; final GPU loss is e
   assert.throws(()=>current({},32,32),/Model changed/)
   await assert.rejects(p.frame('current',async()=>file,model,0,1,true),/Closed/)
 })
+
+test('Actual GLB camera distance changes perspective and preserves model identity, animation phase and split continuity',async()=>{
+  const {loadModel}=await import('../../src/features/video/models/render.ts')
+  const {validModel,modelCameraDistance}=await import('../../src/features/video/models/model.ts')
+  const data=new Uint8Array(readFileSync(new URL('../fixtures/greeter.glb',import.meta.url))).buffer
+  const loaded=await loadModel(data)
+  const named={...model,name:'greeter.glb',cameraDistance:5}
+  assert.equal(modelCameraDistance(model),3.3)
+  assert.ok(validModel(named))
+  for(const invalid of [{cameraDistance:2.49},{cameraDistance:8.01},{cameraDistance:null},{cameraDistance:'5'},
+    {name:'../greeter.glb'},{name:'C:\\greeter.glb'},{name:' '},{name:'bad\u0000.glb'},{name:'a'.repeat(161)}])
+    assert.equal(validModel({...named,...invalid}),false)
+  try{
+    loaded.pose(model,1)
+    const oldPosition=loaded.camera.position.clone(),oldRotation=loaded.camera.quaternion.clone()
+    const point=loaded.meshes[0].getVertexPosition(0,oldPosition.clone()).applyMatrix4(loaded.meshes[0].matrixWorld)
+    const oldProjection=point.clone().project(loaded.camera)
+    loaded.pose(named,1)
+    const newProjection=point.clone().project(loaded.camera)
+    assert.ok(Math.hypot(newProjection.x,newProjection.y)<Math.hypot(oldProjection.x,oldProjection.y),
+      'Actual optical perspective shrinks the projected point')
+    assert.ok(1-Math.abs(oldRotation.dot(loaded.camera.quaternion))<1e-8,'Azimuth/elevation unchanged across distance change')
+    const leftPosition=loaded.camera.position.toArray(),leftProjection=loaded.camera.projectionMatrix.toArray()
+    const tail=splitTiming({...defaults,model:named},.6,6)[1].timing.model
+    assert.equal(tail.name,named.name);assert.equal(tail.cameraDistance,5);assert.equal(tail.asset,named.asset)
+    loaded.pose(tail,.4)
+    for(let n=0;n<3;n++)assert.ok(Math.abs(loaded.camera.position.toArray()[n]-leftPosition[n])<1e-9)
+    assert.deepEqual(loaded.camera.projectionMatrix.toArray(),leftProjection)
+  }finally{loaded.dispose()}
+})

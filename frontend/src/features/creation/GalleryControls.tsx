@@ -1,5 +1,5 @@
-import { createContext } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { createContext, useId, useState, type ReactNode, type Ref } from 'react'
+import { ChevronLeft, ChevronRight, CircleHelp } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 
 export const pageSize = 8
@@ -46,4 +46,29 @@ export function GalleryPager({index,count,browse,perPage=pageSize}:{
     <button type="button" aria-label={fr?'Résultats suivants':'Next results'} className="iconbtn"
       disabled={index>=total-1} onClick={e=>go(e.currentTarget,index+1)}><ChevronRight/></button>
   </nav>
+}
+
+
+// Shared catalogue grammar: results, exactly one selected preview/details
+// surface, and source-specific actions. Callers still own all filtering,
+// selection, copy authorization and mobile modal authority.
+export function GallerySplit({className,results,preview}:{className:string;results:ReactNode;preview?:ReactNode}) {
+  return <div className={'gallery-selection '+className} data-gallery-split="true">{results}{preview}</div>
+}
+export function GalleryPreview({className,title,label,heading='h2',headerAction,summary,children,asideRef}:{className:string;title:string;label:string;
+  heading?:'h2'|'h3';headerAction?:ReactNode;summary?:string;children:ReactNode;asideRef?:Ref<HTMLElement>}) {
+  const Heading=heading
+  return <aside ref={asideRef} className={'gallery-preview '+className} aria-label={label} data-gallery-preview="true">
+    <div className="sx gallery-preview-header"><Heading title={title}>{title}</Heading>{headerAction&&<><span className="spacer"/>{headerAction}</>}</div>
+    {summary&&<small>{summary}</small>}
+    {children}
+  </aside>
+}
+export function GalleryHelp({label,children}:{label:string;children:ReactNode}) {
+  const [open,setOpen]=useState(false),id=useId()
+  return <span className="gallery-help" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
+    <button type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id}
+      onClick={()=>setOpen(v=>!v)}><CircleHelp size={16} aria-hidden/></button>
+    <span id={id} hidden={!open} role="status" className="gallery-help-body">{children}</span>
+  </span>
 }

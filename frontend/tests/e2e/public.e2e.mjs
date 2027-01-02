@@ -44,7 +44,7 @@ try {
   await page.locator('.sh-templates').waitFor()
   await page.locator('.vi-options button').nth(3).waitFor()
   await shot('03-Templates')
-  const generated = await page.locator('.vi-actions b').innerText()
+  const generated = await page.locator('.vi-selected .gallery-preview-header h2').innerText()
   await click('Open a copy')
   await page.locator('.pe-board canvas').first().waitFor()
   assert.equal(await page.locator('.pe-title b').getAttribute('title'), generated)

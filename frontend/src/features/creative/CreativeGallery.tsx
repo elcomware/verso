@@ -5,7 +5,7 @@ import { useContext,useEffect,useMemo,useRef,useState } from 'react'
 import { ArrowUpRight, Play, Plus, Minus, Pause } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { GalleryContext, SourceSwitch } from '../creation/GalleryControls'
+import { GalleryContext, SourceSwitch, GallerySplit, GalleryPreview } from '../creation/GalleryControls'
 import { GalleryBar } from '../creation/CreationModes'
 import { Preview } from '../rendering/Preview'
 import { AnnualButton } from '../packs/PackOffers'
@@ -205,18 +205,16 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   }
   return <section className="cg-library" data-kind={kind}>
     <GalleryBar title={kind==='all'?t('Template library','Bibliothèque de modèles'):kind==='poster'?t('Page templates','Modèles de page'):types[kind][i]}
+      help={kind==='poster'?{label:t('About page templates','À propos des modèles de page'),text:t('Reusable page layouts. Official projects are complete editable starters.','Compositions réutilisables. Les projets officiels sont des projets complets et modifiables.')}:undefined}
       search={{term:query,label:t('Search templates','Rechercher un modèle'),set:value=>{search(value);go(0);say('')}}}>
       {builder&&<button className="sb" onClick={builder}>{t('Build from text','À partir du texte')}</button>}
     </GalleryBar>
-    {kind==='poster'&&<p className="cg-description">{t('Reusable page layouts. Choose Official projects for complete editable poster starters.',
-      'Compositions réutilisables. Choisissez Projets officiels pour des affiches complètes et modifiables.')}</p>}
     <div className="tc-row"><SourceSwitch value="visual" change={switchSource} ideas={ideas}/><BrandChoice/></div>
     {kind==='video'&&<div className="cg-groups" role="group" aria-label={t('Video categories','Catégories de vidéo')}>
       {groups.map(([value,label])=><button type="button" className="sb" key={value} aria-pressed={filter===value}
         onClick={()=>{setFilter(value);go(0);say('')}}>{label}</button>)}
     </div>}
-    {choice?<div className="cg-content">
-      <div className="cg-cards">
+    {choice?<GallerySplit className="cg-content" results={<div className="cg-cards">
         {list.map(e=><button className="cg-card" key={e.key} data-template={e.key} aria-pressed={choice.key===e.key}
           onClick={()=>{
             select(e.key);go(0);say('')
@@ -230,9 +228,8 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
             e.key==='doodle'?t('Starter · 1 scene · 9 s','Départ · 1 scène · 9 s'):t('Explainer · 1 scene','Explication · 1 scène')):
             types[e.kind][i]}{e.pages>1&&e.kind!=='video'?' · '+e.pages+' '+t('slides','pages'):''}</small>
         </button>)}
-      </div>
-      <aside className="cg-selected" ref={detail}>
-        <h3>{choice.name[i]}</h3>
+      </div>} preview={<GalleryPreview className="cg-selected" title={choice.name[i]} heading="h3"
+        label={t('Selected preview','Aperçu de la sélection')} asideRef={detail}>
         <div className="cg-focus">{sample(choice,true)}</div>
         {choice.key==='firstline'?<>
           <label className="cg-shot">{t('Chapter','Chapitre')}<select value={slide} onChange={e=>go(+e.target.value)}>
@@ -273,8 +270,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
           </button>
         </PreviewActions>
         {choice.pack&&!entitled(choice.pack,rights)&&!choice.preview&&features.plans&&<AnnualButton offerKey={'pack.'+choice.pack}/>}
-      </aside>
-    </div>:<div className="cg-empty"><p>{query?t('No matching templates.','Aucun modèle correspondant.'):
+      </GalleryPreview>}/>:<div className="cg-empty"><p>{query?t('No matching templates.','Aucun modèle correspondant.'):
       t('Start from a blank page or generate a layout for your topic.','Ouvrez une page vierge ou générez une composition pour votre sujet.')}</p>
       <div className="cg-actions">
       {query?<button type="button" className="sb" onClick={()=>{search('');go(0)}}>{t('Clear search','Effacer la recherche')}</button>

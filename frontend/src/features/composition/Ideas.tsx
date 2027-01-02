@@ -11,6 +11,10 @@ import { Preview } from '../rendering/Preview'
 import { fonts } from '../rendering/render'
 import { PackMovie } from '../packs/PackMovie'
 import { campaignVideo } from '../catalog/Campaigns'
+import { distinctIdeaBatch } from './ideaBatch'
+import { readableLayout } from './layoutQuality'
+import { compose } from '../rendering/scene'
+import { GallerySplit, GalleryPreview } from '../creation/GalleryControls'
 import { libraryIdea, type Idea } from './libraryIdeas'
 import { carousels } from '../creative/collections'
 import { CarouselText } from './CarouselText'
@@ -36,7 +40,7 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
   const [layout,setLayout]=useState<Layout>('mix')
   const [editing,edit]=useState(false)
   const [copies,setCopies]=useState<Partial<Record<Brief['topic'],Topic>>>({})
-  const [ready,display]=useState<Idea[]|null>(null)
+  const [ready,display]=useState<{idea:Idea;score:number}[]|null>(null)
   const [selected,choose]=useState(0)
   const [page,go]=useState(0)
   const [unmatched,hint]=useState(false)
@@ -66,16 +70,25 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
     let live=true
     void fonts.then(()=>{
       if(!live)return
-      const batch:Idea[]=[]
-      for(let slot=0;slot<4;slot++){
-        try {batch.push(libraryIdea(req,slot,edition,palette,layout,custom))}
-        catch {/* Keep independent layouts available if one source is missing. */}
-      }
+      // Bounded real library materialisation. Stable geometry, asset identity
+      // and typography, not freshly generated UUIDs, establish distinctness.
+      // Both language proofs are assessed; an imperfect layout remains an
+      // explicitly marked editable draft, never a certified design.
+      const batch=distinctIdeaBatch((slot,attempt)=>libraryIdea(req,slot,edition+attempt,palette,layout,custom),
+        idea=>JSON.stringify([idea.photo?.id,idea.family,idea.project.format,idea.project.pages.map(p=>[
+          p.fill,p.layers?.map(l=>[l.kind,l.field,l.elementId,l.decoration,l.face,l.ink,l.x,l.y,l.w,l.h,l.size,l.angle,l.opacity,l.mask,l.photoFit])
+        ])]),idea=>{
+          let tests=0,passed=0
+          for(const page of idea.project.pages)for(const lang of ['en','fr'] as const){
+            tests++;if(readableLayout(compose(page,idea.project.format,lang)))passed++
+          }
+          return tests?passed/tests:0
+        },idea=>idea.title[0])
       choose(slot=>slot<batch.length?slot:0);display(batch)
     },()=>{if(live)display([])})
     return ()=>{live=false;active.current++}
   },[req,edition,palette,layout,custom])
-  const current=ready?.[selected],doc=current?.project
+  const candidate=ready?.[selected],current=candidate?.idea,doc=current?.project
   const required=current?['packs','tool.templates','tool.graphics',...(video?['video']:[]),
     ...(current.family?['template.'+current.family]:[]),
     ...(carousel&&layout!=='mix'?['action.composition.carousel_layout']:[]),
@@ -159,8 +172,22 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
         <Editions req={req} edition={edition} plan={plan}/>
       </Suspense> : !ready?<p role="status">{t('Preparing layouts…','Préparation des compositions…')}</p>:
       !current||!doc?<p role="status">{t('Try another style or batch.','Essayez un autre style ou une autre série.')}</p>:<>
-      <div className="vi-actions">
-        <b aria-live="polite">{doc.name}</b>
+      {issue&&<p role="alert">{issue}</p>}
+      <GallerySplit className="vi-gallery-split" results={<div className="vi-options" data-carousel={carousel}>
+        {ready.map(({idea,score},slot)=><button type="button" key={idea.project.id} disabled={busy}
+          aria-label={idea.title[index]} aria-pressed={selected===slot} onClick={()=>{choose(slot);say('')}}>
+          <Preview p={idea.project.pages[page]??idea.project.pages[0]} format={idea.project.format} lang={idea.project.locale} scale={.42}
+            description={carousel?(idea.project.format==='square'?t('Square','Carré'):t('Portrait','Portrait')):undefined}/>
+          <span><b>{idea.title[index]}</b>
+            {[idea.palette.paper,idea.palette.ink,idea.palette.accent].map((color,i)=><i key={i} style={{background:color}}/>)}
+          </span>{score<1&&<small className="vi-review-note">{t('Review layout','Vérifier la mise en page')}</small>}
+        </button>)}
+      </div>} preview={<GalleryPreview className="vi-selected" title={doc.name} label={t('Selected preview','Aperçu de la sélection')}
+        summary={current.title[index]+' · '+doc.pages.length+' '+t('page(s)','page(s)')}>
+      {candidate&&candidate.score<1&&<p role="status" className="vi-review-note">{t('Review text fit before use.','Vérifiez la disposition du texte avant utilisation.')}</p>}
+      {video?<div className="vi-movie"><PackMovie key={doc.id} design={doc}/></div>:
+        <div className="vi-selected-art"><Preview p={doc.pages[page]??doc.pages[0]} format={doc.format} lang={doc.locale} scale={.65}/></div>}
+            <div className="vi-actions">
         {carousel&&<button type="button" className="sb" data-access="action.composition.carousel_text"
           onClick={()=>edit(true)}><Pencil size={15}/>{t('Edit text','Modifier le texte')}</button>}
         {doc.pages.length>1&&<div className="vi-step">
@@ -175,24 +202,15 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
           </button>
         </PreviewActions>
       </div>
-      {issue&&<p role="alert">{issue}</p>}
-      <div className="vi-options" data-carousel={carousel}>
-        {ready.map((idea,slot)=><button type="button" key={idea.project.id} disabled={busy}
-          aria-label={idea.title[index]} aria-pressed={selected===slot} onClick={()=>{choose(slot);say('')}}>
-          <Preview p={idea.project.pages[page]??idea.project.pages[0]} format={idea.project.format} lang={idea.project.locale} scale={.42}
-            description={carousel?(idea.project.format==='square'?t('Square','Carré'):t('Portrait','Portrait')):undefined}/>
-          <span><b>{idea.title[index]}</b>
-            {[idea.palette.paper,idea.palette.ink,idea.palette.accent].map((color,i)=><i key={i} style={{background:color}}/>)}
-          </span>
-        </button>)}
-      </div>
-      {video?<div className="vi-movie"><PackMovie key={doc.id} design={doc}/></div>:
+
+      {video?null:
         doc.pages.length>1&&<div className="vi-strip" role="group" aria-label={t('Complete carousel','Carrousel complet')}>
         {doc.pages.map((p,i)=><button key={p.id} aria-label={t('View slide ','Voir la page ')+(i+1)}
           aria-pressed={i===page} onClick={()=>go(i)}>
           <Preview p={p} format={doc.format} lang={doc.locale} scale={.28}/>
         </button>)}
       </div>}
+      </GalleryPreview>}/>
     </>}
   </section>
 }

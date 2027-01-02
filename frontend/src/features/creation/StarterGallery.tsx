@@ -4,7 +4,7 @@ import { Bookmark, Maximize2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { GalleryBar, GalleryReset } from './CreationModes'
-import { GalleryContext, GalleryPager, SourceSwitch, pageSize } from './GalleryControls'
+import { GalleryContext, GalleryPager, GallerySplit, GalleryPreview, SourceSwitch, pageSize } from './GalleryControls'
 import { useSaved } from './savedTemplates'
 import './starterGallery.css'
 
@@ -93,7 +93,7 @@ export function StarterGallery<T>(props:Props<T>) {
     </div>
   }
   return <div className={'sh-templates starter-gallery '+(props.className??'')}>
-    <GalleryBar title={title} search={search.external?undefined:search}>
+    <GalleryBar title={title} help={props.description?{label:fr?'À propos de cette bibliothèque':'About this gallery',text:props.description}:undefined} search={search.external?undefined:search}>
       {filters}
       <button type="button" className="sb sh-bookmarks" aria-pressed={only}
         title={fr?'Modèles enregistrés':'Saved templates'} aria-label={fr?'Enregistrés':'Saved'}
@@ -101,9 +101,7 @@ export function StarterGallery<T>(props:Props<T>) {
         <Bookmark size={17} fill={only?'currentColor':'none'}/>
       </button>
     </GalleryBar>
-    {props.description&&<p className="starter-description">{props.description}</p>}
-    <div className={current&&showSide?'sh-body':'sh-body sh-full'}>
-      <div className="sh-results">
+    <GallerySplit className={current&&showSide?'sh-body':'sh-body sh-full'} results={<div className="sh-results">
         <div className="sh-find" data-compact="true">
           <SourceSwitch value="visual" ideas={ideas} change={switchSource}/>
         </div>
@@ -119,17 +117,12 @@ export function StarterGallery<T>(props:Props<T>) {
           <button type="button" className="sb" onClick={reset}>{fr?'Tous les modèles':'Explore templates'}</button>
         </div> : !visible.length ? <GalleryReset fr={fr} clear={reset}/> :
           <GalleryPager perPage={perPage} index={index} count={visible.length} browse={page=>move({key:resultKey,page,id:''})}/>}
-      </div>
-      {current&&showSide&&<aside className="sh-details" aria-label={props.selectedPreviewLabel??(fr?'Aperçu de la sélection':'Selected preview')}>
-        <div className="sx">
-          <h2 title={name(current)}>{name(current)}</h2><span className="spacer"/>
-          <button type="button" className="iconbtn" aria-label={fr?'Agrandir l’aperçu':'Expand preview'}
-            onClick={()=>open(current)}><Maximize2 size={17}/></button>
-        </div>
-        <small>{summary(current)}</small>
+      </div>} preview={current&&showSide&&<GalleryPreview className="sh-details" title={name(current)}
+        label={props.selectedPreviewLabel??(fr?'Aperçu de la sélection':'Selected preview')} summary={summary(current)}
+        headerAction={<button type="button" className="iconbtn" aria-label={fr?'Agrandir l’aperçu':'Expand preview'}
+          onClick={()=>open(current)}><Maximize2 size={17}/></button>}>
         {!expanded&&panel(current,false)}
-      </aside>}
-    </div>
+      </GalleryPreview>}/>
     {current&&expanded&&<Dialog title={previewTitle??name(current)} close={close} closeLabel={fr?'Fermer':'Close'} width={previewTitle?788:props.modalPreview?840:740}>
       {!previewTitle&&<small>{summary(current)}</small>}
       {panel(current,true)}

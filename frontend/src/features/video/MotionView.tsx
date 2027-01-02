@@ -1910,10 +1910,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           {mixing&&audioSelected?<><div data-panel-heading="true" className="sv-property-caption"><AudioIcon slot={slot}/>{slotName(slot)}</div>
             <div className="pe-row vm-mixer-inspect-close"><span/><button type="button" className="pm-options-close" onClick={()=>showOptions(false)}>{fr?'Terminé':'Done'}</button></div></>:<>
           <div data-panel-heading="true" className="sv-property-caption"><Film/>{m.source&&tab==='Video'?(fr?'Clip vidéo':'Video clip'):(fr?'Inspecteur vidéo':'Video inspector')}<span>{w} × {h} px</span></div>
-          <div className="pe-row">
+          <div className="pe-row pm-context-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
-            <div>
-              <b>{title(pg) || describe(pg, i, fr)}</b>
+            <div className="pm-context-line">
+              <b title={title(pg) || describe(pg, i, fr)}>{title(pg) || describe(pg, i, fr)}</b>
               <small>
                 {illustrated?'2D':m.model||m.stage?'3D':m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
@@ -1938,7 +1938,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {wheel?<button type="button" data-access="video.lesson" onClick={wheelSettings}>
                 <CircleDot/>{fr?'Modifier la roue':'Edit maths wheel'}
               </button>:m.lesson?<button data-access={'video.lesson.'+m.lesson.topic} onClick={()=>startGuide('Edit lesson')}><BookOpen/>{editLessonLabel}</button>:lessonAction}
-              {illustrated||mode==='animate'?castAction:photoAction}
+              {illustrated||mode==='animate'?<button type="button" data-access="video.cast2d" onClick={character}>{castLabel}</button>:photoAction}
             </div>}
           {(tab==='Motion'||tab==='Animate'||(mode==='animate'&&tab==='Cast'&&illustrated)) && <div className="pm-segments pm-motion-mode">
             {mode==='animate'&&illustrated&&rights.enabled('video.cast2d')&&<Tool access="video.cast2d" title={fr?'Réglages du personnage':'Character settings'} active={tab==='Cast'}

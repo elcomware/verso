@@ -1,23 +1,24 @@
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { Plus, Minus, Timer, X, Gauge, Search, CircleHelp } from 'lucide-react'
 import type { Pacing } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
 import {directSpeech, type Direction} from './speechDirection'
 import {loadSpeller} from '../spelling/dictionary'
+import {naturalPace,parseVoiceDefaults,paceForLanguage,mergeVoiceDefaults,replacePronunciation,type VoiceLanguage} from './voiceDefaults'
+export {naturalPace} from './voiceDefaults'
 
-// Milliseconds. Zero keeps the voice's own timing.
-export const naturalPace:Pacing={comma:0,sentence:0,line:0,speed:1,say:[]}
-// The panel is the default for every narration in this workspace.
+// Timing is shared as before; pronunciation defaults are isolated by the
+// selected voice's language within the active workspace.
 const place=()=>'studio-voice-pace-'+localNamespace()
-export function savedPace():Pacing{
-  try{
-    const saved=JSON.parse(localStorage.getItem(place())??'')
-    const ok=['comma','sentence','line','speed'].every(key=>typeof saved[key]==='number')&&Array.isArray(saved.say)
-    return ok?saved:naturalPace
-  }catch{return naturalPace}
+export function savedPace(language:VoiceLanguage='en'):Pacing{
+  try{return paceForLanguage(parseVoiceDefaults(localStorage.getItem(place())),language)}
+  catch{return paceForLanguage(parseVoiceDefaults(null),language)}
 }
-export function keepPace(pace:Pacing){
-  try{localStorage.setItem(place(),JSON.stringify(pace))}catch{/* Still used for this session. */}
+export function keepPace(pace:Pacing,language:VoiceLanguage='en'){
+  try{
+    const key=place(),state=parseVoiceDefaults(localStorage.getItem(key))
+    localStorage.setItem(key,JSON.stringify(mergeVoiceDefaults(state,language,pace)))
+  }catch{/* Still used for this session. */}
 }
 const presets:{name:[string,string];pace:Omit<Pacing,'say'>}[]=[
   {name:['Natural','Naturel'],pace:naturalPace},
@@ -53,6 +54,7 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
   const toggle=(next:typeof section)=>setSection(old=>old===next?undefined:next)
   const [lookup,setLookup]=useState<{word:string;lang:'en'|'fr';found:boolean;choices:string[]}|null>()
   const lookupSequence=useRef(0)
+  useEffect(()=>{name('');sound('');setLookup(undefined);lookupSequence.current++},[language])
   function rename(value:string){name(value);setLookup(undefined);lookupSequence.current++}
   async function checkWord(){
     const input=word.trim(),seq=++lookupSequence.current
@@ -66,11 +68,12 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
   }
 
   const same=(p:Omit<Pacing,'say'>)=>p.comma===pace.comma&&p.sentence===pace.sentence&&p.line===pace.line&&p.speed===pace.speed
+  const normalizedWord=word.trim().normalize('NFKC').toLocaleLowerCase(language)
+  const canAdd=!!word.trim()&&!!as.trim()&&(pace.say.length<100||pace.say.some(s=>s.word.normalize('NFKC').toLocaleLowerCase(language)===normalizedWord))
   function add(){
-    if(!word.trim()||!as.trim())return
-    const others=pace.say.filter(s=>s.word.toLowerCase()!==word.trim().toLowerCase())
-    if(others.length>=100)return
-    change({...pace,say:[...others,{word:word.trim(),as:as.trim()}]})
+    if(!canAdd)return
+    const next=replacePronunciation(pace.say,{word,as},language)
+    change({...pace,say:next})
     rename('');sound('')
   }
   function applyDirection(action:Direction,seconds?:number){
@@ -133,8 +136,9 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
     </section>
     <section className="gen-speech-section">
       <div className="gen-section-heading"><button type="button" className="gen-section-toggle" aria-expanded={section==='words'} onClick={()=>toggle('words')}>{t('Pronunciation','Prononciation')}{pace.say.length?' · '+pace.say.length:''}{section==='words'?<Minus/>:<Plus/>}</button>
-        <SpeechHint label={t('About pronunciation','À propos de la prononciation')}>{t('Write how a word sounds. The rule is saved for this workspace; the dictionary checks spelling, not pronunciation.','Écrivez le mot comme il se prononce. La règle est conservée dans cet espace ; le dictionnaire vérifie l’orthographe, pas la prononciation.')}</SpeechHint></div>
+        <SpeechHint label={t('About pronunciation','À propos de la prononciation')}>{t('Write how a word sounds. Rules are saved separately for English and French in this workspace; the dictionary checks spelling, not pronunciation.','Écrivez le mot comme il se prononce. Les règles sont distinctes pour le français et l’anglais dans cet espace ; le dictionnaire vérifie l’orthographe, pas la prononciation.')}</SpeechHint></div>
       {section==='words'&&<div className="gen-section-body">
+      <small>{language==='fr'?t('French pronunciation rules','Règles de prononciation françaises'):t('English pronunciation rules','Règles de prononciation anglaises')}</small>
       {pace.say.map(s=><div className="gen-line" key={s.word}><span>{s.word} → {s.as}</span>
         <button type="button" disabled={busy} aria-label={t('Remove ','Retirer ')+s.word} onClick={()=>change({...pace,say:pace.say.filter(v=>v!==s)})}><X/></button></div>)}
       <div className="gen-waits">
@@ -150,7 +154,7 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
         <small>{(language==='fr'?'FR':'EN')+' · '}{lookup.found?t('Word found in dictionary.','Mot présent dans le dictionnaire.'):t('Not found; names and specialist terms can still be used.','Mot absent ; les noms et termes spécialisés restent utilisables.')}</small>
         {!lookup.found&&lookup.choices.length>0&&<small>{t('Spelling suggestions (not pronunciations): ','Suggestions orthographiques (pas phonétiques) : ')}{lookup.choices.join(' · ')}</small>}
       </div>}
-      <button type="button" className="gen-add" disabled={busy||!word.trim()||!as.trim()} onClick={add}><Plus/>{t('Add word','Ajouter')}</button>
+      <button type="button" className="gen-add" disabled={busy||!canAdd} onClick={add}><Plus/>{t('Add word','Ajouter')}</button>
     </div>}
     </section>
   </div>

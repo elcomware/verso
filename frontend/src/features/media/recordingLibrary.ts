@@ -7,6 +7,7 @@ export type Engine = {
   model:string
   licence:string
   format:string
+  language?:string
 }
 export type Pacing = { comma:number; sentence:number; line:number; speed:number; say:{word:string;as:string}[] }
 export type Creation = {

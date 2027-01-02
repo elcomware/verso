@@ -1,7 +1,7 @@
 import { usePolicy } from '../../app/Policy'
 import {saveBlob,localNamespace} from '../../adapters/platform'
 import { PreviewActions } from '../plans/PreviewActions'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, Download, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
 import { palettes, shapes, sounds, specification } from './localMaterials'
@@ -9,6 +9,7 @@ import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
 import { VoiceLibrary } from './VoiceLibrary'
 import { VoicePacing, keepPace, naturalPace, savedPace } from './VoicePacing'
+import {speechLanguage,type VoiceLanguage} from './voiceDefaults'
 import { onlineId, onlineState, problemText, voiceState, type VoiceState } from './voices'
 import { Site } from './Site'
 import './generation.css'
@@ -50,7 +51,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [browsing,browse]=useState(false)
   const browseButton=useRef<HTMLButtonElement>(null)
   const leaveLibrary=()=>{browse(false);requestAnimationFrame(()=>browseButton.current?.focus({preventScroll:true}))}
-  const [pace,setPace]=useState(savedPace)
+  const [pace,setPace]=useState(()=>savedPace(fr?'fr':'en'))
+  const paceLanguage=useRef<VoiceLanguage>(fr?'fr':'en')
   const script=useRef<HTMLTextAreaElement>(null)
   const [previousScript,remember]=useState<string>()
   const sceneText=initial?.trim().slice(0,1500)
@@ -98,6 +100,13 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   // existing descriptions instead of claiming catalogue provenance.
   const voice=kind==='voice'&&engine&&!remote?catalogue?.voices.find(v=>v.id===engine.id):undefined
   const installedPack=voice&&catalogue?.packs.find(p=>p.id===voice.pack&&p.installed)
+  const language=speechLanguage(voice?.language??engine?.language,fr?'fr':'en')
+  useLayoutEffect(()=>{
+    if(kind!=='voice'||paceLanguage.current===language)return
+    paceLanguage.current=language
+    const next=savedPace(language)
+    setPace(previous=>({...previous,say:next.say}))
+  },[kind,language])
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
     let mounted=true
@@ -154,6 +163,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       colour(values.palette);resize(values.shape)
     }else{
       edit({...prompt,[c.engine.kind]:c.prompt})
+      if(c.engine.kind==='voice')paceLanguage.current=speechLanguage(catalogue?.voices.find(v=>v.id===c.engine.id)?.language??c.engine.language,fr?'fr':'en')
       setPace(c.pacing??naturalPace)
     }
     change('generate')
@@ -331,7 +341,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} language={voice?.language.startsWith('fr')?'fr':voice?.language.startsWith('en')?'en':fr?'fr':'en'} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+            {kind==='voice'&&<VoicePacing fr={fr} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>

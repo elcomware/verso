@@ -150,11 +150,12 @@ func load(path string) []engine {
 }
 func Mount(mux *http.ServeMux) {
 	path := os.Getenv("STUDIO_LOCAL_ENGINES")
-	installed, online, gemini := deviceVoices(), deviceOnline(), deviceGemini()
+	installed, online, gemini, fish := deviceVoices(), deviceOnline(), deviceGemini(), deviceFish()
 	installed.mount(mux)
 	online.mount(mux)
 	gemini.mount(mux)
-	mountWith(mux, load(path), path != "", runEngine, func() []engine { return append(installed.engines(), gemini.engines()...) }, online.engine)
+	fish.mount(mux)
+	mountWith(mux, load(path), path != "", runEngine, func() []engine { return append(append(installed.engines(), gemini.engines()...), fish.engines()...) }, online.engine)
 }
 func reply(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")

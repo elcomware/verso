@@ -1,10 +1,14 @@
 import {useEffect,useState} from 'react'
-import {geminiState,connectGemini,disconnectGemini,problemText} from './voices'
+import {geminiState,connectGemini,disconnectGemini,fishState,connectFish,disconnectFish,refreshFish,problemText} from './voices'
 import type {Engine} from '../media/recordingLibrary'
 import {Site} from './Site'
 
-type Props={fr:boolean;choose:(engine:string)=>void;changed:()=>void}
-export function GeminiVoiceConnection({fr,choose,changed}:Props){
+type Props={fr:boolean;choose:(engine:string)=>void;changed:()=>void;provider?:'gemini'|'fish'}
+export function GeminiVoiceConnection({fr,choose,changed,provider='gemini'}:Props){
+ const fish=provider==='fish'
+ const name=fish?'Fish Audio':'Gemini'
+ const brand=fish?'Fish Audio':'Google'
+ const state=fish?fishState:geminiState
  const t=(en:string,french:string)=>fr?french:en
  const [open,show]=useState(false)
  const [account,setAccount]=useState<{connected:boolean;engines:Engine[]}>()
@@ -13,41 +17,45 @@ export function GeminiVoiceConnection({fr,choose,changed}:Props){
  const [key,setKey]=useState('')
  const [problem,report]=useState('')
  const [busy,wait]=useState(false)
+ const visible=account?.engines.filter(v=>v.language===language&&(gender==='all'||v.gender===gender))??[]
  useEffect(()=>{
   if(!open)return
   let active=true
-  geminiState().then(v=>{if(active)setAccount(v)}).catch(()=>{if(active)report(t('Connection settings unavailable.','Paramètres de connexion indisponibles.'))})
+  state().then(v=>{if(active)setAccount(v)}).catch(()=>{if(active)report(t('Connection settings unavailable.','Paramètres de connexion indisponibles.'))})
   return ()=>{active=false}
- },[open])
- async function act(connect:boolean){
+ },[open,state])
+ async function act(action:'connect'|'disconnect'|'refresh'){
   if(busy)return
   report('');wait(true)
   try{
-   if(connect){await connectGemini(key.trim());setKey('')}
-   else await disconnectGemini()
-   setAccount(await geminiState());changed()
-  }catch(error){report(problemText(error instanceof Error?error.message:'',fr)??t('Could not update the Google connection.','Impossible de modifier la connexion Google.'))}
+   if(action==='connect'){await (fish?connectFish:connectGemini)(key.trim());setKey('')}
+   else if(action==='refresh')await refreshFish()
+   else await (fish?disconnectFish:disconnectGemini)()
+   setAccount(await state());changed()
+  }catch(error){report(problemText(error instanceof Error?error.message:'',fr)??t('Could not update the '+brand+' connection.','Impossible de modifier la connexion '+brand+'.'));if(action==='refresh'){try{setAccount(await state());changed()}catch{}}}
   finally{wait(false)}
  }
  return <section className="gen-panel gen-online-panel">
   <button type="button" className="gen-premium-toggle" aria-expanded={open} onClick={()=>show(!open)}>
-   {t('Expressive online voices · Google Gemini','Voix expressives en ligne · Google Gemini')}
+   {t('Expressive online voices · ','Voix expressives en ligne · ')+(fish?'Fish Audio':'Google Gemini')}
    <span>{open?t('Hide','Masquer'):t('Show','Afficher')}</span>
   </button>
   {open&&<>
-   <small>{t('Free quota is available, subject to account limits. Paid billing may apply. Google may use free-tier text to improve its products. Do not send confidential scripts.','Un quota gratuit est disponible selon votre compte. Des frais peuvent s’appliquer. Google peut utiliser les textes gratuits pour améliorer ses produits. N’envoyez pas de textes confidentiels.')}</small>
-   <div className="gen-row"><Site fr={fr} url="https://aistudio.google.com/docs/pricing">{t('Pricing & quota','Tarifs et quota')}</Site><Site fr={fr} url="https://aistudio.google.com/docs/terms">{t('Terms','Conditions')}</Site></div>
+   <small>{fish?t('Free audition for testing and development only. Fair-use limits and provider privacy terms apply; do not send confidential scripts. No paid model fallback.','Essai gratuit réservé aux tests et au développement. Limites d’usage et confidentialité du fournisseur ; aucun texte confidentiel. Aucun modèle payant de secours.'):t('Free quota is available, subject to account limits. Paid billing may apply. Google may use free-tier text to improve its products. Do not send confidential scripts.','Un quota gratuit est disponible selon votre compte. Des frais peuvent s’appliquer. Google peut utiliser les textes gratuits pour améliorer ses produits. N’envoyez pas de textes confidentiels.')}</small>
+   <div className="gen-row"><Site fr={fr} url={fish?"https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits":"https://aistudio.google.com/docs/pricing"}>{t('Pricing & quota','Tarifs et quota')}</Site><Site fr={fr} url={fish?"https://fish.audio/terms/":"https://aistudio.google.com/docs/terms"}>{t('Terms','Conditions')}</Site>{fish&&<Site fr={fr} url="https://fish.audio/privacy/">{t('Privacy','Confidentialité')}</Site>}</div>
    {problem&&<div className="gen-help" role="alert">{problem}</div>}
    {account?.connected?<>
-    <div className="gen-row"><label>{t('Script language','Langue du texte')}<select aria-label={t('Gemini voice language','Langue de voix Gemini')} value={language} onChange={e=>setLanguage(e.target.value as 'en'|'fr')}><option value="en">English</option><option value="fr">Français</option></select></label><label>{t('Voice','Voix')}<select aria-label={t('Gemini voice gender','Genre de voix Gemini')} value={gender} onChange={e=>setGender(e.target.value as typeof gender)}><option value="all">{t('All','Toutes')}</option><option value="female">{t('Female','Féminine')}</option><option value="male">{t('Male','Masculine')}</option></select></label></div>
-    {account.engines.filter(v=>v.language===language&&(gender==='all'||v.gender===gender)).map(v=><div className="gen-voice" key={v.id}><span><strong>{v.model}</strong><small>{v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')}</small></span>
+    <div className="gen-row"><label>{t('Script language','Langue du texte')}<select aria-label={t(name+' voice language','Langue de voix '+name)} value={language} onChange={e=>setLanguage(e.target.value as 'en'|'fr')}><option value="en">English</option><option value="fr">Français</option></select></label><label>{t('Voice','Voix')}<select aria-label={t(name+' voice gender','Genre de voix '+name)} value={gender} onChange={e=>setGender(e.target.value as typeof gender)}><option value="all">{t('All','Toutes')}</option><option value="female">{t('Female','Féminine')}</option><option value="male">{t('Male','Masculine')}</option></select></label></div>
+    {!visible.length&&<small role="status">{t('No matching voices. Try another filter or refresh the catalogue.','Aucune voix correspondante. Changez le filtre ou actualisez le catalogue.')}</small>}
+    {visible.map(v=><div className="gen-voice" key={v.id}><span><strong>{v.model}</strong><small>{v.gender==='female'?t('Female','Féminine'):v.gender==='male'?t('Male','Masculine'):t('Not specified','Non précisé')}</small></span>
       <button type="button" disabled={busy} onClick={()=>choose(v.id)}>{t('Select','Choisir')}</button></div>)}
+    {fish&&<><small>{t('Only currently licensed, public catalogue voices are listed. Refresh after 30 minutes or restarting Verso.','Seules les voix publiques sous licence sont répertoriées. Actualisez après 30 minutes ou un redémarrage de Verso.')}</small><button type="button" disabled={busy} onClick={()=>void act('refresh')}>{t('Refresh licensed voices','Actualiser les voix sous licence')}</button></>}
     <small>{t('Select a voice and generate a short audition with your own explicit consent. No automatic paid previews.','Choisissez une voix puis créez un court extrait après consentement explicite. Aucun aperçu payant automatique.')}</small>
-    <button type="button" disabled={busy} onClick={()=>void act(false)}>{t('Disconnect Google','Déconnecter Google')}</button>
-   </>:account?<form onSubmit={e=>{e.preventDefault();void act(true)}}>
-    <label>{t('Gemini API key','Clé API Gemini')}<input type="password" autoComplete="off" spellCheck={false} maxLength={200} value={key} disabled={busy} onChange={e=>setKey(e.target.value)}/></label>
-    <small>{t('The key stays in a private file on this device and is sent only to Google. Connecting does not generate speech. ','La clé reste dans un fichier privé et n’est envoyée qu’à Google. La connexion ne génère pas de voix. ')}<Site fr={fr} url="https://aistudio.google.com/apikey">{t('Get a key','Obtenir une clé')}</Site></small>
-    <button type="submit" className="gen-main" disabled={busy||!key.trim()}>{busy?t('Checking…','Vérification…'):t('Connect Google','Connecter Google')}</button>
+    <button type="button" disabled={busy} onClick={()=>void act('disconnect')}>{t('Disconnect '+brand,'Déconnecter '+brand)}</button>
+   </>:account?<form onSubmit={e=>{e.preventDefault();void act('connect')}}>
+    <label>{t(name+' API key','Clé API '+name)}<input type="password" autoComplete="off" spellCheck={false} maxLength={200} value={key} disabled={busy} onChange={e=>setKey(e.target.value)}/></label>
+    <small>{fish?t('Use a dedicated scoped key (models:read and tts:write), with a $0.01 spend limit as a safeguard; preferably use an account without billing. Connecting checks metadata only. ','Utilisez une clé dédiée (models:read et tts:write) avec un plafond de 0,01 $ ; préférez un compte sans facturation. La connexion ne vérifie que les métadonnées. '):t('The key stays in a private file on this device and is sent only to Google. Connecting does not generate speech. ','La clé reste dans un fichier privé et n’est envoyée qu’à Google. La connexion ne génère pas de voix. ')}<Site fr={fr} url={fish?"https://docs.fish.audio/developer-guide/getting-started/api-keys-and-scopes":"https://aistudio.google.com/apikey"}>{t('Get a key','Obtenir une clé')}</Site></small>
+    <button type="submit" className="gen-main" disabled={busy||!key.trim()}>{busy?t('Checking…','Vérification…'):t('Connect '+brand,'Connecter '+brand)}</button>
    </form>:<small role="status">{t('Loading connection…','Chargement de la connexion…')}</small>}
   </>}
  </section>

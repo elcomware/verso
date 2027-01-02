@@ -95,7 +95,7 @@ func graph(e engine, prompt string) (map[string]node, error) {
 
 func runEngine(ctx context.Context, e engine, prompt string, pace pacing) (result, error) {
 	if e.Kind == "voice" {
-		if e.DirectionMode == "qwen" || e.DirectionMode == "gemini" {
+		if e.DirectionMode == "qwen" || e.DirectionMode == "gemini" || e.DirectionMode == "fish" {
 			prompt = normalizeWaitDirections(prompt)
 			if err := validateDirectedScript(prompt, pace, e.DirectionMode); err != nil {
 				return result{}, err

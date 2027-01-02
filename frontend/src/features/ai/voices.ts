@@ -33,12 +33,17 @@ export const disconnectOnline=()=>send('online/disconnect')
 
 export const onlineId='elevenlabs.'
 export const geminiId='gemini.'
-export const isRemoteVoice=(id:string)=>id.startsWith(onlineId)||id.startsWith(geminiId)
+export const fishId='fish.'
+export const isRemoteVoice=(id:string)=>id.startsWith(onlineId)||id.startsWith(geminiId)||id.startsWith(fishId)
 export type DirectionOption={tag:string;group:'reaction'|'projection'|'emotion'|'delivery'|'pacing';kind:'event'|'style'|'wait';supported:string[]}
 export const directionOptions=()=>read<DirectionOption[]>('directions')
 export const geminiState=()=>read<{connected:boolean;engines:Engine[]}>('gemini')
 export const connectGemini=(key:string)=>send('gemini/connect',{key})
 export const disconnectGemini=()=>send('gemini/disconnect')
+export const fishState=()=>read<{connected:boolean;engines:Engine[]}>('fish')
+export const connectFish=(key:string)=>send('fish/connect',{key})
+export const disconnectFish=()=>send('fish/disconnect')
+export const refreshFish=()=>send('fish/refresh')
 export async function sample(voice:string){
   const path=voice.startsWith(onlineId)?'online/'+voice.slice(onlineId.length):'voices/'+voice
   const res=await studioFetch(api+path+'/sample')
@@ -50,6 +55,12 @@ export async function sample(voice:string){
 // Refusals in plain words. Anything unknown stays general.
 export function problemText(code:string,fr:boolean){
   const text:Record<string,[string,string]>={
+    fishKey:['Fish Audio rejected the key or voice access.','Fish Audio a refusé la clé ou l’accès à la voix.'],
+    fishScope:['Create a scoped Fish key with only models:read and tts:write, and a $0.01 spend cap.','Créez une clé Fish limitée à models:read et tts:write, avec un plafond de 0,01 $.'],
+    fishRefresh:['Refresh the licensed voice list in Voice Studio and select the voice again.','Actualisez les voix sous licence dans le studio vocal puis resélectionnez la voix.'],
+    fishOffline:['Fish Audio could not be reached. Check your internet connection.','Fish Audio est injoignable. Vérifiez votre connexion.'],
+    fishQuota:['The free audition limit was reached. No paid model was requested.','La limite d’essai gratuit a été atteinte. Aucun modèle payant n’a été demandé.'],
+    fishPlan:['Fish Audio refused the free audition. No paid model was requested.','Fish Audio a refusé l’essai gratuit. Aucun modèle payant n’a été demandé.'],
     geminiKey:['Google did not accept the key or TTS model access. Check the key and your project.','Google a refusé la clé ou l’accès au modèle vocal. Vérifiez la clé et le projet.'],
     geminiOffline:['Google Gemini could not be reached. Check your internet connection.','Google Gemini est injoignable. Vérifiez votre connexion.'],
     geminiQuota:['Your Google account reached its quota or rate limit. Check usage in AI Studio.','Votre compte Google a atteint son quota. Vérifiez votre utilisation dans AI Studio.'],

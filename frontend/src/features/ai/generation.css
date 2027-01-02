@@ -284,7 +284,7 @@
 .gen .gen-voices[data-compact=true] .voice-library-title strong {font-size:18px}
 .gen .gen-voices[data-compact=true] .gen-offline-voices {
   border:none;border-radius:0;background:var(--gen-bg);min-height:0;padding:12px var(--voice-pad);
-  flex:1 1 auto;gap:8px;
+  flex:0 0 auto;gap:8px;
 }
 .gen .gen-voices[data-compact=true] .gen-voice-filters {
   grid-template-columns:auto minmax(130px,1fr);align-items:start;gap:8px;

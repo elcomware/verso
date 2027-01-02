@@ -113,6 +113,9 @@ func directionOptions() []directionOption {
 		if d.Gemini != "" {
 			modes = append(modes, "gemini")
 		}
+		if d.Wait == "" {
+			modes = append(modes, "fish")
+		}
 		if d.Qwen != "" {
 			modes = append(modes, "qwen")
 		}
@@ -132,6 +135,17 @@ type directedTurn struct{ Text, Style string }
 // A turn-level style applies until the next delivery direction or explicit
 // timing boundary. Consecutive styles before words are combined.
 func speechTurns(text, mode string) ([]directedTurn, error) {
+	if mode == "fish" {
+		for _, tag := range expressionTag.FindAllString(text, -1) {
+			if d, ok := directionFor(expressionKey(tag)); !ok || d.Wait != "" {
+				return nil, refusal("expression")
+			}
+		}
+		if strings.TrimSpace(text) == "" {
+			return nil, invalid
+		}
+		return []directedTurn{{Text: text}}, nil
+	}
 	var out []directedTurn
 	var part strings.Builder
 	style := ""

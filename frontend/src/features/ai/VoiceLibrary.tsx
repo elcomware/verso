@@ -197,6 +197,7 @@ export function VoiceLibrary({fr,compact=false,close,changed,choose}:Props){
       </div>{state?.supported&&<small>{t('The first download also adds the speech engine, sherpa-onnx (Apache 2.0, with GPL-3.0 pronunciation code), as a separate program.','Le premier téléchargement ajoute aussi le moteur vocal sherpa-onnx (Apache 2.0, prononciation sous GPL-3.0), un programme distinct.')}</small>}
     </div>
     {choose&&<GeminiVoiceConnection fr={fr} changed={changed} choose={choose}/>}
+    {choose&&<GeminiVoiceConnection fr={fr} changed={changed} choose={choose} provider='fish'/>}
     {choose&&<div className="gen-panel gen-online-panel">
       {<button type="button" className="gen-premium-toggle" aria-expanded={premium} onClick={()=>showPremium(!premium)}>
         {t('Premium online voices · ElevenLabs','Voix premium en ligne · ElevenLabs')}

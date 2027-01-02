@@ -10,7 +10,7 @@ import { providers, webId } from './providerChoices'
 import { VoiceLibrary } from './VoiceLibrary'
 import { VoicePacing, keepPace, naturalPace, savedPace } from './VoicePacing'
 import {speechLanguage,type VoiceLanguage} from './voiceDefaults'
-import { onlineId, geminiId,isRemoteVoice, onlineState, problemText, voiceState, type VoiceState } from './voices'
+import { onlineId, geminiId,fishId,isRemoteVoice, onlineState, problemText, voiceState, type VoiceState } from './voices'
 import { Site } from './Site'
 import './generation.css'
 
@@ -89,6 +89,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const builtin=engine?.id.startsWith('local.')
   const remote=!!engine&&isRemoteVoice(engine.id)
   const gemini=!!engine?.id.startsWith(geminiId)
+  const fish=!!engine?.id.startsWith(fishId)
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
   const narration=scope==='narration'&&kind==='voice'
   // A new narration draft must never silently select an unrelated result from
@@ -311,6 +312,9 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='voice'&&models.some(v=>v.id.startsWith(geminiId))&&<optgroup label={t('Your Google Gemini account · online','Votre compte Google Gemini · en ligne')}>
               {models.filter(v=>v.id.startsWith(geminiId)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')):''}</option>)}
             </optgroup>}
+            {kind==='voice'&&models.some(v=>v.id.startsWith(fishId))&&<optgroup label={t('Your Fish Audio account · free audition','Votre compte Fish Audio · essai gratuit')}>
+              {models.filter(v=>v.id.startsWith(fishId)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model} · {v.language?.toUpperCase()}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculin')):''}</option>)}
+            </optgroup>}
             {kind==='voice'&&!!online.length&&<optgroup label={t('Your ElevenLabs account · online','Votre compte ElevenLabs · en ligne')}>
               {online.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}{v.gender?' · '+(v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')):''}</option>)}
             </optgroup>}
@@ -349,10 +353,10 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
-              {gemini?t('Send this text to Google Gemini. My quota or billing applies; free-tier text may be used to improve Google products.','Envoyer ce texte à Google Gemini. Mon quota ou ma facturation s’applique ; Google peut utiliser les textes gratuits pour améliorer ses produits.'):remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
+              {fish?t('Send this text to Fish Audio for a free audition; testing and development only. Subject to fair-use limits and provider privacy terms. No paid model fallback.','Envoyer ce texte à Fish Audio pour un essai gratuit ; test et développement uniquement. Limites d’usage et conditions de confidentialité du fournisseur. Aucun modèle payant de secours.'):gemini?t('Send this text to Google Gemini. My quota or billing applies; free-tier text may be used to improve Google products.','Envoyer ce texte à Google Gemini. Mon quota ou ma facturation s’applique ; Google peut utiliser les textes gratuits pour améliorer ses produits.'):remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
                 t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
             </label>}
-          <div className="gen-line"><small>{gemini?t('Online · your Google quota','En ligne · votre quota Google'):remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
+          <div className="gen-line"><small>{fish?t('Online · free audition only','En ligne · essai gratuit uniquement'):gemini?t('Online · your Google quota','En ligne · votre quota Google'):remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
               <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>

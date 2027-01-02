@@ -9,7 +9,7 @@ export type Engine = {
   format:string
   language?:string
   expression?:boolean
-  directionMode?:'chatterbox'|'qwen'|'gemini'
+  directionMode?:'chatterbox'|'qwen'|'gemini'|'fish'
   gender?:'female'|'male'
 }
 export type Pacing = { comma:number; sentence:number; line:number; speed:number; say:{word:string;as:string}[] }

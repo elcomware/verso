@@ -99,7 +99,7 @@ func scheduleOccurrence(ctx context.Context, tx *sql.Tx, v core.Snapshot, now ti
 		err = changed(tx.ExecContext(ctx, `UPDATE deliveries SET replaced_by=?,
  status=CASE WHEN status='failed' THEN status ELSE 'cancelled' END,
  updated=CASE WHEN status='failed' THEN updated ELSE ? END
- WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL`, v.ID, now.UnixMilli(), v.Replaces))
+ WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL AND manual_album IS NULL`, v.ID, now.UnixMilli(), v.Replaces))
 		if err != nil {
 			return err
 		}
@@ -163,7 +163,7 @@ func (s Repository) ForReplacement(ctx context.Context, id string) (core.Snapsho
 	var v core.Snapshot
 	var styles string
 	err := s.db.QueryRowContext(ctx, `SELECT channel,project,caption,alt,image,auto,account,COALESCE(profile_id,''),COALESCE(styles,'null')
- FROM deliveries WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL`, id).Scan(&v.Channel, &v.Project, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account, &v.ProfileID, &styles)
+ FROM deliveries WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL AND manual_album IS NULL`, id).Scan(&v.Channel, &v.Project, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account, &v.ProfileID, &styles)
 	if err == nil {
 		err = json.Unmarshal([]byte(styles), &v.Styles)
 	}
@@ -178,7 +178,7 @@ func (s Repository) ConfirmManual(ctx context.Context, id string, now time.Time,
 	// Preserve the existing guarded update: any status or destination change
 	// between the read and write prevents confirmation.
 	var channel string
-	if err := s.db.QueryRowContext(ctx, `SELECT channel FROM deliveries WHERE id=? AND auto=0 AND status='manual'`, id).Scan(&channel); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT channel FROM deliveries WHERE id=? AND auto=0 AND status='manual' AND manual_album IS NULL`, id).Scan(&channel); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return core.ErrConflict
 		}
@@ -189,7 +189,7 @@ func (s Repository) ConfirmManual(ctx context.Context, id string, now time.Time,
 		return err
 	}
 	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status='confirmed',updated=?,manual_post_link=?
- WHERE id=? AND channel=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt='' AND NOT `+pendingTwin, now.UnixMilli(), link, id, channel, now.UnixMilli()))
+ WHERE id=? AND channel=? AND auto=0 AND status='manual' AND manual_album IS NULL AND scheduled<=? AND receipt='' AND NOT `+pendingTwin, now.UnixMilli(), link, id, channel, now.UnixMilli()))
 }
 
 func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
@@ -199,6 +199,7 @@ func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
  (SELECT l.until_ms FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND deliveries.status IN ('queued','failed','unknown'))
 , a.body,a.approver,a.approved_at,a.invalidated, COALESCE(`+manualCandidate+`,0),COALESCE(series_id,''),COALESCE(profile_id,''),COALESCE(styles,'null'),
  (SELECT json_object('id',p.id,'name',p.name,'handle',p.handle,'channel',p.channel,'kind',p.kind) FROM social_profiles p WHERE p.id=deliveries.profile_id)
+  ,manual_album,manual_album_archive_prepared
  FROM deliveries LEFT JOIN delivery_approvals a ON a.delivery=deliveries.id ORDER BY scheduled DESC,id`)
 	if err != nil {
 		return nil, err
@@ -209,9 +210,10 @@ func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
 		var v core.Delivery
 		var at, updated int64
 		var checked, retry, approved, invalidated sql.NullInt64
-		var body, approver, profile sql.NullString
+		var body, approver, profile, albumBinding sql.NullString
+		var archivePrepared sql.NullInt64
 		var profileID, styles string
-		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.ManualPostLink, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback, &v.SeriesID, &profileID, &styles, &profile); err != nil {
+		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.ManualPostLink, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback, &v.SeriesID, &profileID, &styles, &profile, &albumBinding, &archivePrepared); err != nil {
 			return nil, err
 		}
 		if styles != "null" {
@@ -228,6 +230,17 @@ func (s Repository) List(ctx context.Context) ([]core.Delivery, error) {
 			v.Approval, err = readApproval(body.String, approver, approved, invalidated)
 			if err != nil {
 				return nil, err
+			}
+		}
+		if albumBinding.Valid {
+			var binding manualAlbumBinding
+			if json.Unmarshal([]byte(albumBinding.String), &binding) != nil || binding.Review.ID != v.ID || binding.Review.FrameCount < 2 || binding.Acknowledgement.Fingerprint != binding.Review.Fingerprint || v.Auto {
+				return nil, core.ErrApproval
+			}
+			v.ManualAlbum = &core.ManualAlbumSummary{FrameCount: binding.Review.FrameCount, Fingerprint: binding.Review.Fingerprint, Approver: binding.Acknowledgement.Approver}
+			if archivePrepared.Valid {
+				stamp := time.UnixMilli(archivePrepared.Int64).UTC()
+				v.ManualAlbum.ArchivePreparedAt = &stamp
 			}
 		}
 		v.ScheduledAt = time.UnixMilli(at).UTC()
@@ -267,7 +280,7 @@ func (s Repository) Cancel(ctx context.Context, id string) error {
 func (s Repository) Media(ctx context.Context, id string) (string, error) {
 	var image string
 	var held bool
-	err := s.db.QueryRowContext(ctx, "SELECT "+savedImage+",(auto=0 AND "+pendingTwin+") OR status='held' FROM deliveries WHERE id=?", id).Scan(&image, &held)
+	err := s.db.QueryRowContext(ctx, "SELECT "+savedImage+",(auto=0 AND "+pendingTwin+") OR status='held' FROM deliveries WHERE id=? AND manual_album IS NULL", id).Scan(&image, &held)
 	if held {
 		return "", core.ErrPending
 	}

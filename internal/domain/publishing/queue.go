@@ -74,11 +74,19 @@ type Snapshot struct {
 	Auto                 bool
 	Account              string
 }
+type ManualAlbumSummary struct {
+	FrameCount        int        `json:"frameCount"`
+	Fingerprint       string     `json:"fingerprint"`
+	Approver          string     `json:"approver"`
+	ArchivePreparedAt *time.Time `json:"archivePreparedAt,omitempty"`
+}
+
 type Delivery struct {
-	Styles    []CaptionRun `json:"styles,omitempty"`
-	Target    *Target      `json:"target,omitempty"`
-	SeriesID  string       `json:"seriesId,omitempty"`
-	Following []Occurrence `json:"following,omitempty"`
+	ManualAlbum *ManualAlbumSummary `json:"manualAlbum,omitempty"`
+	Styles      []CaptionRun        `json:"styles,omitempty"`
+	Target      *Target             `json:"target,omitempty"`
+	SeriesID    string              `json:"seriesId,omitempty"`
+	Following   []Occurrence        `json:"following,omitempty"`
 
 	ManualFallback bool       `json:"manualFallback,omitempty"`
 	Approval       *Approval  `json:"approval,omitempty"`

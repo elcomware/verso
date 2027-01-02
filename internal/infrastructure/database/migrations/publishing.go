@@ -29,7 +29,7 @@ func SQLitePublishing(db *sql.DB) error {
 	}
 	// Add scheduling metadata without rebuilding the table or rewriting
 	// approved media. Existing queues retain their original UTC instants.
-	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by", "profile_id", "series_id", "styles", "manual_post_link"} {
+	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by", "profile_id", "series_id", "styles", "manual_post_link", "manual_album", "manual_album_archive_prepared"} {
 		var exists bool
 		if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('deliveries') WHERE name=?)", col).Scan(&exists); err != nil {
 			return err
@@ -57,6 +57,27 @@ func SQLitePublishing(db *sql.DB) error {
 		return err
 	}
 	if _, err = tx.Exec(profileSchema + disconnectSchema); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`CREATE TRIGGER IF NOT EXISTS immutable_admitted_manual_album
+ BEFORE UPDATE OF manual_album ON deliveries
+ WHEN (OLD.manual_album IS NOT NULL AND OLD.manual_album IS NOT NEW.manual_album)
+ OR (NEW.manual_album IS NOT NULL AND (NEW.auto<>0 OR NEW.image<>'' OR NEW.receipt<>'' OR NOT json_valid(NEW.manual_album)))
+ BEGIN SELECT RAISE(ABORT,'Immutable manual album delivery'); END;
+ CREATE TRIGGER IF NOT EXISTS immutable_manual_album_delivery_fields
+ BEFORE UPDATE OF channel,project,scheduled,caption,alt,image,auto,account,profile_id,revision,time_zone,local_time ON deliveries
+ WHEN OLD.manual_album IS NOT NULL AND (OLD.channel IS NOT NEW.channel OR OLD.project IS NOT NEW.project OR OLD.scheduled IS NOT NEW.scheduled OR OLD.caption IS NOT NEW.caption OR OLD.alt IS NOT NEW.alt OR OLD.image IS NOT NEW.image OR OLD.auto IS NOT NEW.auto OR OLD.account IS NOT NEW.account OR OLD.profile_id IS NOT NEW.profile_id OR OLD.revision IS NOT NEW.revision OR OLD.time_zone IS NOT NEW.time_zone OR OLD.local_time IS NOT NEW.local_time)
+ BEGIN SELECT RAISE(ABORT,'Immutable reviewed album delivery fields'); END;
+ CREATE TRIGGER IF NOT EXISTS immutable_manual_album_archive_preparation
+ BEFORE UPDATE OF manual_album_archive_prepared ON deliveries
+ WHEN (OLD.manual_album_archive_prepared IS NOT NULL AND OLD.manual_album_archive_prepared IS NOT NEW.manual_album_archive_prepared) OR (NEW.manual_album_archive_prepared IS NOT NULL AND NEW.manual_album IS NULL)
+ BEGIN SELECT RAISE(ABORT,'Invalid archive preparation'); END;
+ CREATE TRIGGER IF NOT EXISTS guard_manual_album_insert BEFORE INSERT ON deliveries
+ WHEN NEW.manual_album IS NOT NULL
+ BEGIN SELECT RAISE(ABORT,'Use reviewed manual album admission'); END;
+ CREATE TRIGGER IF NOT EXISTS hold_changed_album_profile AFTER UPDATE OF name,handle,channel,kind,removed ON social_profiles
+ WHEN OLD.name IS NOT NEW.name OR OLD.handle IS NOT NEW.handle OR OLD.channel IS NOT NEW.channel OR OLD.kind IS NOT NEW.kind OR OLD.removed IS NOT NEW.removed
+ BEGIN UPDATE deliveries SET status='held',updated=CAST(unixepoch('subsec')*1000 AS INTEGER),error='The manual album destination changed.' WHERE manual_album IS NOT NULL AND profile_id=OLD.id AND status IN ('queued','manual'); END;`); err != nil {
 		return err
 	}
 	if err = initApprovals(tx); err != nil {
@@ -175,6 +196,15 @@ func initApprovals(tx *sql.Tx) error {
  AFTER UPDATE OF id,document,revision ON projects
  WHEN OLD.id IS NOT NEW.id OR OLD.revision IS NOT NEW.revision OR OLD.document IS NOT NEW.document` + holdProject +
 		`CREATE TRIGGER IF NOT EXISTS hold_removed_project AFTER DELETE ON projects` + holdProject)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`CREATE TRIGGER IF NOT EXISTS hold_changed_manual_album_source
+ AFTER UPDATE OF id,document,revision ON projects
+ WHEN OLD.id IS NOT NEW.id OR OLD.revision IS NOT NEW.revision OR OLD.document IS NOT NEW.document
+ BEGIN UPDATE deliveries SET status='held',updated=CAST(unixepoch('subsec')*1000 AS INTEGER),error='The album changed. Review a new version.' WHERE manual_album IS NOT NULL AND json_extract(manual_album,'$.review.source.projectId')=OLD.id AND status IN ('queued','manual'); END;
+ CREATE TRIGGER IF NOT EXISTS hold_removed_manual_album_source AFTER DELETE ON projects
+ BEGIN UPDATE deliveries SET status='held',updated=CAST(unixepoch('subsec')*1000 AS INTEGER),error='The album source was removed.' WHERE manual_album IS NOT NULL AND json_extract(manual_album,'$.review.source.projectId')=OLD.id AND status IN ('queued','manual'); END;`)
 	return err
 }
 

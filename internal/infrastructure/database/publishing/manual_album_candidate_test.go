@@ -247,3 +247,128 @@ func TestClosedManualAlbumCandidateRollbackAndTargetDrift(t *testing.T) {
 	}
 
 }
+
+// Explicit admission is separate from closed review staging. The common
+// queue may list and cancel an album, never expose its cover as a single post.
+func TestReviewedManualAlbumAdmissionAndGuardedHandoff(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "admitted.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	seedAlbumSource(t, db)
+	repo := publishingdb.New(db)
+	input, now := candidateFixture(t, repo)
+	record, err := repo.StageManualAlbumReviewCandidate(ctx, "album", 7, albumInputs(t), input, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.AdmitManualAlbumCandidate(ctx, record.ID, record.Fingerprint, 3, now); err == nil {
+		t.Fatal("unacknowledged candidate admitted")
+	}
+	if _, err = repo.RecordManualAlbumReviewAcknowledgement(ctx, record.ID, record.Fingerprint, "Reviewer", true, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []struct {
+		fingerprint string
+		limit       int
+		at          time.Time
+	}{
+		{record.ArtifactProof, 3, now}, {record.Fingerprint, 0, now}, {record.Fingerprint, 3, input.ScheduledAt.Add(core.LateLimit + time.Minute)},
+	} {
+		if err = repo.AdmitManualAlbumCandidate(ctx, record.ID, bad.fingerprint, bad.limit, bad.at); err == nil {
+			t.Fatal("invalid admission accepted")
+		}
+	}
+	if err = repo.AdmitManualAlbumCandidate(ctx, record.ID, record.Fingerprint, 3, now); err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.AdmitManualAlbumCandidate(ctx, record.ID, record.Fingerprint, 3, now); err == nil {
+		t.Fatal("duplicate admission accepted")
+	}
+	jobs, err := repo.List(ctx)
+	if err != nil || len(jobs) != 1 || jobs[0].Auto || jobs[0].Status != core.Queued || jobs[0].ManualAlbum == nil || jobs[0].ManualAlbum.FrameCount != 3 || jobs[0].ManualAlbum.Fingerprint != record.Fingerprint {
+		t.Fatalf("queue %+v %v", jobs, err)
+	}
+	if _, err = repo.Media(ctx, record.ID); err == nil {
+		t.Fatal("legacy media exposed album")
+	}
+	if _, err = repo.ForReplacement(ctx, record.ID); err == nil {
+		t.Fatal("legacy replacement accepted album")
+	}
+	if _, _, err = repo.ReadManualAlbumHandoff(ctx, record.ID, record.Fingerprint, now); err == nil {
+		t.Fatal("early handoff")
+	}
+	if err = repo.Advance(ctx, input.ScheduledAt); err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.ConfirmManual(ctx, record.ID, input.ScheduledAt, ""); err == nil {
+		t.Fatal("legacy confirmation")
+	}
+	if err = repo.ConfirmManualAlbum(ctx, record.ID, record.Fingerprint, input.ScheduledAt, ""); err == nil {
+		t.Fatal("confirmation without archive preparation")
+	}
+	album, review, err := repo.ReadManualAlbumHandoff(ctx, record.ID, record.Fingerprint, input.ScheduledAt)
+	if err != nil || album.Manifest().Proof != record.ArtifactProof || review.Caption != record.Caption {
+		t.Fatal("handoff integrity", err)
+	}
+	if err = repo.MarkManualAlbumArchivePrepared(ctx, record.ID, record.Fingerprint, input.ScheduledAt); err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.ConfirmManualAlbum(ctx, record.ID, record.Fingerprint, input.ScheduledAt, ""); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err = repo.List(ctx)
+	if err != nil || len(jobs) != 1 || jobs[0].Status != core.Confirmed || jobs[0].Receipt != "" || jobs[0].ManualAlbum.ArchivePreparedAt == nil {
+		t.Fatalf("manual receipt %+v %v", jobs, err)
+	}
+	if _, err = repo.Claim(ctx, "linkedin", input.ScheduledAt); err == nil {
+		t.Fatal("manual album claimed by provider")
+	}
+}
+
+func TestAdmittedManualAlbumHoldsWhenSourceChanges(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "stale.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	seedAlbumSource(t, db)
+	repo := publishingdb.New(db)
+	input, now := candidateFixture(t, repo)
+	record, err := repo.StageManualAlbumReviewCandidate(ctx, "album", 7, albumInputs(t), input, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = repo.RecordManualAlbumReviewAcknowledgement(ctx, record.ID, record.Fingerprint, "Reviewer", true, now); err != nil {
+		t.Fatal(err)
+	}
+	if err = repo.AdmitManualAlbumCandidate(ctx, record.ID, record.Fingerprint, 1, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{"UPDATE deliveries SET caption='Changed' WHERE id='closed-candidate'", "UPDATE deliveries SET manual_album=NULL WHERE id='closed-candidate'"} {
+		if _, err = db.Exec(sql); err == nil {
+			t.Fatal("admitted data mutable")
+		}
+	}
+	if _, err = db.Exec("UPDATE projects SET revision=8 WHERE id='album'"); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := repo.List(ctx)
+	if err != nil || len(jobs) != 1 || jobs[0].Status != core.Held {
+		t.Fatalf("not held %+v %v", jobs, err)
+	}
+	if err = repo.Advance(ctx, input.ScheduledAt); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = repo.ReadManualAlbumHandoff(ctx, record.ID, record.Fingerprint, input.ScheduledAt); err == nil {
+		t.Fatal("held source delivered")
+	}
+	if err = repo.Cancel(ctx, record.ID); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -1,4 +1,5 @@
 import { stagePublic, bundled } from './tooling/builtin.mjs'
+import { browserNotices } from './tooling/notices.mjs'
 import { dictionaryAssets } from './tooling/dictionaries.mjs'
 import { audioAssets } from './tooling/audioAssets.mjs'
 import { planned } from '../packaging/build/release.mjs'
@@ -43,6 +44,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     define: {
       __VERSO_BUILD__: JSON.stringify(process.env.VERSO_BUILD_ID || 'development'),
+      __VERSO_VERSION__: JSON.stringify(JSON.parse(readFileSync(resolve('package.json'),'utf8')).version),
       __VERSO_PLAN_ACCESS__: JSON.stringify(planAccess),
       __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')),
       __STUDIO_CARDS__: JSON.stringify(Object.fromEntries(cards.map(card => [card.id, card.meta]))),
@@ -63,6 +65,8 @@ export default defineConfig(({ command, mode }) => {
           for (const { fileName, source } of cards) this.emitFile({ type: 'asset', fileName, source })
           const html = bundle['index.html']
           if (!html || html.type !== 'asset') throw Error('Missing Verso entry point.')
+          const notices=browserNotices(bundle,resources)
+          this.emitFile({type:'asset',fileName:'third-party-notices.txt',source:notices})
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
           const publicFiles = ['icon.png', 'verso.svg', 'verso-inverse.svg']
           for (const name of resources.keys()) if (!name.endsWith('.txt')) publicFiles.push(name)
@@ -71,10 +75,11 @@ export default defineConfig(({ command, mode }) => {
           const assets = [
             ...dictionaries.map(path => '/' + path),
             '/offline/studio.html',
+            '/third-party-notices.txt','/provider-notices.txt',
             ...cards.map(card => card.meta.url),
             ...[...new Set([...files, ...publicFiles])].sort().map((path) => '/' + path),
           ]
-          const version = createHash('sha256').update(shell).update(JSON.stringify(assets))
+          const version = createHash('sha256').update(shell).update(JSON.stringify(assets)).update(notices).update(readFileSync(resolve('public/provider-notices.txt')))
           for (const path of publicFiles) version.update(resources.get(path) ?? readFileSync(resolve('public', path)))
           for (const path of dictionaries) version.update(bundle[path].source)
           const worker = readFileSync(resolve('src/adapters/offline/worker.js'), 'utf8')

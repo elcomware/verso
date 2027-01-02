@@ -3,7 +3,7 @@ import { reviewDesktop } from '../helpers/review-viewport.mjs'
 // installation, external connection or account change is permitted here.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile} from 'node:fs/promises'
 import {seedDesign} from '../helpers/bundled-design.mjs'
 const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
 const out=process.env.STUDIO_RESULTS||'test-results/settings-health'
@@ -66,10 +66,23 @@ async function check(theme){
   await button('Check updates',pane).click()
   await dialog.locator('.ds-updates').waitFor()
   await dialog.getByText('Not checked',{exact:true}).waitFor()
+  const actualVersion=JSON.parse(await readFile(new URL('../../package.json',import.meta.url),'utf8')).version
+  await dialog.getByText('App version · '+actualVersion,{exact:true}).waitFor()
   await dialog.locator('.ds-update-brand img[src="/verso.svg"]').waitFor()
   assert.equal(await dialog.locator('.ds-update-brand img').evaluate(image=>image.complete&&image.naturalWidth>0),true)
   await dialog.getByText('This is the web build.',{exact:false}).waitFor()
   await shot('checkupdate')
+  await button('Third-party notices',dialog).click()
+  const notices=dialog.locator('.ds-notices pre')
+  await notices.waitFor()
+  const disclosure=await notices.innerText()
+  assert.match(disclosure,/BROWSER PACKAGES \([1-9][0-9]*\)/)
+  assert.match(disclosure,/react@19\./)
+  assert.match(disclosure,/SIL OPEN FONT LICENSE/i)
+  assert.ok(!disclosure.includes('/workspace/scratch/')&&!disclosure.includes('node_modules/react/'))
+  await shot('third-party-notices')
+  await button('Back',dialog).click()
+  await dialog.locator('.ds-updates').waitFor()
   await button('Check for updates',dialog).click()
   await dialog.getByRole('status').waitFor()
   await dialog.getByText(/No release source is configured/).waitFor()

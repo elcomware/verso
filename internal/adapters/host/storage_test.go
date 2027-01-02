@@ -30,9 +30,9 @@ func TestWorkspaceVolume(t *testing.T) {
 		return
 	}
 	type disk struct {
-		Folder         string
-		Projects, Free int64
-		Files          struct {
+		Folder                   string
+		Projects, Free, Capacity int64
+		Files                    struct {
 			Database, Cache, Total int64
 			Complete               bool
 		}
@@ -41,7 +41,7 @@ func TestWorkspaceVolume(t *testing.T) {
 		t.Helper()
 		res := get()
 		var value disk
-		if res.Status != 200 || json.Unmarshal([]byte(res.Body), &value) != nil || value.Free <= 0 || value.Folder != root {
+		if res.Status != 200 || json.Unmarshal([]byte(res.Body), &value) != nil || value.Free <= 0 || value.Capacity < value.Free || value.Folder != root {
 			t.Fatalf("invalid desktop usage (%d): %s", res.Status, res.Body)
 		}
 		return value

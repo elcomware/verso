@@ -2,11 +2,11 @@ import { base64 } from './blob.ts'
 import { desktop } from './wails.ts'
 import { hash } from '../ports/nativeFiles.ts'
 
-type HostDirectory={host:'desktop';id:string;name:string;free:number}
+type HostDirectory={host:'desktop';id:string;name:string;free:number;capacity?:number}
 export type Directory=FileSystemDirectoryHandle|HostDirectory
 type Picker={showDirectoryPicker?:(args:{mode:'readwrite'})=>Promise<FileSystemDirectoryHandle>}
 export const folderPicker=()=>desktop||!!(window as Picker).showDirectoryPicker
-type Disk={folder:string;projects:number;free:number;files?:unknown}
+type Disk={folder:string;projects:number;free:number;capacity?:number;files?:unknown}
 async function host<T>(payload?:object,params?:URLSearchParams):Promise<T>{
   if(!desktop)throw Error('Desktop only')
   const {studioFetch}=await import('./platform.ts')

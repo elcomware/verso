@@ -8,17 +8,21 @@ import {chromium} from 'playwright'
 const proof=process.env.STUDIO_NATIVE_STORAGE_PROOF
 assert.ok(proof,'Supply actual disposable Linux TestWorkspaceVolume response')
 const measurement=JSON.parse(await readFile(proof,'utf8'))
-assert.ok(measurement.files?.complete&&measurement.files.database>0&&measurement.files.cache>=4096&&measurement.free>0)
+const locationProof=process.env.STUDIO_NATIVE_LOCATION_PROOF
+const destination=locationProof?JSON.parse(await readFile(locationProof,'utf8')):undefined
+assert.ok(measurement.files?.complete&&measurement.files.database>0&&measurement.files.cache>=4096&&measurement.free>0&&measurement.capacity>=measurement.free)
 const base='http://127.0.0.1:'+process.env.STUDIO_PORT
 const out=process.env.STUDIO_RESULTS
 await mkdir(out,{recursive:true})
 const runtime=`
 const measured=${JSON.stringify(measurement)}
+const destination=${JSON.stringify(destination)}
 export const Window={IsMaximised:async()=>false,Minimise:async()=>{},ToggleMaximise:async()=>{},Close:async()=>{}}
 export const Events={On:()=>()=>{}}
 export const Call={ByName:async(name,method,path,body,headers)=>{
  if(!name.endsWith('.Request'))return undefined
  if(path==='/api/device-library'){
+   if(method==='PUT'){const op=JSON.parse(body).op;if(op==='choose'&&destination)return {status:200,headers:{},body:JSON.stringify(destination)};throw Error('No native-folder write allowed in this visual fixture')}
    const value=JSON.parse(JSON.stringify(measured))
    if(sessionStorage.getItem('storageFixturePartial')==='1')value.files.complete=false
    return {status:200,headers:{},body:JSON.stringify(value)}
@@ -52,10 +56,25 @@ try{
   await disk.getByText('Database and journal · '+size(measurement.files.database),{exact:true}).waitFor()
   await disk.getByText('Preview and derived files · '+size(measurement.files.cache),{exact:true}).waitFor()
   assert.equal(await disk.locator('.ds-overview strong').innerText(),size(measurement.files.total))
+  await pane.getByRole('heading',{name:'Workspace volume',exact:true}).waitFor()
+  await pane.getByText(size(measurement.capacity)+' capacity',{exact:true}).waitFor()
+  await pane.getByText(size(measurement.free)+' available to you',{exact:true}).waitFor()
+  await pane.getByRole('img',{name:'Volume capacity and currently available bytes',exact:true}).waitFor()
   await pane.getByRole('heading',{name:'Local content bytes',exact:true}).waitFor()
   await pane.getByText('Not added to disk file lengths',{exact:true}).waitFor()
   await disk.getByText(/Other workspaces, linked folders and browser storage are excluded/).waitFor()
   await page.screenshot({path:out+'/native-storage-'+theme+'.png',animations:'disabled'})
+  if(destination){
+   await pane.getByRole('button',{name:'Move folder',exact:true}).click()
+   const dialog=page.getByRole('dialog')
+   await dialog.getByRole('button',{name:'Choose folder',exact:true}).click()
+   await dialog.getByText(destination.name,{exact:true}).waitFor()
+   assert.ok((await dialog.innerText()).includes(size(destination.free)+' free'))
+   assert.ok((await dialog.innerText()).includes(size(destination.capacity)))
+   await page.screenshot({path:out+'/native-location-'+theme+'.png',animations:'disabled'})
+   await dialog.getByRole('button',{name:'Cancel',exact:true}).click()
+  }
+
   await page.setViewportSize({width:390,height:844})
   await disk.scrollIntoViewIfNeeded()
   assert.equal(await disk.evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth+1),true)

@@ -4,4 +4,4 @@ package native
 
 import "errors"
 
-func spaceAt(string) (int64, error) { return 0, errors.New("unsupported volume") }
+func volumeAt(string) (volumeSpace, error) { return volumeSpace{}, errors.New("unsupported volume") }

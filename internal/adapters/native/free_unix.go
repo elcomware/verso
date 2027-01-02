@@ -4,10 +4,10 @@ package native
 
 import "golang.org/x/sys/unix"
 
-func spaceAt(path string) (int64, error) {
+func volumeAt(path string) (volumeSpace, error) {
 	var stat unix.Statfs_t
 	if err := unix.Statfs(path, &stat); err != nil {
-		return 0, err
+		return volumeSpace{}, err
 	}
-	return int64(stat.Bavail) * int64(stat.Bsize), nil
+	return measuredVolume(uint64(stat.Bavail), uint64(stat.Blocks), uint64(stat.Bsize))
 }

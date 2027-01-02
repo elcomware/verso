@@ -2,12 +2,14 @@ package native
 
 import "golang.org/x/sys/windows"
 
-func spaceAt(path string) (int64, error) {
+func volumeAt(path string) (volumeSpace, error) {
 	p, err := windows.UTF16PtrFromString(path)
 	if err != nil {
-		return 0, err
+		return volumeSpace{}, err
 	}
-	var n uint64
-	err = windows.GetDiskFreeSpaceEx(p, &n, nil, nil)
-	return int64(n), err
+	var available, capacity uint64
+	if err = windows.GetDiskFreeSpaceEx(p, &available, &capacity, nil); err != nil {
+		return volumeSpace{}, err
+	}
+	return measuredVolume(available, capacity, 1)
 }

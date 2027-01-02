@@ -54,6 +54,7 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   ] as const:[]
   const projectSize = projects ? data.disk?.projects : undefined
   const free = data.disk?.free??data.free
+  const capacity=data.disk&&Number.isSafeInteger(data.disk.capacity)&&data.disk.capacity!>0&&Number.isSafeInteger(data.disk.free)&&data.disk.free>=0&&data.disk.free<=data.disk.capacity!?data.disk.capacity:undefined
   const total = data.packs + data.media + (projectSize??0)
   const parts = [
     ...(projectSize!==undefined?[[t('Projects and history','Projets et historique'),projectSize,'#509d85'] as const]:[]),
@@ -67,6 +68,16 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   return <section className="ds-settings">
     <h2>{t('Storage','Stockage')}</h2>
     {assets && <>
+      {capacity!==undefined&&data.disk&&<>
+        <h3>{t('Workspace volume','Volume de travail')}</h3>
+        <div className="ds-box">
+          <div className="ds-overview"><strong>{size(capacity)} {t('capacity','de capacité')}</strong><small>{size(data.disk.free)} {t('available to you','disponibles')}</small></div>
+          <div className="ds-meter" role="img" aria-label={t('Volume capacity and currently available bytes','Capacité et octets actuellement disponibles')}>
+            <span style={{background:'var(--f-muted)',flex:capacity-data.disk.free}}/><span style={{background:'#509d85',flex:data.disk.free}}/>
+          </div>
+          <small className="ds-measured-scope">{t('This volume is shared with other files; capacity is not Verso-only usage.','Ce volume est partagé avec d’autres fichiers ; la capacité n’est pas l’espace utilisé par Verso seul.')}</small>
+        </div>
+      </>}
       {measured&&<>
         <h3>{t('Workspace files on disk','Fichiers de l’espace sur le disque')}</h3>
         <div className="ds-box ds-disk-measurement">

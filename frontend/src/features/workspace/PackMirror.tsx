@@ -77,7 +77,7 @@ export function PackMirror({workspace,folder,external,close,done,upperBound,with
       </label>}
       {(picker || external)&&<p>
         {picker&&t('Allow up to ','Prévoyez jusqu’à ')}{picker&&formatSize(upperBound,fr)}{picker&&'. '}
-        {target&&'host' in target&&formatSize(target.free,fr)+t(' free. ',' disponibles. ')}
+        {target&&'host' in target&&formatSize(target.free,fr)+t(' free',' disponibles')+(Number.isSafeInteger(target.capacity)&&target.capacity!>=target.free?t(' of ',' sur ')+formatSize(target.capacity!,fr):'')+'. '}
         {t('Use a private folder. Keep the drive connected. A recovery copy stays here until you switch back.',
           'Choisissez un dossier privé. Gardez le disque connecté. Une copie de secours reste sur cet appareil.')}
       </p>}

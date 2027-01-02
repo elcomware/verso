@@ -90,7 +90,7 @@ func (l *library) execute(r *http.Request) (any, error) {
             COALESCE((SELECT sum(length(document)) FROM project_history),0)`).Scan(&bytes); err != nil {
 			return nil, err
 		}
-		free, err := spaceAt(l.root)
+		volume, err := volumeAt(l.root)
 		if err != nil {
 			return nil, err
 		}
@@ -100,7 +100,7 @@ func (l *library) execute(r *http.Request) (any, error) {
 		if err != nil {
 			files.Complete = false
 		}
-		return map[string]any{"folder": l.root, "projects": bytes, "free": free, "files": files}, nil
+		return map[string]any{"folder": l.root, "projects": bytes, "free": volume.Available, "capacity": volume.Capacity, "files": files}, nil
 	}
 	var c change
 	if r.Method != http.MethodPut || json.NewDecoder(io.LimitReader(r.Body, 600<<10)).Decode(&c) != nil {
@@ -123,12 +123,12 @@ func (l *library) execute(r *http.Request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		free, err := spaceAt(parent)
+		volume, err := volumeAt(parent)
 		if err != nil {
 			return nil, err
 		}
 		l.pending, l.parent = rand.Text(), parent
-		return map[string]any{"id": l.pending, "name": parent, "free": free}, nil
+		return map[string]any{"id": l.pending, "name": parent, "free": volume.Available, "capacity": volume.Capacity}, nil
 	case "create":
 		if l.pending == "" || l.pending != c.ID || c.Total < 0 {
 			return nil, invalid

@@ -356,8 +356,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       )
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
-  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1, p.musicDuckDb??0)
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
+  useEffect(()=>{play(false)},[p.masterLimiter])
   const fr = p.locale === 'fr'
   const audioSelected=tab==="Audio"&&!!(sound||failure)
   const narrow = useNarrowTools(true)
@@ -636,6 +637,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       open('Audio','pm-clip-audio')
       return notify(clipFailure)
     }
+    if(soundtrack.masterLimiter&&soundtrack.limiterStatus==='unavailable')return notify(p.locale==='fr'?'Limiteur indisponible pour l’aperçu sur cet appareil.':'Master limiter preview is unavailable on this device.')
     if (busy) return notify('Please wait for the audio track to load.')
     if (!reviewed && (timingReview.length||cutsAudio.length)){
       requested.current=from
@@ -1711,6 +1713,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
             toggle={()=>toggle()} close={closeMixer} add={()=>{closeMixer();audio()}}
             selected={tab==='Audio'?slot:undefined} select={editTrack}
             masterGain={p.masterGain??1} changeMaster={value=>{setTab('Video');edit({masterGain:value,videoProject:true})}}
+            changeLimiter={value=>{play(false);setTab('Video');edit({masterLimiter:value||undefined,videoProject:true})}}
             clipGain={m.source?(m.clipGain??0):undefined} changeClip={value=>{setTab('Video');patch({clipGain:value})}}/>:<>
           {wideBin&&<div data-panel-heading="true" className="pe-row pm-source-heading pm-bin-nav" role="group" aria-label={fr?'Panneaux de gauche':'Left editor panels'}>
             {(['pages','layers','media'] as const).map(panel=>{

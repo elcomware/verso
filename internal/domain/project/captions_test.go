@@ -126,3 +126,24 @@ func TestMusicDucking(t *testing.T) {
 		t.Fatal("nonvideo ducking accepted")
 	}
 }
+
+func TestMasterLimiter(t *testing.T) {
+	p := designFixture(t)
+	p.VideoProject = true
+	legacy, err := json.Marshal(p)
+	if err != nil || strings.Contains(string(legacy), `"masterLimiter"`) {
+		t.Fatal("legacy limiter must remain omitted")
+	}
+	for _, enabled := range []bool{true, false} {
+		p.MasterLimiter = &enabled
+		raw, err := json.Marshal(p)
+		var reopened Project
+		if err != nil || json.Unmarshal(raw, &reopened) != nil || reopened.MasterLimiter == nil || *reopened.MasterLimiter != enabled || reopened.Validate() != nil {
+			t.Fatal("limiter round trip failed")
+		}
+	}
+	p.VideoProject = false
+	if p.Validate() == nil {
+		t.Fatal("nonvideo limiter accepted")
+	}
+}

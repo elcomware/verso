@@ -403,7 +403,7 @@ function PostArtwork({x,index,artwork:p}:{x:EditorProps;index:number;artwork:Pro
 // playback object stable through those edits, including language overrides.
 function sameMovie(a:Project,b:Project) {
   if(a.id!==b.id||a.format!==b.format||a.locale!==b.locale||
-    a.masterGain!==b.masterGain||a.musicDuckDb!==b.musicDuckDb||a.captions!==b.captions||a.captionsFr!==b.captionsFr||a.pages.length!==b.pages.length)return false
+    a.masterGain!==b.masterGain||a.musicDuckDb!==b.musicDuckDb||a.masterLimiter!==b.masterLimiter||a.captions!==b.captions||a.captionsFr!==b.captionsFr||a.pages.length!==b.pages.length)return false
   return a.pages.every((first,index)=>{
     const second=b.pages[index]
     if(first===second)return true

@@ -22,6 +22,7 @@ type Props = {
   select: (key: Slot) => void
   masterGain:number
   changeMaster:(value:number)=>void
+  changeLimiter:(value:boolean)=>void
   clipGain?:number
   changeClip:(value:number)=>void
 }
@@ -44,7 +45,7 @@ function peak(track: Soundtrack, time: number, duration: number) {
   return result * track.gain * level(cut, time)
 }
 
-function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,changeClip}:Pick<Props,'audio'|'playing'|'fr'|'masterGain'|'changeMaster'|'clipGain'|'changeClip'>) {
+function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,clipGain,changeClip}:Pick<Props,'audio'|'playing'|'fr'|'masterGain'|'changeMaster'|'changeLimiter'|'clipGain'|'changeClip'>) {
   const [peaks, sample]=useState<ReturnType<Props['audio']['readPreviewPeaks']>>({})
   const read=audio.readPreviewPeaks
   const rights=usePolicy()
@@ -59,7 +60,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     if(reportedGain!==undefined&&reportedGain!==masterGain){setReport('');setReportedGain(undefined)}
   },[reportedGain,masterGain])
   useEffect(()=>()=>analysis.current?.abort(),[])
-  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb,audio.tracks,audio.analysisPages,audio.analysisBuffers])
+  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb,audio.masterLimiter,audio.tracks,audio.analysisPages,audio.analysisBuffers])
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -116,14 +117,20 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     </div>
     <small title={t('Clip peaks before master gain; master output measured after preview mute','Crêtes des clips avant le volume général ; sortie après sourdine d’aperçu')}>{t('Clip: pre-master · output: post-mute','Clip : avant volume · sortie : après sourdine')}</small>
     {(audio.hasClipAudio||Object.values(audio.tracks).some(Boolean))&&rights.enabled('audio.gain')&&<div className="vm-headroom">
-      {checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
-        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze integrated loudness and export sample peaks; reduce master to −1 dBFS if needed. Not a true-peak limiter.','Analyse de la sonie intégrée et des crêtes du mixage ; réduction à −1 dBFS si nécessaire. Pas de limiteur de crêtes vraies.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>}
+      <label className="vm-limiter" title={t('Stereo-linked sample peak ceiling −1 dBFS, 80 ms release. Resets when seeking; not true-peak.','Crêtes d’échantillons stéréo liées à −1 dBFS, relâchement 80 ms. Reset à la recherche ; pas de crêtes vraies.')}>
+        <input type="checkbox" data-access="audio.gain" checked={audio.masterLimiter} aria-label={t('Master peak limiter','Limiteur de crêtes général')}
+          disabled={playing||!rights.can('projects.write')} onChange={e=>{if(rights.requireAccess('audio.gain'))changeLimiter(e.target.checked)}}/>
+        <span>{t('Peak limiter','Limiteur de crêtes')}</span><output>−1 dBFS</output>
+      </label>
+      {audio.masterLimiter&&audio.limiterStatus==='unavailable'&&<small role="alert">{t('Limiter preview unavailable on this device; export retains the limiter.','Aperçu du limiteur indisponible ; le limiteur reste actif à l’export.')}</small>}
+      {!audio.masterLimiter&&(checking?<button type="button" onClick={()=>{analysis.current?.abort();setChecking(false);setReport('')}}>{t('Cancel peak check','Annuler la vérification')}</button>:
+        <button type="button" data-access="audio.gain" disabled={playing||audio.busy||!rights.can('projects.write')} onClick={()=>void fit()} title={t('Analyze integrated loudness and export sample peaks; reduce master to −1 dBFS if needed. Not a true-peak limiter.','Analyse de la sonie intégrée et des crêtes du mixage ; réduction à −1 dBFS si nécessaire. Pas de limiteur de crêtes vraies.')}>{t('Fit peak headroom','Ajuster les crêtes')}</button>)}
       {report&&(reportedGain===undefined||reportedGain===masterGain)&&<small role="status">{report}</small>}
     </div>}
   </div>
 }
 
-export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select, masterGain, changeMaster, clipGain, changeClip }: Props) {
+export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, selected, select, masterGain, changeMaster, changeLimiter, clipGain, changeClip }: Props) {
   const t = (en: string, french: string) => (fr ? french : en)
   const rights = usePolicy()
   const { busy, tracks, solo, setSolo, mix } = audio
@@ -149,7 +156,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
           {t('Add audio', 'Ajouter un son')}
         </button>
       )}
-      <PreviewLevels audio={audio} playing={playing} fr={fr} masterGain={masterGain} changeMaster={changeMaster} clipGain={clipGain} changeClip={changeClip}/>
+      <PreviewLevels audio={audio} playing={playing} fr={fr} masterGain={masterGain} changeMaster={changeMaster} changeLimiter={changeLimiter} clipGain={clipGain} changeClip={changeClip}/>
       {keys.map((key) => {
         const track = tracks[key]!
         const name = slotLabel(key, fr)

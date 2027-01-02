@@ -1,3 +1,4 @@
+import {createSampleLimiter} from './masterLimiter.ts'
 import { maxVideoSeconds } from '../plans/plans.ts'
 // Shared timing and gain math for the preview graph and the MP4 encoder.
 // Keep the original two keys stable for old projects and the Moon starter.
@@ -188,9 +189,10 @@ export function* duckAutomation(curve:Float32Array|undefined,from:number,until:n
   if(until>from)yield {time:until,gain:duckGain(curve,until)}
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0) {
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0,masterLimiter=false) {
   const rate = mixRate
   const duck=musicDuckEnvelope(segments,total/rate,musicDuckDb)
+  const limit=masterLimiter?createSampleLimiter(rate):undefined
   const planes = (buffer: AudioBuffer) =>
     Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
   const audios = segments.map((s) => ({
@@ -226,9 +228,18 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
     // Attenuate the complete sum before clipping; never change source gain.
     // Analysis can read the same real sum before the output clamp. All
     // ordinary encoder calls retain the original clipping behavior.
-    for (let k = 0; k < plane.length; k++) {
-      const value=plane[k]*masterGain
-      plane[k] = clampOutput?Math.min(1, Math.max(-1, value)):value
+    if(limit){
+      for(let j=0;j<n;j++){
+        let peak=0
+        for(let c=0;c<channels;c++)peak=Math.max(peak,Math.abs(plane[c*n+j]*masterGain))
+        const gain=masterGain*limit(peak)
+        for(let c=0;c<channels;c++)plane[c*n+j]*=gain
+      }
+    }else{
+      for (let k = 0; k < plane.length; k++) {
+        const value=plane[k]*masterGain
+        plane[k] = clampOutput?Math.min(1, Math.max(-1, value)):value
+      }
     }
     yield { frame, n, plane }
   }
@@ -236,9 +247,9 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
 
 // Bounded, interleaved signed PCM for the native encoder. Keep one half
 // second in flight and never send source filenames or original recordings.
-export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0) {
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0,masterLimiter=false) {
   const total = Math.round(seconds * mixRate)
-  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb)) {
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb,masterLimiter)) {
     const bytes = new ArrayBuffer(2 * channels * n)
     const view = new DataView(bytes)
     for (let i = 0; i < n; i++) {

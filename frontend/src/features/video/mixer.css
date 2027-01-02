@@ -228,3 +228,7 @@
 .pm-root .pm-bin .vm-mixer[data-many=true] .vm-monitor {gap:3px;padding:5px}
 .pm-root .pm-bin .vm-mixer[data-many=true] .vm-monitor > small {font-size:10px;line-height:1.2}
 .pm-root .pm-bin .vm-mixer[data-many=true] section {gap:3px;padding:5px 3px}
+
+.pm-root .pm-bin .vm-mixer label.vm-limiter {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:5px;font-size:11px;min-height:27px;text-align:start}
+.pm-root .pm-bin .vm-mixer label.vm-limiter input {width:14px;height:14px;min-width:14px;margin:0;accent-color:var(--sv-accent)}
+.pm-root .pm-bin .vm-mixer label.vm-limiter output {font-variant-numeric:tabular-nums;color:var(--sv-muted);white-space:nowrap}

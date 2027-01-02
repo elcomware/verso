@@ -150,3 +150,26 @@ test('Master attenuates summed audio before clipping in both float and native PC
   assert.equal(cut.gain,1)
   assert.ok(samples.every(v=>Math.abs(v-.8)<.0001))
 })
+
+test('Optional master sample-peak limiter links stereo, releases after peaks and is invariant across encoder blocks',()=>{
+  const samples=Float32Array.from({length:4803},(_,i)=>i===0?1:.2)
+  const right=Float32Array.from(samples,v=>v*.5)
+  const buffer={duration:samples.length/mixRate,numberOfChannels:2,getChannelData:ch=>ch?right:samples}
+  const lane=trackSegment({...readMix({gain:1,muted:false,approved:true},buffer.duration),buffer},buffer.duration)
+  const segments=[lane,lane]
+  const flattened=(size,limit)=> {
+    const result=[[],[]]
+    for(const block of mixBlocks(segments,2,samples.length,size,1,true,0,limit))
+      for(let ch=0;ch<2;ch++)result[ch].push(...block.plane.slice(ch*block.n,(ch+1)*block.n))
+    return result
+  }
+  const unlimited=flattened(1024,false)
+  const limited=flattened(1024,true)
+  assert.deepEqual(limited,flattened(129,true))
+  assert.equal(unlimited[0][0],1,'Legacy output clamp is unchanged')
+  assert.ok(Math.abs(limited[0][0]-10**(-1/20))<1e-6)
+  assert.ok(Math.abs(limited[1][0]/limited[0][0]-.5)<1e-6,'Stereo relationship is preserved')
+  assert.ok(limited[0][1]<.2,'Limiter releases gradually after real peaks')
+  assert.ok(limited[0].at(-1)>limited[0][1]&&limited[0].at(-1)<.401)
+  assert.equal(samples[0],1,'Source data was not modified')
+})

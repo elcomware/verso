@@ -89,7 +89,7 @@ async function videoPlan(p: Project, signal?: AbortSignal, scale = 1, options?: 
   const audio = options?.includeAudio === false ? undefined : await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
     (slot, { start, trimStart, trimEnd, muted, gain, buffer, file }) => {
       tracks[slot] = { start, trimStart, trimEnd, muted, gain, duration: buffer.duration, name: file.name }
-    }, p.masterGain??1, p.musicDuckDb??0,
+    }, p.masterGain??1, p.musicDuckDb??0, !!p.masterLimiter,
   )
   signal?.throwIfAborted()
   const useWeb = !!config && audio?.kind !== 'desktop'

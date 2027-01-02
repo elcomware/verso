@@ -39,3 +39,11 @@ test('Master gain is optional, preserves explicit zero and rejects invalid or no
   for(const gain of [-.1,1.1,null,'0.5',Infinity,NaN])assert.throws(()=>importProject(JSON.stringify({...doc,masterGain:gain})))
   assert.throws(()=>importProject(JSON.stringify({...blankContent('create','en',1),masterGain:.5})))
 })
+
+test('Optional master limiter retains true and false in actual video imports only',()=>{
+  const doc=blankContent('videos','en',1)
+  assert.equal(importProject(JSON.stringify(doc)).masterLimiter,undefined)
+  for(const value of [true,false])assert.equal(importProject(JSON.stringify({...doc,masterLimiter:value})).masterLimiter,value)
+  for(const value of [0,null,'true'])assert.throws(()=>importProject(JSON.stringify({...doc,masterLimiter:value})))
+  assert.throws(()=>importProject(JSON.stringify({...blankContent('create','en',1),masterLimiter:true})))
+})

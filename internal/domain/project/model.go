@@ -86,6 +86,7 @@ type Project struct {
 	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
 	MasterGain      *float64            `json:"masterGain,omitempty"`
 	MusicDuckDb     *float64            `json:"musicDuckDb,omitempty"`
+	MasterLimiter   *bool               `json:"masterLimiter,omitempty"`
 	VideoProject    bool                `json:"videoProject,omitempty"`
 	Pages           []Page              `json:"pages"`
 }
@@ -111,6 +112,9 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	if p.MasterGain != nil && (p.Category() != "video" || !(*p.MasterGain >= 0 && *p.MasterGain <= 1)) {
+		return ErrInvalid
+	}
+	if p.MasterLimiter != nil && p.Category() != "video" {
 		return ErrInvalid
 	}
 	if p.MusicDuckDb != nil && (p.Category() != "video" || !(*p.MusicDuckDb >= 0 && *p.MusicDuckDb <= 24)) {

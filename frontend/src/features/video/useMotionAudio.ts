@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import limiterModule from './masterLimiter.worklet.ts?worker&url'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
 import type {SpeechAudition} from './stage3d/voiceCurve'
 import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
@@ -30,6 +31,7 @@ export function useMotionAudio(
   sync?: import('../../app/types').EditorProps['audioSync'],
   masterGain = 1,
   musicDuckDb=0,
+  masterLimiter=false,
 ) {
   const rights = usePolicy()
   const currentRights=useRef(rights)
@@ -46,6 +48,9 @@ export function useMotionAudio(
   const [busy, wait] = useState(true)
   const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
   const context = useRef<AudioContext | null>(null)
+  const readyLimiter=useRef<AudioContext|null>(null)
+  const limiterNode=useRef<AudioWorkletNode|null>(null)
+  const [limiterStatus,setLimiterStatus]=useState<'off'|'loading'|'ready'|'unavailable'>('off')
   // A monitor-only bus. Never change persisted track gains or export mixes.
   const monitorBus = useRef<GainNode | null>(null)
   const clipOutput = useRef<GainNode | null>(null)
@@ -83,18 +88,19 @@ export function useMotionAudio(
   const revision = useRef(0)
   const mixEdits = useRef(new Map<Slot, symbol>())
   const pendingMix=useRef(0)
-  const analysisState=useRef({project,pages,tracks,buffers,masterGain,musicDuckDb,busy,decoding,clipFailure,problems})
-  analysisState.current={project,pages,tracks,buffers,masterGain,musicDuckDb,busy,decoding,clipFailure,problems}
+  const analysisState=useRef({project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,busy,decoding,clipFailure,problems})
+  analysisState.current={project,pages,tracks,buffers,masterGain,musicDuckDb,masterLimiter,busy,decoding,clipFailure,problems}
   const analysisLive=useRef(true)
   useEffect(()=>{analysisLive.current=true;return ()=>{analysisLive.current=false}},[])
   async function fitHeadroom(signal:AbortSignal,fr:boolean) {
+    if(masterLimiter)throw Error(fr?'Désactivez le limiteur pour mesurer les crêtes non limitées.':'Turn off the limiter to measure unprocessed peaks.')
     const initial=analysisState.current,scope=localNamespace()
     const fail=()=>Error(fr?'Le mixage a changé ou une source n’est pas disponible. Réessayez après vérification.':'The mix changed or a source is unavailable. Check it and try again.')
     const guard=()=>{
       signal.throwIfAborted()
       const now=analysisState.current,authority=currentRights.current
       if(!analysisLive.current||scope!==localNamespace()||now.project!==initial.project||now.pages!==initial.pages||now.tracks!==initial.tracks||
-        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.musicDuckDb!==initial.musicDuckDb||now.busy||now.decoding||now.clipFailure||
+        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.musicDuckDb!==initial.musicDuckDb||now.masterLimiter!==initial.masterLimiter||now.busy||now.decoding||now.clipFailure||
         Object.values(now.problems).some(Boolean)||writing.current||pendingMix.current||!authority.can('projects.write')||
         !authority.enabled('video.audio')||!authority.enabled('audio.gain'))throw fail()
       if(now.pages.some(page=>page.timing?.source&&page.timing.clipGain)&&!authority.enabled('audio.clip'))throw fail()
@@ -134,6 +140,8 @@ export function useMotionAudio(
     clipOutput.current=null
     monitorBus.current?.disconnect()
     monitorBus.current = null
+    limiterNode.current?.disconnect()
+    limiterNode.current=null
   }
   useEffect(() => {
     let live = true
@@ -207,6 +215,25 @@ export function useMotionAudio(
       context.current = null
     }
   }, [project, reload, sync?.revision, sync?.busy])
+  // Prepare only when the saved option is enabled; no microphone or
+  // playback is started. A suspended context resumes on explicit Play.
+  // Fail closed on hosts without a worklet: never silently play a bypass.
+  useEffect(()=>{
+    if(!masterLimiter){setLimiterStatus('off');return}
+    let live=true
+    setLimiterStatus('loading')
+    try{
+      if(context.current&&context.current.sampleRate!==48000){silence();void context.current.close().catch(()=>{});context.current=null}
+      const c=context.current??new AudioContext({sampleRate:48000})
+      context.current=c
+      if(!c.audioWorklet)throw Error('AudioWorklet unavailable')
+      if(readyLimiter.current===c)setLimiterStatus('ready')
+      else void c.audioWorklet.addModule(limiterModule).then(()=>{
+        if(live&&context.current===c){readyLimiter.current=c;setLimiterStatus('ready')}
+      }).catch(()=>{if(live)setLimiterStatus('unavailable')})
+    }catch{setLimiterStatus('unavailable')}
+    return ()=>{live=false}
+  },[masterLimiter,project,reload,sync?.revision,sync?.busy])
   async function choose(file?: File, target: Slot = slot, start = 0) {
     if (busy || writing.current) return false
     writing.current = true
@@ -473,7 +500,7 @@ export function useMotionAudio(
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function monitorInputs(offset:number,excluded:Slot){
-    if(masterGain===0)return []
+    if(masterGain===0||masterLimiter&&limiterStatus!=='ready')return []
     const authority=currentRights.current
     if(busy||decoding||clipFailure||!authority.enabled('video.audio')||!authority.enabled('audio.'+audioKind(excluded)))return []
     const clipsAllowed=authority.enabled('audio.clip')
@@ -490,6 +517,7 @@ export function useMotionAudio(
     // A recording with no eligible audible film input never opens a graph.
     if(monitor&&!monitor.length)return undefined
     silence()
+    if(masterLimiter&&limiterStatus!=='ready'){notify('Master limiter preview is not available on this device.');return undefined}
     if (!slots.some(key => tracks[key]) && !buffers.size) return undefined
     try {
       const c = context.current ?? new AudioContext()
@@ -498,7 +526,14 @@ export function useMotionAudio(
         void c.resume().catch(() => notify('Audio playback needs permission on this device.'))
       const master = c.createGain()
       master.gain.value = monitorMuted.current ? 0 : masterGain
-      master.connect(c.destination)
+      let output:AudioNode=master
+      if(masterLimiter){
+        if(readyLimiter.current!==c)throw Error('Limiter not prepared')
+        const limiter=new AudioWorkletNode(c,'verso-sample-peak-limiter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'})
+        limiter.onprocessorerror=()=>{if(limiterNode.current===limiter){silence();setLimiterStatus('unavailable');notify('Master limiter preview failed. The saved export remains available.')}}
+        master.connect(limiter);limiterNode.current=limiter;output=limiter
+      }
+      output.connect(c.destination)
       monitorBus.current = master
       // The single clip bus only sums the already scheduled clip gains. Its
       // peak is pre-master/pre-preview mute; master measures actual output after
@@ -506,7 +541,7 @@ export function useMotionAudio(
       const clips=c.createGain()
       clips.connect(master)
       clipOutput.current=clips
-      peakMonitors.current={master:createPeakMonitor(c,master),clip:createPeakMonitor(c,clips)}
+      peakMonitors.current={master:createPeakMonitor(c,output),clip:createPeakMonitor(c,clips)}
       const duration = pages.reduce((sum, page) => sum + page.duration, 0)
       const curve=buildDuck(duration,excluded,!!audition)
       const musicBus=c.createGain()
@@ -639,7 +674,7 @@ export function useMotionAudio(
     tracks,
     slot,
     selectSlot,
-    busy: busy || decoding,
+    busy: busy || decoding || masterLimiter&&limiterStatus==='loading',
     failure: problems[slot],
     problems,
     anyFailure: slots.map(key => problems[key]).find(Boolean),
@@ -659,6 +694,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, masterLimiter, limiterStatus, fitHeadroom, analysisPages:pages, analysisBuffers:buffers, hasClipAudio: buffers.size>0,
   }
 }

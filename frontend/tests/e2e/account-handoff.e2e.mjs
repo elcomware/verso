@@ -1,8 +1,12 @@
 // J01. Requests stay on loopback. Only the account boundary is simulated.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
 
 const origin = 'http://127.0.0.1:' + process.env.STUDIO_PORT
+const out=process.env.STUDIO_RESULTS
+if(out)await mkdir(out,{recursive:true})
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 const primary = 'https://primary.example.test'
 const secondary = 'https://secondary.example.test'
@@ -14,6 +18,7 @@ async function scenario(theme, scenario) {
   const state = {attempt:0, sessions:0, profiles:new Set(), pending:false,
     server:primary, ready:false, probes:0, writes:0, cancelled:0, home:0}
   const external = [], errors = []
+  const shot=async name=>{if(out)await page.screenshot({path:join(out,theme+'-'+scenario+'-'+name+'.png'),animations:'disabled'})}
   page.on('pageerror', e => errors.push(e.message))
   // Replacing a history entry also fires framenavigated. Count distinct Home mounts.
   await page.exposeFunction('homeMounted', () => { state.home++ })
@@ -102,26 +107,31 @@ async function scenario(theme, scenario) {
       await click('Use this server')
       await btn('Try again').waitFor()
       assert.equal(state.probes,0)
+      await shot('invalid-address')
       await address.fill(secondary)
       await click('Use this server')
       await btn('Try again').waitFor()
       await click('Try again')
       await page.waitForFunction(()=>!!document.querySelector('.wel-local [role=alert]'))
       assert.equal(state.probes,2)
+      await shot('failed-retries')
       await click('Back')
       await click('Back')
       await page.reload()
       await click('Account server')
       assert.equal(await address.inputValue(),primary)
+      await shot('retained-primary')
       state.ready = true
       await address.fill(secondary)
       await Promise.all([page.waitForEvent('load'), click('Use this server')])
       await click('Account server')
       assert.equal(await address.inputValue(),secondary)
       assert.equal(state.probes,3)
+      await shot('validated-secondary')
       console.log(theme,'SYS-004 signed-out editable service, malformed address rejected, 2 failed probes, primary retained after reload, 1 confirmed secondary after reload')
     } else if(scenario === 'starter-guest') {
       await page.locator('[data-welcome-state=failed]').waitFor()
+      await shot('service-outage')
       await page.locator('.wel-guest').click()
       await selected()
       assert.equal(state.sessions,0)
@@ -140,11 +150,13 @@ async function scenario(theme, scenario) {
       await click('Sign in with Google')
       await submit('10101010')
       await page.locator('[data-welcome-state=expired]').waitFor()
+      await shot('expired')
       assert.equal(state.sessions,0)
       assert.equal(state.home,0)
       await click('Try again')
       await submit('10101010')
       await page.locator('.google-code + [role=alert]').waitFor()
+      await shot('stale-code')
       assert.equal(state.sessions,0)
       assert.equal(state.attempt,2)
       assert.equal(state.home,0)
@@ -168,6 +180,8 @@ async function scenario(theme, scenario) {
     assert.equal(state.writes,0)
     assert.deepEqual(errors,[])
     assert.deepEqual(external,[])
+    await shot('final')
+    if(out)await writeFile(join(out,theme+'-'+scenario+'.json'),JSON.stringify({theme,scenario,...state,profiles:state.profiles.size,external:external.length,errors},null,2))
     console.log(theme, scenario, 'sessions',state.sessions,'profiles',state.profiles.size,'project/pack writes',state.writes, 'external requests',external.length)
   } finally {
     await page.close()

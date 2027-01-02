@@ -94,30 +94,33 @@ func TestIncompleteBundles(t *testing.T) {
 	check(t, validate(projectMIME, valid))
 	check(t, validate(projectMIME, bundledDraft(snapshot, "", "", "")))
 	change := func(from, to string) []byte { return bytes.Replace(valid, []byte(from), []byte(to), 1) }
+	check(t, validate(projectMIME, change(`"gain":0.25`, `"gain":0.25,"gainCurve":[{"at":0,"gain":0},{"at":1,"gain":0.8}]`)))
 	check(t, validate(projectMIME, change(`{"project":`, `{"previous":"`+sum+`","project":`)))
 	want(t, validate(projectMIME, change(`"id":"cover"`, `"id":"cover","edition":"account-brand"`)), ErrDenied)
 	for name, b := range map[string][]byte{
-		"extra":               change(`{"project":`, `{"extra":true,"project":`),
-		"previous":            change(`{"project":`, `{"previous":"bad","project":`),
-		"unknown version":     change(`"version":1`, `"version":2`),
-		"invalid page":        change(`"zoom":100`, `"zoom":5`),
-		"missing chunk":       change(`,"`+part+`"`, ``),
-		"bad checksum":        change(part, strings.ToUpper(part)),
-		"extra file":          change(row, ""),
-		"missing file":        change(parts, ""),
-		"duplicate slot":      change(row, row+","+row),
-		"unapproved":          change(`"approved":true`, `"approved":false`),
-		"missing controls":    change(`,"fadeIn":0.5`, ""),
-		"mismatched type":     change(row, row+","+strings.Replace(trackRow("effects", sum, partSize+1), "audio/wav", "audio/aac", 1)),
-		"bad gain":            change(`"gain":0.25`, `"gain":2`),
-		"null polarity":       change(`"gain":0.25`, `"gain":0.25,"polarityInverted":null`),
-		"wrong polarity type": change(`"gain":0.25`, `"gain":0.25,"polarityInverted":1`),
-		"null eq":             change(`"gain":0.25`, `"gain":0.25,"eq":null`),
-		"bad eq":              change(`"gain":0.25`, `"gain":0.25,"eq":[{"hz":160,"db":99,"q":2}]`),
-		"bad slot":            change(`"slot":"voice"`, `"slot":"voice-5"`),
-		"bad mime":            change("audio/wav", "image/svg+xml"),
-		"unreferenced clip":   change(`"clips":[]`, `"clips":[{}]`),
-		"trailing document":   append(bytes.Clone(valid), `{}`...),
+		"extra":                change(`{"project":`, `{"extra":true,"project":`),
+		"previous":             change(`{"project":`, `{"previous":"bad","project":`),
+		"unknown version":      change(`"version":1`, `"version":2`),
+		"invalid page":         change(`"zoom":100`, `"zoom":5`),
+		"missing chunk":        change(`,"`+part+`"`, ``),
+		"bad checksum":         change(part, strings.ToUpper(part)),
+		"extra file":           change(row, ""),
+		"missing file":         change(parts, ""),
+		"duplicate slot":       change(row, row+","+row),
+		"unapproved":           change(`"approved":true`, `"approved":false`),
+		"missing controls":     change(`,"fadeIn":0.5`, ""),
+		"mismatched type":      change(row, row+","+strings.Replace(trackRow("effects", sum, partSize+1), "audio/wav", "audio/aac", 1)),
+		"duplicate automation": change(`"gain":0.25`, `"gain":0.25,"gainCurve":[{"at":1,"gain":0},{"at":1,"gain":0.8}]`),
+		"null automation":      change(`"gain":0.25`, `"gain":0.25,"gainCurve":null`),
+		"bad gain":             change(`"gain":0.25`, `"gain":2`),
+		"null polarity":        change(`"gain":0.25`, `"gain":0.25,"polarityInverted":null`),
+		"wrong polarity type":  change(`"gain":0.25`, `"gain":0.25,"polarityInverted":1`),
+		"null eq":              change(`"gain":0.25`, `"gain":0.25,"eq":null`),
+		"bad eq":               change(`"gain":0.25`, `"gain":0.25,"eq":[{"hz":160,"db":99,"q":2}]`),
+		"bad slot":             change(`"slot":"voice"`, `"slot":"voice-5"`),
+		"bad mime":             change("audio/wav", "image/svg+xml"),
+		"unreferenced clip":    change(`"clips":[]`, `"clips":[{}]`),
+		"trailing document":    append(bytes.Clone(valid), `{}`...),
 	} {
 		t.Run(name, func(t *testing.T) { want(t, validate(projectMIME, b), ErrInvalid) })
 	}

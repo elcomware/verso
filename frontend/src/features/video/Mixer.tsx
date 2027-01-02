@@ -2,7 +2,7 @@ import { AudioLines, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { peakBar, peakDb } from './previewMonitor'
 import { gainReadout, panReadout } from './mixerReadout.ts'
-import { slotLabel, slots, trackSegment, level, balance, audioKind, type Slot } from './audioMix'
+import { slotLabel, slots, trackSegment, audibleLevel, balance, audioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
 import { Wave } from './AudioTracks'
@@ -45,7 +45,7 @@ function peak(track: Soundtrack, time: number, duration: number) {
       value = Math.max(value, Math.abs(samples[i]))
     result = Math.max(result, value * (buffer.numberOfChannels === 1 ? 1 : balance(track.pan, ch)))
   }
-  return result * track.gain * level(cut, time)
+  return result * track.gain * audibleLevel(cut, time)
 }
 
 function PreviewLevels({audio,playing,fr,masterGain,changeMaster,changeLimiter,clipGain,changeClip}:Pick<Props,'audio'|'playing'|'fr'|'masterGain'|'changeMaster'|'changeLimiter'|'clipGain'|'changeClip'>) {

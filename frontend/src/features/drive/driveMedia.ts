@@ -31,7 +31,7 @@ const exact = (value: unknown, keys: string[]) =>
 const originalKeys = ['digest', 'type', 'size', 'name']
 const mixKeys = ['gain', 'muted', 'approved', 'start', 'trimStart', 'trimEnd', 'fadeIn', 'fadeOut']
 const validMixKeys=(value:unknown)=>!!value&&typeof value==='object'&&
-  exact(value,[...mixKeys,...['pan','polarityInverted','eq'].filter(key=>Object.hasOwn(value,key))])
+  exact(value,[...mixKeys,...['pan','polarityInverted','eq','gainCurve'].filter(key=>Object.hasOwn(value,key))])
 function checkWorkspace(scope: string) {
   if (localNamespace() !== scope) throw Error('Workspace changed. Reopen this project.')
 }

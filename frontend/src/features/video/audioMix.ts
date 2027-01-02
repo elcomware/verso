@@ -27,7 +27,22 @@ export function slotLabel(slot: Slot, fr: boolean) {
   const number = slot.split('-')[1]
   return labels[audioKind(slot)][fr ? 1 : 0] + (number ? ' ' + number : '')
 }
+export type GainPoint={at:number;gain:number}
+export const maxGainPoints=32
+export function validGainCurve(value:unknown,duration=maxAudioSeconds):value is GainPoint[]{
+  if(!Number.isFinite(duration)||duration<=0||duration>maxAudioSeconds||!Array.isArray(value)||value.length<1||value.length>maxGainPoints)return false
+  let prior=-1
+  for(const p of value){
+    if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==2||
+      !Object.hasOwn(p,'at')||!Object.hasOwn(p,'gain')||
+      !Number.isFinite(p.at)||p.at<0||p.at>duration||p.at<=prior||
+      !Number.isFinite(p.gain)||p.gain<0||p.gain>1)return false
+    prior=p.at
+  }
+  return true
+}
 export type Mix = {
+  gainCurve?:GainPoint[]
   pan?: number
   polarityInverted?:boolean
   eq?:EqBand[]
@@ -57,6 +72,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     (mix.pan !== undefined && (!Number.isFinite(mix.pan) || Math.abs(mix.pan)>1)) ||
     (mix.polarityInverted!==undefined&&typeof mix.polarityInverted!=='boolean') ||
     (mix.eq!==undefined&&!validTrackEq(mix.eq)) ||
+    (mix.gainCurve!==undefined&&!validGainCurve(mix.gainCurve,duration)) ||
     !Number.isFinite(gain) ||
     gain < 0 ||
     gain > 1 ||
@@ -66,9 +82,10 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')
-  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}), ...(mix.eq?.some(b=>b.db!==0)?{eq:mix.eq.map(b=>({...b}))}:{}) }
+  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}), ...(mix.eq?.some(b=>b.db!==0)?{eq:mix.eq.map(b=>({...b}))}:{}), ...(mix.gainCurve?{gainCurve:mix.gainCurve.map(p=>({...p}))}:{}) }
 }
 export type Segment = {
+  gainCurve?:GainPoint[]
   role?:AudioKind
   pan?: number
   polarityInverted?:boolean
@@ -93,6 +110,7 @@ export function trackSegment(track: Mix & { buffer: AudioBuffer }, duration: num
     ...(track.pan ? {pan:track.pan} : {}),
     ...(track.polarityInverted?{polarityInverted:true}:{}),
     ...(track.eq?.length?{eq:track.eq}:{}),
+    ...(track.gainCurve?{gainCurve:track.gainCurve}:{}),
     at: start,
     end: start + span,
     source: trimStart,
@@ -109,6 +127,33 @@ export function level(segment: Segment, time: number) {
   if (fadeIn && time < at + fadeIn) return (time - at) / fadeIn
   if (fadeOut && time > end - fadeOut) return (end - time) / fadeOut
   return 1
+}
+
+// Source-relative points follow the recording through trims and moves. A
+// bounded binary search yields the same linear level on every sample clock.
+export function automationLevel(segment:Segment,time:number){
+  const points=segment.gainCurve
+  if(!points?.length)return 1
+  const source=segment.source+(time-segment.at)*segment.speed
+  if(source<=points[0].at)return points[0].gain
+  if(source>=points.at(-1)!.at)return points.at(-1)!.gain
+  let lo=0,hi=points.length-1
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(points[mid].at<=source)lo=mid;else hi=mid}
+  const a=points[lo],b=points[hi]
+  return a.gain+(b.gain-a.gain)*(source-a.at)/(b.at-a.at)
+}
+export function audibleLevel(segment:Segment,time:number){
+  return level(segment,time)*automationLevel(segment,time)
+}
+// WebAudio schedules an independent multiplier after EQ and before fades.
+// The first point is evaluated at the actual seek position, not the clip start.
+export function* gainAutomation(segment:Segment,from:number,until:number){
+  yield {time:from,gain:automationLevel(segment,from)}
+  for(const p of segment.gainCurve??[]){
+    const time=segment.at+(p.at-segment.source)/segment.speed
+    if(time>from&&time<until)yield {time,gain:p.gain}
+  }
+  if(until>from)yield {time:until,gain:automationLevel(segment,until)}
 }
 
 // Both export paths use the same sample clock, fades and clipping policy.
@@ -152,7 +197,7 @@ export function musicDuckEnvelope(segments:readonly Segment[],seconds:number,db=
       for(let i=0;i<n;i++){
         const t=begin+(i+.5)*(end-begin)/n
         const pos=(cut.source+(t-cut.at)*cut.speed)*buffer.sampleRate
-        const left=Math.floor(pos),frac=pos-left,fade=level(cut,t)
+        const left=Math.floor(pos),frac=pos-left,fade=audibleLevel(cut,t)
         let magnitude=0
         for(let c=0;c<ch;c++){
           const data=samples[c],value=((data[left]??0)*(1-frac)+(data[left+1]??0)*frac)*weights[c]*fade
@@ -220,7 +265,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
       const stop = Math.min(n, segment.until - frame)
       for (let j = begin; j < stop; j++) {
         const time=(frame+j)/rate
-        const gain = segment.gain * level(segment,time)*(segment.role==='soundtrack'?duckGain(duck,time):1)
+        const gain = segment.gain * audibleLevel(segment,time)*(segment.role==='soundtrack'?duckGain(duck,time):1)
         const position = segment.source * rate + (frame + j - segment.from) * segment.speed
         const left = Math.floor(position)
         const fraction = position - left

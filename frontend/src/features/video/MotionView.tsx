@@ -1,3 +1,4 @@
+import {GainAutomation} from './GainAutomation'
 import {AudioProcessing} from './AudioProcessing'
 import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
@@ -2225,6 +2226,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               </InspectorFold>
               {sound && <>
               {!mixing&&trackMix}
+              <GainAutomation key={slot+':'+sound.file.name} fr={fr} sound={sound} time={time} duration={duration}
+                busy={busy||!!failure} canWrite={rights.can('projects.write')} apply={points=>{play(false);return soundtrack.setGainCurve(points,fr)}}/>
               <AudioProcessing fr={fr} sound={sound} trackKey={slot+':'+sound.file.name}
                 busy={busy} failed={!!failure} canWrite={rights.can('projects.write')} ducking={p.musicDuckDb}
                 range={range} processing={!!soundtrack.processing}

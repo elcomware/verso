@@ -281,7 +281,7 @@ export async function prepareRestore(
       throw invalid()
     }
   })
-  for (const track of tracks) await decodeTrack(track.audio)
+  for (const track of tracks) {const buffer=await decodeTrack(track.audio);track.controls=readMix(track.controls,buffer.duration)}
   const checkScope = () => {
     if (scope !== localNamespace()) throw Error('Workspace changed. Open the backup again.')
   }

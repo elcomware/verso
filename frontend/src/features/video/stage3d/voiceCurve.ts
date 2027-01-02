@@ -1,4 +1,4 @@
-import { audioKind, level, slots, trackSegment, type Mix, type Slot, type Segment } from '../audioMix.ts'
+import { audioKind, audibleLevel, slots, trackSegment, type Mix, type Slot, type Segment } from '../audioMix.ts'
 import type { Stage } from './validateStage.ts'
 
 export type SpeechAudition={active:()=>boolean;stop:()=>void}
@@ -78,7 +78,7 @@ export function voiceCurve(voice: Segment, start: number, duration: number):
     shapes.push(Math.min(1,Math.max(0,(.48-Math.sqrt(high/Math.max(energy,1e-12)))*3.1)))
     const sum=Math.max(energy,1e-12)
     bands.push({bass:Math.sqrt(bass/sum),treble:Math.sqrt(high/sum),air:Math.sqrt(air/sum)})
-    const volume = voice.gain*level(voice,from+span*i/(count-1))
+    const volume = voice.gain*audibleLevel(voice,from+span*i/(count-1))
     rms.push(Math.sqrt(energy / Math.max(1,(b-a)*channels.length))*volume)
   }
   const voiced = rms.filter(v=>v>.001).sort((a,b)=>a-b)

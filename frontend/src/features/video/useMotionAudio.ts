@@ -9,7 +9,7 @@ import {localNamespace} from '../../adapters/platform'
 import {measureMix,headroomGain} from './masterHeadroom'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
-import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, musicDuckEnvelope, duckGain, duckAutomation, type Mix, type Slot, type Segment } from './audioMix'
+import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, musicDuckEnvelope, duckGain, duckAutomation, gainAutomation, validGainCurve, type GainPoint, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,
   clipSources,
@@ -338,9 +338,17 @@ export function useMotionAudio(
     if(eqState(sound.eq)===eqState(mix.eq))return false
     return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',mixEffectAuthority(target))
   }
+  async function setGainCurve(points:readonly GainPoint[]|undefined,fr:boolean){
+    if(!sound||busy||writing.current||!audioAccess('audio.gain')||!rights.can('projects.write')||
+      (points!==undefined&&!validGainCurve(points,sound.buffer.duration)))return false
+    const target=slot
+    const mix=readMix({...sound,gainCurve:points?.map(p=>({...p}))},sound.buffer.duration)
+    if(JSON.stringify(sound.gainCurve??[])===JSON.stringify(mix.gainCurve??[]))return false
+    return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',mixEffectAuthority(target))
+  }
   function mixEffectChanges(edit:AudioEdit) {
     return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted||
-      eqState(source?.mix.eq)!==eqState(tracks[target]?.eq)).map(([target])=>target)
+      eqState(source?.mix.eq)!==eqState(tracks[target]?.eq)||JSON.stringify(source?.mix.gainCurve??[])!==JSON.stringify(tracks[target]?.gainCurve??[])).map(([target])=>target)
   }
   async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[],eqBands?:readonly EqBand[],bakeTrack=false){
     if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save')||(bakeTrack&&!audioAccess('audio.gain')))return false
@@ -618,6 +626,15 @@ export function useMotionAudio(
         for(const filter of createEqNodes(c,cut.eq)){
           input.connect(filter);input=filter;outputs.push(filter)
         }
+        if(cut.gainCurve){
+          const automated=c.createGain()
+          let first=true
+          for(const point of gainAutomation(cut,begin,cut.end)){
+            if(first){automated.gain.setValueAtTime(point.gain,at(point.time));first=false}
+            else automated.gain.linearRampToValueAtTime(point.gain,at(point.time))
+          }
+          input.connect(automated);input=automated;outputs.push(automated)
+        }
         input.connect(ramp)
         node.onended = () => {
           for(const output of outputs)output.disconnect()
@@ -710,7 +727,7 @@ export function useMotionAudio(
     moveTo,
     cutRange,
     joinWith,
-    setPolarity,setTrackEq, processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
+    setPolarity,setTrackEq,setGainCurve, processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
     undoAudio,
     canUndoAudio: !!history.current.length,
     redoAudio,

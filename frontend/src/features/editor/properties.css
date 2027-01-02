@@ -210,3 +210,12 @@
   color:var(--sv-category-post);background:color-mix(in srgb,var(--sv-category-post) 9%,var(--sv-panel));
   border-color:color-mix(in srgb,var(--sv-category-post) 36%,var(--sv-line))
 }
+
+/* On the phone sheet the entire scene metadata may wrap as a unit; the
+   duration's unit must never become a stray line beside the Done action. */
+@media(max-width:1100px),(pointer:coarse){
+ .pm-root .pm-context-line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:2px;min-width:0;flex:1 1 auto}
+ .pm-root .pm-context-line>b{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pe-root.pm-root.sv-workspace .pm-options>.pm-context-row .pm-context-line>small{white-space:nowrap;margin:0;flex:none;font-weight:450}
+ .pm-root .pm-context-row>span:empty{display:none}
+}

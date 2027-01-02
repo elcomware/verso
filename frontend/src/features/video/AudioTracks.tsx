@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { AudioLines, Captions, Mic, Music2, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
-import { audioKind, level, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
+import { audioKind, audibleLevel, slotLabel, trackSegment, type AudioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import { envelopePath, envelopePoints, signalEnvelope, sourceOverhang } from './timelineWave'
 
@@ -58,17 +58,17 @@ export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,sh
 // Keep the waveform aligned with the editable clip, including trims and fades.
 // Reading samples on every playhead tick would block playback on longer films.
 export const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:number}) {
-  const {buffer,start,trimStart,trimEnd,fadeIn,fadeOut}=track
+  const {buffer,start,trimStart,trimEnd,fadeIn,fadeOut,gainCurve}=track
   const wave=useMemo(()=>{
     const cut=trackSegment(track,duration)
     if(!cut)return null
     const span=cut.end-cut.at
     const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c))
     const samples=signalEnvelope(channels,cut.source*buffer.sampleRate,span*buffer.sampleRate,800,
-      fraction=>level(cut,cut.at+fraction*span))
+      fraction=>audibleLevel(cut,cut.at+fraction*span))
     const path=envelopePath(samples.peak), energy=envelopePoints(samples.rms,Math.max(.01,...samples.peak))
     return {path,energy,left:100*cut.at/duration+'%',width:100*span/duration+'%'}
-  },[buffer,start,trimStart,trimEnd,fadeIn,fadeOut,duration])
+  },[buffer,start,trimStart,trimEnd,fadeIn,fadeOut,gainCurve,duration])
   if(!wave)return null
   return <svg aria-hidden viewBox="0 0 800 36" preserveAspectRatio="none"
     style={{left:wave.left,width:wave.width,opacity:track.muted||!track.gain?0.22:0.95}}>

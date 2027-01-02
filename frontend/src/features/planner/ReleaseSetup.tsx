@@ -19,6 +19,7 @@ type Props={
   fr:boolean; zone:string; projects:Summary[]; workspace:string; day?:string
   allowAutomatic:boolean; close:()=>void
   recovery?:import('./DeliveryApproval').ApprovalSource
+  recoveryStatus?:'held'|'failed'
 }
 
 function initialTime(day:string|undefined,zone:string,preferred:string){
@@ -31,7 +32,7 @@ function initialTime(day:string|undefined,zone:string,preferred:string){
   return date.toISOString().slice(0,10)+'T'+preferred
 }
 
-export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,close,recovery}:Props) {
+export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,close,recovery,recoveryStatus}:Props) {
   const rights=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   const [previous]=useState(releaseOptions)
@@ -91,7 +92,9 @@ export function ReleaseSetup({fr,zone,projects,workspace,day,allowAutomatic,clos
   return <Dialog title={t('Schedule a post','Planifier une publication')} width={542}
     closeLabel={t('Close','Fermer')} close={close}>
     <div className="ag-setup">
-      {recovery&&<p>{t('The previous release stays on hold. Choose the destination and request approval for this revision.',
+      {recovery&&<p>{recoveryStatus==='failed'?t('The previous release remains failed. Choose a destination and request a new approval. Nothing is retried automatically.',
+        'L’envoi précédent reste en échec. Choisissez une destination et demandez une nouvelle validation. Aucun nouvel envoi automatique.'):
+        t('The previous release stays on hold. Choose the destination and request approval for this revision.',
         'L’envoi initial reste suspendu. Choisissez la destination et demandez la validation de cette révision.')}</p>}
       <div className="ag-source">
         {selected&&doc?<Preview p={selected} format={doc.format} lang={doc.locale} still/>:<span/>}

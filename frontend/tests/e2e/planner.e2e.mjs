@@ -124,7 +124,13 @@ try {
   await choose('Delivery status', 'scheduled')
   await see('Evening workshop')
   await click('Calendar', phone)
+  // The calendar displays complete weeks, not always six rows. Choose a
+  // deterministic six-week month rather than depending on the current date.
+  await phone.getByLabel('Go to date').fill('2027-05-15')
+  await phone.locator('.ag-day[data-date="2027-05-15"][aria-pressed=true]').waitFor()
   assert.equal(await phone.locator('.ag-day').count(), 42)
+  assert.equal(await phone.locator('.ag-day').first().getAttribute('data-date'),'2027-04-26')
+  assert.equal(await phone.locator('.ag-day').last().getAttribute('data-date'),'2027-06-06')
   await click('Previous month', phone)
   await click('Next month', phone)
   await phone.getByLabel('Go to date').fill('2038-09-14')

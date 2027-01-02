@@ -129,7 +129,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const supportsInspector=(row:Job)=>queueInspector&&!row.article&&!!deliveryEvidenceTitle(row,fr)
   const [closed, setClosed] = useState(false)
   const [setup,startSetup]=useState(false)
-  const [recovery,recover]=useState<Job['approval']>()
+  const [recovery,recover]=useState<{approval:NonNullable<Job['approval']>;status:'held'|'failed'}>()
   const [accountFor,showAccount]=useState('')
   const designs=projects.filter(p=>p.contentType!=='video'&&!p.id.startsWith('document:'))
   const canSetup=scheduling && can('projects.read') && enabled('publish.schedule') && designs.length>0
@@ -806,7 +806,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         }}/>}
       {setup && canSetup && <Suspense fallback={<progress/>}>
         <ReleaseSetup {...{fr,zone,workspace,allowAutomatic}} projects={designs}
-          recovery={recovery} day={!recovery&&focus?key(focus):undefined}
+          recovery={recovery?.approval} recoveryStatus={recovery?.status} day={!recovery&&focus?key(focus):undefined}
           close={()=>{startSetup(false);recover(undefined);setRefresh(n=>n+1)}}/>
       </Suspense>}
       {accountFor && can('channels.manage') && <ConnectedAccounts initialChannel={accountFor} fr={fr} workspace={workspace}
@@ -816,8 +816,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         detailed={!home&&allDates}
         reconnect={can('channels.manage')&&active.auto&&active.status==='failed'?
           ()=>showAccount(active.channel):undefined}
-        restart={active.status==='held'&&active.approval&&canSetup&&designs.some(p=>p.id===active.approval?.projectId)?
-          ()=>{recover(active.approval);setDialog('');startSetup(true)}:undefined}
+        restart={(active.status==='held'||active.status==='failed')&&active.approval&&!active.replacedBy&&canSetup&&designs.some(p=>p.id===active.approval?.projectId)?
+          ()=>{recover({approval:active.approval!,status:active.status as 'held'|'failed'});setDialog('');startSetup(true)}:undefined}
         edit={editId?()=>open?.(editId):undefined}
         refresh={matched=>{if(matched)setStatus(''); setRefresh(n=>n+1)}}/>}
     </div>

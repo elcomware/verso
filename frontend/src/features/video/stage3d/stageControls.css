@@ -183,3 +183,9 @@
   .stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-runnable-track {background:Canvas;border:1px solid ButtonText}
   .stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-thumb {background:ButtonText;border-color:Canvas}
 }
+
+.stage3d-controls .stage3d-placement-field {display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,1.1fr);align-items:center;gap:6px;margin-block:4px}
+.stage3d-controls .stage3d-placement-field span {display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.stage3d-controls .stage3d-placement-field output {font-variant-numeric:tabular-nums}
+.stage3d-controls .stage3d-placement-field input[type=range] {width:100%;min-width:0;min-height:25px}
+.stage3d-controls .stage3d-placement-reset {min-height:27px;font-size:11px;margin-top:4px}

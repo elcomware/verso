@@ -49,6 +49,7 @@ export type Stage={
   // match can replace the voice without moving the actor or the camera.
   takeStart?:number;takeDuration?:number;voiceStart?:number
   castStyle?:CastStyle;pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
+  pipX?:number;pipZ?:number;noriX?:number;noriZ?:number
   seed?:number;wind?:number;speechIntensity?:number;pipActionSpeed?:number;noriActionSpeed?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
 
@@ -60,6 +61,15 @@ export const actorActionSpeed=(stage:Stage,id:'pip'|'nori')=>stage[`${id}ActionS
 export const actorActionTime=(stage:Stage,id:'pip'|'nori',time:number,duration:number)=>
   Math.max(0,Math.min(duration,time*actorActionSpeed(stage,id)))
 
+export const placementLimit=1.25
+// Only classic physical rigs share this ground plane; keep saved marks
+// dormant when selecting illustrated, solo edition or scenery-only modes.
+export function stagePlacementAvailable(stage:Stage){
+ return stage.setting!=='illustrated'&&stage.setting!=='coast'&&!solo(stage.pipLook)&&stage.castStyle!=='body'
+}
+export function actorPlacement(stage:Stage,id:'pip'|'nori'){
+ return stagePlacementAvailable(stage)?{x:stage[`${id}X`]??0,z:stage[`${id}Z`]??0}:{x:0,z:0}
+}
 export function validStage(input:unknown):input is Stage {
   if(!input||typeof input!=='object'||Array.isArray(input))return false
   const s=input as Stage
@@ -84,6 +94,8 @@ export function validStage(input:unknown):input is Stage {
       if(typeof value!=='string'||value.length>1024||!alphabet.test(value))return false
     }else if(key==='takeStart'||key==='takeDuration'||key==='voiceStart'){
       if(s.castStyle!=='body'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>86400)return false
+    }else if(['pipX','pipZ','noriX','noriZ'].includes(key)){
+      if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>placementLimit)return false
     }else if(key==='pipActionSpeed'||key==='noriActionSpeed'){
       if(typeof value!=='number'||!Number.isFinite(value)||value<.75||value>1.5)return false
     }else if(key==='wind'||key==='speechIntensity'||key==='seed'||key==='talkFrom'||key==='talkUntil'){

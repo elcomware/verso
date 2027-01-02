@@ -1,4 +1,4 @@
-import {actorActionTime,speechStrength} from './validateStage.ts'
+import {actorActionTime,speechStrength,actorPlacement} from './validateStage.ts'
 import {physicalArticulation,type Articulation} from './articulation.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
@@ -51,11 +51,11 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
   const steps=act==='walk'?5*bound(actionT/Math.min(2.85,.94*duration)):5
   const motion=smooth(steps/.67)*smooth((5-steps)/1.16)
   const advance=steps<1?.5*steps**2:steps<4?steps-.5:4-.5*(5-steps)**2
-  const heading=g*(solo?.075:.32),direction=g*(solo?.48:.925)
+  const heading=g*(solo?.075:.32),direction=g*(solo?.48:.925),mark=actorPlacement(s,id)
   function track(distance:number){
     const rest=(4-distance)*.344
-    const x=(studio?(solo?0:-g*.785):-g*1.04)-rest*sin(direction)
-    const z=(studio?0:.157)-rest*cos(direction)
+    const x=(studio?(solo?0:-g*.785):-g*1.04)-rest*sin(direction)+mark.x
+    const z=(studio?0:.157)-rest*cos(direction)+mark.z
     const yaw=direction+(heading-direction)*smooth((distance-2.45)/1.55)
     return at(origin,[x,0,z],yaw)
   }

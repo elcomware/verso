@@ -1,4 +1,4 @@
-import {actorActionTime,speechStrength} from './validateStage.ts'
+import {actorPlacement,actorActionTime,speechStrength} from './validateStage.ts'
 import {physicalArticulation} from './articulation.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry.ts'
 import type {Action,Stage} from './validateStage.ts'
@@ -15,6 +15,14 @@ export function actorPosition(id:'pip'|'nori',action:Action,t:number,duration:nu
   const stride=walk*tau*2
   const step=action==='walk'?Math.sin(PI*walk)**.33:0
   return {x,step,stride,z:(id==='pip'?.12:-.04)-(1-walk)*.73}
+}
+
+// Grounded placement is shared by rig, camera and actual world geometry.
+export function placedActorPosition(s:Stage,id:'pip'|'nori',t:number,duration:number){
+ const center=s.setting==='studio'&&actorModel(s,id==='pip'?'nori':'pip')==='hidden'
+ const p=actorPosition(id,s[id]??'idle',actorActionTime(s,id,t,duration),duration,center)
+ const mark=actorPlacement(s,id)
+ return {...p,x:p.x+mark.x,z:p.z+mark.z}
 }
 
 // The elbow/knee lies on a circle where the two rigid link spheres intersect.
@@ -34,9 +42,8 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
   const act=s[id]??'idle'
   if(act==='hide')return
   const pip=id==='pip',g=pip?1:-1
-  const center=s.setting==='studio'&&actorModel(s,pip?'nori':'pip')==='hidden'
   const actionT=actorActionTime(s,id,t,duration)
-  const {x,z,step,stride}=actorPosition(id,act,actionT,duration,center)
+  const {x,z,step,stride}=placedActorPosition(s,id,t,duration)
   const wind=s.wind??.25,phase=pip?0:1.84,beat=t*2.63+phase,actionBeat=actionT*2.63+phase
   const voice=s.speaker===id||s.speaker==='both'
   const start=s.talkFrom??0,end=s.talkUntil??duration,word=t-start

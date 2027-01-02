@@ -1,6 +1,6 @@
 import {useEffect,useState,useRef,type CSSProperties} from 'react'
 import {ChevronDown} from 'lucide-react'
-import { actorActionSpeed,backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
+import { actorPlacement,placementLimit,stagePlacementAvailable,actorActionSpeed,backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { finishes } from '../characters/parts'
 import { sceneVoices, voiceCurve, voiceAuditionRange, type SpeechAudition, type VoiceInput } from './voiceCurve'
@@ -152,6 +152,24 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
             change(next)
           }}/>
       </label>}
+      {model!=='hidden'&&stagePlacementAvailable(stage)&&<details className="stage3d-extra stage3d-placement" data-control-tone="action">
+        <summary>{t('Placement','Position')} · {actor}<ChevronDown className="stage3d-disclosure-chevron" aria-hidden="true" size={14}/></summary>
+        {(['X','Z'] as const).map(axis=>{
+          const key=`${id}${axis}` as const
+          const value=axis==='X'?actorPlacement(stage,id).x:actorPlacement(stage,id).z
+          const label=axis==='X'?t('Horizontal','Horizontal'):t('Depth','Profondeur')
+          return <label className="stage3d-placement-field" key={axis}>
+            <span>{label}<output>{value>0?'+':''}{value.toFixed(2)}</output></span>
+            <input type="range" min={-placementLimit} max={placementLimit} step={.05} value={value} aria-label={prefix+' '+label.toLowerCase()}
+              aria-valuetext={value.toFixed(2)+' '+t('stage units','unités de scène')}
+              title={axis==='X'?t('Move sideways on the stage ground from the default mark.','Déplacez latéralement au sol depuis le repère initial.'):t('Move nearer or farther in the real 3D world, not by enlarging artwork.','Avancez ou reculez dans le monde 3D, sans agrandir l’illustration.')}
+              style={{'--control-progress':(value+placementLimit)/(2*placementLimit)*100+'%'} as CSSProperties}
+              onChange={e=>{const next={...stage},v=+e.target.value;if(v===0)delete next[key];else next[key]=v;change(next)}}/>
+          </label>
+        })}
+        <button className="pe-btn stage3d-placement-reset" type="button" aria-label={t('Reset placement','Réinitialiser la position')+' · '+actor}
+          disabled={!actorPlacement(stage,id).x&&!actorPlacement(stage,id).z} onClick={()=>{const next={...stage};delete next[`${id}X`];delete next[`${id}Z`];change(next)}}>{t('Reset','Réinitialiser')}</button>
+      </details>}
       {body&&stage.pip==='walk'&&takeDuration<4.2&&<small>
         {t('Allow 4.2 seconds for the whole walk, or 7.5 seconds for the longer route.',
            'Prévoyez 4,2 s pour la marche complète ou 7,5 s pour le trajet long.')}

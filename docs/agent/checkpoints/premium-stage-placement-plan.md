@@ -1,0 +1,7 @@
+# 06.08 — grounded physical character placement
+Existing 3D procedural stage already draws two real rigs into one depth-buffered world, but their base marks are hardcoded. Provide independent horizontal and depth offsets for each visible classic 3D actor in real stage units, keeping preexisting action, camera, articulation, grounded feet, rig link lengths and exact legacy default. Do not imply imported multi-GLB support or 3D editing in illustration modes. Body-edition/illustrated/coast placements remain inactive; preserve optional saved marks if switching modes. Bound each offset to ±1.25, zero omitted by editor; TS and Go strict validation.
+- [x] Test real human pose and robot base at multiple authored times; whole foot/actor transforms shift by exactly the selected world offset, other actor unchanged, default and inactive mode unchanged.
+- [x] Integrate shared rig position helper, frame camera targeting same offset, existing world depth and shadow positions; pair/wide camera stays authored, no fabricated scale or 2D drag.
+- [x] Reuse per-actor inspector fold with signed X and depth controls, output and reset, both languages. Test actual browser two physical actors, distinct positions, camera/preview and decoded actual H264, saved stage and portable roundtrip, both themes and narrow.
+
+Actual author verification on exact browser build: see 13:38 continuation evidence. No independent checker, physical GPU/mobile or multi-GLB scene claim.

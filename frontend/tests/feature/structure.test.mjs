@@ -48,6 +48,7 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
     'expressive-voice-review', // Requires the pinned, explicit Chatterbox local preview configuration.
     'directed-voice-review', // Requires the pinned local Qwen model and CLI.
     'gemini-provider-ui', 'fish-provider-ui', // Isolated connected-account browser fixture; no live key or provider requests.
+    'stage-placement-review', // Both-theme actual physical 3D stage and MP4 export.
     'true-peak-review', // Both-theme actual worklet probe and FFmpeg decoded artifact review.
     'engine-rehearsal', // A second browser engine is required.
     'feature-gates', // Uses a separate all-disabled build.

@@ -11,6 +11,10 @@ type Stage struct {
 	SpeechIntensity    *float64 `json:"speechIntensity,omitempty"`
 	PipActionSpeed     *float64 `json:"pipActionSpeed,omitempty"`
 	NoriActionSpeed    *float64 `json:"noriActionSpeed,omitempty"`
+	PipX               *float64 `json:"pipX,omitempty"`
+	PipZ               *float64 `json:"pipZ,omitempty"`
+	NoriX              *float64 `json:"noriX,omitempty"`
+	NoriZ              *float64 `json:"noriZ,omitempty"`
 	Setting            string   `json:"setting,omitempty"`
 	Camera             string   `json:"camera,omitempty"`
 	Move               string   `json:"move,omitempty"`
@@ -139,6 +143,10 @@ func (s *Stage) valid() bool {
 		(s.Seed == nil || *s.Seed >= 0 && *s.Seed <= 65535) &&
 		(s.Wind == nil || *s.Wind >= 0 && *s.Wind <= 1) &&
 		(s.SpeechIntensity == nil || *s.SpeechIntensity >= 0 && *s.SpeechIntensity <= 1) &&
+		(s.PipX == nil || *s.PipX >= -1.25 && *s.PipX <= 1.25) &&
+		(s.PipZ == nil || *s.PipZ >= -1.25 && *s.PipZ <= 1.25) &&
+		(s.NoriX == nil || *s.NoriX >= -1.25 && *s.NoriX <= 1.25) &&
+		(s.NoriZ == nil || *s.NoriZ >= -1.25 && *s.NoriZ <= 1.25) &&
 		(s.PipActionSpeed == nil || *s.PipActionSpeed >= .75 && *s.PipActionSpeed <= 1.5) &&
 		(s.NoriActionSpeed == nil || *s.NoriActionSpeed >= .75 && *s.NoriActionSpeed <= 1.5) &&
 		allowed(s.Setting, "workshop", "deck", "lantern", "coast", "studio", "illustrated") &&

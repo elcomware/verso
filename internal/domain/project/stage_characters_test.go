@@ -85,3 +85,18 @@ func TestActorActionSpeedRoundTripAndBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestGroundedActorPlacement(t *testing.T) {
+	x, z := .6, -1.25
+	stage := Stage{Setting: "studio", PipModel: "maya", NoriModel: "leo", PipX: &x, PipZ: &z}
+	data, err := json.Marshal(stage)
+	var restored Stage
+	if err != nil || json.Unmarshal(data, &restored) != nil || !restored.valid() || restored.PipX == nil || *restored.PipX != x || restored.PipZ == nil || *restored.PipZ != z || restored.NoriX != nil {
+		t.Fatal("placement wire roundtrip")
+	}
+	for _, v := range []float64{-1.26, 1.26} {
+		if (&Stage{PipX: &v}).valid() || (&Stage{NoriZ: &v}).valid() {
+			t.Fatal("out of bounds placement accepted", v)
+		}
+	}
+}

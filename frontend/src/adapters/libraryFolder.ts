@@ -6,7 +6,7 @@ type HostDirectory={host:'desktop';id:string;name:string;free:number}
 export type Directory=FileSystemDirectoryHandle|HostDirectory
 type Picker={showDirectoryPicker?:(args:{mode:'readwrite'})=>Promise<FileSystemDirectoryHandle>}
 export const folderPicker=()=>desktop||!!(window as Picker).showDirectoryPicker
-type Disk={folder:string;projects:number;free:number}
+type Disk={folder:string;projects:number;free:number;files?:unknown}
 async function host<T>(payload?:object,params?:URLSearchParams):Promise<T>{
   if(!desktop)throw Error('Desktop only')
   const {studioFetch}=await import('./platform.ts')

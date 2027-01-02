@@ -39,6 +39,7 @@
 .ss .ds-legend { padding-bottom:18px }
 .ss .ds-legend small { display:flex; gap:6px; align-items:center; font-size:12px }
 .ss .ds-legend i { width:8px; height:8px; border-radius:50% }
+.ss .ds-disk-measurement .ds-measured-scope {display:block;padding:0 0 12px;color:var(--sv-muted);line-height:1.4;font-size:12px}
 .ss :is(.ds-settings,.ds-dialog) .sb { min-height:36px; max-width:100%; font-size:13px; white-space:normal }
 .ss .ds-dialog { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:20px }
 .ss .ds-dialog .ds-row {

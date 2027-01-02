@@ -8,6 +8,7 @@ import { releaseEditorImages } from '../rendering/render'
 import { deviceUsage, formatSize, unlinkedImages } from './deviceUsage'
 import { DeviceRow } from './DeviceRow'
 import { PackMirror } from './PackMirror'
+import { parseWorkspaceFiles } from './workspaceFileUsage'
 import './deviceStorage.css'
 
 export type DeviceActions = { packs: () => void; media: () => void; projects: () => void; install: () => void }
@@ -42,6 +43,15 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   </p> : <progress/>
   const media = data.mediaCount + ' ' + (data.mediaCount === 1 ? t('file','fichier') : t('files','fichiers')) + ' · ' + size(data.media)
   const inventory = data.packCount + (data.packCount === 1 ? ' pack' : ' packs') + ' · ' + size(data.packs)
+  const measured=projects&&assets?parseWorkspaceFiles(data.disk?.files):undefined
+  const measuredParts=measured?[
+    [t('Database and journal','Base de données et journal'),measured.database,'#509d85'],
+    [t('Library files','Fichiers de bibliothèque'),measured.library,'#369675'],
+    [t('Preview and derived files','Aperçus et fichiers dérivés'),measured.cache,'#6e94b0'],
+    [t('Recovery copies','Copies de récupération'),measured.recovery,'#8a78ad'],
+    [t('Pack files','Fichiers de packs'),measured.packs,'#c3994b'],
+    [t('Export files','Fichiers exportés'),measured.exports,'#94999e']
+  ] as const:[]
   const projectSize = projects ? data.disk?.projects : undefined
   const free = data.disk?.free??data.free
   const total = data.packs + data.media + (projectSize??0)
@@ -57,14 +67,30 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   return <section className="ds-settings">
     <h2>{t('Storage','Stockage')}</h2>
     {assets && <>
-      <h3>{data.disk?t('Verso files on this device','Fichiers Verso sur cet appareil'):t('Local media and packs','Médias et packs locaux')}</h3>
+      {measured&&<>
+        <h3>{t('Workspace files on disk','Fichiers de l’espace sur le disque')}</h3>
+        <div className="ds-box ds-disk-measurement">
+          <div className="ds-overview">
+            <strong>{size(measured.total)}</strong>
+            {free!==undefined&&<small>{size(free)} {t('free on the workspace volume','libres sur le disque de travail')}</small>}
+          </div>
+          <div className="ds-meter-title"><small>{t('Measured workspace file lengths','Taille des fichiers mesurés')}</small><small>{measured.complete?t('Selected workspace only','Cet espace uniquement'):t('Partial measurement','Mesure partielle')}</small></div>
+          <div className="ds-meter" role="img" aria-label={t('Breakdown of workspace file lengths','Répartition des tailles de fichiers')}>
+            {measuredParts.map(([name,bytes,color])=><span key={name} style={{background:color,flex:bytes}}/>)}
+          </div>
+          <div className="ds-legend">{measuredParts.map(([name,bytes,color])=><small key={name}><i style={{background:color}}/>{name} · {size(bytes)}</small>)}</div>
+          <small className="ds-measured-scope">{t('File lengths, not allocated disk blocks. Other workspaces, linked folders and browser storage are excluded.','Tailles de fichiers, non blocs alloués. Autres espaces, dossiers liés et stockage web exclus.')}</small>
+          {!measured.complete&&<small className="ds-measured-scope" role="status">{t('Some files could not be measured. This is a partial total.','Certains fichiers n’ont pas été mesurés. Ce total est partiel.')}</small>}
+        </div>
+      </>}
+      <h3>{data.disk?t('Local content bytes','Taille du contenu local'):t('Local media and packs','Médias et packs locaux')}</h3>
       <div className="ds-box">
         <div className="ds-overview">
           <strong>{size(total)}</strong>
-          {free !== undefined && <small>{size(free)} {data.disk?t('free on the workspace volume','libres sur le disque de travail'):t('estimated browser allowance remaining','restants selon l’estimation du navigateur')}</small>}
+          {free !== undefined && !measured && <small>{size(free)} {data.disk?t('free on the workspace volume','libres sur le disque de travail'):t('estimated browser allowance remaining','restants selon l’estimation du navigateur')}</small>}
         </div>
-        <div className="ds-meter-title"><small>{t('Breakdown of measured files','Répartition des fichiers mesurés')}</small><small>{t('Not disk capacity','Pas la capacité du disque')}</small></div>
-        <div className="ds-meter" role="img" aria-label={t('Breakdown of measured files','Répartition des fichiers mesurés')}>
+        <div className="ds-meter-title"><small>{data.disk?t('Logical content sizes','Tailles logiques du contenu'):t('Breakdown of measured files','Répartition des fichiers mesurés')}</small><small>{data.disk?t('Not added to disk file lengths','Non ajouté aux tailles de fichiers'):t('Not disk capacity','Pas la capacité du disque')}</small></div>
+        <div className="ds-meter" role="img" aria-label={data.disk?t('Breakdown of logical content sizes','Répartition des tailles logiques'):t('Breakdown of measured files','Répartition des fichiers mesurés')}>
           {parts.map(([name, bytes, color]) => <span key={name} style={{background: color, flex: bytes}}/>)}
         </div>
         <div className="ds-legend">{parts.map(([name, bytes, color]) =>

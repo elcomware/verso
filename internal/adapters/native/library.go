@@ -1,6 +1,7 @@
 package native
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -15,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"sync"
+	"time"
 )
 
 // The frontend holds an opaque directory ID. Only the OS chooser supplies a
@@ -89,7 +91,16 @@ func (l *library) execute(r *http.Request) (any, error) {
 			return nil, err
 		}
 		free, err := spaceAt(l.root)
-		return map[string]any{"folder": l.root, "projects": bytes, "free": free}, err
+		if err != nil {
+			return nil, err
+		}
+		scan, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		files, err := workspaceFileUsage(scan, l.root, 100000)
+		if err != nil {
+			files.Complete = false
+		}
+		return map[string]any{"folder": l.root, "projects": bytes, "free": free, "files": files}, nil
 	}
 	var c change
 	if r.Method != http.MethodPut || json.NewDecoder(io.LimitReader(r.Body, 600<<10)).Decode(&c) != nil {

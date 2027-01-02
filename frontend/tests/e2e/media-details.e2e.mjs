@@ -270,6 +270,7 @@ try {
     })),'Artwork occupies most of each clickable visual tile; details are not duplicated')
     assert.equal(await discovery.locator('.ml-discovery-terms').count(),0)
     assert.ok(await discovery.locator('.ml-discovery-grid article').evaluateAll(rows=>rows.every(row=>row.querySelectorAll('button').length===1&&row.querySelectorAll('.ml-discovery-meta small').length===1)))
+    assert.ok(await discovery.locator('.ml-discovery-art img').evaluateAll(images=>images.every(img=>getComputedStyle(img).objectFit==='cover'&&img.getBoundingClientRect().width===img.parentElement.getBoundingClientRect().width)),'Actual image thumbnails fill the gallery artwork frames')
     await shot('mixed-discovery')
     await discovery.getByLabel('Discovery source').selectOption('catalogue')
     await discovery.getByLabel('Search assets').fill('Lagoon')

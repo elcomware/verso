@@ -188,3 +188,25 @@
  .pe-root.pm-root.sv-workspace .pm-options>.pm-context-row .pm-context-line > small {white-space:nowrap;margin:0;flex:none;font-weight:450}
  .pm-root .pm-context-row > span:empty {display:none}
 }
+
+/* The selected inspector tab owns a semantic role colour rather than
+   painting the entire inspector. Keep shared toolbar and labels unchanged. */
+.pm-options .pm-tab-character,.pm-options .pm-tab-stage {--inspector-tone:var(--sv-category-post)}
+.pm-options .pm-tab-motion {--inspector-tone:var(--sv-category-infographic)}
+.pm-options .pm-tab-video {--inspector-tone:var(--sv-category-carousel)}
+.pm-options .pm-tab-text,.pm-options .pm-tab-audio {--inspector-tone:var(--sv-category-article)}
+.pm-options .pm-tab-colour {--inspector-tone:var(--sv-category-video)}
+.pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-tabs .pm-inspector-tab {
+  color:color-mix(in srgb,var(--inspector-tone,var(--sv-accent)) 70%,var(--sv-ink));
+}
+.pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-tabs .pm-inspector-tab[aria-pressed=true] {
+  color:var(--inspector-tone,var(--sv-accent));border-bottom-color:var(--inspector-tone,var(--sv-accent));
+  background:color-mix(in srgb,var(--inspector-tone,var(--sv-accent)) 7%,var(--sv-panel))
+}
+.pe-root.pm-root.sv-workspace .pe-work .pm-options .pm-motion-mode .pm-inspector-segment[aria-pressed=true] {
+  color:var(--inspector-tone,var(--sv-accent));background:color-mix(in srgb,var(--inspector-tone,var(--sv-accent)) 14%,var(--sv-panel))
+}
+.pe-root.pm-root.sv-workspace .pe-work .pm-options .ch-library.pe-btn.outline {
+  color:var(--sv-category-post);background:color-mix(in srgb,var(--sv-category-post) 9%,var(--sv-panel));
+  border-color:color-mix(in srgb,var(--sv-category-post) 36%,var(--sv-line))
+}

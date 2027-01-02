@@ -1,6 +1,7 @@
 // Follow the actual chooser and shelf into a blank project. No mode button
 // should be necessary, including after a fresh load of the project from Home.
 import assert from 'node:assert/strict'
+import {darkStageArtwork} from '../helpers/stage-art.mjs'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -39,6 +40,11 @@ async function verify(locale, colorScheme, shelfChange) {
     assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme)
     assert.equal(await active.getAttribute('data-mode'), mode, step)
     assert.equal(await active.getAttribute('aria-label'), fr ? frName : enName, step)
+    if(colorScheme==='dark'&&(mode==='doodle'||mode==='animate')){
+      const icon=active.locator('svg[data-stage-art]')
+      await icon.waitFor()
+      await darkStageArtwork(icon)
+    }
     assert.equal(await page.locator('.pm-clip').count(), 1, step)
     await page.locator('.pm-start-scene [data-access="' + access + '"]').first().waitFor()
     return monitor.getAttribute('data-project')

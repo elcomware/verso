@@ -27,3 +27,70 @@
   :root [data-stage-material=true] [data-material] {fill:none}
   :root [data-stage-material=true] [data-stage-detail=true] {stroke:currentColor}
 }
+
+/* Actual dark rail: use smoked paper, coloured enamel and shaded metal,
+   not white sheets and pastel-solid blocks on graphite. Retain the existing
+   semantic-colour outline (and every light-mode gradient) exactly. */
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=paper] stop:nth-child(1) {
+  stop-color:color-mix(in srgb,currentColor 34%,#363b37)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=paper] stop:nth-child(2) {
+  stop-color:color-mix(in srgb,currentColor 26%,#2b322e)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=paper] stop:nth-child(3) {
+  stop-color:color-mix(in srgb,currentColor 18%,#252c29)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=pigment] stop:nth-child(1) {
+  stop-color:color-mix(in srgb,currentColor 62%,#313b38)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=pigment] stop:nth-child(2) {
+  stop-color:color-mix(in srgb,currentColor 47%,#27302d)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=pigment] stop:nth-child(3) {
+  stop-color:color-mix(in srgb,currentColor 32%,#222a27)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=edge] stop:nth-child(1) {
+  stop-color:color-mix(in srgb,currentColor 25%,#28302c)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=edge] stop:nth-child(2) {
+  stop-color:color-mix(in srgb,currentColor 12%,#1c2320)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=metal] stop:nth-child(1) {
+  stop-color:color-mix(in srgb,currentColor 53%,#434943)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=metal] stop:nth-child(2) {
+  stop-color:color-mix(in srgb,currentColor 64%,#4a514c)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=metal] stop:nth-child(3) {
+  stop-color:color-mix(in srgb,currentColor 38%,#303a35)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-gradient=metal] stop:nth-child(4) {
+  stop-color:color-mix(in srgb,currentColor 23%,#232c28)
+}
+/* The quiet paper facet no longer washes out internal rule/crease marks. */
+:root[data-theme=dark] [data-stage-material=true] [data-facet=face] {fill-opacity:.12}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-detail=true] {
+  stroke:color-mix(in srgb,currentColor 88%,#849089)
+}
+:root[data-theme=dark] [data-stage-material=true] [data-stage-detail-surface=metal] {
+  stroke:color-mix(in srgb,currentColor 18%,#252b28)
+}
+/* The secondary drawing and 2D tools should read as distinct shapes, not
+   look like luminous buttons. The actual selected rail state remains intact. */
+:root[data-theme=dark] :is([data-stage-art=doodle],[data-stage-art=animate2d]) [data-facet=strong] {
+  fill:color-mix(in srgb,currentColor 42%,var(--sv-rail))
+}
+:root[data-theme=dark] :is([data-stage-art=doodle],[data-stage-art=animate2d]) [data-facet=face] {fill-opacity:.14}
+:root[data-theme=dark] [data-stage-art=animate2d] [data-facet=depth] {
+  fill:color-mix(in srgb,currentColor 35%,var(--sv-rail))
+}
+:root[data-theme=dark] .pm-root .sv-stage .vm-band[data-rail] .vm-modes button
+  :is([data-stage-art=doodle],[data-stage-art=animate2d]) {stroke-width:1.25}
+:root[data-theme=dark] :is(button:disabled,[aria-disabled=true])
+  :is([data-stage-art=doodle],[data-stage-art=animate2d]) [data-facet] {fill:none}
+:root[data-theme=dark] :is(button:disabled,[aria-disabled=true])
+  [data-stage-material=true] [data-stage-detail=true] {stroke:currentColor}
+@media(forced-colors:active) {
+  :root[data-theme=dark] :is([data-stage-art=doodle],[data-stage-art=animate2d]) [data-facet] {fill:none}
+  :root[data-theme=dark] [data-stage-material=true] [data-stage-detail=true] {stroke:currentColor}
+}

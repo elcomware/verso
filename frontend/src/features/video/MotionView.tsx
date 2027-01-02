@@ -1928,7 +1928,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
           </>}
           <div data-panel-heading="true" className="pm-tabs">
             {tabs.map(({key, title, label}) => (
-              <Tool access={tabAccess(key)} title={title} key={key} active={tab === key || ((tab==='Animate'||(mode==='animate'&&tab==='Cast')) && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
+              <Tool access={tabAccess(key)} title={title} key={key} kind={'pm-inspector-tab pm-tab-'+key.toLowerCase()} active={tab === key || ((tab==='Animate'||(mode==='animate'&&tab==='Cast')) && key==='Motion')} run={() => open(key==='Motion'&&mode!=='edit'?'Animate':key)}>
                 {label}
               </Tool>
             ))}
@@ -1941,11 +1941,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {illustrated||mode==='animate'?<button type="button" data-access="video.cast2d" onClick={character}>{castLabel}</button>:photoAction}
             </div>}
           {(tab==='Motion'||tab==='Animate'||(mode==='animate'&&tab==='Cast'&&illustrated)) && <div className="pm-segments pm-motion-mode">
-            {mode==='animate'&&illustrated&&rights.enabled('video.cast2d')&&<Tool access="video.cast2d" title={fr?'Réglages du personnage':'Character settings'} active={tab==='Cast'}
+            {mode==='animate'&&illustrated&&rights.enabled('video.cast2d')&&<Tool access="video.cast2d" title={fr?'Réglages du personnage':'Character settings'} kind="pm-inspector-segment pm-tab-character" active={tab==='Cast'}
               run={()=>open('Cast','pm-stage-controls')}>{fr?'Personnage':'Character'}</Tool>}
-            <Tool access="motion.scene" title={fr?'Animation de scène':'Scene motion'} active={tab==='Motion'}
+            <Tool access="motion.scene" title={fr?'Animation de scène':'Scene motion'} kind="pm-inspector-segment pm-tab-motion" active={tab==='Motion'}
               run={()=>open('Motion')}>{fr?'Scène':'Scene'}</Tool>
-            <Tool access="motion.enabled" title={fr?'Animation de calque':'Layer animation'} active={tab==='Animate'}
+            <Tool access="motion.enabled" title={fr?'Animation de calque':'Layer animation'} kind="pm-inspector-segment pm-tab-video" active={tab==='Animate'}
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
           {tab==='Stage'||(tab==='Cast'&&illustrated)? <div className="pe-section pm-folds vm-stage">

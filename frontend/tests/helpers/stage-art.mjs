@@ -36,4 +36,55 @@ export async function stageArtwork(scope,expected){
     assert.ok(item.opaque>=.65&&item.quiet<=.25&&item.quiet>0,'Distinct primary and secondary object planes: '+JSON.stringify(item))
   }
   await categoryIcons(scope,expected)
+  if(await scope.page().locator('html').getAttribute('data-theme')==='dark'){
+    for(const item of actual.filter(i=>i.material))await darkStageArtwork(scope.locator('svg[data-stage-art="'+item.kind+'"]').first())
+  }
+}
+
+// Read the actual painted 20px element screenshot, not a reconstructed SVG
+// or a gradient placeholder. This catches pale filled areas and lost edges.
+export async function darkStageArtwork(icon){
+  const stats=await icon.evaluate(n=>{
+    const c=document.createElement('canvas');c.width=c.height=1
+    const ctx=c.getContext('2d',{willReadFrequently:true})
+    const lum=colour=>{
+      ctx.clearRect(0,0,1,1);ctx.fillStyle=colour;ctx.fillRect(0,0,1,1)
+      return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>v/255)
+        .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)
+    }
+    const roles=Object.fromEntries([...n.querySelectorAll('[data-stage-gradient]')].map(g=>[g.dataset.stageGradient,
+      [...g.querySelectorAll('stop')].map(s=>lum(getComputedStyle(s).stopColor))]))
+    const primary=n.querySelector('[data-facet=strong]')
+    return {kind:n.dataset.stageArt,roles,fill:primary?getComputedStyle(primary).fill:null,
+      solid:primary&&!getComputedStyle(primary).fill.startsWith('url(')?lum(getComputedStyle(primary).fill):null}
+  })
+  if(Object.keys(stats.roles).length){
+    const all=Object.values(stats.roles).flat()
+    const mean=a=>a.reduce((x,y)=>x+y,0)/a.length
+    const paper=mean(stats.roles.paper),pigment=mean(stats.roles.pigment)
+    assert.ok(Math.max(...all)<.48,'Dark material stops must not become pastel/white: '+JSON.stringify(stats))
+    assert.ok((pigment+.05)/(paper+.05)>=1.35,'Actual paper and pigment planes remain distinct: '+JSON.stringify(stats))
+  }else{
+    assert.ok(stats.solid!==null&&stats.solid<.25,'Doodle/2D fill uses a restrained dark pigment: '+JSON.stringify(stats))
+  }
+  const png=await icon.screenshot({animations:'disabled',scale:'css'})
+  const pixels=await icon.page().evaluate(async base64=>{
+    const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode()
+    const c=document.createElement('canvas');c.width=image.width;c.height=image.height
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0)
+    const raw=ctx.getImageData(0,0,c.width,c.height).data
+    const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+      .reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)
+    const background=lum([...raw.slice(0,3)])
+    let bright=0,contrast=0
+    const tones=new Set()
+    for(let i=0;i<raw.length;i+=4){
+      const rgb=[raw[i],raw[i+1],raw[i+2]],l=lum(rgb)
+      if(l>.72)bright++
+      if((Math.max(background,l)+.05)/(Math.min(background,l)+.05)>=3){contrast++;tones.add(rgb.map(v=>v>>4).join(','))}
+    }
+    return {bright,contrast,tones:tones.size,width:c.width,height:c.height}
+  },png.toString('base64'))
+  assert.ok(pixels.width>=18&&pixels.height>=18,'Verify genuine visible stage icon at desktop size')
+  assert.ok(pixels.bright<=2&&pixels.contrast>=10&&pixels.tones>=3,'Restrained actual dark pixels retain distinct visible edges: '+JSON.stringify({kind:stats.kind,pixels,stats}))
 }

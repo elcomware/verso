@@ -16,21 +16,21 @@ export function StageMaterial({kind}:{kind:StageMaterialKind}){
   const mix=(n:number,tint:string)=>'color-mix(in srgb,currentColor '+n+'%,'+tint+')'
   return <>
     <defs>
-      <linearGradient id={id+'-paper'} x1="0" y1="0" x2="1" y2="1">
+      <linearGradient data-stage-gradient="paper" id={id+'-paper'} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor={mix(8,'#fffefa')}/>
         <stop offset=".66" stopColor={mix(15,'#f5f2e9')}/>
         <stop offset="1" stopColor={mix(32,'#c7c6bb')}/>
       </linearGradient>
-      <linearGradient id={id+'-pigment'} x1="0" y1="0" x2=".85" y2="1">
+      <linearGradient data-stage-gradient="pigment" id={id+'-pigment'} x1="0" y1="0" x2=".85" y2="1">
         <stop offset="0" stopColor={mix(47,'#ffffff')}/>
         <stop offset=".42" stopColor="currentColor"/>
         <stop offset="1" stopColor={mix(69,'#202526')}/>
       </linearGradient>
-      <linearGradient id={id+'-edge'} x1="0" y1="0" x2="1" y2="1">
+      <linearGradient data-stage-gradient="edge" id={id+'-edge'} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor={mix(86,'#22292b')}/>
         <stop offset="1" stopColor={mix(43,'#202526')}/>
       </linearGradient>
-      <linearGradient id={id+'-metal'} x1="0" y1="0" x2="1" y2="1">
+      <linearGradient data-stage-gradient="metal" id={id+'-metal'} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor={mix(30,'#f8f6eb')}/>
         <stop offset=".44" stopColor={mix(18,'#fffefa')}/>
         <stop offset=".65" stopColor={mix(45,'#b7b5aa')}/>
@@ -47,7 +47,7 @@ export function StageMaterial({kind}:{kind:StageMaterialKind}){
       <path data-facet="strong" data-material="pigment" style={paint('pigment')}
         d="m11.5 14.1 7.7-9.6a1.4 1.4 0 0 1 2-.2l.7.6a1.4 1.4 0 0 1 .2 2l-7.7 9.6Z" strokeWidth=".85"/>
       <path data-material="metal" style={paint('metal')} d="m11.5 14.1 2.9 2.4-4.4 3.1.5-3.9Z" strokeWidth=".75"/>
-      <path data-stage-detail="true" fill="none" d="m11.7 17.2-1.4 1.8m7.5-12.8 2.8 2.2" strokeWidth=".7"/>
+      <path data-stage-detail="true" data-stage-detail-surface="metal" fill="none" d="m11.7 17.2-1.4 1.8m7.5-12.8 2.8 2.2" strokeWidth=".7"/>
     </>}
     {kind==='design'&&<>
       {/* A physical sample board, backed by a second colour card. */}

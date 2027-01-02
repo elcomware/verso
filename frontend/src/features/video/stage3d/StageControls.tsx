@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef} from 'react'
+import {useEffect,useState,useRef,type CSSProperties} from 'react'
 import {ChevronDown} from 'lucide-react'
 import { actorActionSpeed,backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
@@ -26,14 +26,15 @@ type Props = { stage: Stage; change:(next:Stage)=>void; fr:boolean; duration?:nu
 type Choices<T extends string> = {
   label:string
   name?:string
+  tone?:'character'|'action'|'voice'|'timing'|'appearance'
   value:T
   items:readonly T[]
   names:readonly string[]
   choose:(value:T)=>void
   available?:(value:T)=>boolean
 }
-function Choice<T extends string>({label,name,value,items,names,choose,available}:Choices<T>) {
-  return <label>{label}
+function Choice<T extends string>({label,name,tone,value,items,names,choose,available}:Choices<T>) {
+  return <label data-control-tone={tone} data-control-inactive={value==='hidden'||value==='none'||undefined}>{label}
     <select aria-label={name ?? label} value={value} onChange={e=>choose(e.target.value as T)}>
       {items.map((option,i)=>!available || available(option)
         ? <option key={option} value={option}>{names[i]}</option> : null)}
@@ -85,7 +86,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
       return fr ? french[field][i] : capitalise(v)
     })
     const current=stage[field]??(field==='camera'?'pair':items[0])
-    return <Choice label={label} value={current} items={items} names={names}
+    return <Choice label={label} tone={field==='speaker'?'voice':field==='move'?'action':field==='palette'?'appearance':undefined} value={current} items={items} names={names}
       available={value=>{
         if(field==='camera')return cameraAvailable(stage,value as NonNullable<Stage['camera']>)
         if(field==='speaker')return value==='both'?people.length===2:value==='none'||people.includes(value as Slot)
@@ -109,14 +110,14 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     const skinColour=stage[skin]??(model==='maya'?'deep':'warm')
     return <div className="stage3d-role" key={id}>
       <div className="stage3d-pair">
-        {look?<label>{prefix}<select aria-label={prefix} value="saved" onChange={e=>{
+        {look?<label data-control-tone="character">{prefix}<select aria-label={prefix} value="saved" onChange={e=>{
             if(e.target.value!=='saved')change(setCast(stage,id,e.target.value as NonNullable<Stage['pipModel']>))
           }}>
           <option value="saved">{look.name}</option>
           {!illustrated&&<option value="robot">{capitalise(id)} (robot)</option>}
           <option value="maya">Maya</option><option value="leo">Leo</option>
           {!edition&&(!illustrated||people.length>1)&&<option value="hidden">{t('Hidden','Masqué')}</option>}
-        </select></label>:<Choice label={prefix} items={stageOptions.pipModel} value={model}
+        </select></label>:<Choice label={prefix} tone="character" items={stageOptions.pipModel} value={model}
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>}
@@ -126,10 +127,10 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
           names={[t('Full body rig','Corps animé'),t('Prop artwork','Illustration')]}
           value={stage.castStyle??'illustration'} choose={style=>change(setPresenterStyle(stage,style))}/>:
-          model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
+          model!=='hidden'&&<Choice label={'Action · '+actor} tone="action" name={model==='robot'?actor:'Action · '+actor}
           items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
           value={stage[id]??'idle'} choose={value=>change({...stage,[id]:value})} available={v=>v!=='hide'}/>}
-        {edition&&<Choice label={'Action · '+actor} items={actionsForPresenter(stage.castStyle)}
+        {edition&&<Choice label={'Action · '+actor} tone="action" items={actionsForPresenter(stage.castStyle)}
           names={body
             ?[t('Walk and turn','Marcher et tourner'),t('Turn around','Faire un tour'),t('Stand and talk','Parler debout'),
               t('Greet','Saluer'),t('Explain and point','Expliquer et montrer'),t('Read a notebook','Lire un carnet'),
@@ -139,12 +140,12 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
           value={stage.pip??'idle'} choose={pip=>change(setPresenterAction(stage,pip))}/>}
       </div>
-      {model!=='hidden'&&<label className="stage3d-speech-intensity stage3d-action-speed">
+      {model!=='hidden'&&<label className="stage3d-speech-intensity stage3d-action-speed" data-control-tone="action">
         <span>{t('Action speed','Vitesse de l’action')} <output>{actorActionSpeed(stage,id).toFixed(2)}×</output></span>
         <input type="range" min={.75} max={1.5} step={.05} disabled={!(stage[id])||stage[id]==='idle'||stage[id]==='hide'}
           aria-label={t('Action speed','Vitesse de l’action')+' · '+actor}
           title={t('Retimes this actor’s chosen action only. Speech and scene duration stay unchanged. A slower action may end unfinished.','Modifie uniquement le rythme de l’action. La parole et la durée de scène restent inchangées. Une action ralentie peut rester inachevée.')}
-          value={actorActionSpeed(stage,id)} onChange={e=>{
+          value={actorActionSpeed(stage,id)} style={{'--control-progress':(actorActionSpeed(stage,id)-.75)/.75*100+'%'} as CSSProperties} onChange={e=>{
             const next={...stage},key=`${id}ActionSpeed` as const,value=+e.target.value
             if(value===1)delete next[key]
             else next[key]=value
@@ -164,7 +165,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
       {body&&stage.pip==='roundTrip'&&takeDuration<8.5&&<small>
         {t('Allow 8.5 seconds to walk towards the camera and back.','Prévoyez 8,5 s pour l’aller-retour complet.')}
       </small>}
-      {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
+      {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra" data-control-tone="appearance">
         <summary>{t('Appearance','Apparence')} · {actor}
           <span aria-hidden="true" className="stage3d-swatches">
             {[skinTones[skinColour],edition&&outfitColour==='teal'?0x164432:outfits[outfitColour]].map(value=><i key={value} style={{background:'#'+value.toString(16).padStart(6,'0')}}/>)}
@@ -184,7 +185,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
     </div>
   }
   function timing(key:'talkFrom'|'talkUntil',label:string) {
-    return <label>{label}
+    return <label data-control-tone="timing">{label}
       <input type="number" min={0} max={duration} step="0.01" value={local[key]===undefined?'':+local[key].toFixed(3)}
         placeholder={key==='talkFrom'?'0':t('Scene end','Fin de scène')} onChange={e=>{
           const next={...local}
@@ -208,7 +209,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
         <div className="stage3d-pair">{timing('talkFrom',t('Speech in (s)','Début (s)'))}{timing('talkUntil',t('Speech out (s)','Fin (s)'))}</div>
         {audio&&voices.length>0&&<div className="stage3d-pair">
           {voices.map(({slot,segment})=><div className="stage3d-voice-actions" key={slot}><button type="button" data-access="audio.voice"
-            className="stage3d-match pe-btn outline" aria-label={t('Match ','Synchroniser ')+slotLabel(slot,fr)}
+            className="stage3d-match pe-btn outline" data-control-tone="voice" data-voice-operation="match" aria-label={t('Match ','Synchroniser ')+slotLabel(slot,fr)}
             title={t('Match mouth movement to ','Synchroniser la bouche avec ')+slotLabel(slot,fr)} onClick={()=>{
               if(!audio.allow())return
               const cue=voiceCurve(segment,audio.start,duration)
@@ -217,7 +218,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               change(matchVoice(stage,cue))
               audio.notify(t('Mouth movement matched to this scene.','Mouvement de la bouche synchronisé pour cette scène.'))
             }}>{t('Match voice','Synchroniser')}</button>
-            {audio.audition&&<button type="button" className="stage3d-match pe-btn outline" data-access="audio.voice"
+            {audio.audition&&<button type="button" className="stage3d-match pe-btn outline" data-control-tone="character" data-voice-operation="listen" data-access="audio.voice"
               aria-pressed={previewSlot===slot} disabled={audio.playing||!voiceAuditionRange(segment,audio.start,duration,local.talkFrom,local.talkUntil)}
               aria-label={(previewSlot===slot?t('Stop speech preview','Arrêter l’écoute'):t('Preview speech','Écouter la parole'))+' · '+slotLabel(slot,fr)}
               title={t('Listen only to this voice within the actor’s scene cue.','Écouter uniquement cette voix pendant la réplique dans la scène.')}
@@ -233,10 +234,10 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               }}>{previewSlot===slot?t('Stop','Arrêter'):t('Listen','Écouter')}</button>}
           </div>)}
         </div>}
-        <label className="stage3d-speech-intensity">
+        <label className="stage3d-speech-intensity" data-control-tone="voice">
           <span>{t('Speech intensity','Intensité de la parole')} <output>{Math.round((stage.speechIntensity??1)*100)}%</output></span>
           <input type="range" aria-label={t('Speech intensity','Intensité de la parole')} title={t('Visual mouth movement only; does not change audio volume or speed.','Mouvement de la bouche uniquement, sans modifier le volume ni la vitesse.')}
-            min={0} max={100} step={5} value={Math.round((stage.speechIntensity??1)*100)}
+            min={0} max={100} step={5} value={Math.round((stage.speechIntensity??1)*100)} style={{'--control-progress':(stage.speechIntensity??1)*100+'%'} as CSSProperties}
             onChange={e=>{const next={...stage},value=+e.target.value/100
               if(value===1)delete next.speechIntensity
               else next.speechIntensity=value

@@ -270,6 +270,24 @@ try{
       const authoredStage=authoredSpeech.pages[0].timing.stage
       assert.equal(authoredStage.speechIntensity,.7)
       for(const key of ['speechCurve','speechArticulation','speechShape','talkFrom','talkUntil'])assert.equal(authoredStage[key],speechStage[key])
+      const colours=await stage.evaluate(el=>{
+        const bg=q=>getComputedStyle(el.querySelector(q)).backgroundColor
+        const track=q=>getComputedStyle(el.querySelector(q),'::-webkit-slider-runnable-track').backgroundImage
+        const choices=['character','action','voice','timing'].map(t=>bg('[data-control-tone='+t+'] :is(select,input[type=number])'))
+        const ranges=[track('.stage3d-action-speed input'),track('[data-control-tone=voice].stage3d-speech-intensity input')]
+        const buttons=['match','listen'].map(t=>bg('[data-voice-operation='+t+']'))
+        const readable=['[data-control-tone=character] select','[data-control-tone=action] select','[data-voice-operation=match]','[data-voice-operation=listen]'].map(q=>{
+          const n=el.querySelector(q),css=getComputedStyle(n),c=document.createElement('canvas');c.width=c.height=1
+          const ctx=c.getContext('2d'),lum=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);const rgb=ctx.getImageData(0,0,1,1).data;return [0,1,2].reduce((n,i)=>{const v=rgb[i]/255;return n+(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)*[.2126,.7152,.0722][i]},0)}
+          const a=lum(css.color),b=lum(css.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+        })
+        return {choices,ranges,buttons,readable}
+      })
+      assert.equal(new Set(colours.choices).size,4,'Semantic colours distinguish the real character/action/voice/timing fields')
+      assert.equal(new Set(colours.ranges).size,2,'Action and speech controls have distinct live tracks')
+      assert.ok(colours.ranges.every(v=>v.includes('linear-gradient')),'Actual native tracks paint their progress')
+      assert.equal(new Set(colours.buttons).size,2,'Match and Listen use separate purposeful action accents')
+      assert.ok(colours.readable.every(r=>r>=4.5),'Readable control text against its actual tinted surface: '+JSON.stringify(colours))
       await p.screenshot({path:out+'/video-2d-speech-'+theme+'.png',animations:'disabled'})
       // The same actual wave pose must visibly change with one actor's
       // action speed; speech curve, scene duration and timeline stay exact.

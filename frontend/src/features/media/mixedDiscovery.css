@@ -14,7 +14,7 @@
 .ss .ml-discovery-grid article:has(.ml-discovery-tile:is(:hover,:focus-visible)) {border-color:var(--sv-accent)}
 .ss .ml-discovery-tile:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
 .ss .ml-discovery-art {aspect-ratio:4/3;width:100%;min-width:0;display:grid;place-items:center;position:relative;background:var(--sv-bg);color:var(--sv-category-diagram);overflow:hidden}
-.ss .ml-discovery-art :is(img,video) {position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain;display:block}
+.ss .ml-discovery-art :is(img,video) {position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:100%;object-fit:cover;display:block}
 .ss .ml-discovery-grid article[data-discovery-kind=audio] .ml-discovery-art {color:var(--sv-accent);background:color-mix(in srgb,var(--sv-accent) 7%,var(--sv-bg))}
 .ss .ml-discovery-art svg[data-discovery-waveform] {width:86%;height:42%;fill:var(--sv-accent);color:var(--sv-accent)}
 .ss .ml-discovery-art svg[data-discovery-waveform] line {stroke:currentColor;stroke-width:.3;opacity:.45}

@@ -130,3 +130,56 @@
 .model-controls .vm-model-identity {display:grid;gap:2px;min-width:0}
 .vm-model-identity b,.vm-model-identity small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .model-controls .stage3d-extra[open]>label {margin-block:6px}
+
+/* Purposeful property roles, using the shared editor palette. The labels
+   and native elements remain intact; no colour is the sole state indicator. */
+.stage3d-controls [data-control-tone=character] {--control-tone:var(--sv-category-post)}
+.stage3d-controls [data-control-tone=action] {--control-tone:var(--sv-category-infographic)}
+.stage3d-controls [data-control-tone=voice] {--control-tone:var(--sv-category-article)}
+.stage3d-controls [data-control-tone=timing] {--control-tone:var(--sv-category-carousel)}
+.stage3d-controls [data-control-tone=appearance] {--control-tone:var(--sv-category-video)}
+.stage3d-controls label[data-control-tone]:not([data-control-inactive]) > :is(select,input[type=number]) {
+  color:var(--sv-ink);
+  background:color-mix(in srgb,var(--control-tone) 12%,var(--sv-field));
+  border-color:color-mix(in srgb,var(--control-tone) 42%,var(--sv-line));
+}
+.stage3d-controls label[data-control-tone]:not([data-control-inactive]) > :is(select,input[type=number]):focus-visible {
+  outline:2px solid var(--control-tone);outline-offset:1px
+}
+.stage3d-controls label[data-control-inactive=true] > select {color:var(--sv-muted)}
+.stage3d-controls [data-control-tone] > select > option {background:var(--sv-panel);color:var(--sv-ink)}
+.stage3d-controls .stage3d-speech-intensity[data-control-tone] output {
+  color:var(--control-tone);font-weight:650;font-size:12px
+}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range] {
+  appearance:none;-webkit-appearance:none;accent-color:var(--control-tone);cursor:ew-resize;
+  color:var(--control-tone);background:transparent;border:0;padding-inline:1px;
+}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-runnable-track {
+  height:5px;border-radius:5px;border:0;
+  background:linear-gradient(to right,var(--control-tone) 0 var(--control-progress,0%),color-mix(in srgb,var(--control-tone) 15%,var(--sv-line)) var(--control-progress,0%) 100%)
+}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-thumb {
+  appearance:none;-webkit-appearance:none;height:15px;width:15px;border-radius:50%;margin-top:-5px;
+  background:var(--control-tone);border:2px solid var(--sv-panel);box-shadow:0 0 0 1px var(--control-tone)
+}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-moz-range-track {height:5px;border-radius:5px;background:color-mix(in srgb,var(--control-tone) 15%,var(--sv-line))}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-moz-range-progress {height:5px;border-radius:5px;background:var(--control-tone)}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-moz-range-thumb {height:13px;width:13px;border-radius:50%;background:var(--control-tone);border:2px solid var(--sv-panel);box-shadow:0 0 0 1px var(--control-tone)}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]:focus-visible {outline:2px solid var(--control-tone);outline-offset:1px;border-radius:5px}
+.stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]:disabled {opacity:.48;cursor:not-allowed}
+.stage3d-controls.stage3d-controls .stage3d-voice-actions .stage3d-match[data-control-tone] {
+  color:var(--control-tone);background:color-mix(in srgb,var(--control-tone) 14%,var(--sv-panel));
+  border-color:color-mix(in srgb,var(--control-tone) 45%,var(--sv-line));font-weight:650
+}
+.stage3d-controls.stage3d-controls .stage3d-voice-actions .stage3d-match[data-control-tone]:is(:hover:enabled,[aria-pressed=true]) {
+  background:color-mix(in srgb,var(--control-tone) 22%,var(--sv-panel));border-color:var(--control-tone)
+}
+.stage3d-controls.stage3d-controls .stage3d-voice-actions .stage3d-match:focus-visible {outline:2px solid var(--control-tone);outline-offset:1px}
+.stage3d-controls.stage3d-controls .stage3d-voice-actions .stage3d-match:disabled {opacity:.5}
+.stage3d-controls .stage3d-extra[data-control-tone] > summary .stage3d-disclosure-chevron {color:var(--control-tone)}
+@media(forced-colors:active) {
+  .stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range] {appearance:auto;-webkit-appearance:auto}
+  .stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-runnable-track {background:Canvas;border:1px solid ButtonText}
+  .stage3d-controls label.stage3d-speech-intensity[data-control-tone] input[type=range]::-webkit-slider-thumb {background:ButtonText;border-color:Canvas}
+}

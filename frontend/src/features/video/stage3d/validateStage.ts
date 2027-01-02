@@ -49,11 +49,16 @@ export type Stage={
   // match can replace the voice without moving the actor or the camera.
   takeStart?:number;takeDuration?:number;voiceStart?:number
   castStyle?:CastStyle;pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
-  seed?:number;wind?:number;speechIntensity?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
+  seed?:number;wind?:number;speechIntensity?:number;pipActionSpeed?:number;noriActionSpeed?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
 
 // Optional visual amplitude, independent of actual speech audio and the scene clock.
 export const speechStrength=(stage:Stage)=>stage.speechIntensity??1
+export const actorActionSpeed=(stage:Stage,id:'pip'|'nori')=>stage[`${id}ActionSpeed`]??1
+// An authored action is sampled at its own bounded time. Scene, speech,
+// camera, blink and idle clocks are deliberately not retimed.
+export const actorActionTime=(stage:Stage,id:'pip'|'nori',time:number,duration:number)=>
+  Math.max(0,Math.min(duration,time*actorActionSpeed(stage,id)))
 
 export function validStage(input:unknown):input is Stage {
   if(!input||typeof input!=='object'||Array.isArray(input))return false
@@ -79,6 +84,8 @@ export function validStage(input:unknown):input is Stage {
       if(typeof value!=='string'||value.length>1024||!alphabet.test(value))return false
     }else if(key==='takeStart'||key==='takeDuration'||key==='voiceStart'){
       if(s.castStyle!=='body'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>86400)return false
+    }else if(key==='pipActionSpeed'||key==='noriActionSpeed'){
+      if(typeof value!=='number'||!Number.isFinite(value)||value<.75||value>1.5)return false
     }else if(key==='wind'||key==='speechIntensity'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
       const max=key==='wind'||key==='speechIntensity'?1:key==='seed'?65535:86400
       if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>max||

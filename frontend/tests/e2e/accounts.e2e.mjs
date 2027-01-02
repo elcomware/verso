@@ -774,7 +774,7 @@ async function testPolicy(page, host, accounts, ownerID) {
   await inlineNotice.getByText(/Mini, Max, Ultimate/).waitFor()
   assert.equal(await page.locator('.stock-picker').count(), 0)
   await button(inlineNotice, 'Browse this device').click()
-  await page.locator('.ml-tabs button[aria-current="page"]').filter({ hasText: 'On device' }).waitFor()
+  await page.locator('.ml-subnav button[aria-current="page"]').filter({ hasText: 'On device' }).waitFor()
   await route(page, 'canvas')
   await button(page.locator('.pe-rail'), 'Media').click()
   await button(page.locator('.sv-gallery'), 'Find free images').click()

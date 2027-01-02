@@ -144,13 +144,18 @@ try {
   await page.goto(base+'/#create')
   const tabs = loc('.new-modes button')
   await tabs.first().waitFor()
-  const names=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books']
+  const names=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books','Mockups']
   assert.deepEqual(await tabs.allInnerTexts(),names)
   for(const width of [320,360,768,1024,1366,1440]) {
     await size(width,900)
     await hit(tabs)
     assert.ok(await loc('.new-modes').evaluate(n=>n.scrollWidth<=n.clientWidth+1))
   }
+  await button('Mockups',loc('.new-modes')).tap()
+  await page.waitForURL('**/#mockup')
+  await loc('.mockup-presets').waitFor()
+  assert.equal(await loc('.mockup-presets [data-mockup-preset]').count(),4)
+  await shot('mockups')
   await button('Articles',loc('.new-modes')).tap()
   await loc('.ss-writing').waitFor()
   await shot('articles')

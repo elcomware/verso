@@ -1,3 +1,4 @@
+import { openMediaSource } from '../helpers/media-sources.mjs'
 // Real workspace and photo assets, with a locally substituted Free plan.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -60,11 +61,11 @@ try{
   await button('Bookmark Quiet retreat').click()
   await button('Saved').click()
   await checkPlan('From Max',true)
-  await button('Backgrounds',page.locator('.ml-tabs')).click()
+  await openMediaSource(page,'Backgrounds')
   await button('Preview Cobalt').click()
   await checkPlan('Ultimate',true)
   await shot('backgrounds')
-  await button('Photos',page.locator('.ml-tabs')).click()
+  await openMediaSource(page,'Photos')
   const cards=page.locator('.creative-photos .creative-tile')
   await cards.filter({hasText:'Language partners'}).click()
   await checkPlan('From Mini')

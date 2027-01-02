@@ -5,12 +5,12 @@ const ceiling=Math.pow(10,-1/20)
 // loudness normalization or guarantee about subsequent edits/codec overshoot).
 // Read exactly the same resampled, trimmed, panned and faded mix as export,
 // before its output clamp. No file writes or full-length memory allocation.
-export async function measureMixPeak(segments:Segment[],seconds:number,guard:()=>void) {
+export async function measureMixPeak(segments:Segment[],seconds:number,guard:()=>void,musicDuckDb=0) {
   guard()
   if(!segments.length)return 0
   const channels=Math.max(...segments.map(s=>s.pan?2:s.buffer.numberOfChannels))
   let peak=0,blocks=0
-  for(const {plane} of mixBlocks(segments,channels,Math.round(seconds*mixRate),mixRate/4,1,false)){
+  for(const {plane} of mixBlocks(segments,channels,Math.round(seconds*mixRate),mixRate/4,1,false,musicDuckDb)){
     guard()
     for(const sample of plane){
       if(!Number.isFinite(sample))throw Error('Invalid mix sample')

@@ -115,3 +115,17 @@ test('boot cuffs cover the trouser hem at the ankle, including during knee bends
     }
   }
 })
+
+test('Native body action speed changes the real gait while keeping speech and original take clock after cuts',()=>{
+  const original={...scene(presenters[0]),pip:'walk',talkFrom:0,talkUntil:6,speechCurve:'fffff'}
+  const fast={...original,pipActionSpeed:1.5}
+  const one=footwork(original,1,6),two=footwork(fast,1,6)
+  assert.notEqual(two.step,one.step)
+  assert.deepEqual(two,footwork(original,1.5,6))
+  const source=performanceAt(fast,1,6)
+  assert.equal(source.expression.jaw,performanceAt(original,1,6).expression.jaw)
+  assert.equal(source.expression.blink,performanceAt(original,1,6).expression.blink)
+  const tail={...fast,takeStart:.7,takeDuration:6,voiceStart:.7}
+  assert.deepEqual(footwork(tail,.3,5.3),two)
+  assert.deepEqual(performanceAt(tail,.3,5.3),source)
+})

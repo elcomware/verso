@@ -1,13 +1,13 @@
 import type { Format, Project } from '../projects/model.ts'
 
-const presets = {
+export const mockupPresets = {
   website: ['custom-1440x900','Website','Site web'],
   mobile: ['custom-390x844','Mobile app','Application mobile'],
   desktop: ['custom-1280x800','Desktop app','Application de bureau'],
   free: ['custom-1200x900','Free canvas','Toile libre'],
 } as const satisfies Record<string, readonly [Format,string,string]>
 
-export type MockupKind = keyof typeof presets
+export type MockupKind = keyof typeof mockupPresets
 export type Prototype = { preset: MockupKind; start?: string }
 export type Frame = { name?: string; layout?: 'free'|'stack'|'grid'|'flow'; gap?: number }
 export type Interaction = {
@@ -19,7 +19,7 @@ export type Interaction = {
 }
 
 export function newMockup(doc:Project, preset:MockupKind): Project {
-  const [format,en,fr] = presets[preset]
+  const [format,en,fr] = mockupPresets[preset]
   return {...doc, contentType:'mockup', mockup:{preset}, format, platform:'Other',
     name: doc.locale==='fr'? fr+' sans titre' : 'Untitled '+en.toLowerCase()}
 }
@@ -34,7 +34,7 @@ const record=(o:unknown)=>!!o && typeof o==='object' && !Array.isArray(o)
 export function validPrototype(p:Project):boolean {
   const m=p.mockup
   if(p.contentType==='mockup'){
-    if(!m || !record(m) || typeof m.preset!=='string' || !Object.hasOwn(presets,m.preset) ||
+    if(!m || !record(m) || typeof m.preset!=='string' || !Object.hasOwn(mockupPresets,m.preset) ||
        !identifier(m.start) || p.schema!==2 || p.videoProject || p.creativeMode) return false
   } else if(m!==undefined) return false
   for(const page of p.pages){

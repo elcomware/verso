@@ -12,6 +12,7 @@ import { entries } from '../creative/starterSources'
 import { useFeaturedStarter, type FeaturedStarterContext } from '../workspace/featuredStarter'
 import './formatChooser.css'
 import { CategoryIcon, categoryColor, formatCategory } from '../../ui/CategoryIcon'
+import { mockupPresets, type MockupKind } from '../mockup/model'
 
 const choices = [
   ['posters', 'Poster', 'Affiche', 'coastal-forms'],
@@ -28,13 +29,8 @@ const motion = [
   ['animation-2d', '2D animation', 'Animation 2D', 'meet-milo'],
   ['animation-3d', '3D animation', 'Animation 3D', 'meet-milo'],
 ] as const
-const mockups = [
-  ['website','Website','Site web'],
-  ['mobile','Mobile app','Application mobile'],
-  ['desktop','Desktop app','Application de bureau'],
-  ['free','Free canvas','Toile libre'],
-] as const
-export type MockupKind = typeof mockups[number][0]
+const mockups = (['website','mobile','desktop','free'] as const).map(kind=>[kind,mockupPresets[kind][1],mockupPresets[kind][2]] as const)
+export type { MockupKind }
 
 const quickOrder=['posters','quick','info','diagrams','videos','whiteboard','animation-2d','animation-3d','articles','books'] as const
 const quickFeatured=['showcase-coastal-forms','showcase-room-to-grow']

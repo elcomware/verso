@@ -51,9 +51,11 @@ export function renderOutput(out:Output,responsive:boolean,jsx=false,urls:Record
 .vso .asset{display:block;width:100%;height:auto}
 .vso .free .asset{height:100%}
 .vso .node:focus-visible{outline:3px solid #1075df;outline-offset:-3px;z-index:3}
-.vso .lift:is(:hover,:focus-visible){translate:0 -3px}
+.vso .node>.asset,.vso .node>.copy{pointer-events:none}
+.vso .copy{display:block}
+.vso .lift:is(:hover,:focus-visible)>:is(.asset,.copy){translate:0 -3px}
 .vso .dim:is(:hover,:focus-visible){opacity:.8}
-@media(prefers-reduced-motion:reduce){.vso .lift:is(:hover,:focus-visible){translate:none}}
+@media(prefers-reduced-motion:reduce){.vso .lift:is(:hover,:focus-visible)>:is(.asset,.copy){translate:none}}
 `
 const pages=out.pages.map((page,i)=>{
     const layout=responsive?page.layout:'free'
@@ -66,7 +68,7 @@ const pages=out.pages.map((page,i)=>{
       const meta=linked?' href="'+(urls[page.background]?'about:srcdoc':'')+'#screen-'+(item.to!+1)+'" aria-label='+val(item.label||'Link'):
         item.role==='decorative'?' aria-hidden="true"':''
       const tag=linked?'a':item.role==='heading'?'h2':item.role==='paragraph'?'p':item.role==='section'?'section':'div'
-      const body=layout!=='free'&&item.text?word(item.text):
+      const body=layout!=='free'&&item.text?'<span '+attr+'="copy">'+word(item.text)+'</span>':
         image(item.image!,linked||item.role==='decorative'?'':item.label,'asset')
       return '<'+tag+' '+attr+'="node '+name+' '+(item.hover??'')+'"'+meta+'>'+body+'</'+tag+'>'
     }).join('\n')

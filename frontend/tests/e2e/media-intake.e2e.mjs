@@ -1,3 +1,4 @@
+import { openMediaSource } from '../helpers/media-sources.mjs'
 // Loopback guest; the only missing file is one created below in a disposable browser.
 import { chromium } from 'playwright'
 import { mkdir,readFile } from 'node:fs/promises'
@@ -64,7 +65,7 @@ try {
     await btn('Add model',dialog).waitFor()
     await btn('Cancel',dialog).click()
     assert.deepEqual(await projectIDs(),beforeIntake,'Cancelled native model review creates no project')
-    await btn('On device',page.locator('.ml-tabs')).click()
+    await openMediaSource(page,'On device')
     const stored = async (remove = false) =>
       page.evaluate(async (remove) => {
         const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('studio-media-')).name

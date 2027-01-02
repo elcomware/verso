@@ -7,7 +7,7 @@ import {localNamespace} from '../../adapters/platform'
 import {measureMixPeak,headroomGain} from './masterHeadroom'
 import { cutAudio, joinAudio, moveAudio, splitAudio, trimAudio, processRecording, type RecordingTreatment } from './audioCuts'
 import type { Page } from '../projects/model'
-import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
+import { channelGain, audioKind, slotLabel, slots, level, readMix, trackSegment, musicDuckEnvelope, duckGain, duckAutomation, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,
   clipSources,
@@ -29,6 +29,7 @@ export function useMotionAudio(
   reload: number,
   sync?: import('../../app/types').EditorProps['audioSync'],
   masterGain = 1,
+  musicDuckDb=0,
 ) {
   const rights = usePolicy()
   const currentRights=useRef(rights)
@@ -67,6 +68,10 @@ export function useMotionAudio(
     if(monitorBus.current)monitorBus.current.gain.value=monitorMuted.current?0:masterGain
   },[masterGain])
   const gains = useRef(new Map<Slot, GainNode[]>())
+  // One music automation bus before master. Monitor/solo/audition only
+  // contribute their actual eligible audible voice and music inputs.
+  const duckGraph=useRef<{bus:GainNode;initial:number;offset:number;duration:number;excluded?:Slot;audition:boolean;curve?:Float32Array}|undefined>(undefined)
+  const readDuckGain=(time:number)=>duckGain(duckGraph.current?.curve,time)
   const [solo,setSolo]=useState<Slot>()
   const [clipBus]=useState(()=>new Set<GainNode>())
   useEffect(()=>{if(solo&&!tracks[solo])setSolo(undefined)},[solo,tracks])
@@ -78,8 +83,8 @@ export function useMotionAudio(
   const revision = useRef(0)
   const mixEdits = useRef(new Map<Slot, symbol>())
   const pendingMix=useRef(0)
-  const analysisState=useRef({project,pages,tracks,buffers,masterGain,busy,decoding,clipFailure,problems})
-  analysisState.current={project,pages,tracks,buffers,masterGain,busy,decoding,clipFailure,problems}
+  const analysisState=useRef({project,pages,tracks,buffers,masterGain,musicDuckDb,busy,decoding,clipFailure,problems})
+  analysisState.current={project,pages,tracks,buffers,masterGain,musicDuckDb,busy,decoding,clipFailure,problems}
   const analysisLive=useRef(true)
   useEffect(()=>{analysisLive.current=true;return ()=>{analysisLive.current=false}},[])
   async function fitHeadroom(signal:AbortSignal,fr:boolean) {
@@ -89,7 +94,7 @@ export function useMotionAudio(
       signal.throwIfAborted()
       const now=analysisState.current,authority=currentRights.current
       if(!analysisLive.current||scope!==localNamespace()||now.project!==initial.project||now.pages!==initial.pages||now.tracks!==initial.tracks||
-        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.busy||now.decoding||now.clipFailure||
+        now.buffers!==initial.buffers||now.masterGain!==initial.masterGain||now.musicDuckDb!==initial.musicDuckDb||now.busy||now.decoding||now.clipFailure||
         Object.values(now.problems).some(Boolean)||writing.current||pendingMix.current||!authority.can('projects.write')||
         !authority.enabled('video.audio')||!authority.enabled('audio.gain'))throw fail()
       if(now.pages.some(page=>page.timing?.source&&page.timing.clipGain)&&!authority.enabled('audio.clip'))throw fail()
@@ -103,10 +108,10 @@ export function useMotionAudio(
       const track=initial.tracks[key]
       if(!track||track.muted||!track.gain)continue
       const segment=trackSegment(track,duration)
-      if(segment)segments.push(segment)
+      if(segment)segments.push({...segment,role:audioKind(key)})
     }
     if(!segments.length)throw fail()
-    const peak=await measureMixPeak(segments,duration,guard)
+    const peak=await measureMixPeak(segments,duration,guard,initial.musicDuckDb)
     guard()
     return {gain:headroomGain(peak,initial.masterGain),old:initial.masterGain,peak}
   }
@@ -117,6 +122,8 @@ export function useMotionAudio(
     }
     voices.current = []
     gains.current.clear()
+    duckGraph.current?.bus.disconnect()
+    duckGraph.current=undefined
     clipBus.clear()
     peakMonitors.current.master?.dispose()
     peakMonitors.current.clip?.dispose()
@@ -428,7 +435,39 @@ export function useMotionAudio(
       const track = tracks[slot]
       nodes.forEach((node,ch)=>{node.gain.value = !track || track.muted || (solo&&solo!==slot) ? 0 : channelGain(track.gain,track.pan,ch,track.polarityInverted)})
     }
-  }, [tracks,solo,clipBus])
+    if(duckGraph.current)updateDuck()
+  }, [tracks,solo,clipBus,musicDuckDb])
+  function buildDuck(duration:number,excluded:Slot|undefined,audition:boolean) {
+    if(!musicDuckDb||audition)return
+    let segments:Segment[]=[]
+    if(excluded!==undefined){
+      segments=monitorInputs(0,excluded).flatMap(({cut,slot})=>slot?[{...cut,role:audioKind(slot)}]:[])
+    }else {
+      for(const slot of slots){
+        const track=tracks[slot]
+        if(!track||track.muted||!track.gain||(solo&&solo!==slot))continue
+        if(!currentRights.current.enabled('audio.'+audioKind(slot)))continue
+        const cut=trackSegment(track,duration)
+        if(cut)segments.push({...cut,role:audioKind(slot)})
+      }
+    }
+    return musicDuckEnvelope(segments,duration,musicDuckDb)
+  }
+  function updateDuck(rebuild=true) {
+    const graph=duckGraph.current,c=context.current
+    if(!graph||!c)return
+    const {duration,offset,initial,excluded,audition,bus}=graph
+    if(rebuild)graph.curve=buildDuck(duration,excluded,audition)
+    const from=Math.max(offset,Math.min(duration,offset+c.currentTime-initial))
+    if(from>=duration)return
+    const at=(t:number)=>initial+t-offset
+    bus.gain.cancelScheduledValues(at(from))
+    let first=true
+    for(const point of duckAutomation(graph.curve,from,duration)){
+      if(first){bus.gain.setValueAtTime(point.gain,at(point.time));first=false}
+      else bus.gain.linearRampToValueAtTime(point.gain,at(point.time))
+    }
+  }
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function monitorInputs(offset:number,excluded:Slot){
@@ -466,7 +505,14 @@ export function useMotionAudio(
       clips.connect(master)
       clipOutput.current=clips
       peakMonitors.current={master:createPeakMonitor(c,master),clip:createPeakMonitor(c,clips)}
+      const duration = pages.reduce((sum, page) => sum + page.duration, 0)
+      const curve=buildDuck(duration,excluded,!!audition)
+      const musicBus=c.createGain()
+      musicBus.connect(master)
+      // Establish the playback clock after bounded detection.
       const initial = c.currentTime
+      duckGraph.current={bus:musicBus,initial,offset,duration,excluded,audition:!!audition,curve}
+      updateDuck(false)
       function schedule(cut: Segment, slot?: Slot, before?:number) {
         if (offset >= cut.end) return
         const begin = Math.max(cut.at, offset)
@@ -487,7 +533,7 @@ export function useMotionAudio(
             volume.connect(merge,0,ch)
             return volume
           })
-          merge.connect(master)
+          merge.connect(audioKind(slot)==='soundtrack'?musicBus:master)
           gains.current.set(slot,pair)
           outputs.push(split,...pair,merge)
         }else{
@@ -519,7 +565,6 @@ export function useMotionAudio(
         node.stop(at(end))
         voices.current.push(node)
       }
-      const duration = pages.reduce((sum, page) => sum + page.duration, 0)
       if(audition){
         const track=tracks[audition.slot],cut=track&&trackSegment(track,duration)
         if(cut)schedule(cut,audition.slot,audition.until)
@@ -612,6 +657,6 @@ export function useMotionAudio(
     start,
     canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
-    previewMuted, mutePreview, readPreviewPeaks, fitHeadroom, hasClipAudio: buffers.size>0,
+    previewMuted, mutePreview, readPreviewPeaks, readDuckGain, musicDuckDb, fitHeadroom, hasClipAudio: buffers.size>0,
   }
 }

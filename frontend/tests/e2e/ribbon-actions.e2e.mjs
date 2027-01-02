@@ -51,7 +51,7 @@ async function inventory(stage) {
   await loc('.sv-modes [data-stage="'+stage+'"][aria-current="step"]').waitFor()
   await bar.waitFor()
   await settle()
-  assert.deepEqual(await loc('.sv-modes button').allInnerTexts(),['Write','Design','Video','Publish'])
+  assert.deepEqual(await loc('.sv-modes button').allInnerTexts(),['Write','Design','Produce','Publish'])
   assert.equal(await bar.getAttribute('aria-label'),({write:'Writing tools',publish:'Publishing tools'})[stage]??'Project tools')
   assert.equal(await loc('.sv-modes [aria-current=step]').count(),1)
   assert.equal(await loc('.sv-modes [aria-pressed=true]').count(),1)

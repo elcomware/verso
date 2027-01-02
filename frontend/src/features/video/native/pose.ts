@@ -3,7 +3,7 @@ import {sole,shoeDepth} from './sole.ts'
 import {notebookCentre} from './grip.ts'
 import {delivery} from './speech.ts'
 import {play,ease} from '../premium/motion.ts'
-import {isDepthWalk,type Stage} from '../stage3d/validateStage.ts'
+import {actorActionTime,isDepthWalk,type Stage} from '../stage3d/validateStage.ts'
 
 export type BodyPose={
   pelvis:Frame
@@ -79,7 +79,7 @@ export function takeClock(stage:Stage,local:number,span:number){
 }
 export function footwork(s:Stage,local:number,span:number){
   const {t,duration}=takeClock(s,local,span)
-  return steps(s,t,duration)
+  return steps(s,actorActionTime(s,'pip',t,duration),duration)
 }
 function steps(s:Stage,t:number,duration:number){
   const path=s.pip==='approach'?approachPath:s.pip==='depart'?departPath:s.pip==='roundTrip'?roundTrip:
@@ -162,7 +162,8 @@ export function performanceAt(stage:Stage,time:number,span:number){
     const lips=delivery(stage,voiceTime,end,play(stage,voiceTime,end,false))
     for(const key of ['jaw','round','wide','teeth','seal'] as const)words[key]=lips[key]
   }
-  const {feet,x,z,yaw,ahead,step,effort,speed,available,load}=steps(stage,t,duration)
+  const actionT=actorActionTime(stage,'pip',t,duration)
+  const {feet,x,z,yaw,ahead,step,effort,speed,available,load}=steps(stage,actionT,duration)
   const narrow=stage.pipModel==='maya'
   const walking=stage.pip==='walk'||stage.pip==='turn'||isDepthWalk(stage.pip)
   const stride=cos(PI*step),swing=speed*effort
@@ -193,7 +194,7 @@ export function performanceAt(stage:Stage,time:number,span:number){
   const gesture=stage.pip==='wave'||stage.pip==='point'?p.raise:0
   // Relax the pointing elbow while returning eye contact, then reaffirm
   // the point. The index finger stays extended throughout this movement.
-  const reset=pointAt*ease(p.f,.445,.564)*(1-ease(p.f,.57,.673))
+  const reset=pointAt*ease(p.actionF,.445,.564)*(1-ease(p.actionF,.57,.673))
   const talk=stage.speaker==='pip'||stage.speaker==='both'
   const elapsed=t-(stage.talkFrom??0)
   const remaining=(stage.talkUntil??duration)-t
@@ -212,7 +213,7 @@ export function performanceAt(stage:Stage,time:number,span:number){
     const speaking=side>0?present*(1-.62*gesture):answer
     const upward=lifted*(pointing?.018:.034)+.009*speaking
     const shoulder:V=[side*((narrow?.185:.213)-.012*lifted),.459+upward+.005*p.breathe,.012*speaking+.018*lifted]
-    const wave=lifted*(.80+.20*cos(t*2.42))*(sin(t*6.72+.34*sin(t*3.41))+.14*sin(t*2.13))
+    const wave=lifted*(.80+.20*cos(actionT*2.42))*(sin(actionT*6.72+.34*sin(actionT*3.41))+.14*sin(actionT*2.13))
     // Blend directions, never endpoint distances. Even a very wide gesture
     // maintains the same humerus length as its relaxed resting pose.
     const arc=side*swing*cos(PI*step-.28)
@@ -227,7 +228,7 @@ export function performanceAt(stage:Stage,time:number,span:number){
     if(lifted){
       const arc=sin(lifted*PI)
       const up:V=pointing?[-.925,-.076-.205*reset,.38+.13*reset]:[-.598,-.704,.38]
-      const reach:V=pointing?[-.99,.24+.04*sin(2.36*t)+.149*reset,.073-.14*reset]:[.211+.303*wave,.969,.254]
+      const reach:V=pointing?[-.99,.24+.04*sin(2.36*actionT)+.149*reset,.073-.14*reset]:[.211+.303*wave,.969,.254]
       upper=norm(add(mix(upper,up,lifted),[-.205*arc,0,.265*arc]))
       lower=norm(add(mix(lower,reach,lifted),[-.173*arc,0,.825*arc]))
     }
@@ -235,14 +236,14 @@ export function performanceAt(stage:Stage,time:number,span:number){
     if(holding){
       // Carry the pad at the waist, then raise it to chest height. Move
       // the upper arm first and let the forearm follow into the hold.
-      const lead=ease(p.f,.012,.207)*(1-ease(p.f,.804,1))
+      const lead=ease(p.actionF,.012,.207)*(1-ease(p.actionF,.804,1))
       upper=norm([.15-.035*lead,-1,.285+.315*lead])
-      lower=norm([-.50-.045*raiseBook,.035+.57*raiseBook+.035*sin(t*2.21),.89])
+      lower=norm([-.50-.045*raiseBook,.035+.57*raiseBook+.035*sin(actionT*2.21),.89])
     }
     const elbow=add(shoulder,mul(upper,.31))
     const wrist=add(elbow,mul(lower,.268))
     if(holding){
-      const tilt=.94-.42*raiseBook+.022*sin(t*2.37)
+      const tilt=.94-.42*raiseBook+.022*sin(actionT*2.37)
       const palm=at(torso,wrist,PI+.235,-tilt,-.32)
       return {side,shoulder:point(torso,shoulder),elbow:point(torso,elbow),wrist:palm.p,palm,
         point:0,fingerCurl:0,spread:0,grip:'notebook' as const}
@@ -260,10 +261,10 @@ export function performanceAt(stage:Stage,time:number,span:number){
     return {side,shoulder:point(torso,shoulder),elbow:point(torso,elbow),wrist:palm.p,palm,point:pointing?lifted:0,fingerCurl,spread}
   })
   // Eyes arrive first, followed by the head, sternum and finally the hips.
-  const check=stage.pip==='point'?ease(p.f,.029,.23)*(1-ease(p.f,.46,.62)):0
+  const check=stage.pip==='point'?ease(p.actionF,.029,.23)*(1-ease(p.actionF,.46,.62)):0
   // A short saccade leads the head to the target. Let the eyes come
   // back to the audience before the index finger withdraws.
-  const eyeLead=stage.pip==='point'?ease(p.f,.008,.057)*(1-ease(p.f,.414,.479)):0
+  const eyeLead=stage.pip==='point'?ease(p.actionF,.008,.057)*(1-ease(p.actionF,.414,.479)):0
   const look=walking?.83*ahead-.054*swing:-.53*check
   const nod=.044*emphasis+.025*phrase*sin(4.2*t+.6*sin(2*t))
   const head=at(torso,[0,.693+.003*p.breathe,.024],look-.76*twist+.059*sin(t*1.63)+.048*(present-answer),
@@ -279,9 +280,9 @@ export function performanceAt(stage:Stage,time:number,span:number){
     const yawToPage=Math.atan2(dot(target,head.x),dot(target,head.z))
     const down=Math.atan2(-dot(target,head.y),Math.hypot(dot(target,head.x),dot(target,head.z)))
     const glanceAt=(f:number)=>ease(f,.09,.235)*(1-ease(f,.49,.615)+.76*ease(f,.67,.74))*(1-ease(f,.75,.86))
-    const follow=glanceAt(p.f),eyes=glanceAt(p.f+.04)
+    const follow=glanceAt(p.actionF),eyes=glanceAt(p.actionF+.04)
     pose.head=at(head,[0,0,0],yawToPage*.76*follow,down*.77*follow)
-    gazeX=gazeX*(1-eyes)+eyes*(yawToPage*4.8+1.43*sin(12*t))
+    gazeX=gazeX*(1-eyes)+eyes*(yawToPage*4.8+1.43*sin(12*actionT))
     gazeY=gazeY*(1-eyes)+eyes*Math.min(6.5,down*11.8)
   }
   const expression={...words,blink:p.blink,gazeX,gazeY,brow:1.2*sin(2.91*t)+3.9*emphasis+2.31*check}

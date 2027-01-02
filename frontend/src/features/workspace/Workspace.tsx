@@ -1,6 +1,8 @@
 import { sorts, type Preferences } from './workspacePreferences'
 import { WorkspaceSettings } from './WorkspaceSettings'
-import {newMockup} from '../mockup/model'
+import {newMockup, type MockupKind} from '../mockup/model'
+import { MockupGallery } from '../mockup/MockupGallery'
+import { createMockupExample, type MockupExampleKind } from '../mockup/examples'
 import type {Placement} from '../media/MediaDestination'
 import type { PackDiscoveryTarget } from '../media/discoveryIndex'
 import {PackHub,type PackTab} from '../packs/PackHub'
@@ -530,6 +532,7 @@ export function Workspace(x: WorkProps) {
   const writingMode = section === 'articles' || section === 'books'
   const composing = builder?.mode === section
   const galleryOpen = creating && !composing
+  const mockupMode = section === 'mockup'
   const [chooser,showChooser] = useState(false)
   const [preset,setPreset] = useState<string>()
   useEffect(()=>{showChooser(false)},[workspace,view])
@@ -537,7 +540,7 @@ export function Workspace(x: WorkProps) {
   const [brief,describe] = useState('')
   const generatorKind = section==='quick'?'carousel':section==='posters'?'poster':section==='info'?'infographic':section==='diagrams'?'diagram':
     section==='videos'?'video':section==='books'?'book':section==='articles'?'article':undefined
-  const showSources = galleryOpen && GeneratedOptions && rights.enabled('packs')
+  const showSources = galleryOpen && !mockupMode && GeneratedOptions && rights.enabled('packs')
     && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
   // Posters have a rich real official catalogue. Open that same source from
   // Home, the category tab and a direct route, not the old two-page layout
@@ -750,6 +753,34 @@ export function Workspace(x: WorkProps) {
       allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')}
       schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
   )
+  const mockupLocale=org?.locale??(rights.fr?'fr':'en')
+  const beginMockupCopy=useOperation(workspace,rights.plan,rights.matrix,rights.licences,mockupLocale,rights.can('projects.write'),rights.can('assets.read'))
+  async function copyMockup(kind:MockupExampleKind){
+    if(!rights.can('projects.write')||!rights.can('assets.read')||
+      !['create.mockup','tool.templates','tool.graphics'].every(key=>rights.requireAccess(key)))return
+    const guard=beginMockupCopy()
+    try{
+      const doc=createMockupExample(kind,mockupLocale)
+      if(doc.pages.length>rights.projectLimit(doc)){
+        notify(rights.fr?'Deux pages sont nécessaires pour cet exemple.':'Two pages are needed for this example.')
+        return
+      }
+      const available=()=>{
+        guard()
+        return rights.can('projects.write')&&rights.can('assets.read')&&
+          ['create.mockup','tool.templates','tool.graphics'].every(key=>rights.enabled(key))&&doc.pages.length<=rights.projectLimit(doc)
+      }
+      await x.createStarter(doc,available)
+    }catch(error){
+      if((error as Error).name!=='AbortError')notify(rights.fr?'Vérifiez les droits et le stockage.':'Check access and available storage.')
+    }
+  }
+  const startMockup = (kind:MockupKind) => {
+    if(!rights.requireAccess('create.mockup')||!rights.can('projects.write'))return
+    const locale=org?.locale??(rights.fr?'fr':'en')
+    showChooser(false)
+    x.open(newMockup(blankContent('posters',locale,rights.pages,kits.data.brand??undefined),kind))
+  }
   const designHeader = (blank?:{label:string;open:()=>void}) => (
     <header className="new-head">
       <div className="new-title">
@@ -768,14 +799,14 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       <ModeLinks modes={modes} go={visit} section={section} fr={rights.fr}/>
-      <div className="sv-library-switch" data-poster-sources={posterSources||undefined} role="group" aria-label={rights.fr?'Bibliothèque':'Library'}>
+      {!mockupMode&&<div className="sv-library-switch" data-poster-sources={posterSources||undefined} role="group" aria-label={rights.fr?'Bibliothèque':'Library'}>
         <button type="button" aria-pressed={!official&&(!posterSources||!generating)} onClick={()=>switchSource('visual')}>
           {posterSources?(rights.fr?'Modèles de page':'Page templates'):(rights.fr?'Modèles':'Templates')}
         </button>
         <button type="button" aria-pressed={official} onClick={()=>setSourceMode('official:'+section)}>{rights.fr?'Projets officiels':'Official projects'}</button>
         {posterSources&&showSources&&<button type="button" aria-pressed={generating} onClick={()=>switchSource('ideas')}>
           {rights.fr?'Idées de création':'Design ideas'}</button>}
-      </div>
+      </div>}
     </header>
   )
   const blankKind = section === 'posters' || section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
@@ -827,12 +858,7 @@ export function Workspace(x: WorkProps) {
           x.openCaption!({...blankContent('create',locale,rights.pages,kits.data.brand??undefined),
             name:locale==='fr'?'Légende sans titre':'Untitled caption'})
         }:undefined}
-        mockup={modes.some(([id])=>id==='posters')?preset=>{
-          if(!rights.requireAccess('create.mockup')||!rights.can('projects.write'))return
-          showChooser(false)
-          const locale=org?.locale??(rights.fr?'fr':'en')
-          x.open(newMockup(blankContent('posters',locale,rights.pages,kits.data.brand??undefined),preset))
-        }:undefined}
+        mockup={modes.some(([id])=>id==='mockup')?startMockup:undefined}
         custom={choice=>{showChooser(false); startBlank('posters',choice)}}
         wizard={features.agent?()=>{showChooser(false);showWizard('guided')}:undefined} modes={modes} close={()=>showChooser(false)} choose={(route,format)=>{
         showChooser(false)
@@ -876,7 +902,8 @@ export function Workspace(x: WorkProps) {
             recent={[...projects.map(p=>({...p,contentType:p.contentType??'poster' as const})),...documents.items].sort((a,b)=>compareSavedDates(a.updated,b.updated,false)).slice(0,4)}
             show={show} stars={stars} toggle={toggle} openDocument={doc=>setOfficialDraft({scope:workspace,doc})} browse={()=>{visit('posters');setSourceMode('official:posters')}}>{canPlan ? scheduleView(true) : <WorkspaceLinks go={visit} />}</Home>}
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources&&!official&&!posterSources,switchSource}}>
-          {creating && !writingMode && designHeader(blankVisual)}
+          {creating && !writingMode && designHeader(mockupMode?undefined:blankVisual)}
+          {galleryOpen&&mockupMode&&<MockupGallery fr={rights.fr} open={startMockup} copy={copyMockup}/>}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
             hideGallery={official||generating} header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
@@ -893,7 +920,7 @@ export function Workspace(x: WorkProps) {
             </Suspense>
             </div>
           </section>}
-          {galleryOpen && official && <Suspense fallback={<progress/>}>
+          {galleryOpen && !mockupMode && official && <Suspense fallback={<progress/>}>
             {section!=='posters'&&section!=='create'&&installedGallery}
             <OfficialGallery compare={plans?x.account:undefined} initialFormat={section==='videos'?preset:undefined}
               onFormatChange={section==='videos'?setPreset:undefined} key={workspace+section} kind={generatorKind} writing={visible('articles')}
@@ -901,7 +928,7 @@ export function Workspace(x: WorkProps) {
               open={x.createStarter}/>
             {(section==='posters'||section==='create')&&installedGallery}
           </Suspense>}
-          {galleryOpen && !generating && !official && !writingMode &&
+          {galleryOpen && !mockupMode && !generating && !official && !writingMode &&
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
               <CreativeGallery blank={writingMode?undefined:blankVisual.open} key={section} kind={generatorKind ?? 'all'} open={x.open}
                 openDraft={x.openDraft} video={x.newVideo} plan={x.account} builder={openBuilder}/>

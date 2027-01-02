@@ -64,3 +64,24 @@ func TestSpeechIntensityRoundTripAndBounds(t *testing.T) {
 		t.Fatalf("legacy stage changed: %s", data)
 	}
 }
+
+func TestActorActionSpeedRoundTripAndBounds(t *testing.T) {
+	a, b := .75, 1.5
+	stage := Stage{PipActionSpeed: &a, NoriActionSpeed: &b, Speaker: "pip"}
+	data, err := json.Marshal(stage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Stage
+	if err := json.Unmarshal(data, &restored); err != nil || !restored.valid() || restored.PipActionSpeed == nil || *restored.PipActionSpeed != a || restored.NoriActionSpeed == nil || *restored.NoriActionSpeed != b {
+		t.Fatalf("action speed not retained: %s %v", data, err)
+	}
+	for _, n := range []float64{.74, 1.51, math.NaN(), math.Inf(1)} {
+		if (&Stage{PipActionSpeed: &n}).valid() || (&Stage{NoriActionSpeed: &n}).valid() {
+			t.Fatal("invalid action speed accepted", n)
+		}
+	}
+	if err := json.Unmarshal([]byte(`{"speaker":"pip"}`), new(Stage)); err != nil {
+		t.Fatal(err)
+	}
+}

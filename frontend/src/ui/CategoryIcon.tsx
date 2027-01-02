@@ -25,7 +25,7 @@ const categories = {
 export type Category = keyof typeof categories
 const aliases = {
   posters:'post', quick:'carousel', info:'infographic', diagrams:'diagram',
-  videos:'video', articles:'article', books:'book', create:'templates',
+  videos:'video', articles:'article', books:'book', create:'templates', mockup:'design',
 } as const satisfies Record<string,Category>
 export function formatCategory(key: keyof typeof aliases | 'video' | 'whiteboard' | 'animation-2d' | 'animation-3d'):Category{
   return key in aliases ? aliases[key as keyof typeof aliases] : key as Category

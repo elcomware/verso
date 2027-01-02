@@ -211,7 +211,10 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
           <option value="starters">{t('Starters', 'Modèles')}</option>
         </select>
         <small aria-live="polite">
-          {rows && (rows.length === 1 ? t('1 pack on this device', '1 pack sur cet appareil') : rows.length + t(' packs on this device', ' packs sur cet appareil'))}
+          {rows&&packs&&(query.trim()||filter ? t(
+            rows.length+' of '+packs.length+' installed '+(packs.length===1?'pack':'packs'),
+            rows.length+' sur '+packs.length+' '+(packs.length===1?'pack installé':'packs installés'))
+            :rows.length===1?t('1 pack on this device','1 pack sur cet appareil'):rows.length+t(' packs on this device',' packs sur cet appareil'))}
         </small>
       </div>
       {error && !review && (
@@ -246,9 +249,12 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
                 <small>{counts(pack)}</small>
               </span>
             </button>
-            <span>Version {m.version}</span>
+            <span className="pack-version">
+              <span>Version {m.version}</span>
+              {previous&&<small>{t('Previous v','Précédente v')+previous.manifest.version+' '+t('retained','conservée')}</small>}
+            </span>
             <small title={t('Files in this version','Fichiers de cette version')}>{size(sizes?.get(m.id+'@'+m.version))}</small>
-            <small className="pack-status">{previous ? t('Updated','Mis à jour') : t('Installed','Installé')}</small>
+            <small className="pack-status">{t('Installed','Installé')}</small>
             {write && (
               <div>
                 <button className="sb" onClick={() => pick(pack)}>
@@ -292,6 +298,7 @@ function InstalledList({ workspace, privateWorkspace, tab, pick, useStarter }: P
             </span>
             {review.action === 'inspect' ? (
               <>
+                {review.pack.previous&&<small>{t('Previous v','Précédente v')+review.pack.previous.manifest.version+' '+t('retained','conservée')}</small>}
                 <small>
                   {active.privateWorkspace
                     ? t('Private workspace', 'Espace privé')

@@ -356,7 +356,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
       )
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
-  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1)
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision, x.audioSync, p.masterGain??1, p.musicDuckDb??0)
   const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
   const fr = p.locale === 'fr'
   const audioSelected=tab==="Audio"&&!!(sound||failure)
@@ -1967,7 +1967,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 summary={illustrated?'':m.stage.setting}>
               {rights.enabled(stageKey)&&m.stage.setting!=='coast'&&
                 <button type="button" className="ch-library pe-btn outline" data-access="video.characters" onClick={openCharacters}>
-                  <PersonStanding size={16}/>{charactersLabel}
+                  {charactersLabel}
                 </button>}
               {rights.enabled(stageKey)&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
                 audio={{tracks,start:starts[i],projectDuration:duration,notify,playing,audition:soundtrack.auditionSpeech,
@@ -2227,6 +2227,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   {fr?'Inverser la polarité de la piste':'Invert track polarity'}
                 </label>
                 <small>{fr?'Effet du mixage, réversible ; deux signaux identiques de polarités opposées peuvent s’annuler.':'Reversible mix effect; identical signals with opposite polarity can cancel.'}</small>
+                <label className="pm-permission" title={fr?'Atténue les pistes Musique pendant les passages audibles des voix off. Détection RMS échantillonnée, pas de reconnaissance vocale.':'Attenuates Music tracks during audible voiceover passages. Sampled RMS detector, not speech recognition.'}>
+                  <input type="checkbox" data-access="audio.gain" aria-label={fr?'Baisser la musique pendant la voix off':'Lower music during voiceover'} checked={(p.musicDuckDb??0)>0}
+                    disabled={busy||!rights.can('projects.write')} onChange={e=>{if(rights.requireAccess('audio.gain')){play(false);edit({musicDuckDb:e.target.checked?12:0,videoProject:true})}}}/>
+                  {fr?'Baisser la musique pendant la voix off':'Lower music during voiceover'}
+                </label>
+                {(p.musicDuckDb??0)>0&&<VideoSlider fr={fr} access="audio.gain" label={fr?'Atténuation musique':'Music reduction'} n={p.musicDuckDb??12} min={1} max={24}
+                  step={1} unit=" dB" numeric change={value=>{play(false);edit({musicDuckDb:value,videoProject:true})}}/>}
+                <small>{fr?'Mixage réversible · attaque 60 ms, relâchement 240 ms.':'Reversible mix · 60 ms attack, 240 ms release.'}</small>
                 <small>{fr?'Les traitements ci-dessous créent une nouvelle version audio et conservent l’original dans Mes sons.':'Treatments below create a new audio version and retain the original in My audio.'}</small>
                 <button type="button" data-access="audio.replace" title={fr?'Cible RMS −20 dBFS, crête −1 dBFS, amplification limitée à +12 dB':'RMS target −20 dBFS; peak ceiling −1 dBFS; maximum +12 dB boost'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('normalize-rms',fr)}}>{fr?'Normaliser RMS':'Normalize recording'}</button>

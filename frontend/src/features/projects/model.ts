@@ -88,6 +88,7 @@ export type Project = Summary & {
   videoProject?: boolean
   /** Global output attenuation; unset legacy films use unity. */
   masterGain?: number
+  musicDuckDb?: number
   captions?: Captions
   captionsFr?: Captions
 }
@@ -283,6 +284,7 @@ export function importProject(text: string): Project {
     (p.narrationScript!==undefined&&(!p.narrationScript||typeof p.narrationScript!=='object'||Array.isArray(p.narrationScript)||
       Object.entries(p.narrationScript).some(([locale,lines])=>!['en','fr'].includes(locale)||!Array.isArray(lines)||lines.length>maxVideoScenes||lines.some(l=>typeof l!=='string'||new TextEncoder().encode(l).length>10000)))) ||
     (p.masterGain!==undefined&&(!Number.isFinite(p.masterGain)||p.masterGain<0||p.masterGain>1)) ||
+    (p.musicDuckDb!==undefined&&(!Number.isFinite(p.musicDuckDb)||p.musicDuckDb<0||p.musicDuckDb>24)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
@@ -365,6 +367,7 @@ export function importProject(text: string): Project {
         if (typeof pg[lang]?.[key] !== 'string') throw Error('Missing text field.')
   }
   if(p.masterGain!==undefined && projectCategory(p)!=='video') throw Error('Master gain requires a video project.')
+  if(p.musicDuckDb!==undefined && projectCategory(p)!=='video') throw Error('Music ducking requires a video project.')
   if(p.creativeMode!==undefined && projectCategory(p)!=='video') throw Error('Video modes require a video project.')
   if(!validPrototype(p))throw Error('Invalid mockup or frame settings.')
   return {

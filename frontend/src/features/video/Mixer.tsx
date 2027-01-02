@@ -59,6 +59,7 @@ function PreviewLevels({audio,playing,fr,masterGain,changeMaster,clipGain,change
     if(reportedGain!==undefined&&reportedGain!==masterGain){setReport('');setReportedGain(undefined)}
   },[reportedGain,masterGain])
   useEffect(()=>()=>analysis.current?.abort(),[])
+  useEffect(()=>{setReport('');setReportedGain(undefined)},[audio.musicDuckDb])
   const t=(en:string,french:string)=>fr?french:en
   useEffect(()=>{
     if(!playing){sample({});return}
@@ -159,7 +160,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
             </div>
             <meter
               aria-label={t('Level', 'Niveau') + ' · ' + name}
-              value={audible ? peak(track, time, duration) : 0}
+              value={audible ? peak(track, time, duration)*(audioKind(key)==='soundtrack'?audio.readDuckGain(time):1) : 0}
               min={0}
               max={1}
             />

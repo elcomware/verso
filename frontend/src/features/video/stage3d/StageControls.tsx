@@ -1,6 +1,6 @@
 import {useEffect,useState,useRef} from 'react'
 import {ChevronDown} from 'lucide-react'
-import { backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
+import { actorActionSpeed,backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { finishes } from '../characters/parts'
 import { sceneVoices, voiceCurve, voiceAuditionRange, type SpeechAudition, type VoiceInput } from './voiceCurve'
@@ -139,6 +139,18 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
               t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
           value={stage.pip??'idle'} choose={pip=>change(setPresenterAction(stage,pip))}/>}
       </div>
+      {model!=='hidden'&&<label className="stage3d-speech-intensity stage3d-action-speed">
+        <span>{t('Action speed','Vitesse de l’action')} <output>{actorActionSpeed(stage,id).toFixed(2)}×</output></span>
+        <input type="range" min={.75} max={1.5} step={.05} disabled={!(stage[id])||stage[id]==='idle'||stage[id]==='hide'}
+          aria-label={t('Action speed','Vitesse de l’action')+' · '+actor}
+          title={t('Retimes this actor’s chosen action only. Speech and scene duration stay unchanged. A slower action may end unfinished.','Modifie uniquement le rythme de l’action. La parole et la durée de scène restent inchangées. Une action ralentie peut rester inachevée.')}
+          value={actorActionSpeed(stage,id)} onChange={e=>{
+            const next={...stage},key=`${id}ActionSpeed` as const,value=+e.target.value
+            if(value===1)delete next[key]
+            else next[key]=value
+            change(next)
+          }}/>
+      </label>}
       {body&&stage.pip==='walk'&&takeDuration<4.2&&<small>
         {t('Allow 4.2 seconds for the whole walk, or 7.5 seconds for the longer route.',
            'Prévoyez 4,2 s pour la marche complète ou 7,5 s pour le trajet long.')}

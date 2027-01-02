@@ -1,3 +1,4 @@
+import { openMediaSource } from '../helpers/media-sources.mjs'
 // Run through packaging/checks/acceptance.sh with an isolated profile.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -77,7 +78,7 @@ try {
   await button('Media library',page.locator('.ss-side')).click()
   await button('Find media').click()
   await page.getByLabel('Search images',{exact:true}).waitFor()
-  await button('On device').click()
+  await openMediaSource(page,'On device')
   await button('My projects', page.locator('.ss-side')).click()
   await page.locator('.ws-open').filter({ hasText: design.name }).click()
   await stillEditing('canvas')

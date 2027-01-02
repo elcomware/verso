@@ -1003,6 +1003,19 @@ function Browser({
       </div>
     </aside>
   )
+  const canDiscover=!!x&&rights.can('assets.read')
+  const mediaDestination=mode?'generate':online?'find':shelf||['Discover','Photos','Backgrounds'].includes(tab)?'discover':'library'
+  const mediaShelves=([
+    ['graphics',t('Graphics','Graphismes'),rights.enabled('tool.graphics')],
+    ['video',t('Video','Vidéo'),rights.enabled('video')],
+    ['audio','Audio',rights.enabled('video')&&rights.enabled('video.audio')],
+    ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
+    ['fonts',t('Fonts','Polices'),true],
+  ] as const)
+  const sourceTab=(name:Tab,label=tabLabels[name])=><button key={name}
+    aria-current={!shelf&&!online&&!mode&&tab===name?'page':undefined} onClick={()=>reset(name)}>
+    {fr?label:name==='Discover'?'All assets':name}
+  </button>
   const titles = {
     intake:t('Import assets','Importer des ressources'),
     details:t('Media rights and attribution','Droits et attribution'),
@@ -1071,10 +1084,7 @@ function Browser({
         {rights.enabled('packs') && <button data-access="action.media.manage_packs" className="sb small" onClick={()=>launch('packs')}><Layers3/>{titles.packs}</button>}
         </>}
       </div>
-      <nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
-        {!picker&&x&&rights.can('assets.read')&&<button aria-current={!shelf&&!online&&!mode&&tab==='Discover'?'page':undefined} onClick={()=>reset('Discover')}>
-          <Search size={16}/>{t('Discover assets','Découvrir les ressources')}
-        </button>}
+      {picker?<nav className="ml-tabs" aria-label={t('Media sources','Sources multimédias')}>
         <button
           aria-current={!shelf && !online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
@@ -1085,14 +1095,6 @@ function Browser({
           onClick={() => reset('Photos')}>
           <ImageIcon size={16}/> Photos
         </button>
-        {x && !picker && rights.can('assets.read') && ([
-          ['graphics',t('Graphics','Graphismes'),rights.enabled('tool.graphics')],
-          ['video',t('Video','Vidéo'),rights.enabled('video')],
-          ['audio','Audio',rights.enabled('video')&&rights.enabled('video.audio')],
-          ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
-          ['fonts',t('Fonts','Polices'),true],
-        ] as const).map(([id,title,available])=>available&&<button key={id}
-          aria-current={shelf===id?'page':undefined} onClick={()=>{reset(tab);openShelf(id)}}>{title}</button>)}
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
@@ -1108,7 +1110,32 @@ function Browser({
             {fr?tabLabels[name]:name}
           </button>
         ))}
-      </nav>
+      </nav>:<>
+        <nav className="ml-tabs ml-destinations" aria-label={t('Media destinations','Destinations multimédias')}>
+          <button aria-current={mediaDestination==='discover'?'page':undefined} onClick={()=>reset(canDiscover?'Discover':'Photos')}>
+            <Search size={16}/>{t('Discover','Découvrir')}
+          </button>
+          <button aria-current={mediaDestination==='library'?'page':undefined} onClick={()=>reset('On device')}>
+            <HardDrive size={16}/>{t('My library','Mes médias')}
+          </button>
+          <button className="ml-online" aria-current={mediaDestination==='find'?'page':undefined} onClick={openOnline}>
+            <Globe size={16}/>{t('Find media','Rechercher')}
+          </button>
+          {features.ai&&<button aria-current={mediaDestination==='generate'?'page':undefined} onClick={()=>generateFrom(query)}>
+            <Component size={16}/>{t('Generate','Générer')}
+          </button>}
+        </nav>
+        {mediaDestination==='discover'&&<nav className="ml-subnav" aria-label={t('Discover categories','Catégories à découvrir')}>
+          {canDiscover&&sourceTab('Discover',t('All assets','Tout'))}
+          {sourceTab('Photos','Photos')}
+          {canDiscover&&mediaShelves.map(([id,title,available])=>available&&<button key={id}
+            aria-current={shelf===id?'page':undefined} onClick={()=>{reset('Discover');openShelf(id)}}>{title}</button>)}
+          {sourceTab('Backgrounds')}
+        </nav>}
+        {mediaDestination==='library'&&<nav className="ml-subnav" aria-label={t('My library sources','Sources de mes médias')}>
+          {(['On device','My uploads','Collections','Saved'] as Tab[]).map(name=>sourceTab(name))}
+        </nav>}
+      </>}
       {error && !modal && (
         <p ref={warning} className="ml-warning" role="alert">
           {error}

@@ -36,31 +36,31 @@ type Page struct {
 
 	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
 
-	Artwork    *Artwork    `json:"artwork,omitempty"`
-	OwnTheme   bool        `json:"ownTheme,omitempty"`
-	Edition    string      `json:"edition,omitempty"`
-	CollectionName string `json:"collectionName,omitempty"`
-	Brand      *Brand      `json:"brand,omitempty"`
-	Fill       string      `json:"fill,omitempty"`
-	Background *Background `json:"background,omitempty"`
-	Layers     []Layer     `json:"layers,omitempty"`
-	Containers []Container `json:"containers,omitempty"`
-	ID         string      `json:"id"`
-	Style      int         `json:"style"`
-	Light      bool        `json:"light"`
-	Accent     string      `json:"accent"`
-	Picture    string      `json:"picture"`
-	Zoom       float64     `json:"zoom"`
-	Shade      float64     `json:"shade"`
-	X          float64     `json:"x"`
-	Y          float64     `json:"y"`
-	Size       float64     `json:"size"`
-	Align      string      `json:"align"`
-	Logo       string      `json:"logo"`
-	Duration   float64     `json:"duration"`
-	Timing     *Timing     `json:"timing,omitempty"`
-	EN         Copy        `json:"en"`
-	FR         Copy        `json:"fr"`
+	Artwork        *Artwork    `json:"artwork,omitempty"`
+	OwnTheme       bool        `json:"ownTheme,omitempty"`
+	Edition        string      `json:"edition,omitempty"`
+	CollectionName string      `json:"collectionName,omitempty"`
+	Brand          *Brand      `json:"brand,omitempty"`
+	Fill           string      `json:"fill,omitempty"`
+	Background     *Background `json:"background,omitempty"`
+	Layers         []Layer     `json:"layers,omitempty"`
+	Containers     []Container `json:"containers,omitempty"`
+	ID             string      `json:"id"`
+	Style          int         `json:"style"`
+	Light          bool        `json:"light"`
+	Accent         string      `json:"accent"`
+	Picture        string      `json:"picture"`
+	Zoom           float64     `json:"zoom"`
+	Shade          float64     `json:"shade"`
+	X              float64     `json:"x"`
+	Y              float64     `json:"y"`
+	Size           float64     `json:"size"`
+	Align          string      `json:"align"`
+	Logo           string      `json:"logo"`
+	Duration       float64     `json:"duration"`
+	Timing         *Timing     `json:"timing,omitempty"`
+	EN             Copy        `json:"en"`
+	FR             Copy        `json:"fr"`
 }
 type Project struct {
 	Mockup          *Prototype     `json:"mockup,omitempty"`
@@ -85,6 +85,7 @@ type Project struct {
 	CreativeMode    string              `json:"creativeMode,omitempty"`
 	NarrationScript map[string][]string `json:"narrationScript,omitempty"`
 	MasterGain      *float64            `json:"masterGain,omitempty"`
+	MusicDuckDb     *float64            `json:"musicDuckDb,omitempty"`
 	VideoProject    bool                `json:"videoProject,omitempty"`
 	Pages           []Page              `json:"pages"`
 }
@@ -110,6 +111,9 @@ func (p Project) Validate() error {
 		return ErrInvalid
 	}
 	if p.MasterGain != nil && (p.Category() != "video" || !(*p.MasterGain >= 0 && *p.MasterGain <= 1)) {
+		return ErrInvalid
+	}
+	if p.MusicDuckDb != nil && (p.Category() != "video" || !(*p.MusicDuckDb >= 0 && *p.MusicDuckDb <= 24)) {
 		return ErrInvalid
 	}
 	if p.CreativeMode != "" && (p.Category() != "video" || p.CreativeMode != "video" && p.CreativeMode != "whiteboard" && p.CreativeMode != "2d" && p.CreativeMode != "3d") {

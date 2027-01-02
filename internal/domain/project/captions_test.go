@@ -97,3 +97,32 @@ func TestMasterGain(t *testing.T) {
 		t.Fatal("nonvideo master accepted")
 	}
 }
+
+func TestMusicDucking(t *testing.T) {
+	p := designFixture(t)
+	p.VideoProject = true
+	legacy, err := json.Marshal(p)
+	if err != nil || strings.Contains(string(legacy), `"musicDuckDb"`) {
+		t.Fatal("legacy music ducking must remain omitted")
+	}
+	for _, value := range []float64{0, 12, 24} {
+		p.MusicDuckDb = &value
+		data, err := json.Marshal(p)
+		var saved Project
+		if err != nil || json.Unmarshal(data, &saved) != nil || saved.MusicDuckDb == nil || *saved.MusicDuckDb != value || saved.Validate() != nil {
+			t.Fatalf("duck reduction %v failed round trip", value)
+		}
+	}
+	for _, value := range []float64{-1, 25, math.NaN(), math.Inf(1)} {
+		p.MusicDuckDb = &value
+		if p.Validate() == nil {
+			t.Fatalf("invalid music reduction %v accepted", value)
+		}
+	}
+	value := 12.0
+	p.VideoProject = false
+	p.MusicDuckDb = &value
+	if p.Validate() == nil {
+		t.Fatal("nonvideo ducking accepted")
+	}
+}

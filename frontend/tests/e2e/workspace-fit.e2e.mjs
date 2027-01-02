@@ -15,7 +15,7 @@ page.on('pageerror', e => failures.push(e.message))
 
 const modes = {
   create: 'Templates', posters: 'Posters', quick: 'Carousel', info: 'Infographic', diagrams: 'Diagrams',
-  videos: 'Video', articles: 'Articles', books: 'Books',
+  videos: 'Video', articles: 'Articles', books: 'Books', mockup: 'Mockups',
 }
 const screens = ['landing', 'home', ...Object.keys(modes), 'projects', 'media', 'brand', 'packs',
   'planner', 'settings', 'help', 'trash']
@@ -97,8 +97,9 @@ async function check(screen, width, main) {
         report.push([id, 'covered'])
     }
     const items = Array.from(document.querySelectorAll('.new-modes button'))
-    if (new Set(items.map(el => el.offsetTop)).size > (innerWidth < 690 ? 2 : 1))
-      report.push('extra design row')
+    if (items.length && new Set(items.map(el => el.offsetTop)).size !==
+      (innerWidth < 690 ? Math.ceil(items.length / 3) : 1))
+      report.push('unexpected design row count')
     return report
   })
   checked++
@@ -116,6 +117,7 @@ try {
       const tabs = page.locator('.new-modes button')
       assert.deepEqual(await tabs.allInnerTexts(), Object.values(modes))
       assert.equal(await page.locator('.new-modes button[aria-current=page]').innerText(), modes[route])
+      if(route==='mockup')await page.locator('.mockup-presets [data-mockup-preset]').nth(3).waitFor()
     }
     for (const width of widths) await check(route, width, true)
     for (const title of details[route] || []) {

@@ -9,6 +9,8 @@ type Stage struct {
 	SpeechShape        string   `json:"speechShape,omitempty"`
 	SpeechCurve        string   `json:"speechCurve,omitempty"`
 	SpeechIntensity    *float64 `json:"speechIntensity,omitempty"`
+	PipActionSpeed     *float64 `json:"pipActionSpeed,omitempty"`
+	NoriActionSpeed    *float64 `json:"noriActionSpeed,omitempty"`
 	Setting            string   `json:"setting,omitempty"`
 	Camera             string   `json:"camera,omitempty"`
 	Move               string   `json:"move,omitempty"`
@@ -137,6 +139,8 @@ func (s *Stage) valid() bool {
 		(s.Seed == nil || *s.Seed >= 0 && *s.Seed <= 65535) &&
 		(s.Wind == nil || *s.Wind >= 0 && *s.Wind <= 1) &&
 		(s.SpeechIntensity == nil || *s.SpeechIntensity >= 0 && *s.SpeechIntensity <= 1) &&
+		(s.PipActionSpeed == nil || *s.PipActionSpeed >= .75 && *s.PipActionSpeed <= 1.5) &&
+		(s.NoriActionSpeed == nil || *s.NoriActionSpeed >= .75 && *s.NoriActionSpeed <= 1.5) &&
 		allowed(s.Setting, "workshop", "deck", "lantern", "coast", "studio", "illustrated") &&
 		character(s.PipModel, s.PipMood, s.PipSkin, s.PipOutfit) &&
 		character(s.NoriModel, s.NoriMood, s.NoriSkin, s.NoriOutfit) &&

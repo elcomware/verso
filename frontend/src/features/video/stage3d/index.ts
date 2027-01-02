@@ -1,4 +1,4 @@
-import type {Stage} from './validateStage'
+import {actorActionTime,type Stage} from './validateStage'
 import {camera,cos,rand,sin,smooth,World,type V} from './geometry'
 import {actor,actorPosition} from './rig'
 import {actorModel,humanActor,humanPose,studio} from './human'
@@ -42,7 +42,7 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
         focus[0]+=side*bias*smooth((1.38-aspect)/.46)
       }
     }else{
-      const {x,z}=actorPosition(view,stage[view]??'idle',t,d,clean&&solo)
+      const {x,z}=actorPosition(view,stage[view]??'idle',actorActionTime(stage,view,t,d),d,clean&&solo)
       focus=[x,view==='pip'?1.48:1.85,z+.033]
       yaw+=(view==='pip'?1:-1)*.364
       distance=2.65;zoom=1.47;elevation=.039

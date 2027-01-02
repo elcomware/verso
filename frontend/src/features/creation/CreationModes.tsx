@@ -1,7 +1,7 @@
 import { routeKey } from '../plans/catalogue'
 import { CategoryIcon, formatCategory } from '../../ui/CategoryIcon'
 import { BookOpen, ChartNoAxesCombined, FileImage, Film, GalleryHorizontalEnd, LayoutTemplate,
-  Network, Newspaper, Search } from 'lucide-react'
+  Network, Newspaper, MonitorSmartphone, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { GalleryHelp } from './GalleryControls'
 import type { Nav, View } from '../../app/types'
@@ -15,6 +15,7 @@ export const creationModes = [
   ['videos', 'Video', Film, 'Vidéo'],
   ['articles', 'Articles', Newspaper, 'Articles'],
   ['books', 'Books', BookOpen, 'Livres'],
+  ['mockup', 'Mockups', MonitorSmartphone, 'Maquettes'],
 ] as const
 export type Modes = ReadonlyArray<(typeof creationModes)[number]>
 

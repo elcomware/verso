@@ -924,3 +924,12 @@
   border-radius:8px;padding:22px 16px;
 }
 .ss .pack-store .pk-empty[data-creative-material] h2 {margin-top:9px}
+
+/* Compact and truthful on every catalogue card: count actual editable
+   parts and included photos separately, never count a pin as installation. */
+.ss .pk-grid button.g-pack .pk-card-meta {
+  font:500 11.5px/1.35 Inter,sans-serif;gap:4px 7px;min-width:0;padding-inline:7px 3px
+}
+.ss .pk-card-meta .pk-counts {display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;min-width:0}
+.ss .pk-counts>span+span::before {content:'·';margin-inline-end:5px;color:var(--f-muted,var(--sub))}
+.ss .pk-card-meta .pk-installed {color:var(--sv-accent);font-weight:600;white-space:nowrap}

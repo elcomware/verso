@@ -1,7 +1,7 @@
-import {speechStrength} from './validateStage.ts'
-import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry'
-import type {Action,Stage} from './validateStage'
-import {actorModel} from './human'
+import {actorActionTime,speechStrength} from './validateStage.ts'
+import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry.ts'
+import type {Action,Stage} from './validateStage.ts'
+import {actorModel} from './human.ts'
 
 export const iron=0x203440,brass=0xe6a04b,steel=0x6e96a1,ivory=0xffebbd,coal=0x101e2a
 const copper=0xad542d
@@ -34,8 +34,9 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
   if(act==='hide')return
   const pip=id==='pip',g=pip?1:-1
   const center=s.setting==='studio'&&actorModel(s,pip?'nori':'pip')==='hidden'
-  const {x,z,step,stride}=actorPosition(id,act,t,duration,center)
-  const wind=s.wind??.25,phase=pip?0:1.84,beat=t*2.63+phase
+  const actionT=actorActionTime(s,id,t,duration)
+  const {x,z,step,stride}=actorPosition(id,act,actionT,duration,center)
+  const wind=s.wind??.25,phase=pip?0:1.84,beat=t*2.63+phase,actionBeat=actionT*2.63+phase
   const voice=s.speaker===id||s.speaker==='both'
   const start=s.talkFrom??0,end=s.talkUntil??duration,word=t-start
   const talking=voice?smooth(word/.08)*smooth((end-t)/.12):0
@@ -48,10 +49,10 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
     vowel=(parseInt(curve[left],16)*(1-f)+parseInt(curve[Math.ceil(index)],16)*f)/15
   }
   const jaw=talking*vowel*speechStrength(s)
-  const action=smooth(t/.65)*smooth((duration-t)/.45)
+  const action=smooth(actionT/.65)*smooth((duration-actionT)/.45)
   const worried=act==='worry'?action:0,fix=act==='fix'?action:0
   const joy=act==='cheer'?action:0,look=act==='look'?action:0
-  const jump=joy*Math.max(0,1-((t%1.32-.48)/.31)**2)*.24
+  const jump=joy*Math.max(0,1-((actionT%1.32-.48)/.31)**2)*.24
   const turn=g*((pip?.36:.4)+step*.61+fix*.13+.035*sin(.77*beat))
   const base=at(origin,[x,jump,z],turn)
   const hipH=(pip?.59:.84)+.04*step*abs(sin(stride))-.035*fix
@@ -112,22 +113,22 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
     const active=side===g
     const shoulder:V=[side*(size+.029),height-.09,0]
     let hand:V=[side*(size+.123),-.059+.035*cos(beat),.154+step*.32*sin(stride)*side]
-    const reach:V=[side*.493,.171+.059*sin(beat*3),.56]
+    const reach:V=[side*.493,.171+.059*sin(actionBeat*3),.56]
     const branch=(goal:V,n=1)=>{hand=mix(hand,goal,action*n)}
-    if(act==='cheer')branch([side*.675,height+.433+.095*sin(beat*3),.09])
-    else if(act==='wave'&&!active)branch([side*(.695+.122*sin(beat*3)),height+.35,.25])
+    if(act==='cheer')branch([side*.675,height+.433+.095*sin(actionBeat*3),.09])
+    else if(act==='wave'&&!active)branch([side*(.695+.122*sin(actionBeat*3)),height+.35,.25])
     else if(act==='worry')branch([side*.219,height-.04,.444])
     else if(act==='fix'&&active)branch(reach)
     else if(act==='reach')branch([side*.279,height-.32,.676])
     else if(act==='point'&&active)branch([side*.794,height+.164,.396])
-    else if(active&&voice)branch([side*.506,height-.243+.085*sin(beat*1.73),.398],talking)
+    else if(active&&voice)hand=mix(hand,[side*.506,height-.243+.085*sin(beat*1.73),.398],smooth(t/.65)*smooth((duration-t)/.45)*talking)
     const elbow=bend(shoulder,hand,[side*.76,-.7,-.82],pip?.341:.414)
     w.joint(torso,shoulder,.142,iron)
     w.joint(torso,add(shoulder,[side*.073,0,0]),.122,part)
     limb(w,torso,shoulder,elbow,.078,steel)
     w.joint(torso,elbow,.095,iron)
     limb(w,torso,elbow,hand,.087,trim)
-    const palm=at(torso,hand,.11*side,0,act==='wave'?-side*.34*sin(beat*3):0)
+    const palm=at(torso,hand,.11*side,0,act==='wave'?-side*.34*sin(actionBeat*3):0)
     w.box(palm,O,[.194,.178,.149],iron,true)
     w.disc(palm,[0,0,.075],.057,.015,brass)
     const up=act==='cheer'||act==='wave'||act==='worry'||act==='point'
@@ -137,7 +138,7 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
       w.joint(palm,[j*.068,(up?l:-l),.046],.027,ivory)
     }
     if(act==='fix'&&active&&!pip){
-      const wrench=at(palm,[0,0,.087],0,.17,-.43+.56*sin(beat*3))
+      const wrench=at(palm,[0,0,.087],0,.17,-.43+.56*sin(actionBeat*3))
       w.box(wrench,[0,.14,0],[.051,.52,.044],steel,true)
       w.disc(wrench,[0,.31,0],.093,.058,steel)
       for(const i of [-1,1])w.box(wrench,[i*.065,.381,0],[.045,.123,.06],ivory)

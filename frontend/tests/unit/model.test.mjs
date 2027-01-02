@@ -82,3 +82,14 @@ test('design network survives portable files even at an identical size', () => {
   }
   assert.throws(() => importProject(JSON.stringify({ ...doc, platform: 'bad network' })))
 })
+
+test('Optional music ducking belongs only to video and survives a complete project copy',()=>{
+ const p=createProject()
+ assert.equal(importProject(JSON.stringify(p)).musicDuckDb,undefined)
+ for(const value of [0,12,24]) {
+   const next=importProject(JSON.stringify({...p,videoProject:true,musicDuckDb:value}))
+   assert.equal(next.musicDuckDb,value)
+ }
+ for(const value of [-1,25,null,'12'])assert.throws(()=>importProject(JSON.stringify({...p,videoProject:true,musicDuckDb:value})))
+ assert.throws(()=>importProject(JSON.stringify({...p,musicDuckDb:12})))
+})

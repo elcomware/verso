@@ -53,6 +53,7 @@ export type View =
   | 'projects'
   | 'templates'
   | 'posters'
+  | 'mockup'
   | 'brand'
   | 'media'
   | 'planner'

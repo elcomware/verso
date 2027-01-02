@@ -1,0 +1,30 @@
+/* Actual native canvas presets and model-derived previews. */
+.ss .mockup-gallery {padding:0;min-width:0}
+.ss .mockup-gallery>.sv-gallery-bar {margin-bottom:6px}
+.ss .mockup-gallery>p {margin:0 0 16px;color:var(--f-text);font-size:14px;line-height:1.5}
+.ss .mockup-presets {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ss :is(.mockup-presets,.mockup-examples)>button {display:flex;flex-direction:column;align-items:stretch;text-align:start;min-width:0;gap:8px;padding:10px;background:var(--f-paper);border:1px solid var(--f-line);border-radius:8px;color:var(--f-ink);white-space:normal;overflow-wrap:anywhere}
+.ss :is(.mockup-presets,.mockup-examples)>button:hover {border-color:var(--f-green)}
+.ss :is(.mockup-presets,.mockup-examples)>button:focus-visible {outline:2px solid var(--f-green);outline-offset:2px}
+.ss .mockup-preset-art {display:grid;place-items:center;min-width:0;height:clamp(90px,14vw,150px);border-radius:5px;background:var(--f-fill);color:var(--f-green)}
+.ss .mockup-preset-art>span {display:grid;place-items:center;max-width:76%;height:68%;border:1px solid var(--f-line);border-radius:5px;background:var(--f-bg)}
+.ss .mockup-preset-name {display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;line-height:1.3;min-width:0;white-space:normal}
+.ss .mockup-preset-name strong {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.ss .mockup-preset-name svg {flex:none}
+.ss .mockup-presets small {min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--f-text);font-size:12px}
+.ss .mockup-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 26px}
+.ss .mockup-example-art {height:clamp(160px,22vw,265px);display:grid;place-items:center;min-width:0;border-radius:5px;background:var(--f-fill);overflow:hidden}
+.ss .mockup-example-art img {display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.ss .mockup-examples small {font-size:13px;color:var(--f-text);min-width:0;white-space:normal;overflow-wrap:anywhere}
+.ss .mockup-example-action {color:var(--f-green);font-size:13px;font-weight:650;margin-top:auto;padding-block:5px}
+@media(max-width:900px) {.ss .mockup-examples {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px) {.ss .mockup-presets {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:689px) {
+  .ss.s-shell .ss-creating .new-head .new-modes:has([data-mode=mockup]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+  .ss .mockup-presets>button {padding:8px}
+  .ss .mockup-preset-name {font-size:13px}
+}
+@media(max-width:560px) {
+  .ss .mockup-examples {grid-template-columns:minmax(0,1fr);gap:10px}
+  .ss .mockup-example-art {height:200px}
+}

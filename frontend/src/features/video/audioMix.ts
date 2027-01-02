@@ -65,6 +65,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
   return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}) }
 }
 export type Segment = {
+  role?:AudioKind
   pan?: number
   polarityInverted?:boolean
   at: number
@@ -120,8 +121,76 @@ export function channelGain(gain:number,pan:number|undefined,channel:number,inve
   return (inverted?-gain:gain)*balance(pan,channel)
 }
 
-export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true) {
+// Bounded voice activity detector at 50 Hz. Sample actual audible voiceover
+// RMS after trims, fades, volume and balance, not speech recognition or LUFS.
+// All music lanes share one envelope; effects and footage neither drive nor
+// receive reduction. No original source is edited.
+const duckHz=50,voiceThreshold=10**(-36/20)
+export function musicDuckEnvelope(segments:readonly Segment[],seconds:number,db=0):Float32Array|undefined {
+  if(db===0)return
+  if(!Number.isFinite(db)||db<0||db>24||!Number.isFinite(seconds)||seconds<0||seconds>maxAudioSeconds)throw Error('Invalid music ducking')
+  if(!segments.some(s=>s.role==='soundtrack'&&s.gain>0))return
+  const voice=segments.filter(s=>s.role==='voice'&&s.gain>0)
+  if(!voice.length)return
+  const count=Math.ceil(seconds*duckHz),activity=new Float32Array(count)
+  // At most 64 samples per voice per 20ms bin, no full source copy.
+  for(const cut of voice){
+    const {buffer}=cut,ch=buffer.numberOfChannels
+    const samples=Array.from({length:ch},(_,i)=>buffer.getChannelData(i))
+    const weights=samples.map((_,i)=>ch===1?cut.gain:Math.abs(channelGain(cut.gain,cut.pan,i)))
+    for(let bin=Math.max(0,Math.floor(cut.at*duckHz));bin<Math.min(count,Math.ceil(cut.end*duckHz));bin++){
+      const begin=Math.max(cut.at,bin/duckHz),end=Math.min(cut.end,(bin+1)/duckHz)
+      if(end<=begin)continue
+      const n=Math.min(64,Math.max(1,Math.ceil((end-begin)*buffer.sampleRate*cut.speed)))
+      let energy=0
+      for(let i=0;i<n;i++){
+        const t=begin+(i+.5)*(end-begin)/n
+        const pos=(cut.source+(t-cut.at)*cut.speed)*buffer.sampleRate
+        const left=Math.floor(pos),frac=pos-left,fade=level(cut,t)
+        let magnitude=0
+        for(let c=0;c<ch;c++){
+          const data=samples[c],value=((data[left]??0)*(1-frac)+(data[left+1]??0)*frac)*weights[c]*fade
+          magnitude=Math.max(magnitude,Math.abs(value))
+        }
+        energy+=magnitude*magnitude
+      }
+      activity[bin]=Math.max(activity[bin],Math.sqrt(energy/n))
+    }
+  }
+  if(!activity.some(rms=>rms>=voiceThreshold))return
+  const curve=new Float32Array(count+1),floor=10**(-db/20)
+  const attack=Math.exp(-1/(duckHz*.06)),release=Math.exp(-1/(duckHz*.24))
+  let gain=1
+  curve[0]=gain
+  for(let i=0;i<count;i++){
+    const target=activity[i]>=voiceThreshold?floor:1
+    gain=target+(gain-target)*(target<gain?attack:release)
+    if(Math.abs(gain-target)<.0001)gain=target
+    curve[i+1]=gain
+  }
+  return curve
+}
+export function duckGain(curve:Float32Array|undefined,t:number) {
+  if(!curve||!curve.length)return 1
+  const position=Math.max(0,Math.min(curve.length-1,t*duckHz)),left=Math.floor(position)
+  const fraction=position-left
+  return curve[left]*(1-fraction)+curve[Math.min(curve.length-1,left+1)]*fraction
+}
+// Identical piecewise-linear signal for WebAudio and PCM, including seeks.
+export function* duckAutomation(curve:Float32Array|undefined,from:number,until:number) {
+  yield {time:from,gain:duckGain(curve,from)}
+  if(curve){
+    for(let i=Math.floor(from*duckHz)+1;i<curve.length&&i/duckHz<until;i++){
+      if(i>0&&i+1<curve.length&&curve[i-1]===curve[i]&&curve[i]===curve[i+1])continue
+      yield {time:i/duckHz,gain:curve[i]}
+    }
+  }
+  if(until>from)yield {time:until,gain:duckGain(curve,until)}
+}
+
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number, masterGain = 1, clampOutput = true, musicDuckDb=0) {
   const rate = mixRate
+  const duck=musicDuckEnvelope(segments,total/rate,musicDuckDb)
   const planes = (buffer: AudioBuffer) =>
     Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
   const audios = segments.map((s) => ({
@@ -141,7 +210,8 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
       const begin = Math.max(0, segment.from - frame)
       const stop = Math.min(n, segment.until - frame)
       for (let j = begin; j < stop; j++) {
-        const gain = segment.gain * level(segment, (frame + j) / rate)
+        const time=(frame+j)/rate
+        const gain = segment.gain * level(segment,time)*(segment.role==='soundtrack'?duckGain(duck,time):1)
         const position = segment.source * rate + (frame + j - segment.from) * segment.speed
         const left = Math.floor(position)
         const fraction = position - left
@@ -166,9 +236,9 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
 
 // Bounded, interleaved signed PCM for the native encoder. Keep one half
 // second in flight and never send source filenames or original recordings.
-export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1) {
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number, masterGain = 1,musicDuckDb=0) {
   const total = Math.round(seconds * mixRate)
-  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain)) {
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2, masterGain,true,musicDuckDb)) {
     const bytes = new ArrayBuffer(2 * channels * n)
     const view = new DataView(bytes)
     for (let i = 0; i < n; i++) {

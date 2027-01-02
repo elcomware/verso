@@ -1,4 +1,4 @@
-import {speechStrength} from './validateStage.ts'
+import {actorActionTime,speechStrength} from './validateStage.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
 import {garment,palmSkin} from './skin.ts'
@@ -32,6 +32,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
   const solo=actorModel(s,id==='pip'?'nori':'pip')==='hidden'
   const studio=s.setting==='studio',phase=g===1?.2:1.74
   const beat=t*1.71+phase
+  const actionT=actorActionTime(s,id,t,duration),actionBeat=actionT*1.71+phase
   const speech=s.speaker===id||s.speaker==='both'
   const start=s.talkFrom??0,end=s.talkUntil??duration,word=t-start
   const speaking=speech&&end>start?smooth(word/.08)*smooth((end-t)/.12):0
@@ -45,7 +46,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     vowel=(parseInt(curve[i],16)*(1-f+i)+parseInt(curve[Math.ceil(f)],16)*(f-i))/15
   }
   const jaw=vowel*speaking*speechStrength(s)
-  const steps=act==='walk'?5*bound(t/Math.min(2.85,.94*duration)):5
+  const steps=act==='walk'?5*bound(actionT/Math.min(2.85,.94*duration)):5
   const motion=smooth(steps/.67)*smooth((5-steps)/1.16)
   const advance=steps<1?.5*steps**2:steps<4?steps-.5:4-.5*(5-steps)**2
   const heading=g*(solo?.075:.32),direction=g*(solo?.48:.925)
@@ -57,13 +58,13 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     return at(origin,[x,0,z],yaw)
   }
   const base=track(advance)
-  const gesture=smooth(t/Math.min(.78,duration*.4))*smooth((duration-t)/Math.min(.70,duration*.36))
+  const gesture=smooth(actionT/Math.min(.78,duration*.4))*smooth((duration-actionT)/Math.min(.70,duration*.36))
   const fix=act==='fix'?gesture:0,worry=act==='worry'?gesture:0,joy=act==='cheer'?gesture:0
   const look=act==='look'&&(!studio||solo)?gesture:0,reach=act==='reach'?gesture:0
   const listen=act==='look'&&studio&&!solo?gesture:0
   const breath=sin(t*1.96+phase)+.19*sin(t*3.7)
   const stride=cos(steps*PI),sway=-motion*.039*sin(steps*PI)+(1-motion)*(.021*sin(beat*.74)+.009*cos(beat))
-  const center:V=[sway,(maya?1.055:1.115)+.005*breath-.045*motion*stride**2-.108*fix-.024*worry-.038*reach-.024*joy*(1+sin(beat*2.3)),-.042*fix]
+  const center:V=[sway,(maya?1.055:1.115)+.005*breath-.045*motion*stride**2-.108*fix-.024*worry-.038*reach-.024*joy*(1+sin(actionBeat*2.3)),-.042*fix]
   const pelvis=at(base,center,.093*stride*motion,0,.037*sin(steps*PI)*motion+.019*sin(beat*.74))
   const legs=sides.map(side=>{
     const hip=point(pelvis,[side*.111,0,0])
@@ -103,10 +104,10 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
       const arc=4*factor*(1-factor)
       wrist=add(mix(wrist,goal,factor),[side*(up?.133:.043)*arc,0,(up?.211:.069)*arc])
     }
-    if(act==='cheer')extend([side*.515,height+.424+.068*sin(beat*3.6+side),.139])
-    else if(act==='wave'&&!active)extend([side*(.56+.071*sin(beat*4)),height+.234,.244])
+    if(act==='cheer')extend([side*.515,height+.424+.068*sin(actionBeat*3.6+side),.139])
+    else if(act==='wave'&&!active)extend([side*(.56+.071*sin(actionBeat*4)),height+.234,.244])
     else if(act==='reach')extend([side*.232,height-.228,.626])
-    else if(act==='fix')extend([side*.152,height-.267+.068*sin(beat*3.4+side),.497])
+    else if(act==='fix')extend([side*.152,height-.267+.068*sin(actionBeat*3.4+side),.497])
     else if(act==='worry')extend([side*.114,height-.192,.408])
     else if(pointing)extend([side*.738,height+.058,.383])
     else if(phrasing&&active)extend([side*.41,height-.24+.084*sin(beat*2.23),.393],phrasing*(1-motion)*(.73+.26*cos(beat*1.22)))
@@ -121,7 +122,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     // Unroll the palm gradually from the thigh towards the audience.
     // Keep this in the pose so a scrub and a live frame agree exactly.
     const fore=norm(sub(wrist,elbow))
-    const goal:V=pointing?[side*.89,.25,.24]:up?[side*.35*sin(beat*4.19),1,0]:fore
+    const goal:V=pointing?[side*.89,.25,.24]:up?[side*.35*sin(actionBeat*4.19),1,0]:fore
     const vector=norm(mix(fore,goal,.91*gesture))
     const roll=PI*(.084+(up?.416:pointing?.36:0)*gesture)
     const axis=norm(cross(vector,[-side*cos(roll),0,sin(roll)]))

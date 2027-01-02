@@ -65,7 +65,7 @@ export async function renderPremium(c:Pen,w:number,h:number,stage:Stage,time:num
     glow.addColorStop(0,id==='ada'?'#48ffc0b0':'#ffbd56df')
     glow.addColorStop(.46,id==='ada'?'#23dd9a37':'#ffb04c4b')
     glow.addColorStop(1,'#ffae3200')
-    c.globalAlpha=ramp(f,.19,.34)*ramp(1-f,.155,.38)*(.84+.12*Math.sin(10*time))
+    c.globalAlpha=ramp(p.actionF,.19,.34)*ramp(1-p.actionF,.155,.38)*(.84+.12*Math.sin(10*time))
     c.fillStyle=glow;c.fillRect(sx-340,sy-340,680,680)
     c.restore()
     const size=wide?259:close?178:221

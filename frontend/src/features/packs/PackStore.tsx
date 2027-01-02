@@ -250,8 +250,8 @@ function Catalogue(props:Props) {
   const [view,choose]=useState('All items')
   const [item,show]=useState<Row>()
   const selected=section==='Installed'?shelf.installed:section==='Saved'?shelf.saved:null
-  const results=lines.filter(p=>
-    (!selected||selected.includes(p.name)) &&
+  const shelfRows=lines.filter(p=>!selected||selected.includes(p.name))
+  const results=shelfRows.filter(p=>
     (tier==='All plans'||eligible(p.name,rights).includes(tier as Plan)) &&
     (sector==='All industries'||p.sector===sector) &&
     (view==='All items'||(view==='Photos'?p.media.length>0:p.parts.some(e=>e.kind===view))) &&
@@ -310,7 +310,9 @@ function Catalogue(props:Props) {
         <button key={key} aria-pressed={sector===key} onClick={()=>industry(key)}>{t(en,french)}</button>)}
     </div>
     <div className="pk-summary">
-      <b aria-live="polite">{results.length} {results.length===1?'pack':'packs'}</b>
+      <b aria-live="polite">{filtered?t(
+        results.length+' of '+shelfRows.length+' '+(shelfRows.length===1?'pack':'packs'),
+        results.length+' sur '+shelfRows.length+' '+(shelfRows.length===1?'pack':'packs')):results.length+' '+(results.length===1?'pack':'packs')}</b>
       {filtered&&<button onClick={clear}>{t('Clear filters','Effacer les filtres')}</button>}
     </div>
     </div>
@@ -332,8 +334,13 @@ function Catalogue(props:Props) {
           <button className="g-pack" onClick={()=>show(p)} aria-label={t('Preview ','Aperçu ')+p.name}>
             <PackArt item={p} fr={fr}/>
             <span className="pk-label creative-material-caption"><b>{p.name}</b></span>
-            <small>{p.tags[Number(fr)]} · {p.media.length+p.parts.length} {t('items','éléments')}
-              {installed&&<span className="pk-installed"><Check/>{display('Installed')}</span>}</small>
+            <small className="pk-card-meta" title={p.tags[Number(fr)]}>
+              <span className="pk-counts" aria-label={t('Pack contents','Contenu du pack')}>
+                {!!p.parts.length&&<span>{p.parts.length} {p.parts.length===1?t('design part','élément créatif'):t('design parts','éléments créatifs')}</span>}
+                {!!p.media.length&&<span>{p.media.length} {p.media.length===1?t('photo','photo'):t('photos','photos')}</span>}
+              </span>
+              {installed&&<span className="pk-installed"><Check/>{display('Installed')}</span>}
+            </small>
           </button>
           <button className="pk-bookmark" aria-label={(saved?t('Unsave ','Retirer '):t('Save ','Enregistrer '))+p.name}
             aria-pressed={saved} onClick={()=>shelf.toggle(p.name,'bookmark')}>

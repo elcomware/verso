@@ -1,3 +1,4 @@
+import { openMediaSource } from '../helpers/media-sources.mjs'
 // Run against a local verso-server with a fresh -data directory.
 // Only the stock API is simulated. The UI, image decoding and project storage are real.
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -182,7 +183,7 @@ try {
   await nav.getByRole('button', { name:'Media library',exact:true }).click()
   await click('Find media')
   await box('Openverse').waitFor()
-  await click('On device')
+  await openMediaSource(page,'On device')
   await click('Search Verso Ctrl K')
   await page.getByLabel('Search tools, projects and templates').fill('Openverse coast')
   await click('Openverse')

@@ -106,3 +106,13 @@ test('Legacy and reduced speech intensity use identical action clocks in premium
   assert.equal(quiet.draw,original.draw)
   assert.equal(play({...scene,speechIntensity:0},2,6).jaw,0)
 })
+
+test('Premium prop actions have an independent speed from camera fraction and speech clock',()=>{
+  const scene=withProps({setting:'studio',pip:'point',talkFrom:0,talkUntil:6,speechCurve:'fffff',speechShape:'fffff'},presenters[0])
+  const base=play(scene,1,6),fast=play({...scene,pipActionSpeed:1.5},1,6)
+  assert.equal(fast.f,base.f)
+  assert.equal(fast.actionF,.25)
+  assert.equal(fast.draw,play(scene,1.5,6).draw)
+  assert.notEqual(fast.draw,base.draw)
+  for(const key of ['jaw','round','beat','blink','breathe','t'])assert.equal(fast[key],base[key],key)
+})

@@ -35,3 +35,9 @@ test('Speech intensity is optional, finite, bounded and preserves an explicit ze
   for(const intensity of [0,.7,1])assert.ok(validStage(JSON.parse(JSON.stringify({setting:'studio',speaker:'pip',speechIntensity:intensity}))))
   for(const intensity of [-.01,1.01,NaN,Infinity,null,'0.7'])assert.equal(validStage({speechIntensity:intensity}),false)
 })
+
+test('Per-actor action speed is portable, optional and strictly bounded',()=>{
+  for(const n of [.75,1,1.5])assert.ok(validStage(JSON.parse(JSON.stringify({pipActionSpeed:n,noriActionSpeed:n}))))
+  for(const key of ['pipActionSpeed','noriActionSpeed'])
+    for(const value of [.74,1.51,NaN,Infinity,null,'1.25'])assert.equal(validStage({[key]:value}),false)
+})

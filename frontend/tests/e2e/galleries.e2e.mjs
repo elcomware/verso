@@ -10,8 +10,8 @@ const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:'
 page.setDefaultTimeout(8000)
 const failures=[]
 page.on('pageerror',e=>failures.push(e.message))
-const all=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books']
-const modeNames=['create','posters','quick','info','diagrams','videos','articles','books']
+const all=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books','Mockups']
+const modeNames=['create','posters','quick','info','diagrams','videos','articles','books','mockup']
 const widths=[320,360,390,690,768,951,1101,1280,1440]
 async function findTool(query,expected=query){
   await page.keyboard.press('Control+k')
@@ -74,6 +74,10 @@ try {
     await page.locator('.ws-project').getByRole('button',{name:'New content',exact:true}).click()
     await page.locator('.new-modes button').nth(index).click()
     await page.waitForURL('**/#'+route)
+    if(route==='mockup'){
+      assert.deepEqual(await page.locator('.mockup-presets [data-mockup-preset]').evaluateAll(nodes=>nodes.map(el=>el.dataset.mockupPreset)),['website','desktop','mobile','free'])
+      assert.equal(await page.locator('.new-title .sb.dark').count(),0)
+    }
     if(route==='info'){
       await page.getByRole('button',{name:'Build from text',exact:true}).click()
       await page.getByRole('button',{name:'Data',exact:true}).click()
@@ -97,7 +101,7 @@ try {
   // Start on the stage that matches the requested format. Switching to Design
   // preserves the expected shape and leaves every starting page editable.
   const blanks=['Blank post','Blank poster','Blank carousel','Blank infographic','Blank diagram','Blank video','New article','New book']
-  for(const [index,route] of modeNames.entries()){
+  for(const [index,route] of modeNames.filter(route=>route!=='mockup').entries()){
     await page.goto('about:blank')
     await page.goto(base+'/#'+route)
     const header=page.locator('.new-title')

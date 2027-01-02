@@ -124,3 +124,33 @@ test('Speech intensity is a validated visual-only amplitude on the same actor cl
   assert.deepEqual(reduced.arms,legacy.arms)
   assert.deepEqual(humanPose(stage,'nori',2,4),humanPose({...stage,speechIntensity:0},'nori',2,4))
 })
+
+test('Actor action speed retimes one actual rig rather than the scene, matched speech or the other actor',async()=>{
+  const {actorActionTime}=await import('../../src/features/video/stage3d/validateStage.ts')
+  const stage={...pair,pip:'walk',nori:'wave',speaker:'pip',talkFrom:0,talkUntil:4,speechCurve:'ffff'}
+  const initial=humanPose(stage,'pip',1,4),fast=humanPose({...stage,pipActionSpeed:1.5},'pip',1,4)
+  assert.equal(actorActionTime({...stage,pipActionSpeed:1.5},'pip',1,4),1.5)
+  assert.equal(actorActionTime({...stage,pipActionSpeed:1.5},'pip',3,4),4)
+  assert.deepEqual(fast.base,humanPose(stage,'pip',1.5,4).base)
+  assert.notDeepEqual(initial.base,fast.base)
+  assert.equal(initial.jaw,fast.jaw);assert.equal(initial.blink,fast.blink)
+  assert.deepEqual(humanPose(stage,'nori',1,4),humanPose({...stage,pipActionSpeed:1.5},'nori',1,4))
+  const wave={...stage,pip:'wave'}
+  const slower=humanPose({...wave,pipActionSpeed:.75},'pip',.5,4)
+  assert.ok(slower.gesture<humanPose(wave,'pip',.5,4).gesture)
+  assert.equal(slower.gesture,humanPose(wave,'pip',.375,4).gesture)
+})
+
+test('Classic robot uses a genuinely different rendered action while its partner is unchanged',async()=>{
+  const {actor}=await import('../../src/features/video/stage3d/rig.ts')
+  const base={setting:'workshop',pipModel:'robot',noriModel:'robot',pip:'walk',nori:'wave',speaker:'none'}
+  const render=(stage,id)=>{
+    const world=new World(camera([0,1.2,5],[0,1.2,0],1.2),16/9,720)
+    actor(world,stage,id,1,4)
+    const values=[...world.batches.values()].flat()
+    assert.ok(values.length>0&&values.every(Number.isFinite))
+    return values
+  }
+  assert.notDeepEqual(render(base,'pip'),render({...base,pipActionSpeed:1.5},'pip'))
+  assert.deepEqual(render(base,'nori'),render({...base,pipActionSpeed:1.5},'nori'))
+})

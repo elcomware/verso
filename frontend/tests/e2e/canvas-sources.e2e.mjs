@@ -1,4 +1,4 @@
-import { reviewPhone, reviewShot } from '../helpers/review-shot.mjs'
+import { reviewPhone, reviewDesktop, reviewShot } from '../helpers/review-shot.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -271,7 +271,7 @@ try{
     await save(pg=>JSON.stringify(pg.layers)===JSON.stringify(original.layers))
     // The artwork's authored ORA text is not a stored brand logo. Apply the
     // genuine built-in Maison Ora identity through the real saved-kit UI.
-    await page.setViewportSize({width:1480,height:960})
+    await reviewDesktop(page,{width:1480,height:960})
     await page.goto(root+'/#brand')
     const kitDialog=page.getByRole('dialog')
     await button('New kit').click()

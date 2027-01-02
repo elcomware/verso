@@ -17,9 +17,15 @@ try{
       await page.goto(base+'/#'+route)
       const root=page.locator('.ss-body.ss-'+route)
       const writing=route==='articles'||route==='books'
+      const visualPoster=locale==='fr'?'Modèles de page':'Page templates'
+      if(route==='posters'){
+        await root.getByRole('button',{name:locale==='fr'?'Projets officiels':'Official projects',exact:true}).waitFor()
+        await root.getByRole('button',{name:visualPoster,exact:true}).click()
+      }
       const search=root.locator('.sv-gallery-bar input[type=search]')
       const cards=root.locator(writing?'.sh-tile':'.cg-card')
       await search.waitFor()
+      await cards.first().waitFor()
       const expected={create:21,posters:2,quick:10,info:1,diagrams:1,videos:7,articles:8,books:8}[route]
       assert.equal(await cards.count(),expected)
       if(route==='posters'){
@@ -40,7 +46,8 @@ try{
       await root.getByRole('button',{name:locale==='fr'?'Effacer la recherche':'Clear search',exact:true}).click()
       assert.equal(await search.inputValue(),'')
       assert.equal(await cards.count(),expected)
-      await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').nth(1).click()
+      if(route==='posters')await root.getByRole('button',{name:locale==='fr'?'Idées de création':'Design ideas',exact:true}).click()
+      else await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').nth(1).click()
       await root.locator('.vi-options>button').nth(3).waitFor()
       const select=root.locator('.vi-controls select').first()
       const options=await select.locator('option').allTextContents()
@@ -71,7 +78,8 @@ try{
         if(width===390||width===1366)await capture('filtered-'+width)
       }
       await select.selectOption({index:0})
-      await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').first().click()
+      if(route==='posters')await root.getByRole('button',{name:visualPoster,exact:true}).click()
+      else await root.locator('[data-compact] .sv-library-switch button,.tc-row .sv-library-switch button').first().click()
       await root.locator(writing?'.starter-gallery':'.cg-library').waitFor()
       assert.equal(await cards.count(),expected)
       await page.setViewportSize({width:1560,height:1020})

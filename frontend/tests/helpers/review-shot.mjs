@@ -15,6 +15,17 @@ export async function reviewPhone(page) {
   await session.send('Emulation.setDeviceMetricsOverride', phone)
 }
 
+// Restore both Playwright's viewport and the manual Chrome phone metrics.
+export async function reviewDesktop(page, viewport) {
+  const session = sessions.get(page)
+  if (session) {
+    await session.send('Emulation.clearDeviceMetricsOverride')
+    sessions.delete(page)
+  }
+  await page.setViewportSize(viewport)
+  assert.equal(await page.evaluate(() => innerWidth), viewport.width)
+}
+
 export async function reviewShot(page, options) {
   const size = page.viewportSize()
   if (size?.width !== phone.width || size.height !== phone.height)

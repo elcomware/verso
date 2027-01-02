@@ -21,3 +21,7 @@ The sender can revoke access under **Projects → Shared with me**. Expiry, a ne
 ## Verification
 
 Build the browser client, account service and private loopback host. Run the Go tests in internal/adapters/accounts, internal/adapters/accountbridge and internal/ports/projectsync, then run `bash packaging/checks/acceptance.sh organisations workspace-actions`. The organisations suite uses a local Google fixture and isolated profiles. It covers two installations, two organisations with the same project ID, invitations, selected-page reviews and removal. No social provider, real email delivery, external storage or hardware is used.
+
+## Guest work on a shared local installation
+
+When local named profiles already exist, Continue as guest opens a separate durable guest store instead of a named profile or a client workspace. The guest account menu asks before leaving. A user can save a **self-contained single poster** to an explicitly selected named local profile; the guest original remains, and a repeat of the same immutable project identity cannot overwrite or duplicate the destination copy. Other formats, linked media, installed packs, custom fonts, private or review-bound content require the existing editable project export/import path. Local profiles separate the project's data store and search, not OS-user authentication; use separate OS accounts for access confidentiality between untrusted people.

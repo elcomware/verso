@@ -4,6 +4,8 @@ import { studioFetch } from '../../adapters/platform'
 import { closeOtherReviews } from '../review/reviewPreviews'
 import { profileKeys } from '../../adapters/profileKeys'
 import { deviceProfileName, isProfileSpace, profileSpace } from './deviceProfiles'
+import {request} from '../projects/project'
+import type {Summary} from '../projects/model'
 import type { Organisation } from './workspaceAccess'
 
 const endpoint = '/api/account/local-spaces'
@@ -16,6 +18,25 @@ async function directory(path = '', body?: object) {
   )
   if (!res.ok) throw Error()
   return res.json() as Promise<{ organisations: Organisation[]; created?: string }>
+}
+export async function enterGuest(fr:boolean) {
+  await directory('/guest',{locale:fr?'fr':'en',zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'})
+  closeOtherReviews()
+  history.replaceState(null,'','#home')
+  location.reload()
+}
+export type GuestCopyProject={id:string;name:string;revision:number}
+export type GuestCopyTarget={id:string;name:string}
+export async function guestCopyOptions(){
+ const [value,rows]=await Promise.all([directory(),request<Summary[]>('',{cache:'no-store'})])
+ const personalName=deviceProfileName(profileKeys.device)
+ const targets:GuestCopyTarget[]=[...(personalName?[{id:'personal',name:personalName}]:[]),
+   ...value.organisations.filter(o=>isProfileSpace(profileSpace(o.id))).map(o=>({id:o.id,name:deviceProfileName(profileSpace(o.id))||o.name}))]
+ const projects:GuestCopyProject[]=rows.filter(r=>!r.contentType||r.contentType==='poster').map(r=>({id:r.id,name:r.name,revision:r.revision}))
+ return {targets,projects}
+}
+export async function copyGuestPoster(project:GuestCopyProject,target:GuestCopyTarget) {
+ await directory('/copy-poster',{project:project.id,revision:String(project.revision),target:target.id})
 }
 export async function switchProfile(id: string) {
   await directory('/switch', { id })

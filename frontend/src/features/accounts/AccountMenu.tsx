@@ -14,7 +14,7 @@ import {
 import { studioFetch } from '../../adapters/platform'
 import type { Status } from '../plans/Billing'
 import { returnToStart } from './returnToStart'
-import { GuestExit } from './GuestExit'
+import { GuestExit, type GuestTransfer } from './GuestExit'
 import './accountMenu.css'
 
 export function AccountMenu({
@@ -32,6 +32,7 @@ export function AccountMenu({
   devices,
   language,
   keep,
+  transfer,
   plannerRestricted,
 }: {
   requestExit?: Ref<()=>void>
@@ -49,6 +50,7 @@ export function AccountMenu({
   devices: () => void
   language?: {value:string; change:(value:string)=>void}
   keep?: (name: string) => void
+  transfer?:GuestTransfer
 }) {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -134,11 +136,12 @@ export function AccountMenu({
 
   return (
     <>
-      {retaining && keep && (
+      {retaining && (keep||transfer) && (
         <GuestExit
           fr={fr}
           save={save}
           keep={keep}
+          transfer={transfer}
           leave={() => {
             retain(false)
             setOpen(true)
@@ -221,7 +224,7 @@ export function AccountMenu({
                 {fr ? 'Ouvrir le compte' : 'Open account'}
               </button>
             )}
-            {keep && !signed && (
+            {(keep||transfer) && !signed && (
               <button
                 type="button"
                 disabled={busy}
@@ -299,7 +302,7 @@ export function AccountMenu({
               type="button"
               disabled={busy}
               onClick={() => {
-                if (keep && !signed) {
+                if ((keep||transfer) && !signed) {
                   setOpen(false)
                   retain(true)
                 } else if (signed) ask(true)

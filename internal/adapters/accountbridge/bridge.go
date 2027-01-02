@@ -32,6 +32,7 @@ type Config struct {
 	Origin, Directory, Device, PublisherID string
 	Mobile, Commercial                     bool
 	Open                                   OpenWorkspace
+	CopyGuestPoster                        func(ctx context.Context, source, destination, id string, revision int64) error
 	// InstallationTier is the direct desktop licence verifier. A Google
 	// identity neither creates a licence nor supplies this value.
 	InstallationTier func(context.Context) plans.Tier

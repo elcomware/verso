@@ -1,3 +1,4 @@
+import {guestCopyOptions,copyGuestPoster,switchProfile} from '../accounts/LocalProfiles'
 import { sorts, type Preferences } from './workspacePreferences'
 import { WorkspaceSettings } from './WorkspaceSettings'
 import {newMockup, type MockupKind} from '../mockup/model'
@@ -206,7 +207,7 @@ export function Workspace(x: WorkProps) {
   const { kits, go, workspace, open, windows, notify, currentPlan } = x
   const plans = features.plans && !x.accountStatus.googleOnly
   const canPlan = features.planner && rights.can('jobs.read')
-  const canSwitch = features.teams && !!(x.accountStatus.signedIn || x.accountStatus.localWorkspaces)
+  const canSwitch = features.teams && !!(x.accountStatus.signedIn || x.accountStatus.localWorkspaces)&&!x.accountStatus.localOrganisation?.guest
   const canCreate = canSwitch && (x.accountStatus.localWorkspaces || x.accountStatus.workspace?.role === 'owner')
   const previewLabel = rights.fr ? 'Aperçu' : 'Preview'
   const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
@@ -261,7 +262,7 @@ export function Workspace(x: WorkProps) {
   // A local profile names the person using this installation. Only this
   // display name and portrait follow them across their own client stores.
   // Signed-in, linked Google and guest identities stay separate.
-  const identity = x.accountStatus.localOrganisation && !isProfileSpace(workspace)
+  const identity = x.accountStatus.localOrganisation && !x.accountStatus.localOrganisation.guest && !isProfileSpace(workspace)
     ? workspace.replace(/\.organisation\.[0-9a-f]{32}$/, '')
     : workspace
   const { trash, change: moveToTrash, available: trashAvailable } = useTrash(workspace, notify)
@@ -289,7 +290,7 @@ export function Workspace(x: WorkProps) {
     }
     savePreferences(values)
   }
-  const teamName = org?.name || team.trim() || (rights.fr?'Mon espace':'My workspace'),
+  const teamName = x.accountStatus.localOrganisation?.guest?(rights.fr?'Espace invité':'Guest workspace'):org?.name || team.trim() || (rights.fr?'Mon espace':'My workspace'),
     profile = username.trim() || (x.accountStatus.localWorkspaces && !x.accountStatus.localProfile
       ? (rights.fr ? 'Profil local' : 'Local profile')
       : (rights.fr ? 'Votre profil' : 'Your profile'))
@@ -730,7 +731,7 @@ export function Workspace(x: WorkProps) {
         plans={plans?()=>S('plan-summary'):undefined} help={()=>visit('help')} keep={!username.trim()&&x.accountStatus.localWorkspaces&&!x.accountStatus.localOrganisation&&!x.accountStatus.localProfile&&!x.accountStatus.signedIn?name=>{
         localStorage.setItem(identity+'.profile',JSON.stringify(name))
         U(name)
-      }:undefined} profile={profile} picture={picture} status={x.accountStatus}
+      }:undefined} transfer={x.accountStatus.localOrganisation?.guest?{load:guestCopyOptions,copy:copyGuestPoster,enter:switchProfile}:undefined} profile={profile} picture={picture} status={x.accountStatus}
         save={x.save} manage={x.accountStatus.googleOnly ? x.account : undefined} settings={() => visit('settings', 'Account')} />
       {windows}
     </div>

@@ -28,6 +28,7 @@ export type Organisation = {
   pending?: boolean
   inviteExpiresAt?: string
   invitationExpired?: boolean
+  guest?: boolean
 }
 
 export type WorkspaceGrant = {

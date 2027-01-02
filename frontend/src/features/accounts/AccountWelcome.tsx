@@ -2,7 +2,7 @@ import coral from '../workspace/showcase/coral-1.jpg'
 import violet from '../workspace/showcase/violet-1.jpg'
 import { WelcomeOptions } from './WelcomeOptions'
 import { deviceProfileName, isProfileSpace } from './deviceProfiles'
-import { LocalProfiles, createProfile } from './LocalProfiles'
+import { LocalProfiles, createProfile, enterGuest } from './LocalProfiles'
 import { Dialog } from '../../ui/UI'
 import '../../ui/folio/folio.css'
 import './welcome.css'
@@ -53,7 +53,7 @@ export function AccountWelcome({
     !!status.localWorkspaces &&
     !status.localProfile &&
     !status.signedIn &&
-    (localNamespace() === profileKeys.device || isProfileSpace(localNamespace()))
+    (localNamespace() === profileKeys.device || isProfileSpace(localNamespace()) || status.localOrganisation?.guest)
   const [naming, setNaming] = useState(false)
   const [switching, switchUser] = useState(false)
   const [saving, save] = useState(false)
@@ -142,15 +142,18 @@ export function AccountWelcome({
   const guestAllowed =
     !naming &&
     !switching &&
-    (!savedName || offline) &&
-    ['login', 'guest', 'web', 'limit', 'failed', 'offline'].includes(view)
+    ((!savedName || offline) && ['login', 'guest', 'web', 'limit', 'failed', 'offline'].includes(view) ||
+      local&&!!savedName&&view==='return')
   const guestButton = (
     <button
       type="button"
       className="wel-guest"
       aria-label={t('guest')}
       disabled={busy}
-      onClick={guest}
+      onClick={()=>{if(local&&savedName){
+        save(true);warn('')
+        void enterGuest(fr).catch(()=>{save(false);warn(tr('Could not open the isolated guest space.','Impossible d’ouvrir l’espace invité isolé.'))})
+      }else guest()}}
     >
       {tr('Continue as guest', 'Continuer en tant qu’invité')} <ArrowRight size={17} />
     </button>
@@ -167,7 +170,7 @@ export function AccountWelcome({
     warn('')
     save(true)
     try {
-      if (switching) await createProfile(label, fr)
+      if (switching||status.localOrganisation?.guest) await createProfile(label, fr)
       else {
         localStorage.setItem(profileKey, JSON.stringify(label))
         guest()
@@ -372,7 +375,7 @@ export function AccountWelcome({
                       : tr('Create a local profile', 'Créer un profil local')}
                   </button>
                 )}
-                {savedName && view === 'return' && (
+                {(savedName && view === 'return' || status.localOrganisation?.guest) && (
                   <button className="sb wel-quiet" onClick={() => switchUser(true)}>
                     {tr('Switch profile', 'Changer de profil')} <ArrowRight size={15} />
                   </button>

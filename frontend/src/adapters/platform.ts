@@ -85,6 +85,7 @@ export function localSpaceState(response: Response): {localWorkspaces?: boolean;
   const org = JSON.parse(decodeURIComponent(value))
   if (!org || typeof org.id !== 'string' || !/^[a-f0-9]{32}$/.test(org.id) ||
     !['en', 'fr'].includes(org.locale) || org.role !== 'owner' || org.pending ||
+    (org.guest!==undefined&&typeof org.guest!=='boolean') ||
     typeof org.name !== 'string' || !org.name.trim() || typeof org.zone !== 'string' || !org.zone)
     throw Error('Could not identify the local organisation. Reopen Verso.')
   return { localWorkspaces: true, localOrganisation: org }

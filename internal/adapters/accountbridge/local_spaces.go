@@ -29,7 +29,10 @@ const localPrefix = "/api/account/local-spaces"
 const localIndex = "local-workspaces.db"
 const personal = "personal"
 
-type localSpace = projectsync.Organisation
+type localSpace struct {
+	projectsync.Organisation
+	Guest bool `json:"guest,omitempty"`
+}
 
 func (b *bridge) localEnabled() bool {
 	return b.config.Features.Enabled(features.Teams) && b.active.Token == ""
@@ -76,6 +79,7 @@ func localDB(dir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS clients(
 		id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, language TEXT NOT NULL, zone TEXT NOT NULL);
+		CREATE TABLE IF NOT EXISTS guest_slot(slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL UNIQUE REFERENCES clients(id) ON DELETE CASCADE);
 		CREATE TABLE IF NOT EXISTS selected(slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL)`)
 	if err != nil {
 		db.Close()
@@ -100,8 +104,8 @@ func getClient(db *sql.DB, id string) (*localSpace, error) {
 	if !validID.MatchString(id) {
 		return nil, errors.New("invalid local workspace ID")
 	}
-	o := &localSpace{ID: id, Role: "owner"}
-	if err := db.QueryRow("SELECT name,language,zone FROM clients WHERE id=?", id).Scan(&o.Name, &o.Locale, &o.Zone); err != nil {
+	o := &localSpace{Organisation: projectsync.Organisation{ID: id, Role: "owner"}}
+	if err := db.QueryRow("SELECT name,language,zone,EXISTS(SELECT 1 FROM guest_slot WHERE id=clients.id) FROM clients WHERE id=?", id).Scan(&o.Name, &o.Locale, &o.Zone, &o.Guest); err != nil {
 		return nil, err
 	}
 	if !validLocal(o) {
@@ -189,7 +193,7 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer db.Close()
-	out := projectsync.Directory{Organisations: []localSpace{}}
+	out := projectsync.Directory{Organisations: []projectsync.Organisation{}}
 	path := strings.TrimPrefix(r.URL.Path, localPrefix)
 	if r.Method == "POST" {
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -200,6 +204,9 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch path {
+		case "/guest", "/copy-poster":
+			b.guestCommand(w, r, db, root, path, in)
+			return
 		case "/switch":
 			if len(in) != 1 || in["id"] != personal && !validID.MatchString(in["id"]) {
 				fail(w, 400)
@@ -218,7 +225,7 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 			return
 		case "/create", "/update":
 			create := path == "/create"
-			o := localSpace{ID: in["id"], Name: in["name"], Locale: in["locale"], Zone: in["zone"], Role: "owner"}
+			o := localSpace{Organisation: projectsync.Organisation{ID: in["id"], Name: in["name"], Locale: in["locale"], Zone: in["zone"], Role: "owner"}}
 			if !validLocal(&o) || create && len(in) != 3 || !create && (len(in) != 4 || !validID.MatchString(o.ID)) {
 				fail(w, 400)
 				return
@@ -230,7 +237,7 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 				out.Created = hex.EncodeToString(raw[:])
 				result, err = db.Exec("INSERT OR IGNORE INTO clients(id,name,language,zone) VALUES(?,?,?,?)", out.Created, o.Name, o.Locale, o.Zone)
 			} else {
-				result, err = db.Exec("UPDATE OR IGNORE clients SET name=?,language=?,zone=? WHERE id=?", o.Name, o.Locale, o.Zone, o.ID)
+				result, err = db.Exec("UPDATE OR IGNORE clients SET name=?,language=?,zone=? WHERE id=? AND id NOT IN (SELECT id FROM guest_slot)", o.Name, o.Locale, o.Zone, o.ID)
 			}
 			if err != nil {
 				fail(w, 500)
@@ -251,19 +258,19 @@ func (b *bridge) localSpaces(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	rows, err := db.Query("SELECT id,name,language,zone FROM clients ORDER BY name COLLATE NOCASE")
+	rows, err := db.Query("SELECT id,name,language,zone FROM clients WHERE id NOT IN (SELECT id FROM guest_slot) ORDER BY name COLLATE NOCASE")
 	if err != nil {
 		fail(w, 500)
 		return
 	}
 	defer rows.Close()
 	for rows.Next() {
-		o := localSpace{Role: "owner"}
+		o := localSpace{Organisation: projectsync.Organisation{Role: "owner"}}
 		if err := rows.Scan(&o.ID, &o.Name, &o.Locale, &o.Zone); err != nil || !validID.MatchString(o.ID) || !validLocal(&o) {
 			fail(w, 500)
 			return
 		}
-		out.Organisations = append(out.Organisations, o)
+		out.Organisations = append(out.Organisations, o.Organisation)
 	}
 	if rows.Err() != nil {
 		fail(w, 500)

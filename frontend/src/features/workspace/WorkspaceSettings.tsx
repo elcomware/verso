@@ -123,10 +123,11 @@ export function WorkspaceSettings({
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
   const organisation=status.localOrganisation||status.workspace?.organisation
-  const workspaceName = organisation?.name || team.trim() || t('My workspace','Mon espace')
+  const guest=!!status.localOrganisation?.guest
+  const workspaceName = guest?t('Guest workspace','Espace invité'):organisation?.name || team.trim() || t('My workspace','Mon espace')
   const workspace = (
       <div className="sx ws-identity">
-        {!organisation&&<>
+        {(!organisation||guest)&&<>
         <i>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || workspaceName)[0]}</i>
         <span>
           <strong>{workspaceName}</strong>
@@ -134,7 +135,7 @@ export function WorkspaceSettings({
         </span>
         </>}
         <div className="ws-identity-actions">
-          {features.teams && (status.localWorkspaces || status.signedIn) && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations et clients' : 'Organisations & clients'}</button>}
+          {!guest&&features.teams && (status.localWorkspaces || status.signedIn) && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations et clients' : 'Organisations & clients'}</button>}
           {!status.localOrganisation && !status.organisationId && <button className="sb" onClick={() => edit(false)}>
             <Pencil size={16} />
             {t('Rename workspace','Renommer l’espace')}
@@ -252,7 +253,7 @@ export function WorkspaceSettings({
       </Suspense>}
       {tab === 'Workspace' && (
         <>
-          {organisation&&features.teams&&<Suspense fallback={<progress/>}>
+          {organisation&&!guest&&features.teams&&<Suspense fallback={<progress/>}>
             <WorkspaceMembers key={organisation.id} org={organisation} status={status} refresh={x.refreshAccount}/>
           </Suspense>}
           <section className={organisation?"ws-workspace-actions":"ws-heading"}>{workspace}</section>
@@ -295,19 +296,19 @@ export function WorkspaceSettings({
               <div className="sx ws-identity">
                 <b>{picture}</b>
                 <span>
-                  <strong>{username.trim() || (fr ? 'Votre profil' : 'Your profile')}</strong>
+                  <strong>{guest?t('Guest','Invité'):username.trim() || (fr ? 'Votre profil' : 'Your profile')}</strong>
                   <small>{identity ? status.localProfile?.email || status.email || identityText : t('On this device','Sur cet appareil')}</small>
                 </span>
-                <button className="sb" onClick={() => edit(true)}>
+                {!guest&&<button className="sb" onClick={() => edit(true)}>
                   <Pencil size={17} />
                   {fr ? 'Modifier le profil' : 'Edit profile'}
-                </button>
+                </button>}
               </div>
               <h2>{t('Personal details','Informations personnelles')}</h2>
-              <div className="ws-config-row">
+              {guest?<p>{t('Guest projects are kept separately. Use the account menu to copy a poster to a named profile.','Les projets invités sont séparés. Utilisez le menu du compte pour copier une affiche vers un profil nommé.')}</p>:<div className="ws-config-row">
                 <span><strong>{t('Display name','Nom affiché')}</strong><small>{username.trim()||t('On this device','Sur cet appareil')}</small></span>
                 <button className="sb" type="button" onClick={()=>edit(true)}>{t('Edit','Modifier')}</button>
-              </div>
+              </div>}
               <div className="ws-login">
                 <span data-signed={identity}>{identityText}</span>
                 {hostedSettings && status.accountEnabled && (

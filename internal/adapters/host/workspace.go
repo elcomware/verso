@@ -145,6 +145,7 @@ func (h runtimeHost) startRelease(dataDir string, root fs.FS, d hosting.Journal)
 		Origin: endpoint, Directory: dataDir, Device: deviceName,
 		PublisherID: publisher, Features: flags, Build: rules,
 		Mobile: mobile, Commercial: !allowPreview || build.restrictedGuest, Open: build.openStudio,
+		CopyGuestPoster: build.copyGuestPoster,
 	}
 	switch {
 	case endpoint != "":

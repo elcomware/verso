@@ -635,8 +635,16 @@ try {
     await shelf.reload()
     await btn('Favourites').click()
     assert.deepEqual((await cards()).sort(),favourites.map(f=>f.name).sort())
-    for(const {name} of favourites)await nav.getByRole('button',{name,exact:true}).waitFor()
+    for(const {name} of favourites){
+      const shortcut=nav.getByRole('button',{name,exact:true})
+      await shortcut.waitFor()
+      await shortcut.locator('.favourite-cover img[data-rendered]').waitFor()
+      assert.equal(await shortcut.locator('.favourite-cover img').getAttribute('alt'),'')
+    }
     await library.locator('.ws-grid [data-kind="poster"] canvas[data-rendered]').waitFor()
+    await shelf.getByRole('button',{name:'Collapse navigation',exact:true}).click()
+    for(const {name} of favourites)assert.ok(await nav.getByRole('button',{name,exact:true}).locator('.favourite-cover').isVisible())
+    await shelf.getByRole('button',{name:'Expand navigation',exact:true}).click()
     await shelf.mouse.move(1,1)
     await shelf.locator('.toast').waitFor({state:'hidden'})
     await reviewShot(shelf,{path:out+'/projectSaved-'+theme+'.png',animations:'disabled'})

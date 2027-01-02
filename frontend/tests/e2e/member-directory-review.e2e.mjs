@@ -30,7 +30,7 @@ try{
  const service=await launch(accounts,'central')
  for(const u of users){
   u.url=await launch(studio,u.name,service)
-  const p=u.page=await browser.newPage({viewport:{width:1480,height:960},colorScheme:'light',locale:'en-GB',serviceWorkers:'block'})
+  const p=u.page=await browser.newPage({viewport:{width:1480,height:960},deviceScaleFactor:2,colorScheme:'light',locale:'en-GB',serviceWorkers:'block'})
   p.setDefaultTimeout(20000)
   p.on('pageerror',e=>errors.push(e.message))
   await p.route('**/*',r=>new URL(r.request().url()).origin===u.url?r.continue():(external.push(new URL(r.request().url()).hostname),r.abort()))
@@ -88,6 +88,8 @@ try{
   [...document.querySelectorAll('.ws-members small')].filter(el=>el.textContent.includes('Invitation pending')).length===1)
  for(const theme of ['light','dark']){
   await owner.emulateMedia({colorScheme:theme});await owner.setViewportSize({width:1480,height:960})
+  await owner.locator('.ss-body').evaluate(el=>el.scrollTop=0)
+  await members.getByText(users[0].email,{exact:true}).scrollIntoViewIfNeeded()
   await owner.screenshot({path:join(out,'members-'+theme+'.png'),animations:'disabled'})
   await owner.setViewportSize({width:390,height:844})
   assert.ok(await members.evaluate(e=>e.scrollWidth<=e.clientWidth+1))

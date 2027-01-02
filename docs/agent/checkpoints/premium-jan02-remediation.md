@@ -16,3 +16,14 @@ Frontend index SHA-256: `7882fd481b83054cc7cfe1d8532a87de8e59dda36f6de9c00a680ec
 This is a limited correction, not a claim of provider availability, physical microphone fidelity or subjective voice naturalness.
 
 Full tagged Go tests and Go vet also completed with exit status zero.
+
+## 15:03 UTC: Favourite previews, mobile navigation and fitted text
+
+A second source correction replaces generic favourite shortcut bookmarks with actual authorised rendered poster or book artwork when available, shared through RecentCover. The fallback is intentionally retained when artwork is not available; the app does not read private manuscripts solely to decorate a shortcut. Favourite names remain accessible, and folded navigation retains the thumbnails. A dedicated regression test failed against the old generic bookmark and then passed with the actual two saved examples in both themes. The mobile test exposed the shared compact drawer's 39px touch target; its canonical specificity was corrected to preserve 44px targets. Both-theme actual mobile and Home drawer captures inspected, including scrollable Help & support. Favourite grid artwork gutters remain open; the sidebar fix is not a closure of the entire card presentation requirement.
+
+The actual production-style frontend/server build and embedded inventory passed. Full favourite-cover, home-routes, project-library and member-directory-review browser checks passed, including four accepted isolated role-bearing accounts and one pending recipient. The full frontend suite passed 904/904 after registering both new E2E tests. The text-fit-surface-proof uses a disposable official starter copy, switches Fit text through the real UI, then verifies no changes to font size or other authored layers in Effects, loaded Elements, View/grid, layer menu and laptop. Both themes' screenshots were inspected. Independent workspace-media-restore, current-workspace-copy, backup-calendar and book-spread-fit companion checks passed; native, closed-app scheduler and broader physical/provider capabilities remain separate.
+
+Current remediation: 169 baseline comparable, 19 additional scoped companion reconciliations, 2 source corrections verified; 26 visual and 12 capability findings remain. These are reference-row statuses, not independent defect counts or release approval.
+
+Current server SHA-256: `71b7ad1908b11876749240bd1c3ac33f8ce8b11b7eb8da09ad6894d759de826c`.
+Current frontend index SHA-256: `402f9a61c324b66e3eb863f474406565797aa2271e73c77290edd51dd2229ba8`.

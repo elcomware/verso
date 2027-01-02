@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileText } from 'lucide-react'
+import { FileText, Bookmark } from 'lucide-react'
 import { request, type PreviewLookup } from '../projects/project'
 import type { Project, Summary } from '../projects/model'
 import { Preview } from '../rendering/Preview'
@@ -44,7 +44,9 @@ export function RecentCover({
   item,
   workspace,
   previewOf,
-}: { item: LibraryItem } & { workspace: string; previewOf?: PreviewLookup }) {
+  compact = false,
+  scale,
+}: { item: LibraryItem } & { workspace: string; previewOf?: PreviewLookup; compact?:boolean; scale?:number }) {
   const [doc, set] = useState<Project>()
   useEffect(() => {
     if (item.document || !previewOf) return
@@ -61,9 +63,9 @@ export function RecentCover({
     return () => ac.abort()
   }, [item.id, item.revision, workspace, previewOf])
   if(item.document?.cover)return <img src={item.document.cover} alt="" onLoad={e=>{e.currentTarget.dataset.rendered='true'}}/>
-  return doc?.pages[0] ? (
-    <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} still />
-  ) : (
+  return doc?.id===item.id && doc.pages[0] ? (
+    <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} scale={scale} still />
+  ) : compact ? <Bookmark size={15} aria-hidden="true"/> : (
     <span className="recent-paper">
       <FileText />
       {item.document?.excerpt || item.name}

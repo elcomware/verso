@@ -668,8 +668,10 @@ export function Workspace(x: WorkProps) {
           <>
             <div className="slabel">{navLabel("Favourites")}</div>
             {favouriteProjects.map((entry) => (
-              <button key={entry.id} title={entry.name} aria-label={entry.name} className="snav" onClick={() => D(false,()=>show(entry.id))}>
-                <Bookmark size={15} />
+              <button key={workspace+':'+entry.id+':'+entry.revision} title={entry.name} aria-label={entry.name} className="snav favourite-project" onClick={() => D(false,()=>show(entry.id))}>
+                <span className="favourite-cover" aria-hidden="true">
+                  <RecentCover item={{...entry,contentType:entry.contentType??'poster'}} workspace={workspace} previewOf={x.previewOf} compact scale={.08}/>
+                </span>
                 <span>{entry.name}</span>
               </button>
             ))}

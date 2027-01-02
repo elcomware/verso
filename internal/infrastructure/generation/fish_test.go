@@ -87,6 +87,9 @@ func TestFishFreeLicensedCatalogueAndInlineDirections(t *testing.T) {
 	if _, err = runEngine(context.Background(), e, "[unsupported cue] Hello", pacing{}); err == nil || calls != 1 {
 		t.Fatal("unknown cue sent")
 	}
+	if _, err = runEngine(context.Background(), e, prompt, pacing{Speed: .9}); reason(err) != "voiceSpeed" || calls != 1 {
+		t.Fatal("numeric speed submitted upstream", err, calls)
+	}
 	limited = true
 	if _, err = runEngine(context.Background(), e, prompt, pacing{}); reason(err) != "fishQuota" || calls != 2 {
 		t.Fatal("quota did not stop without retry", err, calls)

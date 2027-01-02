@@ -52,6 +52,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const browseButton=useRef<HTMLButtonElement>(null)
   const leaveLibrary=()=>{browse(false);requestAnimationFrame(()=>browseButton.current?.focus({preventScroll:true}))}
   const [pace,setPace]=useState(()=>savedPace(fr?'fr':'en'))
+  const [naturalAudition,setNaturalAudition]=useState(false)
   const paceLanguage=useRef<VoiceLanguage>(fr?'fr':'en')
   const script=useRef<HTMLTextAreaElement>(null)
   const [previousScript,remember]=useState<string>()
@@ -90,6 +91,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const remote=!!engine&&isRemoteVoice(engine.id)
   const gemini=!!engine?.id.startsWith(geminiId)
   const fish=!!engine?.id.startsWith(fishId)
+  const needsNatural=kind==='voice'&&engine?.expression===true&&pace.speed!==1
+  const incompatiblePace=needsNatural&&!naturalAudition
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&allowed(row.engine.kind))
   const narration=scope==='narration'&&kind==='voice'
   // A new narration draft must never silently select an unrelated result from
@@ -140,7 +143,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     return ()=>{live=false}
   },[reload,kind,imageOnly])
   useEffect(()=>{review(false);remove('');say('')},[item?.id,mode])
-  useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode,pace])
+  useEffect(()=>{setNaturalAudition(false)},[engine?.id,kind,mode,pace])
+  useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode,pace,naturalAudition])
   const chooseKind=(next:Kind)=>{
     browse(false);choose('');type(next);parent('');pick('');report('');number(1)
   }
@@ -172,17 +176,18 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     view.current?.scrollIntoView({block:'nearest'})
   }
   async function create(){
-    if(!engine||busy||!builtin&&(!confirmed||!prompt[kind].trim()))return
+    if(!engine||busy||incompatiblePace||!builtin&&(!confirmed||!prompt[kind].trim()))return
     const job=new AbortController()
     controller.current=job
     report('');say('');confirm(false)
+    setNaturalAudition(false)
     try{
       const total=kind==='image'&&builtin?count:1
       let first=''
       for(let n=0;n<total;n++){
         wait(t('Generating','Création')+' · '+(n+1)+' / '+total)
         const request=builtin?(kind==='audio'?sound:specification(palette,shape,Math.random()*100)):prompt[kind].trim()
-        const result=await generate(engine,request,job.signal,source||undefined,!builtin&&kind==='voice'?pace:undefined)
+        const result=await generate(engine,request,job.signal,source||undefined,!builtin&&kind==='voice'?(needsNatural&&naturalAudition?{...pace,speed:1}:pace):undefined)
         job.signal.throwIfAborted()
         const next=await library(result).catch(()=>{throw Error('storage')})
         if(!first)first=result.id
@@ -349,21 +354,21 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} expression={engine.expression===true} directionMode={engine.directionMode} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+            {kind==='voice'&&<VoicePacing fr={fr} expression={engine.expression===true} directionMode={engine.directionMode} language={language} compact={narration} busy={!!busy} pace={pace} naturalAudition={naturalAudition} useNaturalAudition={()=>{setNaturalAudition(true);confirm(false)}} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
-              {fish?t('Send this text to Fish Audio for a free audition; testing and development only. Subject to fair-use limits and provider privacy terms. No paid model fallback.','Envoyer ce texte à Fish Audio pour un essai gratuit ; test et développement uniquement. Limites d’usage et conditions de confidentialité du fournisseur. Aucun modèle payant de secours.'):gemini?t('Send this text to Google Gemini. My quota or billing applies; free-tier text may be used to improve Google products.','Envoyer ce texte à Google Gemini. Mon quota ou ma facturation s’applique ; Google peut utiliser les textes gratuits pour améliorer ses produits.'):remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
+              {fish?t('Send this text to Fish Audio for a free audition; testing and development only. Subject to fair-use limits and provider privacy terms. No paid model fallback.','Envoyer ce texte à Fish Audio pour un essai gratuit ; test et développement uniquement. Limites d’usage et conditions de confidentialité du fournisseur. Aucun modèle payant de secours.'):gemini?t('Send this text to Google Gemini. My quota or billing applies; free-tier text may be used to improve Google products. No sensitive, personal or confidential information.','Envoyer ce texte à Google Gemini. Mon quota ou ma facturation s’applique ; Google peut utiliser les textes gratuits pour améliorer ses produits. Aucune information sensible, personnelle ou confidentielle.'):remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
                 t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
             </label>}
           <div className="gen-line"><small>{fish?t('Online · free audition only','En ligne · essai gratuit uniquement'):gemini?t('Online · your Google quota','En ligne · votre quota Google'):remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
-              <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
+              <button data-access="ai" className="gen-main" disabled={incompatiblePace||!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
           </div>
         </>:<>
-          <div className="gen-help">{kind==='voice'?t('Download an English or French voice, or connect Google Gemini or ElevenLabs.','Téléchargez une voix française ou anglaise, ou connectez Google Gemini ou ElevenLabs.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
+          <div className="gen-help">{kind==='voice'?t('Download an English or French voice, or choose an available optional online provider.','Téléchargez une voix française ou anglaise, ou choisissez un fournisseur en ligne disponible.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>
           {narration&&<>{scriptEditor}
             <small>{t('You can write your script now. Choose or download a voice to generate it.','Vous pouvez écrire votre texte maintenant. Choisissez ou téléchargez une voix pour le générer.')}</small>
             <button type="button" className="gen-main" disabled><Component/>{t('Generate','Générer')}</button>

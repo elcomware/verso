@@ -32,6 +32,8 @@ type Props={
   compact?:boolean
   expression?:boolean
   directionMode?:Engine['directionMode']
+  naturalAudition?:boolean
+  useNaturalAudition?:()=>void
   busy:boolean
   pace:Pacing
   change:(pace:Pacing)=>void
@@ -47,7 +49,7 @@ function SpeechHint({label,children}:{label:string;children:string}){
     {open&&<small id={id} role="tooltip">{children}</small>}
   </span>
 }
-export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=false,directionMode='chatterbox',busy,pace,change,text,edit,area}:Props){
+export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=false,directionMode='chatterbox',naturalAudition=false,useNaturalAudition,busy,pace,change,text,edit,area}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [word,name]=useState('')
   const [as,sound]=useState('')
@@ -132,7 +134,7 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=f
         <small>{t('Grey cues are not supported by this voice. English cue names work with French text. Audition model-dependent acting. Exact pauses are timed by Verso.','Les indications grisées ne sont pas prises en charge. Les noms anglais fonctionnent avec le texte français. Écoutez l’interprétation du modèle. Verso mesure les pauses exactes.')}</small>
       </div>:<small>{t('Direction catalogue unavailable.','Catalogue indisponible.')}</small>}
     </details>
-    {pace.speed!==1&&<div className="gen-row"><small>{t('This preview requires natural speed.','Cet aperçu exige la vitesse naturelle.')}</small><button type="button" disabled={busy} onClick={()=>change({...pace,speed:1})}>{t('Use 100%','Utiliser 100 %')}</button></div>}
+    {pace.speed!==1&&<div className="gen-row"><small>{naturalAudition?t('Natural speed for this audition; saved preference unchanged.','Vitesse naturelle pour cet essai ; préférence enregistrée inchangée.'):t('This voice requires natural numeric speed. Your saved preference stays unchanged.','Cette voix exige une vitesse numérique naturelle. Votre préférence enregistrée reste inchangée.')}</small><button type="button" aria-pressed={naturalAudition} disabled={busy||naturalAudition} onClick={()=>useNaturalAudition?.()}>{t('Use 100% for this audition','Utiliser 100 % pour cet essai')}</button></div>}
     {message&&<small role="status">{message}</small>}
   </div>:null
   const waits:{key:'comma'|'sentence'|'line';label:string}[]=[

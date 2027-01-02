@@ -13,10 +13,18 @@ import (
 )
 
 const geminiModel = "gemini-3.8-flash-tts"
-const geminiLicence = "Google Gemini API: free quota subject to limits; billing/terms depend on your account. Free-tier text may be used to improve Google products."
+const geminiEligibilityPolicy = "adult-professional-unpaid-eligible-v1"
+
+type geminiConnection struct {
+	Key    string `json:"key"`
+	Policy string `json:"policy"`
+}
+
+const geminiLicence = "Google Gemini API: adult professional eligible-region preview only. Free quota subject to limits; account billing applies. No sensitive/personal/confidential text on unpaid services."
 
 type gemini struct {
 	base, file string
+	enabled    bool
 	client     *http.Client
 	mu         sync.Mutex
 	key        string
@@ -27,20 +35,31 @@ var deviceGemini = sync.OnceValue(func() *gemini {
 	if dir := deviceVoices().dir; dir != "" {
 		file = filepath.Join(dir, "gemini.key")
 	}
-	return newGemini("https://generativelanguage.googleapis.com", file)
+	// Explicit operator deployment policy. Never infer eligibility from a UI locale,
+	// user-supplied key, client IP, or a browser-only checkbox.
+	return newGemini("https://generativelanguage.googleapis.com", file, os.Getenv("STUDIO_GEMINI_ACCESS") == "adult-professional-unpaid-eligible")
 })
 
-func newGemini(base, file string) *gemini {
-	g := &gemini{base: base, file: file, client: &http.Client{Timeout: 3 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+func newGemini(base, file string, enabled bool) *gemini {
+	g := &gemini{base: base, file: file, enabled: enabled, client: &http.Client{Timeout: 3 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	if !enabled {
+		return g
+	}
 	if info, err := os.Lstat(file); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0077 == 0 {
-		if raw, err := readFile(file, 400); err == nil && keyShape.Match(bytes.TrimSpace(raw)) {
-			g.key = string(bytes.TrimSpace(raw))
+		if raw, err := readFile(file, 512); err == nil {
+			var saved geminiConnection
+			if json.Unmarshal(raw, &saved) == nil && saved.Policy == geminiEligibilityPolicy && keyShape.MatchString(saved.Key) {
+				g.key = saved.Key
+			}
 		}
 	}
 	return g
 }
 func (g *gemini) getKey() string { g.mu.Lock(); defer g.mu.Unlock(); return g.key }
 func (g *gemini) call(ctx context.Context, key, method, path string, body []byte, limit int64) ([]byte, error) {
+	if !g.enabled {
+		return nil, refusal("geminiEligibility")
+	}
 	if key == "" {
 		return nil, refusal("geminiKey")
 	}
@@ -70,7 +89,10 @@ func (g *gemini) call(ctx context.Context, key, method, path string, body []byte
 	}
 	return nil, invalid
 }
-func (g *gemini) connect(ctx context.Context, key string) error {
+func (g *gemini) connect(ctx context.Context, key string, eligible bool) error {
+	if !g.enabled || !eligible {
+		return refusal("geminiEligibility")
+	}
 	if !keyShape.MatchString(key) || g.file == "" {
 		return refusal("geminiKey")
 	}
@@ -94,7 +116,12 @@ func (g *gemini) connect(ctx context.Context, key string) error {
 	}
 	name := f.Name()
 	defer os.Remove(name)
-	if _, err = f.WriteString(key + "\n"); err != nil {
+	stored, err := json.Marshal(geminiConnection{Key: key, Policy: geminiEligibilityPolicy})
+	if err != nil {
+		f.Close()
+		return invalid
+	}
+	if _, err = f.Write(append(stored, '\n')); err != nil {
 		f.Close()
 		return invalid
 	}
@@ -217,15 +244,22 @@ func (g *gemini) mount(mux *http.ServeMux) {
 		for _, e := range g.engines() {
 			options = append(options, e.descriptor)
 		}
-		reply(w, 200, map[string]any{"connected": g.getKey() != "", "engines": options})
+		reply(w, 200, map[string]any{"available": g.enabled, "connected": g.getKey() != "", "engines": options})
 	})
 	mux.HandleFunc("POST "+prefix+"gemini/connect", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Key string }
+		var req struct {
+			Key      string
+			Eligible bool
+		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req) != nil {
 			reply(w, 400, nil)
 			return
 		}
-		if err := g.connect(r.Context(), strings.TrimSpace(req.Key)); err != nil {
+		if !g.enabled || !req.Eligible {
+			reply(w, 422, map[string]string{"problem": "geminiEligibility"})
+			return
+		}
+		if err := g.connect(r.Context(), strings.TrimSpace(req.Key), req.Eligible); err != nil {
 			reply(w, 422, map[string]string{"problem": reason(err)})
 			return
 		}

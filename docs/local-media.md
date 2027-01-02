@@ -27,7 +27,7 @@ The engine is [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 1.13.8 (Apach
 
 ## Optional operator configuration
 
-Leave `STUDIO_LOCAL_ENGINES` unset to disable operator-configured local workflows. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Remote connections are opt-in. ElevenLabs and Gemini use only the user’s own account.
+Leave `STUDIO_LOCAL_ENGINES` unset to disable operator-configured local workflows. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Remote connections are opt-in. ElevenLabs and eligible Google Gemini connections use only the user’s own account; Gemini is disabled on unreviewed hosts.
 
 1. Install and license a local engine, model and any voice separately. Verso includes no model weights. Use an offline host with networking disabled for the engine except local loopback. Check each workflow and the provenance, restrictions and attribution rules of every model before enabling it.
 2. Create a private JSON file outside your repository and exported projects. Set `STUDIO_LOCAL_ENGINES` to its absolute path before starting Verso. Restart Verso when the file changes. The entire list is rejected if a configuration is invalid. Use at most 24 unique IDs of 1–60 letters, digits, underscores or hyphens.
@@ -150,16 +150,16 @@ emotion, voice quality, accent or precise rate. Audition important passages.
   digest; configure an individual voice as shown below. No auto-install or
   automatic voice cloning is claimed.
 * [Google Gemini 3.8 Flash TTS](https://aistudio.google.com/docs/speech-generation)
-  is an optional account connection. Its documented
+  is an optional account connection, **disabled by default on every host**. Review Google's [additional terms](https://aistudio.google.com/docs/terms) and [available regions](https://aistudio.google.com/docs/available-regions): adult professional/business use only, no pupil-facing/mixed-age clients, and only paid services when offering clients in the EEA, Switzerland or UK. This optional preview does not support those mandatory-paid deployments. A private operator who has verified adult-only professional use and restricted availability to an eligible non-mandatory-paid region can explicitly start that host with `STUDIO_GEMINI_ACCESS=adult-professional-unpaid-eligible`; the flag is an operator assertion, not a substitute for real product-level eligibility verification. Leave it unset for general distribution, schools' pupil-facing/mixed-age clients, and unreviewed hosts. The operator gate cannot be overridden by an API key or user checkbox. The eligible adult user must then confirm their professional use. Its documented
   [free tier](https://aistudio.google.com/docs/pricing#gemini-3.8-flash-tts)
   is quota-limited; charges may apply depending on the user's account.
-  Free-tier text can be used to improve Google's products. The connection
+  Free-tier text can be used to improve Google's products; do not submit sensitive, personal or confidential information. The connection
   validates model metadata, not a speech generation. The private host stores
   the user's key in a 0600 file; Disconnect removes it. Each recording
   requires explicit online consent, and no previews or fallback calls are
   billed automatically. Known vocal events map to documented inline angle
   tags; sustained directions map to `speech_metadata.style`, never spoken
-  as part of the transcript. English and French profiles set separate
+  as part of the transcript. Expressive voices require natural numeric speed in this preview: a 90% saved teaching preference is not silently reset; the user may select 100% for one audition only, or use an appropriate offline voice. English and French profiles set separate
   pronunciation defaults; the model determines spoken language from the
   supplied text. Eight documented prebuilt voices are available per profile.
   **Live Google generation is not certified without a real user's key.**

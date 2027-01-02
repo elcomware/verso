@@ -10,8 +10,10 @@ try{
  await page.route(origin+'/**',async route=>{
    const name=new URL(route.request().url()).pathname.slice(1)
    if(!name)return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body></body></html>'})
-   if(!['backupStore.ts','backupInventory.ts'].includes(name))return route.abort()
-   const code=ts.transpileModule(await readFile(new URL(name,root),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+   const source=name==='planner/socialSchedule.ts'?new URL('../planner/socialSchedule.ts',root):
+     ['backupStore.ts','backupInventory.ts','backupCalendar.ts'].includes(name)?new URL(name,root):undefined
+   if(!source)return route.abort()
+   const code=ts.transpileModule(await readFile(source,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
    return route.fulfill({contentType:'text/javascript',body:code})
  })
  await page.goto(origin)

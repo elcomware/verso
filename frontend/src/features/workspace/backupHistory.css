@@ -31,3 +31,12 @@
 .ss .bh-folder-rows {display:grid;gap:8px;max-height:40vh;overflow:auto;overscroll-behavior:contain}
 .ss .bh-folder .bh-select-version {width:18px;height:18px;flex:none;accent-color:var(--sv-accent);cursor:pointer}
 .ss .bh-folder footer > small {margin-inline-end:auto}
+.ss .bh-calendar {display:flex;flex:0 1 390px;min-width:0;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ss .bh-calendar label {display:grid;gap:3px;min-width:0;flex:1 1 108px;font-size:11px;color:var(--sv-muted)}
+.ss .bh-calendar label:nth-child(2){flex:2 1 160px}
+.ss .bh-calendar :is(input,select){width:100%;min-width:0;height:36px;box-sizing:border-box;border:1px solid var(--sv-line);border-radius:6px;background:var(--sv-panel);color:var(--sv-ink);padding-inline:8px;font:inherit;font-size:13px}
+@media(max-width:620px){.ss .bh-calendar{flex:1 1 100%;justify-content:flex-start}.ss .bh-calendar :is(input,select){min-height:42px}}
+
+/* Schedule meaning and next occurrence are not decorative subtitles: keep all
+   wording readable on narrow devices, including the chosen time zone. */
+.ss .bh-schedule .ds-row > span > small {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}

@@ -1,4 +1,6 @@
 import { checkRecoverySelection, sameBackupEntry } from './backupInventory.ts'
+import { validBackupCalendar, type Schedule } from './backupCalendar.ts'
+export type {Schedule} from './backupCalendar.ts'
 
 // Only sealed .verso documents belong here. Separate the manifest from
 // binaries so opening Settings never reads all recorded media into memory.
@@ -6,7 +8,6 @@ export type Entry={
   key:string; project:string; kind:'visual'|'article'|'book'; revision:number; name:string
   time:number; automatic:boolean; size:number; count:number; media:number
 }
-export type Schedule={enabled:boolean;hours:number;days:number;next:number;missed?:number}
 const stores=['entries','files']
 export const changed='studio:backup-history'
 export const scheduleKey=(workspace:string)=>workspace+'.backupSchedule'
@@ -16,7 +17,8 @@ export function readSchedule(workspace:string):Schedule{
   if(!value)return initial
   const s=JSON.parse(value)
   if(typeof s?.enabled!=='boolean'||![1,24,168].includes(s.hours)||![7,30,90].includes(s.days)||
-    !Number.isSafeInteger(s.next)||s.next<0)throw Error('Invalid schedule')
+    !Number.isSafeInteger(s.next)||s.next<0||(s.calendar!==undefined&&!validBackupCalendar(s.calendar))||
+    (s.missed!==undefined&&(!Number.isSafeInteger(s.missed)||s.missed<0)))throw Error('Invalid schedule')
   return s
 }
 export function setSchedule(workspace:string,value:Schedule){

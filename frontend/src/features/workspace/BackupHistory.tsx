@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download, FileClock, FolderOpen, History, RotateCcw, ShieldCheck } from 'lucide-react'
 import { saveBlob } from '../../adapters/files'
-import { desktop, localNamespace } from '../../adapters/platform'
+import { desktop, localNamespace, organisationZone } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { Dialog } from '../../ui/UI'
 import { useOperation } from '../../ui/useOperation'
@@ -11,6 +11,7 @@ import { allowed, backUp, canRestore, readBackup, recover, recoveryInventory, sa
 import { formatSize } from './deviceUsage'
 import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventory'
 import { DeviceRow } from './DeviceRow'
+import {defaultBackupCalendar,nextBackupAt,validBackupCalendar,type BackupCalendar} from './backupCalendar'
 import './deviceStorage.css'
 import './backupHistory.css'
 
@@ -42,7 +43,12 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
     rights.can('projects.write'),rights.can('articles.write'),rights.can('jobs.write'))
   const unavailable=t('Backup storage unavailable. Check device storage and reopen Settings.',
     'Stockage indisponible. Vérifiez l’espace libre et rouvrez les paramètres.')
-  const date=(ms:number)=>new Date(ms).toLocaleString(fr?'fr-FR':'en-GB',{dateStyle:'medium',timeStyle:'short'})
+  const date=(ms:number,zone?:string)=>new Date(ms).toLocaleString(fr?'fr-FR':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone})
+  const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
+  const preferredZone=organisationZone()||deviceZone
+  const defaultCalendar=()=>{try{return defaultBackupCalendar(preferredZone)}catch{return defaultBackupCalendar(deviceZone)}}
+  const calendar= schedule?.calendar??defaultCalendar()
+  const zoneOptions=[...new Set([calendar.zone,deviceZone,'UTC','Africa/Lome',...(Intl.supportedValuesOf?.('timeZone')??[])])].sort()
   const source=(r:Entry)=>r.automatic?t('Automatic','Automatique'):t('Manual','Manuelle')
   const details=(r:Entry)=>date(r.time)+' · '+source(r)+' · v'+r.revision+' · '+formatSize(r.size,fr)
   useEffect(()=>{
@@ -74,9 +80,20 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   function configure(patch:Partial<Schedule>){
     if(!schedule||!read||busy)return
     const next={...schedule,...patch}
-    next.next=next.enabled?Date.now()+next.hours*3600000:0
     warn('')
-    try{setSchedule(workspace,next);update(next)}catch{warn(unavailable)}
+    try{
+      const reschedule=patch.enabled!==undefined||patch.hours!==undefined||patch.calendar!==undefined
+      // Changing retention alone must not postpone an already scheduled run.
+      if(reschedule){
+        if(next.hours!==1&&!next.calendar)next.calendar=defaultCalendar()
+        next.next=nextBackupAt(next)
+      }
+      setSchedule(workspace,next);update(next)
+    }catch{warn(unavailable)}
+  }
+  function configureCalendar(patch:Partial<BackupCalendar>){
+    const next={...calendar,...patch}
+    if(validBackupCalendar(next))configure({calendar:next})
   }
   async function run(action:'save'|'restore'|'download'|'inventory'|'archive',row?:Entry){
     if(!read||busy)return
@@ -130,19 +147,36 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const nameLabel=t('Recovered project name','Nom de la copie restaurée')
   return <section className="ds-settings bh-settings" aria-busy={busy}>
     <h3>{t('Automatic backups','Sauvegardes automatiques')}</h3>
-    <div className="ds-box">
+    <div className="ds-box bh-schedule">
       <DeviceRow title={t('Back up saved projects','Sauvegarder les projets enregistrés')}
         note={t('Eligible designs, videos, articles and books, while Verso is open.','Créations, vidéos, articles et livres admissibles, lorsque Verso est ouvert.')}>
         <button className="bh-switch" type="button" disabled={busy} role="switch" aria-checked={schedule.enabled}
           aria-label={t('Automatic backups','Sauvegardes automatiques')} onClick={()=>configure({enabled:!schedule.enabled})}/>
       </DeviceRow>
-      <DeviceRow title={t('Schedule','Fréquence')} note={schedule.enabled?t('Next','Prochaine')+' · '+date(schedule.next):t('Device time','Heure de l’appareil')}>
+      <DeviceRow title={t('Schedule','Fréquence')} note={schedule.enabled?t('Next','Prochaine')+' · '+date(schedule.next,schedule.hours===1?undefined:schedule.calendar?.zone)+(schedule.hours!==1&&schedule.calendar?' · '+schedule.calendar.zone:''):t('While Verso is open','Lorsque Verso est ouvert')}>
         <select disabled={busy} aria-label={t('Schedule','Fréquence')} value={schedule.hours} onChange={e=>configure({hours:+e.target.value})}>
           <option value={1}>{t('Hourly','Toutes les heures')}</option>
           <option value={24}>{t('Daily','Chaque jour')}</option>
           <option value={168}>{t('Weekly','Chaque semaine')}</option>
         </select>
       </DeviceRow>
+      {schedule.hours!==1&&<DeviceRow title={t('Backup clock','Heure de sauvegarde')}
+        note={schedule.enabled&&!schedule.calendar?t('Interval schedule until you choose a time.','Fréquence actuelle jusqu’au choix d’une heure.'):
+          t('Skips missing clock times; repeated times run once.','Heures inexistantes ignorées ; une seule fois si répétées.')}>
+        <div className="bh-calendar">
+          <label><span>{t('Time','Heure')}</span><input type="time" aria-label={t('Backup time','Heure de sauvegarde')}
+            value={schedule.calendar?.time??(schedule.enabled?'':calendar.time)} disabled={busy}
+            onChange={e=>configureCalendar({time:e.target.value})}/></label>
+          <label><span>{t('Time zone','Fuseau horaire')}</span><select aria-label={t('Backup time zone','Fuseau horaire des sauvegardes')}
+            value={calendar.zone} disabled={busy} onChange={e=>configureCalendar({zone:e.target.value})}>
+            {zoneOptions.map(zone=><option key={zone} value={zone}>{zone.replaceAll('_',' ')}</option>)}
+          </select></label>
+          {schedule.hours===168&&<label><span>{t('Day','Jour')}</span><select aria-label={t('Backup weekday','Jour de sauvegarde')}
+            value={calendar.weekday} disabled={busy} onChange={e=>configureCalendar({weekday:+e.target.value})}>
+            {[1,2,3,4,5,6,0].map(day=><option key={day} value={day}>{new Intl.DateTimeFormat(fr?'fr-FR':'en-GB',{weekday:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2023,0,1+day)))}</option>)}
+          </select></label>}
+        </div>
+      </DeviceRow>}
       <DeviceRow title={t('Keep automatic backups for','Conserver les sauvegardes automatiques')}
         note={t('Manual copies and the last snapshot of each project stay available.','Les copies manuelles et la dernière version de chaque projet sont conservées.')}>
         <select aria-label={t('Retention','Conservation')} disabled={busy} value={schedule.days} onChange={e=>configure({days:+e.target.value})}>

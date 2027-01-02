@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
 import { changed, readSchedule, scheduleKey, setSchedule } from './backupStore'
+import {nextBackupAt,sameBackupSchedule} from './backupCalendar'
 
 // Runs with an open Verso window only. Always back up the last saved revision,
 // never invoke Save or interrupt editing from a background timer.
@@ -16,7 +17,7 @@ export function BackupTimer({workspace}:{workspace:string}){
       if(!schedule.enabled||schedule.next>Date.now())return
       function guard(){
         const current=readSchedule(workspace)
-        if(!live||localNamespace()!==workspace||!current.enabled||current.next!==schedule.next)
+        if(!live||localNamespace()!==workspace||!sameBackupSchedule(current,schedule))
           throw Error('Cancelled')
       }
       let missed=1
@@ -26,7 +27,7 @@ export function BackupTimer({workspace}:{workspace:string}){
         missed=result.failed.length
       }catch{/* Surface failures in Settings and retry at the next interval. */}
       guard()
-      setSchedule(workspace,{...schedule,missed,next:Date.now()+schedule.hours*3600000})
+      setSchedule(workspace,{...schedule,missed,next:nextBackupAt(schedule)})
     }
     async function check(){
       if(busy||!live||workspace!==localNamespace())return

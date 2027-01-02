@@ -43,6 +43,7 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
     'voice-install', // POSIX speech fixture requires Go and FFmpeg with Flite.
     'voice-production-offline', // Isolated, preinstalled pinned English/French Piper models.
     'installed-voices', 'voice-pronunciation-languages', // Real pinned Cori and Siwis voice packs.
+    'signed-release-review', // Own disposable host, ephemeral local TLS and release key.
     'engine-rehearsal', // A second browser engine is required.
     'feature-gates', // Uses a separate all-disabled build.
     'social-proofs', // Produces review sheets on demand.

@@ -106,6 +106,17 @@
 .ss .ds-update-facts strong {font-size:13px;font-weight:650;text-align:end}
 .ss .ds-update-note {display:flex;align-items:start;gap:9px;color:var(--sv-muted);padding:2px}
 .ss .ds-update-note svg {color:var(--sv-accent);flex:none}
+/* A failed signature is never presented in the green success treatment. */
+.ss .ds-updates p[data-state=error] {
+  --release-danger:#973426;
+  background:color-mix(in srgb,var(--sv-panel) 88%,var(--release-danger));
+  color:var(--release-danger);
+  border:1px solid color-mix(in srgb,var(--release-danger) 28%,var(--sv-panel));
+}
+:root[data-theme=dark] .ss .ds-updates p[data-state=error] {--release-danger:#ffb2a1}
+.ss .ds-updates p[data-state=error] svg {vertical-align:-3px;margin-inline-end:6px}
+.ss .ds-updates p:is([data-state=unconfigured],[data-state=unknown]) {background:var(--ds-soft)}
+
 
 .ss .ds-updates .ds-update-brand > i {background:none;overflow:hidden}
 .ss .ds-updates .ds-update-brand img {display:block;width:38px;height:38px;object-fit:contain}

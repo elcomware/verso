@@ -20,7 +20,7 @@ fi
 for suite in "$@"; do
   echo "Checking $suite"
   case "$suite" in
-    image-originals|accounts|account-devices|account-draft|expired-account-local-copy|workspace-revocation-search|administration-boundaries|caption-formatting-sync|live-track-eq-sync|offline-review|private-reviews|review-lifecycle|workspace-actions|organisations|member-directory-review|preferences|window|desktop-video|layouts|motion-audio|mp4-preflight|h264-export|portable-offline|official-offline|shared-engines|preview-monitor-graph|recovery-snapshot|automatic-recovery-reset) ;;
+    image-originals|accounts|account-devices|account-draft|expired-account-local-copy|workspace-revocation-search|administration-boundaries|caption-formatting-sync|live-track-eq-sync|offline-review|private-reviews|review-lifecycle|workspace-actions|organisations|member-directory-review|preferences|window|desktop-video|layouts|motion-audio|mp4-preflight|h264-export|portable-offline|official-offline|shared-engines|preview-monitor-graph|recovery-snapshot|automatic-recovery-reset|signed-release-review) ;;
     *)
       if curl --connect-timeout 1 --max-time 1 -s "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null; then
         echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2

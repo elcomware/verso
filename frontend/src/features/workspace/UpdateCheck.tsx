@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {ShieldCheck} from 'lucide-react'
+import {CircleAlert,ShieldCheck} from 'lucide-react'
 import {native,desktop} from '../../adapters/platform'
 import {Dialog} from '../../ui/UI'
 import {checkRelease} from './updateManifest'
@@ -24,7 +24,7 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
     let live=true
     show(undefined)
     stamp(undefined)
-    void checkRelease(buildId,request.signal)
+    void checkRelease(appVersion,request.signal)
       .then(value=>{if(live){show(value);stamp(new Date())}})
       .catch(()=>{if(live){show({state:'error'});stamp(new Date())}})
       .finally(()=>clearTimeout(timeout))
@@ -50,7 +50,7 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
     </div>
   </Dialog>
   const messages={
-    unconfigured:t('No release source is configured for this build.','Aucune source de mises à jour configurée.'),
+    unconfigured:t('No release source is configured for this build. A pinned signing key is required.','Aucune source de mises à jour configurée. Une clé de signature est requise.'),
     error:t('Could not verify the release source. Try again.','Vérification de la source impossible. Réessayez.'),
     available:t('A newer version is available.','Une nouvelle version est disponible.'),
     current:t('No newer stable release was found.','Aucune version stable plus récente.'),
@@ -67,9 +67,9 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
       <div className="ds-update-facts">
         <span>{t('Build identifier','Identifiant de build')}</span><strong>{buildId}</strong>
         <span>{t('Release channel checked','Canal recherché')}</span><strong>Stable</strong>
-        <span>{t('Release source','Source des mises à jour')}</span><strong>{busy?t('Checking…','Vérification…'):!result?t('Not checked','Non vérifiée'):result.state==='unconfigured'?t('Not configured','Non configurée'):result.state==='error'?t('Verification failed','Vérification impossible'):t('Verified','Vérifiée')}</strong>
+        <span>{t('Release source','Source des mises à jour')}</span><strong>{busy?t('Checking…','Vérification…'):!result?t('Not checked','Non vérifiée'):result.state==='unconfigured'?t('Not configured','Non configurée'):result.state==='error'?t('Verification failed','Vérification impossible'):t('Signature verified','Signature vérifiée')}</strong>
       </div>
-      {result&&<p role="status">{messages[result.state]} {'version' in result&&result.version}{checkedAt&&<small>{t('Checked at ','Vérifié à ')+checkedAt.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'})}</small>}</p>}
+      {result&&<p role="status" data-state={result.state}>{result.state==='error'&&<CircleAlert size={15} aria-hidden/>}{messages[result.state]} {'version' in result&&result.version}{checkedAt&&<small>{t('Checked at ','Vérifié à ')+checkedAt.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'})}</small>}</p>}
       <div className="ds-update-note"><ShieldCheck size={17} aria-hidden/><small>{native?t('This check reports the available release. It does not install or restart Verso.','Cette vérification indique la version disponible. Elle n’installe ni ne redémarre Verso.'):t('This is the web build. Checking a release does not install a desktop update.','Cette version web ne peut pas installer une mise à jour de l’application de bureau.')}</small></div>
       <footer>
         <button className="sb" onClick={()=>openNotices(true)}>{t('Third-party notices','Mentions de tiers')}</button>

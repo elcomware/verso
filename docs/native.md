@@ -158,3 +158,38 @@ The Debian launcher and Apple bundles advertise the two Verso file types. The po
 On the review branch run `bash packaging/build/review-linux.sh` with dependencies installed, then `./bin/verso-issue13-preview`. This builds committed HEAD, not local edits; the identifier appears in Help → About Verso. The launcher uses a separate review profile, not the installed workspace. It adds a **Verso – Packs** shortcut when the ignored local assets folder exists. It never installs a collection automatically. This is a neutral build: restricted files require a separately provisioned owner workspace.
 
 **My projects → Open .verso / install .versopack** starts at that folder or your home directory and remembers a successful selection for this session. Use Ctrl+L to paste a path or Ctrl+H to toggle hidden folders in GTK. Choose All files to inspect other filenames; the native importer still checks file types. Portal and browser pickers may use different locations and shortcuts.
+
+### Signed release information (manual check only)
+
+About Verso compares the package's semantic app version, not its build
+identifier, with a signed stable release announcement. The installation
+operator must configure **both** `VERSO_UPDATE_MANIFEST_URL` (an exact HTTPS URL,
+without credentials, queries, or redirects) and
+`VERSO_UPDATE_MANIFEST_PUBLIC_KEY` (standard Base64 of the raw 32-byte Ed25519
+public key). If either is absent or the key is malformed, no source is contacted.
+
+The source serves a JSON object containing exactly two strings: `payload`
+(standard Base64 of the original UTF-8 manifest bytes) and `signature`
+(standard Base64 of the 64-byte Ed25519 signature over those exact payload
+bytes). The payload is a JSON object with exactly these case-sensitive string
+fields:
+
+- `product`: `Verso`
+- `channel`: `stable`
+- `version`: canonical stable numeric semantic version (optional leading `v`)
+- `publishedAt` and `expiresAt`: RFC3339 timestamps, with a maximum signed
+  validity window of 90 days and no future publication beyond five minutes
+
+Duplicate, unknown, missing, non-string, expired, malformed, oversized or
+incorrectly signed manifests are rejected. The check sends no user/session
+headers, never interprets installer links, and never downloads or installs
+anything. Keep the private signing key offline in the release workflow; do not
+store it in app environments, Git, or the announcement source. No production
+key or release source is issued by this rehearsal. Artifact signatures, key
+rotation, native upgrade/rollback and approved public release remain separate
+gates.
+
+The opt-in `signed-release-review` browser rehearsal starts its own disposable
+server with an ephemeral TLS certificate and signing key. After building,
+run `npm --prefix frontend run test:e2e -- signed-release-review` to verify
+the real signed check and rejection of a tampered payload in both themes.

@@ -441,3 +441,20 @@
 .gen .gen-pacing-advanced>summary::after {content:'+';color:var(--gen-muted);font-size:16px;line-height:1}
 .gen .gen-pacing-advanced[open]>summary::after {content:'−'}
 .gen .gen-pacing-advanced>summary>small {margin-left:auto}
+
+
+/* Compact actual creation tabs and a quiet inline result status. No extra
+   rounded button strip or full-width save-success banner in the work area. */
+.ss .ml .gen[data-generation-mode=generate] .gen-head {margin:0 0 8px;padding:0;border-bottom:1px solid var(--gen-border);align-items:stretch}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types {gap:4px;align-items:stretch}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types button {background:transparent;border:0;border-radius:0;box-shadow:none;border-bottom:2px solid transparent;min-height:34px;padding:5px 9px;margin:0;color:var(--gen-muted)}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types button[aria-pressed=true] {color:var(--gen-active);border-bottom-color:var(--gen-active);background:transparent;box-shadow:none}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-tools {align-items:center;gap:3px}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-tools button {background:transparent;border:0;border-radius:4px;color:var(--gen-muted);min-height:32px}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-tools button:is(:hover,:focus-visible) {background:var(--gen-tint);color:var(--gen-active)}
+.ss .ml .gen[data-generation-mode=generate] .gen-selected-voice {background:transparent;border:0;border-bottom:1px solid var(--gen-border);border-radius:0;padding:5px 0 8px}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls {padding:11px;gap:8px}
+.ss .ml .gen[data-generation-mode=generate] .gen-result .gen-result-notice {display:flex;gap:5px;align-items:center;color:var(--gen-active);font-size:12px;padding:4px 0;border-bottom:1px solid var(--gen-border)}
+.gen .gen-recording-result {width:100%;min-width:0;display:grid;gap:5px}
+.gen .gen-result-wave {display:block;width:100%;height:82px;border-radius:4px;background:var(--gen-sub);color:var(--gen-active)}
+.gen .gen-recording-result audio {width:100%;margin:3px 0}

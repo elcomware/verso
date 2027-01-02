@@ -14,6 +14,7 @@ import { Site } from './Site'
 import './generation.css'
 
 import { PreviewFile } from '../creation/PreviewFile'
+import {RecordingResult} from './RecordingResult'
 const icons={image:ImageIcon,video:Clapperboard,audio:AudioLines,voice:Mic}
 const kinds=Object.keys(icons) as Kind[]
 export type Mode='generate'|'providers'|'history'
@@ -287,7 +288,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
     </div>
     {problem&&<div className="gen-error" role="alert">{problem}</div>}
-    {notice&&<div className="gen-help" role="status">{notice}</div>}
+    {notice&&!(scope==='home'&&mode==='generate')&&<div className="gen-help" role="status">{notice}</div>}
     <div className="gen-layout">
       {mode==='generate'?<div className="gen-controls">
         <label>{t('Provider & model','Fournisseur et modèle')}
@@ -359,8 +360,9 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>}
       <div className="gen-panel gen-result" tabIndex={-1} role="region" aria-label={t('Selected result','Résultat sélectionné')}>
         <div className="gen-title"><h3>{t('Your results','Vos résultats')}</h3><span className="gen-status"><HardDrive/>{t('On device','Sur cet appareil')}</span></div>
+        {notice&&scope==='home'&&mode==='generate'&&<div className="gen-result-notice" role="status"><Check size={13}/>{notice}</div>}
         {item?<>
-          <div className="gen-preview"><PreviewFile item={item}/></div>
+          <div className="gen-preview">{scope==='home'&&['audio','voice'].includes(item.engine.kind)?<RecordingResult item={item} fr={fr}/>:<PreviewFile item={item}/>}</div>
           <div className="gen-line"><strong>{labelFor(item,fr)}</strong>
             {item.parent&&shown.some(c=>c.id===item.parent)&&<button data-access="action.ai.see_original" disabled={!!busy} onClick={()=>pick(item.parent!)}>{t('See original','Voir l’original')}</button>}
           </div>

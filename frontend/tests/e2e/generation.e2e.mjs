@@ -66,6 +66,8 @@ try{
  await action('Create video project')
  await page.locator('.pm-root').waitFor()
  await page.setViewportSize({width:1512,height:960})
+ const mediaPanel=page.locator('.pm-bin').getByRole('button',{name:'Media panel',exact:true})
+ if(await mediaPanel.isVisible()&&await mediaPanel.getAttribute('aria-pressed')!=='true')await mediaPanel.click()
  await page.locator('.pm-bin').getByRole('button',{name:'Generate',exact:true}).click()
  await action('History')
  await shot('video-history')

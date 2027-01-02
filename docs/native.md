@@ -193,3 +193,31 @@ The opt-in `signed-release-review` browser rehearsal starts its own disposable
 server with an ephemeral TLS certificate and signing key. After building,
 run `npm --prefix frontend run test:e2e -- signed-release-review` to verify
 the real signed check and rejection of a tampered payload in both themes.
+
+### Linked Go dependency notices
+
+The server and desktop packaging scripts now generate a separate
+`frontend/dist/host-notices.json` immediately before building each target,
+using the actual target environment and build tags with `go list -deps`.
+The generator includes module-root and linked-package ancestor license,
+copying, notice and patents files, as well as available Go toolchain/package
+notices. It rejects missing root license text, unreviewed module replacements,
+unverified checksums, conflicting identities and oversized resources. It does
+not copy machine paths or unrelated module code into the disclosure.
+
+Packaging also compares the completed executable metadata to that inventory
+and fails if they differ. The embedded host validates that the generated disclosure matches its
+actual Go build information (module paths, versions, sums, Go version,
+target OS/architecture, CGO setting and tags) before serving
+`/host-notices.txt`. A missing or mismatched disclosure is unavailable rather
+than silently borrowing another target's notices. About Verso separates
+browser/font notices from linked Go notices with accessible tabs. Android
+multi-ABI and iOS packaging do not reuse a desktop resource; those targets
+remain separately unverified. System libraries, native platform runtimes,
+third-party resources installed separately, and full downstream distribution
+license review remain separate scope.
+
+Release rehearsals may compare `go version -m -json <binary>` to the generated
+module inventory, and run the settings-health browser suite against the
+packaged server with `STUDIO_EXPECT_HOST_NOTICES=1`. This is disclosure
+verification, not approval to distribute any binary.

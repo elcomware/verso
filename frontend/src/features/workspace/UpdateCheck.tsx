@@ -1,7 +1,8 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useId,useState} from 'react'
 import {CircleAlert,ShieldCheck} from 'lucide-react'
 import {native,desktop} from '../../adapters/platform'
 import {Dialog} from '../../ui/UI'
+import {FlatTabStrip} from '../../ui/FlatTabStrip'
 import {checkRelease} from './updateManifest'
 
 declare const __VERSO_BUILD__: string
@@ -13,8 +14,11 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
   const t=(en:string,french:string)=>fr?french:en
   const [attempt,retry]=useState(0)
   const [notices,openNotices]=useState(false)
+  const [noticeTab,setNoticeTab]=useState<'browser'|'go'>('browser')
+  const noticeId=useId()
   const [noticeText,readNotices]=useState('')
   const [noticeFailure,failedNotice]=useState(false)
+  const [hostNotice,setHostNotice]=useState<{state:'loading'|'unavailable'}|{state:'ready';text:string}>({state:'loading'})
   const [checkedAt,stamp]=useState<Date>()
   const [result,show]=useState<Awaited<ReturnType<typeof checkRelease>>|{state:'error'}>()
   useEffect(()=>{
@@ -33,19 +37,32 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
   useEffect(()=>{
     if(!notices)return
     const controller=new AbortController()
-    readNotices('');failedNotice(false)
+    readNotices('');failedNotice(false);setHostNotice({state:'loading'})
     void fetch('/third-party-notices.txt',{signal:controller.signal}).then(async r=>{
       if(!r.ok)throw Error()
       const text=await r.text()
       if(!text.startsWith('Verso — third-party notices')||text.length>2*1024*1024)throw Error()
       if(!controller.signal.aborted)readNotices(text)
     }).catch(()=>{if(!controller.signal.aborted)failedNotice(true)})
+    void fetch('/host-notices.txt',{signal:controller.signal,cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw Error()
+      const text=await r.text()
+      if(!text.startsWith('Verso — linked Go notices')||text.length>2*1024*1024)throw Error()
+      if(!controller.signal.aborted)setHostNotice({state:'ready',text})
+    }).catch(()=>{if(!controller.signal.aborted)setHostNotice({state:'unavailable'})})
     return ()=>controller.abort()
   },[notices])
   if(notices)return <Dialog title={t('Third-party notices','Mentions de tiers')} width={680} close={()=>openNotices(false)} closeLabel={t('Close notices','Fermer les mentions')}>
     <div className="ds-dialog ds-notices">
-      <small>{t('Browser packages and bundled fonts; native components and separately installed resources have their own notices.','Modules web et polices incluses ; les composants natifs et ressources installées séparément ont leurs propres mentions.')}</small>
-      {noticeFailure?<p role="alert">{t('Notices unavailable in this build.','Mentions indisponibles dans cette version.')}</p>:noticeText?<pre tabIndex={0}>{noticeText}</pre>:<progress aria-label={t('Loading notices','Chargement des mentions')}/>}
+      <small>{t('Platform runtimes and separately installed resources have separate notices.','Les bibliothèques système et les ressources installées séparément ont leurs propres mentions.')}</small>
+      <FlatTabStrip className="ds-notice-tabs" tablist label={t('Notice categories','Catégories de mentions')}
+        items={[{key:'browser',text:t('Browser and fonts','Web et polices'),id:noticeId+'-browser',controls:noticeId+'-panel'},
+          {key:'go',text:t('Linked Go','Go lié'),id:noticeId+'-go',controls:noticeId+'-panel'}]} current={noticeTab} select={setNoticeTab}/>
+      <small role="status">{hostNotice.state==='ready'?t('Linked Go notices verified against this build.','Mentions Go vérifiées pour cette version.'):hostNotice.state==='loading'?t('Checking linked Go notices…','Vérification des mentions Go…'):t('Linked Go notices unavailable for this build.','Mentions Go indisponibles pour cette version.')}</small>
+      <div id={noticeId+'-panel'} role="tabpanel" aria-labelledby={noticeId+'-'+noticeTab}>
+        {noticeTab==='browser'?(noticeFailure?<p role="alert">{t('Notices unavailable in this build.','Mentions indisponibles dans cette version.')}</p>:noticeText?<pre tabIndex={0}>{noticeText}</pre>:<progress aria-label={t('Loading notices','Chargement des mentions')}/>):
+          hostNotice.state==='ready'?<pre tabIndex={0}>{hostNotice.text}</pre>:hostNotice.state==='loading'?<progress aria-label={t('Loading notices','Chargement des mentions')}/>:<p>{t('No matching linked Go disclosure was packaged.','Aucune mention Go correspondante n’a été intégrée.')}</p>}
+      </div>
       <footer><button className="sb" onClick={()=>openNotices(false)}>{t('Back','Retour')}</button></footer>
     </div>
   </Dialog>
@@ -72,7 +89,7 @@ export function UpdateCheck({fr,close}:{fr:boolean;close:()=>void}){
       {result&&<p role="status" data-state={result.state}>{result.state==='error'&&<CircleAlert size={15} aria-hidden/>}{messages[result.state]} {'version' in result&&result.version}{checkedAt&&<small>{t('Checked at ','Vérifié à ')+checkedAt.toLocaleTimeString(fr?'fr':'en',{hour:'2-digit',minute:'2-digit'})}</small>}</p>}
       <div className="ds-update-note"><ShieldCheck size={17} aria-hidden/><small>{native?t('This check reports the available release. It does not install or restart Verso.','Cette vérification indique la version disponible. Elle n’installe ni ne redémarre Verso.'):t('This is the web build. Checking a release does not install a desktop update.','Cette version web ne peut pas installer une mise à jour de l’application de bureau.')}</small></div>
       <footer>
-        <button className="sb" onClick={()=>openNotices(true)}>{t('Third-party notices','Mentions de tiers')}</button>
+        <button className="sb" onClick={()=>{setNoticeTab('browser');openNotices(true)}}>{t('Third-party notices','Mentions de tiers')}</button>
         <button className="sb" onClick={close}>{t('Close','Fermer')}</button>
         <button className="sb dark" disabled={busy} onClick={()=>retry(n=>n+1)}>
           {busy?t('Checking…','Vérification…'):t('Check for updates','Rechercher des mises à jour')}

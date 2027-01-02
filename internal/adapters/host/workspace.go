@@ -164,6 +164,7 @@ func (h runtimeHost) startRelease(dataDir string, root fs.FS, d hosting.Journal)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", flags.Protect(accountbridge.WithPublicPrices(api, prices)))
+	mountHostNotices(mux, root)
 	files := http.FileServerFS(root)
 	// Android Wails requests /index.html and rejects redirects. Serve the
 	// root internally so FileServerFS does not return its usual 301 to ./.

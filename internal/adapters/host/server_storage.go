@@ -80,6 +80,7 @@ func (h runtimeHost) projectStage(dataDir string, db *sql.DB) (http.Handler, fun
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", flags.Protect(api))
+	mountHostNotices(mux, root)
 	mux.Handle("/", http.FileServerFS(root))
 	return mux, stop, nil
 }

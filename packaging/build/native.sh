@@ -45,7 +45,9 @@ if [[ "$target" == linux ]]; then
     3) release_tag+=",gtk3" ;;
     *) echo "VERSO_LINUX_GTK must be 3 or 4" >&2; exit 2 ;;
   esac
+  CGO_ENABLED=0 node packaging/build/host-notices.mjs "production,purego$release_tag" frontend/dist/host-notices.json
   CGO_ENABLED=0 go build -buildvcs=false -tags "production,purego$release_tag" -trimpath -ldflags="$link_flags" -o bin/verso .
+  node packaging/build/host-notices.mjs --verify frontend/dist/host-notices.json bin/verso
   exit 0
 fi
 [[ "$(wails3 version 2>&1)" == "v3.2.0" ]] || { echo "Install the Wails v3.2.0 CLI." >&2; exit 1; }
@@ -75,10 +77,12 @@ case "$target" in
     node packaging/assets/icons.mjs
     ;;
   android)
+    rm -f frontend/dist/host-notices.json
     wails3 task android:package:fat PRODUCTION=true
     unzip -tq bin/verso.apk lib/arm64-v8a/libwails.so lib/armeabi-v7a/libwails.so
     ;;
   ios)
+    rm -f frontend/dist/host-notices.json
     wails3 task ios:package IOS_PLATFORM=simulator PRODUCTION=true
     plutil -lint bin/verso-ios.app/Info.plist
     codesign --verify --strict bin/verso-ios.app
@@ -92,7 +96,9 @@ case "$target" in
     wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest \
       -info build/windows/info.json -out verso_windows_amd64.syso
     trap 'rm -f verso_windows_amd64.syso' EXIT
+    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 node packaging/build/host-notices.mjs "production$release_tag" frontend/dist/host-notices.json
     CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -tags "production$release_tag" -trimpath -ldflags="$link_flags -H windowsgui" -o bin/verso.exe .
+    node packaging/build/host-notices.mjs --verify frontend/dist/host-notices.json bin/verso.exe
     cp packaging/build/register-verso.ps1 bin/register-verso.ps1
     ;;
   macos|macos-cross)
@@ -103,13 +109,17 @@ case "$target" in
     cp build/darwin/Info.plist "$app/Contents/"
     cp build/darwin/icons.icns "$app/Contents/Resources/"
     if [[ "$target" == macos-cross ]]; then
+      CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 node packaging/build/host-notices.mjs "production,purego$release_tag" frontend/dist/host-notices.json
       CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -buildvcs=false -tags "production,purego$release_tag" \
         -trimpath -ldflags="$link_flags" -o "$app/Contents/MacOS/verso" .
+      node packaging/build/host-notices.mjs --verify frontend/dist/host-notices.json "$app/Contents/MacOS/verso"
       (cd "$dest" && zip -qr - "Verso.app" > ../verso-macos-arm64-unsigned.zip)
       echo "Generated a cross-compiled bundle without distribution signing or notarization."
       exit 0
     fi
+    CGO_ENABLED=1 node packaging/build/host-notices.mjs "production$release_tag" frontend/dist/host-notices.json
     CGO_ENABLED=1 go build -buildvcs=false -tags "production$release_tag" -trimpath -ldflags="$link_flags" -o "$app/Contents/MacOS/verso" .
+    node packaging/build/host-notices.mjs --verify frontend/dist/host-notices.json "$app/Contents/MacOS/verso"
     plutil -lint "$app/Contents/Info.plist"
     codesign --force --sign - "$app"
     codesign --verify --strict "$app"

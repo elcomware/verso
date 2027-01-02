@@ -39,7 +39,20 @@ func TestAndroidStartupAssets(t *testing.T) {
 	check("/index.html?host=desktop", "frontend/dist/index.html")
 	err = fs.WalkDir(bundle, "frontend/dist", func(name string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
-			check(strings.TrimPrefix(name, "frontend/dist"), name)
+			path := strings.TrimPrefix(name, "frontend/dist")
+			if path == "/host-notices.json" {
+				// Build-only inventory is checked against linked executable
+				// before the separate text disclosure is made available.
+				for _, method := range []string{"GET", "HEAD", "POST"} {
+					w := httptest.NewRecorder()
+					handler.ServeHTTP(w, httptest.NewRequest(method, "https://wails.localhost"+path, nil))
+					if w.Code != http.StatusNotFound {
+						t.Fatalf("%s %s unexpectedly exposed private build resource: %d", method, path, w.Code)
+					}
+				}
+			} else {
+				check(path, name)
+			}
 		}
 		return err
 	})

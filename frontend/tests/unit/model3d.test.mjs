@@ -184,3 +184,19 @@ test('Actual GLB camera distance changes perspective and preserves model identit
     assert.deepEqual(loaded.camera.projectionMatrix.toArray(),leftProjection)
   }finally{loaded.dispose()}
 })
+
+test('Embedded multi-map 2K models fit a bounded texture budget; extreme axes and total pixels are rejected',()=>{
+ const bytes=new Uint8Array(readFileSync(new URL('../fixtures/growth.glb',import.meta.url))).buffer
+ const end=20+new DataView(bytes).getUint32(12,true)
+ const doc=JSON.parse(new TextDecoder().decode(bytes.slice(20,end)))
+ doc.buffers[0].uri='data:application/octet-stream;base64,'+Buffer.from(bytes.slice(end+8)).toString('base64')
+ const header=(w,h)=>{
+  // Header-only validation probes: the real loader separately decodes images.
+  const b=Buffer.alloc(24);b.writeUInt32BE(0x89504e47,0);b.writeUInt32BE(w,16);b.writeUInt32BE(h,20)
+  return {uri:'data:image/png;base64,'+b.toString('base64')}
+ }
+ const run=images=>inspect(new TextEncoder().encode(JSON.stringify({...doc,images})).buffer)
+ assert.equal(run(Array.from({length:5},()=>header(2048,2048))).textures,true)
+ assert.throws(()=>run(Array.from({length:7},()=>header(2048,2048))))
+ assert.throws(()=>run([header(8192,1)]))
+})

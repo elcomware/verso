@@ -1,6 +1,13 @@
 // Bound all inputs before handing them to a loader. No sibling files, URL
 // resolution, decoder downloads, sparse expansions or instancing extensions.
 export const modelLimit = 32 * 1024 * 1024
+// Permit common five-map 2K PBR objects while bounding each GPU dimension
+// and aggregate decoded texture allocation (96 MiB RGBA, before mipmaps).
+const maxTextureSide=4096,texturePixels=24*1024*1024
+function textureArea(width:number,height:number){
+  check(Number.isSafeInteger(width)&&Number.isSafeInteger(height)&&width>0&&height>0&&width<=maxTextureSide&&height<=maxTextureSide)
+  return width*height
+}
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error('Invalid, external or oversized glTF / glTF invalide, externe ou trop volumineux')
 }
@@ -11,11 +18,11 @@ function embedded(uri: string, mime: RegExp) {
 }
 function pixels(data: Uint8Array) {
   const v = new DataView(data.buffer, data.byteOffset, data.length)
-  if (v.getUint32(0) === 0x89504e47) return v.getUint32(16) * v.getUint32(20)
+  if (v.getUint32(0) === 0x89504e47) return textureArea(v.getUint32(16),v.getUint32(20))
   check(v.getUint16(0) === 0xffd8)
   for (let i = 2; i < data.length;) {
     check(data[i] === 255)
-    if ([192, 193, 194].includes(data[i + 1])) return v.getUint16(i + 5) * v.getUint16(i + 7)
+    if ([192, 193, 194].includes(data[i + 1])) return textureArea(v.getUint16(i + 7),v.getUint16(i + 5))
     i += 2 + v.getUint16(i + 2)
   }
   throw Error('JPEG')
@@ -289,7 +296,7 @@ export function inspect(data: ArrayBuffer) {
         ? views[image.bufferView]
         : embedded(image.uri, /^data:image\/(png|jpeg);base64,/),
     )
-    check(size > 0 && (area += size) <= 16777216)
+    check(size > 0 && (area += size) <= texturePixels)
   }
   const seen = new Set<number>()
   function visit(n: number, depth: number) {

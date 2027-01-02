@@ -105,14 +105,18 @@ export function modelPlayer() {
         address = id
       }
       const model = loaded
-      if ((!cpu || model.info.triangles > 30000) && !gpu) {
+      // Adaptive mode may simplify geometry-only proofs, never discard authored
+      // base-colour/normal/roughness/emissive texture maps. The shared actual
+      // WebGL material path is required for such objects even during playback.
+      const needsGPU=!cpu||model.info.triangles>30000||model.info.textures
+      if (needsGPU && !gpu) {
         const canvas = document.createElement('canvas'),
           context = canvas.getContext('webgl2', { alpha: true, antialias: true })
         if (context) gpu = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
       }
       return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
         if (disposed || loaded !== model) throw Error('Model changed / Modèle modifié')
-        if ((!cpu || model.info.triangles > 30000) && (!gpu || gpu.getContext().isContextLost()))
+        if (needsGPU && (!gpu || gpu.getContext().isContextLost()))
           throw Error(
             'WebGL 2 unavailable. Reopen before export. / WebGL 2 indisponible. Rouvrez avant l’export.',
           )
@@ -122,12 +126,12 @@ export function modelPlayer() {
         try {
           ctx.translate((w * m.x) / 100, (h * m.y) / 100)
           const res = Math.max(32, Math.min(2048, Math.round(size * detail)))
-          if ((!cpu || model.info.triangles > 30000) && gpu && !gpu.getContext().isContextLost()) {
+          if (needsGPU && gpu && !gpu.getContext().isContextLost()) {
             if (gpu.domElement.width !== res || gpu.domElement.height !== res)
               gpu.setSize(res, res, false)
             gpu.render(model.world, model.camera)
             ctx.drawImage(gpu.domElement, -size / 2, -size / 2, size, size)
-          } else if (cpu && model.info.triangles <= 30000)
+          } else if (!needsGPU)
             ctx.drawImage(
               proof(model.meshes, model.camera, m.light, res),
               -size / 2,

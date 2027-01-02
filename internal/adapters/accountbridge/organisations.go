@@ -88,7 +88,7 @@ func (b *bridge) organisations(w http.ResponseWriter, r *http.Request) {
 			}
 			b.report(w, next, "")
 			return
-		case "/create", "/update", "/invite", "/role", "/remove", "/accept", "/decline":
+		case "/create", "/update", "/invite", "/role", "/remove", "/renew", "/accept", "/decline":
 			payload = data
 		default:
 			http.NotFound(w, r)

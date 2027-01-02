@@ -5,11 +5,11 @@ import {Dialog} from '../../ui/UI'
 import type {Organisation} from '../accounts/workspaceAccess'
 import type {Status} from '../plans/Billing'
 import {DeviceRow} from '../workspace/DeviceRow'
-import {memberRoles,organisationDirectory,type Member} from './organisationDirectory'
+import {memberRoles,organisationDirectory,invitationLabel,type Member} from './organisationDirectory'
 import '../workspace/deviceStorage.css'
 import './workspaceMembers.css'
 
-type Action = {kind:'rename'}|{kind:'invite'}|{kind:'remove';person:Member}|{kind:'role';person:Member;role:string}
+type Action = {kind:'rename'}|{kind:'invite'}|{kind:'remove';person:Member}|{kind:'renew';person:Member}|{kind:'role';person:Member;role:string}
 type Props={org:Organisation;status:Status;refresh:()=>Promise<boolean>}
 const key=(text:string)=>text.trim().normalize('NFKC').toLowerCase()
 const validAddress=(value:string)=>/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(value)&&value.length<=320
@@ -90,7 +90,7 @@ export default function WorkspaceMembers({org,status,refresh}:Props){
         if(local)return
         const target=action.kind==='invite'?email:action.person.email
         const fields:Record<string,string>={id,email:target}
-        if(action.kind!=='remove'){
+        if(action.kind!=='remove'&&action.kind!=='renew'){
           const chosen=action.kind==='role'?action.role:role
           if(!assignable.includes(chosen))return
           fields.role=chosen
@@ -99,7 +99,7 @@ export default function WorkspaceMembers({org,status,refresh}:Props){
         ask(undefined)
         reload(n=>n+1)
         inform(action.kind==='invite'?t('Invitation ready in their Verso workspace list.','Invitation disponible dans la liste des espaces Verso.'):
-          t('Membership updated.','Accès mis à jour.'))
+          action.kind==='renew'?t('Invitation renewed for 7 days.','Invitation renouvelée pour 7 jours.'):t('Membership updated.','Accès mis à jour.'))
       }
     }catch(error){
       warn(error instanceof Error?error.message:t('Could not update this workspace.','Modification impossible.'))
@@ -111,17 +111,19 @@ export default function WorkspaceMembers({org,status,refresh}:Props){
   const submit=action?.kind==='rename'?t('Rename','Renommer'):
     action?.kind==='invite'?t('Send invitation','Envoyer l’invitation'):
     action?.kind==='role'?t('Change role','Modifier le rôle'):
+    action?.kind==='renew'?t('Renew invitation','Renouveler l’invitation'):
     action?.kind==='remove'&&action.person.pending?t('Cancel invitation','Annuler l’invitation'):t('Remove member','Retirer le membre')
   function row(person:Member){
     const {email,pending,role}=person
     const fixed=role==='owner'
     return <DeviceRow key={email} icon={pending?Mail:UserRound} title={email}
-      note={pending?t('Invitation pending','Invitation en attente'):roles[role]}>
+      note={pending?t('Invitation pending','Invitation en attente')+' · '+invitationLabel(person,fr):roles[role]}>
       {!fixed&&<>
         <select aria-label={t('Role for ','Rôle de ')+email} disabled={busy} value={role}
           onChange={e=>prompt({kind:'role',person,role:e.target.value})}>
           {assignable.map(option=><option key={option} value={option}>{roles[option]}</option>)}
         </select>
+        {pending&&<button className="sb" disabled={busy} onClick={()=>prompt({kind:'renew',person})}>{t('Renew invitation','Renouveler l’invitation')}</button>}
         <button className="sb" disabled={busy} onClick={()=>prompt({kind:'remove',person})}>
           {pending?t('Cancel invitation','Annuler l’invitation'):t('Remove','Retirer')}
         </button>
@@ -176,10 +178,10 @@ export default function WorkspaceMembers({org,status,refresh}:Props){
                 t('Publish brand kits and edit projects.','Publier les kits de marque et modifier les projets.')}</small></span>
             </label>)}
           </fieldset>
-          <small>{t('The invitation appears in the recipient’s Verso workspace list. An existing account is required.',
-            'L’invitation apparaît dans la liste des espaces du destinataire. Un compte Verso est requis.')}</small>
+          <small>{t('The invitation expires in 7 days and appears in the recipient’s Verso workspace list. An existing account is required; no email is sent.',
+            'L’invitation expire après 7 jours et apparaît dans les espaces du destinataire. Un compte Verso est requis ; aucun courriel n’est envoyé.')}</small>
         </>:<DeviceRow icon={UserRound} title={action.person.email} note={action.kind==='role'?
-          roles[action.person.role]+' → '+roles[action.role]:org.name}/>}
+          roles[action.person.role]+' → '+roles[action.role]:action.kind==='renew'?t('New 7-day deadline. Access still requires acceptance; no email is sent.','Nouvelle échéance de 7 jours. L’accès nécessite une acceptation ; aucun courriel n’est envoyé.'):org.name}/>}
         {warning&&<small role="alert">{warning}</small>}
         <footer>
           <button className="sb" type="button" disabled={busy} onClick={cancel}>{t('Cancel','Annuler')}</button>

@@ -1,4 +1,4 @@
-import { memberRoles, organisationDirectory, type Member } from './organisationDirectory'
+import { memberRoles, organisationDirectory, invitationLabel, type Member } from './organisationDirectory'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -128,7 +128,7 @@ export function OrganisationSwitcher({
     address('')
     confirm('')
     tell(
-      path === '/invite'
+      path === '/renew' ? t('Invitation renewed for 7 days.','Invitation renouvelée pour 7 jours.') : path === '/invite'
         ? t(
             'Invitation ready in their Verso workspace list.',
             'Invitation disponible dans la liste des espaces Verso.',
@@ -151,7 +151,7 @@ export function OrganisationSwitcher({
   }
   function entry(id: string, name: string, detail: string, org?: Organisation) {
     return (
-      <div key={id} className={'org-entry' + (active === id ? ' chosen' : '')}>
+      <div key={id} className={'org-entry' + (active === id ? ' chosen' : '')} data-pending={org?.pending||undefined} data-expired={org?.invitationExpired||undefined}>
         <button className="org-select" disabled={org?.pending} onClick={() => void run(() => enter(id))}>
           <i>{org ? <Building2 /> : <CircleUserRound />}</i>
           <span>
@@ -162,10 +162,12 @@ export function OrganisationSwitcher({
         </button>
         {org?.pending ? (
           <div className="org-actions">
+            {org.invitationExpired&&<small className="org-expiry-note">{t('Ask the owner to renew.','Demandez au propriétaire de renouveler.')}</small>}
             {['accept', 'decline'].map((op) => (
               <button
                 className="sb"
                 key={op}
+                disabled={op==='accept'&&org.invitationExpired}
                 onClick={() => void run(async () => list((await call('/' + op, { id })).organisations))}
               >
                 {op === 'accept' ? t('Accept', 'Accepter') : t('Decline', 'Refuser')}
@@ -219,7 +221,7 @@ export function OrganisationSwitcher({
                 o.id,
                 o.name,
                 [
-                  o.pending ? t('Invitation', 'Invitation') : '',
+                  o.pending ? invitationLabel(o,fr) : '',
                   roles[o.role],
                   o.zone,
                   o.locale.toUpperCase(),
@@ -372,7 +374,7 @@ export function OrganisationSwitcher({
                   <div key={m.email} className="org-row member">
                     <span>
                       {m.email}
-                      {m.pending && <small>{t('Invitation pending', 'Invitation en attente')}</small>}
+                      {m.pending && <small>{t('Invitation pending', 'Invitation en attente')} · {invitationLabel(m,fr)}</small>}
                     </span>
                     {m.role === 'owner' ? (
                       <b>{roles.owner}</b>
@@ -395,6 +397,7 @@ export function OrganisationSwitcher({
                           (role) => void run(() => change('/role', { email: m.email, role })),
                           m.email,
                         )}
+                        {m.pending&&<button className="sb" onClick={()=>void run(()=>change('/renew',{email:m.email}))}>{t('Renew invitation','Renouveler l’invitation')}</button>}
                         <button
                           className="sb"
                           aria-label={t('Remove ', 'Retirer ') + m.email}
@@ -432,8 +435,8 @@ export function OrganisationSwitcher({
                   </div>
                   <p>
                     {t(
-                      'Invite an existing user. They accept in Workspaces. No email is sent. Removing access cannot recall copies saved offline.',
-                      'Invitez un titulaire de compte existant. Il accepte dans Espaces de travail. Aucun courriel ne sera envoyé. Les copies hors ligne restent sur les appareils.',
+                      'Invite an existing user. They have 7 days to accept in Workspaces. No email is sent. Removing access cannot recall copies saved offline.',
+                      'Invitez un titulaire de compte existant. Il dispose de 7 jours pour accepter dans Espaces de travail. Aucun courriel ne sera envoyé. Les copies hors ligne restent sur les appareils.',
                     )}
                   </p>
                 </form>

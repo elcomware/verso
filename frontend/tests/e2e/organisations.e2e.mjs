@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { DatabaseSync } from 'node:sqlite'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const home = await mkdtemp(join(tmpdir(), 'studio-workspace-actions-'))
@@ -157,8 +158,16 @@ async function workspaceSettings(page,url,guest,organisationId){
     await dialog.getByRole('alert').waitFor()
     await address.fill(guest)
     await click(dialog,'Send invitation')
-    await members.getByText('Invitation pending').waitFor()
+    const deadline=members.getByText(/Invitation pending · Expires/)
+    await deadline.waitFor()
+    const readable=await deadline.evaluate(el=>({wrap:getComputedStyle(el).whiteSpace,scroll:el.scrollWidth,width:el.clientWidth}))
+    assert.ok(readable.wrap!=='nowrap'&&readable.scroll<=readable.width+1,'Complete deadline must be visible: '+JSON.stringify(readable))
     await shot('settings-org')
+    await click(members,'Renew invitation')
+    await click(dialog,'Cancel')
+    await click(members,'Renew invitation')
+    await click(dialog,'Renew invitation')
+    await members.getByText('Invitation renewed for 7 days.').waitFor()
     const role=members.getByRole('combobox',{name:'Role for '+guest})
     await role.selectOption('reviewer')
     await click(dialog,'Cancel')
@@ -270,9 +279,26 @@ try {
   await click(dialog, 'Manage XYZ')
   await page.getByLabel('Verso account email').fill(guest)
   await click(page, 'Invite')
-  await page.getByText('Invitation pending', { exact: true }).waitFor()
+  await page.getByText(/Invitation pending · Expires/).waitFor()
   await page.screenshot({ path: out + '/members.png' })
+  // Exercise the account service's true expiry boundary without waiting a
+  // week. Only the disposable loopback account directory created above is
+  // modified; no production identity, email, or account service is contacted.
+  const expired=new DatabaseSync(join(home,'central','accounts.db'))
+  try{
+    const result=expired.prepare('UPDATE organisation_members SET invite_until=? WHERE organisation=? AND account=(SELECT id FROM accounts WHERE email=?) AND pending=1')
+      .run(Math.floor(Date.now()/1000)-10,first.profile.organisationId,guest)
+    assert.equal(Number(result.changes),1)
+  }finally{expired.close()}
   const mobileDialog = await list(mobile)
+  await mobileDialog.getByText(/Invitation expired/).waitFor()
+  assert.ok(await button(mobileDialog,'Accept').isDisabled())
+  await mobile.screenshot({path:out+'/invitation-expired.png'})
+  await click(page,'Renew invitation')
+  await page.getByText('Invitation renewed for 7 days.').waitFor()
+  await click(mobileDialog,'Refresh')
+  await mobileDialog.getByText(/Expires /).waitFor()
+  assert.ok(await button(mobileDialog,'Accept').isEnabled())
   await click(mobileDialog, 'Accept')
   await mobileDialog.locator('fieldset:enabled').waitFor()
   assert.equal(await mobileDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true)

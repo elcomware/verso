@@ -29,9 +29,9 @@ func TestOrganisationReviewScopeAndRevocation(t *testing.T) {
 	team, second := randomHex(16), randomHex(16)
 	for _, id := range []string{team, second} {
 		run("INSERT INTO organisations VALUES (?,?,?,'en','Africa/Lome')", id, owner.AccountID, id)
-		run("INSERT INTO organisation_members VALUES(?,?,'reviewer',0)", id, other.AccountID)
-		run("INSERT INTO organisation_members VALUES(?,?,'editor',0)", id, editor.AccountID)
-		run("INSERT INTO organisation_members VALUES(?,?,'reviewer',1)", id, reader.AccountID)
+		run("INSERT INTO organisation_members(organisation,account,role,pending) VALUES(?,?,'reviewer',0)", id, other.AccountID)
+		run("INSERT INTO organisation_members(organisation,account,role,pending) VALUES(?,?,'editor',0)", id, editor.AccountID)
+		run("INSERT INTO organisation_members(organisation,account,role,pending) VALUES(?,?,'reviewer',1)", id, reader.AccountID)
 	}
 	for _, id := range []string{team, second, owner.AccountID} {
 		run("INSERT INTO account_projects VALUES (?,'post',7,?)", id, `{"name":"`+id+`","pages":[{"id":"a","picture":"private source"},{"id":"b"}]}`)
@@ -120,7 +120,7 @@ func TestOrganisationReviewScopeAndRevocation(t *testing.T) {
 	sent = issue(owner, team)
 	run("DELETE FROM organisation_members WHERE organisation=? AND account=?", team, reader.AccountID)
 	call(reader, team, "GET", sent+"/a/preview", nil, 403)
-	run("INSERT INTO organisation_members VALUES(?,?,'reviewer',0)", team, reader.AccountID)
+	run("INSERT INTO organisation_members(organisation,account,role,pending) VALUES(?,?,'reviewer',0)", team, reader.AccountID)
 	call(reader, team, "GET", sent+"/a/preview", nil, 404)
 	call(reader, second, "GET", separate+"/a/preview", nil, 200)
 	call(reader, "", "GET", personal+"/a/preview", nil, 200)

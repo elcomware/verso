@@ -146,7 +146,7 @@ CREATE TRIGGER IF NOT EXISTS personal_root AFTER INSERT ON accounts
  BEGIN INSERT INTO project_spaces VALUES(NEW.id,'personal'); END;
 CREATE TRIGGER IF NOT EXISTS organisation_root AFTER INSERT ON organisations
  BEGIN INSERT INTO project_spaces VALUES(NEW.id,'organisation');
- INSERT INTO organisation_members VALUES(NEW.id,NEW.owner,'owner',0); END;
+ INSERT INTO organisation_members(organisation,account,role,pending) VALUES(NEW.id,NEW.owner,'owner',0); END;
 INSERT OR IGNORE INTO project_spaces SELECT id,'personal' FROM accounts;`
 const projectSchema = `CREATE TABLE IF NOT EXISTS account_projects(
  account TEXT NOT NULL REFERENCES project_spaces(id), id TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -184,6 +184,22 @@ func initOrganisations(db *sql.DB) error {
 	defer tx.Rollback()
 	if _, err = tx.ExecContext(ctx, tenantSchema); err != nil {
 		return err
+	}
+	// Legacy invitations retain their original policy until explicitly renewed.
+	// This migration is idempotent, and existing active members gain no new
+	// capabilities. Replace the old positional owner trigger before adding a column.
+	var inviteUntil bool
+	if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM pragma_table_info('organisation_members') WHERE name='invite_until')").Scan(&inviteUntil); err != nil {
+		return err
+	}
+	if !inviteUntil {
+		if _, err = tx.ExecContext(ctx, `DROP TRIGGER IF EXISTS organisation_root;
+ ALTER TABLE organisation_members ADD COLUMN invite_until INTEGER NOT NULL DEFAULT 0 CHECK(invite_until>=0);
+ CREATE TRIGGER organisation_root AFTER INSERT ON organisations
+ BEGIN INSERT INTO project_spaces VALUES(NEW.id,'organisation');
+ INSERT INTO organisation_members(organisation,account,role,pending) VALUES(NEW.id,NEW.owner,'owner',0); END;`); err != nil {
+			return err
+		}
 	}
 	if old {
 		if _, err = tx.ExecContext(ctx, strings.Replace(projectSchema, "account_projects", "migrate_project_spaces", 1)+`

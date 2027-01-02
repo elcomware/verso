@@ -10,3 +10,6 @@
 .ss .wm-members-form input:not([type=radio]) {width:100%}
 .ss .wm-members-form [role=alert] {color:var(--red,#aa3528)}
 .ss .ws-workspace-actions .ws-identity {margin:0 0 16px;justify-content:flex-end;max-width:810px}
+
+/* A deadline is operational information, never a clipped description. */
+.ss .ws-config .ws-members .ds-row > span > small {white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}

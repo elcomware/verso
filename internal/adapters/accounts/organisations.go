@@ -33,13 +33,14 @@ func validTeamID(s string) bool {
 	return err == nil
 }
 
-const membershipQuery = `SELECT o.id,o.name,o.locale,o.zone,m.role,m.pending
+const membershipQuery = `SELECT o.id,o.name,o.locale,o.zone,m.role,m.pending,m.invite_until
  FROM organisations o JOIN organisation_members m ON o.id=m.organisation
  WHERE m.account=?`
 
 func (s *service) teamMembership(ctx context.Context, id, account string) (projectsync.Workspace, error) {
 	org := projectsync.Organisation{ID: id}
-	err := s.db.QueryRowContext(ctx, membershipQuery+" AND o.id=? AND m.pending=0", account, id).Scan(&org.ID, &org.Name, &org.Locale, &org.Zone, &org.Role, &org.Pending)
+	var unusedUntil int64
+	err := s.db.QueryRowContext(ctx, membershipQuery+" AND o.id=? AND m.pending=0", account, id).Scan(&org.ID, &org.Name, &org.Locale, &org.Zone, &org.Role, &org.Pending, &unusedUntil)
 	if errors.Is(err, sql.ErrNoRows) {
 		return syncservice.Membership(id, "revoked", false), nil
 	}
@@ -53,6 +54,8 @@ func (s *service) teamMembership(ctx context.Context, id, account string) (proje
 // Invitations create no privileges until accepted by that same recipient.
 func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identity, fail func(int, string)) {
 	ctx := r.Context()
+	now := s.now().UTC()
+	until := now.Add(7 * 24 * time.Hour).Unix()
 	id := u.AccountID
 	grant, err := s.membership(ctx, id)
 	if err != nil {
@@ -76,6 +79,7 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 			"/invite": {"id", "email", "role"},
 			"/role":   {"id", "email", "role"},
 			"/remove": {"id", "email"},
+			"/renew":  {"id", "email"},
 			"/accept": {"id"}, "/decline": {"id"},
 		}
 		keys, ok := args[route]
@@ -113,15 +117,14 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
    VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING`, out.Created, id, v["name"], v["locale"], v["zone"])
 		case "/update":
 			result, err = s.db.ExecContext(ctx, "UPDATE OR IGNORE organisations SET name=?,locale=?,zone=? WHERE id=? AND owner=?", v["name"], v["locale"], v["zone"], v["id"], id)
-		case "/accept", "/decline":
-			query := "DELETE FROM organisation_members"
-			if route == "/accept" {
-				query = "UPDATE organisation_members SET pending=0"
-			}
-			result, err = s.db.ExecContext(ctx, query+" WHERE account=? AND organisation=? AND pending=1", id, v["id"])
+		case "/accept":
+			result, err = s.db.ExecContext(ctx, `UPDATE organisation_members SET pending=0,invite_until=0
+ WHERE account=? AND organisation=? AND pending=1 AND (invite_until=0 OR invite_until>?)`, id, v["id"], now.Unix())
+		case "/decline":
+			result, err = s.db.ExecContext(ctx, "DELETE FROM organisation_members WHERE account=? AND organisation=? AND pending=1", id, v["id"])
 		default:
 			email, role := canonical(v["email"]), v["role"]
-			if email == "" || email == u.Email || route != "/remove" && role != "editor" && role != "reviewer" && role != "brand-manager" {
+			if email == "" || email == u.Email || route != "/remove" && route != "/renew" && role != "editor" && role != "reviewer" && role != "brand-manager" {
 				invalid()
 				return
 			}
@@ -130,9 +133,11 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
    AND EXISTS(SELECT 1 FROM organisations WHERE id=organisation AND owner=?)`
 			switch route {
 			case "/invite":
-				result, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO organisation_members
-    SELECT o.id,a.id,?,1 FROM organisations o JOIN accounts a ON a.email=?
-    WHERE o.id=? AND o.owner=? AND a.id<>o.owner`, role, email, v["id"], id)
+				result, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO organisation_members(organisation,account,role,pending,invite_until)
+    SELECT o.id,a.id,?,1,? FROM organisations o JOIN accounts a ON a.email=?
+    WHERE o.id=? AND o.owner=? AND a.id<>o.owner`, role, until, email, v["id"], id)
+			case "/renew":
+				result, err = s.db.ExecContext(ctx, "UPDATE organisation_members SET invite_until=?"+where+" AND pending=1", until, v["id"], email, id)
 			case "/role":
 				result, err = s.db.ExecContext(ctx, "UPDATE organisation_members SET role=?"+where, role, v["id"], email, id)
 			case "/remove":
@@ -160,7 +165,7 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 			invalid()
 			return
 		}
-		rows, err := s.db.QueryContext(ctx, `SELECT a.email,m.role,m.pending FROM organisation_members m
+		rows, err := s.db.QueryContext(ctx, `SELECT a.email,m.role,m.pending,m.invite_until FROM organisation_members m
   JOIN organisations o ON o.id=m.organisation JOIN accounts a ON a.id=m.account
   WHERE o.id=? AND o.owner=? ORDER BY m.role='owner' DESC,m.pending,a.email`, team, id)
 		if err != nil {
@@ -170,10 +175,12 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 		defer rows.Close()
 		for rows.Next() {
 			var m projectsync.Member
-			if rows.Scan(&m.Email, &m.Role, &m.Pending) != nil {
+			var expiry int64
+			if rows.Scan(&m.Email, &m.Role, &m.Pending, &expiry) != nil {
 				unavailable()
 				return
 			}
+			m.InviteExpiresAt, m.InvitationExpired = invitationDetails(m.Pending, expiry, now)
 			out.Members = append(out.Members, m)
 		}
 		if rows.Err() != nil {
@@ -193,10 +200,12 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 		defer rows.Close()
 		for rows.Next() {
 			var o projectsync.Organisation
-			if rows.Scan(&o.ID, &o.Name, &o.Locale, &o.Zone, &o.Role, &o.Pending) != nil {
+			var expiry int64
+			if rows.Scan(&o.ID, &o.Name, &o.Locale, &o.Zone, &o.Role, &o.Pending, &expiry) != nil {
 				unavailable()
 				return
 			}
+			o.InviteExpiresAt, o.InvitationExpired = invitationDetails(o.Pending, expiry, now)
 			out.Organisations = append(out.Organisations, o)
 		}
 		if rows.Err() != nil {
@@ -205,4 +214,12 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 		}
 	}
 	_ = json.NewEncoder(w).Encode(out)
+}
+
+// Return the account service's authoritative clock decision, not the client's clock.
+func invitationDetails(pending bool, expiry int64, now time.Time) (string, bool) {
+	if !pending || expiry == 0 {
+		return "", false
+	}
+	return time.Unix(expiry, 0).UTC().Format(time.RFC3339), expiry <= now.Unix()
 }

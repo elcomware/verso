@@ -57,13 +57,14 @@ export default function DeviceStorage({ workspace, actions }: Props) {
   return <section className="ds-settings">
     <h2>{t('Storage','Stockage')}</h2>
     {assets && <>
-      <h3>{data.disk?t('Space used on this device','Espace utilisé sur cet appareil'):t('Local media and packs','Médias et packs locaux')}</h3>
+      <h3>{data.disk?t('Verso files on this device','Fichiers Verso sur cet appareil'):t('Local media and packs','Médias et packs locaux')}</h3>
       <div className="ds-box">
         <div className="ds-overview">
           <strong>{size(total)}</strong>
-          {free !== undefined && <small>{size(free)} {data.disk?t('free on the workspace volume','libres sur le disque de travail'):t('available to this app','disponibles pour cette application')}</small>}
+          {free !== undefined && <small>{size(free)} {data.disk?t('free on the workspace volume','libres sur le disque de travail'):t('estimated browser allowance remaining','restants selon l’estimation du navigateur')}</small>}
         </div>
-        <div className="ds-meter" aria-hidden>
+        <div className="ds-meter-title"><small>{t('Breakdown of measured files','Répartition des fichiers mesurés')}</small><small>{t('Not disk capacity','Pas la capacité du disque')}</small></div>
+        <div className="ds-meter" role="img" aria-label={t('Breakdown of measured files','Répartition des fichiers mesurés')}>
           {parts.map(([name, bytes, color]) => <span key={name} style={{background: color, flex: bytes}}/>)}
         </div>
         <div className="ds-legend">{parts.map(([name, bytes, color]) =>

@@ -26,6 +26,8 @@ export type Organisation = {
   zone: string
   role: string
   pending?: boolean
+  inviteExpiresAt?: string
+  invitationExpired?: boolean
 }
 
 export type WorkspaceGrant = {

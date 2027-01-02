@@ -38,7 +38,7 @@ function header(samples: number, channels: number) {
 
 export type AudioSource = { file: File; mix: Mix; buffer?: AudioBuffer }
 
-export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording'
+export type RecordingTreatment = 'normalize-rms' | 'high-pass-80' | 'eq-presence-cut' | 'compress-recording' | 'expand-quiet'
 // These operations derive a new full-duration source, preserving every trim and
 // mix control. The same decoded WAV is used in preview and either export path.
 export async function processRecording(track:Soundtrack,kind:RecordingTreatment,fr=false,alive=()=>true):Promise<AudioSource|undefined> {
@@ -49,7 +49,7 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
   const data=Array.from({length:channels},(_,ch)=>buffer.getChannelData(ch))
   if(data.some(samples=>samples.length!==count))throw short(fr)
   const lowCut=kind==='high-pass-80',presenceCut=kind==='eq-presence-cut',filtered=lowCut||presenceCut
-  const compressed=kind==='compress-recording',shaped=filtered||compressed
+  const compressed=kind==='compress-recording',expanded=kind==='expand-quiet',shaped=filtered||compressed||expanded
   if(!shaped&&kind!=='normalize-rms')throw Error(fr?'Traitement audio inconnu.':'Unknown audio treatment.')
   // Standard second-order biquads at the fixed 48 kHz render clock:
   // Butterworth 80 Hz high-pass, or a subtractive 3 kHz peaking filter
@@ -91,14 +91,34 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
       return gain
     }
   }
-  const filter=biquad(),compress=dynamics()
-  let sum=0,peak=0,outputPeak=0
+  // Stereo-linked downward expansion attenuates low-level passages. A fast
+  // peak-envelope rise, 30 ms detector decay and smooth gain opening/closing
+  // avoid a hard gate or per-channel image shifts. This does not remove
+  // background noise beneath simultaneous speech, and is not spectral denoise.
+  // A 2:1 slope below −36 dBFS with at most 18 dB reduction, 5 ms opening,
+  // 150 ms closing, and no makeup gain. Same state is rebuilt for both passes.
+  function expander(){
+    const threshold=10**(-36/20),floor=10**(-18/20)
+    const decay=Math.exp(-1/(.03*mixRate)),open=Math.exp(-1/(.005*mixRate)),close=Math.exp(-1/(.15*mixRate))
+    let envelope=0,gain=1
+    return (n:number)=>{
+      let magnitude=0
+      for(let ch=0;ch<channels;ch++)magnitude=Math.max(magnitude,Math.abs(data[ch][n]))
+      envelope=Math.max(magnitude,envelope*decay)
+      const target=Math.max(floor,Math.min(1,envelope/threshold))
+      gain=n===0?target:target+(gain-target)*(target>gain?open:close)
+      return gain
+    }
+  }
+  const filter=biquad(),compress=dynamics(),expand=expander()
+  let sum=0,peak=0,outputPeak=0,minGain=1
   const yieldBlock=()=>new Promise<void>(resolve=>setTimeout(resolve,0))
   for(let block=0;block<count;block+=mixRate){
     if(!alive())return
     const stop=Math.min(count,block+mixRate)
     for(let n=block;n<stop;n++){
-      const gain=compressed?compress(n):1
+      const gain=compressed?compress(n):expanded?expand(n):1
+      minGain=Math.min(minGain,gain)
       for(let ch=0;ch<channels;ch++){
         const value=data[ch][n]
         if(!Number.isFinite(value))throw short(fr)
@@ -108,18 +128,18 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
     }
     if(block%(4*mixRate)===0)await yieldBlock()
   }
-  if(!alive()||peak<1e-8||(compressed&&peak<=threshold))return
+  if(!alive()||peak<1e-8||(compressed&&peak<=threshold)||(expanded&&minGain>.9999))return
   const rms=Math.sqrt(sum/(count*channels))
   // RMS, not LUFS: target −20 dBFS and peak ceiling −1 dBFS.
   const factor=shaped?(outputPeak>0?Math.min(1,.999/outputPeak):1):
     Math.min(10**(12/20),10**(-20/20)/rms,10**(-1/20)/peak)
   if(!shaped&&Math.abs(20*Math.log10(factor))<.1)return
-  const output:BlobPart[]=[header(count,channels)], process=biquad(),compressAgain=dynamics()
+  const output:BlobPart[]=[header(count,channels)], process=biquad(),compressAgain=dynamics(),expandAgain=expander()
   for(let block=0;block<count;block+=mixRate){
     if(!alive())return
     const stop=Math.min(count,block+mixRate),chunk=new DataView(new ArrayBuffer((stop-block)*channels*2))
     for(let n=block;n<stop;n++){
-      const gain=compressed?compressAgain(n):1
+      const gain=compressed?compressAgain(n):expanded?expandAgain(n):1
       for(let ch=0;ch<channels;ch++){
         const x=data[ch][n],y=(filtered?process(x,ch):x*gain)*factor
         chunk.setInt16(((n-block)*channels+ch)*2,Math.max(-32768,Math.min(32767,Math.round(y*32768))),true)
@@ -130,7 +150,7 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
   }
   if(!alive())return
   const label=track.file.name.replace(/\.[a-z0-9]{1,8}$/i,'').slice(0,160)
-  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':compressed?'Compression 3-1':(fr?'Normalisé RMS':'Normalized RMS')
+  const effect=lowCut?(fr?'Coupe-bas 80 Hz':'Low cut 80 Hz'):presenceCut?'EQ 3 kHz −3 dB':compressed?'Compression 3-1':expanded?(fr?'Expansion des bruits faibles':'Quiet noise expansion'):(fr?'Normalisé RMS':'Normalized RMS')
   return {file:new File(output,label+' · '+effect+'.wav',{type:'audio/wav'}),mix:readMix(track,buffer.duration)}
 }
 

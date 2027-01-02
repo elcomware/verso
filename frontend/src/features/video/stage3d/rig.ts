@@ -1,3 +1,4 @@
+import {speechStrength} from './validateStage.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry'
 import type {Action,Stage} from './validateStage'
 import {actorModel} from './human'
@@ -46,7 +47,7 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
     const left=Math.floor(index),f=index-left
     vowel=(parseInt(curve[left],16)*(1-f)+parseInt(curve[Math.ceil(index)],16)*f)/15
   }
-  const jaw=talking*vowel
+  const jaw=talking*vowel*speechStrength(s)
   const action=smooth(t/.65)*smooth((duration-t)/.45)
   const worried=act==='worry'?action:0,fix=act==='fix'?action:0
   const joy=act==='cheer'?action:0,look=act==='look'?action:0

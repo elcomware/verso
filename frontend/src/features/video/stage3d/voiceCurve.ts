@@ -1,12 +1,24 @@
 import { audioKind, level, slots, trackSegment, type Mix, type Slot, type Segment } from '../audioMix.ts'
 import type { Stage } from './validateStage.ts'
 
+export type SpeechAudition={active:()=>boolean;stop:()=>void}
 export type VoiceInput = {
   tracks: Partial<Record<Slot, Mix & {buffer: AudioBuffer}>>
   start: number
   projectDuration: number
   allow: () => boolean
   notify: (message:string) => void
+  playing?:boolean
+  audition?:(slot:Slot,from:number,until:number)=>SpeechAudition|undefined
+}
+
+// Audition only the audible intersection: named actor's cue, actual
+// scene boundaries, and original trimmed voice segment. No rebasing fades.
+export function voiceAuditionRange(segment:Segment,start:number,duration:number,talkFrom=0,talkUntil=duration){
+  if(![segment.at,segment.end,start,duration,talkFrom,talkUntil].every(Number.isFinite)||duration<=0||talkFrom<0||talkUntil<=talkFrom)return
+  const from=Math.max(segment.at,start,start+talkFrom)
+  const until=Math.min(segment.end,start+duration,start+talkUntil)
+  if(until>from)return {from,until}
 }
 
 // Reading slot metadata here is cheap. PCM is only accessed on a deliberate click.

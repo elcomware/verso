@@ -59,3 +59,14 @@ test('both eyelid edges follow the gaze, with fixed corners and no iris visible 
     assert.equal(eyes(4,1).length,0)
   }
 })
+
+test('Native articulated mouth amplitude scales once without changing speaker timing or base performance',()=>{
+  const scene=wear({talkFrom:.5,talkUntil:2.5,speechCurve:'fffff',speechShape:'fffff',speechArticulation:'22222'},'pip',restyle(starters[1],'ink'))
+  const normal=performanceAt(scene,1.5,3),low=performanceAt({...scene,speechIntensity:.7},1.5,3),zero=performanceAt({...scene,speechIntensity:0},1.5,3)
+  for(const field of ['jaw','round','wide','teeth','seal']){
+    assert.ok(Math.abs(low.expression[field]-normal.expression[field]*.7)<1e-9,field)
+    assert.equal(zero.expression[field],0)
+  }
+  assert.equal(normal.expression.emphasis,low.expression.emphasis)
+  assert.equal(normal.expression.smile,low.expression.smile)
+})

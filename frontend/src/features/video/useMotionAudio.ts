@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
+import type {SpeechAudition} from './stage3d/voiceCurve'
 import {recordingMonitorInputs,type RecordingMonitor} from './recordingSetup'
 import { usePolicy } from '../../app/Policy'
 import {localNamespace} from '../../adapters/platform'
@@ -443,7 +444,7 @@ export function useMotionAudio(
     }catch{return []}
   }
   function canMonitorRecording(offset:number,excluded:Slot){return monitorInputs(offset,excluded).length>0}
-  function start(offset: number,excluded?:Slot) {
+  function start(offset: number,excluded?:Slot,audition?:{slot:Slot;until:number}) {
     const monitor=excluded===undefined?undefined:monitorInputs(offset,excluded)
     // A recording with no eligible audible film input never opens a graph.
     if(monitor&&!monitor.length)return undefined
@@ -466,9 +467,11 @@ export function useMotionAudio(
       clipOutput.current=clips
       peakMonitors.current={master:createPeakMonitor(c,master),clip:createPeakMonitor(c,clips)}
       const initial = c.currentTime
-      function schedule(cut: Segment, slot?: Slot) {
+      function schedule(cut: Segment, slot?: Slot, before?:number) {
         if (offset >= cut.end) return
         const begin = Math.max(cut.at, offset)
+        const end=Math.min(cut.end,before??cut.end)
+        if(end<=begin)return
         const sourceOffset = cut.source + (begin - cut.at) * cut.speed
         if (sourceOffset >= cut.buffer.duration) return
         const at = (t: number) => initial + t - offset
@@ -513,11 +516,14 @@ export function useMotionAudio(
           ramp.disconnect()
         }
         node.start(at(begin), sourceOffset)
-        node.stop(at(cut.end))
+        node.stop(at(end))
         voices.current.push(node)
       }
       const duration = pages.reduce((sum, page) => sum + page.duration, 0)
-      if(monitor){
+      if(audition){
+        const track=tracks[audition.slot],cut=track&&trackSegment(track,duration)
+        if(cut)schedule(cut,audition.slot,audition.until)
+      }else if(monitor){
         for(const {cut,slot} of monitor)schedule(cut,slot)
       }else{
         for (const slot of slots) {
@@ -533,6 +539,31 @@ export function useMotionAudio(
       notify('Cannot play audio here. The saved track remains available for export.')
       return undefined
     }
+  }
+  // Play only the user's selected real speech interval on the same preview
+  // graph. This is an audio audition, not timeline playback or an audio edit.
+  function auditionSpeech(target:Slot,from:number,until:number):SpeechAudition|undefined {
+    const authority=currentRights.current,track=tracks[target],scope=localNamespace()
+    if(audioKind(target)!=='voice'||!track||track.muted||!track.gain||busy||decoding||
+      masterGain===0||monitorMuted.current||(solo&&solo!==target)||
+      !authority.enabled('video.audio')||!authority.enabled('audio.voice'))return
+    const duration=pages.reduce((sum,page)=>sum+page.duration,0),cut=trackSegment(track,duration)
+    if(!cut||!Number.isFinite(from)||!Number.isFinite(until)||from<cut.at||until>cut.end||until<=from)return
+    const clock=start(from,undefined,{slot:target,until})
+    const lease=monitorBus.current
+    if(!clock||!lease)return
+    const deadline=performance.now()+(until-from)*1000+1500
+    const stop=()=>{if(monitorBus.current===lease)silence()}
+    return {active:()=>{
+      if(monitorBus.current!==lease)return false
+      const now=analysisState.current,rights=currentRights.current
+      if(!analysisLive.current||scope!==localNamespace()||now.project!==project||now.pages!==pages||
+        now.tracks[target]!==track||now.busy||now.decoding||now.masterGain===0||monitorMuted.current||
+        !rights.enabled('video.audio')||!rights.enabled('audio.voice')||clock()>=until||performance.now()>=deadline){
+        stop();return false
+      }
+      return true
+    },stop}
   }
   function monitorRecording(offset:number,excluded:Slot):RecordingMonitor|undefined {
     const inputs=monitorInputs(offset,excluded)
@@ -579,7 +610,7 @@ export function useMotionAudio(
     canRedoAudio: !!future.current.length,
     mix,
     start,
-    canMonitorRecording,monitorRecording,
+    canMonitorRecording,monitorRecording,auditionSpeech,
     silence,
     previewMuted, mutePreview, readPreviewPeaks, fitHeadroom, hasClipAudio: buffers.size>0,
   }

@@ -1,4 +1,5 @@
 import { EditorSidePanel } from '../editor/EditorSidePanel'
+import {StageIcon,type StageArt} from '../../ui/StageIcon'
 import { ActionIcon, type ActionTone } from '../../ui/ActionIcon'
 import {GraphicProperties,graphicTitle} from '../datagraphics/GraphicProperties'
 import {useCanvasTouch} from './useCanvasTouch'
@@ -177,8 +178,10 @@ export function Tool({
   gallery,
   access,
   tone,
+  stageArt,
 }: {
   access?:string
+  stageArt?:StageArt
   tone?:ActionTone
   title: string
   icon?: LucideIcon
@@ -203,7 +206,7 @@ export function Tool({
       className={'pe-btn ' + kind}
       onClick={run}
     >
-      {Icon && (tone?<ActionIcon icon={Icon} tone={tone}/>:glyph(Icon))}
+      {stageArt?<StageIcon kind={stageArt}/>:Icon && (tone?<ActionIcon icon={Icon} tone={tone}/>:glyph(Icon))}
       {children}
     </button>
   )
@@ -1638,24 +1641,24 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const t = (en:string,fr:string) => a.fr ? fr : en
   const runShortcut=(run:()=>void)=>{if(modal==='Design shortcuts')close();run()}
   const secondaryTools=<>
-    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
+    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy} stageArt="reuse"
       gallery="reuse" active={gallery==='Reuse'} run={()=>runShortcut(()=>{F(false);openGallery('Reuse')})}>{t('Reuse','Réutiliser')}</Tool>}
     {editable&&<>
       <Tool title={a.group?t('Position group','Position du groupe'):t('Position layer','Position du calque')}
-        icon={Move} run={()=>runShortcut(()=>goTo('Layout','Position'))}>Position</Tool>
+        icon={Move} stageArt="position" run={()=>runShortcut(()=>goTo('Layout','Position'))}>Position</Tool>
       <Tool access="action.canvas.arrange" title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
-        icon={Layers3} run={()=>runShortcut(()=>goTo('Layout','Stack order'))}>{t('Arrange','Ordre')}</Tool>
+        icon={Layers3} stageArt="arrange" run={()=>runShortcut(()=>goTo('Layout','Stack order'))}>{t('Arrange','Ordre')}</Tool>
       {!!paints.length&&<Tool access="action.canvas.colours" title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
-        icon={Palette} active={paintOpen} run={()=>runShortcut(()=>{
+        icon={Palette} stageArt="colours" active={paintOpen} run={()=>runShortcut(()=>{
           details()
           a.showPaint(paintOpen?undefined:paints[0])
         })}>{t('Colours','Couleurs')}</Tool>}
       {features.video&&<Tool access="motion.enabled" title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
-        icon={Clapperboard} run={()=>runShortcut(()=>goTo('Motion','Animation'))}>{t('Animate','Animer')}</Tool>}
+        icon={Clapperboard} stageArt="animate" run={()=>runShortcut(()=>goTo('Motion','Animation'))}>{t('Animate','Animer')}</Tool>}
     </>}
   </>
   const workspaceTools = narrow==='full' && <div className="sv-aids" role="group" aria-label={t('Design shortcuts','Raccourcis de création')}>
-    <Tool title={t('Toggle inspector','Afficher les propriétés')} icon={Settings2} active={inspect&&!focus}
+    <Tool title={t('Toggle inspector','Afficher les propriétés')} icon={Settings2} stageArt="inspector" active={inspect&&!focus}
       run={()=>{if(focus||!inspect)details();else{showGallery(undefined);setInspect(false)}}}>{t('Inspector','Propriétés')}</Tool>
     {compactPoster ? (reusable||editable)&&<Tool title={t('More design shortcuts','Autres raccourcis de création')} icon={Ellipsis}
       gallery="design-shortcuts" active={modal==='Design shortcuts'} run={()=>{showGallery(undefined);show('Design shortcuts')}}/>

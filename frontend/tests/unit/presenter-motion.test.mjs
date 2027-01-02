@@ -95,3 +95,14 @@ test('a single syllable moves the mouth without jerking the arms',()=>{
   assert.ok(central.beat<.12)
   assert.deepEqual(play(s,1,2),central)
 })
+
+test('Legacy and reduced speech intensity use identical action clocks in premium illustration',()=>{
+  const scene=withProps({setting:'studio',talkFrom:1,talkUntil:5,speechCurve:'fffff',speechShape:'fffff'},presenters[0])
+  const original=play(scene,2,6),quiet=play({...scene,speechIntensity:.7},2,6)
+  assert.ok(original.jaw>.9&&original.round>.9)
+  assert.equal(quiet.jaw,original.jaw*.7)
+  assert.equal(quiet.round,original.round*.7)
+  assert.equal(quiet.beat,original.beat)
+  assert.equal(quiet.draw,original.draw)
+  assert.equal(play({...scene,speechIntensity:0},2,6).jaw,0)
+})

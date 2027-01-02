@@ -4,7 +4,8 @@ import { usePolicy } from '../../app/Policy'
 import { included, storage, mediaRule, photoAccess, type Asset } from '../media/mediaStore'
 import { matchesSearch } from '../media/mediaFiles'
 import { FontPicker } from '../typography/FontPicker'
-import { renderFace } from '../typography/localFonts'
+import { renderFace, fontAvailable } from '../typography/localFonts'
+import { builtInFaces, type BuiltIn } from '../typography/faces'
 import type { Kit } from './BrandView'
 
 type Options = {kit:Kit; patch:(next: Partial<Kit>)=>void}
@@ -81,8 +82,9 @@ export function KitFonts({kit,patch}:Options) {
     {draft && <Dialog width={550} title={t('Manage fonts','Gérer les polices')} close={close} closeLabel={t('Close','Fermer')}>
       <div className="file-review kit-editor">
         <strong>{kit.brand.name}</strong>
+        <small>{t('Use the shared font library for each style. Import licensed font files from this device using Browse fonts; installed system fonts are not automatically linked.','Utilisez la bibliothèque de polices partagée pour chaque style. Importez les fichiers autorisés via Parcourir les polices ; les polices système ne sont pas automatiquement liées.')}</small>
         {draft.map((style,i)=><div className="kit-font-row" key={i}>
-          <span><strong>{style.name}</strong><small style={{fontFamily:renderFace(style.face)}}>{style.example}</small></span>
+          <span><strong>{style.name}</strong><small style={{fontFamily:renderFace(style.face)}}>{style.example}</small><small>{!fontAvailable(style.face)?t('Missing · reattach','Manquante · rattacher'):builtInFaces.includes(style.face as BuiltIn)?t('Included','Incluse'):t('Imported on this device','Importée sur cet appareil')}</small></span>
           <FontPicker fr={fr} value={style.face} label={style.name}
             onChange={face=>edit(draft.map((s,j)=>j===i?{...s,face}:s))}/>
         </div>)}

@@ -1534,11 +1534,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
     })
   }
   const soundTools=(compact:boolean)=><>
-    <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} active={mixing}
+    <Tool access="video.audio" title={fr?'Mixeur':'Mixer'} icon={AudioLines} stageArt={compact?'mixer':undefined} active={mixing}
       run={()=>{if(mixing)closeMixer();else openMixer()}}>{fr?'Mixeur':'Mixer'}</Tool>
-    <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
+    <Tool access="audio.voice" title={narrationLabel} icon={Mic} stageArt={compact?'voice':undefined} active={tab==='Audio' && voice}
       run={editNarration}>{compact?(fr?'Voix':'Voice'):narrationLabel}</Tool>
-    <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon}
+    <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} stageArt={compact?'caption':undefined}
       run={()=>{play(false);show('Timed captions')}}>{compact?(fr?'Sous-titres':'Captions'):(fr?'Sous-titres':'Captions')}</Tool>
   </>
   const videoTools=wideTools&&<>
@@ -1970,7 +1970,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                   <PersonStanding size={16}/>{charactersLabel}
                 </button>}
               {rights.enabled(stageKey)&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
-                audio={{tracks,start:starts[i],projectDuration:duration,notify,
+                audio={{tracks,start:starts[i],projectDuration:duration,notify,playing,audition:soundtrack.auditionSpeech,
                   allow:()=>rights.requireAccess('video.audio')&&rights.requireAccess('audio.voice')&&rights.requireAccess(stageKey)}}
                 change={stage=>{if(rights.requireAccess(stageKey)){play(false);patch({stage})}}}/>}
               {removeStage}
@@ -2238,6 +2238,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 <button type="button" data-access="audio.replace"
                   title={fr?'Compresseur stéréo lié : seuil −18 dBFS, ratio 3:1, attaque 10 ms, relâchement 150 ms. Sans gain de compensation ; crée un fichier dérivé.':'Stereo-linked compressor: −18 dBFS threshold, 3:1 ratio, 10 ms attack, 150 ms release. No makeup gain; creates a derived file.'}
                   disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('compress-recording',fr)}}>{fr?'Compression · 3:1':'Compress recording · 3:1'}</button>
+                <button type="button" data-access="audio.replace"
+                  title={fr?'Expansion stéréo liée : sous −36 dBFS, ratio 2:1, réduction maximale 18 dB, ouverture 5 ms, fermeture 150 ms. Atténue les passages faibles ; ne supprime pas le bruit pendant la parole.':'Stereo-linked downward expander: below −36 dBFS, ratio 2:1, maximum reduction 18 dB, opening 5 ms, closing 150 ms. Attenuates quiet passages; does not remove noise during speech.'}
+                  disabled={busy} onClick={()=>{play(false);void soundtrack.processTrack('expand-quiet',fr)}}>{fr?'Atténuer les bruits faibles · 2:1':'Reduce quiet noise · 2:1'}</button>
                 {soundtrack.processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
                   <button type="button" onClick={soundtrack.cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
               </InspectorFold>}

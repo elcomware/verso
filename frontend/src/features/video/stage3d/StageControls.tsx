@@ -1,8 +1,9 @@
+import {useEffect,useState,useRef} from 'react'
 import { backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, localVoice, matchVoice, outfits, performances, setCast, setPresenterAction, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { finishes } from '../characters/parts'
-import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
-import { slotLabel } from '../audioMix'
+import { sceneVoices, voiceCurve, voiceAuditionRange, type SpeechAudition, type VoiceInput } from './voiceCurve'
+import { slotLabel,type Slot as AudioSlot } from '../audioMix'
 import './stageControls.css'
 
 const french = {
@@ -49,6 +50,23 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const body = stage.castStyle==='body'
   const takeDuration=stage.takeDuration??duration
   const local=localVoice(stage,duration)
+  const preview=useRef<SpeechAudition|undefined>(undefined)
+  const [previewSlot,setPreviewSlot]=useState<AudioSlot>()
+  function stopPreview(){
+    preview.current?.stop();preview.current=undefined;setPreviewSlot(undefined)
+  }
+  useEffect(()=>{
+    if(!previewSlot)return
+    const id=setInterval(()=>{if(!preview.current?.active())stopPreview()},80)
+    return ()=>clearInterval(id)
+  },[previewSlot])
+  useEffect(()=>()=>{
+    preview.current?.stop();preview.current=undefined
+  },[])
+  // A different actor, cue, scene or ordinary film playback cancels the
+  // audition without stopping any later playback graph.
+  useEffect(()=>{stopPreview()},[stage.speaker,local.talkFrom,local.talkUntil,audio?.start,audio?.playing,duration])
+
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
     const model=cast(stage,id)
@@ -175,7 +193,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
       {stage.speaker&&stage.speaker!=='none'&&<>
         <div className="stage3d-pair">{timing('talkFrom',t('Speech in (s)','Début (s)'))}{timing('talkUntil',t('Speech out (s)','Fin (s)'))}</div>
         {audio&&voices.length>0&&<div className="stage3d-pair">
-          {voices.map(({slot,segment})=><button key={slot} type="button" data-access="audio.voice"
+          {voices.map(({slot,segment})=><div className="stage3d-voice-actions" key={slot}><button type="button" data-access="audio.voice"
             className="stage3d-match pe-btn outline" onClick={()=>{
               if(!audio.allow())return
               const cue=voiceCurve(segment,audio.start,duration)
@@ -183,8 +201,32 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
                 'Aucune parole audible dans cette scène. Vérifiez la piste ou changez de scène.'))
               change(matchVoice(stage,cue))
               audio.notify(t('Mouth movement matched to this scene.','Mouvement de la bouche synchronisé pour cette scène.'))
-            }}>{t('Match ','Synchroniser ')+slotLabel(slot,fr)}</button>)}
+            }}>{t('Match ','Synchroniser ')+slotLabel(slot,fr)}</button>
+            {audio.audition&&<button type="button" className="stage3d-match pe-btn outline" data-access="audio.voice"
+              aria-pressed={previewSlot===slot} disabled={audio.playing||!voiceAuditionRange(segment,audio.start,duration,local.talkFrom,local.talkUntil)}
+              aria-label={(previewSlot===slot?t('Stop speech preview','Arrêter l’écoute'):t('Preview speech','Écouter la parole'))+' · '+slotLabel(slot,fr)}
+              title={t('Listen only to this voice within the actor’s scene cue.','Écouter uniquement cette voix pendant la réplique dans la scène.')}
+              onClick={()=>{
+                if(previewSlot===slot){stopPreview();return}
+                stopPreview()
+                if(!audio.allow())return
+                const range=voiceAuditionRange(segment,audio.start,duration,local.talkFrom,local.talkUntil)
+                if(!range)return
+                const lease=audio.audition?.(slot,range.from,range.until)
+                if(!lease)return audio.notify(t('Cannot listen to this voice. Check preview mute, track volume and solo.','Impossible d’écouter cette voix. Vérifiez le son de l’aperçu, le volume et le solo.'))
+                preview.current=lease;setPreviewSlot(slot)
+              }}>{previewSlot===slot?t('Stop preview','Arrêter'):t('Preview speech','Écouter')}</button>}
+          </div>)}
         </div>}
+        <label className="stage3d-speech-intensity">
+          <span>{t('Speech intensity','Intensité de la parole')} <output>{Math.round((stage.speechIntensity??1)*100)}%</output></span>
+          <input type="range" aria-label={t('Speech intensity','Intensité de la parole')} title={t('Visual mouth movement only; does not change audio volume or speed.','Mouvement de la bouche uniquement, sans modifier le volume ni la vitesse.')}
+            min={0} max={100} step={5} value={Math.round((stage.speechIntensity??1)*100)}
+            onChange={e=>{const next={...stage},value=+e.target.value/100
+              if(value===1)delete next.speechIntensity
+              else next.speechIntensity=value
+              change(next)}}/>
+        </label>
         {stage.speechCurve?<small>{t('Match again after editing the audio.','Après le montage audio, relancez la synchronisation.')}</small>
           :!voices.length&&<small>{t('This animates the mouth. Add an audible voiceover to this scene in Audio.',
             'La bouche s’anime. Ajoutez une voix off audible à cette scène dans Audio.')}</small>}

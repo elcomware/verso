@@ -23,7 +23,9 @@ async function measureIcons(scope,action){
       probe.style.setProperty(variable,node.style.getPropertyValue(variable))
       document.body.append(probe)
       const emphasized=action&&!!node.closest('button[aria-pressed=true],button[aria-current],button.pe-btn[aria-expanded=true],button.pe-btn.black,button.sb.dark,button.pe-export-action,.ab-add>button')
-      const role=emphasized?getComputedStyle(node.parentElement).color:getComputedStyle(probe).color
+      const quiet=action&&!!node.closest('.sv-ribbon .sv-group-actions')
+      if(quiet)probe.style.color=node.closest('button')?.matches(':hover:enabled,[aria-pressed=true],[aria-expanded=true]')?'var(--sv-accent)':'var(--sv-muted)'
+      const role=quiet?getComputedStyle(probe).color:emphasized?getComputedStyle(node.parentElement).color:getComputedStyle(probe).color
       probe.remove()
       let bg
       for(let el=node.parentElement;el;el=el.parentElement){
@@ -32,10 +34,10 @@ async function measureIcons(scope,action){
       }
       if(!bg){const p=document.createElement('i');p.style.backgroundColor='var(--sv-panel)';document.body.append(p);bg=rgba(getComputedStyle(p).backgroundColor);p.remove()}
       const a=luminance(rgba(style.color)),b=luminance(bg)
-      return {kind:node.getAttribute(action?'data-action-icon':'data-category-icon'),color:style.color,role,emphasized,
+      return {kind:node.getAttribute(action?'data-action-icon':'data-category-icon'),color:style.color,role,emphasized,quiet,
         ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),fill:style.fill,stroke:style.stroke,
-        object:node.hasAttribute('data-destination-art'),
-        facets:[...node.querySelectorAll('[data-facet]')].map(path=>({kind:path.getAttribute('data-facet'),opacity:Number(getComputedStyle(path).fillOpacity)}))}
+        object:node.hasAttribute('data-destination-art'),stage:node.hasAttribute('data-stage-art'),
+        facets:[...node.querySelectorAll('[data-facet]')].map(path=>({kind:path.getAttribute('data-facet'),opacity:Number(getComputedStyle(path).fillOpacity),fill:getComputedStyle(path).fill}))}
     })
   },action)
 }
@@ -46,7 +48,8 @@ export async function categoryIcons(scope,expected){
     assert.equal(glyph.color,glyph.role,'Semantic category colour: '+glyph.kind)
     assert.equal(glyph.stroke,glyph.role,'Category outline uses same role: '+glyph.kind)
     assert.ok(glyph.ratio>=3,'Icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))
-    assert.notEqual(glyph.fill,'none','Two-tone category fill: '+glyph.kind)
+    if(glyph.stage)assert.ok(glyph.facets.some(f=>f.kind==='strong'&&f.opacity>=.6&&f.fill!=='none')&&glyph.facets.some(f=>f.kind==='face'&&f.opacity<=.25&&f.fill!=='none'),'Stage artwork has real coloured facets: '+glyph.kind)
+    else assert.notEqual(glyph.fill,'none','Two-tone category fill: '+glyph.kind)
     if(['home','projects','planner','media','brand','packs','channels','settings','help','new-content','trash'].includes(glyph.kind)){
       assert.ok(glyph.object&&glyph.facets.some(f=>f.kind==='strong'&&f.opacity>=.6)&&
         glyph.facets.some(f=>f.kind==='face'&&f.opacity<=.25),'Destination uses deliberate primary and secondary object facets: '+glyph.kind)
@@ -65,6 +68,7 @@ export async function actionIcons(scope,expected){
     assert.equal(glyph.color,glyph.role,'Semantic action colour (or strong action foreground): '+JSON.stringify(glyph))
     assert.equal(glyph.stroke,glyph.role,'Action outline uses actual semantic foreground')
     assert.ok(glyph.ratio>=3,'Action icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))
+    if(glyph.quiet)assert.equal(glyph.fill,'none','Dense command ribbon uses restrained line glyphs')
     if(!glyph.emphasized)map[glyph.kind]=glyph.color
   }
   for(const role of expected)assert.ok(map[role],'Actual action colour visible: '+role)

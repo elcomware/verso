@@ -1,3 +1,4 @@
+import {speechStrength} from './validateStage.ts'
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,project,sin,smooth,sub,tau,
   type Camera,type Frame,type Lights,type V,type World} from './geometry.ts'
 import {garment,palmSkin} from './skin.ts'
@@ -43,7 +44,7 @@ export function humanPose(s:Stage,id:Slot,time:number,duration:number){
     const f=bound(word/(end-start))*(curve.length-1),i=Math.floor(f)
     vowel=(parseInt(curve[i],16)*(1-f+i)+parseInt(curve[Math.ceil(f)],16)*(f-i))/15
   }
-  const jaw=vowel*speaking
+  const jaw=vowel*speaking*speechStrength(s)
   const steps=act==='walk'?5*bound(t/Math.min(2.85,.94*duration)):5
   const motion=smooth(steps/.67)*smooth((5-steps)/1.16)
   const advance=steps<1?.5*steps**2:steps<4?steps-.5:4-.5*(5-steps)**2

@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { families, importProject, type Format, type Locale, type Project } from '../projects/model'
 import type { Brand } from './brand'
+import { logoOnSurface, surfaceOf, type LogoSurface } from './logoRoles'
 import { Preview } from '../rendering/Preview'
 import { campaignProject, campaignVideo, type Campaign } from '../catalog/Campaigns'
 
@@ -21,18 +22,19 @@ export function validSeries(value: unknown): value is Series[] {
     fields.every(k => pair(item[k])) && item.kind.every((s: string) => s.length <= 60))
 }
 
-type Source = { brand: Brand; variations: string[]; series: Series[] }
+type Source = { brand: Brand; variations: string[]; monochrome?:string;primarySurface?:LogoSurface; series: Series[] }
 type Props = { source: Source; open: (p: Project) => void; dirty: boolean; notify: (s: string) => void }
 
 // Local kits use the creator's files. They never reference a private catalogue,
 // downloaded store artwork, account identity or subscription credentials.
-function edition(brand: Brand, variations: string[], entry: Series, format: Format, lang: Locale, compact: boolean) {
+function edition(source:Source, entry: Series, format: Format, lang: Locale, compact: boolean) {
+  const {brand,variations}=source
   const doc = campaignProject(brand.name, format, lang, false, {
     ...entry, colors: [brand.ink, brand.paper, brand.accent],
   }, brand)
   for (const page of doc.pages) {
     const mark = compact && variations[1]
-    const logo = mark || (page.light ? brand.logo : variations[0] || brand.logo)
+    const logo = logoOnSurface(source,surfaceOf(page.fill??(page.light?brand.paper:brand.ink))??(page.light?'light':'dark'),mark?'monogram':'auto').src
     page.brand = { ...brand, logo }
     page.logo = logo ? 'full' : 'none'
     page.edition = 'local-brand'
@@ -46,7 +48,8 @@ function edition(brand: Brand, variations: string[], entry: Series, format: Form
   return doc
 }
 
-export function BrandSeries({ source: { brand, variations, series }, open, dirty, notify }: Props) {
+export function BrandSeries({ source, open, dirty, notify }: Props) {
+  const {brand,variations,series,primarySurface,monochrome}=source
   const rights = usePolicy()
   const t = (en: string, fr: string) => rights.fr ? fr : en
   const [format, size] = useState<Format>('portrait')
@@ -54,8 +57,8 @@ export function BrandSeries({ source: { brand, variations, series }, open, dirty
   const [index, select] = useState(0)
   const [mode, choose] = useState('carousel')
   const [compact, mark] = useState(false)
-  const docs = useMemo(() => series.map(item => edition(brand, variations, item, format, lang, compact)),
-    [brand, variations, series, format, lang, compact])
+  const docs = useMemo(() => series.map(item => edition(source, item, format, lang, compact)),
+    [brand, variations, series, primarySurface, monochrome, format, lang, compact])
   const current = docs[index] ?? docs[0]
   const pages = mode === 'post' ? current.pages.slice(0, 1) : current.pages
   const issue = dirty ? t('Save the kit first.', 'Enregistrez d’abord le kit.')

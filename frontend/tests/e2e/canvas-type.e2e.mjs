@@ -1,4 +1,5 @@
 import {inspectorColour} from '../helpers/inspector-colour.mjs'
+import {stageArtwork} from '../helpers/stage-art.mjs'
 import {actionIcons} from '../helpers/category-icons.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -126,6 +127,9 @@ try{
     assert.ok(vertical,'Poster shares the independent full-height left stage rail')
     assert.equal(await dock.getAttribute('data-icons'),'true','Desktop Poster starts with compact mode icons')
     assert.deepEqual(await dock.locator('.sv-modes button').allTextContents(),['Write','Design','Produce','Publish'])
+    await stageArtwork(dock.locator('.sv-modes'),['write','design','video','publish'])
+    await stageArtwork(shortcuts,['inspector'])
+    assert.equal(await page.locator('.sv-tools [data-stage-art],.sv-ribbon [data-stage-art]').count(),0,'Keep command ribbon independent')
     assert.equal(await shortcuts.getByRole('button').count(),2)
     const showLabels=button('Show tool labels',dock)
     await showLabels.click()
@@ -136,6 +140,8 @@ try{
     const commands=page.getByRole('dialog',{name:'Design shortcuts',exact:true})
     await commands.waitFor()
     assert.deepEqual(await commands.locator(':scope > div > button').allTextContents(),['Reuse','Position','Arrange','Colours','Animate'])
+    await stageArtwork(commands,['reuse','position','arrange','colours','animate'])
+    await shot('design-shortcuts')
     await page.keyboard.press('Escape')
     await commands.waitFor({state:'hidden'})
     assert.ok(await more.evaluate(el=>document.activeElement===el),'Closing shortcuts returns focus to the opener')

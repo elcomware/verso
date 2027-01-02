@@ -102,3 +102,12 @@
   .stage3d-controls.stage3d-illustrated .stage3d-role {padding-top:5px}
   .stage3d-controls.stage3d-illustrated .stage3d-extra > summary {padding-block:5px}
 }
+
+.stage3d-controls .stage3d-speech-intensity {display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,.9fr);align-items:center;gap:6px}
+.stage3d-speech-intensity span {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px}
+.stage3d-speech-intensity output {color:var(--sv-ink);font-variant-numeric:tabular-nums}
+.stage3d-controls label.stage3d-speech-intensity input {padding:0;height:28px;min-height:28px;background:transparent;border:0}
+@media(pointer:coarse){.stage3d-controls label.stage3d-speech-intensity input {height:44px;min-height:44px}}
+
+.stage3d-voice-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(102px,100%),1fr));gap:4px;min-width:0;grid-column:1/-1}
+.stage3d-voice-actions:has(button[aria-pressed=true]) button[aria-pressed=true] {border-color:var(--sv-accent);color:var(--sv-accent)}

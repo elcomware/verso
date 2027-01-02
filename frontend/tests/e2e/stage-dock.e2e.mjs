@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { createProject } from '../../src/features/projects/model.ts'
+import {stageArtwork} from '../helpers/stage-art.mjs'
 import {categoryIcons} from '../helpers/category-icons.mjs'
 
 const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
@@ -279,6 +280,8 @@ try {
     await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
     const kinds=await dock.locator('[data-stage]').evaluateAll(items=>items.map(item=>item.dataset.stage))
     const colors=await categoryIcons(dock.locator('.sv-modes'),kinds)
+    await stageArtwork(dock.locator('.sv-modes'),kinds)
+    await capture('book-stage-'+theme)
     // A system appearance change must not hold onto the prior theme's
     // selected surface while its semantic icon colour has already changed.
     const selected=await dock.locator('[data-stage][aria-pressed=true]').evaluate(el=>{

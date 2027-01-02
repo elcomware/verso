@@ -1,4 +1,4 @@
-import type {Stage} from '../stage3d/validateStage.ts'
+import {speechStrength,type Stage} from '../stage3d/validateStage.ts'
 import type {Pose} from '../premium/motion.ts'
 import {bound,smooth} from '../stage3d/geometry.ts'
 
@@ -14,8 +14,11 @@ export function delivery(stage:Stage,t:number,duration:number,p:Pose){
   const emphasis=active?smooth(p.beat*1.4):0
   const smile=bound(warmth+.13*emphasis+.08*Math.sin(t*2.31))
   const base={emphasis,smile,asymmetry}
+  const strength=speechStrength(stage)
+  const mouth=(jaw:number,round:number,wide:number,teeth:number,seal:number)=>({
+    ...base,jaw:jaw*strength,round:round*strength,wide:wide*strength,teeth:teeth*strength,seal:seal*strength})
   if(!active||t<from||t>=end||!track){
-    return {...base,jaw:p.jaw,round:p.round,wide:p.jaw*(1-p.round)*.5,teeth:.52*p.jaw,seal:0}
+    return mouth(p.jaw,p.round,p.jaw*(1-p.round)*.5,.52*p.jaw,0)
   }
   const step=(track.length-1)/Math.max(end-from,.001)
   // Lips prepare for a sound while the jaw is still finishing the last.
@@ -53,6 +56,6 @@ export function delivery(stage:Stage,t:number,duration:number,p:Pose){
   // The heavier jaw responds to the phrase, while the lips can touch
   // briefly without the chin jumping all the way back to rest.
   const jaw=bound(p.jaw*(.84+.26*open/mass-.43*s-.26*e)+.12*s)*(1-.61*closed/mass)
-  return {...base,seal,jaw,round:bound(.59*o+.35*p.round)*(1-seal),
-    wide:bound(.85*e+.42*s+.15*jaw)*(1-seal),teeth:bound(.39*jaw+.48*e+.79*s)*(1-seal)}
+  return mouth(jaw,bound(.59*o+.35*p.round)*(1-seal),
+    bound(.85*e+.42*s+.15*jaw)*(1-seal),bound(.39*jaw+.48*e+.79*s)*(1-seal),seal)
 }

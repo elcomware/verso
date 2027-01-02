@@ -112,3 +112,15 @@ test('skin grids are closed, face outwards and reuse topology across both actors
   }
   assert.equal(grids.size,4) // one garment grid and one palm grid per resolution
 })
+
+test('Speech intensity is a validated visual-only amplitude on the same actor clock',()=>{
+  const stage={...pair,speaker:'pip',talkFrom:1,talkUntil:3,speechCurve:'0f0'}
+  const legacy=humanPose(stage,'pip',2,4)
+  assert.ok(legacy.jaw>.99)
+  const reduced=humanPose({...stage,speechIntensity:.7},'pip',2,4)
+  near(reduced.jaw,legacy.jaw*.7)
+  near(humanPose({...stage,speechIntensity:0},'pip',2,4).jaw,0)
+  assert.deepEqual(reduced.legs,legacy.legs)
+  assert.deepEqual(reduced.arms,legacy.arms)
+  assert.deepEqual(humanPose(stage,'nori',2,4),humanPose({...stage,speechIntensity:0},'nori',2,4))
+})

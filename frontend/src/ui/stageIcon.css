@@ -1,0 +1,17 @@
+/* Only opt-in stage objects. Never colour the command ribbon or generic glyphs.
+   Shared semantic palette and destination facet roles provide theme parity. */
+:root [data-stage-art] {fill:none}
+:root button:has(>[data-stage-art]) {transition:none}
+:root [data-stage-art] [data-facet=strong] {fill-opacity:.82}
+:root [data-stage-art] [data-facet=face] {fill-opacity:.20}
+:root [data-stage-art] [data-facet=depth] {fill-opacity:.38}
+@media(min-width:811px) and (min-height:520px) {
+  .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage] [data-stage-art],
+  .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn [data-stage-art],
+  .pm-root .sv-stage .vm-band[data-rail] .vm-modes button [data-stage-art] {
+    width:20px;height:20px;stroke-width:1.4
+  }
+}
+@media(forced-colors:active) {
+  :root [data-stage-art] [data-facet] {fill:none}
+}

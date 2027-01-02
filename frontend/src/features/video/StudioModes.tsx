@@ -1,4 +1,5 @@
 import { Box, Clapperboard, PenLine, Shapes, User, Users, Bot, ArrowRight } from 'lucide-react'
+import {StageIcon} from '../../ui/StageIcon'
 import { VideoDevice } from './performance/VideoDevice'
 import type { VideoMode } from './performance/check'
 import { modeFeatures, modeAccess, studioStarters } from './modePolicy'
@@ -20,7 +21,7 @@ export function StudioModes({fr,mode,select,device,rail=false}:{
       {modes.map(([key,Icon,en,frName,short,frShort])=>
         <button key={key} type="button" data-access={modeAccess[key]} data-mode={key}
           aria-label={fr?frName:en} title={modeFeatures[key][fr?1:0]} aria-description={modeFeatures[key][fr?1:0]} aria-pressed={mode===key} onClick={()=>select(key)}>
-          <Icon aria-hidden/><span>{fr?frName:en}</span><small>{fr?frShort:short}</small>
+          {rail?<StageIcon kind={key==='edit'?'video':key==='doodle'?'doodle':key==='animate'?'animate2d':'3d'}/>:<Icon aria-hidden/>}<span>{fr?frName:en}</span><small>{fr?frShort:short}</small>
         </button>)}
     </div>
     {!rail&&<VideoDevice device={device} fr={fr}/>}

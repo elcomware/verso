@@ -30,3 +30,8 @@ test('A recorded performance keeps its remaining syllables when split',async()=>
   assert.deepEqual(a.timing.stage,stage)
   assert.deepEqual(b.timing.stage,{speaker:'pip',speechCurve:'45678',talkFrom:0,talkUntil:2})
 })
+
+test('Speech intensity is optional, finite, bounded and preserves an explicit zero',()=>{
+  for(const intensity of [0,.7,1])assert.ok(validStage(JSON.parse(JSON.stringify({setting:'studio',speaker:'pip',speechIntensity:intensity}))))
+  for(const intensity of [-.01,1.01,NaN,Infinity,null,'0.7'])assert.equal(validStage({speechIntensity:intensity}),false)
+})

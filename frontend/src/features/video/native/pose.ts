@@ -152,14 +152,14 @@ export function performanceAt(stage:Stage,time:number,span:number){
   if(shift||stage.takeDuration&&stage.talkUntil===undefined){
     stage={...stage,talkFrom:(stage.talkFrom??0)+shift,talkUntil:(stage.talkUntil??span)+shift}
   }
-  const p=play(stage,t,duration)
+  const p=play(stage,t,duration,false)
   const words=delivery(stage,t,duration,p)
   // Extending a cut holds its final pose and camera. A replacement voice
   // can run longer, so keep sampling just the lips on the unheld clock.
   const voiceTime=(stage.takeStart??0)+Math.max(0,Math.min(time,span))
   if(voiceTime>duration){
     const end=Math.max(duration,(stage.takeStart??0)+span)
-    const lips=delivery(stage,voiceTime,end,play(stage,voiceTime,end))
+    const lips=delivery(stage,voiceTime,end,play(stage,voiceTime,end,false))
     for(const key of ['jaw','round','wide','teeth','seal'] as const)words[key]=lips[key]
   }
   const {feet,x,z,yaw,ahead,step,effort,speed,available,load}=steps(stage,t,duration)

@@ -277,3 +277,46 @@ test('Linked recording compression preserves quiet material, applies 3:1 dynamic
   const safePeak=Array.from({length:mixRate},(_,i)=>Math.abs(pcm(safe,i))).reduce((a,b)=>Math.max(a,b),0)
   assert.ok(safePeak<=Math.ceil(.999*32768))
 })
+
+test('Quiet-noise expansion attenuates low-level frames with bounded linked gain, preserving intentional signal and saved source controls',async()=>{
+  // Original numerical diagnostic: quiet square oscillation, audible middle,
+  // then quiet release. Channel ratio reveals any false independent gating.
+  const n=mixRate*3,threshold=10**(-36/20),low=.005,steady=low/threshold
+  const left=Float32Array.from({length:n},(_,i)=>(i%48<24?1:-1)*(i>=mixRate/2&&i<mixRate*1.5?.3:low))
+  const right=Float32Array.from(left,v=>v/2)
+  const a=source({start:.15,trimStart:.1,trimEnd:.2,gain:.72,muted:true,approved:false,pan:.27,fadeIn:.1,fadeOut:.15,polarityInverted:true},[left,right])
+  const result=await processRecording(a,'expand-quiet')
+  assert.ok(result)
+  assert.match(result.file.name,/Quiet noise expansion/)
+  assert.equal(result.file.size,44+n*4)
+  assert.deepEqual(result.mix,readMix(a,a.buffer.duration))
+  assert.equal(await a.file.text(),'original')
+  const bytes=await read(result.file)
+  const g=i=>pcm(bytes,2*i)/32768/left[i]
+  assert.ok(Math.abs(g(mixRate/4)-steady)<.01,'True steady quiet attenuation according to 2:1 ratio')
+  assert.ok(g(mixRate/2)<.5,'Opening gain transitions instead of jumping, no hard gate')
+  assert.ok(g(mixRate/2+mixRate*.06)>.99,'Fast opening preserves clearly audible signal')
+  assert.ok(Math.abs(g(mixRate-1)-g(mixRate))<.001,'No dynamics reset at processing chunk boundary')
+  assert.ok(g(mixRate*1.5+mixRate*.01)>.9,'Detector and closing envelope avoid abruptly chopping the tail')
+  assert.ok(Math.abs(g(mixRate*2.8)-steady)<.01,'Quiet attenuation resumes after release')
+  for(let i=0;i<n;i+=121)assert.ok(Math.abs(pcm(bytes,2*i)-2*pcm(bytes,2*i+1))<=2,'Stereo channels use identical gain')
+  const nearSilent=source({},[new Float32Array(mixRate).fill(.001)])
+  const floor=await read((await processRecording(nearSilent,'expand-quiet')).file)
+  assert.ok(Math.abs(pcm(floor,mixRate-1)/32768-.001*10**(-18/20))<1/32768,'Gain reduction bounded to 18 dB, never mutes')
+  assert.equal(await processRecording(source({},[new Float32Array(mixRate).fill(.4)]),'expand-quiet'),undefined,'No source rewrite when no quiet material')
+  assert.equal(await processRecording(source(),'expand-quiet'),undefined,'No source rewrite for silent recordings')
+  assert.equal(await processRecording(a,'expand-quiet',false,()=>false),undefined)
+  let checks=0
+  assert.equal(await processRecording(a,'expand-quiet',false,()=>++checks<3),undefined)
+  // Both actual browser/native PCM paths consume the derived source. Rebuild
+  // the decoded PCM channels and prove the same mix sample law.
+  const derived=source({},[Float32Array.from({length:n},(_,i)=>pcm(bytes,2*i)/32768),Float32Array.from({length:n},(_,i)=>pcm(bytes,2*i+1)/32768)])
+  const seg=trackSegment(derived,derived.buffer.duration)
+  const first=[...mixBlocks([seg],2,1000,1000)][0]
+  const p=[...pcmBlocks([seg],2,1000/mixRate)][0]
+  const interleaved=new DataView(await p.arrayBuffer())
+  for(let i=0;i<1000;i+=37){
+    assert.ok(Math.abs(interleaved.getInt16(4*i,true)/32767-first.plane[i])<1/32767)
+    assert.ok(Math.abs(interleaved.getInt16(4*i+2,true)/32767-first.plane[1000+i])<1/32767)
+  }
+})

@@ -77,6 +77,21 @@ const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||
 try{
   for(const theme of ['light','dark']){
     const p=await browser.newPage({viewport:{width:1480,height:960},colorScheme:theme,deviceScaleFactor:2,serviceWorkers:'block'})
+    // Observe real WebAudio calls, never replace the actual audio graph.
+    await p.addInitScript(()=>{
+      const starts=[],stops=[]
+      Object.defineProperty(window,'__speechProbe',{value:{starts,stops}})
+      const nativeStart=AudioBufferSourceNode.prototype.start,nativeStop=AudioBufferSourceNode.prototype.stop
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const [when=0,offset=0]=args
+        starts.push({when,offset,bufferDuration:this.buffer?.duration,context:this.context})
+        return nativeStart.apply(this,args)
+      }
+      AudioBufferSourceNode.prototype.stop=function(...args){
+        stops.push({when:args[0]??0})
+        return nativeStop.apply(this,args)
+      }
+    })
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     p.setDefaultTimeout(11000)
@@ -211,6 +226,52 @@ try{
       await click('2D character',p.locator('.lm-actions'))
       await click('Match Voiceover',stage)
       await stage.getByText(/Match again after editing/).waitFor()
+      const ruler2D=p.getByRole('slider',{name:'Timeline playhead'})
+      const beforeTime=await ruler2D.getAttribute('aria-valuenow')
+      const startSpeech=Number(await stage.getByLabel('Speech in (s)',{exact:true}).inputValue())
+      const endSpeech=Number(await stage.getByLabel('Speech out (s)',{exact:true}).inputValue())
+      await p.evaluate(()=>{window.__speechProbe.starts.length=0;window.__speechProbe.stops.length=0})
+      await stage.getByRole('button',{name:'Preview speech · Voiceover',exact:true}).click()
+      const stopSpeech=stage.getByRole('button',{name:'Stop speech preview · Voiceover',exact:true})
+      await stopSpeech.waitFor()
+      await p.waitForFunction(()=>window.__speechProbe.starts[0]?.context.state==='running')
+      const scheduled=await p.evaluate(()=>({
+        starts:window.__speechProbe.starts.map(({when,offset,bufferDuration})=>({when,offset,bufferDuration})),stops:window.__speechProbe.stops
+      }))
+      assert.equal(scheduled.starts.length,1,'The selected real voice is the only scheduled audition source')
+      assert.ok(Math.abs(scheduled.stops[0].when-scheduled.starts[0].when-(endSpeech-startSpeech))<.025,JSON.stringify(scheduled))
+      assert.ok(Math.abs(scheduled.starts[0].offset-startSpeech)<.025,JSON.stringify(scheduled))
+      assert.equal(await ruler2D.getAttribute('aria-valuenow'),beforeTime,'Audio audition does not jump or play the picture timeline')
+      await stopSpeech.click()
+      await stage.getByRole('button',{name:'Preview speech · Voiceover',exact:true}).waitFor()
+      await p.waitForFunction(()=>window.__speechProbe.stops.length>=2)
+      // Render the very same actual recorded-speech frame with two different
+      // visual amplitude settings. Audio untouched; verify native saved state.
+      await saveLocal(p,false)
+      const speechProjectId=await p.locator('.pm-screen canvas[data-project]').getAttribute('data-project')
+      const initialSpeech=await(await p.request.get(base+'/api/projects/'+speechProjectId)).json()
+      const first=initialSpeech.pages[0],speechStage=first.timing.stage
+      const curve=Array.from(speechStage.speechCurve,s=>parseInt(s,16))
+      const interior=curve.slice(1,-1)
+      const index=1+interior.indexOf(Math.max(...interior))
+      assert.ok(index>0&&index<curve.length-1)
+      const local= startSpeech+(endSpeech-startSpeech)*index/(curve.length-1)
+      const firstClip=clips.first(),rect=await firstClip.boundingBox()
+      await firstClip.click({position:{x:Math.round(rect.width*local/first.duration),y:rect.height/2}})
+      const intensity=stage.getByRole('slider',{name:'Speech intensity',exact:true})
+      await intensity.fill('0')
+      await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      const mouthCanvas=p.locator('.pm-screen canvas[data-project]')
+      const lowFrame=await mouthCanvas.evaluate(c=>c.toDataURL())
+      await intensity.fill('70')
+      await p.waitForFunction(previous=>document.querySelector('.pm-screen canvas[data-project]')?.toDataURL()!==previous,lowFrame)
+      await saveLocal(p,false)
+      const authoredSpeech=await(await p.request.get(base+'/api/projects/'+speechProjectId)).json()
+      const authoredStage=authoredSpeech.pages[0].timing.stage
+      assert.equal(authoredStage.speechIntensity,.7)
+      for(const key of ['speechCurve','speechArticulation','speechShape','talkFrom','talkUntil'])assert.equal(authoredStage[key],speechStage[key])
+      await p.screenshot({path:out+'/video-2d-speech-'+theme+'.png',animations:'disabled'})
+      await ruler2D.press('Home')
       await click('Play')
       await p.waitForFunction(()=>Number(document.querySelector('.pm-ruler').getAttribute('aria-valuenow'))>=8)
       await click('Pause')
@@ -254,6 +315,7 @@ try{
       const doc=await (await p.request.get(base+'/api/projects/'+row.id)).json()
       const [cast,doodle,duo]=doc.pages
       assert.ok(cast.timing.stage.speechCurve)
+      assert.equal(cast.timing.stage.speechIntensity,.7)
       assert.ok(cast.timing.keys.length)
       assert.equal(cast.timing.stage.setting,'illustrated')
       assert.ok(doodle.layers.some(l=>l.motion?.handAssetId==='stylus'&&l.motion.drawDuration===1400))
@@ -277,6 +339,7 @@ try{
       // Selecting a primary mode must retain its identity and speech controls
       // in the same desktop view, rather than scrolling a tall fold under
       // sticky tabs. The original match operation remains accessible.
+      assert.equal(await stage.getByRole('slider',{name:'Speech intensity',exact:true}).inputValue(),'70')
       const primary=[stage.getByLabel('Character 1',{exact:true}),stage.getByLabel('Action · Maya',{exact:true}),stage.getByLabel('Lip sync',{exact:true}),stage.getByLabel('Speech in (s)',{exact:true}),button('Match Voiceover',stage)]
       for(const field of primary){
         await field.waitFor()

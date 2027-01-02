@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useHints } from './OutlineBar'
 import { glyph } from '../../ui/glyph'
-import { CategoryIcon } from '../../ui/CategoryIcon'
+import { StageIcon } from '../../ui/StageIcon'
 import { StageDock } from './StageDock'
 import {rulerScale,type RulerUnit} from './rulerScale'
 import './workflow.css'
@@ -40,7 +40,7 @@ export function Workflow({stage,onChange,fr,video=true,visual,defaultIcons,end}:
           : visual&&id==='video' ? (fr?'Éditeur vidéo':'Video editor') : label
         return <button key={id} type="button" data-stage={id} data-access={id==='video'?'video':id==='design'?undefined:'stage.'+id} title={id==='video'?(fr?'Éditeur vidéo et audio':'Video & audio editor'):action} aria-label={action}
           aria-current={stage===id?'step':undefined} aria-pressed={stage===id}
-          onClick={()=>{if(stage!==id) onChange(id)}}><CategoryIcon kind={id}/>{id==='video'?(fr?'Produire':'Produce'):label}</button>
+          onClick={()=>{if(stage!==id) onChange(id)}}><StageIcon kind={id}/>{id==='video'?(fr?'Produire':'Produce'):label}</button>
       })}
     </nav>
     {end}

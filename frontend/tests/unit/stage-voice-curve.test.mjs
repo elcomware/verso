@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sceneVoices, voiceCurve } from '../../src/features/video/stage3d/voiceCurve.ts'
+import { sceneVoices, voiceCurve, voiceAuditionRange } from '../../src/features/video/stage3d/voiceCurve.ts'
 import { validStage } from '../../src/features/video/stage3d/validateStage.ts'
 import { trackSegment } from '../../src/features/video/audioMix.ts'
 
@@ -49,4 +49,13 @@ test('Fades affect local jaw movement and the compact result survives saving',()
   assert.ok(parseInt(cue.speechCurve.at(-2),16)<parseInt(cue.speechCurve[60],16))
   assert.ok(validStage(JSON.parse(JSON.stringify(cue))))
   assert.equal(voiceCurve(trackSegment(testTrack(()=>0),11),5,4),undefined)
+})
+
+test('Speech audition intersects the actor cue with the actual trimmed voice and scene, not the entire recording',()=>{
+  const segment=trackSegment(testTrack(()=>.5),11)
+  assert.deepEqual(voiceAuditionRange(segment,4,3,0,3),{from:5,until:7})
+  assert.deepEqual(voiceAuditionRange(segment,4,3,2,2.6),{from:6,until:6.6})
+  assert.deepEqual(voiceAuditionRange(segment,8,5,0,5),{from:8,until:9})
+  for(const [start,duration,from,until] of [[0,4,0,4],[4,3,0,.5],[4,3,2,1],[4,3,NaN,3],[4,3,0,Infinity]])
+    assert.equal(voiceAuditionRange(segment,start,duration,from,until),undefined)
 })

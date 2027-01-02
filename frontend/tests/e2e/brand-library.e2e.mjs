@@ -290,6 +290,88 @@ try {
       assert.deepEqual({...untouched,id:old.id},old)
     }
     assert.deepEqual(photoCopy.imageSources??[],[])
+    // The four logo roles contain distinct original diagnostic PNGs. Their
+    // authored surface mapping and selected role must determine real canvas
+    // pixels, not merely a label or a CSS-inverted primary image.
+    await page.goto(root+'/#brand')
+    await btn('Studio Fern').click()
+    const logos=page.locator('.bv-logos')
+    const logoStatus=page.locator('.bv-live .bv-logo-preview-controls [role=status]')
+    assert.equal(await logos.locator('[data-logo-stored=true]').count(),0)
+    const roleColours={Primary:[237,43,38],Reversed:[31,112,231],Monogram:[25,183,86],Monochrome:[165,44,205]}
+    async function uploadRole(role,colour,chooseDark=false){
+      await btn('Edit '+role+' logo').click()
+      const logoDialog=page.getByRole('dialog',{name:'Logo artwork',exact:true})
+      if(chooseDark)await logoDialog.getByLabel('Primary artwork surface').selectOption('dark')
+      const data=await page.evaluate(colour=>{
+        const c=document.createElement('canvas');c.width=160;c.height=64
+        const g=c.getContext('2d');g.fillStyle='rgb('+colour.join(',')+')';g.fillRect(0,0,c.width,c.height)
+        return c.toDataURL('image/png').split(',')[1]
+      },colour)
+      await logoDialog.getByLabel('Upload logo').setInputFiles({name:role+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})
+      await logoDialog.waitFor({state:'hidden'})
+      await logos.locator('[data-logo-role='+role.toLowerCase()+'][data-logo-stored=true] img').waitFor()
+    }
+    await uploadRole('Primary',roleColours.Primary,true)
+    assert.equal(await logoStatus.getAttribute('data-logo-role'),'reversed')
+    assert.equal(await logoStatus.getAttribute('data-logo-stored'),'false','Missing reversed artwork is not silently substituted')
+    assert.match(await logoStatus.innerText(),/text wordmark only/)
+    await uploadRole('Reversed',roleColours.Reversed)
+    await uploadRole('Monogram',roleColours.Monogram)
+    await uploadRole('Monochrome',roleColours.Monochrome)
+    const stored=await logos.locator('img').evaluateAll(nodes=>Object.fromEntries(nodes.map(img=>[img.alt,img.src])))
+    assert.equal(Object.keys(stored).length,4)
+    assert.equal(new Set(Object.values(stored)).size,4,'All four source images are distinct')
+    await btn('Save kit').click()
+    await btn('Save kit').waitFor({state:'hidden'})
+    await page.reload()
+    await btn('Studio Fern').click()
+    await logos.locator('img').nth(3).waitFor()
+    assert.deepEqual(await logos.locator('img').evaluateAll(nodes=>Object.fromEntries(nodes.map(img=>[img.alt,img.src]))),stored)
+    async function renderedRole(role,surface) {
+      assert.equal(await logoStatus.getAttribute('data-logo-role'),role.toLowerCase())
+      assert.equal(await logoStatus.getAttribute('data-logo-stored'),'true')
+      assert.match(await logoStatus.innerText(),new RegExp(surface+' surface'))
+      await page.waitForFunction(colour=>{
+        const canvas=document.querySelector('.bv-live .bv-visual canvas[data-rendered]')
+        if(!canvas)return false
+        const context=canvas.getContext('2d')
+        const w=canvas.width,h=canvas.height
+        const bytes=context.getImageData(Math.floor(w*.075),Math.floor(h*.04),Math.floor(w*.29),Math.floor(h*.15)).data
+        let pixels=0
+        for(let i=0;i<bytes.length;i+=4){
+          if(bytes[i+3]>200&&colour.every((v,j)=>Math.abs(bytes[i+j]-v)<10))pixels++
+        }
+        return pixels>100
+      },roleColours[role])
+    }
+    await renderedRole('Reversed','Light')
+    await btn('Next page',page.locator('.bv-live')).click()
+    await renderedRole('Primary','Dark')
+    const roleSelect=page.locator('.bv-live').getByLabel('Preview logo',{exact:true})
+    await roleSelect.selectOption('monogram')
+    await renderedRole('Monogram','Dark')
+    await roleSelect.selectOption('monochrome')
+    await renderedRole('Monochrome','Dark')
+    await shot('brand-logo-roles')
+    await page.setViewportSize({width:360,height:806})
+    assert.ok(await logos.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.ok(await roleSelect.evaluate(el=>el.getBoundingClientRect().height>=40))
+    await roleSelect.selectOption('auto')
+    await page.setViewportSize({width:1480,height:960})
+    await renderedRole('Primary','Dark')
+    // The editable sample generated from this exact proof carries the chosen
+    // per-page stored logo, while arbitrary Apply kit remains primary-only.
+    const beforeLogos=new Set((await list()).map(r=>r.id))
+    await btn('Apply to design').click()
+    await btn('How we work',dialog).click()
+    await page.locator('.pe-board canvas').first().waitFor()
+    await saveLocal(page)
+    const logoCopyRow=(await list()).find(r=>!beforeLogos.has(r.id))
+    assert.ok(logoCopyRow)
+    const logoCopy=await (await page.request.get(root+'/api/projects/'+logoCopyRow.id)).json()
+    assert.equal(logoCopy.pages[0].brand.logo,stored.Reversed)
+    assert.equal(logoCopy.pages[1].brand.logo,stored.Primary)
     // Save a copy of the actual bundled Maison Ora sample rather than imitate
     // the private reference brand. Preserve editable wordmark and palette.
     await page.goto(root+'/#brand')

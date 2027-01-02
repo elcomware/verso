@@ -285,7 +285,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
   const writeTools=wideTools&&<div className="sv-aids" data-context-rail="true" role="group" aria-label={t('Document view','Affichage')}>
     {views.map(([mode,icon,name,short])=><Tool key={mode} access={'view.'+mode} title={name}
       hint={mode==='source'?t('Edit plain text without formatting','Modifier le texte sans mise en forme'):name}
-      icon={icon} active={layout===mode} run={()=>chooseView(mode)}>{short}</Tool>)}
+      icon={icon} stageArt={mode==='pages'?'page':mode==='continuous'?'flow':'source'} active={layout===mode} run={()=>chooseView(mode)}>{short}</Tool>)}
   </div>
   return <div className="pe-root sv-workspace sv-flow sv-write">
     <EditorHead x={x} preview={()=>dialog('preview')} workspaceTools={writeTools}/>
@@ -534,9 +534,9 @@ export function Publication({x}:{x:EditorProps}) {
     </>}/>
   const wideTools=useWorkspaceToolsRail()
   const delivery=wideTools&&<div className="sv-aids" data-context-rail="true" role="group" aria-label={t('Delivery','Diffusion')}>
-    {rights.enabled('control.size')&&<Tool access="control.size" title={t('Platform & size','Plateforme et taille')} icon={Settings2} run={()=>x.openTool('Resize')}>{t('Size','Taille')}</Tool>}
-    <Tool access="action.editor.caption" title={captionStudio?t('Back to post','Retour au post'):t('Caption','Légende')} icon={MessageSquareText} active={captionStudio} run={editCaption}>{captionStudio?t('Post','Post'):t('Caption','Légende')}</Tool>
-    {x.queueAvailable&&!manual&&<Tool access="menu.planner" title={t('Schedule post','Planifier')} icon={CalendarClock} run={openPlanner}>{t('Schedule','Planifier')}</Tool>}
+    {rights.enabled('control.size')&&<Tool access="control.size" title={t('Platform & size','Plateforme et taille')} icon={Settings2} stageArt="size" run={()=>x.openTool('Resize')}>{t('Size','Taille')}</Tool>}
+    <Tool access="action.editor.caption" title={captionStudio?t('Back to post','Retour au post'):t('Caption','Légende')} icon={MessageSquareText} stageArt="caption" active={captionStudio} run={editCaption}>{captionStudio?t('Post','Post'):t('Caption','Légende')}</Tool>
+    {x.queueAvailable&&!manual&&<Tool access="menu.planner" title={t('Schedule post','Planifier')} icon={CalendarClock} stageArt="schedule" run={openPlanner}>{t('Schedule','Planifier')}</Tool>}
   </div>
   return <div className="pe-root sv-workspace sv-flow sv-publish">
     <EditorHead x={x} preview={()=>review(true)} workspaceTools={delivery}/>

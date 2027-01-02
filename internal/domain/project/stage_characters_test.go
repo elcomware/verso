@@ -2,6 +2,7 @@ package project
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
 	"testing"
 )
@@ -38,5 +39,28 @@ func TestStudioCharacterFieldValidation(t *testing.T) {
 		if s.valid() {
 			t.Errorf("invalid character accepted: %+v", s)
 		}
+	}
+}
+
+func TestSpeechIntensityRoundTripAndBounds(t *testing.T) {
+	for _, intensity := range []float64{0, .7, 1} {
+		stage := Stage{Setting: "studio", Speaker: "pip", SpeechCurve: "03cf", SpeechIntensity: &intensity}
+		data, err := json.Marshal(stage)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var restored Stage
+		if err := json.Unmarshal(data, &restored); err != nil || !restored.valid() || restored.SpeechIntensity == nil || *restored.SpeechIntensity != intensity {
+			t.Fatalf("speech intensity did not persist: %s (%v)", data, err)
+		}
+	}
+	for _, intensity := range []float64{-.01, 1.01, math.NaN(), math.Inf(1)} {
+		if (&Stage{SpeechIntensity: &intensity}).valid() {
+			t.Fatalf("invalid speech intensity %v accepted", intensity)
+		}
+	}
+	data, _ := json.Marshal(Stage{})
+	if string(data) != "{}" {
+		t.Fatalf("legacy stage changed: %s", data)
 	}
 }

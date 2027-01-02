@@ -233,6 +233,73 @@ try {
   console.log('Actual linked compression and decoded H.264 audio dynamics',JSON.stringify({before,compressed,encodedRatio,sourceRatio}))
   await page.getByRole('dialog',{name:'Video exported'}).getByRole('button',{name:'Done',exact:true}).click()
 
+  // Independent quiet-to-loud diagnostic. An expander must attenuate quiet
+  // passages, preserve the audible middle and use the same derived source for
+  // real preview and export. No protected music or generated speech.
+  while(await page.locator('.pm-lane-name button[aria-label^="Mute · "]').count())await page.locator('.pm-lane-name button[aria-label^="Mute · "]').first().click()
+  await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
+  const expansionWave=Buffer.from(wave),quietPCM=260,loudPCM=10000
+  for(let i=0;i<3*48000;i++)expansionWave.writeInt16LE((i%96<48?1:-1)*(i>=24000&&i<72000?loudPCM:quietPCM),44+2*i)
+  const importExpansion=page.waitForEvent('filechooser')
+  await page.locator('.sv-ribbon').getByRole('button',{name:'Import media',exact:true}).click()
+  await page.getByRole('dialog',{name:'Import media',exact:true}).getByRole('button',{name:'Upload audio',exact:true}).click()
+  await (await importExpansion).setFiles({name:'Quiet diagnostic.wav',mimeType:'audio/wav',buffer:expansionWave})
+  await lanes(5)
+  const quietLane=page.locator('.pm-sound[aria-label$=" · Quiet diagnostic.wav"]')
+  await quietLane.click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source','Audio processing','Track timing')
+  if(!(await owner.isChecked()))await owner.check()
+  const quietSlot=await quietLane.getAttribute('data-slot')
+  const quietPosition=()=>page.locator('.pm-sound[data-slot="'+quietSlot+'"] .pm-audio-clip').evaluate(el=>[Number(el.dataset.start),Number(el.dataset.end)])
+  const quietInterval=await quietPosition()
+  const originalQuiet=await dynamics()
+  await control('Reduce quiet noise · 2:1').click()
+  const expandedName='Quiet diagnostic · Quiet noise expansion.wav'
+  const expandedLane=page.locator('.pm-sound[aria-label$=" · '+expandedName+'"]')
+  await expandedLane.waitFor()
+  await openVideoGroups(page,'Audio source')
+  const expanded=await dynamics()
+  const target=(quietPCM/32768)/10**(-36/20)
+  assert.ok(expanded.quiet/originalQuiet.quiet>target-.025&&expanded.quiet/originalQuiet.quiet<target+.025,JSON.stringify({originalQuiet,expanded,target}))
+  assert.ok(Math.abs(expanded.loud-originalQuiet.loud)<.001,'Audible material is preserved after opening')
+  assert.ok(Math.abs(expanded.recovered-expanded.quiet)<.0001,'Quiet-noise attenuation returns after release')
+  assert.deepEqual(await quietPosition(),quietInterval)
+  assert.ok(await owner.isChecked())
+  await shot('audio-quiet-expansion')
+  await page.getByRole('button',{name:'Undo',exact:true}).first().click()
+  await quietLane.waitFor()
+  await openVideoGroups(page,'Audio source')
+  assert.ok(Math.abs((await dynamics()).quiet-originalQuiet.quiet)<.0001)
+  await page.getByRole('button',{name:'Redo',exact:true}).first().click()
+  await expandedLane.waitFor()
+  await page.reload()
+  await expandedLane.click({position:{x:15,y:12}})
+  await openVideoGroups(page,'Audio source')
+  assert.ok(Math.abs((await dynamics()).quiet-expanded.quiet)<.0001)
+  assert.deepEqual(await quietPosition(),quietInterval)
+  await page.getByTitle('Export',{exact:true}).first().click()
+  await resolution.waitFor()
+  await resolution.selectOption(smallest)
+  await output.getByLabel('Frame rate',{exact:true}).selectOption('24')
+  await output.getByLabel('File name',{exact:true}).fill('quiet-noise-expansion')
+  const expandedDownload=page.waitForEvent('download',{timeout:90000});expandedDownload.catch(()=>{})
+  await output.getByRole('button',{name:'Save MP4',exact:true}).click()
+  const expandedFile=await expandedDownload,expandedMP4=out+'/'+expandedFile.suggestedFilename()
+  await expandedFile.saveAs(expandedMP4)
+  const realStreams=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',expandedMP4])).streams
+  assert.ok(realStreams.some(stream=>stream.codec_type==='video'&&stream.codec_name==='h264'))
+  assert.ok(realStreams.some(stream=>stream.codec_type==='audio'&&['aac','opus'].includes(stream.codec_name)))
+  const measureExpansion=(start,duration)=>{
+    const pcm=execFileSync('ffmpeg',['-v','error','-ss',String(start),'-i',expandedMP4,'-t',String(duration),'-vn','-ac','1','-ar','48000','-f','f32le','-'])
+    assert.ok(pcm.length>=duration*48000*4*.95)
+    let sum=0;for(let i=0;i<pcm.length;i+=4)sum+=pcm.readFloatLE(i)**2
+    return Math.sqrt(sum/(pcm.length/4))
+  }
+  const expandedRatio=measureExpansion(.95,.3)/measureExpansion(.12,.25),derivedRatio=expanded.loud/expanded.quiet
+  assert.ok(Math.abs(expandedRatio/derivedRatio-1)<.2,JSON.stringify({expandedRatio,derivedRatio}))
+  console.log('Actual quiet-noise expansion and decoded H.264 audio dynamics',JSON.stringify({originalQuiet,expanded,target,expandedRatio,derivedRatio}))
+  await page.getByRole('dialog',{name:'Video exported'}).getByRole('button',{name:'Done',exact:true}).click()
+
   assert.deepEqual(errors,[])
   console.log('Multiple audio imports, split, ripple cut, two join modes, upload permission and undo passed.')
 } catch(e) {

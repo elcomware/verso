@@ -1,4 +1,4 @@
-import type {Stage} from '../stage3d/validateStage.ts'
+import {speechStrength,type Stage} from '../stage3d/validateStage.ts'
 export type Edition='ada'|'eli'
 export type Point=[number,number,number]
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -14,7 +14,9 @@ export function ease(t:number,a:number,b:number){
   return x*x*x*(10+x*(-15+x*6))
 }
 // Actions follow shot duration. Blinks, breathing and speech keep real time.
-export function play(stage:Stage,time:number,duration:number){
+// The native body articulation solver takes the unscaled mouth pose and
+// applies the same strength once, after resolving its individual phonemes.
+export function play(stage:Stage,time:number,duration:number,applyIntensity=true){
   const t=Math.min(duration,Math.max(time,0)),f=clamp(t/Math.max(duration,.001))
   const ada=stage.pipLook?.edition==='ada',a=stage.pip,show=a==='point'
   const demo=show||a==='reach',read=a==='look',wave=a==='wave'
@@ -28,8 +30,8 @@ export function play(stage:Stage,time:number,duration:number){
     const i=v/(end-begin)*(curve.length-1),j=Math.floor(i)
     return mix(parseInt(curve[j],16),parseInt(curve[Math.ceil(i)],16),i-j)/15
   }
-  const jaw=clamp(.64*envelope(.018)+.20*envelope(-.025)+.16*envelope(.055))
-  const round=jaw*(stage.speechShape?envelope(.032,stage.speechShape):clamp(.3+.45*cos(t*10.5)+.42*sin(t*17)))
+  const rawJaw=clamp(.64*envelope(.018)+.20*envelope(-.025)+.16*envelope(.055))
+  const rawRound=rawJaw*(stage.speechShape?envelope(.032,stage.speechShape):clamp(.3+.45*cos(t*10.5)+.42*sin(t*17)))
   // Average over a stressed syllable. Look up samples by scene time so a
   // seek, a slow preview and an offline render produce identical poses.
   let beat=0
@@ -51,7 +53,8 @@ export function play(stage:Stage,time:number,duration:number){
   const lean=sin(t*1.06+.43)+.38*sin(t*2.3)
   const sway=lean*7+(ada?1:-1)*(11*down-14*across)+(ada?8*draw-9*lift:-6*prepare)
   const nod=sin(t*4.19)*.016+beat*.021+sin(t*2.2)*.018
-  return {f,t,ada,show,wave,raise,open,draw,lift,prepare,jaw,round,blink,beat,breathe,sway,
+  const strength=applyIntensity?speechStrength(stage):1
+  return {f,t,ada,show,wave,raise,open,draw,lift,prepare,jaw:rawJaw*strength,round:rawRound*strength,blink,beat,breathe,sway,
     shoulders:3.6*breathe+3.8*beat-4*prepare+5*raise,lean:lean*.011+(ada?.016:-.012)*(draw-lift),
     pitch:down*.30+nod-.05*across,
     yaw:sin(1.86*t)*.052+(ada?.15:-.075)*down-.27*across+sin(3.23*t)*.021,

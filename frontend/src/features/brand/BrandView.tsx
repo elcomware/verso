@@ -1,3 +1,4 @@
+import { logoRoles, logoArtwork, logoOnSurface, roleSurface, surfaceOf, roleBackdrop, putLogoArtwork, validLogoRoles, promoteAccent, type LogoMode, type LogoSurface } from './logoRoles'
 import { KitFonts, KitPhotography } from './KitMedia'
 import {useOperation} from '../../ui/useOperation'
 import {kitShelf,type KitEntry} from './kitShelf'
@@ -80,6 +81,8 @@ export type Kit = {
   series?: Series[]
   wordmark: string
   variations: string[]
+  monochrome?: string
+  primarySurface?: LogoSurface
   colors: Swatch[]
   styles: TypeStyle[]
   rules: string
@@ -116,7 +119,7 @@ function fromBrand(b: Brand | null, fr: boolean): Kit {
       { name: t('Label', 'Libellé'), face: sample ? 'DM' : brand.labelStyle?.face??brand.font, bold: brand.labelStyle?.bold??true, example: t('OUR APPROACH', 'NOTRE MÉTHODE') },
     ],
     rules: sample
-      ? t('Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.', 'Utilisez le logo principal sur fond sombre et sa version inversée sur fond clair. Laissez une marge autour du logo.')
+      ? t('Choose the intended contrast surface for each authored logo. Leave a clear margin around the artwork.', 'Choisissez le fond de contraste prévu pour chaque logo. Laissez une marge autour du visuel.')
       : '',
     tone: sample ? t('Keep copy calm, concise and specific. Name the fabric, place or time of day.', 'Adoptez un ton posé, concis et précis. Indiquez le tissu, le lieu ou l’heure.') : '',
     rights: '',
@@ -132,14 +135,7 @@ function validProfile(k: Kit) {
     k.brand.logo.length <= 600000 &&
     [k.wordmark, k.rules, k.tone, k.rights].every((v) => typeof v === 'string' && v.length <= 3000) &&
     k.wordmark.length <= 80 &&
-    Array.isArray(k.variations) &&
-    k.variations.length === 2 &&
-    k.variations.every(
-      (v) =>
-        typeof v === 'string' &&
-        v.length <= 600000 &&
-        (!v || /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(v)),
-    ) &&
+    validLogoRoles(k) &&
     Array.isArray(k.styles) &&
     k.styles.length >= 3 &&
     k.styles.length <= 12 &&
@@ -186,13 +182,16 @@ function retrieve(key: string, b: Brand | null, fr: boolean): Kit {
   return fromBrand(b, fr)
 }
 // Use the free process artwork for both the live proof and its editable copy.
-function brandProof(kit: Kit, fr: boolean): Project {
+function brandProof(kit: Kit, fr: boolean, mode:LogoMode): Project {
   const { brand, wordmark, styles } = kit
   const pages = approach.map(({label, note, symbol}, index) => {
     const page = blankPage(brand)
     page.light = index % 2 === 0
     page.fill = page.light ? brand.paper : brand.ink
     const ink = page.light ? brand.ink : brand.paper
+    const chosen=logoOnSurface(kit,surfaceOf(page.fill)??(page.light?'light':'dark'),mode)
+    page.brand={...brand,logo:chosen.src}
+    page.logo=chosen.src?'full':'none'
     const number = numberLabel(index + 1)
     for (const j of [0, 1] as const) {
       const copy = page[j ? 'fr' : 'en']
@@ -203,7 +202,7 @@ function brandProof(kit: Kit, fr: boolean): Project {
       copy.alt = [wordmark, number, label[j],note[j]].join(' · ')
     }
     page.layers = [
-      brand.logo ? { id:'wordmark', name:'Logo', kind:'brand', x:.08, y:.055, w:.26 }
+      chosen.src ? { id:'wordmark', name:'Logo', kind:'brand', x:.08, y:.055, w:.26 }
         : { id:'wordmark', name:'Wordmark', kind:'text', en:wordmark, fr:wordmark, ink,
             x:.08, y:.068, w:.68, size:Math.min(44, Math.max(15, 770 / wordmark.length)),
             face:styles[2].face, bold:styles[2].bold },
@@ -281,7 +280,10 @@ function proof(page: Page, kit: Kit) {
   }
   return base
 }
-function apply(kit: Kit, source: Project, preserve: boolean, selection?: Set<string>): Project {
+function proofKit(kit:Kit,page:Page,artwork:boolean):Kit {
+  return artwork?{...kit,brand:{...kit.brand,logo:page.brand?.logo??''}}:kit
+}
+function apply(kit: Kit, source: Project, preserve: boolean, selection?: Set<string>, artwork=false): Project {
   return {
     ...source,
     id: id(),
@@ -291,15 +293,16 @@ function apply(kit: Kit, source: Project, preserve: boolean, selection?: Set<str
     pages: source.pages.map((page) => {
       if (brandLocked(page) || (preserve && page.ownTheme) || (selection && !selection.has(page.id))) return page
       const custom = selection && selection.size < source.pages.length
-      return { ...proof(page, kit), ownTheme: custom || undefined }
+      return { ...proof(page, proofKit(kit,page,artwork)), ownTheme: custom || undefined }
     }),
   }
 }
 function PagePicker({
-  source, kit, preserve, toggle, back, start,
+  source, kit, preserve, toggle, back, start, artwork=false,
 }: {
   source: Project
   kit: Kit
+  artwork?:boolean
   preserve: boolean
   toggle: (value: boolean) => void
   back: () => void
@@ -308,7 +311,7 @@ function PagePicker({
   const {fr} = usePolicy()
   const t = (en: string, french: string) => fr ? french : en
   const [selected, setSelected] = useState(() => new Set<string>())
-  const pages = useMemo(() => source.pages.map((page) => proof(page, kit)), [source, kit])
+  const pages = useMemo(() => source.pages.map((page) => proof(page,proofKit(kit,page,artwork))), [source, kit,artwork])
   const eligible = source.pages.filter((page) => !brandLocked(page) && (!preserve || !page.ownTheme))
   const chosen = new Set(eligible.filter((page) => selected.has(page.id)).map((page) => page.id))
   const all = chosen.size === eligible.length && eligible.length > 0
@@ -392,7 +395,11 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     [font, inputFont] = useState<TypeStyle>(kit.styles[0])
   const b = kit.brand
   const t=(en:string,french:string)=>fr?french:en
-  const logos = fr ? ['Principal', 'Inversé', 'Monogramme'] : ['Primary', 'Reversed', 'Monogram']
+  const logos = fr ? ['Principal', 'Inversé', 'Monogramme','Monochrome'] : ['Primary', 'Reversed', 'Monogram','Monochrome']
+  const [logoMode,chooseMode]=useState<LogoMode>('auto')
+  const activeMode=logoMode!=='auto'&&!logoArtwork(kit,logoMode)?'auto':logoMode
+  const logoName=(role:typeof logoRoles[number])=>logos[logoRoles.indexOf(role)]
+  const surfaceName=(surface:LogoSurface)=>surface==='light'?t('Light surface','Fond clair'):t('Dark surface','Fond sombre')
   const panelLabel = (key: Panel) => fr ? {
     'Brand assets': 'Éléments',
     'Usage rules': 'Règles d’usage',
@@ -405,6 +412,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
   const [kitError,kitWarning]=useState('')
   const canSave=rights.can('assets.write')&&rights.can('assets.read')
   const beginKit=useOperation(workspace,canSave)
+  const beginLogo=useOperation(workspace,entry?.id,editing,modal,kit,canSave)
   useEffect(()=>{
     const guard=beginKit()
     if(!workspace||!rights.can('assets.read'))return
@@ -417,7 +425,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     chooseEntry(next)
     set(next?canonicalKit(next.kit):retrieve(key, kits.data.brand, fr))
     markSample(!next&&!kits.data.brand)
-    select(0);tab('Brand assets');report('')
+    chooseMode('auto');select(0);tab('Brand assets');report('')
   }
   function manage(view?:typeof editor){
     if(!busy){kitWarning('');editKit(view)}
@@ -448,8 +456,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     }
   }, [kits.data.brand, key, fr])
   useEffect(()=>{if(incoming)void importFile(incoming)},[incoming])
-  const campaign = useMemo(() => brandProof(kit,fr),[kit,fr])
-  const preview = useMemo(() => apply(kit, campaign, false), [campaign,kit])
+  const campaign = useMemo(() => brandProof(kit,fr,activeMode),[kit,fr,activeMode])
+  const preview = useMemo(() => apply(kit, campaign, false,undefined,true), [campaign,kit])
   const canUseProof = rights.can('projects.write') && rights.can('assets.read') &&
     rights.enabled('tool.templates') && rights.enabled('tool.graphics') && campaign.pages.length <= rights.pages
   const conflicts = preview.pages.filter(pg => compose(pg, preview.format, preview.locale).overflow).length
@@ -539,7 +547,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       if (!validProfile(k) || k.photos!==undefined || !k.wordmark.trim() ||
           !sameBrand(k.brand,data.brand))
         throw Error(t('The brand file contains unsupported values.', 'Ce fichier de marque contient des valeurs non prises en charge.'))
-      for (const logo of [k.brand.logo, ...k.variations]) {
+      for (const logo of logoRoles.map(role=>logoArtwork(k,role))) {
         if (!logo) continue
         const img = new Image()
         img.src = logo
@@ -548,6 +556,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       }
       // A new kit replaces the entire profile, including any previous local templates.
       chooseEntry(undefined)
+      chooseMode('auto')
       set(canonicalKit(k))
       markDirty(true)
       markSample(false)
@@ -577,25 +586,26 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     launch('font')
   }
   function chooseLogo(j: number) {
+    if(!canSave)return
     edit(j)
     launch('logo')
   }
-  function logoAt(j: number) {
-    return !j ? b.logo : kit.variations[j - 1]
-  }
+  function logoAt(j: number) {return logoArtwork(kit,logoRoles[j])}
   function setLogo(url: string) {
-    if (!editing) patch({ brand: { ...b, logo: url } })
-    else patch({ variations: kit.variations.map((v, j) => (j + 1 === editing ? url : v)) })
+    if(!canSave)return
+    patch(putLogoArtwork(kit,logoRoles[editing],url))
   }
   async function upload(file?: File) {
-    if (!file) return
+    if (!file||!canSave) return
+    const guard=beginLogo()
     wait(true)
     try {
       const url = await photo(file, true)
+      guard()
       if (url.length > 600000) throw Error(t('Choose a logo smaller than 600 kB.', 'Choisissez un logo de moins de 600 ko.'))
       setLogo(url)
     } catch (e) {
-      problemOf(e)
+      if((e as Error)?.name!=='AbortError')problemOf(e)
     } finally {
       wait(false)
     }
@@ -607,10 +617,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     return {colors,brand,ready:validBrand(brand)&&colors.filter(c=>!c.role).length===(brand.extraSwatches?.length??0)}
   }
   function accentCandidate(){
-    const colors=kit.colors.slice(), old=colors.findIndex(v=>v.role==='accent')
-    if(old<0||editing>=colors.length)return undefined
-    colors[editing]={...colors[old],role:undefined}
-    colors[old]={...colour,hex:colour.hex.toUpperCase(),name:colour.name.trim(),role:'accent'}
+    const colors=promoteAccent(kit.colors.map((c,i)=>i===editing?{...colour,hex:colour.hex.toUpperCase(),name:colour.name.trim()}:c),editing)
+    if(!colors)return undefined
     const brand=brandWithPalette(b,colors)
     return validBrand(brand)&&colors.filter(c=>!c.role).length===(brand.extraSwatches?.length??0)?{colors,brand}:undefined
   }
@@ -625,7 +633,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     patch({ styles, brand: { ...b, heading: styles[0].face, font: styles[1].face, labelStyle:{face:styles[2].face,bold:styles[2].bold} } })
   }
   function start(source: Project, selection?: Set<string>) {
-    const proj = apply(kit, source, preserve, selection)
+    const proj = apply(kit, source, preserve, selection,source.id===campaign.id)
     if (proj.pages.every((page, i) => page === source.pages[i]))
       return report(source.pages.some(brandLocked)
         ? fr ? 'Les pages avec des éléments de marque verrouillés restent inchangées.' : 'Pages with locked brand elements stay unchanged.'
@@ -690,33 +698,16 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
     </div>
   )
   const display = (j: number) => {
-    const src = logoAt(j),
-      icon = j === 2
-    const mark = icon ? Array.from(kit.wordmark)[0] : kit.wordmark
-    const fg =
-      j === 0
-        ? b.paper
-        : j === 1
-          ? b.ink
-          : contrast(b.accent, b.ink) > contrast(b.accent, b.paper)
-            ? b.ink
-            : b.paper
-    return (
-      <div className="bv-proof" style={{ background: [b.ink, b.paper, b.accent][j], color: fg }}>
-        {src ? (
-          <img src={src} alt={logos[j]} />
-        ) : (
-          <span
-            style={{
-              fontStyle: icon ? 'italic' : 'normal',
-              fontSize: icon ? 'min(70px, 75cqw)' : 'min(68px,' + Math.max(4, Math.round(120 / kit.wordmark.length)) + 'cqw)',
-            }}
-          >
-            {mark}
-          </span>
-        )}
-      </div>
-    )
+    const role=logoRoles[j],src=logoAt(j)
+    const surface=role==='primary'||role==='reversed'?roleSurface(kit,role):'light'
+    const bg=role==='monogram'?b.accent:roleBackdrop(b,surface)
+    const fg=contrast(bg,b.ink)>contrast(bg,b.paper)?b.ink:b.paper
+    return <div className="bv-proof" data-logo-role={role} data-logo-stored={!!src}
+      style={{background:bg,color:fg}}>
+      {src?<img src={src} alt={logos[j]}/>:
+        role==='primary'?<><span className="bv-text-wordmark" style={{fontSize:'min(52px,'+Math.max(4,Math.round(120/Math.max(1,kit.wordmark.length)))+'cqw)'}}>{kit.wordmark}</span><small>{t('Text only','Texte seul')}</small></>:
+        <small>{t('No artwork','Aucun visuel')}</small>}
+    </div>
   }
   const assets = (
     <div className="bv-assets">
@@ -724,20 +715,21 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         <div className="sx">
           <h2>Logos</h2>
           {spacer}
-          <button data-access="action.brand.add_logo" className="bv-link" onClick={() => chooseLogo(0)}>
+          <button data-access="action.brand.add_logo" className="bv-link" disabled={!canSave||busy} onClick={() => chooseLogo(0)}>
             {t('Add logo', 'Ajouter un logo')}
             <Plus />
           </button>
         </div>
         <div className="bv-logos">
           {logos.map((name, j) => (
-            <button onClick={() => chooseLogo(j)} key={name} aria-label={fr ? 'Modifier le logo · ' + name : 'Edit ' + name + ' logo'}>
+            <button onClick={() => chooseLogo(j)} disabled={!canSave||busy} key={name} aria-label={fr ? 'Modifier le logo · ' + name : 'Edit ' + name + ' logo'}>
               {display(j)}
               <span className="sx">
                 <b>{name}</b>
                 {spacer}
                 <Ellipsis />
               </span>
+              <small className="bv-logo-surface">{j<2?surfaceName(roleSurface(kit,j===0?'primary':'reversed')):j===2?t('Symbol artwork','Visuel symbole'):t('One-colour artwork','Visuel monochrome')}</small>
             </button>
           ))}
         </div>
@@ -774,7 +766,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 {color.role === 'accent' && <Check />}
               </span>
               <b>{color.name}</b>
-              <small>{color.hex}</small>
+              <small>{color.hex} · {color.role==='ink'?t('Text','Texte'):color.role==='paper'?t('Surface','Fond'):color.role==='accent'?t('Accent','Accent'):t('Extra','Complément')}</small>
             </button>
           ))}
         </div>
@@ -814,7 +806,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                   style.example
                 )}
               </span>
-              <code>{style.bold ? 'Bold' : j === 0 ? 'Regular / Italic' : 'Regular'}</code>
+              <code>{style.bold ? t('Bold','Gras') : t('Regular','Normal')}</code>
               <Pencil />
             </button>
           ))}
@@ -857,11 +849,20 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
       </div>
     </div>
   )
-  const proofView = (
-    <div className="bv-visual">
+  const previewSurface=surfaceOf(preview.pages[index].fill)??(preview.pages[index].light?'light':'dark')
+  const activeLogo=logoOnSurface(kit,previewSurface,activeMode)
+  const proofView = <><div className="bv-logo-preview-controls">
+    <label><span>{t('Preview logo','Logo de l’aperçu')}</span><select aria-label={t('Preview logo','Logo de l’aperçu')} value={activeMode} onChange={e=>chooseMode(e.target.value as LogoMode)}>
+      <option value="auto">{t('Automatic by surface','Automatique par fond')}</option>
+      {logoRoles.map(role=><option key={role} value={role} disabled={!logoArtwork(kit,role)}>{logoName(role)}</option>)}
+    </select></label>
+    <small role="status" data-logo-role={activeLogo.role} data-logo-stored={!!activeLogo.src}>
+      <b>{logoName(activeLogo.role)} · {surfaceName(previewSurface)}</b>
+      {activeLogo.src?t('Stored artwork','Visuel enregistré'):t('Missing artwork · text wordmark only','Visuel absent · texte uniquement')}
+    </small>
+  </div><div className="bv-visual">
       <Preview p={preview.pages[index]} format={preview.format} lang={preview.locale} scale={0.74} />
-    </div>
-  )
+    </div></>
   const thumbs = (
     <div className="sx bv-thumbs">
       {preview.pages.map((page, j) => (
@@ -942,7 +943,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         <button aria-pressed={!entry} disabled={dirty||busy} onClick={()=>selectEntry()}>{t('Workspace default','Par défaut')}</button>
         {shelf.map(row=><button key={row.id} aria-pressed={entry?.id===row.id} disabled={dirty||busy} onClick={()=>selectEntry(row)}>{row.kit.brand.name}</button>)}
       </nav>
-      {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={fromBrand(neutral, fr)} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
+      {editor==='new'&&canSave&&<NewKit {...{kit,fr,busy,dirty}} empty={{...fromBrand(neutral, fr),primarySurface:'light'}} workspace={teamName||t('On this device','Sur cet appareil')} close={()=>manage()} error={kitError} save={next=>void saveEntry(next)}/>}
       {editor==='palette'&&canSave&&<Palette {...{kit,fr,busy}} close={()=>manage()} error={kitError} save={next=>void saveEntry(next,entry)}/>}
       {editor==='target'&&editTarget&&<ApplyKit {...{kit,fr,rows,workspace}} close={()=>manage()} apply={editTarget}/>}
       {header}
@@ -954,7 +955,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
         ))}
       </div>
       {panel === 'Brand assets' && kit.series && (
-        <BrandSeries source={{brand:b, variations:kit.variations, series:kit.series}}
+        <BrandSeries source={{brand:b, variations:kit.variations, monochrome:kit.monochrome,primarySurface:kit.primarySurface, series:kit.series}}
           dirty={dirty} open={open} notify={notify} />
       )}
       <div className="bv-cols">
@@ -1065,6 +1066,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 source={pageSource}
                 kit={kit}
                 preserve={preserve}
+                artwork={pageSource.id===campaign.id}
                 toggle={toggle}
                 back={() => launch('apply')}
                 start={(selection) => start(pageSource, selection)}
@@ -1073,8 +1075,8 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
             {modal === 'share' && (
               <>
                 <p>
-                  {t('Download a file to share yourself. The compact file contains the default logo, core colours and font references. Imported font files stay on this device.',
-                    'Téléchargez le fichier à partager. Le fichier compact comprend le logo principal, les couleurs de base et les références des polices. Les fichiers de polices importés restent sur cet appareil.')}
+                  {t('Download a file to share yourself. Compact includes primary artwork only, core colours and font references. Complete includes stored logo variants and surface preference. Imported font files stay on this device.',
+                    'Téléchargez le fichier à partager. Le fichier compact comprend le logo principal, les couleurs et les références de polices. Le fichier complet comprend les variantes enregistrées et le choix de fond. Les polices importées restent sur cet appareil.')}
                 </p>
                 <label className="sx">
                   <input data-access="action.brand.include_permission_notes_in_complete_kit"
@@ -1110,7 +1112,7 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
               <>
                 <label>
                   {t('Variant', 'Variante')}
-                  <select data-access="action.brand.variant" value={editing} onChange={(e) => edit(Number(e.target.value))}>
+                  <select data-access="action.brand.variant" disabled={busy} value={editing} onChange={(e) => edit(Number(e.target.value))}>
                     {logos.map((role, j) => (
                       <option key={role} value={j}>
                         {role}
@@ -1118,6 +1120,17 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                     ))}
                   </select>
                 </label>
+                {editing<2&&<label>{t('Primary artwork surface','Fond du logo principal')}
+                  <select value={roleSurface(kit,'primary')} disabled={busy} onChange={e=>{
+                    if(!canSave)return
+                    const primarySurface=e.target.value as LogoSurface
+                    set(old=>({...old,primarySurface}));markDirty(true);markSample(false)
+                  }}>
+                    <option value="light">{surfaceName('light')}</option>
+                    <option value="dark">{surfaceName('dark')}</option>
+                  </select>
+                  <small>{t('Reversed uses the opposite surface. Supply separate artwork; no recolouring is generated.','Le logo inversé utilise le fond opposé. Importez un visuel distinct ; aucune recoloration automatique.')}</small>
+                </label>}
                 {display(editing)}
                 <label>
                   {t('Upload logo', 'Importer un logo')}
@@ -1130,11 +1143,12 @@ function BrandWorkspace({rows=[],teamName,editTarget,incoming,kits, p, open, wor
                 </label>
                 {logoAt(editing) && (
                   <>
-                    <button className="sb" onClick={() => setLogo('')}>
+                    <button className="sb" disabled={busy||!canSave} onClick={() => setLogo('')}>
                       {t('Remove artwork', 'Retirer le visuel')}
                     </button>
                     {editing > 0 && (
                       <button data-access="action.brand.use_as_primary"
+                        disabled={busy||!canSave}
                         className="sb dark"
                         onClick={() => patch({ brand: { ...b, logo: logoAt(editing) } })}
                       >

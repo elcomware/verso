@@ -1,3 +1,4 @@
+import { promoteAccent } from './logoRoles'
 import { useRef, useState } from 'react'
 import { usePolicy } from '../../app/Policy'
 import { localNamespace } from '../../adapters/platform'
@@ -168,6 +169,7 @@ export function Palette(props: Editor) {
   const [colors, change] = useState(kit.colors)
   const [index, select] = useState(0)
   const current = colors[index]
+  const roleName=current.role==='ink'?t('Ink · text','Encre · texte'):current.role==='paper'?t('Paper · surface','Papier · fond'):current.role==='accent'?t('Accent · emphasis','Accent · emphase'):t('Supporting colour','Couleur complémentaire')
   const valid = (hex: string) => /^#[a-f0-9]{6}$/i.test(hex)
   const patch = (fields: Partial<typeof current>) =>
     change(colors.map((c, i) => (i === index ? { ...c, ...fields } : c)))
@@ -183,12 +185,13 @@ export function Palette(props: Editor) {
   return (
     <Dialog title={t('Edit palette', 'Modifier la palette')} close={close} onEscape={close} width={670}>
       <div className="file-review kit-editor">
-        <strong>{brand.name}</strong>
+        <strong>{brand.name} · {colors.length} / 16</strong>
         <div className="kit-chips">
           {colors.map((c, i) => (
             <button
               key={i}
               aria-label={c.name}
+              data-colour-role={c.role??'extra'}
               aria-pressed={index === i}
               className="kit-chip-colour"
               onClick={() => select(i)}
@@ -203,7 +206,7 @@ export function Palette(props: Editor) {
             onClick={() => {
               change([
                 ...colors,
-                { hex: '#FFFFFF', name: t('Colour ', 'Couleur ') + (colors.length + 1) },
+                { hex: ['#FFFFFF','#707070','#4A6B5B','#5879A3','#BA8060','#BDA76C',...Array.from({length:16},(_,n)=>'#'+(0x808080+n).toString(16).toUpperCase())].find(hex=>!colors.some(c=>c.hex.toUpperCase()===hex))!, name: t('Colour ', 'Couleur ') + (colors.length + 1) },
               ])
               select(colors.length)
             }}
@@ -229,6 +232,7 @@ export function Palette(props: Editor) {
             />
           </section>
           <section>
+            <small className="kit-colour-role">{roleName}</small>
             <label>
               {t('Colour name', 'Nom de couleur')}
               <input
@@ -247,6 +251,7 @@ export function Palette(props: Editor) {
               />
             </label>
             <RGB key={index} hex={current.hex} fr={fr} change={hex=>patch({hex})}/>
+            {!current.role&&<button type="button" className="sb" disabled={!valid(current.hex)||!current.name.trim()} onClick={()=>{const next=promoteAccent(colors,index);if(next)change(next)}}>{t('Make accent colour','Utiliser comme couleur d’accent')}</button>}
             {!current.role && (
               <button
                 className="sb"
@@ -511,11 +516,13 @@ export function ApplyKit({
               <label key={key}>
                 <input
                   type="checkbox"
+                  aria-label={labels[key]}
                   disabled={busy || (key === 'logo' && !kit.brand.logo)}
                   checked={scope[key]}
                   onChange={(e) => {if(key==='all'||key==='preserve')chooseTargets([]);set({ ...scope, [key]: e.target.checked })}}
                 />
                 {labels[key]}
+                {key==='logo'&&kit.brand.logo&&<small>{t('Primary artwork','Logo principal')}</small>}
               </label>
             ))}
             {doc&&kitPhotos.length>0&&<details key={doc.id} className="kit-photo-replacement" onToggle={e=>{if(e.currentTarget.open)void preparePhotos()}}>

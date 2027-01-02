@@ -41,7 +41,21 @@ export function validGainCurve(value:unknown,duration=maxAudioSeconds):value is 
   }
   return true
 }
+export type PanPoint={at:number;pan:number}
+export function validPanCurve(value:unknown,duration=maxAudioSeconds):value is PanPoint[]{
+  if(!Number.isFinite(duration)||duration<=0||duration>maxAudioSeconds||!Array.isArray(value)||value.length<1||value.length>maxGainPoints)return false
+  let prior=-1
+  for(const p of value){
+    if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==2||
+      !Object.hasOwn(p,'at')||!Object.hasOwn(p,'pan')||
+      !Number.isFinite(p.at)||p.at<0||p.at>duration||p.at<=prior||
+      !Number.isFinite(p.pan)||Math.abs(p.pan)>1)return false
+    prior=p.at
+  }
+  return true
+}
 export type Mix = {
+  panCurve?:PanPoint[]
   gainCurve?:GainPoint[]
   pan?: number
   polarityInverted?:boolean
@@ -73,6 +87,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     (mix.polarityInverted!==undefined&&typeof mix.polarityInverted!=='boolean') ||
     (mix.eq!==undefined&&!validTrackEq(mix.eq)) ||
     (mix.gainCurve!==undefined&&!validGainCurve(mix.gainCurve,duration)) ||
+    (mix.panCurve!==undefined&&!validPanCurve(mix.panCurve,duration)) ||
     !Number.isFinite(gain) ||
     gain < 0 ||
     gain > 1 ||
@@ -82,9 +97,10 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')
-  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}), ...(mix.eq?.some(b=>b.db!==0)?{eq:mix.eq.map(b=>({...b}))}:{}), ...(mix.gainCurve?{gainCurve:mix.gainCurve.map(p=>({...p}))}:{}) }
+  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}), ...(mix.eq?.some(b=>b.db!==0)?{eq:mix.eq.map(b=>({...b}))}:{}), ...(mix.gainCurve?{gainCurve:mix.gainCurve.map(p=>({...p}))}:{}), ...(mix.panCurve?{panCurve:mix.panCurve.map(p=>({...p}))}:{}) }
 }
 export type Segment = {
+  panCurve?:PanPoint[]
   gainCurve?:GainPoint[]
   role?:AudioKind
   pan?: number
@@ -111,6 +127,7 @@ export function trackSegment(track: Mix & { buffer: AudioBuffer }, duration: num
     ...(track.polarityInverted?{polarityInverted:true}:{}),
     ...(track.eq?.length?{eq:track.eq}:{}),
     ...(track.gainCurve?{gainCurve:track.gainCurve}:{}),
+    ...(track.panCurve?{panCurve:track.panCurve}:{}),
     at: start,
     end: start + span,
     source: trimStart,
@@ -131,16 +148,34 @@ export function level(segment: Segment, time: number) {
 
 // Source-relative points follow the recording through trims and moves. A
 // bounded binary search yields the same linear level on every sample clock.
-export function automationLevel(segment:Segment,time:number){
-  const points=segment.gainCurve
-  if(!points?.length)return 1
-  const source=segment.source+(time-segment.at)*segment.speed
-  if(source<=points[0].at)return points[0].gain
-  if(source>=points.at(-1)!.at)return points.at(-1)!.gain
+function curveAt<T extends {at:number}>(points:readonly T[]|undefined,source:number,value:(p:T)=>number,fallback:number){
+  if(!points?.length)return fallback
+  if(source<=points[0].at)return value(points[0])
+  if(source>=points.at(-1)!.at)return value(points.at(-1)!)
   let lo=0,hi=points.length-1
   while(hi-lo>1){const mid=(lo+hi)>>1;if(points[mid].at<=source)lo=mid;else hi=mid}
-  const a=points[lo],b=points[hi]
-  return a.gain+(b.gain-a.gain)*(source-a.at)/(b.at-a.at)
+  const a=points[lo],b=points[hi],u=(source-a.at)/(b.at-a.at)
+  return value(a)+(value(b)-value(a))*u
+}
+const gainValue=(p:GainPoint)=>p.gain,panValue=(p:PanPoint)=>p.pan
+export function automationLevel(segment:Segment,time:number){
+  return curveAt(segment.gainCurve,segment.source+(time-segment.at)*segment.speed,gainValue,1)
+}
+export function panAt(segment:Segment,time:number){
+  return curveAt(segment.panCurve,segment.source+(time-segment.at)*segment.speed,panValue,segment.pan??0)
+}
+// Linear balance changes slope at centre. Include that crossing so the two
+// WebAudio gain ramps are exactly the same piecewise-linear signal as PCM.
+export function* panAutomation(segment:Segment,from:number,until:number){
+  let previous={time:from,pan:panAt(segment,from)}
+  yield previous
+  const points=(segment.panCurve??[]).map(p=>({time:segment.at+(p.at-segment.source)/segment.speed,pan:p.pan})).filter(p=>p.time>from&&p.time<until)
+  if(until>from)points.push({time:until,pan:panAt(segment,until)})
+  for(const point of points){
+    if(previous.pan*point.pan<0)yield {time:previous.time+(point.time-previous.time)*(-previous.pan)/(point.pan-previous.pan),pan:0}
+    yield point
+    previous=point
+  }
 }
 export function audibleLevel(segment:Segment,time:number){
   return level(segment,time)*automationLevel(segment,time)
@@ -200,7 +235,8 @@ export function musicDuckEnvelope(segments:readonly Segment[],seconds:number,db=
         const left=Math.floor(pos),frac=pos-left,fade=audibleLevel(cut,t)
         let magnitude=0
         for(let c=0;c<ch;c++){
-          const data=samples[c],value=((data[left]??0)*(1-frac)+(data[left+1]??0)*frac)*weights[c]*fade
+          const weight=cut.panCurve&&ch>1?Math.abs(channelGain(cut.gain,panAt(cut,t),c)):weights[c]
+          const data=samples[c],value=((data[left]??0)*(1-frac)+(data[left+1]??0)*frac)*weight*fade
           magnitude=Math.max(magnitude,Math.abs(value))
         }
         energy+=magnitude*magnitude
@@ -267,13 +303,14 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
         const time=(frame+j)/rate
         const gain = segment.gain * audibleLevel(segment,time)*(segment.role==='soundtrack'?duckGain(duck,time):1)
         const position = segment.source * rate + (frame + j - segment.from) * segment.speed
+        const pan=segment.panCurve?panAt(segment,time):undefined
         const left = Math.floor(position)
         const fraction = position - left
         for (let c = 0; c < channels; c++) {
           const source = segment.samples[c]
           const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
           const index = c * n + j
-          plane[index] += gain * (segment.eqFilter?segment.eqFilter(sample,c):sample) * segment.levels[c]
+          plane[index] += gain * (segment.eqFilter?segment.eqFilter(sample,c):sample) * (pan===undefined?segment.levels[c]:channelGain(1,pan,c,segment.polarityInverted))
         }
       }
     }

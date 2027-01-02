@@ -56,6 +56,7 @@ type bundle struct {
 				PolarityInverted projectsync.InvertedPolarity `json:"polarityInverted,omitempty"`
 				EQ               projectsync.TrackEQ          `json:"eq,omitzero"`
 				GainCurve        projectsync.GainCurve        `json:"gainCurve,omitzero"`
+				PanCurve         projectsync.PanCurve         `json:"panCurve,omitzero"`
 			} `json:"mix"`
 		} `json:"tracks"`
 	} `json:"media"`
@@ -162,7 +163,7 @@ func validateBundle(b []byte) error {
 		m := projectsync.Metadata{
 			AudioMix: projectsync.AudioMix{
 				Approved: mix.Approved, Start: *mix.Start, TrimStart: *mix.TrimStart, TrimEnd: *mix.TrimEnd,
-				FadeIn: *mix.FadeIn, FadeOut: *mix.FadeOut, Pan: mix.Pan, PolarityInverted: mix.PolarityInverted, EQ: mix.EQ, GainCurve: mix.GainCurve,
+				FadeIn: *mix.FadeIn, FadeOut: *mix.FadeOut, Pan: mix.Pan, PolarityInverted: mix.PolarityInverted, EQ: mix.EQ, GainCurve: mix.GainCurve, PanCurve: mix.PanCurve,
 			},
 			Gain: *mix.Gain, Muted: *mix.Muted, Name: t.Name, MIME: t.Type, Size: t.Size, Hash: t.Digest,
 		}

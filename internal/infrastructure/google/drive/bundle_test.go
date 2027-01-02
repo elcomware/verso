@@ -95,6 +95,7 @@ func TestIncompleteBundles(t *testing.T) {
 	check(t, validate(projectMIME, bundledDraft(snapshot, "", "", "")))
 	change := func(from, to string) []byte { return bytes.Replace(valid, []byte(from), []byte(to), 1) }
 	check(t, validate(projectMIME, change(`"gain":0.25`, `"gain":0.25,"gainCurve":[{"at":0,"gain":0},{"at":1,"gain":0.8}]`)))
+	check(t, validate(projectMIME, change(`"gain":0.25`, `"gain":0.25,"panCurve":[{"at":0,"pan":-1},{"at":1,"pan":1}]`)))
 	check(t, validate(projectMIME, change(`{"project":`, `{"previous":"`+sum+`","project":`)))
 	want(t, validate(projectMIME, change(`"id":"cover"`, `"id":"cover","edition":"account-brand"`)), ErrDenied)
 	for name, b := range map[string][]byte{
@@ -111,6 +112,8 @@ func TestIncompleteBundles(t *testing.T) {
 		"missing controls":     change(`,"fadeIn":0.5`, ""),
 		"mismatched type":      change(row, row+","+strings.Replace(trackRow("effects", sum, partSize+1), "audio/wav", "audio/aac", 1)),
 		"duplicate automation": change(`"gain":0.25`, `"gain":0.25,"gainCurve":[{"at":1,"gain":0},{"at":1,"gain":0.8}]`),
+		"bad pan curve":        change(`"gain":0.25`, `"gain":0.25,"panCurve":[{"at":0,"pan":2}]`),
+		"null pan curve":       change(`"gain":0.25`, `"gain":0.25,"panCurve":null`),
 		"null automation":      change(`"gain":0.25`, `"gain":0.25,"gainCurve":null`),
 		"bad gain":             change(`"gain":0.25`, `"gain":2`),
 		"null polarity":        change(`"gain":0.25`, `"gain":0.25,"polarityInverted":null`),

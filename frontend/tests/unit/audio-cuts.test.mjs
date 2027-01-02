@@ -377,3 +377,19 @@ test('Custom three-band parametric EQ shapes the real source by frequency, prese
  for(const bad of [undefined,[...bands,bands[0]], [{hz:0,db:1,q:1}], [{hz:130,db:13,q:1}], [{hz:130,db:3,q:0}], [{hz:130,db:3,q:NaN}]])
    await assert.rejects(processRecording(original,'parametric-eq',false,()=>true,undefined,bad))
 })
+
+test('Balance automation follows nondestructive trims and is baked exactly once in a derived cut or standalone excerpt',async()=>{
+ const curve=[{at:0,pan:-1},{at:4/mixRate,pan:1}]
+ const a=source({panCurve:curve},[raw(100,100,100,100,100,100)])
+ const [left,right]=splitAudio(a,3/mixRate).map(unpack)
+ assert.deepEqual(left.panCurve,curve);assert.deepEqual(right.panCurve,curve)
+ assert.deepEqual(unpack(joinAudio(left,right)),a)
+ const cut=cutAudio(a,2/mixRate,4/mixRate),view=await read(cut.file)
+ assert.equal(cut.mix.panCurve,undefined);assert.equal(cut.mix.pan,0)
+ assert.equal(view.getUint16(22,true),2)
+ assert.deepEqual(Array.from({length:8},(_,i)=>pcm(view,i)),[100,0,100,50,0,100,0,100])
+ const clip=await read(excerptAudio(a,0,a.buffer.duration))
+ assert.equal(clip.getUint16(22,true),2)
+ assert.deepEqual(Array.from({length:12},(_,i)=>pcm(clip,i)),[100,0,100,50,100,100,50,100,0,100,0,100])
+ assert.equal(await a.file.text(),'original')
+})

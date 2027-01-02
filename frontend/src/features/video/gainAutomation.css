@@ -1,7 +1,7 @@
-.pm-root .pm-volume-curve{min-width:0}
-.pm-root .pm-volume-curve fieldset{border:0;padding:0;margin:0;display:grid;gap:7px;min-width:0}
-.pm-root .pm-volume-curve legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.pm-root.pm-root .pm-options .pm-volume-curve svg.pm-volume-response{width:100%;height:auto;max-height:90px;display:block;border:1px solid var(--sv-line);border-radius:5px;background:var(--sv-soft);color:var(--sv-muted)}
+.pm-root :is(.pm-volume-curve,.pm-pan-curve){min-width:0}
+.pm-root :is(.pm-volume-curve,.pm-pan-curve) fieldset{border:0;padding:0;margin:0;display:grid;gap:7px;min-width:0}
+.pm-root :is(.pm-volume-curve,.pm-pan-curve) legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pm-root.pm-root .pm-options :is(.pm-volume-curve,.pm-pan-curve) svg.pm-volume-response{width:100%;height:auto;max-height:90px;display:block;border:1px solid var(--sv-line);border-radius:5px;background:var(--sv-soft);color:var(--sv-muted)}
 .pm-root .pm-volume-actions,.pm-root .pm-volume-point,.pm-root .pm-volume-save,.pm-root .pm-volume-time{display:flex;align-items:center;gap:5px;min-width:0}
 .pm-root .pm-volume-actions button,.pm-root .pm-volume-point button{min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none}
 .pm-root .pm-volume-actions button:first-child{min-width:0;flex:1;justify-content:flex-start}
@@ -9,8 +9,8 @@
 .pm-root .pm-volume-point select{min-width:0;flex:1;max-width:100%}
 .pm-root .pm-volume-time{justify-content:space-between}
 .pm-root .pm-volume-time .pe-num{width:105px;min-width:0}
-.pm-root.pm-root .pm-options .pm-cuts .pm-volume-curve .pm-slider[data-numeric]{min-width:0;grid-template-columns:minmax(58px,auto) minmax(28px,1fr) minmax(78px,98px);gap:5px;align-items:center}
-.pm-root .pm-volume-curve .pm-slider[data-numeric]>.pe-num{min-width:0}
+.pm-root.pm-root .pm-options .pm-cuts :is(.pm-volume-curve,.pm-pan-curve) .pm-slider[data-numeric]{min-width:0;grid-template-columns:minmax(58px,auto) minmax(28px,1fr) minmax(78px,98px);gap:5px;align-items:center}
+.pm-root :is(.pm-volume-curve,.pm-pan-curve) .pm-slider[data-numeric]>.pe-num{min-width:0}
 .pm-root .pm-volume-save{align-items:flex-start;justify-content:space-between}
 .pm-root .pm-volume-save small{font-size:11px;line-height:1.35;min-width:0;white-space:normal;color:var(--sv-muted)}
 .pm-root .pm-volume-save button{min-height:30px;flex:none}

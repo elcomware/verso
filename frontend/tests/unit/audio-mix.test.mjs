@@ -173,3 +173,28 @@ test('Optional master sample-peak limiter links stereo, releases after peaks and
   assert.ok(limited[0].at(-1)>limited[0][1]&&limited[0].at(-1)<.401)
   assert.equal(samples[0],1,'Source data was not modified')
 })
+
+test('Source-time stereo balance automation crosses centre and survives trim, seek and PCM block boundaries',async()=>{
+ const {panAt,panAutomation}=await import('../../src/features/video/audioMix.ts')
+ const sample=Float32Array.from({length:12},()=>.5)
+ const buffer={duration:12/mixRate,numberOfChannels:1,getChannelData:()=>sample}
+ const panCurve=[{at:2/mixRate,pan:-1},{at:10/mixRate,pan:1}]
+ const mix=readMix({gain:1,muted:false,pan:.3,panCurve,trimStart:2/mixRate,trimEnd:1/mixRate,start:3/mixRate},buffer.duration)
+ assert.deepEqual(mix.panCurve,panCurve)
+ for(const wrong of [null,[],[{at:0,pan:2}],[{at:0,pan:0,extra:1}],[{at:1,pan:0}],[{at:0,pan:1},{at:0,pan:-1}]])
+   assert.throws(()=>readMix({...mix,panCurve:wrong},buffer.duration))
+ const segment=trackSegment({...mix,buffer},30/mixRate)
+ assert.equal(panAt(segment,3/mixRate),-1)
+ assert.ok(Math.abs(panAt(segment,7/mixRate))<1e-9)
+ assert.ok(Math.abs(panAt(segment,11/mixRate)-1)<1e-9)
+ const schedule=[...panAutomation(segment,4/mixRate,12/mixRate)]
+ assert.ok(schedule.some(p=>Math.abs(p.time-7/mixRate)<1e-12&&p.pan===0),'Preview splits balance ramp where direction crosses zero')
+ const flatten=size=>{const channels=[[],[]];for(const b of mixBlocks([segment],2,12,size))for(let c=0;c<2;c++)channels[c].push(...b.plane.slice(c*b.n,(c+1)*b.n));return channels}
+ const result=flatten(5)
+ assert.deepEqual(result,flatten(3))
+ assert.deepEqual([result[0][3],result[1][3],result[0][7],result[1][7],result[0][11],result[1][11]].map(v=>Math.round(v*1000)/1000),[.5,0,.5,.5,0,.5])
+ const [pcm]=[...pcmBlocks([segment],2,12/mixRate)]
+ const v=new DataView(await pcm.arrayBuffer())
+ assert.deepEqual([v.getInt16(3*4,true),v.getInt16(3*4+2,true),v.getInt16(11*4,true),v.getInt16(11*4+2,true)],[16384,0,0,16384])
+ assert.deepEqual(sample,Float32Array.from({length:12},()=>.5))
+})

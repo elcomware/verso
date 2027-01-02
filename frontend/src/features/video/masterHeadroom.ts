@@ -51,7 +51,7 @@ export async function measureMix(segments:Segment[],seconds:number,guard:()=>voi
   guard()
   const energies:number[]=[]
   if(!segments.length)return {peak:0,truePeak:0,loudnessAtGain:(gain:number)=>integratedLoudness(energies,gain)}
-  const channels=Math.max(...segments.map(s=>s.pan?2:s.buffer.numberOfChannels))
+  const channels=Math.max(...segments.map(s=>(s.pan||s.panCurve)?2:s.buffer.numberOfChannels))
   if(channels<1||channels>2)throw Error('Unsupported audio channel count')
   const filters=Array.from({length:channels},kWeight)
   const truePeak=Array.from({length:channels},truePeakMeter)

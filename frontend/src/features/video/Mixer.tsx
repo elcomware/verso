@@ -2,7 +2,7 @@ import { AudioLines, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { peakBar, peakDb } from './previewMonitor'
 import { gainReadout, panReadout } from './mixerReadout.ts'
-import { slotLabel, slots, trackSegment, audibleLevel, balance, audioKind, type Slot } from './audioMix'
+import { slotLabel, slots, trackSegment, audibleLevel, balance, panAt, audioKind, type Slot } from './audioMix'
 import type { Soundtrack } from './motionAudio'
 import type { useMotionAudio } from './useMotionAudio'
 import { Wave } from './AudioTracks'
@@ -43,7 +43,7 @@ function peak(track: Soundtrack, time: number, duration: number) {
     let value = 0
     for (let i = first; i < Math.min(samples.length, first + 1024); i++)
       value = Math.max(value, Math.abs(samples[i]))
-    result = Math.max(result, value * (buffer.numberOfChannels === 1 ? 1 : balance(track.pan, ch)))
+    result = Math.max(result, value * (buffer.numberOfChannels === 1 ? 1 : balance(panAt(cut,time), ch)))
   }
   return result * track.gain * audibleLevel(cut, time)
 }
@@ -188,16 +188,19 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
               max={1}
             />
             {(['gain', 'pan'] as const).map((field) => {
-              const value = Math.round((track[field] ?? 0) * 100)
+              const automated=field==='pan'&&!!track.panCurve
+              const cut=automated?trackSegment(track,duration):undefined
+              const balanceValue=cut?panAt(cut,time):track.pan??0
+              const value = Math.round((field==='pan'?balanceValue:track.gain)*100)
               const label = field === 'gain' ? 'Gain' : t('Pan', 'Balance')
-              const pan=panReadout(track.pan??0,fr)
-              const spoken=field==='gain'?gainReadout(track.gain,fr):pan.spoken
+              const pan=panReadout(balanceValue,fr)
+              const spoken=field==='gain'?gainReadout(track.gain,fr):(automated?t('Automated balance: ','Balance automatisée : '):'')+pan.spoken
               return (
                 <label key={field} data-control={field}>
                   {label}
                   <input
                     type="range"
-                    disabled={busy}
+                    disabled={busy||automated}
                     data-access="audio.gain"
                     aria-label={label + ' · ' + name}
                     aria-valuetext={spoken} title={spoken}
@@ -210,7 +213,7 @@ export function Mixer({ audio, time, duration, playing, fr, toggle, close, add, 
                     }}
                   />
                   <output title={spoken}>
-                    {field==='gain'?value+'%':pan.short}
+                    {field==='gain'?value+'%':automated?'◈ '+pan.short:pan.short}
                   </output>
                 </label>
               )

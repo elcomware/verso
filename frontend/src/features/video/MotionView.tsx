@@ -1,4 +1,4 @@
-import {GainAutomation} from './GainAutomation'
+import {GainAutomation,PanAutomation} from './GainAutomation'
 import {AudioProcessing} from './AudioProcessing'
 import { EditorSidePanel } from '../editor/EditorSidePanel'
 import {AudioActions,ClipActions} from './ClipActions'
@@ -1283,9 +1283,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                     unit="%"
                   />
                   {mixing&&<>
-                    <VideoSlider fr={fr} access="audio.gain" numeric label={fr?'Balance':'Pan'}
+                    {sound.panCurve?<small>{fr?'Balance pilotée par la courbe.':'Balance follows the curve.'}</small>:<VideoSlider fr={fr} access="audio.gain" numeric label={fr?'Balance':'Pan'}
                       n={Math.round((sound.pan??0)*100)} min={-100} max={100}
-                      change={v=>mix({pan:v/100})}/>
+                      change={v=>mix({pan:v/100})}/>}
                     {mixTiming?.filter(([key])=>key==='fadeIn'||key==='fadeOut').map(([key,label,max])=>(
                       <VideoSlider key={key} fr={fr} numeric access={'audio.'+key.toLowerCase()} label={label}
                         n={sound[key]} min={0} max={Math.max(0,max)} step={0.1} unit=" s"
@@ -2228,6 +2228,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
               {!mixing&&trackMix}
               <GainAutomation key={slot+':'+sound.file.name} fr={fr} sound={sound} time={time} duration={duration}
                 busy={busy||!!failure} canWrite={rights.can('projects.write')} apply={points=>{play(false);return soundtrack.setGainCurve(points,fr)}}/>
+              <PanAutomation key={slot+':'+sound.file.name+':pan'} fr={fr} sound={sound} time={time} duration={duration}
+                busy={busy||!!failure} canWrite={rights.can('projects.write')} apply={points=>{play(false);return soundtrack.setPanCurve(points,fr)}}/>
               <AudioProcessing fr={fr} sound={sound} trackKey={slot+':'+sound.file.name}
                 busy={busy} failed={!!failure} canWrite={rights.can('projects.write')} ducking={p.musicDuckDb}
                 range={range} processing={!!soundtrack.processing}

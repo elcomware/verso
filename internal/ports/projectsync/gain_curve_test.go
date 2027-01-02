@@ -26,3 +26,20 @@ func TestGainCurveWire(t *testing.T) {
 		}
 	}
 }
+
+func TestPanCurveWire(t *testing.T) {
+	var m AudioMix
+	if err := json.Unmarshal([]byte(`{"approved":true,"panCurve":[{"at":0,"pan":-1},{"at":1,"pan":1}]}`), &m); err != nil || !m.valid("voice") {
+		t.Fatalf("pan curve rejected: %v", err)
+	}
+	raw, err := json.Marshal(m)
+	if err != nil || !strings.Contains(string(raw), `"panCurve":[{"at":0,"pan":-1},{"at":1,"pan":1}]`) {
+		t.Fatalf("missing pan automation %s %v", raw, err)
+	}
+	for _, v := range []string{`null`, `[]`, `[{"at":0,"pan":-2}]`, `[{"at":1,"pan":0},{"at":1,"pan":1}]`, `[{"at":0,"pan":null}]`, `[{"at":0,"pan":0,"extra":0}]`} {
+		var x AudioMix
+		if err := json.Unmarshal([]byte(`{"approved":true,"panCurve":`+v+`}`), &x); err == nil && x.valid("voice") {
+			t.Fatalf("accepted invalid pan curve %s", v)
+		}
+	}
+}

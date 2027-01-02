@@ -1,4 +1,4 @@
-import { channelGain, maxAudioBytes as limit, maxAudioSeconds, audibleLevel, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
+import { channelGain, maxAudioBytes as limit, maxAudioSeconds, audibleLevel,panAt, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
 import {makeEqualizer,validEq,trackEqFilter,type EqBand} from './parametricEq.ts'
 import {subtractNoiseProfile} from './noiseProfile.ts'
@@ -180,7 +180,10 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean,bakeEq
   if(!bakeEq&&pieces.some(p=>JSON.stringify(p.track.eq??[])!==JSON.stringify(eq??[])))
     throw Error(fr?'Rendez les égalisations des pistes dans un nouvel enregistrement avant de les assembler.':'Render different track EQ effects to new recordings before joining them.')
   const pan=pieces[0].track.pan
-  const different=pieces.some(p=>(p.track.pan??0)!==(pan??0))
+  const different=pieces.some(p=>!!p.track.panCurve||(p.track.pan??0)!==(pan??0))
+  // A moving balance follows EQ, so a derived source must render the EQ
+  // before the curve instead of reapplying the live filter afterwards.
+  bakeEq=bakeEq||pieces.some(p=>!!p.track.panCurve&&!!p.track.eq?.length)
   const channels = different ? 2 : Math.max(...pieces.map(p => p.track.buffer.numberOfChannels))
   const count = pieces.reduce((n, p) => n + p.until - p.from, 0)
   if (!count || count < 0) throw short(fr)
@@ -210,7 +213,7 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean,bakeEq
           // A newly derived WAV bakes the original lane polarity exactly
           // once; non-rendering trims retain the optional control.
           const sample=data[ch][first+n]??0
-          const value = (eqFilter?eqFilter(sample,ch):sample) * channelGain(amplitude,different?track.pan:undefined,ch,track.polarityInverted)
+          const value = (eqFilter?eqFilter(sample,ch):sample) * channelGain(amplitude,different?panAt(cut,seconds(n)):undefined,ch,track.polarityInverted)
           chunk.setInt16(((n - block) * channels + ch) * 2, Math.max(-32768, Math.min(32767, Math.round(value * 32768))), true)
         }
       }
@@ -291,7 +294,7 @@ export function joinAudio(a: Soundtrack, b: Soundtrack, fr = false): AudioSource
   if (a.muted !== b.muted)
     throw Error(fr ? 'Activez les deux pistes ou rendez-les toutes deux muettes.'
       : 'Use two audible tracks or mute both before joining.')
-  if (a.file === b.file && JSON.stringify(a.eq??[])===JSON.stringify(b.eq??[]) && JSON.stringify(a.gainCurve??[])===JSON.stringify(b.gainCurve??[]) && !!a.polarityInverted===!!b.polarityInverted && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
+  if (a.file === b.file && JSON.stringify(a.eq??[])===JSON.stringify(b.eq??[]) && JSON.stringify(a.gainCurve??[])===JSON.stringify(b.gainCurve??[]) && JSON.stringify(a.panCurve??[])===JSON.stringify(b.panCurve??[]) && !!a.polarityInverted===!!b.polarityInverted && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
     frames(a.buffer.duration - a.trimEnd) === frames(b.trimStart)) {
     return trimmed(a, { trimEnd: b.trimEnd, fadeOut: b.fadeOut, approved: a.approved && b.approved })
   }

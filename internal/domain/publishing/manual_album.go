@@ -127,9 +127,9 @@ func ValidManualAlbumProof(proof string) bool {
 	return validProof.MatchString(proof)
 }
 
-// validatedManualAlbumManifest rechecks the frozen bytes and canonical proof
+// ValidatedManualAlbumManifest rechecks the frozen bytes and canonical proof
 // without granting any delivery or archive authority.
-func validatedManualAlbumManifest(a ManualAlbum) (ManualAlbumManifest, error) {
+func ValidatedManualAlbumManifest(a ManualAlbum) (ManualAlbumManifest, error) {
 	manifest := a.Manifest()
 	if manifest.Version != manualAlbumVersion || !ValidManualAlbumProof(manifest.Proof) || len(a.frames) < 2 || len(a.frames) > ManualAlbumMaxFrames || len(manifest.Frames) != len(a.frames) || len(manifest.Source.PageIDs) != len(a.frames) {
 		return ManualAlbumManifest{}, ErrMedia

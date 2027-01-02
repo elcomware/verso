@@ -1,4 +1,4 @@
-package publishing
+package publishingarchive
 
 import (
 	"archive/zip"
@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"unicode/utf8"
+
+	core "github.com/elcomware/verso/internal/domain/publishing"
 )
 
 // ManualAlbumArchiveManifest identifies the exact ordered, local artifact
@@ -16,10 +18,10 @@ import (
 // The caption digest binds caption.txt's exact bytes. This is not a delivery
 // approval, receipt, or proof of authorisation to share the archive.
 type ManualAlbumArchiveManifest struct {
-	Version       int                 `json:"version"`
-	Album         ManualAlbumManifest `json:"album"`
-	Files         []string            `json:"files"`
-	CaptionSHA256 string              `json:"captionSha256"`
+	Version       int                      `json:"version"`
+	Album         core.ManualAlbumManifest `json:"album"`
+	Files         []string                 `json:"files"`
+	CaptionSHA256 string                   `json:"captionSha256"`
 }
 
 // WriteManualAlbumArtifactArchive is an internal byte-materialization helper.
@@ -28,14 +30,14 @@ type ManualAlbumArchiveManifest struct {
 // permission before calling. Do not wire this directly to an HTTP route.
 // PNG/JPEG bytes are already compressed and are stored without recompression;
 // this also makes repeated validated materializations deterministic and bounded.
-func WriteManualAlbumArtifactArchive(w io.Writer, a ManualAlbum, caption string) error {
+func WriteManualAlbumArtifactArchive(w io.Writer, a core.ManualAlbum, caption string) error {
 	if len(caption) > 32000 || !utf8.ValidString(caption) {
-		return ErrInvalid
+		return core.ErrInvalid
 	}
 	if w == nil {
-		return ErrInvalid
+		return core.ErrInvalid
 	}
-	manifest, err := validatedManualAlbumManifest(a)
+	manifest, err := core.ValidatedManualAlbumManifest(a)
 	if err != nil {
 		return err
 	}
@@ -72,7 +74,11 @@ func WriteManualAlbumArtifactArchive(w io.Writer, a ManualAlbum, caption string)
 		return err
 	}
 	for i, name := range archive.Files {
-		if err = add(name, a.frames[i]); err != nil {
+		frame, ok := a.Frame(i)
+		if !ok {
+			return core.ErrMedia
+		}
+		if err = add(name, frame); err != nil {
 			return err
 		}
 	}

@@ -69,7 +69,7 @@ func albumReviewDigest(data any) (string, error) {
 // named manual LinkedIn destination (the approved 07.13 example); admitting
 // other channels requires an explicit tested product decision.
 func PrepareManualAlbumReview(album ManualAlbum, input ManualAlbumReviewInput, now time.Time) (ManualAlbumReview, error) {
-	manifest, err := validatedManualAlbumManifest(album)
+	manifest, err := ValidatedManualAlbumManifest(album)
 	if err != nil {
 		return ManualAlbumReview{}, err
 	}

@@ -14,6 +14,7 @@ import (
 	core "github.com/elcomware/verso/internal/domain/publishing"
 	"github.com/elcomware/verso/internal/infrastructure/database/migrations"
 	publishingdb "github.com/elcomware/verso/internal/infrastructure/database/publishing"
+	"github.com/elcomware/verso/internal/infrastructure/publishingarchive"
 )
 
 func albumImage(t *testing.T, v uint8) string {
@@ -112,7 +113,7 @@ func TestManualAlbumArtifactReopenAndExactSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	var originalArchive bytes.Buffer
-	if err = core.WriteManualAlbumArtifactArchive(&originalArchive, staged, "Exact caption"); err != nil {
+	if err = publishingarchive.WriteManualAlbumArtifactArchive(&originalArchive, staged, "Exact caption"); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.Close(); err != nil {
@@ -139,7 +140,7 @@ func TestManualAlbumArtifactReopenAndExactSource(t *testing.T) {
 		}
 	}
 	var reopenedArchive bytes.Buffer
-	if err = core.WriteManualAlbumArtifactArchive(&reopenedArchive, frozen, "Exact caption"); err != nil || !bytes.Equal(originalArchive.Bytes(), reopenedArchive.Bytes()) {
+	if err = publishingarchive.WriteManualAlbumArtifactArchive(&reopenedArchive, frozen, "Exact caption"); err != nil || !bytes.Equal(originalArchive.Bytes(), reopenedArchive.Bytes()) {
 		t.Fatalf("archive bytes changed on reopen: %v", err)
 	}
 	if _, err = reopened.Exec(`UPDATE projects SET revision=8 WHERE id='album'`); err != nil {

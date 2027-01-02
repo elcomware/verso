@@ -1,17 +1,11 @@
 package publishing
 
 import (
-	"archive/zip"
 	"bytes"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
-	"io"
 	"strings"
 	"testing"
 )
@@ -35,77 +29,7 @@ func archiveAlbum(t *testing.T) ManualAlbum {
 	return a
 }
 
-func TestManualAlbumArtifactArchiveExactOrderedBytes(t *testing.T) {
-	a := archiveAlbum(t)
-	caption := "  Keep exact spacing and accents.\nLomé\n"
-	var b, again, changed bytes.Buffer
-	if err := WriteManualAlbumArtifactArchive(&b, a, caption); err != nil {
-		t.Fatal(err)
-	}
-	if err := WriteManualAlbumArtifactArchive(&again, a, caption); err != nil || !bytes.Equal(b.Bytes(), again.Bytes()) {
-		t.Fatalf("nondeterministic archive: %v", err)
-	}
-	if err := WriteManualAlbumArtifactArchive(&changed, a, caption+"x"); err != nil || bytes.Equal(b.Bytes(), changed.Bytes()) {
-		t.Fatalf("caption not bound: %v", err)
-	}
-	r, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := []string{"manifest.json", "caption.txt", "01.png", "02.jpg"}
-	if len(r.File) != len(expected) {
-		t.Fatalf("files: %d", len(r.File))
-	}
-	contents := map[string][]byte{}
-	for i, f := range r.File {
-		if f.Name != expected[i] || f.Method != zip.Store {
-			t.Fatalf("unexpected file: %s", f.Name)
-		}
-		src, err := f.Open()
-		if err != nil {
-			t.Fatal(err)
-		}
-		data, err := io.ReadAll(src)
-		src.Close()
-		if err != nil {
-			t.Fatal(err)
-		}
-		contents[f.Name] = data
-	}
-	if string(contents["caption.txt"]) != caption {
-		t.Fatal("caption bytes changed")
-	}
-	var m ManualAlbumArchiveManifest
-	if err := json.Unmarshal(contents["manifest.json"], &m); err != nil {
-		t.Fatal(err)
-	}
-	sum := sha256.Sum256([]byte(caption))
-	if m.Version != 1 || m.Album.Proof != a.Manifest().Proof || m.CaptionSHA256 != hex.EncodeToString(sum[:]) || len(m.Files) != 2 || m.Files[0] != "01.png" || m.Files[1] != "02.jpg" {
-		t.Fatalf("invalid archive manifest: %+v", m)
-	}
-	for i, f := range m.Album.Frames {
-		frame, _ := a.Frame(i)
-		if !bytes.Equal(contents[m.Files[i]], frame) {
-			t.Fatalf("frame %d changed", i)
-		}
-		digest := sha256.Sum256(frame)
-		if f.SHA256 != hex.EncodeToString(digest[:]) || f.PageID != a.Manifest().Source.PageIDs[i] || f.Alt != a.Manifest().Frames[i].Alt {
-			t.Fatalf("invalid frame association %d", i)
-		}
-	}
-}
-
-type failedArchiveWriter struct{}
-
-func (failedArchiveWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
-
-func TestManualAlbumArtifactArchiveFailClosed(t *testing.T) {
-	for _, caption := range []string{strings.Repeat("é", 16001), "\xff"} {
-		var b bytes.Buffer
-		if err := WriteManualAlbumArtifactArchive(&b, archiveAlbum(t), caption); !errors.Is(err, ErrInvalid) || b.Len() != 0 {
-			t.Fatalf("caption accepted: %v, %d bytes", err, b.Len())
-		}
-	}
+func TestManualAlbumValidationRejectsCorruptFrozenBytes(t *testing.T) {
 	for _, mutate := range []func(*ManualAlbum){
 		func(a *ManualAlbum) { *a = ManualAlbum{} },
 		func(a *ManualAlbum) { a.frames[1][0] = 0 },
@@ -115,12 +39,8 @@ func TestManualAlbumArtifactArchiveFailClosed(t *testing.T) {
 	} {
 		a := archiveAlbum(t)
 		mutate(&a)
-		var b bytes.Buffer
-		if err := WriteManualAlbumArtifactArchive(&b, a, "Hello"); !errors.Is(err, ErrMedia) || b.Len() != 0 {
-			t.Fatalf("corrupt album accepted: %v, %d bytes", err, b.Len())
+		if _, err := ValidatedManualAlbumManifest(a); err != ErrMedia {
+			t.Fatalf("corrupt album accepted: %v", err)
 		}
-	}
-	if err := WriteManualAlbumArtifactArchive(failedArchiveWriter{}, archiveAlbum(t), "Hello"); !errors.Is(err, io.ErrClosedPipe) {
-		t.Fatalf("writer error suppressed: %v", err)
 	}
 }

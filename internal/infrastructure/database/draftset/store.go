@@ -9,13 +9,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/elcomware/verso/internal/application"
 	"github.com/elcomware/verso/internal/domain/articles"
 	core "github.com/elcomware/verso/internal/domain/draftset"
 	"github.com/elcomware/verso/internal/domain/plans"
 	"github.com/elcomware/verso/internal/domain/project"
 	"github.com/elcomware/verso/internal/infrastructure/database/editorial"
 	"github.com/elcomware/verso/internal/infrastructure/database/sqlite"
+	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
 type Store struct {
@@ -171,7 +171,7 @@ func (s Store) Commit(ctx context.Context, r core.Request, mixed bool) (core.Rec
 			}
 		}
 		if o.Project != nil {
-			prepared, e := application.PrepareNewProject(*o.Project, false, now)
+			prepared, e := projectsync.PrepareNewProject(*o.Project, false, now)
 			if e != nil {
 				return core.Receipt{}, e
 			}

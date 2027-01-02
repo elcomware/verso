@@ -57,28 +57,9 @@ func (s ProjectService) Load(ctx context.Context, id string) (project.Project, e
 	return p, nil
 }
 
-// PrepareNewProject shares the native revision-zero validation with scoped
-// compound creation. It never writes or authorizes an existing document.
-func PrepareNewProject(p project.Project, owner bool, now time.Time) (project.Project, error) {
-	if p.Revision != 0 {
-		return project.Project{}, project.ErrConflict
-	}
-	if err := p.Validate(); err != nil {
-		return project.Project{}, err
-	}
-	if p.PrivateOwner() {
-		if !owner {
-			return project.Project{}, projectsync.ErrAccess
-		}
-		p.OwnerRestricted = true
-	}
-	p.Revision = 1
-	p.Updated = now.UTC()
-	return p, nil
-}
 func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Summary, error) {
 	if p.Revision == 0 {
-		next, err := PrepareNewProject(p, s.Owner, s.Now())
+		next, err := projectsync.PrepareNewProject(p, s.Owner, s.Now())
 		if err != nil {
 			return project.Summary{}, err
 		}
@@ -95,7 +76,7 @@ func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Su
 	if err != nil {
 		return project.Summary{}, err
 	}
-	next, err := PrepareExistingProject(p, old, s.Owner, s.Now())
+	next, err := projectsync.PrepareExistingProject(p, old, s.Owner, s.Now())
 	if err != nil {
 		return project.Summary{}, err
 	}
@@ -103,32 +84,6 @@ func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Su
 		return project.Summary{}, err
 	}
 	return project.Summary{ContentType: next.Category(), Format: next.Format, ID: next.ID, Name: next.Name, Revision: next.Revision, Updated: next.Updated}, nil
-}
-
-// PrepareExistingProject is shared with a transaction-bound native correction.
-// The caller supplies the current saved project; persistence must still CAS.
-func PrepareExistingProject(p, old project.Project, owner bool, now time.Time) (project.Project, error) {
-	if p.Validate() != nil {
-		return project.Project{}, project.ErrInvalid
-	}
-	if old.ID != p.ID {
-		return project.Project{}, project.ErrConflict
-	}
-	if old.PrivateOwner() {
-		p.OwnerRestricted = true
-	}
-	if p.PrivateOwner() {
-		if !owner {
-			return project.Project{}, projectsync.ErrAccess
-		}
-		p.OwnerRestricted = true
-	}
-	if p.Revision <= 0 || old.Revision != p.Revision {
-		return project.Project{}, project.ErrConflict
-	}
-	p.Revision++
-	p.Updated = now.UTC()
-	return p, nil
 }
 
 func (s ProjectService) Delete(ctx context.Context, id string, v int64) error {

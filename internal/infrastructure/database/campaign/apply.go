@@ -7,11 +7,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/elcomware/verso/internal/application"
 	core "github.com/elcomware/verso/internal/domain/campaign"
 	"github.com/elcomware/verso/internal/domain/plans"
 	"github.com/elcomware/verso/internal/domain/project"
 	"github.com/elcomware/verso/internal/infrastructure/database/sqlite"
+	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
 var ErrApplyAccess = errors.New("draft correction unavailable")
@@ -287,7 +287,7 @@ func (r Repository) prepareApply(ctx context.Context, tx *sql.Tx, v Record, l co
 	current := p
 	*value = impact.After
 	now = now.UTC()
-	next, e := application.PrepareExistingProject(p, current, r.owner, now)
+	next, e := projectsync.PrepareExistingProject(p, current, r.owner, now)
 	if e != nil {
 		return project.Project{}, core.Impact{}, e
 	}

@@ -10,7 +10,7 @@
 .ss .ml-discovery-filters select {border:1px solid var(--sv-line);border-radius:6px;padding-inline:8px;max-width:100%}
 .ss .ml-discovery-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr));gap:12px}
 .ss .ml-discovery-grid article {min-width:0;border:1px solid var(--sv-line);border-radius:7px;background:var(--sv-panel);overflow:hidden}
-.ss .ml-discovery-tile {display:grid;grid-template-rows:auto 1fr;min-width:0;width:100%;height:100%;padding:0;border:0;background:none;color:var(--sv-ink);text-align:start;cursor:pointer}
+.ss .ml-discovery-tile {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;justify-content:stretch;justify-items:stretch;align-content:start;align-items:stretch;gap:0;min-width:0;width:100%;height:100%;padding:0;border:0;background:none;color:var(--sv-ink);text-align:start;cursor:pointer}
 .ss .ml-discovery-grid article:has(.ml-discovery-tile:is(:hover,:focus-visible)) {border-color:var(--sv-accent)}
 .ss .ml-discovery-tile:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
 .ss .ml-discovery-art {aspect-ratio:4/3;width:100%;min-width:0;display:grid;place-items:center;position:relative;background:var(--sv-bg);color:var(--sv-category-diagram);overflow:hidden}

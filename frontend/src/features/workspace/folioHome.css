@@ -163,6 +163,8 @@
     object-fit: cover;
     object-position: center;
   }
+  & .home-tile > .recent-cover img.wr-jacket {object-position:center top}
+  & .home-tile > .recent-cover .wr-sample > div {width:100%;height:100%;aspect-ratio:auto;overflow:hidden;box-shadow:none}
   & .recent-paper {
     padding: 15px;
     overflow-wrap: anywhere;

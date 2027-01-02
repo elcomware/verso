@@ -249,6 +249,8 @@ try {
     await btn('Close',dialog).click()
     await reviewPhone(page)
     const filters = btn('Pack filters')
+    const phoneLabels=await page.locator('.pk-grid .pk-label').evaluateAll(labels=>labels.map(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderInlineStartWidth}}))
+    assert.ok(phoneLabels.length&&phoneLabels.every(s=>s.background==='rgba(0, 0, 0, 0)'&&s.border==='0px'),'Mobile pack rows have clean readable titles without wide coloured backing')
     await shot('packs-mobile')
     await page.setViewportSize({width:360,height:806})
     assert.ok(await page.locator('.pack-store').evaluate(el=>el.scrollWidth<=el.clientWidth+1))

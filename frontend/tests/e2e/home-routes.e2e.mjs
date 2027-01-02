@@ -45,6 +45,9 @@ async function capture(page, state, theme) {
           art instanceof HTMLCanvasElement&&art.width>0&&art.height>0&&art.getContext('2d').getImageData(0,0,art.width,art.height).data.some((v,i)=>i%4===3&&v>0)
       }))
     assert.deepEqual(await page.locator('.home-tile[data-starter]').evaluateAll(tiles=>tiles.map(t=>t.dataset.kind)),['poster','video','book','carousel'])
+    const focus=await page.locator('.home-tile[data-starter][data-kind=poster] .recent-cover img').evaluate(el=>getComputedStyle(el).objectPosition)
+    assert.ok(parseFloat(focus.split(' ')[1])>70,'Static starter artwork must retain the authored headline')
+    assert.equal(await page.locator('.home-tile[data-starter][data-kind=book] .recent-cover img').evaluate(el=>getComputedStyle(el).objectPosition.split(' ')[1]),'0%','Book cover crop retains the title above the illustration')
   }
   const badges=await page.locator('.folio-home .home-kind-badge').evaluateAll(nodes=>nodes.map(node=>{
     const tile=node.closest('.home-tile'),cover=tile.querySelector('.recent-cover')

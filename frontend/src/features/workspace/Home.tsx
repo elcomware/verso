@@ -12,7 +12,7 @@ import { features } from '../../app/release'
 import { ArrowRight, ArrowUpRight, FolderOpen, Plus, Images, SwatchBook, FolderClosed, Settings2, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePolicy } from '../../app/Policy'
-import { entries } from '../creative/starterSources'
+import { entries, staticProofFocus } from '../creative/starterSources'
 import { useFeaturedStarter, type FeaturedStarter } from './featuredStarter'
 import { RecentCover } from './ProjectCover'
 import { ProjectDate } from './ProjectDate'
@@ -46,6 +46,7 @@ const fallbackIds=['showcase-in-good-hands','showcase-room-to-grow','showcase-fl
 const featuredCatalog=[...featuredIds,...fallbackIds].flatMap(id=>entries.filter(e=>e.m.id===id))
 function StarterCover({entry,locale}:{entry:FeaturedStarter;locale:Locale}){
   const proof=entry.proof(locale)
+  const focus=staticProofFocus(entry.m.id,locale)
   const [loaded,setLoaded]=useState<{locale:Locale;doc:Project|Article}>()
   useEffect(()=>{
     if(proof)return
@@ -57,7 +58,7 @@ function StarterCover({entry,locale}:{entry:FeaturedStarter;locale:Locale}){
   },[entry,locale,proof])
   const doc=loaded?.locale===locale?loaded.doc:undefined
   return <span className="recent-cover" data-starter-ready={!!proof||!!doc}>
-    {proof?<img src={proof} alt=""/>:doc?'pages' in doc?
+    {proof?<img src={proof} alt="" style={focus?{objectPosition:focus.x+' '+focus.y}:undefined}/>:doc?'pages' in doc?
       doc.videoProject?<Film project={doc} scene={entry.m.preview} still stillScale={.35}/>:<Preview p={doc.pages[entry.m.preview]} format={doc.format} lang={locale} scale={.52} still browse/>:
       <Thumbnail item={{draft:doc,name:entry.m.names[locale],group:entry.m.style,n:3}}/>:null}
     {doc&&'pages' in doc&&(doc.videoProject||doc.pages.length>1)&&<span className="home-starter-count" aria-hidden="true">{doc.videoProject?<><FilmIcon size={11}/>{Math.round(doc.pages.reduce((a,p)=>a+p.duration,0))} s</>:<><GalleryHorizontalEnd size={11}/>{doc.pages.length}</>}</span>}

@@ -22,7 +22,7 @@ import {Copy, Globe, Layers, LockKeyhole, Package, Scaling, SlidersHorizontal, C
 import { StarterFilters } from './StarterFilters'
 import './folioGallery.css'
 
-import {entries as catalog} from './starterSources'
+import {entries as catalog,staticProofFocus} from './starterSources'
 const entries=[...catalog].sort((a,b)=>Object.keys(formats).indexOf(a.m.format)-Object.keys(formats).indexOf(b.m.format))
 // The broad project collection introduces actual editable formats instead of
 // starting with an entire page (or several pages) of posters. These are IDs
@@ -246,7 +246,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       summary={r=>label(posters?r.m.industry:r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}
       thumbnail={({m,doc,thumb})=>{
-        const focal=doc&&'pages' in doc?browseFocus(doc.pages[m.preview],doc.format,locale):undefined
+        const focal=doc&&'pages' in doc?browseFocus(doc.pages[m.preview],doc.format,locale):staticProofFocus(m.id,locale)
         return thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'cover',
           objectPosition:focal?focal.x+' '+focal.y:undefined}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still stillScale={.35}/>:
           <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale} scale={.52} browse/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>

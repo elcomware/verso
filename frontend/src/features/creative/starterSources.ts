@@ -1,5 +1,8 @@
 import type { Starter } from './official'
 import type { Locale } from '../projects/model'
+import proofFocus from './posterProofFocus.json'
+const focusByProof:Readonly<Record<string,{x:string;y:string}>>=proofFocus
+export const staticProofFocus=(id:string,locale:Locale)=>focusByProof[id+'-'+locale]
 const descriptors = import.meta.glob<Starter>('../../../../assets/builtin/starters/*/*/manifest.json', {
   import: 'default',
   eager: true,

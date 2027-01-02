@@ -176,6 +176,7 @@ function Browser({
   const [expanded,expand]=useState(false)
   const [libraryView,setLibraryView]=useState<'grid'|'list'>('grid')
   const [order,setOrder]=useState<'library'|'name'>('library')
+  const [discoverySelection, selectDiscovery] = useState<string>()
   const [selected, pick] = useState('facade'),
     [group, collection] = useState(''),
     [page, change] = useState(0)
@@ -307,7 +308,8 @@ function Browser({
     n = Math.max(0, Math.min(page, pages - 1))
   const images = results.slice(n * count, (n + 1) * count)
   const visible = split ? [...images, ...backgrounds.slice(0, 4)] : images
-  const choice: Asset | undefined = visible.find((a) => a.id === selected) || visible[0]
+  const discoveryChoice=modal&&tab==='Discover'&&discoverySelection?all.filter(a=>a.id===discoverySelection&&!missing(a)&&localAccess(a).every(key=>rights.enabled(key))):undefined
+  const choice: Asset | undefined = discoveryChoice?(discoveryChoice.length===1&&rights.can('assets.read')?discoveryChoice[0]:undefined):visible.find((a) => a.id === selected) || visible[0]
   function store(next: Preferences) {
     update(next)
     if (!workspace) {
@@ -321,6 +323,7 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    selectDiscovery(undefined)
     setRecordingTarget(undefined)
     openShelf(undefined)
     announce('')
@@ -344,12 +347,10 @@ function Browser({
       report(t('This asset is unavailable.','Ce média est indisponible.'))
       return
     }
-    reset('On device')
-    const title=displayName(asset)
-    const found=all.filter(a=>matchesSearch(a,title)||(fr&&matchesSearch({...a,name:displayName(a)},title)))
-    const at=found.indexOf(asset)
-    if(at<0)return report(t('This asset is unavailable.','Ce média est indisponible.'))
-    search(title);pick(asset.id);change(Math.floor(at/12));launch('zoom')
+    // Use the existing native detail dialog against this exact authorized
+    // asset, without replacing Discover or losing its search/scroll state.
+    selectDiscovery(asset.id)
+    launch('zoom')
   }
   useEffect(() => {
     const target = x?.reveal
@@ -372,7 +373,7 @@ function Browser({
   useEffect(()=>{if(x?.incomingPack)launch('packs')},[x?.incomingPack])
   function launch(p: Panel) {
     report('')
-    if(p===null)beginImage()
+    if(p===null){beginImage();selectDiscovery(undefined)}
     show(p)
   }
   function editUsage(asset:Asset){

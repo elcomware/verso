@@ -11,7 +11,7 @@ import { openVideoGroups } from '../helpers/video-folds.mjs'
 const root = 'http://127.0.0.1:' + process.env.STUDIO_PORT
 const out = process.env.STUDIO_RESULTS
 await mkdir(out, { recursive: true })
-// Preview a silent PCM file and the bundled clip in a fresh, isolated profile.
+// Preview an original diagnostic two-burst PCM signal and bundled clip in an isolated profile.
 const wav = Buffer.alloc(44 + 16000)
 wav.write('RIFF')
 wav.writeUInt32LE(wav.length - 8, 4)
@@ -25,6 +25,10 @@ wav.writeUInt16LE(2, 32)
 wav.writeUInt16LE(16, 34)
 wav.write('data', 36)
 wav.writeUInt32LE(wav.length - 44, 40)
+for(let i=0;i<8000;i++){
+  const t=i/8000,amplitude=t<.28?.3:t>.53&&t<.9?.15:0
+  wav.writeInt16LE(Math.round(amplitude*32767*Math.sin(2*Math.PI*240*t)),44+i*2)
+}
 const recordings = {
   audio: wav.toString('base64'),
   video: (await readFile('../assets/builtin/videos/firstline/01.mp4')).toString('base64'),
@@ -217,7 +221,7 @@ try {
     assert.equal(await discovery.locator('[data-discovery-owner="recording"]').count(),2)
     await discovery.locator('[data-discovery-waveform=true]').waitFor()
     const actualWave=await discovery.locator('[data-discovery-waveform=true] path').getAttribute('d')
-    assert.ok(actualWave&&actualWave.length>80,'Actual decoded audio preview must have a real signal path')
+    assert.ok(actualWave&&actualWave.length>80&&actualWave.includes('L40.5 18'),'Actual decoded two-burst audio preview must show its genuine quiet middle')
     await discovery.getByLabel('Discovery type').selectOption('video')
     assert.equal(await discovery.locator('[data-discovery-kind="video"]').count(),1)
     const nativeVideo=discovery.locator('[data-discovery-owner="recording"]')
@@ -232,6 +236,8 @@ try {
     await discovery.getByRole('button',{name:'Open image details: Light & shadow',exact:true}).click()
     await dialog.getByText('Light & shadow',{exact:true}).waitFor()
     await btn('Close',dialog).click()
+    await discovery.waitFor()
+    assert.equal(await discovery.getByLabel('Search assets').inputValue(),'Light & shadow','Closing the native detail keeps the discovery query')
     await openMediaSource(page,'Discover assets')
     await discovery.getByLabel('Discovery source').selectOption('catalogue')
     await discovery.getByLabel('Search assets').fill('Lagoon')

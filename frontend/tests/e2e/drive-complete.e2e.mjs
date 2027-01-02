@@ -227,8 +227,12 @@ async function verify(page, origin, source, id = project.id) {
   assert.equal(saved.name, id === project.id ? source.name : source.name + ' (copy)')
   for (const field of ['videoProject', 'contentType', 'pages', 'captions', 'captionsFr'])
     assert.deepEqual(saved[field], source[field], field)
+  await page.goto(origin + '/#projects')
+  await page.locator('.ws-open').filter({has:page.getByText(saved.name,{exact:true})}).click()
+  await page.waitForFunction(id=>document.querySelector('canvas[data-project]')?.dataset.project===id,id)
   await page.reload()
   await openMix(page, origin)
+  assert.equal(await page.locator('canvas[data-project]').getAttribute('data-project'),id)
   assert.equal(await volume(page).inputValue(), String(Math.round(tracks[11].mix.gain * 100)))
   await button(mixer(page), 'Unmute track').waitFor()
   // Seek between both video sources after a fresh load. The fixture has no

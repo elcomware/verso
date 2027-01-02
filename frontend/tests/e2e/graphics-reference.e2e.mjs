@@ -41,11 +41,15 @@ try{
       const api=root+'/api/projects/'+p.id
       const response=await page.request.put(api,{data:p})
       assert.ok(response.ok(),await response.text())
-      // A fresh document route reads the newest seeded project. Use a full
-      // reload to avoid retaining an earlier in-memory editor after #canvas.
-      await page.goto(root+'/#canvas')
-      await page.reload()
+      // The chosen project is authoritative even when another draft is newer.
+      // Select the seeded project through the actual project library.
+      await page.goto(root+'/#projects')
+      const matching=page.locator('.ws-open').filter({has:page.getByText(name,{exact:true})})
+      const loaded=page.waitForResponse(r=>r.url()===api&&r.request().method()==='GET'&&r.ok())
+      await matching.first().click()
+      await loaded
       await board.locator('canvas').first().waitFor()
+      console.log('Explicitly selected project',p.id,name)
       return async()=> (await page.request.get(api)).json()
     }
     const select=async (layer)=>{

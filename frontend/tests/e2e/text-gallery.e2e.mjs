@@ -53,6 +53,15 @@ try{
       await page.locator('.sv-tools').getByTitle('Text styles',{exact:true}).first().click()
       await gallery.waitFor()
     }
+    const openDocument=async(doc)=>{
+      await page.goto(root+'/#projects')
+      const rows=page.locator('.ws-open').filter({has:page.getByText(doc.name,{exact:true})})
+      const loaded=page.waitForResponse(r=>r.url()===root+'/api/projects/'+doc.id&&r.request().method()==='GET'&&r.ok())
+      await rows.first().click()
+      await loaded
+      await page.locator('.pe-board canvas').first().waitFor()
+      console.log('Explicitly selected project',doc.id,doc.name)
+    }
     const save=async(pid,check)=>{
       await page.keyboard.press('Control+s')
       const end=Date.now()+12000
@@ -97,7 +106,7 @@ try{
     original=await read(branded.id)
     assert.ok(original.pages[0].brand?.name)
     const brand=original.pages[0].brand
-    await page.goto(root+'/#canvas')
+    await openDocument(branded)
     await open()
     await gallery.getByText('Brand styles',{exact:true}).waitFor()
     await gallery.getByText(brand.name,{exact:true}).waitFor()
@@ -141,10 +150,10 @@ try{
     assert.ok((await page.request.put(root+'/api/projects/'+distinct.id,{data:distinct})).ok())
     const baseline=await read(distinct.id)
     const source=baseline.pages[0], kit=source.brand
-    // The host project list is loaded when the application boots. Refresh after
-    // inserting this genuine fixture, as seedDesign does for the branded poster.
+    // Refresh the project list, then choose the exact fixture rather than
+    // assuming a newer draft replaces the tab's remembered selection.
     await page.reload()
-    await page.goto(root+'/#canvas')
+    await openDocument(distinct)
     await open()
     await gallery.getByText(kit.name,{exact:true}).waitFor()
     await btn('Brand label',gallery).waitFor()

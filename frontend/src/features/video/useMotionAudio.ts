@@ -1,4 +1,4 @@
-import type {EqBand} from './parametricEq'
+import {validTrackEq,type EqBand} from './parametricEq'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import limiterModule from './masterLimiter.worklet.ts?worker&url'
 import { createPeakMonitor, type PeakMonitor } from './previewMonitor'
@@ -313,7 +313,7 @@ export function useMotionAudio(
   function audioAccess(...keys: string[]) {
     return ['video.audio', 'audio.' + audioKind(slot), ...keys].every(key => rights.requireAccess(key))
   }
-  const polarityAuthority=(target:Slot)=>()=>{
+  const mixEffectAuthority=(target:Slot)=>()=>{
     const authority=currentRights.current
     return authority.can('projects.write')&&authority.enabled('video.audio')&&authority.enabled('audio.gain')&&authority.enabled('audio.'+audioKind(target))
   }
@@ -323,13 +323,23 @@ export function useMotionAudio(
     if(!sound||busy||writing.current||!!sound.polarityInverted===inverted||!audioAccess('audio.gain')||!rights.can('projects.write'))return false
     const target=slot
     const mix=readMix({...sound,polarityInverted:inverted},sound.buffer.duration)
-    return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',polarityAuthority(target))
+    return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',mixEffectAuthority(target))
   }
-  function polarityChanges(edit:AudioEdit) {
-    return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted).map(([target])=>target)
+  const eqState=(eq:readonly EqBand[]|undefined)=>JSON.stringify(eq??[])
+  async function setTrackEq(bands:readonly EqBand[]|undefined,fr:boolean){
+    if(!sound||busy||writing.current||!audioAccess('audio.gain')||!rights.can('projects.write')||
+      (bands!==undefined&&!validTrackEq(bands)))return false
+    const target=slot
+    const mix=readMix({...sound,eq:bands?.map(b=>({...b}))},sound.buffer.duration)
+    if(eqState(sound.eq)===eqState(mix.eq))return false
+    return editAudio(new Map([[target,{file:sound.file,buffer:sound.buffer,mix}]]),target,fr,[],'edit',mixEffectAuthority(target))
   }
-  async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[],eqBands?:readonly EqBand[]){
-    if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save'))return false
+  function mixEffectChanges(edit:AudioEdit) {
+    return [...edit].filter(([target,source])=>!!source?.mix.polarityInverted!==!!tracks[target]?.polarityInverted||
+      eqState(source?.mix.eq)!==eqState(tracks[target]?.eq)).map(([target])=>target)
+  }
+  async function processTrack(kind:RecordingTreatment,fr:boolean,noiseRange?:readonly number[],eqBands?:readonly EqBand[],bakeTrack=false){
+    if(!sound||busy||writing.current||!audioAccess('audio.replace','audio.save')||(bakeTrack&&!audioAccess('audio.gain')))return false
     cancelTreatment.current=false
     return editAudio(async alive=>{
       setProcessing(kind)
@@ -340,10 +350,10 @@ export function useMotionAudio(
           return
         }
         const authority=currentRights.current
-        if(!authority.enabled('video.audio')||!authority.enabled('audio.replace')||!authority.enabled('audio.save')||!authority.enabled('audio.'+audioKind(slot)))return
-        return new Map([[slot,result]])
+        if(!authority.enabled('video.audio')||!authority.enabled('audio.replace')||!authority.enabled('audio.save')||!authority.enabled('audio.'+audioKind(slot))||(bakeTrack&&!authority.enabled('audio.gain')))return
+        return new Map([[slot,bakeTrack?{...result,mix:readMix({...result.mix,eq:undefined},sound.buffer.duration)}:result]])
       }finally{if(alive())setProcessing(undefined)}
-    },slot,fr,[{slot,sound}])
+    },slot,fr,[{slot,sound}],'edit',bakeTrack?mixEffectAuthority(slot):undefined)
   }
   async function splitAt(time: number, fr: boolean) {
     if (!sound || busy || !audioAccess('audio.split', 'audio.add')) return false
@@ -422,16 +432,16 @@ export function useMotionAudio(
   async function undoAudio(fr: boolean) {
     const last = history.current.at(-1)
     if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
-    const affected=polarityChanges(last.changes)
+    const affected=mixEffectChanges(last.changes)
     if(affected.length&&(!rights.requireAccess('audio.gain')||!rights.can('projects.write')))return false
-    return editAudio(last.changes, last.slot, fr, [], 'undo',()=>affected.every(target=>polarityAuthority(target)()))
+    return editAudio(last.changes, last.slot, fr, [], 'undo',()=>affected.every(target=>mixEffectAuthority(target)()))
   }
   async function redoAudio(fr: boolean) {
     const last = future.current.at(-1)
     if (!last || !audioAccess(...Array.from(last.changes.keys(), key => 'audio.' + audioKind(key)))) return false
-    const affected=polarityChanges(last.changes)
+    const affected=mixEffectChanges(last.changes)
     if(affected.length&&(!rights.requireAccess('audio.gain')||!rights.can('projects.write')))return false
-    return editAudio(last.changes, last.slot, fr, [], 'redo',()=>affected.every(target=>polarityAuthority(target)()))
+    return editAudio(last.changes, last.slot, fr, [], 'redo',()=>affected.every(target=>mixEffectAuthority(target)()))
   }
   function mix(change: Partial<Mix>, target: Slot = slot) {
     const track = tracks[target]
@@ -521,7 +531,7 @@ export function useMotionAudio(
     if(masterLimiter&&limiterStatus!=='ready'){notify('Master limiter preview is not available on this device.');return undefined}
     if (!slots.some(key => tracks[key]) && !buffers.size) return undefined
     try {
-      const c = context.current ?? new AudioContext()
+      const c = context.current ?? new AudioContext({sampleRate:48000})
       context.current = c
       if (c.state === 'suspended')
         void c.resume().catch(() => notify('Audio playback needs permission on this device.'))
@@ -594,7 +604,13 @@ export function useMotionAudio(
         const node = c.createBufferSource()
         node.buffer = cut.buffer
         node.playbackRate.value = cut.speed
-        node.connect(ramp)
+        let input:AudioNode=node
+        for(const band of cut.eq??[]){
+          if(band.db===0)continue
+          const filter=c.createBiquadFilter();filter.type='peaking';filter.frequency.value=band.hz;filter.gain.value=band.db;filter.Q.value=band.q
+          input.connect(filter);input=filter;outputs.push(filter)
+        }
+        input.connect(ramp)
         node.onended = () => {
           for(const output of outputs)output.disconnect()
           ramp.disconnect()
@@ -686,7 +702,7 @@ export function useMotionAudio(
     moveTo,
     cutRange,
     joinWith,
-    setPolarity, processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
+    setPolarity,setTrackEq, processTrack, processing, cancelProcessing:()=>{cancelTreatment.current=true},
     undoAudio,
     canUndoAudio: !!history.current.length,
     redoAudio,

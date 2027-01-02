@@ -2228,6 +2228,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
                 busy={busy} failed={!!failure} canWrite={rights.can('projects.write')} ducking={p.musicDuckDb}
                 range={range} processing={!!soundtrack.processing}
                 setPolarity={inverted=>{play(false);void soundtrack.setPolarity(inverted,fr)}}
+                setTrackEq={bands=>{play(false);void soundtrack.setTrackEq(bands,fr)}}
+                bakeTrackEq={()=>{if(sound.eq){play(false);void soundtrack.processTrack('parametric-eq',fr,undefined,sound.eq,true)}}}
                 toggleDucking={enabled=>{if(rights.requireAccess('audio.gain')){play(false);edit({musicDuckDb:enabled?12:0,videoProject:true})}}}
                 changeDucking={value=>{play(false);edit({musicDuckDb:value,videoProject:true})}}
                 process={(kind,noiseRange,bands)=>{play(false);void soundtrack.processTrack(kind,fr,noiseRange,bands)}}

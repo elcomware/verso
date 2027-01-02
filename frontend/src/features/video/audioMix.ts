@@ -1,4 +1,5 @@
 import {createSampleLimiter} from './masterLimiter.ts'
+import {validTrackEq,trackEqFilter,type EqBand} from './parametricEq.ts'
 import { maxVideoSeconds } from '../plans/plans.ts'
 // Shared timing and gain math for the preview graph and the MP4 encoder.
 // Keep the original two keys stable for old projects and the Moon starter.
@@ -29,6 +30,7 @@ export function slotLabel(slot: Slot, fr: boolean) {
 export type Mix = {
   pan?: number
   polarityInverted?:boolean
+  eq?:EqBand[]
   gain: number
   muted: boolean
   approved: boolean
@@ -54,6 +56,7 @@ export function readMix(mix: StoredMix, duration: number): Mix {
   if (
     (mix.pan !== undefined && (!Number.isFinite(mix.pan) || Math.abs(mix.pan)>1)) ||
     (mix.polarityInverted!==undefined&&typeof mix.polarityInverted!=='boolean') ||
+    (mix.eq!==undefined&&!validTrackEq(mix.eq)) ||
     !Number.isFinite(gain) ||
     gain < 0 ||
     gain > 1 ||
@@ -63,12 +66,13 @@ export function readMix(mix: StoredMix, duration: number): Mix {
     trimStart + trimEnd >= duration
   )
     throw Error('Invalid audio controls. Check the track length, fades and volume.')
-  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}) }
+  return { gain, muted, approved, start, trimStart, trimEnd, fadeIn, fadeOut, ...(mix.pan === undefined ? {} : {pan:mix.pan}), ...(mix.polarityInverted?{polarityInverted:true}:{}), ...(mix.eq?.some(b=>b.db!==0)?{eq:mix.eq.map(b=>({...b}))}:{}) }
 }
 export type Segment = {
   role?:AudioKind
   pan?: number
   polarityInverted?:boolean
+  eq?:EqBand[]
   at: number
   end: number
   source: number
@@ -88,6 +92,7 @@ export function trackSegment(track: Mix & { buffer: AudioBuffer }, duration: num
   return {
     ...(track.pan ? {pan:track.pan} : {}),
     ...(track.polarityInverted?{polarityInverted:true}:{}),
+    ...(track.eq?.length?{eq:track.eq}:{}),
     at: start,
     end: start + span,
     source: trimStart,
@@ -198,6 +203,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
   const audios = segments.map((s) => ({
     ...s,
     samples: planes(s.buffer),
+    eqFilter:trackEqFilter(s.eq,channels,rate),
     levels: Array.from({length:channels},(_,ch)=>channelGain(1,s.pan,ch,s.polarityInverted)),
     from: Math.round(s.at * rate),
     until: Math.round(s.end * rate),
@@ -221,7 +227,7 @@ export function* mixBlocks(segments: Segment[], channels: number, total: number,
           const source = segment.samples[c]
           const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
           const index = c * n + j
-          plane[index] += gain * sample * segment.levels[c]
+          plane[index] += gain * (segment.eqFilter?segment.eqFilter(sample,c):sample) * segment.levels[c]
         }
       }
     }

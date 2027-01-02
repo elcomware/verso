@@ -1,6 +1,6 @@
 import { channelGain, maxAudioBytes as limit, maxAudioSeconds, level, mixRate, readMix, trackSegment, type Mix } from './audioMix.ts'
 import type { Soundtrack } from './motionAudio'
-import {makeEqualizer,validEq,type EqBand} from './parametricEq.ts'
+import {makeEqualizer,validEq,trackEqFilter,type EqBand} from './parametricEq.ts'
 import {subtractNoiseProfile} from './noiseProfile.ts'
 
 export const spanOf = (s: Soundtrack) => s.buffer.duration - s.trimStart - s.trimEnd
@@ -175,7 +175,10 @@ export async function processRecording(track:Soundtrack,kind:RecordingTreatment,
 // A lane stores a single source and a pair of trims. Keep its original bytes
 // whenever possible. Only a discontinuous edit or a cut through a fade needs
 // a new source. Render at the same 48 kHz clock as preview and export.
-function render(pieces: Piece[], name: string, start: number, fr: boolean): AudioSource {
+function render(pieces: Piece[], name: string, start: number, fr: boolean,bakeEq=false): AudioSource {
+  const eq=pieces[0].track.eq
+  if(!bakeEq&&pieces.some(p=>JSON.stringify(p.track.eq??[])!==JSON.stringify(eq??[])))
+    throw Error(fr?'Rendez les égalisations des pistes dans un nouvel enregistrement avant de les assembler.':'Render different track EQ effects to new recordings before joining them.')
   const pan=pieces[0].track.pan
   const different=pieces.some(p=>(p.track.pan??0)!==(pan??0))
   const channels = different ? 2 : Math.max(...pieces.map(p => p.track.buffer.numberOfChannels))
@@ -194,6 +197,10 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
     const data = Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
     const scale = gain ? track.gain / gain : 1
     const first = frames(track.trimStart)
+    const eqFilter=bakeEq?trackEqFilter(track.eq,channels,mixRate):undefined
+    // Standalone excerpts bake the active track effect, warming its state
+    // from the visible beginning of the source before the excerpt.
+    if(eqFilter)for(let n=0;n<from;n++)for(let ch=0;ch<channels;ch++)eqFilter(data[ch][first+n]??0,ch)
     for (let block = from; block < until; block += mixRate) {
       const stop = Math.min(until, block + mixRate)
       const chunk = new DataView(new ArrayBuffer((stop - block) * channels * 2))
@@ -202,7 +209,8 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
         for (let ch = 0; ch < channels; ch++) {
           // A newly derived WAV bakes the original lane polarity exactly
           // once; non-rendering trims retain the optional control.
-          const value = (data[ch][first + n] ?? 0) * channelGain(amplitude,different?track.pan:undefined,ch,track.polarityInverted)
+          const sample=data[ch][first+n]??0
+          const value = (eqFilter?eqFilter(sample,ch):sample) * channelGain(amplitude,different?track.pan:undefined,ch,track.polarityInverted)
           chunk.setInt16(((n - block) * channels + ch) * 2, Math.max(-32768, Math.min(32767, Math.round(value * 32768))), true)
         }
       }
@@ -213,7 +221,7 @@ function render(pieces: Piece[], name: string, start: number, fr: boolean): Audi
   return {
     file: new File(output, label + ' · ' + name + '.wav', { type: 'audio/wav' }),
     mix: readMix({
-      start, gain, pan:different?0:pan, muted: pieces[0].track.muted,
+      start, gain, pan:different?0:pan, eq:bakeEq?undefined:eq, muted: pieces[0].track.muted,
       approved: pieces.every(p => p.track.approved),
     }, seconds(count)),
   }
@@ -283,7 +291,7 @@ export function joinAudio(a: Soundtrack, b: Soundtrack, fr = false): AudioSource
   if (a.muted !== b.muted)
     throw Error(fr ? 'Activez les deux pistes ou rendez-les toutes deux muettes.'
       : 'Use two audible tracks or mute both before joining.')
-  if (a.file === b.file && !!a.polarityInverted===!!b.polarityInverted && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
+  if (a.file === b.file && JSON.stringify(a.eq??[])===JSON.stringify(b.eq??[]) && !!a.polarityInverted===!!b.polarityInverted && (a.pan??0)===(b.pan??0) && a.gain === b.gain && !a.fadeOut && !b.fadeIn &&
     frames(a.buffer.duration - a.trimEnd) === frames(b.trimStart)) {
     return trimmed(a, { trimEnd: b.trimEnd, fadeOut: b.fadeOut, approved: a.approved && b.approved })
   }
@@ -303,5 +311,5 @@ export function excerptAudio(track: Soundtrack, from: number, to: number, fr = f
   const first = position(track, from, fr)
   const until = position(track, to, fr)
   if (first >= until) throw short(fr)
-  return render([{ track, from: first, until }], fr ? 'Extrait' : 'Excerpt', 0, fr).file
+  return render([{ track, from: first, until }], fr ? 'Extrait' : 'Excerpt', 0, fr,true).file
 }

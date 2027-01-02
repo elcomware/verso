@@ -52,7 +52,7 @@ func TestCompleteDriveRoundTrip(t *testing.T) {
 		}
 		tracks = append(tracks, trackRow(slot, sum, 7))
 	}
-	tracks[0] = strings.Replace(tracks[0], `"gain":0.25`, `"gain":0.25,"pan":-0.5,"polarityInverted":true`, 1)
+	tracks[0] = strings.Replace(tracks[0], `"gain":0.25`, `"gain":0.25,"pan":-0.5,"polarityInverted":true,"eq":[{"hz":160,"db":-9,"q":2},{"hz":1400,"db":5,"q":3},{"hz":6500,"db":-6,"q":2}]`, 1)
 	body := bundledDraft(doc, strings.Join(tracks, ","), clip, strings.Join(parts, ","))
 	item, err := source.Upload(ctx, "", "Complete.json", projectMIME, body)
 	check(t, err)
@@ -112,6 +112,8 @@ func TestIncompleteBundles(t *testing.T) {
 		"bad gain":            change(`"gain":0.25`, `"gain":2`),
 		"null polarity":       change(`"gain":0.25`, `"gain":0.25,"polarityInverted":null`),
 		"wrong polarity type": change(`"gain":0.25`, `"gain":0.25,"polarityInverted":1`),
+		"null eq":             change(`"gain":0.25`, `"gain":0.25,"eq":null`),
+		"bad eq":              change(`"gain":0.25`, `"gain":0.25,"eq":[{"hz":160,"db":99,"q":2}]`),
 		"bad slot":            change(`"slot":"voice"`, `"slot":"voice-5"`),
 		"bad mime":            change("audio/wav", "image/svg+xml"),
 		"unreferenced clip":   change(`"clips":[]`, `"clips":[{}]`),

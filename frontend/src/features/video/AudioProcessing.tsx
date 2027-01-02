@@ -17,6 +17,8 @@ type Props={
   range?:readonly number[]
   processing:boolean
   setPolarity:(inverted:boolean)=>void
+  setTrackEq:(bands?:readonly EqBand[])=>void
+  bakeTrackEq:()=>void
   toggleDucking:(enabled:boolean)=>void
   changeDucking:(db:number)=>void
   process:(kind:RecordingTreatment,noiseRange?:readonly number[],bands?:readonly EqBand[])=>void
@@ -28,7 +30,7 @@ type Props={
 // Track persistence, permissions, playback and derived-source DSP remain with
 // the calling studio and the shared soundtrack engine.
 export function AudioProcessing({fr,sound,trackKey,busy,failed,canWrite,ducking,range,processing,setPolarity,
-  toggleDucking,changeDucking,process,selectRange,cancelProcessing}:Props){
+  toggleDucking,changeDucking,process,selectRange,cancelProcessing,setTrackEq,bakeTrackEq}:Props){
   return <>
     <InspectorFold className="pm-audio-processing" icon={AudioLines} title={fr?'Traitement audio':'Audio processing'}>
       <label className="pm-permission" title={fr?'Inverse la polarité du signal dans le mixage sans modifier le fichier.':'Reverses the waveform polarity in the mix without modifying the file.'}>
@@ -66,7 +68,7 @@ export function AudioProcessing({fr,sound,trackKey,busy,failed,canWrite,ducking,
       {processing&&<><small role="status">{fr?'Traitement de l’enregistrement…':'Processing recording…'}</small>
         <button type="button" onClick={cancelProcessing}>{fr?'Annuler le traitement':'Cancel processing'}</button></>}
     </InspectorFold>
-    <Equalizer key={trackKey} fr={fr} busy={busy||failed}
+    <Equalizer key={trackKey} fr={fr} busy={busy||failed} track={{bands:sound.eq,set:setTrackEq,bake:bakeTrackEq}}
       apply={bands=>process('parametric-eq',undefined,bands)}/>
   </>
 }

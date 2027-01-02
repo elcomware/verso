@@ -9,3 +9,5 @@
 .pm-root.pm-root .pm-options .pm-cuts .pm-custom-eq .pm-slider[data-numeric] {min-width:0;grid-template-columns:minmax(62px,auto) minmax(34px,1fr) minmax(86px,104px);gap:6px;align-items:center}
 .pm-root .pm-custom-eq .pm-slider[data-numeric] > .pe-num {min-width:0}
 .pm-root .pm-custom-eq small {line-height:1.35}
+.pm-custom-eq .pm-eq-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--sv-muted)}
+.pm-custom-eq .pm-eq-mode select{min-width:0;max-width:72%;font:inherit;color:var(--sv-ink);background:var(--sv-panel);border:1px solid var(--sv-border);border-radius:5px;padding:3px 5px}

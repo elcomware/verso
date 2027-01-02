@@ -48,6 +48,7 @@ func (v *InvertedPolarity) UnmarshalJSON(raw []byte) error {
 type AudioMix struct {
 	Pan              float64          `json:"pan,omitempty"`
 	PolarityInverted InvertedPolarity `json:"polarityInverted,omitempty"`
+	EQ               TrackEQ          `json:"eq,omitzero"`
 	Approved         bool             `json:"approved,omitempty"`
 	Start            float64          `json:"start,omitempty"`
 	TrimStart        float64          `json:"trimStart,omitempty"`
@@ -60,7 +61,7 @@ func (mix AudioMix) valid(slot string) bool {
 	if mix == (AudioMix{}) {
 		return slot == "audio"
 	}
-	if math.IsNaN(mix.Pan) || math.Abs(mix.Pan) > 1 || !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
+	if !mix.EQ.valid() || math.IsNaN(mix.Pan) || math.Abs(mix.Pan) > 1 || !mix.Approved || mix.TrimStart+mix.TrimEnd >= maxAudioSeconds {
 		return false
 	}
 	for _, value := range [...]float64{mix.Start, mix.TrimStart, mix.TrimEnd, mix.FadeIn, mix.FadeOut} {

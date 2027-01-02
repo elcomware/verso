@@ -35,3 +35,13 @@ export function makeEqualizer(bands:readonly EqBand[],data:readonly Float32Array
  })
  return (input:number,ch:number)=>filters.reduce((value,f)=>f(value,ch),input)
 }
+
+
+// Track effects are a settings-only three-band cascade. Source treatments
+// may use one to three bands, but the durable track contract has three.
+export function validTrackEq(value:unknown):value is EqBand[]{
+ return validEq(value)&&value.length===3&&value.every(b=>Object.keys(b).length===3&&Object.hasOwn(b,'hz')&&Object.hasOwn(b,'db')&&Object.hasOwn(b,'q'))
+}
+export function trackEqFilter(bands:readonly EqBand[]|undefined,channels:number,rate:number){
+ return bands?.some(b=>b.db!==0)?makeEqualizer(bands,Array.from({length:channels},()=>new Float32Array(1)),rate):undefined
+}

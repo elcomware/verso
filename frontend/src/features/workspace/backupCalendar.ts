@@ -3,7 +3,7 @@ import {expandSchedule,initialRule,wallInZone} from '../planner/socialSchedule.t
 // A local backup schedule is independent of publication and account settings.
 // Legacy interval records still work until their owner chooses a clock time.
 export type BackupCalendar={time:string;zone:string;weekday:number}
-export type Schedule={enabled:boolean;hours:number;days:number;next:number;missed?:number;calendar?:BackupCalendar}
+export type Schedule={enabled:boolean;hours:number;days:number;next:number;missed?:number;calendar?:BackupCalendar;content?:'projects'|'workspace'}
 export function validBackupCalendar(value:unknown):value is BackupCalendar{
   if(!value||typeof value!=='object'||Array.isArray(value))return false
   const c=value as Partial<BackupCalendar>
@@ -36,6 +36,6 @@ export function nextBackupAt(schedule:Schedule,now=Date.now()):number{
   throw Error('No upcoming backup clock')
 }
 export function sameBackupSchedule(a:Schedule,b:Schedule){
-  return a.enabled===b.enabled&&a.hours===b.hours&&a.days===b.days&&a.next===b.next&&
+  return (a.content??'projects')===(b.content??'projects')&&a.enabled===b.enabled&&a.hours===b.hours&&a.days===b.days&&a.next===b.next&&
     a.calendar?.time===b.calendar?.time&&a.calendar?.zone===b.calendar?.zone&&a.calendar?.weekday===b.calendar?.weekday
 }

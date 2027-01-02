@@ -16,7 +16,7 @@ export function readSchedule(workspace:string):Schedule{
   const value=localStorage.getItem(scheduleKey(workspace))
   if(!value)return initial
   const s=JSON.parse(value)
-  if(typeof s?.enabled!=='boolean'||![1,24,168].includes(s.hours)||![7,30,90].includes(s.days)||
+  if((s?.content!==undefined&&s.content!=='projects'&&s.content!=='workspace')||typeof s?.enabled!=='boolean'||![1,24,168].includes(s.hours)||![7,30,90].includes(s.days)||
     !Number.isSafeInteger(s.next)||s.next<0||(s.calendar!==undefined&&!validBackupCalendar(s.calendar))||
     (s.missed!==undefined&&(!Number.isSafeInteger(s.missed)||s.missed<0)))throw Error('Invalid schedule')
   return s

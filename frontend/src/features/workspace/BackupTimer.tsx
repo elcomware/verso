@@ -22,9 +22,18 @@ export function BackupTimer({workspace}:{workspace:string}){
       }
       let missed=1
       try{
-        const {backUp}=await import('./workspaceBackup')
-        const result=await backUp(workspace,rights,guard,schedule)
-        missed=result.failed.length
+        if(schedule.content==='workspace'){
+          const {currentWorkspaceSnapshot}=await import('./currentWorkspaceSnapshot')
+          const {saveWorkspaceArchive}=await import('./workspaceArchiveStore')
+          const {file,index}=await currentWorkspaceSnapshot(workspace,rights,guard)
+          guard()
+          await saveWorkspaceArchive(workspace,file,index,schedule.days,guard)
+          missed=0
+        }else{
+          const {backUp}=await import('./workspaceBackup')
+          const result=await backUp(workspace,rights,guard,schedule)
+          missed=result.failed.length
+        }
       }catch{/* Surface failures in Settings and retry at the next interval. */}
       guard()
       setSchedule(workspace,{...schedule,missed,next:nextBackupAt(schedule)})
@@ -52,6 +61,6 @@ export function BackupTimer({workspace}:{workspace:string}){
       window.removeEventListener(changed,check)
       window.removeEventListener('storage',check)
     }
-  },[workspace,read,rights.plan,JSON.stringify(rights.matrix),JSON.stringify(rights.licences)])
+  },[workspace,read,rights.plan,rights.signedIn,JSON.stringify(rights.matrix),JSON.stringify(rights.licences)])
   return null
 }

@@ -13,6 +13,7 @@ import { backupFilename, inventoryLimit, inventoryBytes } from './backupInventor
 import { DeviceRow } from './DeviceRow'
 import {defaultBackupCalendar,nextBackupAt,validBackupCalendar,type BackupCalendar} from './backupCalendar'
 import {WorkspaceRestore} from './WorkspaceRestore'
+import {archiveLimit,workspaceArchives,readWorkspaceArchive,type WorkspaceArchive} from './workspaceArchiveStore'
 import {localSnapshotScope,type SnapshotIndex} from './workspaceSnapshot'
 import './deviceStorage.css'
 import './backupHistory.css'
@@ -29,6 +30,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   const canSnapshot=read&&!rights.signedIn&&localSnapshotScope(workspace)&&rights.can('projects.write')&&rights.can('assets.write')
   const [schedule,update]=useState<Schedule>()
   const [history,list]=useState<Entry[]>([])
+  const [archives,setArchives]=useState<WorkspaceArchive[]>([])
   const rows=read?history.filter(e=>e.kind==='visual'||rights.enabled(e.kind==='book'?'books':'articles')):[]
   const [status,note]=useState('')
   const [error,warn]=useState('')
@@ -66,8 +68,10 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
       try{
         const value=readSchedule(workspace)
         const entries=await historyEntries(workspace)
+        const copies=canSnapshot?await workspaceArchives(workspace,()=>{if(!live||generation!==token||localNamespace()!==workspace)throw Error('Cancelled')}):[]
         if(!live||generation!==token)return
         update(value)
+        setArchives(copies)
         list(entries.filter(e=>e.kind==='visual'||rights.enabled(e.kind==='book'?'books':'articles')))
       }catch{if(live)warn(unavailable)}
     }
@@ -79,7 +83,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
       window.removeEventListener(changed,reload)
       window.removeEventListener('storage',reload)
     }
-  },[workspace,read,rights.enabled('books'),rights.enabled('articles')])
+  },[workspace,read,canSnapshot,rights.enabled('books'),rights.enabled('articles')])
   const close=()=>{
     if(busy)return
     browse(false);choose(undefined);prepare(undefined);selectInventory([]);warn('')
@@ -101,6 +105,18 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   function configureCalendar(patch:Partial<BackupCalendar>){
     const next={...calendar,...patch}
     if(validBackupCalendar(next))configure({calendar:next})
+  }
+  async function downloadWorkspace(row:WorkspaceArchive){
+    if(!canSnapshot||busy)return
+    const guard=begin()
+    wait(true);warn('');note('')
+    try{
+      const file=await readWorkspaceArchive(workspace,row,guard)
+      const result=await saveBlob(file,'Verso-workspace-'+new Date(row.time).toISOString().replace(/[:.]/g,'-')+workspaceExtension,guard)
+      guard()
+      if(result!=='cancelled')note(t('Workspace archive exported.','Archive d’espace exportée.'))
+    }catch{warn(t('Archive unavailable or damaged. No content changed.','Archive indisponible ou endommagée. Aucun contenu modifié.'))}
+    finally{wait(false)}
   }
   async function run(action:'save'|'restore'|'download'|'inventory'|'archive'|'current'|'current-download',row?:Entry){
     if(!read||busy)return
@@ -163,11 +179,17 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
   return <section className="ds-settings bh-settings" aria-busy={busy}>
     <h3>{t('Automatic backups','Sauvegardes automatiques')}</h3>
     <div className="ds-box bh-schedule">
-      <DeviceRow title={t('Back up saved projects','Sauvegarder les projets enregistrés')}
-        note={t('Eligible designs, videos, articles and books, while Verso is open.','Créations, vidéos, articles et livres admissibles, lorsque Verso est ouvert.')}>
+      <DeviceRow title={t('Automatic backup','Sauvegarde automatique')}
+        note={t('Runs while Verso is open.','Lorsque Verso est ouvert.')}>
         <button className="bh-switch" type="button" disabled={busy} role="switch" aria-checked={schedule.enabled}
           aria-label={t('Automatic backups','Sauvegardes automatiques')} onClick={()=>configure({enabled:!schedule.enabled})}/>
       </DeviceRow>
+      {canSnapshot&&<DeviceRow title={t('Backup content','Contenu de la sauvegarde')} note={schedule.content==='workspace'?t('Saved projects, eligible brands and local media. Account and publishing settings excluded.','Projets, marques admissibles et médias locaux. Comptes et publication exclus.'):t('Saved versions of eligible projects.','Versions enregistrées des projets admissibles.')}>
+        <select aria-label={t('Backup content','Contenu de la sauvegarde')} value={schedule.content??'projects'} disabled={busy} onChange={e=>configure({content:e.target.value==='workspace'?'workspace':'projects'})}>
+          <option value="projects">{t('Project versions','Versions des projets')}</option>
+          <option value="workspace">{t('Workspace archive','Archive d’espace')}</option>
+        </select>
+      </DeviceRow>}
       <DeviceRow title={t('Schedule','Fréquence')} note={schedule.enabled?t('Next','Prochaine')+' · '+date(schedule.next,schedule.hours===1?undefined:schedule.calendar?.zone)+(schedule.hours!==1&&schedule.calendar?' · '+schedule.calendar.zone:''):t('While Verso is open','Lorsque Verso est ouvert')}>
         <select disabled={busy} aria-label={t('Schedule','Fréquence')} value={schedule.hours} onChange={e=>configure({hours:+e.target.value})}>
           <option value={1}>{t('Hourly','Toutes les heures')}</option>
@@ -193,7 +215,7 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
         </div>
       </DeviceRow>}
       <DeviceRow title={t('Keep automatic backups for','Conserver les sauvegardes automatiques')}
-        note={t('Manual copies and the last snapshot of each project stay available.','Les copies manuelles et la dernière version de chaque projet sont conservées.')}>
+        note={schedule.content==='workspace'?t('Up to '+archiveLimit+' recent automatic workspace copies. Download important archives separately.','Jusqu’à '+archiveLimit+' copies automatiques récentes. Téléchargez les archives importantes séparément.'):t('Manual copies and the last snapshot of each project stay available.','Les copies manuelles et la dernière version de chaque projet sont conservées.')}>
         <select aria-label={t('Retention','Conservation')} disabled={busy} value={schedule.days} onChange={e=>configure({days:+e.target.value})}>
           {[7,30,90].map(days=><option key={days} value={days}>{days} {t('days','jours')}</option>)}
         </select>
@@ -211,6 +233,13 @@ function ScopedBackupHistory({fr,save,workspace}:Props&{workspace:string}){
       </DeviceRow>{restorable&&<DeviceRow title={t('Restore a workspace archive','Restaurer une archive d’espace')} note={t('Recover into a separate local workspace.','Récupérez dans un espace local distinct.')}>
         <button className="sb" disabled={busy} onClick={()=>showRestore(true)}><RotateCcw size={16}/>{t('Restore workspace copy','Restaurer la copie')}</button>
       </DeviceRow>}</div>
+    </section>}
+    {canSnapshot&&archives.length>0&&<section className="bh-workspace-history">
+      <h3>{t('Scheduled workspace archives','Archives d’espace programmées')}</h3>
+      <div className="ds-box">{archives.map(row=><DeviceRow key={row.id} icon={FileClock}
+        title={date(row.time)} note={row.projects+' '+t('projects','projets')+' · '+row.media+' '+t('media items','médias')+' · '+formatSize(row.size,fr)+(row.omitted?' · '+row.omitted+' '+t('omitted','exclus'):'')}>
+        <button className="sb" disabled={busy} onClick={()=>downloadWorkspace(row)} aria-label={t('Download workspace archive','Télécharger l’archive d’espace')}><Download size={16}/>{t('Download','Télécharger')}</button>
+      </DeviceRow>)}</div>
     </section>}
     {restoreWorkspace&&restorable&&canSnapshot&&<WorkspaceRestore fr={fr} close={()=>showRestore(false)}/>}
     <div className="bh-history-head"><h3>{t('Backup history','Historique des sauvegardes')}</h3><small>{rows.length} {t('versions','versions')} · {formatSize(rows.reduce((total,row)=>total+row.size,0),fr)}</small></div>

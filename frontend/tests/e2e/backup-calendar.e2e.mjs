@@ -2,7 +2,9 @@
 // DST. No native/background or external storage claim.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile} from 'node:fs/promises'
+import {unzipSync} from 'fflate'
+import {createHash} from 'node:crypto'
 import {seedDesign} from '../helpers/bundled-design.mjs'
 const base='http://127.0.0.1:'+process.env.STUDIO_PORT,out=process.env.STUDIO_RESULTS
 await mkdir(out,{recursive:true})
@@ -64,6 +66,49 @@ try{for(const theme of ['light','dark']){
 
  await page.screenshot({path:out+'/backup-clock-phone-'+theme+'.png',animations:'disabled'})
  await toggle.click();assert.equal((await state()).next,0)
+ await page.setViewportSize({width:1480,height:960})
+ await field('Backup content').selectOption('workspace')
+ await field('Schedule').selectOption('1')
+ await toggle.click()
+ assert.equal((await state()).content,'workspace')
+ const due=(await state()).next
+ await page.clock.setSystemTime(new Date(due+1000))
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+ try{
+   await page.waitForFunction(d=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.endsWith('.backupSchedule')))).next>d,due,{timeout:30000})
+ }catch(e){console.log('Scheduled workspace state',await state());throw e}
+ const settled=await state()
+ assert.equal(settled.missed,0)
+ assert.ok(settled.next>=due+3600000&&settled.next<due+3635000,'next hourly clock must be based on actual completion')
+ const archive=pane.locator('.bh-workspace-history .ds-row')
+ await archive.first().waitFor()
+ assert.equal(await archive.count(),1)
+ const pending=page.waitForEvent('download',{timeout:30000})
+ await archive.first().getByRole('button',{name:'Download workspace archive',exact:true}).click()
+ const download=await pending
+ const path=out+'/scheduled-workspace-'+theme+'.zip'
+ await download.saveAs(path)
+ const zip=unzipSync(new Uint8Array(await readFile(path)))
+ const manifest=JSON.parse(Buffer.from(zip['manifest.json'])),index=JSON.parse(Buffer.from(zip['workspace.json']))
+ assert.equal(manifest.format,'verso.workspace')
+ assert.ok(index.projects.some(p=>p.id===seeded.id&&p.name===title))
+ for(const row of manifest.files)assert.equal(createHash('sha256').update(zip[row.path]).digest('hex'),row.sha256)
+ assert.equal(await rows.count(),2,'workspace schedule must not duplicate project version backups')
+ await page.screenshot({path:out+'/workspace-scheduled-'+theme+'.png',animations:'disabled'})
+ await page.reload();await open()
+ await archive.first().waitFor()
+ assert.equal(await field('Backup content').inputValue(),'workspace')
+ // A successful catch-up prunes the expired automatic archive, once.
+ const oldArchive=await archive.first().locator('b,strong').first().textContent()
+ const finalDue=(await state()).next
+ await page.clock.setSystemTime(new Date(finalDue+8*86400000))
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+ await page.waitForFunction(d=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.endsWith('.backupSchedule')))).next>d,finalDue,{timeout:30000})
+ assert.equal((await state()).missed,0)
+ await page.waitForFunction(old=>!document.querySelector('.bh-workspace-history .ds-row')?.textContent?.includes(old),oldArchive)
+ assert.equal(await archive.count(),1)
+ await toggle.click();assert.equal((await state()).next,0)
+ assert.deepEqual(await(await page.request.get(api)).json(),exact)
  assert.deepEqual(errors,[])
  console.log(theme,'Exact zoned clock, DST gap, two actual saved versions, unchanged source, weekly persistence, phone and disable')
  await page.close()

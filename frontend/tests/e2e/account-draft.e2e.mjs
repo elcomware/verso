@@ -1,17 +1,21 @@
 // SYS-009. Real local saves, a controlled PUT failure and two isolated test identities.
 import assert from 'node:assert/strict'
-import { rm } from 'node:fs/promises'
+import { rm,mkdir,writeFile } from 'node:fs/promises'
+import {join} from 'node:path'
 import { chromium } from 'playwright'
 import { build, children, home, launch, stopServers } from '../fixtures/account-lab.mjs'
 import { button, plan, route, signIn, snapshot } from '../fixtures/account-client.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 
+const out=process.env.STUDIO_RESULTS
+if(out)await mkdir(out,{recursive:true})
 const browser = await chromium.launch({executablePath: process.env.STUDIO_BROWSER || undefined})
 const errors = []
 try {
   const accounts = build('accounts', './internal/adapters/accounthost')
   const studio = build('studio', '-tags', 'server', '.')
   for (const theme of ['light','dark']) {
+    const shot=async(page,name)=>{if(out)await page.screenshot({path:join(out,theme+'-'+name+'.png'),animations:'disabled'})}
     const service = await launch(accounts,theme + '-draft-lab')
     const origin = await launch(studio,theme + '-device',service)
     const page = await browser.newPage({viewport:{width:1366,height:768},colorScheme:theme,locale:'en-GB',serviceWorkers:'block'})
@@ -69,6 +73,7 @@ try {
     await signOut()
     const warning = page.getByRole('dialog',{name:'Couldn’t save your work'})
     await warning.waitFor()
+    await shot(page,'failed-save-warning')
     assert.ok(failed>0)
     assert.equal(exits,0)
     await button(warning,'Stay signed in').click()
@@ -76,6 +81,7 @@ try {
     await editor.waitFor()
     assert.equal((await snapshot(page,'billing')).accountId,first)
     assert.equal((await snapshot(page,'projects'))[0].name,draft.name)
+    await shot(page,'stay-signed-in')
     deny=false
     await saveLocal(page)
     const [saved] = await snapshot(page,'projects')
@@ -89,6 +95,7 @@ try {
     assert.notEqual(first,second)
     assert.deepEqual(await snapshot(page,'projects'),[])
     assert.equal(await page.getByText(revised).count(),0)
+    await shot(page,'other-profile-empty')
     await signOut()
     await page.locator('.launch-head').waitFor()
     assert.equal(await logIn('first@example.test'),first)
@@ -100,6 +107,8 @@ try {
     await editor.waitFor()
     await page.getByTitle('Project options').click()
     assert.equal(await page.getByLabel('Project name',{exact:true}).inputValue(),revised)
+    await shot(page,'original-reopened')
+    if(out)await writeFile(join(out,theme+'-draft.json'),JSON.stringify({theme,failed,exits,id:draft.id,previous:draft.name,revised,otherEmpty:true,originalReopened:true},null,2))
     console.log(theme,'SYS-009 second profile had no projects, first profile reopened one copy with the revised 14 June title')
     await page.close()
     await stopServers(children.splice(0))

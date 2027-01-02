@@ -1,10 +1,13 @@
 // Exercise real offline retention. No remote access, credentials or changes.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import {mkdir} from 'node:fs/promises'
 import { chromium } from 'playwright'
 const origin='http://127.0.0.1:'+process.env.STUDIO_PORT
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const accountId='2'.repeat(32),generation='offline-drive-fixture'
+const out=process.env.STUDIO_RESULTS
+await mkdir(out,{recursive:true})
 const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
 const root={id:'root',name:'Studio',folder:true,parentId:'app'}
 const item={id:'photo',name:'field.png',size:bytes.length,mime:'image/png',folder:false,
@@ -69,6 +72,17 @@ try{
     await button('Automatic draft backups · 0',backup).click()
     await backup.getByText(/includes original videos/).waitFor()
     await button('Close',backup).click()
+    await page.evaluate(()=>{
+      const key='social-studio.account.'+'2'.repeat(32)+'.drive-backup.v1'
+      localStorage.setItem(key,JSON.stringify([{id:'offline-queue-proof',status:'waiting'}]))
+      window.dispatchEvent(new Event('studio:backup'))
+    })
+    await page.context().setOffline(true)
+    await pane.getByText(/1 waiting · 0 need attention/).waitFor()
+    assert.equal(await button('Backup settings',pane).count(),0)
+    await page.screenshot({path:out+'/offline-queue-'+theme+'.png',animations:'disabled'})
+    await page.evaluate(()=>localStorage.removeItem('social-studio.account.'+'2'.repeat(32)+'.drive-backup.v1'))
+    await page.context().setOffline(false)
     consent=false
     await button('Check again',pane).click()
     await pane.getByText('Not connected').waitFor()

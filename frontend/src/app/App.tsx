@@ -1,4 +1,5 @@
 import {BackupTimer} from '../features/workspace/BackupTimer'
+import {OfflinePinTimer} from '../features/workspace/OfflinePinTimer'
 import {readTrash} from '../features/projects/projectTrash'
 import type {Placement} from '../features/media/MediaDestination'
 import type {ImageSource} from '../ports/imageSource'
@@ -1152,6 +1153,7 @@ function EditorStudio({ access, can, beforeLeaving }: {
   return (
     <PolicyContext.Provider value={rights}>
       <BackupTimer workspace={workspace}/>
+      <OfflinePinTimer workspace={workspace} status={access.status} ready={ready}/>
       <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
       <LayoutScope.Provider value={workspace}><TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
       <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />

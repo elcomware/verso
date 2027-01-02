@@ -31,12 +31,14 @@ async function installShell() {
   })
 }
 
-export async function prepareDraft(doc: Project) {
+export async function prepareDraft(doc: Project,guard:()=>void=()=>{}) {
+  guard()
   if (native || localNamespace() !== profileKeys.device || !browserDraftAllowed(doc))
     throw Error('Only guest designs can be copied to this browser.')
   const current = await studioFetch('/api/billing', { cache: 'no-store' })
   if (!current.ok) throw Error('Reconnect to check the guest workspace.')
   const info = await current.json()
+  guard()
   if (
     info?.signedIn ||
     info?.accountId ||
@@ -48,10 +50,11 @@ export async function prepareDraft(doc: Project) {
     throw Error('Open an unconfigured guest workspace to use browser drafts.')
   const { makeBackup, openBackup } = await import('../../features/projects/portable')
   const backup = await openBackup(await makeBackup(doc))
+  guard()
   // An installed draft can branch without reconnecting to register a worker.
   if (!browserDrafts) await installShell()
   // openBackup allocates a new identity and rolls back temporary originals
   // if the IndexedDB transaction fails or the storage limit is reached.
-  const meta = await backup.restore(() => saveBrowserDraft(backup.project))
+  const meta = await backup.restore(() => {guard();return saveBrowserDraft(backup.project)})
   return { ...backup.project, ...meta }
 }

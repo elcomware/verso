@@ -24,6 +24,12 @@ function read(): Item[] {
   }
   return []
 }
+export const driveBackupChange=changed
+export function pendingDriveBackups(){
+  const rows=read().filter(row=>available(row.id))
+  return {selected:rows.length,waiting:rows.filter(row=>row.status==='waiting'||!row.status).length,
+    blocked:rows.filter(row=>row.status==='blocked'||row.status==='permission').length}
+}
 function write(items: Item[]) {
   localStorage.setItem(store(), JSON.stringify(items))
   window.dispatchEvent(new Event(changed))

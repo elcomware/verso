@@ -12,6 +12,7 @@ import { request } from '../projects/project'
 import { OfflineResources } from './OfflineResources'
 import type { DeviceActions } from './DeviceStorage'
 import { DeviceRow } from './DeviceRow'
+import {offlinePins,changeOfflinePins,offlinePinEvent,offlinePinLimit,type PinMode} from './offlinePins'
 import './deviceStorage.css'
 
 type Props = { workspace:string; status:Status; projects:Summary[]; stars:string[]; actions:DeviceActions; save:()=>Promise<void>; workspaceName:string }
@@ -39,6 +40,7 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
   const [error,fail] = useState('')
   const [last,saved] = useState('')
   const [selected,select] = useState('')
+  const [pins,setPins]=useState(()=>offlinePins(workspace))
   const begin = useOperation(workspace,guest,read,write,plan)
   useEffect(() => {
     let live = true
@@ -50,7 +52,16 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
     }).catch(() => { if (live) fail(t('Storage check failed.','Vérification du stockage impossible.')) })
     return () => { live = false }
   },[guest,workspace,checked])
-  useEffect(()=>{select('');saved('')},[workspace,guest])
+  useEffect(()=>{select('');saved('');setPins(offlinePins(workspace))},[workspace,guest])
+  useEffect(()=>{
+    const changed=()=>{setPins(offlinePins(workspace));refresh(v=>v+1)}
+    window.addEventListener(offlinePinEvent,changed)
+    window.addEventListener('storage',changed)
+    return()=>{window.removeEventListener(offlinePinEvent,changed);window.removeEventListener('storage',changed)}
+  },[workspace])
+  function auto(mode:PinMode){
+    try{changeOfflinePins(workspace,mode)}catch{fail(t('Could not save automatic copy preference.','Impossible d’enregistrer la préférence de copie.'))}
+  }
   const favourites = projects.filter(item => stars.includes(item.id))
   const recent = projects.slice(0,10)
   const target = projects.find(item=>item.id===selected) ?? favourites[0] ?? recent[0]
@@ -94,6 +105,13 @@ export default function DeviceOffline({workspace,status,projects,stars,actions,s
     </>}
     <h3>{t('On this device','Sur cet appareil')}</h3>
     <div className="ds-box">
+      {guest&&write&&!browserDrafts&&<DeviceRow icon={Bookmark} title={t('Automatic offline copies','Copies hors ligne automatiques')} note={t('Initial independent copies of up to five chosen designs; '+offlinePinLimit+' automatic copies total. Updated designs can be copied manually.','Copies initiales indépendantes de cinq créations au maximum ; '+offlinePinLimit+' copies automatiques au total. Copiez les mises à jour manuellement.')}>
+        <select aria-label={t('Automatic offline copies','Copies hors ligne automatiques')} value={pins.mode} onChange={e=>auto(e.target.value as PinMode)} disabled={saving||!navigator.locks}>
+          <option value="off">{t('Off','Désactivé')}</option><option value="favourites">{t('Favourites','Favoris')}</option><option value="recent">{t('Recent designs','Créations récentes')}</option>
+        </select>
+      </DeviceRow>}
+      {guest&&pins.rows.some(r=>r.state==='saved')&&<DeviceRow title={t('Automatic copies saved','Copies automatiques enregistrées')} note={String(pins.rows.filter(r=>r.state==='saved').length)}/>}
+      {guest&&pins.rows.some(r=>r.state==='failed'||r.state==='pending')&&<p role="status">{t('Some automatic copies are unconfirmed. Use Save offline copy to retry individually.','Certaines copies ne sont pas confirmées. Utilisez Copier hors ligne pour réessayer.')}</p>}
       {guest && target && write && !browserDrafts && <div className="ds-copy">
         <label>{t('Saved version to copy','Version enregistrée à copier')}
           <select disabled={saving} value={target.id} onChange={e=>select(e.target.value)}>

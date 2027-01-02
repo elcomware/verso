@@ -7,6 +7,7 @@ import { Dialog } from '../../ui/UI'
 import type { Status } from '../plans/Billing'
 import type { DeviceActions } from './DeviceStorage'
 import { DeviceRow } from './DeviceRow'
+import {pendingDriveBackups,driveBackupChange} from '../drive/DriveBackups'
 import { deviceUsage, formatSize } from './deviceUsage'
 
 const LocalVoices=lazy(async()=>{
@@ -57,10 +58,11 @@ export function OfflineResources({workspace,workspaceName,status,save,actions,ch
   const [voices,report]=useState<Awaited<ReturnType<typeof voiceUsage>>|null>()
   const [available,connect]=useState<boolean|null>()
   const [online,mark]=useState(navigator.onLine)
+  const [queue,queueStatus]=useState(pendingDriveBackups)
   const close=()=>{open(undefined);refresh(n=>n+1)}
   useEffect(()=>{
-    const changed=()=>{mark(navigator.onLine);refresh(n=>n+1)}
-    const events=['online','offline','studio:drivechange','studio:driveexpired']
+    const changed=()=>{mark(navigator.onLine);refresh(n=>n+1);queueStatus(pendingDriveBackups())}
+    const events=['online','offline','studio:drivechange','studio:driveexpired',driveBackupChange,'storage']
     for(const name of events)window.addEventListener(name,changed)
     return ()=>{for(const name of events)window.removeEventListener(name,changed)}
   },[])
@@ -100,10 +102,12 @@ export function OfflineResources({workspace,workspaceName,status,save,actions,ch
           available?t('Save individual images to My uploads for offline use.','Enregistrez vos images dans Mes imports pour les utiliser hors ligne.'):awaiting(available)}>
         {available&&online&&<button className="sb" onClick={()=>open('drive')}>{t('Choose files','Choisir les fichiers')}</button>}
       </DeviceRow>}
-      {drive&&available&&online&&<DeviceRow icon={CloudUpload} title={t('Queue changes for Drive','Sauvegarde sur Drive')}
-        note={t('Only selected projects back up when you reconnect while Verso is open.',
-          'Seuls les projets choisis sont sauvegardés à la reconnexion si Verso est ouvert.')}>
-        <button className="sb" onClick={()=>open('backup')}>{t('Backup settings','Paramètres des sauvegardes')}</button>
+      {drive&&((available&&online)||(!online&&queue.selected>0))&&<DeviceRow icon={CloudUpload} title={t('Queue changes for Drive','Sauvegarde sur Drive')}
+        note={online?t('Only selected projects back up when you reconnect while Verso is open.',
+          'Seuls les projets choisis sont sauvegardés à la reconnexion si Verso est ouvert.'):
+          t(queue.waiting+' waiting · '+queue.blocked+' need attention. Reconnect to check.',
+          queue.waiting+' en attente · '+queue.blocked+' à vérifier. Reconnectez-vous.')}>
+        {available&&online&&<button className="sb" onClick={()=>open('backup')}>{t('Backup settings','Paramètres des sauvegardes')}</button>}
       </DeviceRow>}
     </div>
     <small role="status" className="ds-connectivity">

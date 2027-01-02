@@ -192,7 +192,7 @@ try {
       await section('Offline access')
       await pane.getByText('These are project shortcuts, not automatically downloaded copies.',{exact:true}).waitFor()
       await button('Check again',pane).click()
-      await pane.locator('select').selectOption(project.id)
+      await pane.getByLabel('Saved version to copy').selectOption(project.id)
       await button('Save offline copy',pane).click()
       await pane.getByText(/^Saved offline/).waitFor({timeout:45000})
       await pane.getByText('Offline drafts ready').waitFor()
@@ -235,6 +235,31 @@ try {
       await offline.close()
       await page.context().setOffline(false)
       await pane.getByText(/Network available/).waitFor()
+      const auto=pane.getByLabel('Automatic offline copies',{exact:true})
+      const pinMode=theme==='light'?'recent':'favourites'
+      if(pinMode==='favourites')await page.evaluate(id=>localStorage.setItem('social-studio.device.stars',JSON.stringify([id])),project.id)
+      const sources=await(await page.request.get(origin+'/api/projects')).json()
+      const expected=pinMode==='recent'?Math.min(5,sources.length):1
+      await auto.selectOption(pinMode)
+      await pane.getByText(/Automatic copies saved/).waitFor({timeout:45000})
+      await page.waitForFunction(count=>{const p=JSON.parse(localStorage.getItem('social-studio.device.offline-pins.v1'));return p.rows.length===count&&p.rows.every(r=>r.state==='saved')},expected,{timeout:45000})
+      const drafts=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+        const r=indexedDB.open('social-studio:guest-drafts:v1')
+        r.onerror=()=>reject(r.error);r.onsuccess=()=>{
+          const q=r.result.transaction('drafts').objectStore('drafts').getAll()
+          q.onsuccess=()=>{r.result.close();resolve(q.result.map(x=>({id:x.id,title:x.pages[0].en.title})))}
+        }
+      }))
+      const pinned=await drafts()
+      assert.equal(pinned.length,1+expected)
+      assert.ok(pinned.some(x=>x.id===local[0].id&&x.title===local[0].title),'Manual offline copy remains intact')
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+      await page.waitForTimeout(700)
+      assert.deepEqual(await drafts(),pinned,'Repeated automatic checks must not produce duplicate copies')
+      await pane.getByText('Offline drafts ready').waitFor()
+      await shot('settings-offline-auto')
+      await auto.selectOption('off')
+      assert.deepEqual(await drafts(),pinned,'Disabling never deletes existing drafts')
       await button('Manage packs',pane).click()
       await page.waitForURL('**/#packs')
       await page.locator('.pack-row').getByText('Studio palette').waitFor()

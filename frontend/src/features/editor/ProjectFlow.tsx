@@ -1,7 +1,6 @@
 import { EditorSidePanel } from './EditorSidePanel'
 import { InspectorFold, revealSetting } from './InspectorFold'
 import { usePreviewIdentity } from '../publishing/PreviewIdentity'
-import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Plus, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
   CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, ChevronDown, FileText, FilePlus2, Film, Highlighter, Images, Italic, Layers,
@@ -43,6 +42,7 @@ import { Preview } from '../rendering/Preview'
 import { usePolicy } from '../../app/Policy'
 import { EditorHead, Popup, Tool } from '../canvas/CanvasView'
 import { PostCopy } from '../publishing/PostCopy'
+import {captionFormattingFor} from '../publishing/manualCaptionFormatting'
 import { BuildFromText } from '../creation/Guided'
 import type { EditorProps } from '../../app/types'
 import { Grip, reorder, useEditorTarget } from './SidePanels'
@@ -494,11 +494,8 @@ export function Publication({x}:{x:EditorProps}) {
   const title=page[p.locale].title
   const alt=pageForSize(p.pages[sheet],p.format)[p.locale].alt
   const manual=!x.queueAvailable||network==='snapchat'||mode!=='page'
-  const [formats,setFormats]=useState<Record<string,Piece[]|undefined>>({})
-  const copyId=[p.id,master.id,p.locale,version||p.format].join('/')
   const {profile,selector}=usePreviewIdentity(x.workspaceKey||x.organisationName||'',network,fr)
-  const liveId=variant===undefined?copyId:[p.id,master.id,p.locale,network].join('/')
-  const openPlanner=()=>x.scheduleFor?x.scheduleFor(network,formats[liveId],profile?.id):x.schedule()
+  const openPlanner=()=>x.scheduleFor?x.scheduleFor(network,captionFormattingFor(master,p.locale,p.format,variant===undefined?undefined:network,caption),profile?.id):x.schedule()
   function selectNetwork(id:string) {
     choose({target:destination,id})
     customise(true)
@@ -570,7 +567,6 @@ export function Publication({x}:{x:EditorProps}) {
         <h2>{channel.name} · {t('Caption','Légende')}</h2>
         <PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
           slide={mode==='album'?{page:p.pages[sheet],number:sheet+1,change:doc=>patch(doc,undefined,sheet)}:undefined}
-          styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
           onVersion={val=>val?selectNetwork(val):customise(false)}
           studio={<>
             {mode==='page'&&<button type="button" className="pe-btn outline" onClick={()=>x.media(url=>a.add('image',url),'Layer')}>
@@ -638,7 +634,6 @@ export function Publication({x}:{x:EditorProps}) {
             </div>}
           </>}}
           slide={mode==='album'?{page:p.pages[sheet],number:sheet+1,change:doc=>patch(doc,undefined,sheet)}:undefined}
-          styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
           onVersion={val=>val?selectNetwork(val):customise(false)}/>
         {(a.item||a.activeFolder)&&<section className="svp-selection">
           <strong>{a.group?.layer.folderName||a.item?.l.name||a.item?.raw||t('Group','Groupe')}</strong>

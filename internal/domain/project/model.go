@@ -30,9 +30,10 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
-	OutlineGroups   []OutlineGroup  `json:"outlineGroups,omitempty"`
-	Frame           *Frame          `json:"frame,omitempty"`
-	ChannelCaptions ChannelCaptions `json:"channelCaptions,omitempty"`
+	OutlineGroups     []OutlineGroup    `json:"outlineGroups,omitempty"`
+	Frame             *Frame            `json:"frame,omitempty"`
+	ChannelCaptions   ChannelCaptions   `json:"channelCaptions,omitempty"`
+	CaptionFormatting CaptionFormatting `json:"captionFormatting,omitempty"`
 
 	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
 
@@ -180,6 +181,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.ChannelCaptions != nil && (p.Schema != 2 || !v.ChannelCaptions.valid()) {
+			return ErrInvalid
+		}
+		if v.CaptionFormatting != nil && (p.Schema != 2 || !v.CaptionFormatting.valid()) {
 			return ErrInvalid
 		}
 		if v.CopyOverrides != nil && (p.Schema != 2 || !v.CopyOverrides.valid()) {

@@ -1,6 +1,7 @@
 import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { CaptionField } from './CaptionField'
 import { reviseCaption } from './captionEdit'
+import {captionFormattingFor,writeCaptionFormatting} from './manualCaptionFormatting'
 import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Plus, RotateCcw, Trash2, Image, MessageSquareText, ListChecks, Languages } from 'lucide-react'
@@ -22,8 +23,6 @@ type Props = {
   studio?:ReactNode
   inspector?: {source:ReactNode}
   slide?: { page: Page; number: number; change: (patch: Partial<Page>) => void }
-  styles?: Piece[]
-  onStyles?: (value?:Piece[]) => void
   version?: string
   onVersion?: (value:string) => void
   project: Project
@@ -44,11 +43,10 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ studio, project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
+export function PostCopy({ studio, project, page, change, edit, notify, version, onVersion, slide, inspector }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
-  const [localStyles, setLocalStyles] = useState<Record<string, Piece[]|undefined>>({})
   const selected = version ?? local
   const select = onVersion ?? setLocal
   const input = useRef<HTMLTextAreaElement>(null)
@@ -65,16 +63,17 @@ export function PostCopy({ studio, project, page, change, edit, notify, version,
   const custom = channel && variants?.[channel.id]
   const text = custom ?? copy.caption
   const scope = [project.id,page.id,lang,selected||format].join('/')
-  const marks = onStyles ? styles : localStyles[scope]
-  function saveStyles(next?:Piece[]) {
-    if (next===marks) return
-    if (onStyles) onStyles(next)
-    else setLocalStyles(last=>({...last,[scope]:next}))
+  const marks = captionFormattingFor(page,lang,format,channel?.id,text)
+  function writeCaption(value:string,next?:Piece[]){
+    try {
+      const captionPatch=channel?writeChannel(page,lang,channel.id,value):sharedPatch(page,format,{[lang]:{...copy,caption:value}})
+      const formatting=writeCaptionFormatting(page,lang,format,channel?.id,next)
+      change({...captionPatch,...formatting})
+    } catch {notify(fr?'Trop de versions de légende mises en forme.':'Too many formatted caption versions.')}
   }
   function write(field: 'caption' | 'alt', value: string) {
     if (field === 'alt') changeAlt(sharedPatch(altPage, format, { [lang]: { ...altCopy, alt: value } }))
-    else if (channel) change(writeChannel(page, lang, channel.id, value))
-    else change(sharedPatch(page, format, { [lang]: { ...copy, [field]: value } }))
+    else writeCaption(value,reviseCaption({text,styles:marks},value).styles)
   }
   function insert(value: string) {
     const separator = text && !/\s$/.test(text) ? ' ' : ''
@@ -83,8 +82,7 @@ export function PostCopy({ studio, project, page, change, edit, notify, version,
       return notify(
         fr ? 'Raccourcissez la légende avant l’ajout.' : 'Shorten the caption before inserting.',
       )
-    saveStyles(reviseCaption({text,styles:marks},next).styles)
-    write('caption', next)
+    writeCaption(next,reviseCaption({text,styles:marks},next).styles)
     if(inspector && input.current)revealSetting(input.current)
     input.current?.focus()
     requestAnimationFrame(() => input.current?.setSelectionRange(next.length, next.length))
@@ -118,11 +116,8 @@ export function PostCopy({ studio, project, page, change, edit, notify, version,
       label={fr?'Légende de publication':'Post caption'} ariaLabel="Post caption"
       text={text} rows={5} maxLength={4000} network={channel?.id ?? project.platform}
       placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
-      styles={marks}
-      change={draft=>{
-        if(draft.text!==text)write('caption',draft.text)
-        saveStyles(draft.styles)
-      }}/>
+      styles={marks} persisted
+      change={draft=>writeCaption(draft.text,draft.styles)}/>
     <WritingCount text={text} channel={channel?.id ?? project.platform} fr={fr} />
   </>
   const scopeControls = <>
@@ -131,7 +126,7 @@ export function PostCopy({ studio, project, page, change, edit, notify, version,
       <button
         type="button"
         className="lineBtn"
-        onClick={() => {saveStyles(undefined);change(writeChannel(page, lang, channel.id))}}
+        onClick={() => change({...writeChannel(page,lang,channel.id),...writeCaptionFormatting(page,lang,format,channel.id)})}
       >
         <RotateCcw />
         {fr ? 'Rétablir la légende de page' : 'Restore page caption'}

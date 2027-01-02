@@ -7,6 +7,7 @@ import { validContainers, type Container } from "../layers/containers.ts"
 import { validComments, type ReviewComment } from '../review/reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from '../publishing/copy.ts'
 import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
+import {validCaptionFormatting,type CaptionFormatting} from '../publishing/manualCaptionFormatting.ts'
 import { validFormat, type Format } from './formats.ts'
 export { formats, formatInfo, type Format } from './formats.ts'
 import { validTrack, type Captions } from '../animation/captions.ts'
@@ -29,6 +30,7 @@ export type Page = {
   outlineGroups?: OutlineGroup[]
   frame?: Frame
   channelCaptions?: ChannelCaptions
+  captionFormatting?: CaptionFormatting
   copyOverrides?: CopyOverrides
   edition?: string
   /** Independent page metadata; never written into artwork or brand identity. */
@@ -305,6 +307,8 @@ export function importProject(text: string): Project {
     ids.add(pg.id)
     if (pg.channelCaptions !== undefined && (p.schema !== 2 || !validChannelCaptions(pg.channelCaptions)))
       throw Error('Invalid channel captions.')
+    if(pg.captionFormatting!==undefined&&(p.schema!==2||!validCaptionFormatting(pg.captionFormatting)))
+      throw Error('Invalid manual caption formatting.')
     // A portable v1 still may predate the duration field. Preserve every
     // explicit value for normal validation, including invalid zeros.
     if (p.schema === 1 && pg.duration === undefined) pg.duration = 5

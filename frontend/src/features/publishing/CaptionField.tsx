@@ -19,6 +19,7 @@ type Props=CaptionDraft & {
   network?:string
   custom?:boolean
   queued?:boolean
+  persisted?:boolean
   onFocus?:()=>void
   change:(draft:CaptionDraft)=>void
 }
@@ -27,7 +28,7 @@ type Props=CaptionDraft & {
 // per-account planner captions. Prefixes are ordinary editable characters.
 // Only an explicit manual formatted copy carries HTML to another editor.
 export function CaptionField({label,ariaLabel,labelClass,field,placeholder,rows,maxLength,disabled,readOnly,
-  fr,network,custom,queued,onFocus,change,text,styles}:Props) {
+  fr,network,custom,queued,persisted,onFocus,change,text,styles}:Props) {
   const input=useRef<HTMLTextAreaElement>(null)
   const [notice,say]=useState('')
   const t=(en:string,f:string)=>fr?f:en
@@ -102,7 +103,7 @@ export function CaptionField({label,ariaLabel,labelClass,field,placeholder,rows,
         : t('Lists stay in the post. Text styles are for copying into compatible editors.','Les listes restent dans le post. Copiez les styles dans un éditeur compatible.')}
         {draft.styles && (queued
           ? t(' Automatic posts use plain text.',' Les envois automatiques utilisent le texte brut.')
-          : t(' Copy styles before closing.',' Copiez les styles avant de fermer.'))}
+          : persisted?t(' Manual styles are saved with your project.',' Les styles manuels sont enregistrés avec votre projet.'):t(' Copy styles before closing.',' Copiez les styles avant de fermer.'))}
       </small>
     </section>}
   </>

@@ -15,6 +15,7 @@ import { collectParts, publishParts, type Progress } from './driveParts'
 import { hasMedia, restoreMedia } from './driveMedia'
 
 import { currentParent, sameFolder, syncScope } from './syncLocation'
+import {automaticComparisonAllowed} from './driveComparisonPolicy'
 
 export const syncChange = 'studio:drive-sync-change'
 const key = () => {
@@ -70,12 +71,13 @@ async function api(scope: string, url: string, options?: RequestInit) {
   if (!response.ok) throw Error()
   return response
 }
-async function index(scope: string, create = false): Promise<Index> {
-  const status = await (await api(scope, '/api/account/google/status')).json()
+async function index(scope: string, create = false, guard:()=>void=()=>{}): Promise<Index> {
+  const read=async(url:string)=>{guard();const result=await api(scope,url);guard();return result}
+  const status = await (await read('/api/account/google/status')).json()
   if (!status.enabled || !status.linked || !status.drive) throw Error()
   const list = async (parent?: DriveEntry) => {
     const path = '/api/drive' + (parent ? '?parent=' + parent.id : '')
-    const { folder, entries }: Listing = await (await api(scope, path)).json()
+    const { folder, entries }: Listing = await (await read(path)).json()
     if (!validEntry(folder) || !folder.folder ||
       (parent && !sameFolder(folder,parent)) ||
       !Array.isArray(entries) || entries.some((e) => !validEntry(e) || e.parentId !== folder.id) ||
@@ -110,11 +112,13 @@ let checking = false
 export async function checkDriveChanges() {
   const scope = syncScope()
   const watched = links().filter((v) => v.auto && available(v.id))
-  if (checking || document.hidden || !navigator.onLine || !watched.length) return
+  if (checking || !automaticComparisonAllowed() || !watched.length) return
   checking = true
   try {
-    const { versions } = await index(scope)
-    check(scope)
+    const guard=()=>{check(scope);if(!automaticComparisonAllowed()||
+      !links().some(row=>row.auto&&available(row.id)&&watched.some(v=>v.id===row.id&&v.remote===row.remote)))throw Error('Comparison paused')}
+    const { versions } = await index(scope,false,guard)
+    guard()
     const rows = links()
     let update = false
     for (const row of rows) {

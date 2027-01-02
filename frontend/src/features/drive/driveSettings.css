@@ -18,7 +18,7 @@
 .ss .ds-question p {display:flex;align-items:start;gap:8px;margin:0}
 .ss .ds-question p svg {flex:none;color:var(--sv-accent)}
 .ss .ds-question label {display:grid;min-width:0;gap:8px;font-weight:600}
-.ss .ds-question select,.ss .drive-sync select {
+.ss .ds-question select,.ss .drive-sync select,.ss .ds-pref select {
   max-width:100%;min-width:0;border:1px solid var(--sv-line);border-radius:7px;background:var(--sv-field);
   font:400 14px/1.4 var(--f-font,Inter,sans-serif);color:var(--sv-ink);padding:10px 9px
 }
@@ -45,14 +45,14 @@
 .ss .ds-sync-preferences > div {padding-block:12px;gap:12px}
 .ss .ds-watch-list {max-height:156px;overflow:auto;overscroll-behavior:contain}
 .ss .ds-watch-list > div {padding-block:9px;gap:10px}
-.ss .ds-watch-list button[role=switch] {
+.ss .ds-pref button[role=switch] {
   display:flex;align-items:center;justify-content:flex-start;flex:none;
   width:40px;height:24px;padding:3px;border:0;border-radius:20px;
   background:var(--sv-muted);color:var(--sv-panel);cursor:pointer;
 }
-.ss .ds-watch-list button[role=switch]::before {content:'';width:18px;height:18px;border-radius:50%;background:var(--sv-panel)}
-.ss .ds-watch-list button[aria-checked=true] {justify-content:flex-end;background:var(--sv-accent)}
-.ss .ds-watch-list button:disabled {opacity:.65;cursor:not-allowed}
+.ss .ds-pref button[role=switch]::before {content:'';width:18px;height:18px;border-radius:50%;background:var(--sv-panel)}
+.ss .ds-pref button[aria-checked=true] {justify-content:flex-end;background:var(--sv-accent)}
+.ss .ds-pref button:disabled {opacity:.65;cursor:not-allowed}
 .ss .ds-conflict .ds-compare-intro {font-weight:500;color:var(--sv-muted);margin:0}
 .ss .drive-sync .ds-conflict .ds-compare {gap:14px}
 .ss .drive-sync .ds-conflict .ds-compare > div {padding:10px;border:1px solid var(--sv-line);border-radius:9px;background:var(--sv-panel)}
@@ -83,3 +83,5 @@
   .ss .ws-config .ga-services[data-drive=true] .ds-recent-list > div {padding-block:8px;gap:10px}
   .ss .ws-config .ga-services[data-drive=true] .drive-sync {padding-block:9px;gap:8px}
 }
+
+.ss .ds-pref select {padding:6px 8px;max-width:100%;font-size:13px}

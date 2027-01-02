@@ -67,6 +67,7 @@ const root = { id: 'root', name: 'Atelier', folder: true, parentId: 'app' }
 const records = new Map([[root.id, root]])
 const blobs = new Map()
 let corrupted = false
+let driveMetadataReads=0
 const generation = 'drive-owner-fixture'
 // The account fixture owns one isolated local store. Verify the simulated
 // workspace header first, then proxy only its project and kit endpoints to
@@ -89,7 +90,7 @@ await page.route(base + '/api/drive**', async (route) => {
   const { pathname, searchParams } = new URL(request.url())
   const parent = searchParams.get('parent') || root.id
   const entries = [...records.values()].filter((v) => v.parentId === parent)
-  if (pathname === '/api/drive') return route.fulfill({ json: { folder: records.get(parent), entries } })
+  if (pathname === '/api/drive') { driveMetadataReads++; return route.fulfill({ json: { folder: records.get(parent), entries } }) }
   if (pathname === '/api/drive/download') {
     const id = searchParams.get('id')
     return route.fulfill({
@@ -490,6 +491,32 @@ try {
   }else{
     await active.locator('..').getByText('Compare changes before changing the watch.',{exact:true}).waitFor()
   }
+  // Pause the independent upload fixture; this check concerns metadata only.
+  await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.endsWith('.drive-backup.v1')).forEach(k=>localStorage.setItem(k,'[]')))
+  const master=page.getByRole('switch',{name:'Automatic comparisons',exact:true})
+  await master.waitFor({timeout:3000})
+  assert.equal(await master.getAttribute('aria-checked'),'true')
+  await master.click()
+  assert.equal(await master.getAttribute('aria-checked'),'false')
+  assert.equal(await active.count(),1,'pausing must retain explicit draft watches')
+  const trigger=()=>page.evaluate(()=>window.dispatchEvent(new Event('studio:drivechange')))
+  let reads=driveMetadataReads
+  await trigger();await page.waitForTimeout(500)
+  assert.equal(driveMetadataReads,reads,'paused checks never read Drive')
+  await master.click()
+  await page.getByLabel('Automatic comparison network',{exact:true}).selectOption('conserve')
+  await page.evaluate(()=>Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:true,effectiveType:'4g'}}))
+  reads=driveMetadataReads
+  await trigger();await page.waitForTimeout(500)
+  assert.equal(driveMetadataReads,reads,'data saving blocks background metadata')
+  await page.getByLabel('Automatic comparison network',{exact:true}).selectOption('any')
+  await trigger()
+  for(let i=0;i<30&&driveMetadataReads===reads;i++)await page.waitForTimeout(100)
+  assert.ok(driveMetadataReads>reads,'explicit choice permits metadata on data-saving network')
+  await page.getByLabel('Automatic comparison network',{exact:true}).selectOption('conserve')
+  await page.reload();await openDrive()
+  assert.equal(await page.getByLabel('Automatic comparison network',{exact:true}).inputValue(),'conserve')
+  await paired('drive-comparison-policy')
   await click('Disconnect Drive')
   const disconnect=page.getByRole('dialog',{name:'Disconnect Google Drive?'})
   await disconnect.getByText(/Unsynced edits/).waitFor()

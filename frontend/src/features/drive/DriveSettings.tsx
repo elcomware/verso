@@ -8,19 +8,21 @@ import type { DriveEntry } from './driveDraft'
 import type { Summary } from '../projects/model'
 import { available, links, syncChange, watch } from './driveSync'
 import { syncFolder } from './driveVersions'
+import {comparisonPolicy,comparisonPolicyChange,setComparisonPolicy,type ComparisonPolicy} from './driveComparisonPolicy'
 import { chooseParent, currentParent, syncParents, syncScope } from './syncLocation'
 import './driveSettings.css'
 
-const locationEvents=['storage',syncChange,'studio:drive-folder']
+const locationEvents=['storage',syncChange,'studio:drive-folder',comparisonPolicyChange]
 export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];fr:boolean;save:()=>Promise<void>;workspace:string}) {
   const t=(en:string,f:string)=>fr?f:en
   const policy=usePolicy()
   const [details,set]=useState(links)
+  const [comparisons,setComparisons]=useState(comparisonPolicy)
   const [change,open]=useState(false)
   const [watchError,setWatchError]=useState(false)
   const [workspaceId]=useState(localNamespace)
   useEffect(()=>{
-    const refresh=()=>set(links())
+    const refresh=()=>{set(links());setComparisons(comparisonPolicy())}
     for(const name of locationEvents)window.addEventListener(name,refresh)
     return ()=>{for(const name of locationEvents)window.removeEventListener(name,refresh)}
   },[])
@@ -46,6 +48,11 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
     if(!current||current.changed)return
     try{watch(id,enabled)}catch{setWatchError(true)}
   }
+  function updateComparison(patch:Partial<ComparisonPolicy>){
+    setWatchError(false)
+    if(!scope||scope!==syncScope()||workspaceId!==localNamespace()||!policy.can('projects.write')||!policy.requireAccess('sync.google'))return
+    try{setComparisonPolicy(workspaceId,{...comparisonPolicy(),...patch})}catch{setWatchError(true)}
+  }
   if(!policy.can('projects.write'))return null
   return <>
     <h3>{t('Sync preferences','Préférences de synchronisation')}</h3>
@@ -54,10 +61,17 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
         <small>{scope?[workspace,parent?.name,syncFolder].filter(Boolean).join(' / '):
           t('Select a folder before syncing.','Choisissez un dossier avant la synchronisation.')}</small></span>
         <button className="sb" type="button" onClick={()=>open(true)}>{t('Change folder','Changer de dossier')}</button></div>
-      <div><RefreshCw size={18}/><span><b>{t('Project updates','Mises à jour des projets')}</b>
-        <small>{t('Use Sync now to compare and transfer a draft. Only watched drafts check for changes while Verso is open.',
-          'Synchroniser compare puis transfère un projet. Seuls les projets suivis sont vérifiés quand Verso est ouvert.')}</small></span>
-        <strong>{watched.length} {t('watched','suivis')}</strong></div>
+      <div><RefreshCw size={18}/><span><b>{t('Automatic comparisons','Comparaisons automatiques')}</b>
+        <small>{t('Selected watches only; no automatic draft transfers.','Projets suivis uniquement, sans transfert automatique.')}</small></span>
+        <strong>{watched.length} {t('watched','suivis')}</strong>
+        <button type="button" className="bh-switch" role="switch" aria-label={t('Automatic comparisons','Comparaisons automatiques')} aria-checked={comparisons.enabled} disabled={!scope}
+          onClick={()=>updateComparison({enabled:!comparisons.enabled})}/></div>
+      <div><CloudOff size={18}/><span><b>{t('Network for automatic comparisons','Réseau des comparaisons automatiques')}</b>
+        <small>{t('Device-reported network only. Manual sync is unchanged.','Réseau signalé par l’appareil. Synchronisation manuelle inchangée.')}</small></span>
+        <select aria-label={t('Automatic comparison network','Réseau des comparaisons automatiques')} disabled={!scope||!comparisons.enabled} value={comparisons.network}
+          onChange={e=>updateComparison({network:e.target.value==='any'?'any':'conserve'})}>
+          <option value="conserve">{t('Avoid data-saving/mobile','Éviter réseau réduit/mobile')}</option><option value="any">{t('Any connection','Toute connexion')}</option>
+        </select></div>
       <div><ShieldCheck size={18}/><span><b>{t('Included media','Médias inclus')}</b>
         <small>{t('Original media and edits travel with the selected draft. Check folder access before sending.',
           'Les médias originaux et modifications accompagnent le projet choisi. Vérifiez les accès avant l’envoi.')}</small></span>
@@ -73,7 +87,7 @@ export function DriveSettings({fr,save,workspace,projects}:{projects:Summary[];f
             aria-checked={!!row.auto} disabled={!!row.changed} onClick={()=>updateWatch(row.id,!row.auto)}/>
         </div>)}
       </section>
-      {watchError&&<p role="alert">{t('Could not save this watch on the device.','Impossible d’enregistrer ce suivi sur cet appareil.')}</p>}
+      {watchError&&<p role="alert">{t('Could not save comparison settings on the device.','Impossible d’enregistrer les réglages sur cet appareil.')}</p>}
     </>}
     <h3>{t('Sync projects','Synchroniser les projets')}</h3>
     {scope&&<DriveSync key={scope} fr={fr} save={save}/>}

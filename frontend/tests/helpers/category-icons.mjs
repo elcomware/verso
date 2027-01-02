@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 // Measure rendered SVG colour against its actual opaque surface in the
 // browser, including both detached dialogs and navigation. Labels are separate.
 async function measureIcons(scope,action){
-  return scope.locator(action?'svg[data-action-icon]':'svg[data-category-icon]').evaluateAll((nodes,action)=>{
+  return scope.locator(action?'svg[data-action-icon]':'svg[data-category-icon]').evaluateAll(async (nodes,action)=>{
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=1
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -15,7 +15,7 @@ async function measureIcons(scope,action){
       return rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4})
         .reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)
     }
-    return nodes.filter(node=>!node.closest('button:disabled,[aria-disabled=true]')&&node.getBoundingClientRect().width>0).map(node=>{
+    return Promise.all(nodes.filter(node=>!node.closest('button:disabled,[aria-disabled=true]')&&node.getBoundingClientRect().width>0).map(async node=>{
       const style=getComputedStyle(node),probe=document.createElement('i')
       const variable=action?'--sv-action-color':'--sv-category-color'
       probe.style.color='var('+variable+')'
@@ -34,17 +34,45 @@ async function measureIcons(scope,action){
       }
       if(!bg){const p=document.createElement('i');p.style.backgroundColor='var(--sv-panel)';document.body.append(p);bg=rgba(getComputedStyle(p).backgroundColor);p.remove()}
       const a=luminance(rgba(style.color)),b=luminance(bg)
-      return {kind:node.getAttribute(action?'data-action-icon':'data-category-icon'),color:style.color,role,emphasized,quiet,
+      const raster=node.querySelector('image.sv-stage-raster')
+      let bitmap
+      if(raster&&getComputedStyle(raster).display!=='none'){
+        const image=new Image()
+        image.src=raster.getAttribute('href')
+        await image.decode()
+        const n=Math.max(18,Math.round(node.getBoundingClientRect().width))
+        const probe=document.createElement('canvas');probe.width=probe.height=n
+        const pixels=probe.getContext('2d',{willReadFrequently:true});pixels.drawImage(image,0,0,n,n)
+        const raw=pixels.getImageData(0,0,n,n).data
+        let visible=0,contrast=0,weight=0,channels=[0,0,0]
+        const colors=new Set()
+        for(let i=0;i<raw.length;i+=4){
+          if(raw[i+3]<128)continue
+          const rgb=[raw[i],raw[i+1],raw[i+2]],lum=luminance(rgb),sat=Math.max(...rgb)-Math.min(...rgb)
+          visible++;colors.add(rgb.map(v=>v>>4).join(','))
+          if((Math.max(lum,b)+.05)/(Math.min(lum,b)+.05)>=3)contrast++
+          if(sat>25){weight+=sat;rgb.forEach((v,j)=>channels[j]+=v*sat)}
+        }
+        bitmap={width:image.naturalWidth,height:image.naturalHeight,coverage:visible/(n*n),contrast:contrast/Math.max(1,visible),contrastPixels:contrast,colors:colors.size,accent:channels.map(v=>Math.round(v/Math.max(1,weight))).join(',')}
+      }
+      return {bitmap,kind:node.getAttribute(action?'data-action-icon':'data-category-icon'),color:style.color,role,emphasized,quiet,
         ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),fill:style.fill,stroke:style.stroke,
         object:node.hasAttribute('data-destination-art'),stage:node.hasAttribute('data-stage-art'),
         facets:[...node.querySelectorAll('[data-facet]')].map(path=>({kind:path.getAttribute('data-facet'),opacity:Number(getComputedStyle(path).fillOpacity),fill:getComputedStyle(path).fill}))}
-    })
+    }))
   },action)
 }
 export async function categoryIcons(scope,expected){
   const glyphs=await measureIcons(scope,false)
   const map={}
   for(const glyph of glyphs){
+    if(glyph.bitmap){
+      assert.equal(glyph.bitmap.width,64);assert.equal(glyph.bitmap.height,64)
+      assert.ok(glyph.bitmap.coverage>=.19&&glyph.bitmap.colors>=8,'Real decoded raster silhouette: '+JSON.stringify(glyph))
+      assert.ok(glyph.bitmap.contrast>=.10&&glyph.bitmap.contrastPixels>=12,'Meaningful painted raster contrast on the actual surface: '+JSON.stringify(glyph))
+      map[glyph.kind]=glyph.bitmap.accent
+      continue
+    }
     assert.equal(glyph.color,glyph.role,'Semantic category colour: '+glyph.kind)
     assert.equal(glyph.stroke,glyph.role,'Category outline uses same role: '+glyph.kind)
     assert.ok(glyph.ratio>=3,'Icon-to-surface contrast >= 3:1: '+JSON.stringify(glyph))

@@ -3,6 +3,8 @@ import {destinationArtwork} from './DestinationArtwork'
 import './categoryIcon.css'
 import './stageIcon.css'
 
+const rasterAssets=import.meta.glob<string>('./stage-raster/*.webp',{eager:true,import:'default',query:'?inline'})
+
 // Actual workspace objects, not tinted generic line icons. The 24-unit
 // artwork retains legible silhouettes at the dock's native 19–20px size.
 // Each object uses the shared semantic colour, an opaque primary facet,
@@ -133,11 +135,12 @@ const tones:Record<StageArt,string>={
   animate2d:'diagram',page:'article',flow:'carousel',source:'slate',size:'carousel',caption:'article',schedule:'carousel',
   mixer:'video',voice:'article',doodle:'infographic','3d':'carousel',links:'diagram'
 }
-export function StageIcon({kind,size=20}:{kind:StageArt;size?:number}){
+export function StageIcon({kind,size=20,realistic=false}:{kind:StageArt;size?:number;realistic?:boolean}){
+  const raster=realistic?rasterAssets['./stage-raster/'+kind+'.webp']:undefined
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size}
     strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" fill="none" aria-hidden="true" focusable="false"
-    data-stage-art={kind} data-category-icon={kind} data-destination-art="true"
+    data-stage-art={kind} data-category-icon={kind} data-destination-art="true" data-stage-render={raster?'raster':'vector'}
     style={{'--sv-category-color':'var(--sv-category-'+tones[kind]+')'} as CSSProperties}>
-    {art[kind]}
+    {raster?<><image className="sv-stage-raster" href={raster} x={0} y={0} width={24} height={24}/><g className="sv-stage-vector-fallback">{art[kind]}</g></>:art[kind]}
   </svg>
 }

@@ -8,7 +8,7 @@ export function PrototypeDock({fr,open,end}:{fr:boolean;open:(mode:PrototypeMode
     <nav className="sv-modes" aria-label={fr?'Maquette':'Mockup'}>
       <button data-stage="design" aria-current="step" aria-pressed="true" type="button"
         onClick={()=>document.querySelector<HTMLElement>('.pe-root canvas[tabindex]')?.focus()}>
-        <StageIcon kind="design"/>{fr?'Création':'Design'}
+        <StageIcon kind="design" realistic/>{fr?'Création':'Design'}
       </button>
       <button data-stage="links" type="button" data-access="create.mockup" onClick={()=>open('links')}>
         <StageIcon kind="links"/>Prototype

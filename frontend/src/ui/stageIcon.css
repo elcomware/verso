@@ -15,3 +15,12 @@
 @media(forced-colors:active) {
   :root [data-stage-art] [data-facet] {fill:none}
 }
+
+/* Rights-cleared realistic raster assets, embedded once at build time.
+   Retain actual authored vector silhouettes in forced-colours mode. */
+:root [data-stage-render=raster] .sv-stage-raster {display:inline}
+:root [data-stage-render=raster] .sv-stage-vector-fallback {display:none}
+@media (forced-colors:active) {
+  :root [data-stage-render=raster] .sv-stage-raster {display:none}
+  :root [data-stage-render=raster] .sv-stage-vector-fallback {display:inline}
+}

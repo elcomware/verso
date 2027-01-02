@@ -1,6 +1,6 @@
 import {GuideControls,RulerControls,type Guides} from './GuideSettings'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Columns3, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Columns3, Eye, Grid3x3, Maximize, Minimize, Minus, Plus, Ruler, Scan, ScanLine, Magnet } from 'lucide-react'
 import './canvasBar.css'
 
 type Props={
@@ -63,6 +63,10 @@ export function CanvasViewMenu(p:Props) {
       <Eye/><span>{t('View','Vue')}</span><ChevronDown/>
     </button>
     {open&&<div className="ss-view-menu" id={id} role="group" aria-label={title}>
+      {revealRuler ? <>
+        <div className="ss-ruler-heading"><button type="button" aria-label={t('Back to view','Retour à l’affichage')} onClick={()=>reveal(false)}><ArrowLeft/></button><strong>{t('Ruler settings','Réglages des règles')}</strong></div>
+        <RulerControls guides={p.guides} fr={p.fr} resize={()=>{hide();p.resize()}}/>
+      </>:<>
       <div className="ss-view-scale">
         <button type="button" title={t('Zoom out','Zoom arrière')} disabled={p.zoom<=.25}
           onClick={()=>p.setZoom(Math.max(.25,p.zoom-.15))}><Minus/></button>
@@ -81,12 +85,13 @@ export function CanvasViewMenu(p:Props) {
         <button type="button" key={name} title={name} aria-pressed={on} onClick={toggle}>
           <Icon/>{name}{on&&<Check/>}
         </button>)}
-      <RulerControls guides={p.guides} fr={p.fr} reveal={revealRuler} resize={()=>{hide();p.resize()}}/>
+      <button type="button" className="ss-ruler-entry" onClick={()=>reveal(true)}><Ruler/>{t('Ruler settings','Réglages des règles')}<ChevronRight/></button>
       <GuideControls guides={p.guides} width={p.pageWidth} height={p.pageHeight} fr={p.fr}/>
       <button type="button" className="ss-focus-toggle" title={focus} aria-pressed={p.focus}
         onClick={()=>{hide();p.toggleFocus()}}>
         {p.focus?<Minimize/>:<Maximize/>}{p.focus?t('Exit focus','Quitter le plein écran'):focus}
       </button>
+      </>}
     </div>}
   </div>
 }

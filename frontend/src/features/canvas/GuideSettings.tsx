@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState } from 'react'
+import { useState } from 'react'
 import { Minus, Plus, X, Maximize } from 'lucide-react'
 import {rulerIntervals,validRulerUnit,validRulerPpi,type RulerUnit} from '../editor/rulerScale'
 import { useLayoutReset, useLayoutValue } from '../editor/workspaceLayout'
@@ -44,17 +44,11 @@ export function useGuideSettings(defaultRulers:boolean,width:number,height:numbe
 }
 export type Guides=ReturnType<typeof useGuideSettings>
 
-export function RulerControls({guides:g,fr,resize,reveal}:{guides:Guides;fr:boolean;resize:()=>void;reveal:boolean}) {
+export function RulerControls({guides:g,fr,resize}:{guides:Guides;fr:boolean;resize:()=>void}) {
   const t=(en:string,french:string)=>fr?french:en
   const name=(g.rulerUnit==='percent'?'%':g.rulerUnit)
-  const details=useRef<HTMLDetailsElement>(null)
-  const [expanded,expand]=useState(reveal)
-  useEffect(()=>{if(reveal)expand(true)},[reveal])
-  useEffect(()=>{if(reveal&&expanded)details.current?.querySelector('select')?.focus({preventScroll:true})},[reveal,expanded])
   const physical=!['px','percent'].includes(g.rulerUnit)
-  return <details className="canvas-ruler-settings" ref={details} open={expanded} onToggle={e=>expand(e.currentTarget.open)}>
-    <summary>{t('Ruler settings','Réglages des règles')}</summary>
-    {expanded&&<>
+  return <div className="canvas-ruler-settings">
     <label>{t('Units','Unités')}
       <select aria-label={t('Ruler units','Unités des règles')} value={g.rulerUnit}
         onChange={e=>{const unit=e.target.value;if(validRulerUnit(unit))g.update({rulerUnit:unit,rulerMajor:0,rulers:true})}}>
@@ -78,12 +72,11 @@ export function RulerControls({guides:g,fr,resize,reveal}:{guides:Guides;fr:bool
         onBlur={e=>{const value=Number(e.currentTarget.value);if(validRulerPpi(value))g.update({rulerPpi:value,rulers:true});else e.currentTarget.value=String(g.rulerPpi)}}
         onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/>
     </label>}
-    <small>{physical?t('Print units use this declared conversion, not screen DPI; output pixels stay unchanged.','Les unités d’impression utilisent cette conversion, pas la résolution écran ; les pixels exportés restent inchangés.'):
+    <small>{physical?t('Print units use the chosen PPI; export size is unchanged.','Les unités utilisent les PPP choisis ; la taille exportée ne change pas.'):
       g.rulerUnit==='percent'?t('Each axis uses its own full canvas dimension as 100%.','Chaque axe utilise sa dimension totale comme 100 %.'):
       t('Measurements are authored canvas pixels, even while zooming.','Les mesures utilisent les pixels du canevas, même avec le zoom.')}</small>
     <button type="button" onClick={resize}><Maximize/>{t('Change canvas size','Modifier la taille du canevas')}</button>
-    </>}
-  </details>
+  </div>
 }
 
 export function GuideLines({guides}:{guides:Guides}) {

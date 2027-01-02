@@ -99,3 +99,12 @@
    display:block;max-width:100%;font-size:10px
  }
 }
+
+
+/* Dense command ribbons use calm single-ink symbols; destination and media artwork elsewhere retains its color. */
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg[data-action-icon] {
+  --sv-action-color:var(--sv-muted);color:var(--sv-muted);fill:none;stroke:currentColor
+}
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg[data-action-icon] :is(rect,circle,polygon,[data-facet]) {fill:none}
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn) svg[data-action-icon] [data-facet=depth] {display:none}
+.sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn):is(:hover:enabled,[aria-pressed=true],[aria-expanded=true]) svg[data-action-icon] {--sv-action-color:var(--sv-accent);color:var(--sv-accent)}

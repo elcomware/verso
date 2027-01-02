@@ -76,6 +76,8 @@ try {
   const tune=async (unit,major,ppi)=>{
     await click('Canvas view')
     await menu.getByText('Ruler settings',{exact:true}).click()
+    assert.equal(await menu.getByTitle('Grid',{exact:true}).count(),0,'Ruler settings must be a dedicated uncluttered subpanel')
+    assert.ok(await menu.getByRole('button',{name:'Back to view',exact:true}).isVisible())
     await field('Ruler units').selectOption(unit)
     if(ppi!==undefined){await field('Ruler pixels per inch').fill(String(ppi));await field('Ruler pixels per inch').press('Tab')}
     await field('Major division').selectOption(String(major))
@@ -91,7 +93,7 @@ try {
         const strip=document.querySelector('.sv-measure-'+axis+' .sv-scale'),r=strip.getBoundingClientRect()
         return {unit:strip.dataset.unit,major:Number(strip.dataset.major),
           paperSize:i?paper.height:paper.width,docSize:i?canvas.height:canvas.width,
-          size:i?r.height:r.width,step:parseFloat(getComputedStyle(strip).getPropertyValue('--ruler-major')),
+          tickSize:getComputedStyle(strip).backgroundSize, size:i?r.height:r.width,step:parseFloat(getComputedStyle(strip).getPropertyValue('--ruler-major')),
           labels:[...strip.querySelectorAll('[data-ruler-label]')].map(el=>{
             const box=el.getBoundingClientRect()
             return {value:Number(el.dataset.rulerLabel),offset:i?box.top-r.top:box.left-r.left}
@@ -100,6 +102,7 @@ try {
     })
     for(const a of actual){
       assert.equal(a.unit,unit);assert.equal(a.major,major)
+      assert.ok(a.tickSize.split(',')[0].includes('6px'),'Major marks must not cross the full label strip')
       assert.ok(Math.abs(a.size-a.paperSize)<1.5,JSON.stringify(a))
       const docPerUnit=unit==='percent'?a.docSize/100:unit==='cm'?ppi/2.54:1
       assert.ok(Math.abs(a.step-major*docPerUnit*a.paperSize/a.docSize)<.8,JSON.stringify(a))

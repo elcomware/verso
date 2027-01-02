@@ -2791,7 +2791,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean; mediaRevision?: num
         <div className="pm-ruler-settings">
           <label className="page-check"><input type="checkbox" checked={spatialGuides.rulers}
             onChange={e=>spatialGuides.update({rulers:e.target.checked})}/>{fr?'Afficher les règles':'Show rulers'}</label>
-          <RulerControls guides={spatialGuides} fr={fr} reveal resize={()=>{show('');x.openTool('Resize')}}/>
+          <RulerControls guides={spatialGuides} fr={fr} resize={()=>{show('');x.openTool('Resize')}}/>
           <small>{fr?'Les règles de l’image sont distinctes de la règle temporelle.':'The picture ruler is separate from the timeline clock.'}</small>
         </div>
       </Popup>:dialog==='Import media'?<Popup key="import-media" title={importMediaLabel} close={()=>show('')}>

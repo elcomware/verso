@@ -34,7 +34,7 @@
 .sv-rulers {--edge:18px;position:absolute;z-index:10;pointer-events:none;overflow:hidden;
  font:500 9px/12px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--em)}
 .sv-rulers>div {position:absolute;overflow:hidden;background:var(--sv-panel);white-space:nowrap}
-.sv-rulers .sv-scale {position:absolute;display:flex;overflow:hidden;background:var(--sv-field);box-shadow:0 0 0 1px var(--sv-line)}
+.sv-rulers .sv-scale {position:absolute;display:flex;overflow:hidden;background:var(--sv-panel);box-shadow:none}
 .sv-measure-x {height:var(--edge);inset:0 0 auto;border-bottom:1px solid var(--sv-line)}
 .sv-measure-y {width:var(--edge);inset:0 auto 0 0;border-right:1px solid var(--sv-line)}
 .sv-origin {inset:0 auto auto 0;display:grid;place-items:center;width:var(--edge);height:var(--edge);border:solid var(--sv-line);border-width:0 1px 1px 0}
@@ -43,14 +43,14 @@
 .sv-rulers .sv-scale {display:block;box-sizing:border-box}
 .sv-measure-x .sv-scale {
   background-image:linear-gradient(90deg,var(--ruler-major-colour) 1px,transparent 1px),linear-gradient(90deg,var(--ruler-minor-colour) 1px,transparent 1px);
-  background-size:var(--ruler-major) 100%,var(--ruler-minor) 4px;background-position:left bottom;background-repeat:repeat-x;
+  background-size:var(--ruler-major) 6px,var(--ruler-minor) 3px;background-position:left bottom;background-repeat:repeat-x;
 }
 .sv-measure-y .sv-scale {
   background-image:linear-gradient(var(--ruler-major-colour) 1px,transparent 1px),linear-gradient(var(--ruler-minor-colour) 1px,transparent 1px);
-  background-size:100% var(--ruler-major),4px var(--ruler-minor);background-position:right top;background-repeat:repeat-y;
+  background-size:6px var(--ruler-major),3px var(--ruler-minor);background-position:right top;background-repeat:repeat-y;
 }
-.sv-rulers span {position:absolute;top:0;padding-left:3px;white-space:nowrap;line-height:12px}
-.sv-measure-y span {left:0;writing-mode:vertical-rl;padding:3px 1px 0 0}
+.sv-rulers span {position:absolute;top:0;padding-left:2px;white-space:nowrap;line-height:10px;font-size:9px;color:var(--sv-ink)}
+.sv-measure-y span {left:0;writing-mode:vertical-rl;padding:2px 0 0 0}
 .pe-root.sv-workspace.sv-visual .pe-work :is(.pe-tools,.ss-context) {height:37px;min-height:0;border-top:0}
 .pe-root.sv-workspace.sv-visual .pe-work .ss-context button.pe-btn {height:29px}
 .pe-root.sv-workspace .pe-inspect,.pe-root.sv-workspace .pe-layers,.pe-root.sv-workspace .pm-bin,.pe-root.sv-workspace .pm-options {background:var(--ep)}

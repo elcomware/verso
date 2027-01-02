@@ -137,3 +137,18 @@ body .sf-font-trigger.sf-font-compact {min-height:28px}
 .ss .sf-font-row .sf-name {color:inherit}
 .ss .sf-font-row > span:not(.sf-name) {font-weight:400}
 .ss .sf-library .sf-font-results {scrollbar-width:thin}
+
+
+/* The actual library lives in a native dialog portal. Explicitly style its
+   option rows after general dialogue reset rules; no hardcoded specimen. */
+body .sf-library .sf-font-results {max-height:min(476px,52dvh);padding-right:3px}
+body .sf-library .sf-font-results>div {font:650 11px/1.4 Inter,sans-serif;letter-spacing:.015em;padding:8px 9px;background:var(--paper);border-bottom:1px solid var(--line)}
+body .sf-library button.sf-font-row {display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;gap:3px 8px;text-align:left;width:100%;min-height:45px;padding:8px 9px;box-sizing:border-box;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:3px;cursor:pointer}
+body .sf-library button.sf-font-row span.sf-name {font-size:19px;font-weight:400;line-height:1.2;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;grid-column:1}
+body .sf-library button.sf-font-row .sf-custom-sample {font-size:22px;font-weight:400;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1}
+body .sf-library[data-custom-preview] button.sf-font-row .sf-name {font-size:13px}
+body .sf-library button.sf-font-row svg {grid-column:2;grid-row:1;color:var(--sv-accent)}
+body .sf-library button.sf-font-row:hover {background:var(--soft)}
+body .sf-library button.sf-font-row[aria-pressed=true] {color:var(--sv-accent);background:var(--sv-soft)}
+body .sf-library button.sf-font-row:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
+body .sf-library[data-quick] button.sf-font-row {min-height:38px}

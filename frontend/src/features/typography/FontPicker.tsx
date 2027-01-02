@@ -67,7 +67,7 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
   const [sample, setSample] = useState('')
   const [busy, wait] = useState(false)
   const custom = useLocalFaces()
-  const preview = t('Brand stories · 2026', 'Histoires de marque · 2026')
+  const preview = t('Type a custom preview (optional)', 'Aperçu personnalisé (facultatif)')
   const matches = (face: Face) => fold(fontLabel(face)).includes(fold(query))
   const availableRecent = useSyncExternalStore(recentFonts.subscribe, recentFonts.list)
     .filter(fontAvailable)
@@ -79,10 +79,10 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
     aria-pressed={value === face} aria-label={fontLabel(face)} data-font-option={face} disabled={busy}
     onClick={() => choose(face)}>
     <span className="sf-name" style={{fontFamily:face}}>{fontLabel(face)}</span>
-    {!quick&&<span style={{fontFamily: face}}>{sample || preview}</span>}
+    {!quick&&sample.trim()&&<span className="sf-custom-sample" style={{fontFamily:face}}>{sample}</span>}
     {value === face && <Check size={17} aria-hidden />}
   </button>
-  return <div className="sf-library" data-quick={quick||undefined}>
+  return <div className="sf-library" data-quick={quick||undefined} data-custom-preview={!!sample.trim()||undefined}>
     <div className="sf-font-search">
       <input type="search" autoFocus value={query}
         placeholder={t('Search fonts', 'Rechercher une police')} aria-label={t('Search fonts', 'Rechercher une police')}
@@ -95,7 +95,7 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
       {onMatch&&<button type="button" data-font-option="" className="sf-font-row" aria-pressed={!value} onClick={onMatch}><span className="sf-name">{t('Match body','Comme le corps')}</span></button>}
       {!!recent.length && <><div data-font-group="recent">{t('Recently used', 'Utilisées récemment')} · {recent.length}</div>{recent.map(option)}</>}
       {!quick && !!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
-      {!quick && !!included.filter(face=>curatedFaces.has(face)).length && <><div data-font-group="curated">{t('Curated display collection', 'Collection de titres sélectionnés')}</div>{included.filter(face=>curatedFaces.has(face)).map(option)}</>}
+      {!quick && !!included.filter(face=>curatedFaces.has(face)).length && <><div data-font-group="curated">{t('Curated display fonts', 'Polices de titrage sélectionnées')}</div>{included.filter(face=>curatedFaces.has(face)).map(option)}</>}
       {!quick && !!included.filter(face=>displayFaces.has(face)).length && <><div>{t('Display & lettering', 'Titres et lettrage')}</div>{included.filter(face=>displayFaces.has(face)).map(option)}</>}
       {!quick && !!included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).length && <><div>{t('Text & everyday', 'Texte et usage courant')}</div>{included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).map(option)}</>}
       {!included.length && !local.length && !recent.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}

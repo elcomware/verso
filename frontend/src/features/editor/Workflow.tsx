@@ -175,8 +175,8 @@ export function BoardRulers({w,h,screenWidth,unit,major,ppi,fr,onSettings,viewpo
       const scale=rulerScale(total,size,unit,major,ppi)
       const orientation=j?'height':'width'
       const style={[orientation]:size,'--ruler-major':scale.majorPixels+'px',
-        '--ruler-minor':scale.minorPixels+'px','--ruler-minor-colour':scale.minorPixels>=3?'var(--sv-muted)':'transparent',
-        '--ruler-major-colour':scale.majorPixels>=1?'var(--sv-muted)':'transparent'} as CSSProperties
+        '--ruler-minor':scale.minorPixels+'px','--ruler-minor-colour':scale.minorPixels>=4?'color-mix(in srgb,var(--sv-muted) 55%,transparent)':'transparent',
+        '--ruler-major-colour':scale.majorPixels>=2?'color-mix(in srgb,var(--sv-muted) 72%,transparent)':'transparent'} as CSSProperties
       return <div key={j} className={j?'sv-measure-y':'sv-measure-x'} aria-hidden="true">
         <div className="sv-scale" style={style} data-unit={unit} data-major={scale.major}>
           {scale.labels.map(tick=><span key={tick.value} data-ruler-label={tick.value}

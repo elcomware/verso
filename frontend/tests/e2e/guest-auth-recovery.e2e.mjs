@@ -52,7 +52,11 @@ try{
   const destination='Amé '+theme
   await page.getByLabel('Display name',{exact:true}).fill(destination)
   await click('Save and continue');await home()
+  const expectedHeader=(await page.request.get(root+'/api/billing')).headers()['x-studio-local']
+  assert.ok(expectedHeader)
   await welcome();await page.locator('.wel-guest').click();await home()
+  const guestHeader=(await page.request.get(root+'/api/billing')).headers()['x-studio-local']
+  assert.notEqual(guestHeader,expectedHeader)
   await page.locator('.home-primary').click();await page.locator('[data-format=posters]').click()
   await button(page.locator('.new-title'),'Blank poster').click()
   await page.locator('.pe-board').waitFor()
@@ -103,11 +107,20 @@ try{
   await transfer.getByLabel('Destination profile',{exact:true}).selectOption({label:destination})
   // Existing real copy permission, no cloud link.
   await button(transfer,'Copy poster').click()
-  await home()
+  await transfer.getByText('Copied to '+destination+'. Original kept.',{exact:true}).waitFor()
+  assert.equal((await snapshot(page,'projects')).filter(r=>r.name===project).length,1)
+  await Promise.all([page.waitForEvent('load'),button(transfer,'Open destination profile').click()]);await home()
+  const actualProfile=await page.request.get(root+'/api/billing')
+  assert.equal(actualProfile.headers()['x-studio-local'],expectedHeader)
+  assert.notEqual(actualProfile.headers()['x-studio-local'],guestHeader)
+  const localIdentity=expectedHeader==='personal'?{id:'personal',name:destination}:JSON.parse(decodeURIComponent(expectedHeader))
+  assert.equal(localIdentity.name,destination)
   const copies=(await snapshot(page,'projects')).filter(r=>r.name===project)
   assert.equal(copies.length,1)
   assert.ok((await snapshot(page,'projects/'+copies[0].id)).pages[0].layers.some(l=>l.en==='Garden hours confirmed'))
   await page.reload();await home()
+  const reopenedProfile=await page.request.get(root+'/api/billing')
+  assert.equal(reopenedProfile.headers()['x-studio-local'],expectedHeader)
   assert.equal((await snapshot(page,'projects')).filter(r=>r.name===project).length,1)
   assert.ok(!(await snapshot(page,'billing')).signedIn)
   await page.getByText(project,{exact:true}).first().click()
@@ -116,7 +129,7 @@ try{
   await shot('local-copy-reopened')
   assert.deepEqual(external,[])
   assert.deepEqual(errors,[])
-  await writeFile(out+'/'+theme+'-receipt.json',JSON.stringify({theme,id,copy:copies[0].id,attempt,calls,external,localOnly:true},null,2))
+  await writeFile(out+'/'+theme+'-receipt.json',JSON.stringify({theme,id,copy:copies[0].id,attempt,calls,external,localOnly:true,destination:localIdentity.name,destinationId:localIdentity.id},null,2))
   console.log(theme,'SYS-002 real guest draft retained through denial and connection failure; one local editable copy, no cloud link')
   await page.close()
  }

@@ -37,3 +37,15 @@ export function directSpeech(text:string,start:number,end:number,action:Directio
   const result=marked+after
   return result.length<=1500?{text:result,caret:marked.length}:undefined
 }
+
+export type ExpressionCue='sarcastic'|'chuckle'|'laugh'|'whispering'|'narration'
+export function directExpression(text:string,start:number,cue:ExpressionCue) {
+  const a=Math.max(0,Math.min(text.length,Math.trunc(start)))
+  const before=text.slice(0,a).replace(/[ \t]+$/,'')
+  const after=text.slice(a).replace(/^[ \t]+/,'')
+  const leading=before&&!/\s$/.test(before)?' ':''
+  const trailing=!after||!/^\s/.test(after)?' ':''
+  const placed=before+leading+'['+cue+']'+trailing
+  const result=placed+after
+  return result.length<=1500?{text:result,caret:placed.length}:undefined
+}

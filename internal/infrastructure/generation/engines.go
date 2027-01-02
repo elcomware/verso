@@ -94,11 +94,21 @@ func graph(e engine, prompt string) (map[string]node, error) {
 }
 
 func runEngine(ctx context.Context, e engine, prompt string, pace pacing) (result, error) {
+	if e.Kind == "voice" {
+		prepared, err := prepareExpression(prompt, e.Provider == chatterboxProvider)
+		if err != nil {
+			return result{}, err
+		}
+		prompt = prepared
+	}
 	if e.speak != nil {
 		return narrate(ctx, prompt, pace, e.speak)
 	}
 	if e.Provider == "Piper" {
 		return narrate(ctx, prompt, pace, configuredPiper(e))
+	}
+	if e.Provider == chatterboxProvider {
+		return narrate(ctx, prompt, pace, configuredChatterbox(e))
 	}
 	return comfy(ctx, e, prompt)
 }

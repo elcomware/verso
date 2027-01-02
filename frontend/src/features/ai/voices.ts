@@ -49,6 +49,9 @@ export function problemText(code:string,fr:boolean){
     busy:['ElevenLabs is busy. Try again in a moment.','ElevenLabs est très sollicité. Réessayez dans un instant.'],
     pause:['A pause in the script could not be read. Write it like [pause 0.5s] or [pause 1 min], up to 2 minutes.','Une pause du texte est illisible. Écrivez-la ainsi : [pause 0,5s] ou [pause 1 min], 2 minutes maximum.'],
     speed:['A speed in the script could not be read. Write it like [speed 80%], from 70% to 120%.','Une vitesse du texte est illisible. Écrivez-la ainsi : [vitesse 80%], de 70 % à 120 %.'],
+    voiceSpeed:['This expressive preview uses its natural speed. Set speed to 100% or use the timeline to adjust a finished recording.','Cet aperçu expressif utilise sa vitesse naturelle. Réglez la vitesse sur 100 % ou ajustez l’enregistrement terminé dans la timeline.'],
+    expressionLength:['This expressive preview handles short passages. Split the script into sections of about 400 characters.','Cet aperçu expressif accepte des passages courts. Divisez le texte en sections de 400 caractères environ.'],
+    expression:['This voice cannot perform emotional directions such as laughter, sarcasm or whispering. Choose an expressive voice, or remove those cues.','Cette voix ne peut pas interpréter le rire, le sarcasme ou le chuchotement. Choisissez une voix expressive ou retirez ces indications.'],
     long:['This recording would be too long. Shorten the pauses or split the script.','Cet enregistrement serait trop long. Raccourcissez les pauses ou divisez le texte.'],
     offline:['ElevenLabs could not be reached. Check your internet connection.','ElevenLabs est injoignable. Vérifiez votre connexion internet.'],
   }

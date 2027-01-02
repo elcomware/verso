@@ -341,7 +341,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+            {kind==='voice'&&<VoicePacing fr={fr} expression={engine.expression===true} language={language} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next,language)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>

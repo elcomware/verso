@@ -21,7 +21,7 @@ Do not add the Piper **Lessac** voices. Their recordings are licensed for [resea
 
 The engine is [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 1.13.8 (Apache 2.0). It contains espeak-ng pronunciation code under GPL-3.0, so Verso does not bundle it: the user downloads it and Verso runs it as a separate program. Version 2 removed espeak-ng and with it French, so keep 1.13.8 until there is a replacement.
 
-**Pauses and pace.** Type `[pause 0.5s]`, `[pause 800ms]` or `[pause 0.5 min]` anywhere in the script, up to two minutes each. `[pause]` alone waits one second, and `break` or `stop` work in place of `pause`. **Pace** sets the wait after commas, sentences and new lines, and the speed. *Natural* leaves the voice's own timing. **Pronunciation** lists names and words with a spelling that sounds right; `[Nguyen = win]` does the same at one place. `[speed 80%]` changes the speed from there until `[speed normal]`, from 70% to 120%. The panel is remembered per workspace and typed marks override it. Offline voices have no control over pitch or emphasis. A typed pause replaces the automatic one beside it. Verso speaks the parts separately and joins them with silence of the exact length (`pacing.go`), so it works the same for offline, configured Piper and ElevenLabs voices. More pauses take longer to generate. A recording is limited to 16 MiB, about five and a half minutes including silence.
+**Pauses and pace.** Type `[pause 0.5s]`, `[pause 800ms]` or `[pause 0.5 min]` anywhere in the script, up to two minutes each. `[pause]` alone waits one second, and `break` or `stop` work in place of `pause`. **Pace** sets the wait after commas, sentences and new lines, and the speed. *Natural* leaves the voice's own timing. **Pronunciation** lists names and words with a spelling that sounds right; `[Nguyen = win]` does the same at one place. `[speed 80%]` changes the speed from there until `[speed normal]`, from 70% to 120%. The timing panel is remembered per workspace, with separate English/French pronunciation rules, and typed marks override it. The downloadable Piper and Kokoro voices do not expose acting cues or direct pitch/emotion control; recognized emotion cues are refused rather than spoken as literal stage directions. The operator-configured Chatterbox Nano preview below handles the listed expressive cues. A typed pause replaces the automatic one beside it. Verso speaks the parts separately and joins them with silence of the exact length (`pacing.go`), so it works the same for offline, configured Piper and ElevenLabs voices. More pauses take longer to generate. A recording is limited to 16 MiB, about five and a half minutes including silence.
 
 **Premium online voices.** A user can connect their own [ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) account with an API key. Each recording sends the approved script to ElevenLabs and uses that account's credits. Verso has no shared key and no pooled credits. The key is saved in a private file beside the voices, is never returned to the editor and is deleted by **Disconnect**. The free ElevenLabs plan is for personal use with credit; commercial use needs a paid plan.
 
@@ -54,6 +54,62 @@ Leave `STUDIO_LOCAL_ENGINES` unset to disable AI providers. Configure only on a 
 6. In **Generate**, select your model, review the destination and approve the text before submitting. A local provider may keep text, outputs and metadata. Cancel stops Verso waiting and discards its job. A ComfyUI render already queued may complete and stay on that host. There is no automatic retry or provider fallback.
 
 One active request per mounted workspace, up to 1,500 characters, 10 minutes and 16 MiB per returned file. Abandoned results expire two minutes after completion. The local service accepts JPEG/PNG, WebM/MP4 and WAV/FLAC/Ogg/MP3 subject to device support and editor limits.
+
+### Expressive English preview (operator configured)
+
+The actual [Chatterbox Nano model](https://huggingface.co/ResembleAI/chatterbox-nano)
+is MIT-licensed and has explicit non-verbal/style tokens. The CPU preview uses
+the [community Q8 conversion](https://huggingface.co/delebash/chatterbox-nano-GGUF/tree/e707626a9bb9d3cbb035abfaacb82616c4c3d2e7)
+(616,250,532 bytes, SHA-256
+`cb320915e43cf318a052392ed742504169886a3bcbf2b4871c0679aca73aee31`),
+tested with the Apache-2.0 [audio.cpp fork release](https://github.com/delebash/audio.cpp/releases/tag/v0.9.0-jv.3)
+source commit `3865d2456838fc1fad04176c754e2c3b1509ba57`. Build the
+CPU-only `audiocpp_cli` with `AUDIOCPP_DEPLOYMENT_BUILD=ON`,
+`AUDIOCPP_MODEL_SET=custom`, `AUDIOCPP_MODELS=chatterbox_turbo` and
+`AUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF`; review upstream build instructions
+and the platform runtime. This preview requires an independently reviewed
+local Linux x86-64 executable and its exact digest, not arbitrary downloadable
+code. It is not yet an app-distributed downloadable engine.
+
+Example entry for the existing private configuration file (replace paths and
+digest with the reviewed local build):
+
+```json
+{
+  "id": "chatterbox_nano",
+  "kind": "voice",
+  "provider": "Chatterbox Nano",
+  "model": "Expressive English · local preview",
+  "licence": "MIT model weights; Apache-2.0 runtime; community Q8 preview",
+  "format": "WAV",
+  "language": "en",
+  "localOnly": true,
+  "program": "/absolute/private/path/audiocpp_cli",
+  "programSHA256": "REPLACE_WITH_64_CHARACTER_LOWERCASE_SHA256",
+  "voiceFile": "/absolute/private/path/chatterbox-nano-q8_0.gguf"
+}
+```
+
+Verso checks the exact model length and pinned hash, the operator's executable
+hash, and executes a fixed argument vector in a disposable directory with no
+inherited provider credentials. In Voice Studio, expression controls insert
+native cues such as `[sarcastic]`, `[chuckle]`, `[laugh]`,
+`[whispering]`, and `[narration]`. Common aliases including
+`[sarcastically]`, `[giggles]`, and `[whispers]` are mapped to these
+actual tokens; the written script stays intact. Recognized unsupported
+directions show a refusal instead of being spoken. Delivery varies by
+voice and sampling, and these controls do not guarantee a particular emotional
+performance. This particular preview supports English only, the built-in
+voice, natural speed, explicit pacing/pauses, and passages up to 420
+characters; other voices, variable speed and long passages remain separate
+features. Model and executable are not auto-installed, and no external
+provider request, fee, cloning or automatic fallback is made.
+
+For more demanding bilingual expression, consider [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
+and [VoxCPM2](https://github.com/OpenBMB/VoxCPM), both published as
+Apache-2.0 models; hardware, asset licenses, actual samples and native
+delivery require separate validation. ElevenLabs remains optional: its
+[free output is non-commercial](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
 
 ## Search and verification
 

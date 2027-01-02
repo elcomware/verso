@@ -177,6 +177,24 @@ func pronounce(text string, list []saying) string {
 	if text == "" || len(list) == 0 {
 		return text
 	}
+	var out strings.Builder
+	prev := 0
+	for _, span := range expressionTag.FindAllStringIndex(text, -1) {
+		tag := text[span[0]:span[1]]
+		if _, ok := expressionAliases[expressionKey(tag)]; !ok {
+			continue
+		}
+		out.WriteString(pronounceWords(text[prev:span[0]], list))
+		out.WriteString(tag)
+		prev = span[1]
+	}
+	out.WriteString(pronounceWords(text[prev:], list))
+	return out.String()
+}
+func pronounceWords(text string, list []saying) string {
+	if text == "" || len(list) == 0 {
+		return text
+	}
 	list = slices.Clone(list)
 	slices.SortStableFunc(list, func(a, b saying) int { return len(b.Word) - len(a.Word) })
 	inside := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }

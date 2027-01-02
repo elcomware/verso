@@ -18,3 +18,11 @@ test('explicit waits are bounded and no text is silently truncated',()=>{
   assert.equal(directSpeech('x'.repeat(1500),1500,1500,'pause',2),undefined)
   assert.equal(directSpeech('A',0,1,'pause',121),undefined)
 })
+
+test('expression selection adds a direction without erasing the original words',async()=>{
+  const {directExpression}=await import('../../src/features/ai/speechDirection.ts')
+  assert.deepEqual(directExpression('A quiet story.',2,'whispering'),{text:'A [whispering] quiet story.',caret:15})
+  assert.equal(directExpression('Not the scary kind.',0,'sarcastic').text,'[sarcastic] Not the scary kind.')
+  assert.equal(directExpression('A clear idea.',13,'chuckle').text,'A clear idea. [chuckle] ')
+  assert.equal(directExpression('x'.repeat(1500),1500,'laugh'),undefined)
+})

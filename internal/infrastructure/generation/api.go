@@ -26,22 +26,24 @@ var invalid = errors.New("local generation unavailable")
 var safeName = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,60}$`)
 
 type descriptor struct {
-	ID       string `json:"id"`
-	Kind     string `json:"kind"`
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-	Licence  string `json:"licence"`
-	Format   string `json:"format"`
-	Language string `json:"language,omitempty"`
+	ID         string `json:"id"`
+	Kind       string `json:"kind"`
+	Provider   string `json:"provider"`
+	Model      string `json:"model"`
+	Licence    string `json:"licence"`
+	Format     string `json:"format"`
+	Language   string `json:"language,omitempty"`
+	Expression bool   `json:"expression,omitempty"`
 }
 type engine struct {
 	descriptor
-	LocalOnly bool            `json:"localOnly"`
-	Port      int             `json:"port,omitempty"`
-	Workflow  json.RawMessage `json:"workflow,omitempty"`
-	Output    string          `json:"output,omitempty"`
-	VoiceFile string          `json:"voiceFile,omitempty"`
-	Program   string          `json:"program,omitempty"`
+	LocalOnly  bool            `json:"localOnly"`
+	Port       int             `json:"port,omitempty"`
+	Workflow   json.RawMessage `json:"workflow,omitempty"`
+	Output     string          `json:"output,omitempty"`
+	VoiceFile  string          `json:"voiceFile,omitempty"`
+	Program    string          `json:"program,omitempty"`
+	ProgramSHA string          `json:"programSHA256,omitempty"`
 	// Set for voices Verso manages itself. It cannot come from a configuration.
 	speak sayer
 }
@@ -93,7 +95,8 @@ func load(path string) []engine {
 		return nil
 	}
 	seen := map[string]bool{}
-	for _, e := range configs {
+	for i, e := range configs {
+		configs[i].Expression = false
 		if !e.LocalOnly || !safeName.MatchString(e.ID) || seen[e.ID] || strings.TrimSpace(e.Model) == "" || len(e.Model) > 120 || strings.TrimSpace(e.Licence) == "" || len(e.Licence) > 240 || len(e.Format) > 80 {
 			return nil
 		}
@@ -109,6 +112,11 @@ func load(path string) []engine {
 					return nil
 				}
 			}
+		case chatterboxProvider:
+			if !verifiedChatterbox(e) {
+				return nil
+			}
+			configs[i].Expression = true
 		case "ComfyUI":
 			if e.Port < 1024 || e.Port > 65535 || !safeName.MatchString(e.Output) {
 				return nil

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { Plus, Minus, Timer, X, Gauge, Search, CircleHelp } from 'lucide-react'
 import type { Pacing } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
-import {directSpeech, type Direction} from './speechDirection'
+import {directSpeech,directExpression,type Direction,type ExpressionCue} from './speechDirection'
 import {loadSpeller} from '../spelling/dictionary'
 import {naturalPace,parseVoiceDefaults,paceForLanguage,mergeVoiceDefaults,replacePronunciation,type VoiceLanguage} from './voiceDefaults'
 export {naturalPace} from './voiceDefaults'
@@ -29,6 +29,7 @@ type Props={
   fr:boolean
   language?:'en'|'fr'
   compact?:boolean
+  expression?:boolean
   busy:boolean
   pace:Pacing
   change:(pace:Pacing)=>void
@@ -44,7 +45,7 @@ function SpeechHint({label,children}:{label:string;children:string}){
     {open&&<small id={id} role="tooltip">{children}</small>}
   </span>
 }
-export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,change,text,edit,area}:Props){
+export function VoicePacing({fr,language=fr?'fr':'en',compact=false,expression=false,busy,pace,change,text,edit,area}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [word,name]=useState('')
   const [as,sound]=useState('')
@@ -83,6 +84,25 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
     setMessage('');edit(result.text)
     requestAnimationFrame(()=>{box?.focus();box?.setSelectionRange(result.caret,result.caret)})
   }
+  function insertExpression(cue:ExpressionCue){
+    const box=area.current
+    const result=directExpression(text,box?.selectionStart??text.length,cue)
+    if(!result){setMessage(t('The script is too long.','Le texte est trop long.'));return}
+    edit(result.text);setMessage('')
+    requestAnimationFrame(()=>{box?.focus();box?.setSelectionRange(result.caret,result.caret)})
+  }
+  const expressiveCues:{cue:ExpressionCue;label:string}[]=[
+    {cue:'sarcastic',label:t('Sarcasm','Sarcasme')},{cue:'chuckle',label:t('Chuckle','Petit rire')},
+    {cue:'laugh',label:t('Laugh','Rire')},{cue:'whispering',label:t('Whisper','Chuchoter')},
+    {cue:'narration',label:t('Narration','Narration')}
+  ]
+  const expressionControls=expression?<div className="gen-pacing gen-expression" role="group" aria-label={t('Voice expression','Expression vocale')}>
+    <div className="gen-row"><span className="gen-speech-label">{t('Expression','Expression')}<SpeechHint label={t('About expression','À propos de l’expression')}>{t('Insert a cue before the selected words. Narration returns to normal delivery. This local preview uses natural speed.','Insérez une indication avant les mots sélectionnés. Narration reprend le ton normal. Cet aperçu local utilise la vitesse naturelle.')}</SpeechHint></span>
+      {expressiveCues.map(({cue,label})=><button key={cue} disabled={busy} type="button" onClick={()=>insertExpression(cue)}>{label}</button>)}
+    </div>
+    {pace.speed!==1&&<div className="gen-row"><small>{t('This preview requires natural speed.','Cet aperçu exige la vitesse naturelle.')}</small><button type="button" disabled={busy} onClick={()=>change({...pace,speed:1})}>{t('Use 100%','Utiliser 100 %')}</button></div>}
+    {message&&<small role="status">{message}</small>}
+  </div>:null
   const waits:{key:'comma'|'sentence'|'line';label:string}[]=[
     {key:'comma',label:t('After commas','Après une virgule')},
     {key:'sentence',label:t('After sentences','Après une phrase')},
@@ -94,15 +114,15 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
     </div>
 
     <div className="gen-row"><span className="gen-speech-label">{t('Pace','Rythme')}<SpeechHint label={t('About pace','À propos du rythme')}>{t('Presets set the global speed and natural gaps for the whole recording.','Les préréglages définissent la vitesse et les pauses de tout l’enregistrement.')}</SpeechHint></span>
-      {presets.map(p=><button key={p.name[0]} type="button" disabled={busy} aria-pressed={same(p.pace)} onClick={()=>change({...pace,...p.pace,say:pace.say})}>{p.name[fr?1:0]}</button>)}
+      {presets.map(p=><button key={p.name[0]} type="button" disabled={busy||(expression&&p.pace.speed!==1)} aria-pressed={same(p.pace)} onClick={()=>change({...pace,...p.pace,say:pace.say})}>{p.name[fr?1:0]}</button>)}
     </div>
     <section className="gen-speech-section">
       <div className="gen-section-heading"><button type="button" className="gen-section-toggle" aria-expanded={section==='direction'} onClick={()=>toggle('direction')}>{t('Direct a phrase','Diriger une phrase')}{section==='direction'?<Minus/>:<Plus/>}</button>
         <SpeechHint label={t('About phrase direction','À propos de la phrase')}>{t('Select a phrase or place the cursor. Speed markers and punctuation guide the voice; intonation depends on the selected model.','Sélectionnez une phrase ou placez le curseur. La vitesse et la ponctuation guident la voix ; l’intonation dépend du modèle.')}</SpeechHint></div>
       {section==='direction'&&<div className="gen-section-body">
       <div className="gen-row gen-direction">
-        <button type="button" disabled={busy} onClick={()=>applyDirection('slow')}><Gauge/>{t('Slow selected phrase','Ralentir la phrase')}</button>
-        <button type="button" disabled={busy} onClick={()=>applyDirection('normal')}>{t('Normal pace here','Rythme normal ici')}</button>
+        <button type="button" disabled={busy||expression} onClick={()=>applyDirection('slow')}><Gauge/>{t('Slow selected phrase','Ralentir la phrase')}</button>
+        <button type="button" disabled={busy||expression} onClick={()=>applyDirection('normal')}>{t('Normal pace here','Rythme normal ici')}</button>
       </div>
       <div className="gen-row gen-direction">
         <label>{t('Custom pause (s)','Pause personnalisée (s)')}<input type="number" min=".1" max="120" step=".1" value={customPause} onChange={e=>setCustomPause(e.currentTarget.valueAsNumber)} disabled={busy}/></label>
@@ -128,7 +148,7 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
           </select>
         </label>)}
         <label>{t('Speed','Vitesse')}
-          <select disabled={busy} value={pace.speed} onChange={e=>change({...pace,speed:+e.target.value})}>
+          <select disabled={busy||expression} value={pace.speed} onChange={e=>change({...pace,speed:+e.target.value})}>
             {[0.7,0.8,0.9,1,1.1,1.2].map(v=><option key={v} value={v}>{v===1?t('Normal','Normale'):Math.round(v*100)+(fr?' %':'%')}</option>)}
           </select>
         </label>
@@ -158,9 +178,9 @@ export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,ch
     </div>}
     </section>
   </div>
-  if(!compact)return controls
-  return <details className="gen-pacing-advanced">
+  if(!compact)return <>{expressionControls}{controls}</>
+  return <>{expressionControls}<details className="gen-pacing-advanced">
     <summary><span>{t('Pace, pauses & pronunciation','Rythme, pauses et prononciation')}</span><small>{Math.round(pace.speed*100)}%</small></summary>
     {controls}
-  </details>
+  </details></>
 }

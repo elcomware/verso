@@ -298,9 +298,9 @@
 }
 
 /* Favourites are shortcuts to actual saved projects, not new templates.
-   Preserve artwork aspect and avoid a dead pager for a single short shelf. */
-.ss.s-shell.folio .ws-project[data-favourites] .ws-grid .ws-thumbnail canvas,
-.ss.s-shell.folio .ss-projects .ws-project[data-mobile][data-favourites] .ws-grid .ws-thumbnail canvas{object-fit:contain;object-position:center}
+   Preserve the authored source and avoid a dead pager for a single short shelf. */
+.ss.s-shell.folio .ws-project[data-favourites] .ws-grid .ws-thumbnail :is(canvas,img),
+.ss.s-shell.folio .ss-projects .ws-project[data-mobile][data-favourites] .ws-grid .ws-thumbnail :is(canvas,img){object-fit:cover;object-position:center}
 .ss.s-shell.folio .ws-project[data-favourites] .favourites-sidebar-note{display:flex;align-items:center;gap:6px;font-size:12px}
 @media(max-width:680px){
   .ss.s-shell.folio .ws-project[data-favourites] .favourites-sidebar-note{justify-content:center}

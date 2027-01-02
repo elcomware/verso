@@ -83,10 +83,11 @@ try {
       const r=el.getBoundingClientRect(),art=el.querySelector(':scope > img,:scope > canvas,:scope > .wr-sample')
       if(!art)return false
       const b=art.getBoundingClientRect()
-      return b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&
-        (art.classList.contains('wr-sample')||getComputedStyle(art).objectFit==='contain')
+      return Math.abs(b.left-(r.left+el.clientLeft))<=1&&Math.abs(b.top-(r.top+el.clientTop))<=1&&
+        Math.abs(b.width-el.clientWidth)<=1&&Math.abs(b.height-el.clientHeight)<=1&&
+        (art.classList.contains('wr-sample')||getComputedStyle(art).objectFit==='cover')
     }))
-    assert.ok(await fitCovers(),'Original whole artwork fits each collection frame')
+    assert.ok(await fitCovers(),'Actual browse artwork fills each collection frame; full detail is separate')
     const bottom=await gallery.locator('.sh-tile').evaluateAll(cards=>Math.max(...cards.map(c=>c.getBoundingClientRect().bottom)))
     assert.ok(bottom<=960,'Both rows of real starter cards fit in the initial desktop view')
     await shot('projectStarters')
@@ -185,7 +186,7 @@ try {
       assert.ok(await shelfFilters.evaluate(el=>el.getBoundingClientRect().height>=44))
       assert.ok(await shelfSaved.evaluate(el=>el.getBoundingClientRect().height>=44))
       assert.ok(await gallery.locator('.sh-grid').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-      assert.ok(await tile.locator('.sh-cover img').evaluate(img=>getComputedStyle(img).objectFit==='contain'))
+      assert.ok(await tile.locator('.sh-cover img').evaluate(img=>getComputedStyle(img).objectFit==='cover'))
     }
 
     await page.setViewportSize({width:1480,height:960})
@@ -347,10 +348,10 @@ try {
       assert.equal(metrics.length,4)
       for(const m of metrics){
         assert.ok(m.native<1,'The related asset is actually a portrait, not a landscape banner')
-        assert.ok(Math.abs(m.native-m.art)<.025,'Whole native artwork stays at its actual aspect ratio')
-        assert.ok(m.fit==='contain'&&m.left>=0&&m.right>=0&&m.top>=0&&m.bottom>=0,'No artwork edge is cropped')
-        assert.ok(Math.abs(m.left-m.right)<=2&&Math.abs(m.top-m.bottom)<=2,'Neutral stage deliberately centers the artwork')
-        assert.ok(m.height>=m.stageHeight*.83,'The preview uses the stage instead of becoming a tiny thumbnail')
+        assert.ok(m.fit==='cover','Browse cards crop without stretching the native portrait')
+        assert.ok(Math.abs(m.left)<=2&&Math.abs(m.right)<=2&&Math.abs(m.top)<=2&&Math.abs(m.bottom)<=2,'The thumbnail fills its reserved frame')
+        assert.ok(m.height>=m.stageHeight*.97,'No empty neutral stage remains')
+        assert.ok(m.native!==m.art,'The wider browsing frame never relabels the original portrait as landscape')
       }
       assert.ok(await more.evaluateAll(tiles=>tiles.every(el=>el.scrollWidth<=el.clientWidth+1)),'Related grid has no horizontal overflow')
       assert.ok(await more.locator('.sh-open small').evaluateAll(items=>items.every(el=>getComputedStyle(el).display!=='none'&&el.textContent.trim())))

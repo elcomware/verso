@@ -490,10 +490,10 @@
   background: #efefed;
   position: relative;
 }
-.ws-thumbnail canvas {
+.ws-thumbnail :is(canvas,img) {
   position: absolute;
   inset: 0;
-  object-fit: contain;
+  object-fit: cover;
   width: 100%;
   height: 100%;
 }
@@ -962,7 +962,7 @@
 .ss .ws-project .ws-thumbnail {container-type:size}
 .ss .ws-project .ws-document {
   display:flex;flex-direction:column;align-items:start;justify-content:start;gap:6cqh;
-  height:88cqh;aspect-ratio:4/5;overflow:hidden;padding:8cqh 6cqh;
+  width:100%;height:100%;overflow:hidden;padding:8cqh 10cqh;
   background:#fffaf0;color:#272943;box-shadow:0 2px 6px #10141820;
   font:700 9cqh/1.09 Georgia,serif;text-wrap:balance;overflow-wrap:anywhere;
 }

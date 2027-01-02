@@ -27,3 +27,15 @@ Current remediation: 169 baseline comparable, 19 additional scoped companion rec
 
 Current server SHA-256: `71b7ad1908b11876749240bd1c3ac33f8ce8b11b7eb8da09ad6894d759de826c`.
 Current frontend index SHA-256: `402f9a61c324b66e3eb863f474406565797aa2271e73c77290edd51dd2229ba8`.
+
+## 15:20 UTC: Author-preserving browse artwork
+
+The previous app failed the focused full-bleed browse thumbnail check. Home and My projects now draw actual higher-resolution source previews in a full-width frame without distortion, using authored headline coordinates to keep titles visible. Books use their genuine stored cover when present; the title/excerpt remains an honest fallback for documents without a cover. Full project preview and export still preserve the original art and aspect; the focused test compares the unchanged source project JSON. The final collection jacket correction removed an obsolete inset and drop-shadow; complete preview remains separate.
+
+Actual 15 newly corrected screen rows were inspected in both themes, with source and screenshot hashes in the register. Home, guest menu, folded rail, project menu, mobile, laptop, French, calendar and empty schedule use the first source build (`cbe46a80bd094a01fe2836da2419663d92280b285dc9af20ac2299a0ea2f9602`, index `6e89314b7e39bd387e1e5d757607c95f9f06007b8c6f7bd363d4c317f783ce57`). My projects, list, Campaigns, mobile and Favourites use the final source build below. The Home empty starter and official/page templates remain open: static proof images and some writing samples still need focal treatment to prevent cropped headlines or interior matting. Search text-row preview and signed-in greeting also remain open; no fabricated source or identity.
+
+First build: focused browse test passed, 906/906 frontend tests passed, home-routes, home-projects, agenda-review and account-menu passed. Project-library exposed an obsolete wait predicate missing real book-cover images; starter-shelf exposed an actual inset on book art. On second build, focused browse and starter-shelf passed. Project-library then exposed a reload timing race in the Starred test; its wait now observes the exact saved book before the existing identity assertion. Full second-build project-library replay passed both themes. Exact outputs remain retained privately. The newer build passed embedded linked-notice inventory; no Go source was changed.
+
+Final server SHA-256: `80e0eb2f36b246b49085e4d5dad3d0f3c5f607daa1ff84461e8fa9c456f86092`; frontend index `4c56c631e09f6db66eff1fb00d90b5bdff62e89765490eaeec47d6a1867c8c3c`.
+
+Current register: 169 initial scoped comparisons, 19 reconciled companions, 17 source-fixed scoped rows, 11 visual and 12 capability findings still open. This is not complete premium readiness or J01 closure.

@@ -8,6 +8,7 @@ import { ReadingCopy, Thumbnail } from '../articles/WritingGallery'
 import type { Article } from '../articles/articlePlan'
 import { formatInfo, type Locale, type Project } from '../projects/model'
 import { Preview } from '../rendering/Preview'
+import {browseFocus} from '../rendering/browseFocus'
 import { getSceneAccess } from '../animation/motionAccess'
 import { canReuseLayers, layerAccessKeys } from './access'
 import { Film } from './CreativeGallery'
@@ -244,8 +245,12 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(posters?r.m.industry:r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}
-      thumbnail={({m,doc,thumb})=>thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'contain'}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
-        <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale}/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>}
+      thumbnail={({m,doc,thumb})=>{
+        const focal=doc&&'pages' in doc?browseFocus(doc.pages[m.preview],doc.format,locale):undefined
+        return thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'cover',
+          objectPosition:focal?focal.x+' '+focal.y:undefined}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still stillScale={.35}/>:
+          <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale} scale={.52} browse/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>
+      }}
       preview={({doc,m})=>loaded[m.id+':'+locale]===undefined?<progress/>:!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr} pageIndex={proofPage?.id===m.id&&proofPage.locale===locale?proofPage.index:m.preview}
         onPreviewPage={index=>setProofPage({id:m.id,locale,index})}/>:<>
         <ReadingCopy draft={doc} fr={fr}/>

@@ -83,7 +83,7 @@
   & .mobile-project-tools select { background:transparent; font-weight:500; padding-left:0 }
   & .ws-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 11px; margin-top:7px }
   & .ws-grid .ws-thumbnail { aspect-ratio:1.56; border-radius:9px }
-  & .ws-grid .ws-thumbnail canvas { object-fit:contain; object-position:center }
+  & .ws-grid .ws-thumbnail :is(canvas,img) { object-fit:cover; object-position:center }
   & .ws-thumbnail i { top:auto; bottom:6px; right:6px; padding:3px 6px; font-size:11px }
   & .ws-grid .ws-open > span {
     display:grid;

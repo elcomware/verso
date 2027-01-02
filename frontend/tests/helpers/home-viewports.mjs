@@ -33,7 +33,7 @@ export async function homeViewports({browser,root,out,theme,errors}){
       }))
     assert.equal(covers.length,mobile?2:4,'All visible actual recent covers are rendered')
     assert.ok(covers.some(c=>c.imageWidth/c.imageHeight<c.width/c.height),'The fixture includes real portrait artwork in landscape Home cards')
-    assert.ok(covers.every(c=>c.fit==='contain'),'Full project artwork stays visible instead of cropping off authored text')
+    assert.ok(covers.every(c=>c.fit==='cover'),'Actual browse cards fill their frames without distorting source art')
     if(!mobile){
       const workspace=side.locator('button.steam')
       const name=workspace.locator('strong')

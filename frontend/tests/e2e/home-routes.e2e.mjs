@@ -57,7 +57,7 @@ async function capture(page, state, theme) {
       artFit:getComputedStyle(cover.querySelector('img,canvas')).objectFit}
   }))
   assert.deepEqual(badges.map(b=>b.kind).sort(),['book','carousel','poster','video'])
-  assert.ok(badges.every(b=>b.kind===b.nativeKind&&b.label&&b.contrast>=4.5&&b.artFit==='contain'))
+  assert.ok(badges.every(b=>b.kind===b.nativeKind&&b.label&&b.contrast>=4.5&&b.artFit==='cover'))
   assert.equal(new Set(badges.map(b=>b.wash)).size,4,'Actual project kinds use four distinct canonical material tints')
   if(state==='empty'){
     const date=page.locator('.agenda[data-home=true][data-empty=true] .ag-start-date')
@@ -170,12 +170,12 @@ try {
         rows:[...el.querySelectorAll('.ag-job')].map(e=>e.getBoundingClientRect().bottom),
         preview:el.querySelector('.ag-preview').getBoundingClientRect().bottom,
         viewport:innerHeight,scrollWidth:el.scrollWidth,width:el.clientWidth,
-        contained:[...el.querySelectorAll('.home-record .recent-cover img')].every(e=>getComputedStyle(e).objectFit==='contain')
+        coverFilled:[...el.querySelectorAll('.home-record .recent-cover img')].every(e=>getComputedStyle(e).objectFit==='cover')
       }))
       console.log(theme,'populated folded Home',JSON.stringify(folded))
       assert.ok(folded.rows.every(y=>y<=folded.viewport-8),'Folded Home shows all four real release rows')
       assert.ok(folded.preview<=folded.viewport-8,'Folded Home shows the complete preview')
-      assert.ok(folded.scrollWidth<=folded.width+1&&folded.contained,'Folded Home retains entire authored covers and no horizontal overflow')
+      assert.ok(folded.scrollWidth<=folded.width+1&&folded.coverFilled,'Folded Home fills browse cards without horizontal overflow')
       await capture(page,'fold',theme)
       await button(page,'Expand navigation').click()
       await page.locator('.s-shell.s-collapse').waitFor({state:'hidden'})

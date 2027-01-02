@@ -51,7 +51,7 @@ function ChapterPreview({index,fr}:{index:number;fr:boolean}){
   return src?<video controls muted playsInline preload="metadata" className="cg-film" src={src}
     aria-label={chapters[index][Number(fr)]} onError={()=>fail(true)}/>:<p role="status">{fr?'Chargement…':'Loading…'}</p>
 }
-export function Film({project,scene,still=false}:{project:Project;scene:number;still?:boolean}) {
+export function Film({project,scene,still=false,stillScale=.19}:{project:Project;scene:number;still?:boolean;stillScale?:number}) {
   const ref=useRef<HTMLCanvasElement>(null),[running,play]=useState(false)
   const fr=project.locale==='fr'
   useEffect(()=>{
@@ -71,7 +71,7 @@ export function Film({project,scene,still=false}:{project:Project;scene:number;s
         const t=running?(performance.now()-start)/1000:poster
         painting=true
         try{
-          await player.draw(buffer,project,pg,t,pg.timing!,still?.19:.48)
+          await player.draw(buffer,project,pg,t,pg.timing!,still?stillScale:.48)
           if(!live)return
           surface.width=buffer.width
           surface.height=buffer.height
@@ -87,7 +87,7 @@ export function Film({project,scene,still=false}:{project:Project;scene:number;s
       void paint()
     })
     return()=>{live=false;cancelAnimationFrame(frame);if(!painting)release()}
-  },[project,running,scene])
+  },[project,running,scene,still,stillScale])
   if(still)return <canvas ref={ref}/>
   return <button type="button" className="cg-film" onClick={()=>play(!running)}>
     <canvas ref={ref}/><span>{running?<Pause size={16}/>:<Play size={16}/>}

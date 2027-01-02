@@ -46,7 +46,8 @@ export function RecentCover({
   previewOf,
   compact = false,
   scale,
-}: { item: LibraryItem } & { workspace: string; previewOf?: PreviewLookup; compact?:boolean; scale?:number }) {
+  browse = false,
+}: { item: LibraryItem } & { workspace: string; previewOf?: PreviewLookup; compact?:boolean; scale?:number; browse?:boolean }) {
   const [doc, set] = useState<Project>()
   useEffect(() => {
     if (item.document || !previewOf) return
@@ -62,9 +63,9 @@ export function RecentCover({
         .catch(() => {})
     return () => ac.abort()
   }, [item.id, item.revision, workspace, previewOf])
-  if(item.document?.cover)return <img src={item.document.cover} alt="" onLoad={e=>{e.currentTarget.dataset.rendered='true'}}/>
+  if(item.document?.cover)return <img src={item.document.cover} alt="" style={browse?{objectPosition:'center top'}:undefined} onLoad={e=>{e.currentTarget.dataset.rendered='true'}}/>
   return doc?.id===item.id && doc.pages[0] ? (
-    <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} scale={scale} still />
+    <Preview p={doc.pages[0]} format={doc.format} lang={doc.locale} scale={scale} still browse={browse} />
   ) : compact ? <Bookmark size={15} aria-hidden="true"/> : (
     <span className="recent-paper">
       <FileText />

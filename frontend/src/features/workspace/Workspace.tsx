@@ -1566,14 +1566,16 @@ function Projects({
                   }}
                     title={asTemplate ? t('Preview template','Aperçu du modèle') : undefined}>
                     <div className="ws-thumbnail">
-                      {v.document ? (
+                      {v.document?.cover ? (
+                        <img src={v.document.cover} alt="" style={{objectPosition:'center top'}} onLoad={e=>{e.currentTarget.dataset.rendered='true'}}/>
+                      ) : v.document ? (
                         <div className="ws-document" aria-hidden="true">
                           {v.document.kind==='book'?<BookOpen/>:<Newspaper/>}
                           <span>{v.name}</span>
                           <em>{v.document.excerpt}</em>
                         </div>
                       ) : d ? (
-                        <Preview p={d.page} format={d.format} lang={d.locale} />
+                        <Preview p={d.page} format={d.format} lang={d.locale} scale={.52} browse />
                       ) : (
                         <FolderClosed />
                       )}

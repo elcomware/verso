@@ -1,6 +1,7 @@
 import { localFaces, observeFonts } from '../typography/localFonts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { paintSize } from './fitArtwork'
+import {browseFocus} from './browseFocus'
 import { pattern } from './render'
 import { formatInfo, type Page, type Project, type Locale, type Format } from '../projects/model'
 export function Preview({
@@ -15,6 +16,7 @@ export function Preview({
   defer = false,
   video,
   still = false,
+  browse = false,
 }: {
   p: Page
   format?: Format
@@ -29,6 +31,8 @@ export function Preview({
   /** Show an image. A canvas is its own compositor layer, which slows every
    * drag beside a strip of page thumbnails. */
   still?: boolean
+  /** Display-only crop follows the dominant actual text; previews are unaffected. */
+  browse?: boolean
 }) {
   const faces = useSyncExternalStore(observeFonts, localFaces)
   const r = useRef<HTMLCanvasElement & HTMLImageElement>(null)
@@ -112,7 +116,9 @@ export function Preview({
       live = false
     }
   }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom, video?.id, still])
-  if (still) return <img ref={r} alt={description ?? ''} lang={description ? lang : undefined} draggable={false} />
-  return <canvas ref={r} role={description ? 'img' : undefined}
+  const focal=browse?browseFocus(p,format,lang):undefined
+  const style=focal?{objectPosition:focal.x+' '+focal.y}:undefined
+  if (still) return <img ref={r} alt={description ?? ''} lang={description ? lang : undefined} draggable={false} style={style} />
+  return <canvas ref={r} role={description ? 'img' : undefined} style={style}
     lang={description ? lang : undefined} aria-label={description} />
 }

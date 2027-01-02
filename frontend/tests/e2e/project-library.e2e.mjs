@@ -325,7 +325,7 @@ try {
     // Finish the existing visible thumbnail reads before measuring a new,
     // empty metadata query. This isolates opt-in text scan from cover loads.
     await shelf.waitForFunction(()=>[...document.querySelectorAll('.ws-grid > div')].every(el=>
-      el.querySelector('.ws-document')||el.querySelector('canvas[data-rendered]')))
+      el.querySelector('.ws-document')||el.querySelector('canvas[data-rendered],img[data-rendered=true]')))
     const noResultReads=[]
     const onRead=req=>{if(req.method()==='GET'&&/\/api\/(?:projects|articles)\/[^/?]+(?:\?.*)?$/.test(req.url()))noResultReads.push(req.url())}
     shelf.on('request',onRead)
@@ -383,7 +383,7 @@ try {
         return {artwork,labels,fit:grid.scrollWidth<=grid.clientWidth+1}
       })
       assert.ok(measures.artwork.some(a=>a.source<a.frame),'Actual portrait source in a wider phone cover frame')
-      assert.ok(measures.artwork.every(a=>a.fit==='contain'),'Full authored artwork is visible without clipping')
+      assert.ok(measures.artwork.every(a=>a.fit==='cover'),'Actual thumbnails fill their browse frames without distorting artwork')
       assert.ok(measures.labels.every(a=>a.fits),'Visible project titles wrap rather than truncate at '+width)
       assert.ok(measures.fit)
     }
@@ -650,7 +650,7 @@ try {
     await reviewShot(shelf,{path:out+'/projectSaved-'+theme+'.png',animations:'disabled'})
     await reviewPhone(shelf)
     assert.ok(await library.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    assert.equal(await library.locator('.ws-grid [data-kind="poster"] canvas').evaluate(node=>getComputedStyle(node).objectFit),'contain')
+    assert.equal(await library.locator('.ws-grid [data-kind="poster"] canvas').evaluate(node=>getComputedStyle(node).objectFit),'cover')
     await btn('Options for '+coastal.name).click()
     await btn('Remove from favourites',dialog).click()
     assert.deepEqual(await cards(),[book.title])
@@ -658,6 +658,7 @@ try {
     // Mobile intentionally uses the compact Starred tab; it is the same
     // persisted favourites view, not another collection.
     await btn('Starred').click()
+    await library.locator('.ws-open strong').getByText(book.title,{exact:true}).waitFor()
     assert.deepEqual(await cards(),[book.title])
     await btn('Options for '+book.title).click()
     await btn('Remove from favourites',dialog).click()

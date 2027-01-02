@@ -175,13 +175,13 @@
     aspect-ratio:1.5;
     background:var(--f-fill);
   }
-  /* These are portrait starter projects, not decorative banner crops. The
-     reserved stage is independent of the decoded image's dimensions. */
+  /* The card is a browsing excerpt; the selected starter preview retains
+     all authored edges and the original remains an editable copy. */
   & .sh-more .sh-cover img {
-    position:absolute;inset:5px;margin:auto;
-    width:auto!important;height:auto!important;
-    max-width:calc(100% - 10px);max-height:calc(100% - 10px);
-    object-fit:contain!important;object-position:center;
+    position:absolute;inset:0;margin:0;
+    width:100%!important;height:100%!important;
+    max-width:100%;max-height:100%;
+    object-fit:cover!important;object-position:center;
   }
   @media(max-width:1099px) { & .sh-more .sh-cover {aspect-ratio:1.2} }
   @media(max-width:760px) { & .sh-more .sh-cover {aspect-ratio:1} }
@@ -289,16 +289,18 @@
 @media(max-width:560px){
   .ss.s-shell.folio .starter-collection .official .sv-gallery-bar>button {min-height:44px}
 }
-/* The mixed collection uses a shared landscape-sized tile, but the actual
-   poster/jacket/canvas must stay intact. Do not crop source titles or relabel
-   portrait artwork as landscape. Dedicated creation shelves keep their layout. */
+/* Mixed-format browsing uses consistent full-bleed tiles. The actual
+   source remains portrait/landscape as authored, and full previews are intact. */
 .ss.s-shell.folio .starter-collection .official .sh-cover {
   grid-template: minmax(0,1fr) / minmax(0,1fr);
   padding:0;
 }
 .ss.s-shell.folio .starter-collection .official .sh-cover :is(img,canvas) {
-  min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain !important;
+  min-width:0;min-height:0;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:cover !important;
   object-position:center;background:transparent;
+}
+.ss.s-shell.folio .starter-collection .official .sh-cover > .wr-jacket {
+  inset:0;filter:none;object-position:center top;
 }
 .ss.s-shell.folio .starter-collection .official .sh-grid {margin-top:6px;row-gap:16px}
 .ss.s-shell.folio .starter-collection .official .sh-pagination {margin-top:12px}

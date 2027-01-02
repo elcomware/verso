@@ -157,10 +157,10 @@
     position: absolute;
     inset: 0;
   }
-  /* Recent projects are editable designs, not decorative previews. Keep
-     the entire authored artwork visible within the landscape Home card. */
+  /* Browse thumbnails fill the reserved card using the real artwork.
+     Open/view-only retains the complete source at its authored aspect. */
   & .home-tile > .recent-cover :is(img, canvas) {
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
   }
   & .recent-paper {
@@ -332,15 +332,6 @@
     height: 1px;
     overflow: hidden;
   }
-  & .home-tile img {
-    object-position: center 83%;
-  }
-  & .home-tile:nth-child(3) img {
-    object-position: center 37%;
-  }
-  & .home-tile:nth-child(4) img {
-    object-position: top;
-  }
 }
 @media (min-width: 1050px) {
   :root .ss.s-shell.folio:not(.ws-compact) {
@@ -436,7 +427,7 @@
 .folio-home .home-starter-count{position:absolute;inset-inline-end:7px;bottom:7px;display:inline-flex;align-items:center;gap:4px;padding:3px 5px;background:#1c2524da;color:white;border-radius:4px;font:600 11px/1.2 Inter,sans-serif}
 
 /* Creative material labels: the native kind remains text, while the actual
-   contained artwork and compact Home card footprint stay unchanged. */
+   browse artwork and compact Home card footprint stay unchanged. */
 .ss.s-shell.folio .folio-home .home-tile[data-kind] > .recent-cover {
   background:color-mix(in srgb,var(--sv-category-color) 8%,var(--sv-panel));
 }

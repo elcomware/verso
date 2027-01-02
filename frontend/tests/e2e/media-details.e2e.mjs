@@ -56,19 +56,22 @@ try {
     const gallery=page.locator('.ml')
     assert.equal(await gallery.getByLabel('Image type').locator('option:checked').textContent(),'All images')
     const initialNames=await gallery.locator('.ml-card b').allTextContents()
-    const materialStyles=await gallery.locator('.ml-card').evaluateAll(cards=>cards.map(card=>{
-      const caption=card.querySelector('.creative-material-caption')
+    const quietCaptions=async()=>gallery.locator('.ml-card').evaluateAll(cards=>cards.map(card=>{
+      const caption=card.querySelector(':scope > .sx')
       const control=card.querySelector('.ml-open-asset')
       const img=card.querySelector('.ml-thumb img')
-      return {kind:card.dataset.creativeMaterial,swatch:getComputedStyle(caption).backgroundColor,
-        border:getComputedStyle(caption).borderInlineStartWidth,chip:getComputedStyle(control).color,
-        image:img.getAttribute('src'),filter:getComputedStyle(img).filter}
+      return {swatch:getComputedStyle(caption).backgroundColor,border:getComputedStyle(caption).borderInlineStartWidth,
+        chip:getComputedStyle(control).backgroundColor,image:img.getAttribute('src'),filter:getComputedStyle(img).filter,
+        name:caption.querySelector('b').textContent}
     }))
-    assert.ok(materialStyles.every(row=>row.kind==='photo'&&row.border==='2px'&&row.swatch!=='rgba(0, 0, 0, 0)'&&row.image&&row.filter==='none'))
-    assert.equal(new Set(materialStyles.map(row=>row.swatch)).size,1,'Same real media kind has one shared material tint')
+    const initialStyles=await quietCaptions()
+    assert.ok(initialStyles.every(row=>row.border==='0px'&&row.swatch==='rgba(0, 0, 0, 0)'&&
+      row.chip==='rgba(0, 0, 0, 0)'&&row.name&&row.image&&row.filter==='none'),
+      'Plain card captions and Details preserve real artwork and labels, without tinted strips')
     await btn('List view',gallery).click()
     assert.equal(await gallery.getAttribute('data-library-view'),'list')
     assert.deepEqual(await gallery.locator('.ml-card b').allTextContents(),initialNames,'List/grid use identical media')
+    assert.deepEqual(await quietCaptions(),initialStyles,'List and grid share unchanged original previews and plain captions')
     await btn('Grid view',gallery).click()
     const order=gallery.getByLabel('Sort media')
     await order.selectOption('name')
@@ -81,6 +84,22 @@ try {
     assert.equal(await source.inputValue(),'Included on device')
     await source.selectOption('')
     await shot('media')
+    const sources=gallery.locator('.ml-tabs')
+    const sourceLabels=await sources.getByRole('button').allTextContents()
+    await btn('Find media',sources).click()
+    assert.deepEqual(await sources.getByRole('button').allTextContents(),sourceLabels,'Media source navigation remains stable on Find')
+    await btn('Video',sources).click()
+    await gallery.locator('.ml-shelf').getByRole('heading',{name:'Videos',exact:true}).waitFor()
+    assert.equal(await btn('Video',sources).getAttribute('aria-current'),'page')
+    await btn('Generate',sources).click()
+    assert.deepEqual(await sources.getByRole('button').allTextContents(),sourceLabels,'Media source navigation remains stable on Generate')
+    await btn('Audio',sources).click()
+    await gallery.locator('.ml-shelf').getByRole('heading',{name:'Audio and voice',exact:true}).waitFor()
+    assert.equal(await btn('Audio',sources).getAttribute('aria-current'),'page')
+    await btn('On device',sources).click()
+    await gallery.locator('.ml-card img').first().waitFor()
+    assert.deepEqual(await quietCaptions(),initialStyles,'Changing sources preserves exact original card metadata and previews')
+
     await page.setViewportSize({width:360,height:806})
     assert.ok(await gallery.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
     await shot('media-material-phone')

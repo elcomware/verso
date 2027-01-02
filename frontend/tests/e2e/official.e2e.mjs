@@ -33,6 +33,19 @@ const select=async (format,lang='en')=>{
     assert.ok(await page.locator('.official [data-starter*="showcase-"]').count()>0)
   }
   await button('Use starter').waitFor()
+  if(format==='carousels'&&await page.locator('.official .sh-details').count()){
+    const side=page.locator('.official .sh-details')
+    const board=side.getByRole('region',{name:'Starter storyboard'})
+    await board.getByRole('button',{name:'Next preview',exact:true}).click()
+    const chosen=await board.locator('.starter-storyboard-strip [aria-pressed=true]').getAttribute('aria-label')
+    await side.getByRole('button',{name:'Expand preview',exact:true}).click()
+    const dialog=page.locator('dialog:has(.starter-expanded)')
+    await dialog.waitFor()
+    assert.equal(await dialog.locator('.starter-storyboard-strip [aria-pressed=true]').getAttribute('aria-label'),chosen)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({state:'hidden'})
+    assert.equal(await board.locator('.starter-storyboard-strip [aria-pressed=true]').getAttribute('aria-label'),chosen)
+  }
 }
 async function launch(){
   const [response]=await Promise.all([page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/projects/')),button('Use starter').click()])

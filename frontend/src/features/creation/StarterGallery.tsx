@@ -14,6 +14,8 @@ type Props<T> = {
   previewTitle?: (item:T)=>string | undefined
   shelf?:{featured:number;more:number;heading:string}
   title: string
+  description?: string
+  selectedPreviewLabel?: string
   search: {label:string;term:string;set:(value:string)=>void;external?:boolean}
   filters?: ReactNode
   clear: ()=>void
@@ -52,6 +54,17 @@ export function StarterGallery<T>(props:Props<T>) {
   const activeID=current?identify(current):''
   useEffect(()=>{if(current)props.onCurrent?.(current)},[activeID])
   const [expanded,expand]=useState(false)
+  const [wide,setWide]=useState(()=>window.matchMedia('(min-width:1101px)').matches)
+  useEffect(()=>{
+    const query=window.matchMedia('(min-width:1101px)')
+    const change=()=>setWide(query.matches)
+    query.addEventListener('change',change)
+    change()
+    return ()=>query.removeEventListener('change',change)
+  },[])
+  // Modal-only shelves retain their historical picker. A small-screen gallery
+  // does not mount a second hidden proof or duplicate use/plan controls.
+  const showSide=wide&&!props.modalPreview
   const close=()=>expand(false)
   const open=(item:T)=>props.onExpand?props.onExpand(item):expand(true)
   const reset=()=>{clear();star(false);move({key:'',page:0,id:''})}
@@ -67,7 +80,7 @@ export function StarterGallery<T>(props:Props<T>) {
     const id=identify(s),marked=saved.includes(id)
     return <div className="sh-tile" key={id} data-starter={id}>
       <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
-        aria-pressed={s===current} onClick={()=>{
+        aria-pressed={s===current} aria-haspopup={props.modalPreview||!wide?'dialog':undefined} onClick={()=>{
           move({key:resultKey,page:index,id})
           if(props.modalPreview||window.innerWidth<=1100)open(s)
         }}>
@@ -88,7 +101,8 @@ export function StarterGallery<T>(props:Props<T>) {
         <Bookmark size={17} fill={only?'currentColor':'none'}/>
       </button>
     </GalleryBar>
-    <div className={current?'sh-body':'sh-body sh-full'}>
+    {props.description&&<p className="starter-description">{props.description}</p>}
+    <div className={current&&showSide?'sh-body':'sh-body sh-full'}>
       <div className="sh-results">
         <div className="sh-find" data-compact="true">
           <SourceSwitch value="visual" ideas={ideas} change={switchSource}/>
@@ -106,7 +120,7 @@ export function StarterGallery<T>(props:Props<T>) {
         </div> : !visible.length ? <GalleryReset fr={fr} clear={reset}/> :
           <GalleryPager perPage={perPage} index={index} count={visible.length} browse={page=>move({key:resultKey,page,id:''})}/>}
       </div>
-      {current&&<aside className="sh-details">
+      {current&&showSide&&<aside className="sh-details" aria-label={props.selectedPreviewLabel??(fr?'Aperçu de la sélection':'Selected preview')}>
         <div className="sx">
           <h2 title={name(current)}>{name(current)}</h2><span className="spacer"/>
           <button type="button" className="iconbtn" aria-label={fr?'Agrandir l’aperçu':'Expand preview'}

@@ -65,6 +65,7 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
   const [query, search] = useState('')
   const [browsing, browseAll] = useState(startAll)
   const [sample, setSample] = useState('')
+  const [group,setGroup]=useState<'all'|'curated'|'display'|'text'|'imported'>('all')
   const [busy, wait] = useState(false)
   const custom = useLocalFaces()
   const preview = t('Type a custom preview (optional)', 'Aperçu personnalisé (facultatif)')
@@ -73,8 +74,14 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
     .filter(fontAvailable)
   const recent = availableRecent.filter(matches)
   const quick = fontLibraryMode(availableRecent.length,query,browsing)==='recent'
-  const local = custom.map(f => f.id).filter(face => matches(face) && !recent.includes(face))
-  const included = builtInFaces.filter(face => matches(face) && !recent.includes(face))
+  const local = custom.map(f => f.id).filter(matches)
+  const included = builtInFaces.filter(matches)
+  const filtered:Face[] = group==='curated'?included.filter(face=>curatedFaces.has(face)):
+    group==='display'?included.filter(face=>displayFaces.has(face)):
+    group==='text'?included.filter(face=>!curatedFaces.has(face)&&!displayFaces.has(face)):
+    group==='imported'?local:[...included,...local]
+  const alphabetical=[...new Set(filtered)].sort((a,b)=>fontLabel(a,fr).localeCompare(fontLabel(b,fr),fr?'fr':'en',{sensitivity:'base'}))
+  const rows=quick?recent:alphabetical
   const option = (face: Face) => <button type="button" key={face} className="sf-font-row"
     aria-pressed={value === face} aria-label={fontLabel(face)} data-font-option={face} disabled={busy}
     onClick={() => choose(face)}>
@@ -90,15 +97,18 @@ function Library({ fr, value, choose, done, allowImport,startAll,onMatch }: {
         onChange={e => search(e.target.value)} />
       {!quick&&<input data-access="action.typography.preview_text" value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
         onChange={e => setSample(e.target.value)} />}
+      {!quick&&<select aria-label={t('Font group','Groupe de polices')} value={group} onChange={e=>setGroup(e.target.value as typeof group)}>
+        <option value="all">{t('All fonts · A–Z','Toutes les polices · A–Z')}</option>
+        <option value="curated">{t('Curated display fonts','Polices de titrage sélectionnées')}</option>
+        <option value="display">{t('Display & lettering','Titres et lettrage')}</option>
+        <option value="text">{t('Text & everyday','Texte et usage courant')}</option>
+        <option value="imported">{t('Imported in this workspace','Importées dans cet espace')}</option>
+      </select>}
     </div>
     <div className="sf-font-results">
       {onMatch&&<button type="button" data-font-option="" className="sf-font-row" aria-pressed={!value} onClick={onMatch}><span className="sf-name">{t('Match body','Comme le corps')}</span></button>}
-      {!!recent.length && <><div data-font-group="recent">{t('Recently used', 'Utilisées récemment')} · {recent.length}</div>{recent.map(option)}</>}
-      {!quick && !!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
-      {!quick && !!included.filter(face=>curatedFaces.has(face)).length && <><div data-font-group="curated">{t('Curated display fonts', 'Polices de titrage sélectionnées')}</div>{included.filter(face=>curatedFaces.has(face)).map(option)}</>}
-      {!quick && !!included.filter(face=>displayFaces.has(face)).length && <><div>{t('Display & lettering', 'Titres et lettrage')}</div>{included.filter(face=>displayFaces.has(face)).map(option)}</>}
-      {!quick && !!included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).length && <><div>{t('Text & everyday', 'Texte et usage courant')}</div>{included.filter(face=>!displayFaces.has(face)&&!curatedFaces.has(face)).map(option)}</>}
-      {!included.length && !local.length && !recent.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
+      {!!rows.length&&<><div data-font-group={quick?'recent':group}>{quick?t('Recently used','Utilisées récemment'):group==='all'?t('All fonts · A–Z','Toutes les polices · A–Z'):group==='curated'?t('Curated display fonts','Polices de titrage sélectionnées'):t('Matching fonts · A–Z','Polices correspondantes · A–Z')} · {rows.length}</div>{rows.map(option)}</>}
+      {!rows.length&&<p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
     </div>
     {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}
     {allowImport && <details className="sf-font-import">

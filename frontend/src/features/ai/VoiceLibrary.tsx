@@ -145,13 +145,13 @@ export function VoiceLibrary({fr,compact=false,close,changed,choose}:Props){
         </div>
       </div>
     </Dialog>}
-    <div className="gen-title voice-library-title"><strong>{compact?t('Voice library','Bibliothèque de voix'):t('Voices','Voix')}</strong><button onClick={close}><ArrowLeft/>{t('Back','Retour')}</button></div>
+    <div className="gen-title voice-library-title"><strong>{compact?t('Voice library','Bibliothèque de voix'):t('Voice library','Bibliothèque de voix')}</strong><button onClick={close}><ArrowLeft/>{t('Back','Retour')}</button></div>
     {problem&&<div className="gen-error" role="alert">{problem}</div>}
     {ready&&<div className="gen-help" role="status">{ready} {choose?t('is ready and selected.','est prête et sélectionnée.'):t('is ready.','est prête.')}
       <div className="gen-actions"><button onClick={close}>{choose?t('Write your script','Écrire le texte'):t('Done','Terminé')}</button></div></div>}
     <div className="gen-panel gen-offline-voices">
       {!compact&&<h3>{t('Download for offline use','À télécharger, puis hors ligne')}</h3>}
-      <small>{compact?t('Preview, then download a voice for offline narration. No account or fee per recording.','Écoutez, puis téléchargez une voix pour la narration hors ligne. Aucun compte ni frais par enregistrement.'):t('Press Preview to hear a voice before downloading. Select the one you want, then download it. They speak on this computer, with no account and no fee per recording.','Écoutez une voix avant de la télécharger. Choisissez celle que vous voulez, puis téléchargez-la. Elles parlent sur cet ordinateur, sans compte ni frais par enregistrement.')}</small>
+      <small>{compact?t('Preview, then download a voice for offline narration. No account or fee per recording.','Écoutez, puis téléchargez une voix pour la narration hors ligne. Aucun compte ni frais par enregistrement.'):t('Listen, choose and download. Offline voices run on this computer without an account or recording fees.','Écoutez, choisissez et téléchargez. Les voix hors ligne fonctionnent sur cet appareil sans compte ni frais d’enregistrement.')}</small>
       <div className="gen-voice-filters"><div className="gen-types" role="group" aria-label={t('Language','Langue')}>
         {(['all','en','fr'] as const).map(code=><button key={code} aria-pressed={language===code} onClick={()=>speak(code)}>{languages[code].name[fr?1:0]}</button>)}
       </div>
@@ -166,7 +166,7 @@ export function VoiceLibrary({fr,compact=false,close,changed,choose}:Props){
       <div className="gen-voice-list" tabIndex={compact?0:undefined} aria-label={compact?t('Available offline voices','Voix hors ligne disponibles'):undefined}>
       {packs.map(({pack,list,all,running:activeDownload})=>{
         const job=state!.job?.pack===pack.id?state!.job:null
-        return <section className="gen-provider" key={pack.id} aria-label={pack.family+' · '+(list.length?list.map(v=>v.name).join(', '):t('Download in progress','Téléchargement en cours'))}>
+        return <section className="gen-provider" data-voice-count={list.length} data-installed={pack.installed||undefined} data-multi-voice={list.length>1||undefined} key={pack.id} aria-label={pack.family+' · '+(list.length?list.map(v=>v.name).join(', '):t('Download in progress','Téléchargement en cours'))}>
           {activeDownload&&job?<>{!list.length&&<small>{pack.family} · {t('Download continues outside the current filter.','Le téléchargement continue hors du filtre actuel.')}</small>}
             <progress max={job.total} value={job.done} aria-label={t('Download progress','Progression du téléchargement')}/>
             <div className="gen-line"><small role="status">{size(job.done)} / {size(job.total)}</small><button onClick={()=>act(async()=>{await stopInstall();await refresh()})}>{t('Stop download','Arrêter le téléchargement')}</button></div>
@@ -196,11 +196,11 @@ export function VoiceLibrary({fr,compact=false,close,changed,choose}:Props){
       </div>{state?.supported&&<small>{t('The first download also adds the speech engine, sherpa-onnx (Apache 2.0, with GPL-3.0 pronunciation code), as a separate program.','Le premier téléchargement ajoute aussi le moteur vocal sherpa-onnx (Apache 2.0, prononciation sous GPL-3.0), un programme distinct.')}</small>}
     </div>
     {choose&&<div className="gen-panel gen-online-panel">
-      {compact?<button type="button" className="gen-premium-toggle" aria-expanded={premium} onClick={()=>showPremium(!premium)}>
+      {<button type="button" className="gen-premium-toggle" aria-expanded={premium} onClick={()=>showPremium(!premium)}>
         {t('Premium online voices · ElevenLabs','Voix premium en ligne · ElevenLabs')}
         <span>{premium?t('Hide','Masquer'):t('Show','Afficher')}</span>
-      </button>:<h3>{t('Premium online voices · ElevenLabs','Voix premium en ligne · ElevenLabs')}</h3>}
-      {(!compact||premium)&&<>
+      </button>}
+      {premium&&<>
       <small>{t('Connect your own ElevenLabs account. It needs the internet, and each recording uses credits from your account. Free plan: personal use only, with credit to elevenlabs.io. Commercial work needs one of their paid plans.','Connectez votre compte ElevenLabs. Internet est nécessaire et chaque enregistrement utilise vos crédits. Offre gratuite : usage personnel, en citant elevenlabs.io. Un usage commercial exige une offre payante.')}</small>
       {online?.connected?<>
         {online.problem&&<div className="gen-help" role="alert">{problemText(online.problem,fr)??failed}</div>}

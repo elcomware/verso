@@ -51,6 +51,10 @@ try {
   await click('Browse fonts')
   await library.waitFor()
   const curated=['CinzelDecorative','GreatVibes','Parisienne','Prata','Marcellus','DMSerifDisplay','BebasNeue','Unbounded','BricolageGrotesque']
+  await library.locator('[data-font-group="all"]').waitFor()
+  const names=await library.locator('.sf-font-row[data-font-option]:not([data-font-option=""])').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))
+  assert.deepEqual(names,[...names].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})))
+  await field('Font group').selectOption('curated')
   await library.locator('[data-font-group="curated"]').waitFor()
   for(const face of curated){
     const row=library.locator('[data-font-option='+JSON.stringify(face)+']')
@@ -72,6 +76,7 @@ try {
   await page.emulateMedia({colorScheme:'light'})
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light')
   const initialPixels=await print()
+  await field('Font group').selectOption('all')
   await field('Search fonts').fill('Great Vibes')
   await click('Great Vibes')
   assert.equal(await fontValue(family),'GreatVibes')

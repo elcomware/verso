@@ -348,3 +348,96 @@
 .gen .gen-selected-voice strong {display:flex;align-items:center;gap:6px;font-size:14px}
 .gen .gen-selected-voice svg {width:14px;height:14px;flex:none;vertical-align:middle}
 .gen .gen-selected-voice strong svg {color:var(--sv-accent)}
+
+
+/* Creation studio: compact working surface, a genuine adjacent results pane,
+   and explicit speech-tool controls shared with the Produce dialog. */
+.ss .ml .gen[data-generation-mode=generate] .gen-head {margin-bottom:13px;border-bottom:1px solid var(--gen-border);padding-bottom:9px}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types {gap:3px}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types button {border:0;background:transparent;border-radius:5px;min-height:34px;padding:5px 11px;font-size:13px}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-types button[aria-pressed=true] {background:var(--gen-tint);color:var(--gen-active);box-shadow:inset 0 -2px var(--gen-active)}
+.ss .ml .gen[data-generation-mode=generate] .gen-head .gen-tools button {min-height:34px;padding:5px 9px;font-size:12px}
+.ss .ml .gen[data-generation-mode=generate] .gen-layout {grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:14px}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls {
+  background:var(--gen-bg);border:1px solid var(--gen-border);border-radius:8px;
+  padding:14px;gap:9px;
+}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls label {font-size:13px;gap:4px}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls :is(button,select,input):not([type=checkbox],[type=file]) {min-height:33px;padding:5px 8px;font-size:13px;border-radius:5px}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls textarea {min-height:96px;resize:vertical;line-height:1.45;border-radius:5px;padding:8px}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls .vm-script {display:flex;justify-content:flex-end;margin-top:-6px;color:var(--gen-muted)}
+.ss .ml .gen[data-generation-mode=generate] .gen-selected-voice {padding:7px 9px;gap:3px;background:var(--gen-sub)}
+.ss .ml .gen[data-generation-mode=generate] .gen-selected-voice small {font-size:11px;line-height:1.3}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls .gen-submit {display:grid;gap:6px;border-top:1px solid var(--gen-border);padding:8px 0 0;background:var(--gen-bg)}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls .gen-submit .gen-line {border:0;padding-top:0}
+.ss .ml .gen[data-generation-mode=generate] .gen-controls .gen-submit .gen-check {flex-direction:row;align-items:flex-start;font-weight:450;font-size:12px;line-height:1.4}
+.ss .ml .gen[data-generation-mode=generate] .gen-result {border-radius:8px;padding:14px;background:var(--gen-bg)}
+.ss .ml .gen[data-kind=voice] .gen-empty {min-height:180px;background:var(--gen-sub);border-radius:6px;padding:16px}
+.gen .gen-pacing {gap:8px}
+.gen .gen-pacing .gen-row>span {flex:0 1 auto;min-width:86px;font:600 12px/1.3 Inter,sans-serif}
+.gen .gen-pacing .gen-row {gap:5px}
+.gen .gen-pacing .gen-row button {min-height:32px;border-radius:5px;padding:5px 8px;font-size:12px}
+.gen .gen-pacing details {border-top:1px solid var(--gen-border);padding-top:6px}
+.gen .gen-pacing details summary {font:600 12px/1.45 Inter,sans-serif;color:var(--gen-ink)}
+.gen .gen-pacing .gen-waits {gap:7px;margin-top:6px}
+.gen .gen-pacing .gen-direction label {flex:1 1 105px}
+.gen .gen-pacing .gen-direction input[type=number] {width:100%;min-width:0;min-height:32px;border:1px solid var(--gen-border);color:var(--gen-ink);background:var(--gen-bg);border-radius:5px;padding:5px}
+.gen .gen-pacing .gen-dictionary-result {border-left:2px solid var(--gen-active);background:var(--gen-sub);padding:7px 9px;display:grid;gap:4px}
+.gen .gen-pacing .gen-direction button {white-space:normal}
+@container(max-width:740px) {
+  .ss .ml .gen[data-generation-mode=generate] .gen-layout {grid-template-columns:minmax(0,1fr)}
+  .ss .ml .gen[data-generation-mode=generate] .gen-controls {padding:10px}
+}
+@container(min-width:741px) {
+  .ss .ml .gen[data-generation-mode=generate] .gen-controls .gen-submit {position:sticky;bottom:0;z-index:2}
+}
+/* Actual pack grouping stays intact (one download can contain several
+   voices); filters and compact preview/select/download cards share one row. */
+.gen .gen-voices[data-compact=false] {gap:11px}
+.gen .gen-voices[data-compact=false] .voice-library-title strong {font-size:19px}
+.gen .gen-voices[data-compact=false] .gen-offline-voices {border:0;padding:0;background:transparent;gap:8px}
+.gen .gen-voices[data-compact=false] .gen-voice-filters {display:grid;grid-template-columns:auto minmax(180px,1fr);align-items:center;gap:10px}
+.gen .gen-voices[data-compact=false] .gen-voice-filters .gen-types {gap:3px}
+.gen .gen-voices[data-compact=false] .gen-voice-filters button {min-height:34px;padding:5px 9px;font-size:12px;border-radius:5px}
+.gen .gen-voices[data-compact=false] .gen-voice-filter {position:relative;gap:3px!important}
+.gen .gen-voices[data-compact=false] .gen-voice-filter>span {font-size:12px}
+.gen .gen-voices[data-compact=false] .gen-voice-filter input {min-height:34px;padding:5px 8px;border-radius:5px}
+.gen .gen-voices[data-compact=false] .gen-voice-list {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:9px}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider {background:var(--gen-bg);gap:7px;padding:11px;border-radius:7px;min-width:0}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider[data-multi-voice] {grid-column:1/-1}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider .gen-voice {gap:5px;padding:6px 0 0}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider .gen-voice strong {font-size:14px}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider .gen-voice small {font-size:12px}
+.gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider .gen-voice button {min-height:32px;padding:4px 7px;font-size:12px;border-radius:5px}
+.gen .gen-voices[data-compact=false] .gen-provider>small {font-size:11px;line-height:1.35}
+.gen .gen-voices[data-compact=false] .gen-online-panel {padding:10px 12px;border-radius:7px}
+.gen .gen-voices[data-compact=false] .gen-premium-toggle {display:flex;width:100%;justify-content:space-between;min-height:33px;border:0;padding:4px 0;background:transparent}
+.gen .gen-voices[data-compact=false] .gen-premium-toggle span {color:var(--gen-active);font-size:12px}
+@container(max-width:740px){
+  .gen .gen-voices[data-compact=false] .gen-voice-filters,.gen .gen-voices[data-compact=false] .gen-voice-list {grid-template-columns:minmax(0,1fr)}
+}
+@container(max-width:435px){
+  .gen .gen-pacing .gen-row>span {flex:1 1 100%}
+  .gen .gen-pacing .gen-direction button {min-height:40px}
+  .gen .gen-voices[data-compact=false] .gen-voice-list .gen-provider .gen-voice button {min-height:40px}
+}
+
+
+/* One opened speech section at a time. Tooltips replace lengthy always-on
+   explanations while remaining reachable by mouse, keyboard and touch. */
+.gen .gen-speech-label {display:inline-flex;align-items:center;gap:4px}
+.gen .gen-speech-section {border-top:1px solid var(--gen-border);min-width:0}
+.gen .gen-section-heading {display:flex;align-items:center;gap:5px;min-width:0}
+.gen.gen button.gen-section-toggle {display:flex;align-items:center;justify-content:space-between;flex:1;min-height:31px;background:transparent;border:0;border-radius:4px;padding:4px 2px;font:600 12px/1.4 Inter,sans-serif;text-align:left}
+.gen .gen-section-toggle svg {width:13px;height:13px;flex:none;color:var(--gen-muted)}
+.gen .gen-section-toggle[aria-expanded=true] {color:var(--gen-active)}
+.gen .gen-section-body {display:grid;gap:7px;padding:2px 0 8px}
+.gen .gen-speech-tip{position:relative;display:inline-flex;flex:none}
+.gen.gen .gen-speech-tip button {display:grid;place-items:center;min-height:25px;min-width:25px;padding:3px;background:transparent;border:0;border-radius:4px;color:var(--gen-muted)}
+.gen .gen-speech-tip button:hover,.gen .gen-speech-tip button[aria-expanded=true] {background:var(--gen-tint);color:var(--gen-active)}
+.gen .gen-speech-tip [role=tooltip] {position:absolute;right:0;top:100%;z-index:10;width:min(235px,70vw);padding:8px 10px;background:var(--gen-bg);border:1px solid var(--gen-border);border-radius:6px;box-shadow:0 4px 16px #0002;font-size:12px;line-height:1.4;color:var(--gen-ink)}
+.gen .gen-pacing-advanced>summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gen .gen-pacing-advanced>summary::-webkit-details-marker {display:none}
+.gen .gen-pacing-advanced>summary::after {content:'+';color:var(--gen-muted);font-size:16px;line-height:1}
+.gen .gen-pacing-advanced[open]>summary::after {content:'−'}
+.gen .gen-pacing-advanced>summary>small {margin-left:auto}

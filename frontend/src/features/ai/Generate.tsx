@@ -1,7 +1,8 @@
 import { usePolicy } from '../../app/Policy'
+import {saveBlob,localNamespace} from '../../adapters/platform'
 import { PreviewActions } from '../plans/PreviewActions'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
+import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, Download, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
 import { palettes, shapes, sounds, specification } from './localMaterials'
 import { ProviderBrief } from './ProviderBrief'
@@ -54,7 +55,9 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const sceneText=initial?.trim().slice(0,1500)
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
-  const video = usePolicy().enabled('video')
+  const policy=usePolicy()
+  const latestPolicy=useRef(policy);latestPolicy.current=policy
+  const video = policy.enabled('video')
   const imageOnly = scope === 'picker' || !video
   const allowed=(k:Kind)=>(scope==='excerpt'||scope==='narration')?k==='voice':!imageOnly||k==='image'
   const [kind,type]=useState<Kind>(scope==='excerpt'?'voice':imageOnly?'image':initialKind??'image')
@@ -92,7 +95,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   // Only the local catalogue AND registered available engine establish an
   // installed offline voice. Configured and online engines retain their own
   // existing descriptions instead of claiming catalogue provenance.
-  const voice=narration&&engine&&!remote?catalogue?.voices.find(v=>v.id===engine.id):undefined
+  const voice=kind==='voice'&&engine&&!remote?catalogue?.voices.find(v=>v.id===engine.id):undefined
   const installedPack=voice&&catalogue?.packs.find(p=>p.id===voice.pack&&p.installed)
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
@@ -110,11 +113,11 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     return ()=>{live=false}
   },[reload])
   useEffect(()=>{
-    if(!narration)return
+    if(kind!=='voice'||imageOnly)return
     let live=true
     voiceState().then(state=>{if(live)setCatalogue(state)}).catch(()=>{if(live)setCatalogue(undefined)})
     return ()=>{live=false}
-  },[narration,reload])
+  },[kind,imageOnly,reload])
   // The premium account is contacted only once Voice is open.
   useEffect(()=>{
     if(kind!=='voice'||imageOnly)return
@@ -190,6 +193,17 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       report(e instanceof Error&&e.message?e.message:storageError)
     }finally{wait('')}
   }
+  async function downloadResult(result:Creation){
+    const namespace=localNamespace()
+    const access=result.engine.kind==='video'?'video':'video.audio'
+    const guard=()=>{if(namespace!==localNamespace()||!latestPolicy.current.can('assets.read')||!latestPolicy.current.enabled('ai')||!latestPolicy.current.enabled(access))throw Error(t('Access changed. Return to this workspace to save the file.','Accès modifié. Revenez dans cet espace pour enregistrer le fichier.'))}
+    if(!ready)return
+    const extensions:Record<string,string>={'audio/wav':'wav','audio/x-wav':'wav','audio/mpeg':'mp3','audio/ogg':'ogg','audio/mp4':'m4a','video/mp4':'mp4','video/webm':'webm'}
+    const ext=extensions[result.file.type]
+    if(!ext)throw Error(t('This file type cannot be saved from the studio.','Ce type de fichier ne peut pas être enregistré depuis le studio.'))
+    const status=await saveBlob(result.file,'Verso-'+result.engine.kind+'.'+ext,guard)
+    say(status==='cancelled'?t('Save cancelled.','Enregistrement annulé.'):status==='shared'?t('Share requested.','Partage demandé.'):t('Original file saved.','Fichier original enregistré.'))
+  }
   async function saveImport(result:Creation){
     let saved=false
     await act(async()=>{
@@ -204,11 +218,11 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const target=scope==='excerpt'?t('Use excerpt','Utiliser l’extrait'):(scope==='motion'||scope==='narration')?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
   const scriptEditor=<>
             <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
-              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={narration?4:5} maxLength={1500}/>
+              <textarea ref={script} placeholder={kind==='voice'?t('Write the words you want the voice to speak…','Écrivez les mots à prononcer…'):undefined} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={narration?4:5} maxLength={1500}/>
             </label>
-            {narration&&<div className="vm-script">
+            {kind==='voice'&&<div className="vm-script">
               <small>{prompt.voice.length} / 1500</small>
-              {sceneText&&(prompt.voice===sceneText&&previousScript!==undefined?
+              {narration&&sceneText&&(prompt.voice===sceneText&&previousScript!==undefined?
                 <button type="button" disabled={!!busy} onClick={()=>{
                   edit({...prompt,voice:previousScript});remember(undefined);script.current?.focus()
                 }}>{t('Restore script','Restaurer le texte')}</button>:
@@ -256,7 +270,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       </div>
     </div>
   )
-  return <div className="gen" ref={view} data-narration={narration} data-narration-draft={narrationDraft}>
+  return <div className="gen" ref={view} data-kind={kind} data-generation-mode={mode} data-narration={narration} data-narration-draft={narrationDraft}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
     {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} compact={scope==='narration'} close={leaveLibrary}
       changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)leaveLibrary();choose(voice);parent('');report('');say('')}}/>:<>
@@ -316,7 +330,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             {scriptEditor}
-            {kind==='voice'&&<VoicePacing fr={fr} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
+            {kind==='voice'&&<VoicePacing fr={fr} language={voice?.language.startsWith('fr')?'fr':voice?.language.startsWith('en')?'en':fr?'fr':'en'} compact={narration} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
           </>}
           <div className="gen-submit">
             {!builtin&&<label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
@@ -360,6 +374,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             <button className="gen-main" disabled={!ready||!!busy} onClick={()=>act(()=>insert(item,false))}><Plus/>{target}</button>
           </PreviewActions>
           <div className="gen-actions">
+            {scope==='home'&&item.engine.kind!=='image'&&<button disabled={!ready||!!busy} onClick={()=>act(()=>downloadResult(item))}><Download/>{item.engine.kind==='video'?t('Save video file','Enregistrer la vidéo'):t('Save audio file','Enregistrer l’audio')}</button>}
             {item.engine.provider!=='Wikimedia Commons'&&<button data-access="action.ai.refine" disabled={!!busy} onClick={()=>reuse(item)}>{t('Refine','Ajuster')}</button>}
             {mode==='history'&&<button disabled={!!busy} onClick={()=>remove(item.id)}><Trash2/>{t('Remove','Retirer')}</button>}
             {item.engine.kind==='image'&&saveImage&&<button disabled={!ready||!!busy} onClick={()=>act(()=>saveImage(item))}>{t('Save to library','Ajouter à la bibliothèque')}</button>}
@@ -375,6 +390,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         </>:<div className="gen-empty">
           {busy?<LoaderCircle/>:(()=>{const Icon=icons[kind];return <Icon/>})()}
           <strong>{busy||t('Your preview will appear here','Votre aperçu apparaîtra ici')}</strong>
+          {kind==='voice'&&!busy&&<small>{t('Write a script, choose delivery and select Generate to listen.','Écrivez un texte, choisissez le rythme puis générez pour écouter.')}</small>}
           <small>{t('Results and prompts stay in this workspace’s local history.','Résultats et consignes restent dans l’historique local de cet espace.')}</small>
         </div>}
       </div>

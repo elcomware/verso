@@ -337,3 +337,66 @@
   .ss.s-shell.folio .starter-collection>.sx:not(.starter-bar){margin-bottom:10px}
   .ss.s-shell.folio .starter-collection>.sx:not(.starter-bar)>p{margin:0}
 }
+
+/* New Content official projects: choose a complete starter on the left,
+   inspect its genuine editable proof on the right. Keep Projects > Starters
+   collection and phone modal behavior independent. */
+.ss.s-shell.folio .inline-official-preview {
+  & .starter-description {
+    margin:4px 0 12px;
+    color:var(--sv-muted);
+    font:450 13px/1.45 var(--f-font);
+  }
+  & .sh-open[aria-pressed=true] .sh-cover {
+    outline:1px solid var(--sv-accent);
+    outline-offset:2px;
+  }
+}
+@media(min-width:1101px) {
+  .ss.s-shell.folio .inline-official-preview {
+    & .sh-body:not(.sh-full) {
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(280px,31%);
+      gap:20px;
+      align-items:start;
+    }
+    & .sh-results {grid-row:1;min-width:0}
+    & .sh-details {
+      display:block;
+      grid-row:1;
+      width:auto;max-width:none;min-width:0;
+      align-self:start;justify-self:stretch;
+      padding:14px;
+      background:var(--sv-panel);
+      border:1px solid var(--sv-line);
+    }
+    & .sh-details h2 {font:650 17px/1.3 var(--f-font)}
+    & .sh-details .starter-panel {margin-top:10px;gap:9px}
+    & .sh-details .starter-proof {--starter-h:clamp(160px,calc(100dvh - 560px),320px)}
+    & .sh-details .starter-proof .cg-film canvas {height:var(--starter-h);object-fit:contain}
+    & .sh-details .starter-proof summary {margin-top:6px;font-size:12px}
+    & .sh-details .starter-details {font-size:12px}
+    & .sh-details .starter-details details {margin-top:5px}
+    & .sh-details .starter-details details p {margin:4px 0}
+    & .sh-details .starter-actions .sb {width:100%;justify-content:center;min-height:40px}
+    & .sh-details .starter-actions .sv-preview-actions {flex-direction:column;gap:6px}
+    & .sh-details .starter-actions .sv-preview-start {width:100%}
+    & .sh-details .starter-actions .sv-preview-plan {margin:0;max-width:none}
+    & .sh-grid {margin-top:6px;gap:17px 12px}
+    & .sh-featured .sh-open b,& .sh-more .sh-open b {font-size:13px}
+    & .sh-featured .sh-open small,& .sh-more .sh-open small {font-size:11px;display:block}
+    & .sh-more-title {margin:14px 0 0;font-size:17px}
+  }
+}
+@media(min-width:1101px) and (max-width:1365px) {
+  .ss.s-shell.folio .inline-official-preview .sh-featured {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ss.s-shell.folio .inline-official-preview .sh-more {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1101px) {
+  .ss.s-shell.folio .inline-official-preview .sh-details {
+    position:sticky;top:10px;
+    max-height:calc(100dvh - 100px);
+    overflow:auto;
+    overscroll-behavior:contain;
+  }
+}

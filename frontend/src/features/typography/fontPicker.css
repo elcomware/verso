@@ -152,3 +152,5 @@ body .sf-library button.sf-font-row:hover {background:var(--soft)}
 body .sf-library button.sf-font-row[aria-pressed=true] {color:var(--sv-accent);background:var(--sv-soft)}
 body .sf-library button.sf-font-row:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
 body .sf-library[data-quick] button.sf-font-row {min-height:38px}
+
+body .sf-library .sf-font-search select {width:100%;min-width:0;flex:1;min-height:34px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--paper);font:12px Inter,sans-serif}

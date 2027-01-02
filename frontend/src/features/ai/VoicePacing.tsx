@@ -1,7 +1,9 @@
-import { useState, type RefObject } from 'react'
-import { Plus, Timer, X } from 'lucide-react'
+import { useId, useRef, useState, type RefObject } from 'react'
+import { Plus, Minus, Timer, X, Gauge, Search, CircleHelp } from 'lucide-react'
 import type { Pacing } from '../media/recordingLibrary'
 import { localNamespace } from '../../adapters/platform'
+import {directSpeech, type Direction} from './speechDirection'
+import {loadSpeller} from '../spelling/dictionary'
 
 // Milliseconds. Zero keeps the voice's own timing.
 export const naturalPace:Pacing={comma:0,sentence:0,line:0,speed:1,say:[]}
@@ -24,6 +26,7 @@ const presets:{name:[string,string];pace:Omit<Pacing,'say'>}[]=[
 ]
 type Props={
   fr:boolean
+  language?:'en'|'fr'
   compact?:boolean
   busy:boolean
   pace:Pacing
@@ -32,26 +35,50 @@ type Props={
   edit:(text:string)=>void
   area:RefObject<HTMLTextAreaElement|null>
 }
-export function VoicePacing({fr,compact=false,busy,pace,change,text,edit,area}:Props){
+function SpeechHint({label,children}:{label:string;children:string}){
+  const [open,show]=useState(false),id=useId()
+  return <span className="gen-speech-tip" onMouseLeave={()=>show(false)}>
+    <button type="button" aria-label={label} aria-expanded={open} aria-controls={open?id:undefined}
+      title={children} onClick={()=>show(!open)} onBlur={()=>show(false)}><CircleHelp size={15}/></button>
+    {open&&<small id={id} role="tooltip">{children}</small>}
+  </span>
+}
+export function VoicePacing({fr,language=fr?'fr':'en',compact=false,busy,pace,change,text,edit,area}:Props){
   const t=(en:string,french:string)=>fr?french:en
   const [word,name]=useState('')
   const [as,sound]=useState('')
+  const [customPause,setCustomPause]=useState(3)
+  const [message,setMessage]=useState('')
+  const [section,setSection]=useState<'direction'|'timing'|'words'>()
+  const toggle=(next:typeof section)=>setSection(old=>old===next?undefined:next)
+  const [lookup,setLookup]=useState<{word:string;lang:'en'|'fr';found:boolean;choices:string[]}|null>()
+  const lookupSequence=useRef(0)
+  function rename(value:string){name(value);setLookup(undefined);lookupSequence.current++}
+  async function checkWord(){
+    const input=word.trim(),seq=++lookupSequence.current
+    if(!input)return
+    setLookup(null)
+    try{
+      const speller=await loadSpeller(language)
+      if(seq!==lookupSequence.current)return
+      setLookup({word:input,lang:language,found:speller.has(input),choices:speller.suggest(input).slice(0,4)})
+    }catch{if(seq===lookupSequence.current)setLookup(undefined)}
+  }
+
   const same=(p:Omit<Pacing,'say'>)=>p.comma===pace.comma&&p.sentence===pace.sentence&&p.line===pace.line&&p.speed===pace.speed
   function add(){
     if(!word.trim()||!as.trim())return
     const others=pace.say.filter(s=>s.word.toLowerCase()!==word.trim().toLowerCase())
     if(others.length>=100)return
     change({...pace,say:[...others,{word:word.trim(),as:as.trim()}]})
-    name('');sound('')
+    rename('');sound('')
   }
-  function insert(tag:string){
+  function applyDirection(action:Direction,seconds?:number){
     const box=area.current
-    const at=box?.selectionEnd??text.length
-    const next=text.slice(0,at).replace(/[ \t]+$/,'')+(at?' ':'')+tag+' '+text.slice(at).replace(/^[ \t]+/,'')
-    if(next.length>1500)return
-    edit(next)
-    const caret=next.length-text.slice(at).replace(/^[ \t]+/,'').length
-    requestAnimationFrame(()=>{box?.focus();box?.setSelectionRange(caret,caret)})
+    const result=directSpeech(text,box?.selectionStart??text.length,box?.selectionEnd??text.length,action,seconds)
+    if(!result){setMessage(t('Select a phrase or check the script length and pause value.','Sélectionnez une phrase ou vérifiez la longueur du texte et la durée de pause.'));return}
+    setMessage('');edit(result.text)
+    requestAnimationFrame(()=>{box?.focus();box?.setSelectionRange(result.caret,result.caret)})
   }
   const waits:{key:'comma'|'sentence'|'line';label:string}[]=[
     {key:'comma',label:t('After commas','Après une virgule')},
@@ -59,16 +86,37 @@ export function VoicePacing({fr,compact=false,busy,pace,change,text,edit,area}:P
     {key:'line',label:t('At new lines','À la ligne')},
   ]
   const controls=<div className="gen-pacing" role="group" aria-label={t('Pauses and pace','Pauses et rythme')}>
-    <div className="gen-row"><span>{t('Add a pause here','Insérer une pause')}</span>
-      {['0.5s','1s','2s'].map(length=><button key={length} type="button" disabled={busy} aria-label={t('Insert pause of ','Insérer une pause de ')+length} onClick={()=>insert('[pause '+length+']')}><Timer/>{fr?length.replace('.',','):length}</button>)}
+    <div className="gen-row"><span className="gen-speech-label">{t('Add a pause here','Insérer une pause')}<SpeechHint label={t('About pauses','À propos des pauses')}>{t('Insert silence at the cursor or after the selected words.','Insérez un silence au curseur ou après la sélection.')}</SpeechHint></span>
+      {['0.5s','1s','2s'].map(length=><button key={length} type="button" disabled={busy} aria-label={t('Insert pause of ','Insérer une pause de ')+length} onClick={()=>applyDirection('pause',Number(length.slice(0,-1)))}><Timer/>{fr?length.replace('.',','):length}</button>)}
     </div>
 
-    <div className="gen-row"><span>{t('Pace','Rythme')}</span>
+    <div className="gen-row"><span className="gen-speech-label">{t('Pace','Rythme')}<SpeechHint label={t('About pace','À propos du rythme')}>{t('Presets set the global speed and natural gaps for the whole recording.','Les préréglages définissent la vitesse et les pauses de tout l’enregistrement.')}</SpeechHint></span>
       {presets.map(p=><button key={p.name[0]} type="button" disabled={busy} aria-pressed={same(p.pace)} onClick={()=>change({...pace,...p.pace,say:pace.say})}>{p.name[fr?1:0]}</button>)}
     </div>
-    <details>
-      <summary>{t('Set each pause and the speed','Régler chaque pause et la vitesse')}</summary>
-      <small>{t('These settings apply to the whole narration. To change one place, type it in the script: [pause 3s], [pause 800ms] or [pause 0.5 min], up to 2 minutes. [speed 80%] changes the speed from there until [speed normal].','Ces réglages valent pour toute la narration. Pour un seul endroit, écrivez dans le texte : [pause 3s], [pause 800ms] ou [pause 0,5 min], jusqu’à 2 minutes. [vitesse 80%] change la vitesse jusqu’à [vitesse normale].')}</small>
+    <section className="gen-speech-section">
+      <div className="gen-section-heading"><button type="button" className="gen-section-toggle" aria-expanded={section==='direction'} onClick={()=>toggle('direction')}>{t('Direct a phrase','Diriger une phrase')}{section==='direction'?<Minus/>:<Plus/>}</button>
+        <SpeechHint label={t('About phrase direction','À propos de la phrase')}>{t('Select a phrase or place the cursor. Speed markers and punctuation guide the voice; intonation depends on the selected model.','Sélectionnez une phrase ou placez le curseur. La vitesse et la ponctuation guident la voix ; l’intonation dépend du modèle.')}</SpeechHint></div>
+      {section==='direction'&&<div className="gen-section-body">
+      <div className="gen-row gen-direction">
+        <button type="button" disabled={busy} onClick={()=>applyDirection('slow')}><Gauge/>{t('Slow selected phrase','Ralentir la phrase')}</button>
+        <button type="button" disabled={busy} onClick={()=>applyDirection('normal')}>{t('Normal pace here','Rythme normal ici')}</button>
+      </div>
+      <div className="gen-row gen-direction">
+        <label>{t('Custom pause (s)','Pause personnalisée (s)')}<input type="number" min=".1" max="120" step=".1" value={customPause} onChange={e=>setCustomPause(e.currentTarget.valueAsNumber)} disabled={busy}/></label>
+        <button type="button" disabled={busy||!Number.isFinite(customPause)||customPause<=0||customPause>120} onClick={()=>applyDirection('pause',customPause)}><Timer/>{t('Insert pause','Insérer une pause')}</button>
+      </div>
+      <div className="gen-row gen-direction" role="group" aria-label={t('Phrase punctuation','Ponctuation de la phrase')}>
+        <button type="button" disabled={busy} onClick={()=>applyDirection('statement')}>{t('Statement .','Affirmation .')}</button>
+        <button type="button" disabled={busy} onClick={()=>applyDirection('question')}>{t('Question ?','Question ?')}</button>
+        <button type="button" disabled={busy} onClick={()=>applyDirection('exclaim')}>{t('Exclamation !','Exclamation !')}</button>
+      </div>
+      {message&&<small role="status">{message}</small>}
+      </div>}
+    </section>
+    <section className="gen-speech-section">
+      <div className="gen-section-heading"><button type="button" className="gen-section-toggle" aria-expanded={section==='timing'} onClick={()=>toggle('timing')}>{t('Set each pause and the speed','Régler chaque pause et la vitesse')}{section==='timing'?<Minus/>:<Plus/>}</button>
+        <SpeechHint label={t('About timing','À propos des pauses et de la vitesse')}>{t('Applies to the whole recording. For a specific section use Direct a phrase.','S’applique à tout l’enregistrement. Pour une section précise, utilisez Diriger une phrase.')}</SpeechHint></div>
+      {section==='timing'&&<div className="gen-section-body">
       <div className="gen-waits">
         {waits.map(w=><label key={w.key}>{w.label}
           <select disabled={busy} value={pace[w.key]} onChange={e=>change({...pace,[w.key]:+e.target.value})}>
@@ -81,19 +129,30 @@ export function VoicePacing({fr,compact=false,busy,pace,change,text,edit,area}:P
             {[0.7,0.8,0.9,1,1.1,1.2].map(v=><option key={v} value={v}>{v===1?t('Normal','Normale'):Math.round(v*100)+(fr?' %':'%')}</option>)}
           </select>
         </label>
-      </div>
-    </details>
-    <details>
-      <summary>{t('Pronunciation','Prononciation')}{pace.say.length?' · '+pace.say.length:''}</summary>
-      <small>{t('Write how a name or word sounds. It applies to every narration. For one place only, type [Nguyen = win] in the script.','Écrivez un nom ou un mot comme il se prononce. Cela vaut pour toutes les narrations. Pour un seul endroit, écrivez [Nguyen = ouine] dans le texte.')}</small>
+      </div></div>}
+    </section>
+    <section className="gen-speech-section">
+      <div className="gen-section-heading"><button type="button" className="gen-section-toggle" aria-expanded={section==='words'} onClick={()=>toggle('words')}>{t('Pronunciation','Prononciation')}{pace.say.length?' · '+pace.say.length:''}{section==='words'?<Minus/>:<Plus/>}</button>
+        <SpeechHint label={t('About pronunciation','À propos de la prononciation')}>{t('Write how a word sounds. The rule is saved for this workspace; the dictionary checks spelling, not pronunciation.','Écrivez le mot comme il se prononce. La règle est conservée dans cet espace ; le dictionnaire vérifie l’orthographe, pas la prononciation.')}</SpeechHint></div>
+      {section==='words'&&<div className="gen-section-body">
       {pace.say.map(s=><div className="gen-line" key={s.word}><span>{s.word} → {s.as}</span>
         <button type="button" disabled={busy} aria-label={t('Remove ','Retirer ')+s.word} onClick={()=>change({...pace,say:pace.say.filter(v=>v!==s)})}><X/></button></div>)}
       <div className="gen-waits">
-        <label>{t('Word','Mot')}<input type="text" maxLength={60} disabled={busy} value={word} onChange={e=>name(e.target.value)}/></label>
+        <label>{t('Word','Mot')}<input type="text" maxLength={60} disabled={busy} value={word} onChange={e=>rename(e.target.value)}/></label>
         <label>{t('Say it like','Se prononce')}<input type="text" maxLength={80} disabled={busy} value={as} onChange={e=>sound(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();add()}}}/></label>
       </div>
+      <div className="gen-row gen-dictionary">
+        <button type="button" disabled={busy} onClick={()=>{const box=area.current;if(box){const chosen=text.slice(box.selectionStart,box.selectionEnd).trim();if(chosen)rename(chosen.slice(0,60))}}}>{t('Use selected word','Utiliser le mot sélectionné')}</button>
+        <button type="button" disabled={busy||!word.trim()||lookup===null} onClick={()=>void checkWord()}><Search/>{t('Check dictionary','Consulter le dictionnaire')}</button>
+      </div>
+      {lookup===null&&<small role="status">{t('Checking the on-device dictionary…','Consultation du dictionnaire local…')}</small>}
+      {lookup&&lookup.word===word.trim()&&lookup.lang===language&&<div className="gen-dictionary-result" role="status">
+        <small>{(language==='fr'?'FR':'EN')+' · '}{lookup.found?t('Word found in dictionary.','Mot présent dans le dictionnaire.'):t('Not found; names and specialist terms can still be used.','Mot absent ; les noms et termes spécialisés restent utilisables.')}</small>
+        {!lookup.found&&lookup.choices.length>0&&<small>{t('Spelling suggestions (not pronunciations): ','Suggestions orthographiques (pas phonétiques) : ')}{lookup.choices.join(' · ')}</small>}
+      </div>}
       <button type="button" className="gen-add" disabled={busy||!word.trim()||!as.trim()} onClick={add}><Plus/>{t('Add word','Ajouter')}</button>
-    </details>
+    </div>}
+    </section>
   </div>
   if(!compact)return controls
   return <details className="gen-pacing-advanced">

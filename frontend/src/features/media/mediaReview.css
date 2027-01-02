@@ -393,22 +393,15 @@
   .ss.folio .media-review .media-candidate button {grid-column:3;grid-row:1/span 2;max-width:88px}
 }
 
-/* A material caption adds the life of a labelled sample swatch to the
-   existing photo grid. Geometry, true thumbnails and selection remain intact. */
-.ss.folio .ml:not(.ml-picker) .ml-card[data-creative-material] > .sx {
-  padding-inline:6px 3px;
+/* Media artwork needs quiet metadata, not additional coloured card bands.
+   Keep the shared icon accents and empty-state emblem separate from captions. */
+.ss.folio .ml:not(.ml-picker) .ml-card > .sx {
+  padding-inline:0;
+  background:transparent;
+  border:0;
 }
-.ss.folio .ml:not(.ml-picker) .ml-card[data-creative-material] .ml-open-asset {
-  color:var(--sv-category-color);
-  background:color-mix(in srgb,var(--sv-category-color) 12%,var(--sv-panel));
-  border-radius:4px;
-  padding:6px 5px;
-}
-.ss.folio .ml:not(.ml-picker) .ml-card[data-creative-material] .ml-open-asset:hover:enabled {
-  color:var(--sv-category-color);text-decoration:underline;
-}
-.ss.folio .ml[data-library-view=list]:not(.ml-picker) .ml-card[data-creative-material] > .sx {
-  padding-inline:8px 3px;
+.ss.folio .ml:not(.ml-picker) .ml-card .ml-open-asset {
+  background:transparent;
 }
 .ss.folio .ml:not(.ml-picker) .ml-empty[data-creative-material] {
   background:color-mix(in srgb,var(--sv-category-color) 8%,var(--sv-panel));

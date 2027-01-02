@@ -78,7 +78,6 @@ import {
 } from './mediaStore'
 import './media.css'
 import { CategoryIcon, categoryColor } from '../../ui/CategoryIcon'
-import { imageMaterial, materialCategory } from '../../ui/creativeMaterial'
 import '../../ui/creativeMaterial.css'
 
 import type { ShelfKind } from './MediaShelf'
@@ -721,7 +720,7 @@ function Browser({
     }
   }
   const card = (a: Asset) => (
-    <div className="ml-card" key={a.id} data-creative-material={picker?undefined:imageMaterial(a.kind)} style={picker?undefined:categoryColor(materialCategory(imageMaterial(a.kind)))}>
+    <div className="ml-card" key={a.id}>
       <button
         className="ml-thumb"
         aria-label={t('Preview ', 'Aperçu de ') + displayName(a)}
@@ -747,7 +746,7 @@ function Browser({
           />
         )}
       </button>
-      <div className={picker?"sx":"sx creative-material-caption"}>
+      <div className="sx">
         <b>{displayName(a)}</b>
         {!missing(a)&&!picker&&<button className="ml-open-asset" aria-label={t('Asset details: ','Détails du média : ')+displayName(a)} onClick={()=>{pick(a.id);launch('zoom')}}>{a.format||t('Details','Détails')}</button>}
         {gap}
@@ -1086,14 +1085,14 @@ function Browser({
           onClick={() => reset('Photos')}>
           <ImageIcon size={16}/> Photos
         </button>
-        {x && !online && !mode && rights.can('assets.read') && ([
+        {x && !picker && rights.can('assets.read') && ([
           ['graphics',t('Graphics','Graphismes'),rights.enabled('tool.graphics')],
           ['video',t('Video','Vidéo'),rights.enabled('video')],
           ['audio','Audio',rights.enabled('video')&&rights.enabled('video.audio')],
           ['models','3D',rights.enabled('video')&&rights.enabled('video.stage')],
           ['fonts',t('Fonts','Polices'),true],
         ] as const).map(([id,title,available])=>available&&<button key={id}
-          aria-current={shelf===id?'page':undefined} onClick={()=>{setRecordingTarget(undefined);openShelf(id)}}>{title}</button>)}
+          aria-current={shelf===id?'page':undefined} onClick={()=>{reset(tab);openShelf(id)}}>{title}</button>)}
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>

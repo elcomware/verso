@@ -82,8 +82,10 @@ function requirements(m:Starter,doc:Project|Article){
   }else keys.push(m.format)
   return [...new Set(keys)]
 }
-export function Proof({doc,start,fr}:{doc:Project;start:number;fr:boolean}){
-  const [index,set]=useState(start)
+export function Proof({doc,start,fr,pageIndex,onPreviewPage}:{doc:Project;start:number;fr:boolean;pageIndex?:number;onPreviewPage?:(index:number)=>void}){
+  const [local,setLocal]=useState(start)
+  const index=Math.max(0,Math.min(doc.pages.length-1,pageIndex??local))
+  const set=(n:number)=>onPreviewPage?onPreviewPage(n):setLocal(n)
   const page=doc.pages[index]
   return <>
     {doc.videoProject?<Film key={page.id} project={doc} scene={index}/>:<Preview key={page.id} p={page} format={doc.format} lang={doc.locale} scale={.6}/>}
@@ -135,6 +137,7 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
   useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
   const label=(key:string)=>labels[key]?.[Number(fr)]??key
   const [chosen,select]=useState('')
+  const [proofPage,setProofPage]=useState<{id:string;locale:Locale;index:number}>()
   const [loaded,setLoaded]=useState<Record<string,string>>({})
   const rows=useMemo(()=>entries.filter(({m})=>(!kind||formats[m.format]===kind)&&
     (m.capability!=='writing'||writing)&&(m.capability!=='video'||features.video)&&
@@ -229,25 +232,35 @@ export default function OfficialGallery({sharedSearch,compare,collection,kind,wr
     {anchor&&<StarterFilters fr={fr} compact={posters} initial={{locale,filters,included}} anchor={anchor} label={label}
       facets={facets} close={()=>stage(undefined)}
       apply={draft=>{language(draft.locale);filter(draft.filters);include(draft.included);stage(undefined)}}/>}
-    <StarterGallery modalPreview key={locale}
+    <StarterGallery modalPreview={!!collection} key={locale}
       previewTitle={row=>row.m.format==='posters'?t('Starter project','Projet modèle'):undefined}
-      className={'official'+(collection||posters||templates?' folio-starters':'')+(posters||templates?' poster-shelf':'')}
+      className={'official'+(!collection?' inline-official-preview':'')+(collection||posters||templates?' folio-starters':'')+(posters||templates?' poster-shelf':'')}
       shelf={featuredView?{featured:5,more:4,heading:t('More posters','Autres affiches')}:undefined}
       filters={<>{included&&<button type="button" className="sb" onClick={()=>include(false)}>{t('Show all starters','Tous les modèles')}</button>}
-      <button type="button" className="sb" aria-haspopup="dialog" aria-expanded={!!anchor} onClick={e=>stage(e.currentTarget)}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):templates?t('Featured templates','Modèles en vedette'):kind==='poster'?t('Featured starters','Modèles en vedette'):t('Official projects','Projets officiels')}
-      search={{label:posters?t('Search posters','Chercher une affiche'):templates?t('Search templates','Chercher un modèle'):t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
+      <button type="button" className="sb" aria-haspopup="dialog" aria-expanded={!!anchor} onClick={e=>stage(e.currentTarget)}><SlidersHorizontal size={16}/>{t('Filters','Filtres')}</button></>} onCurrent={row=>select(row.m.id)} title={collection?t('Built-in starters','Modèles intégrés'):t('Official projects','Projets officiels')}
+      selectedPreviewLabel={t('Selected project preview','Aperçu du projet sélectionné')}
+      description={!collection?t('Complete editable starters. Open an independent copy; Page templates are reusable layouts.','Projets complets et modifiables. Ouvrez une copie indépendante ; les modèles de page sont des compositions réutilisables.'):undefined}
+      search={{label:posters?t('Search posters','Chercher une affiche'):templates?t('Search official projects','Chercher un projet officiel'):t('Find a project','Chercher un projet'),term,set:search,external:!!sharedSearch}} clear={reset}
       items={visible} identify={r=>'official:'+r.m.id} name={r=>r.m.names[locale]}
       summary={r=>label(posters?r.m.industry:r.m.format)+' · '+(r.seconds?Math.round(r.seconds)+' s':label(r.size))}
       access={r=>r.doc?requirements(r.m,r.doc):[]}
       thumbnail={({m,doc,thumb})=>thumb?<img loading="lazy" src={thumb} alt="" style={{width:'100%',height:'100%',objectFit:'contain'}}/>:!doc?unavailable:'pages' in doc?doc.videoProject?<Film project={doc} scene={m.preview} still/>:
         <Preview p={doc.pages[m.preview]} format={doc.format} lang={locale}/>:<Thumbnail item={{draft:doc,name:label(m.format),group:m.style,n:3}}/>}
-      preview={({doc,m})=>loaded[m.id+':'+locale]===undefined?<progress/>:!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr}/>:<>
+      preview={({doc,m})=>loaded[m.id+':'+locale]===undefined?<progress/>:!doc?unavailable:'pages' in doc?<Proof doc={doc} start={m.preview} fr={fr} pageIndex={proofPage?.id===m.id&&proofPage.locale===locale?proofPage.index:m.preview}
+        onPreviewPage={index=>setProofPage({id:m.id,locale,index})}/>:<>
         <ReadingCopy draft={doc} fr={fr}/>
         <details><summary>{t('Editable structure','Structure modifiable')}</summary>
           <ol>{doc.blocks.map(b=><li key={b.id}>{b.text.slice(0,60)||t('Page break','Saut de page')}</li>)}</ol>
         </details></>}
       details={({doc,m,bytes},expanded)=>expanded&&m.format==='posters'&&doc&&'pages' in doc?
-        <PosterFacts doc={doc} starter={m} bytes={bytes} fr={fr} industry={label(m.industry)} style={label(m.style)}/>:doc&&<>
+        <PosterFacts doc={doc} starter={m} bytes={bytes} fr={fr} industry={label(m.industry)} style={label(m.style)}/>:!expanded&&doc&&'pages' in doc&&m.format==='posters'?<>
+        <div>{doc.pages.length} {t('page','page')} · {doc.pages.flatMap(p=>p.layers??[]).filter(l=>!l.locked).length} {t('editable layers','calques modifiables')}</div>
+        <small>{doc.locale==='fr'?t('French','Français'):t('English','Anglais')} · {label(m.industry)} · Verso</small>
+        <details><summary>{t('File and licence','Fichier et licence')}</summary>
+          {t('Installed','Installé')} · {Math.ceil(bytes/1024)} {t('KB document','Ko de document')}
+          <p>{t(m.license,'Verso · Copie modifiable dans l’application. Redistribution des médias seuls interdite.')}</p>
+        </details>
+        </>:doc&&<>
         {t('Installed','Installé')} · {Math.ceil(bytes/1024)} {t('KB document','Ko de document')} · {label(m.industry)} · {label(m.style)}
         <div>{'pages' in doc?doc.pages.length+(doc.videoProject?t(' scene',' scène'):' page')+(doc.pages.length>1?'s':''):doc.blocks.length+t(' editable blocks',' blocs modifiables')}</div>
         {m.id==='moon'&&<div>{t('English voice and score on separate tracks','Voix anglaise et musique sur pistes séparées')}</div>}
